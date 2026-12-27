@@ -53,16 +53,10 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
   ([03 §8.2](../spec/03-definitions.md#82-a-definition),
   [rationale](rationale.md#the-schema-of-definitions-is-final)), so go over
   every member and type of it until none is missing, wrong or unneeded.
-- **A last look at the definitions** of
-  [All kinds](../kinds/README.md), as any
-  change makes a new kind, such as which are open.
 - **Limits on images**, set from photos
   ([Media and emoji](../kinds/media.md)): try screenshots, artwork,
   comics and animations. A custom emoji has an avatar's, 128 KiB, and a post
   up to 32: try sets people use.
-- **Which app wrote a record?** Nostr's `client` tag says. It could be a field of
-  posts and comments that names an [App](../kinds/app.md), or a member of every
-  record, or nothing. It's anyone's claim, and tells everyone what someone uses.
 
 ### Requests
 
@@ -186,10 +180,9 @@ What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 
 ### Standard kinds
 
-Definitions for what Nostr's common kinds do, with `kind-info` and their
-problems fixed: sets of custom emoji to pick
-from ([Custom emoji](../kinds/media.md#custom-emoji)); and approvals for
-moderation. And what other networks have that Nostr's common kinds don't:
+Definitions for what Nostr's common kinds do, with their problems fixed: sets
+of custom emoji to pick from ([Custom emoji](../kinds/media.md#custom-emoji));
+and approvals for moderation. And what other networks have that Nostr's common kinds don't:
 
 - Lists of [App](../kinds/app.md)s, as a store or a friend would make, and of
   anything else with a URI.
@@ -203,6 +196,8 @@ moderation. And what other networks have that Nostr's common kinds don't:
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
 - That someone is live now.
+- What people should know of a kind: what its fields mean, what replaced it, and
+  what to show of its records in an app that doesn't know it.
 
 Porting them also tests the schema and its limits.
 

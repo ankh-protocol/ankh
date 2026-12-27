@@ -24,7 +24,7 @@ anything else with a URI. Each author reposts a thing once.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `subject` | URI | yes | What it passes on |
-| `mentions` | `array` of URI | no | SHOULD have the subject's author, so they are told ([Mentions](fields.md#mentions)) |
+| `mentions` | `array` of URI | no | Up to 8. SHOULD have the subject's author, so they are told ([Mentions](fields.md#mentions)) |
 | `refs` | `array` of refs | no | Where to find the subject, or a web page's preview ([References](fields.md#references)) |
 
 It holds nothing of the subject: a reader fetches that, by the relays in
@@ -79,7 +79,7 @@ The exact definition, whose hash is the kind's id
     "type": "object",
     "fields": {
       "subject": { "type": "url", "max": 2048, "index": ["exact"] },
-      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
+      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 8, "unique": true, "index": ["exact"] },
       "refs": {
         "type": "array",
         "of": {

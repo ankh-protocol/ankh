@@ -9,14 +9,14 @@ Use these names, types and indexes for these meanings, and not for others:
 
 | Field | Type | Index | Meaning |
 | --- | --- | --- | --- |
-| `content` | `string` | `text` | Main text. Plain, unless `kind-info` says Markdown. |
+| `content` | `string` | `text` | Main text. Plain, unless its kind says Markdown. |
 | `title` | `string` | `prefix`, `text` | Title of a work. |
 | `name` | `string` | `prefix`, `text` | Name of a person, group or thing; a file's, with its extension ([Media and emoji](media.md)). |
 | `summary` | `string` | `text` | A sentence or two about it. |
 | `mentions` | `array` of URI, `unique` | `exact` | People named, by URI ([Mentions](#mentions)); clients notify them. |
 | `facets` | `array` of facets ([Facets](#facets)) | | Mentions, links, topics, custom emoji and styles in `content`, by code points. |
 | `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name. |
-| `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`; letters, digits and `_`. |
+| `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`; letters, digits, `_`, and the signs some scripts write words with, such as `・` and the zero-width joiners. |
 | `parent` | URI ([Storage and slots](design.md#storage-and-slots)) | `exact` | What this directly answers. |
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
@@ -24,12 +24,12 @@ Use these names, types and indexes for these meanings, and not for others:
 | `subject` | URI | `exact` | The one thing this is about, from which its slot is made ([Storage and slots](design.md#storage-and-slots)). |
 | `protocol` | `string`, with a pattern | `exact` | What to get `subject` by ([Protocols](#protocols)). |
 | `refs` | `array` of refs ([References](#references)) | | What else is known of the URIs it names: the versions seen, where to find them, previews. |
-| `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR`. |
+| `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR` ([Languages](#languages)). |
 | `labels` | `array` of `string`, `unique` | `exact` | What its author says it is, to hide or mark it by ([Labels](#labels)). |
 | `links` | `array` of `{url, title}` | | Related web pages, the main one first, each with what to call it, if not its host. |
 | `location` | `string` | | Where a person or thing is, in words: `Lisbon`. |
 | `image` | `image` ([Media and emoji](media.md)) | | The one image that stands for it. |
-| `media` | `array` of `media` ([Media and emoji](media.md)) | | Attached files, in order. |
+| `media` | `array` of `media` ([Media and emoji](media.md)) | | Attached files, in order, found by their `variant`. |
 | `start`, `end` | `timestamp` | `exact` | When, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
 | `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
 | `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
@@ -42,8 +42,8 @@ Typical constraints, `image` being the type in [Media and emoji](media.md):
 {
   "content": { "type": "string", "max": 100000, "index": ["text"] },
   "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
-  "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-  "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
+  "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 128, "unique": true, "index": ["exact"] },
+  "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" }, "max": 32, "unique": true, "index": ["exact"] },
   "parent": { "type": "url", "max": 2048, "index": ["exact"] },
   "subject": { "type": "url", "max": 2048, "index": ["exact"] },
   "ancestors": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 32, "unique": true, "index": ["exact"] },
@@ -64,7 +64,7 @@ Typical constraints, `image` being the type in [Media and emoji](media.md):
     },
     "max": 64
   },
-  "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" }, "max": 8, "unique": true, "index": ["exact"] },
+  "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" }, "max": 8, "unique": true, "index": ["exact"] },
   "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
   "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 },
   "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] }
@@ -164,6 +164,17 @@ identity is. Each account has one form, so equal people are equal strings:
   mentions ([11 §3](../spec/11-homes.md#3-publishing)), so it's found where they're read.
 - Mentions are their author's claim. See [Notifications](feeds.md#notifications).
 
+## Languages
+
+A tag has a language, and if they matter a script, a region and variants, in
+that order: `en`, `pt-BR`, `zh-Hant-TW`, `es-419`. Each is in its usual case
+([RFC 5646 §2.1.1](https://www.rfc-editor.org/rfc/rfc5646#section-2.1.1)), so
+equal tags are equal strings: a language is lowercase, a script capitalized, a
+region uppercase, and a variant lowercase. `pt-br` makes a record invalid.
+
+A language with a tag of its own has that: `yue`, not `zh-yue`. Extensions and
+private tags, such as `en-u-ca-buddhist`, aren't allowed.
+
 ## Facets
 
 **`content` stays plain text; `facets` mark ranges of it**: mentions, links,
@@ -247,3 +258,16 @@ their own record; what others say of it is for kinds of theirs.
 
 - On a profile, one that hides something means all its author publishes.
 - Others may be used. A client ignores those it doesn't know.
+
+## An app's own fields
+
+The bodies of a [Profile](profile.md), a [Post](post.md), a
+[Comment](comment.md) and a [Message](message.md) are open: an app may add
+fields of its own, such as which app wrote it.
+
+- Give them names that won't collide ([Names](design.md#names)).
+- Relays keep them, but don't check or index them. So clients MUST check one
+  before using it, and can't find records by it.
+- The record MUST make sense without them, as other apps don't know them.
+- Relays take a misspelled field for an app's own, so clients SHOULD check what
+  they write for fields that are neither the kind's nor theirs.

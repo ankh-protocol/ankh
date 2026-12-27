@@ -103,17 +103,17 @@ say who may. The kind `deletion` is for only deleting:
       "ids": {
         "type": "array",
         "of": { "type": "id", "deletes": true },
-        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+        "min": 1, "max": 256, "unique": true
       },
       "addresses": {
         "type": "array",
         "of": { "type": "address", "deletes": true },
-        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+        "min": 1, "max": 256, "unique": true
       },
       "identities": {
         "type": "array",
         "of": { "type": "identity", "deletes": true },
-        "min": 1, "max": 256, "unique": true, "index": ["exact"]
+        "min": 1, "max": 256, "unique": true
       },
       "content": { "type": "string" }
     },

@@ -27,7 +27,7 @@ enough to load unasked. One that isn't makes its record invalid
 | `alt` | `string` | all | no | Description for those who can't see, hear or open it. A custom emoji has none. |
 | `full` | object | image | no | The same picture, larger, of any size, for a reader who opens it: `url`, `type`, `cid`, `size`, `width` and `height`, all required, and `secret`. |
 | `renditions` | `array` | video | no | The same video, smaller, up to 8 of them, each with the members of `full`. |
-| `captions` | `array` | video, audio | no | Its words, timed, up to 32 files, each with a `language` (a BCP 47 tag) and `url`, `type`, `cid` and `size`, all required, and `secret`. |
+| `captions` | `array` | video, audio | no | Its words, timed, up to 32 files, each with a `language` (a BCP 47 tag, as in [Languages](fields.md#languages)) and `url`, `type`, `cid` and `size`, all required, and `secret`. |
 | `loop` | `boolean` | video | no | `true` for a moving picture, as a GIF is: played over and over, without sound or controls. |
 
 ## Writing
@@ -95,8 +95,10 @@ in the same header, and names these operations
 
 Declare `avatar` for a picture always shown small (an avatar, an icon),
 `emoji` for a custom emoji ([Custom emoji](#custom-emoji)), `image` for any
-other single picture (a banner), and `media`, a union whose `variant` says
-which, for a list of files. Fields are named for what they hold.
+other single picture (a banner). A list of files is `media`, an array of a union
+whose `variant` says which each is. With `index` on the union, in the field
+itself, `{"body.media.variant": "video"}` finds the records with a video. Fields
+are named for what they hold.
 
 Whether files may be encrypted, a kind says by `secret`: optional, as here, if
 its records can be public or in a space, like posts and profiles; required, in
@@ -163,114 +165,118 @@ everyone, like a site's icon.
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
       },
       "required": ["url", "type", "cid", "size", "width", "height", "name"]
-    },
-    "media": {
-      "type": "union",
-      "variants": {
-        "image": { "type": "ref", "to": "image" },
-        "video": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "width": { "type": "integer", "min": 1 },
-            "height": { "type": "integer", "min": 1 },
-            "durationMs": { "type": "integer", "min": 1 },
-            "poster": { "type": "ref", "to": "image" },
-            "alt": { "type": "string", "max": 4000 },
-            "renditions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": ["file"] },
-                  "width": { "type": "integer", "min": 1 },
-                  "height": { "type": "integer", "min": 1 }
-                },
-                "required": ["url", "type", "cid", "size", "width", "height"]
-              },
-              "min": 1,
-              "max": 8
-            },
-            "captions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1, "max": 524288 },
-                  "secret": { "type": "key", "role": ["file"] }
-                },
-                "required": ["language", "url", "type", "cid", "size"]
-              },
-              "min": 1,
-              "max": 32
-            },
-            "loop": { "type": "boolean" }
-          },
-          "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
-        },
-        "audio": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "durationMs": { "type": "integer", "min": 1 },
-            "alt": { "type": "string", "max": 4000 },
-            "captions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1, "max": 524288 },
-                  "secret": { "type": "key", "role": ["file"] }
-                },
-                "required": ["language", "url", "type", "cid", "size"]
-              },
-              "min": 1,
-              "max": 32
-            }
-          },
-          "required": ["url", "type", "cid", "size", "durationMs"]
-        },
-        "file": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": ["file"] },
-            "name": { "type": "string", "min": 1, "max": 255 },
-            "alt": { "type": "string", "max": 4000 }
-          },
-          "required": ["url", "type", "cid", "size", "name"]
-        }
-      }
     }
   },
   "body": {
     "type": "object",
     "fields": {
       "icon": { "type": "ref", "to": "avatar" },
-      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+      "media": {
+        "type": "array",
+        "of": {
+          "type": "union",
+          "variants": {
+            "image": { "type": "ref", "to": "image" },
+            "video": {
+              "type": "object",
+              "fields": {
+                "url": { "type": "url", "max": 2048 },
+                "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+                "cid": { "type": "cid" },
+                "size": { "type": "integer", "min": 1 },
+                "secret": { "type": "key", "role": ["file"] },
+                "width": { "type": "integer", "min": 1 },
+                "height": { "type": "integer", "min": 1 },
+                "durationMs": { "type": "integer", "min": 1 },
+                "poster": { "type": "ref", "to": "image" },
+                "alt": { "type": "string", "max": 4000 },
+                "renditions": {
+                  "type": "array",
+                  "of": {
+                    "type": "object",
+                    "fields": {
+                      "url": { "type": "url", "max": 2048 },
+                      "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+                      "cid": { "type": "cid" },
+                      "size": { "type": "integer", "min": 1 },
+                      "secret": { "type": "key", "role": ["file"] },
+                      "width": { "type": "integer", "min": 1 },
+                      "height": { "type": "integer", "min": 1 }
+                    },
+                    "required": ["url", "type", "cid", "size", "width", "height"]
+                  },
+                  "min": 1,
+                  "max": 8
+                },
+                "captions": {
+                  "type": "array",
+                  "of": {
+                    "type": "object",
+                    "fields": {
+                      "language": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" },
+                      "url": { "type": "url", "max": 2048 },
+                      "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                      "cid": { "type": "cid" },
+                      "size": { "type": "integer", "min": 1, "max": 524288 },
+                      "secret": { "type": "key", "role": ["file"] }
+                    },
+                    "required": ["language", "url", "type", "cid", "size"]
+                  },
+                  "min": 1,
+                  "max": 32
+                },
+                "loop": { "type": "boolean" }
+              },
+              "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
+            },
+            "audio": {
+              "type": "object",
+              "fields": {
+                "url": { "type": "url", "max": 2048 },
+                "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
+                "cid": { "type": "cid" },
+                "size": { "type": "integer", "min": 1 },
+                "secret": { "type": "key", "role": ["file"] },
+                "durationMs": { "type": "integer", "min": 1 },
+                "alt": { "type": "string", "max": 4000 },
+                "captions": {
+                  "type": "array",
+                  "of": {
+                    "type": "object",
+                    "fields": {
+                      "language": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" },
+                      "url": { "type": "url", "max": 2048 },
+                      "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                      "cid": { "type": "cid" },
+                      "size": { "type": "integer", "min": 1, "max": 524288 },
+                      "secret": { "type": "key", "role": ["file"] }
+                    },
+                    "required": ["language", "url", "type", "cid", "size"]
+                  },
+                  "min": 1,
+                  "max": 32
+                }
+              },
+              "required": ["url", "type", "cid", "size", "durationMs"]
+            },
+            "file": {
+              "type": "object",
+              "fields": {
+                "url": { "type": "url", "max": 2048 },
+                "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
+                "cid": { "type": "cid" },
+                "size": { "type": "integer", "min": 0 },
+                "secret": { "type": "key", "role": ["file"] },
+                "name": { "type": "string", "min": 1, "max": 255 },
+                "alt": { "type": "string", "max": 4000 }
+              },
+              "required": ["url", "type", "cid", "size", "name"]
+            }
+          },
+          "index": ["exact"]
+        },
+        "max": 20
+      },
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 }
     }
   }
@@ -304,7 +310,7 @@ A record's `media`, with one of each but audio:
 
 A **custom emoji** is a small picture in the place of a character. It has a
 `name`, which does for `thumbhash` and `alt`, and otherwise the members of an
-`avatar`. A record has up to 32, in `emojis`:
+`avatar`. A record has up to 32, in `emojis`, and a reaction up to 16:
 
 ```json post.body
 "emojis": [

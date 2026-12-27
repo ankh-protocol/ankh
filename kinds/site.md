@@ -50,7 +50,7 @@ Its slot says which of its author's sites it is:
 | Slot | Site |
 | --- | --- |
 | `""` | The author's main site |
-| Lowercase words joined by hyphens: `blog`, `my-game` | Another of their sites, by name |
+| Lowercase words joined by hyphens, at most 64 characters: `blog`, `my-game` | Another of their sites, by name |
 
 - **A key can be limited to one site** ([01 §4.1](../spec/01-keys.md#41-limited-keys)),
   so what publishes it can do nothing else:
@@ -254,7 +254,7 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "site",
-  "slot": { "type": "string", "pattern": "([a-z0-9]+(-[a-z0-9]+)*)?" },
+  "slot": { "type": "string", "max": 64, "pattern": "([a-z0-9]+(-[a-z0-9]+)*)?" },
   "types": {
     "avatar": {
       "type": "object",

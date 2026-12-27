@@ -4,13 +4,17 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CIPHERTEXT_TYPE } from '../src/algs.ts';
+import { cidOf } from '../src/codec.ts';
+import { createFileSecret } from '../src/files.ts';
 import { ERROR_STATUS } from '../src/http.ts';
 import { LIMIT_FLOORS } from '../src/info.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { ALL_DEFINITIONS, checkDefinition, DEFINITION_SCHEMA, kindOf, MIN_SEALED, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, checkDefinition, checkValue, DEFINITION_SCHEMA, kindOf, MIN_SEALED, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition, type Type } from '../src/kinds.ts';
 import { CORE_META } from '../src/query.ts';
 import { MEMBERS } from '../src/record.ts';
 import { SCHEMAS } from '../src/schemas.ts';
+import { formatAddress } from '../src/address.ts';
+import { kem, makeIdentity } from './helpers.ts';
 
 const ROOT = new URL('../../', import.meta.url);
 const markdown = (dir: string) => readdirSync(new URL(dir, ROOT)).filter((f) => f.endsWith('.md')).map((f) => dir + f);
@@ -96,23 +100,82 @@ test('the conventions\' examples, assembled into definitions, are valid (kinds/f
   const p = (path: string[]) => compilePattern(path.reduce((x: any, k) => x[k], both) as string);
   assert.ok(p(['body', 'fields', 'topics', 'of', 'pattern']).matches('ankh'));
   assert.ok(p(['body', 'fields', 'topics', 'of', 'pattern']).matches('日本語_2'));
-  for (const t of ['コーヒー', 'हिन्दी', 'العَرَبِيَّة']) assert.ok(p(['body', 'fields', 'topics', 'of', 'pattern']).matches(t), t);
+  for (const t of ['コーヒー', 'हिन्दी', 'العَرَبِيَّة', 'می\u200cخواهم', 'スター・ウォーズ', 'paral·lel']) assert.ok(p(['body', 'fields', 'topics', 'of', 'pattern']).matches(t), t);
   assert.ok(!p(['body', 'fields', 'topics', 'of', 'pattern']).matches('Ankh'));
   assert.ok(!p(['body', 'fields', 'topics', 'of', 'pattern']).matches('#ankh'));
-  for (const tag of ['en', 'pt-BR', 'zh-Hant-TW', 'sr-Latn-RS']) assert.ok(p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
-  for (const tag of ['e', 'en_US', 'en-', '-en']) assert.ok(!p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
+  for (const tag of ['en', 'pt-BR', 'zh-Hant-TW', 'sr-Latn-RS', 'es-419', 'de-1996', 'sl-rozaj', 'yue']) assert.ok(p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
+  for (const tag of ['e', 'en_US', 'en-', '-en', 'pt-br', 'PT', 'EN-us', 'zh-hant', 'zh-TW-Hant']) assert.ok(!p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
   assert.ok(p(['body', 'fields', 'geohash', 'pattern']).matches('u4pruydqqvj'));
   assert.ok(!p(['body', 'fields', 'geohash', 'pattern']).matches('u4pruydqqva'), 'a is not in the geohash alphabet');
   const image = p(['types', 'image', 'fields', 'type', 'pattern']);
-  const video = p(['types', 'media', 'variants', 'video', 'fields', 'type', 'pattern']);
-  const audio = p(['types', 'media', 'variants', 'audio', 'fields', 'type', 'pattern']);
+  const video = p(['body', 'fields', 'media', 'of', 'variants', 'video', 'fields', 'type', 'pattern']);
+  const audio = p(['body', 'fields', 'media', 'of', 'variants', 'audio', 'fields', 'type', 'pattern']);
   for (const t of ['image/jpeg', 'image/webp', 'image/svg+xml', 'image/vnd.microsoft.icon']) assert.ok(image.matches(t), t);
   for (const t of ['image', 'Image/JPEG', 'image/jpeg; q=1', 'video/mp4', 'application/json']) assert.ok(!image.matches(t), t);
   assert.ok(video.matches('video/mp4') && !video.matches('image/gif'));
   assert.ok(audio.matches('audio/ogg') && !audio.matches('video/ogg'));
-  const file = p(['types', 'media', 'variants', 'file', 'fields', 'type', 'pattern']);
+  const file = p(['body', 'fields', 'media', 'of', 'variants', 'file', 'fields', 'type', 'pattern']);
   for (const t of ['application/pdf', 'image/png', 'text/plain', 'model/gltf-binary', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']) assert.ok(file.matches(t), t);
   for (const t of ['pdf', 'application/', '/pdf', 'Application/PDF', 'text/plain; charset=utf-8', 'a/b/c']) assert.ok(!file.matches(t), t);
+});
+
+/** A record as the text shows it, with `…` and `<kind>` in place of long values. */
+type Shown = { kind: string; slot?: string; updated?: string; expires?: string; body: unknown };
+
+/** Every ```json record block that shows more than a member. Its last line is `…` where it leaves members out. */
+const shownRecords = (f: string): Shown[] =>
+  [...read(f).matchAll(/^ *```json record\n(\{[\s\S]*?)^ *```/gm)].map((m) => JSON.parse(m[1]!.replace(/,\s*…\s*}\s*$/, '\n}')) as Shown);
+
+test('the walkthrough names the post kind by its id (docs/walkthrough.md)', () => {
+  assert.ok(read('docs/walkthrough.md').includes('\n<post> = ' + kindOf(ALL_DEFINITIONS.post!) + '\n'));
+});
+
+test('every example of a record is of its kind, but for what it shortens', () => {
+  const someone = makeIdentity('an example');
+  /** The value, with each shortened string in it one its type takes. */
+  const whole = (t: Type, v: unknown, types: Readonly<Record<string, Type>>): unknown => {
+    if (t.type === 'ref') return whole(types[t.to!]!, v, types);
+    if (Array.isArray(v)) return v.map((x) => (t.of ? whole(t.of, x, types) : x));
+    if (typeof v === 'object' && v !== null) {
+      const fields = t.variants ? fieldsOf(t, (v as { variant: string }).variant, types) : t.fields;
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fields?.[k] ? whole(fields[k]!, x, types) : t.type === 'map' && t.of ? whole(t.of, x, types) : x]));
+    }
+    if (typeof v !== 'string' || !/…|<[a-z-]+>/.test(v)) return v;
+    // Two different ones stay so.
+    const cid = cidOf({ v });
+    switch (t.type) {
+      case 'identity': return makeIdentity(v).identity;
+      case 'cid': case 'id': return cid;
+      case 'address': return formatAddress(someone.identity, cid, 'example');
+      case 'key': return t.role?.includes('encryption') ? kem('an example').key : t.role?.includes('root') ? someone.root.key : t.role?.includes('file') ? createFileSecret() : someone.signing(0).key;
+      case 'url': return v.replace(/did:key:u[\w-]*…[\w-]*/g, someone.identity).replace(/<[a-z-]+>/g, cid).replaceAll('…', 'x');
+      case 'string': return v.replace('…', 'x'.repeat(t.pattern?.endsWith('{43}') ? 44 - v.length : 1));
+      default: return 'A'.repeat(t.max ?? 4096);
+    }
+  };
+  const fieldsOf = (t: Type, variant: string, types: Readonly<Record<string, Type>>) => {
+    const of = t.variants![variant];
+    return of && (of.type === 'ref' ? types[of.to!]! : of).fields;
+  };
+  const seen = new Set<string>();
+  for (const f of [...files, ...markdown('docs/'), 'README.md']) {
+    for (const r of shownRecords(f)) {
+      const name = /^<([a-z-]+)>$/.exec(r.kind)?.[1];
+      const d = name && ALL_DEFINITIONS[name];
+      if (!d) continue;
+      seen.add(name);
+      const at = `${f}: the example of ${name}`;
+      const types = d.types ?? {};
+      const body = whole(d.body, r.body, types);
+      assert.doesNotThrow(() => checkValue(d.body, body, 'body', types), at);
+      assert.equal(r.slot !== undefined, d.slot !== undefined, `${at}: slot`);
+      if (!d.slot) assert.equal(r.updated, undefined, `${at}: updated`);
+      if (d.slot) assert.doesNotThrow(() => checkValue(d.slot as Type, whole(d.slot as Type, r.slot, types), 'slot', types), at);
+      if (d.expires === 'forbidden') assert.equal(r.expires, undefined, at);
+      if (d.expires === 'required') assert.ok(r.expires, at);
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(ALL_DEFINITIONS).sort());
 });
 
 test('All kinds lists the kinds there are, and each standard one has a page with the fields of its definition (kinds/README.md)', () => {

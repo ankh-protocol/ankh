@@ -11,7 +11,6 @@ import {
   ENCRYPTION_KEY_KIND,
   indexOf,
   KEY_KIND,
-  KIND_INFO_KIND,
   kindOf,
   COMMENT_DEFINITION,
   COMMENT_KIND,
@@ -65,9 +64,9 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
   assert.equal(KEY_KIND, 'bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y');
-  assert.equal(DELETION_KIND, 'bafkreiaogova47ai6i4yd4247ekzpmsnlsecdujcjd2ryb3ghykcobj7jq');
+  assert.equal(DELETION_KIND, 'bafkreigga4ccuvqqksfesrpv7td3tobtjlnaeyl4giog4j3f3gbur4x4ka');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
-  assert.equal(PROFILE_KIND, 'bafkreibninhrkjspduqjoqih2bew455qimw2len6pmzc7w5ey5gz4wn4cm');
+  assert.equal(PROFILE_KIND, 'bafkreifxwo6utfeil3t72h5zx2qdnk3dtqamznf3qicnozzcd36wwpsrke');
   assert.equal(FOLLOW_KIND, 'bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy');
   assert.equal(ACCOUNT_KIND, 'bafkreigqgd2e7rrwvz4wsvall2puja3lvuxbzti5fm56xpb6k3xffdedxy');
   assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');
@@ -77,17 +76,16 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge');
   assert.equal(CHANNEL_REQUEST_KIND, 'bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky');
   assert.equal(WRAP_KIND, 'bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy');
-  assert.equal(MESSAGE_KIND, 'bafkreig3lnofpjzcqxijr3iv37mxcloyhbdjsbc7vznuazxm3uiyznw44i');
+  assert.equal(MESSAGE_KIND, 'bafkreidtndzwqfovrt3k3bqtircvqbmlqiux66qcqv34w2hpfpsix7t6rq');
   assert.equal(ROOM_KIND, 'bafkreiebchs3b4275lck6ad6yi77sinaa3vykbojv7nxqvilwoc5hsvcp4');
   assert.equal(ROOM_RECORD_KIND, 'bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm');
-  assert.equal(MESSAGE_REACTION_KIND, 'bafkreibtu2g6vdxgtehe2mfi32pxdddvojbfznbib4npbt24fzdl72mxru');
+  assert.equal(MESSAGE_REACTION_KIND, 'bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q');
   assert.equal(ROOM_LEAVE_KIND, 'bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm');
-  assert.equal(KIND_INFO_KIND, 'bafkreieh4anjz54z4bsyuuh2ofbao6mffrlqa6klq3wo5l6k65wihzvozm');
-  assert.equal(POST_KIND, 'bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4');
-  assert.equal(COMMENT_KIND, 'bafkreidrji77a3jli4cunscl5do4ketnm6gnerbbnkkd7edmi4ufjzjgxa');
-  assert.equal(REACTION_KIND, 'bafkreig54462xkbd6iqvdtjzowgqklqiikbrr6khmhhvjytf2kwsab65p4');
-  assert.equal(REPOST_KIND, 'bafkreiae263pebfkohqbfdfk3pit3lxyjesnwum4ayfnvuzihrdyaxzcu4');
-  assert.equal(SITE_KIND, 'bafkreihuxojk4br2ptxvz2hkpz23f7u7qnutnadlqb7esnccl6pnw4y35a');
+  assert.equal(POST_KIND, 'bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4');
+  assert.equal(COMMENT_KIND, 'bafkreie64kkgtpeaffszzg2m3zamkpdlnhnuui6mpxyno7koagubyq6ksm');
+  assert.equal(REACTION_KIND, 'bafkreiaas7p4l4gzl2jwpzyt3dh5fg4oi42voxerlqy3skooznple6vrz4');
+  assert.equal(REPOST_KIND, 'bafkreiccin5els3oxab3qtfsacmmhz7ddnvil3oru66ohcltspwgytycgi');
+  assert.equal(SITE_KIND, 'bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
@@ -114,6 +112,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     quote: ['exact'],
     languages: ['exact'],
     labels: ['exact'],
+    'media.variant': ['exact'],
   });
   // What a comment answers and what is above it are URIs; refs isn't indexed (kinds/fields.md#references, kinds/comment.md).
   assert.deepEqual(Object.fromEntries(indexOf(COMMENT_DEFINITION)), {
@@ -126,6 +125,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     quote: ['exact'],
     languages: ['exact'],
     labels: ['exact'],
+    'media.variant': ['exact'],
   });
   const route: Definition = {
     name: 'route',
@@ -395,12 +395,15 @@ test('values of each type (03 §5)', () => {
   ok({ type: 'address' }, formatAddress(ann.identity, sha3, 'a b'));
   ok({ type: 'address' }, formatAddress(ann.identity, json, 'a b'));
   ok({ type: 'key' }, `u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
-  // Any absolute URL the URL Standard parses, whether or not it's in the form it serializes to.
-  for (const v of ['https://relay.example.com', 'https://example.com/', 'https://example.com/ankh', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.com']) {
+  // An absolute URL in its one form: as the URL Standard serializes it, but with no `/` after an origin alone (03 §5.10).
+  for (const v of ['https://relay.example.com', 'https://relay.example.com:8443', 'http://localhost:8080', 'https://example.com/ankh', 'https://example.com/ankh/', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'https://example.com/?b', 'https://a@example.com/', 'wss://example.com', 'web+x://example.com/', 'nostr:npub1xyz', 'acct:heidi@heidi.example', 'urn:isbn:9780141036144', ann.identity]) {
     ok({ type: 'url' }, v);
   }
+  for (const v of ['https://example.com/', 'HTTPS://EXAMPLE.com', 'https://example.com:443/a', 'https://example.com/a/../b', 'https://example.com/a b', 'https://example.com?b', 'https://bücher.example', 'wss://example.com/', ' https://example.com/a']) {
+    bad({ type: 'url' }, v, /absolute URL, as the URL Standard serializes it/);
+  }
   for (const v of ['/relative', 'example.com', 'relay.example.com/ankh', 'https://', 'https://exa mple.com/', '']) bad({ type: 'url' }, v, /absolute URL/);
-  bad({ type: 'url', max: 10 }, 'https://example.com/', /at most 10/);
+  bad({ type: 'url', max: 10 }, 'https://example.com', /at most 10/);
   ok({ type: 'base64url', max: 4 }, 'AQID');
   bad({ type: 'base64url' }, 'AQID==', /base64url/);
   bad({ type: 'base64url' }, 'AQIE+', /base64url/);
@@ -458,11 +461,11 @@ test('unions: objects whose variant says which they are (03 §5.16)', () => {
   const check = (v: unknown, t = u) => err(() => checkValue(t, v, 'v', types));
   assert.equal(check({ variant: 'image', url: 'https://example.com/a.png', alt: 'A' }), 'no error');
   assert.equal(check({ variant: 'poll', options: ['yes', 'no'] }), 'no error');
-  assert.equal(check({ variant: 'link', url: 'https://example.com/' }), 'no error');
+  assert.equal(check({ variant: 'link', url: 'https://example.com' }), 'no error');
   assert.match(check({ variant: 'poll', options: ['yes'] }), /v\.options: must have at least 2 elements/);
-  assert.match(check({ variant: 'poll', options: ['a', 'b'], url: 'https://example.com/' }), /unknown member url/);
+  assert.match(check({ variant: 'poll', options: ['a', 'b'], url: 'https://example.com' }), /unknown member url/);
   assert.match(check({ variant: 'image' }), /missing url/);
-  assert.match(check({ url: 'https://example.com/' }), /missing variant, which names what it is/);
+  assert.match(check({ url: 'https://example.com' }), /missing variant, which names what it is/);
   assert.match(check({ variant: 1 }), /missing variant/);
   assert.match(check({ variant: 'audio', url: 'https://example.com/a.mp3' }), /variant must be one of "image", "poll", "link"/);
   assert.match(check('image'), /must be an object/);

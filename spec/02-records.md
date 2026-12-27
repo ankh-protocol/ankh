@@ -422,7 +422,7 @@ A field that refers to something holds its URI, as one string:
 
 URIs compare as strings, so queries and joins use them as they are
 ([08 §8](08-queries.md#8-joins)). Those outside Ankh therefore have one form
-each too: URLs as the URL Standard serializes them, without a fragment; Nostr
+each too: URLs as in [03 §5.10](03-definitions.md#510-url), without a fragment; Nostr
 events, addresses and people as `nostr:note1…`, `nostr:naddr1…` and
 `nostr:npub1…`, with no relays in them (not `nevent1…` or `nprofile1…`).
 
@@ -444,7 +444,7 @@ a kind.
   "key": null,
   "kind": "<wrap>",
   "published": "2026-12-20T09:41:07.000Z",
-  "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": "gMAC…" },
+  "body": { "kind": "<room>", "to": "did:key:uoCQ1CJy…dKsw", "key": "bafkreid7…", "ciphertext": "gMAC…" },
   "sig": null
 }
 ```

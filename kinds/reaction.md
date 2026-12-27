@@ -29,7 +29,7 @@ count of them counts people.
 | `subject` | URI | yes | What it's to, in its one form ([02 §5.2](../spec/02-records.md#52-referring-to-things)). An identity's is its DID |
 | `reactions` | `array` of `string` | yes | 1 to 16 different ones, as below |
 | `emojis` | `array` of `emoji` | no | The custom emoji among them ([Custom emoji](media.md#custom-emoji)) |
-| `mentions` | `array` of URI | no | SHOULD have the subject's author, or the subject if it's an identity, so they are told ([Mentions](fields.md#mentions)) |
+| `mentions` | `array` of URI | no | Up to 8. SHOULD have the subject's author, or the subject if it's an identity, so they are told ([Mentions](fields.md#mentions)) |
 | `refs` | `array` of refs | no | Which version was reacted to: its author may edit it later ([References](fields.md#references)) |
 
 Each of `reactions` is either:
@@ -127,8 +127,8 @@ The exact definition, whose hash is the kind's id
     "fields": {
       "subject": { "type": "url", "max": 2048, "index": ["exact"] },
       "reactions": { "type": "array", "of": { "type": "string", "min": 1, "max": 128 }, "min": 1, "max": 16, "unique": true, "index": ["exact"] },
-      "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 },
-      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
+      "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 16 },
+      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 8, "unique": true, "index": ["exact"] },
       "refs": {
         "type": "array",
         "of": {

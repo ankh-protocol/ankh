@@ -84,7 +84,6 @@ const PICTURES = {
   books: [64, 64, '<path fill="#f0ac24" d="M0 0h64v64H0z"/><path fill="#cf3a1c" d="M12 42h40v10H12z"/><path fill="#1c3fb4" d="M16 30h36v10H16z"/><path fill="#0a665b" d="M11 18h36v10H11z"/><path fill="#fff" d="M44 44h8v6h-8zM16 32h7v6h-7zM39 20h8v6h-8z"/>'],
   pen: [64, 64, '<path fill="#132a86" d="M0 0h64v64H0z"/><path fill="#f6b73c" d="m32 8 13 25-8 14H27l-8-14z"/><path fill="none" stroke="#132a86" stroke-width="2.500" d="M32 8v24"/><circle cx="32" cy="34" r="3.500" fill="#132a86"/><path fill="#fff" d="M26 49h12v7H26z"/>'],
   lantern: [64, 64, '<path fill="#1d2140" d="M0 0h64v64H0z"/><circle cx="32" cy="36" r="22" fill="#f0ac24" opacity=".25"/><path fill="none" stroke="#e8e2d0" stroke-width="3" d="M24 18a8 8 0 0 1 16 0"/><path fill="#e8e2d0" d="M22 18h20l3 6H19zM19 50h26v5H19z"/><path fill="#ffe3a0" d="M22 24h20v26H22z"/><path fill="#ea7a1c" d="M32 29c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z"/><path fill="#fff1c9" d="M32 38c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 1-3 3-6z"/>'],
-  star: [64, 64, '<path fill="#10163a" d="M0 0h64v64H0z"/><path fill="#f0ac24" d="m32 10 7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 27l16-2z"/>'],
 } as const satisfies Record<string, readonly [number, number, string]>;
 
 /** Who the examples' identities are. An app has a name and a picture from each one's profile. */
@@ -513,20 +512,6 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-head', v.part('author', [icon('program'), mono(v.text('author'))], { className: 'pv-program', note: 'An identity that the app made for the channel, and nobody’s own.' }), v.when('expires', time, 'Good until ')),
       v.sealed('body/ciphertext', 'Whoever has the QR code sees what the app asks for here.'),
       div('pv-foot', h('span', ['Found by ', v.plain('body/locator')])),
-    ],
-  },
-  'kind-info': {
-    caption: 'As an app might show it',
-    draw: (v) => [
-      div('pv-head', v.part('body/icon', picture('star', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/status', v.text('body/status'), { className: 'pv-badge' })),
-      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
-      div(
-        'pv-facts',
-        fact('Kind', v.part('slot', mono(`<${v.text('slot')}>`), { note: 'The kind it describes.' })),
-        v.each('body/fields').map((p) => v.part(p, [h('span', { className: ['pv-name', 'pv-mono'] }, p.split(JOIN).at(-1)!), h('span', { className: ['pv-value'] }, v.text(p))], { as: 'div', className: 'pv-fact' })),
-        fact('If unknown', v.part('body/fallback', v.each('body/fallback').map((p) => v.text(p)).join(', or else '), { className: 'pv-mono' })),
-      ),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.when('published', day)),
     ],
   },
 

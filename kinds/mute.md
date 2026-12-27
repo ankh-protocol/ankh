@@ -83,7 +83,7 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "mute",
-  "slot": { "type": "string" },
+  "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "readers": ["author"],
   "body": {
     "type": "object",

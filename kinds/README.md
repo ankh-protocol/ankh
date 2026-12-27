@@ -52,7 +52,6 @@ for SHOULD use it, so that apps can read what others write.
 | `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
 | `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
-| `kind-info` | What people should know of a kind | the kind it describes | [Kind info](kind-info.md) |
 
 ## Social
 

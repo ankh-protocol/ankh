@@ -13,9 +13,8 @@ app ── publishes a record ──▶ relay ── answers queries ──▶ o
 ### 1.1 Relay URLs
 
 A **base URL** is `https`, with no user info, query, fragment or trailing
-`/`. It may have a path (`https://example.com/ankh`). Write it in one form so
-URLs compare as strings: lowercase scheme and host, no default port, path
-normalized per [RFC 3986 §6.2.2](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2).
+`/`. It may have a path (`https://example.com/ankh`). It's in the one form of a
+`url` ([03 §5.10](03-definitions.md#510-url)), so base URLs compare as strings.
 Relays MUST use HTTPS; clients MAY use `http` on loopback.
 
 **The key exchange is post-quantum:** relays MUST support TLS 1.3 with
@@ -346,8 +345,8 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 
 Anyone may fetch a definition from any relay or IPFS gateway
 (`/ipfs/<kind>`) and check its hash. Relays don't learn the kinds of records
-that are only sealed in others: a `kind-info` record may hold their definitions
-([Kind info](../kinds/kind-info.md)).
+that are only sealed in others, so apps need the definitions of those
+beforehand.
 
 ## 5. What every relay supports
 

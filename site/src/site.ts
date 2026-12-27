@@ -124,7 +124,6 @@ export const SECTIONS: Section[] = [
       kind('release', 'P2'),
       kind('channel-message', 'N36'),
       kind('channel-request', 'D46'),
-      kind('kind-info', 'V10'),
     ],
   },
   {

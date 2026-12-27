@@ -47,7 +47,7 @@ version, and whoever knows both knows its address.
 | `version` | `string` | yes | What the version is called, without a `v`: `1.4.0`, `2.0.0-rc.1` |
 | `channel` | `string` | yes | Whom it's for ([Channels](#channels)) |
 | `content` | `string` | no | What's new in it, in Markdown |
-| `withdrawn` | `boolean` | no | `true` if nobody should use it any more ([Withdrawing one](#withdrawing-one)) |
+| `state` | `string` | no | `withdrawn`: nobody should use it any more ([Withdrawing one](#withdrawing-one)) |
 | `commit` | `string` | no | The Git commit it was built from, in full, in the app's `source` |
 | `servers` | `array` of `url` | no | More servers that have its files, by base URL, asked by hash as a site's are ([Fetching](site.md#fetching)) |
 | `files` | `array` of files | yes | What there is to install, 1 to 64 ([below](#files)) |
@@ -123,7 +123,7 @@ latest in its channel that it can install. This one is for Flatpaks:
     "author": "did:key:uoCQVf6g…tppw",
     "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern",
     "body.channel": "stable",
-    "body.withdrawn": { "$ne": true },
+    "body.state": { "$ne": "withdrawn" },
     "body.files": { "$elemMatch": { "type": "application/vnd.flatpak", "arches": "x86_64" } }
   },
   "limit": 1
@@ -165,9 +165,14 @@ nothing else in its author's name. So can the key of someone who helps:
 
 ## Withdrawing one
 
-A release that turns out to be harmful is edited to have `withdrawn` `true`, and
+A release that turns out to be harmful is edited to have `state` `withdrawn`, and
 `content` that says why.
 
+- **It's for good**: whatever is published at its address after that, the
+  withdrawn one stays current
+  ([03 §6.1](../spec/03-definitions.md#61-ratchet)), so whoever steals a key
+  can't bring it back. One withdrawn by mistake is published again as a new
+  version.
 - Clients MUST NOT offer it, or update to it.
 - Those that have it installed SHOULD tell the user, and offer the latest.
 
@@ -215,7 +220,7 @@ The exact definition, whose hash is the kind's id
       "version": { "type": "string", "max": 64, "pattern": "[0-9A-Za-z]+([.+_\\-][0-9A-Za-z]+)*", "index": ["exact"] },
       "channel": { "type": "string", "max": 64, "pattern": "[a-z0-9]+([.\\-][a-z0-9]+)*", "index": ["exact"] },
       "content": { "type": "string", "max": 100000, "index": ["text"] },
-      "withdrawn": { "type": "boolean", "index": ["exact"] },
+      "state": { "type": "string", "values": ["withdrawn"], "ratchet": true, "index": ["exact"] },
       "commit": { "type": "string", "pattern": "[0-9a-f]{40}|[0-9a-f]{64}", "index": ["exact"] },
       "servers": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 8, "unique": true },
       "files": {

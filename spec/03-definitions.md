@@ -72,8 +72,8 @@ kind = D(definition)
 
 `D` is the CID of the canonical form ([05 §2](05-encoding.md#2-hashing)). **A
 kind never changes**; a change is a new kind. Definitions aren't signed and
-belong to nobody. What people need to know of one goes in
-[Kind info](../kinds/kind-info.md).
+belong to nobody. They don't say what their fields mean, so whoever makes a kind
+documents it elsewhere.
 
 ## 3. Members
 
@@ -399,9 +399,17 @@ key of an unsupported type passes.
 
 ### 5.10 `url`
 
-An absolute [WHATWG](https://url.spec.whatwg.org/) URL, as that standard
-serializes it, of any scheme: also `ankh:`, `did:` and `nostr:` URIs
-([02 §5.2](02-records.md#52-referring-to-things)). `max` is its length, in code points.
+An absolute [WHATWG](https://url.spec.whatwg.org/) URL of any scheme, also
+`ankh:`, `did:` and `nostr:` URIs
+([02 §5.2](02-records.md#52-referring-to-things)), in its one form, so equal
+URLs are equal strings:
+
+- as that standard serializes it: `https://example.com/a`, not
+  `HTTPS://Example.com:443/a`; but
+- one that would then be only its [origin](https://url.spec.whatwg.org/#origin)
+  and `/` is without the `/`: `https://example.com`, `wss://relay.example.com`.
+
+Any other is invalid. `max` is its length, in code points.
 
 ### 5.11 `base64url`
 
@@ -611,7 +619,6 @@ without the field deletes nothing.
 - What is deleted stays deleted, so its kind has no `slot`, `expires`
   `forbidden`, `deleters` `[]`, `publish` `store`, no `readers` or
   `unlisted`, and not `key` `null`.
-- Its [Kind info](../kinds/kind-info.md) SHOULD say what it deletes.
 
 The protocol's own such kind is `deletion` ([04 §5](04-versions.md#5-deletion)).
 

@@ -141,7 +141,7 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "report",
-  "slot": { "type": "string" },
+  "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "readers": ["author", "body.to"],
   "body": {
     "type": "object",

@@ -15,12 +15,12 @@ const parse = (text: string) => parseManifest(utf8(text), refOfBytes(utf8(text))
 
 const check = (slot: string, body: unknown) => validateRecord(record(dan, { kind: SITE_KIND, slot, body: body as Body }), [dan.issue(0)], testKinds).valid;
 
-test('a site record names its manifest and servers, at "" or a name of any length (kinds/site.md)', () => {
+test('a site record names its manifest and servers, at "" or a name of up to 64 characters (kinds/site.md)', () => {
   assert.equal(kindOf(SITE_DEFINITION), SITE_KIND);
   assert.equal(ALL_DEFINITIONS.site, SITE_DEFINITION);
   const body = { manifest: encodeManifest({ files: { '/index.html': file('hi') } }).manifest, servers: ['https://blossom.example'] };
-  for (const slot of ['', 'blog', 'my-game-2', 'a'.repeat(200)]) assert.equal(check(slot, body), true, slot);
-  for (const slot of ['Blog', '-blog', 'blog-', 'my--game', 'my game', 'blog/2']) assert.equal(check(slot, body), false, slot);
+  for (const slot of ['', 'blog', 'my-game-2', 'a'.repeat(64)]) assert.equal(check(slot, body), true, slot);
+  for (const slot of ['Blog', '-blog', 'blog-', 'my--game', 'my game', 'blog/2', 'a'.repeat(65)]) assert.equal(check(slot, body), false, slot);
   assert.equal(check('blog', { manifest: body.manifest }), false, 'no servers');
   assert.equal(check('blog', { ...body, servers: [] }), false, 'empty servers');
   assert.equal(check('blog', { ...body, manifest: { cid: body.manifest.cid } }), false, 'no size');

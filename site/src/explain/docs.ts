@@ -216,7 +216,6 @@ function read(root: string): Docs {
     const parent = inside.at(-1)!;
     if (kind === 'auth' && parent === 'request') return table('spec/09-authentication.md', '4-one-request')?.get(name);
     if (parent === 'refs') return table('kinds/fields.md', 'references')?.get(name);
-    if (kind === 'kind-info' && parent === 'fields') return own('What this field of the kind means, for people.', 'kinds/kind-info.md#fields');
     if (parent === 'facets' || parent === 'facet') return table('kinds/fields.md', 'facets')?.get(name);
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');

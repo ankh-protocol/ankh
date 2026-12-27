@@ -19,7 +19,7 @@ opens. Its versions, and their files, are [Release](release.md)s.
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A lit lantern"
     },
     "topics": ["social"],
-    "url": "https://lantern.example/",
+    "url": "https://lantern.example",
     "source": "https://git.example/lantern",
     "license": "AGPL-3.0-or-later",
     "builds": [
@@ -274,7 +274,7 @@ The exact definition, whose hash is the kind's id
               "of": {
                 "type": "object",
                 "fields": {
-                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "language": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" },
                   "url": { "type": "url", "max": 2048 },
                   "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
@@ -303,7 +303,7 @@ The exact definition, whose hash is the kind's id
               "of": {
                 "type": "object",
                 "fields": {
-                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
+                  "language": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" },
                   "url": { "type": "url", "max": 2048 },
                   "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                   "cid": { "type": "cid" },
@@ -342,7 +342,7 @@ The exact definition, whose hash is the kind's id
       "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
       "topics": {
         "type": "array",
-        "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" },
+        "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" },
         "max": 32,
         "unique": true,
         "index": ["exact"]

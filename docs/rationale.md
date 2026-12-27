@@ -433,9 +433,7 @@ index rules** ([03](../spec/03-definitions.md)).
 - No registry and no collisions. Numbers need a registry. Domains tie a kind
   to whoever owns the domain.
 - Relays check and index kinds written after the relays were.
-- A kind never changes under its records. A fix is a new kind, and
-  `kind-info` says what replaced what
-  ([Kind info](../kinds/kind-info.md)).
+- A kind never changes under its records. A fix is a new kind.
 - Definitions are unsigned, so no revoked key can take a kind down, and
   the kinds defined here need no author.
 
@@ -472,9 +470,8 @@ else's kinds like guests.
 
 ### Kind definitions decide the rest
 
-**Definitions set slots and expiry. Clients and `kind-info` decide
-pinning and merging.** The protocol defines only the means, plus seven
-kinds of its own.
+**Definitions set slots and expiry. Clients decide pinning and merging.** The
+protocol defines only the means, plus seven kinds of its own.
 
 ### Definitions state their kinds' own rules
 
@@ -1254,10 +1251,7 @@ Rejected:
   records tied kinds to keys and needed special rules.
 - The bytes never change, so they can be cached forever.
 - Relays never see records sealed in others, so they don't learn their kinds.
-  A `kind-info` record can hold a definition for people to find
-  ([Kind info](../kinds/kind-info.md)). Its hash proves it,
-  whoever published it, so it needs no rule of relays'. As a string, as
-  definitions nest deeper than bodies may.
+  An app that opens one needs code for it anyway, and has its definition there.
 
 Rejected: `def` records, and `/ipfs/`. No IPFS node fetches from relays, the
 path can't say the bytes are a definition.
@@ -2257,8 +2251,47 @@ and styles in it by code points** ([Facets](../kinds/fields.md#facets)), as Blue
 
 The cost: relays can't check offsets against the text, so clients drop
 facets that don't fit, and an edit means new offsets. Markdown stays for
-long-form kinds that say so in `kind-info`. Rejected: Markdown with URIs as
+long-form kinds that say so. Rejected: Markdown with URIs as
 links, `ref:N` Markdown links, and text split into segments.
+
+### Bodies that people read are open
+
+**Profiles, posts, comments and messages take fields that their definitions
+don't have** ([An app's own fields](../kinds/fields.md#an-apps-own-fields)).
+
+- Nostr's clients all add tags of their own to notes, and some became what
+  everyone uses. In a closed body, an app's theme for a profile would be a new
+  kind of profile, which no other app shows.
+- Which app wrote a record can be such a field. It isn't one of the kind's, since
+  it's anyone's claim, and tells everyone what someone uses.
+
+The cost: relays take a misspelled field, which nobody then sees. Kinds that
+software acts on, such as releases and reports, stay closed for that reason.
+
+### One form for each value
+
+**URLs, languages and topics are checked for form, so that equal ones are equal
+strings** ([03 §5.10](../spec/03-definitions.md#510-url),
+[Shared fields](../kinds/fields.md)).
+
+- Queries, joins and slots made `from` a URI compare strings. If
+  `https://example.com`, `https://example.com/` and `HTTPS://EXAMPLE.com` were
+  all valid, a page would have three counts of reactions.
+- The URL Standard ends an origin alone in `/`. Base URLs don't, as paths are
+  appended to them ([07 §1.1](../spec/07-relays.md#11-relay-urls)), and one form
+  has to do for both, since either may be in any `url`.
+- `pt-br` and `pt-BR` are one language, but a query for one doesn't find the
+  other.
+- Hashtags have what Twitter's do besides letters and digits, such as the
+  zero-width non-joiner that Persian words need and the middle dot of Japanese
+  and Catalan ones. Without them, those tags couldn't be written.
+
+### Mentions, up to 128
+
+**A post or comment names at most 128 people, and a reaction or repost 8.** A
+record holds at most 256 indexed values
+([03 §7.6](../spec/03-definitions.md#76-limits)). With 256 mentions, one topic
+would have made a post invalid, though its definition allowed both.
 
 ### Mentions are URIs
 
@@ -2899,7 +2932,10 @@ and the machines that build it, have keys limited to its releases, so there's no
 list of maintainers to look up, or to get wrong.
 
 **A bad release is `withdrawn`**, each by itself, not all before some version,
-since versions aren't compared.
+since versions aren't compared. It stays so (`ratchet`): a machine that builds
+releases has a key that could otherwise bring back a harmful one, and people who
+were told to stop using it would be told it's fine. The cost: one withdrawn by
+mistake needs a new version.
 
 The cost: relays can't check that a release is by its app's author, as a
 definition relates no field to another, so readers do.

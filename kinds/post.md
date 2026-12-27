@@ -37,7 +37,7 @@ Something said. A post starts a thread and answers nothing: what answers is a
 | --- | --- | --- | --- |
 | `content` | `string` | yes | The text, plain; `""` if it's only media |
 | `facets` | `array` of facets | no | What ranges of the text are: mentions, links, topics, custom emoji, and styles such as bold ([Facets](fields.md#facets)) |
-| `mentions` | `array` of URI | no | The people named, on Ankh or elsewhere ([Mentions](fields.md#mentions)) |
+| `mentions` | `array` of URI | no | The people named, on Ankh or elsewhere, up to 128 ([Mentions](fields.md#mentions)) |
 | `topics` | `array` of `string` | no | Hashtags: lowercase, no `#` |
 | `quote` | URI | no | What it passes on with something to say: a record, or a web page |
 | `media` | `array` of `media` | no | Up to 20 images, videos, sounds and files, in order ([Media and emoji](media.md)) |
@@ -49,6 +49,8 @@ Something said. A post starts a thread and answers nothing: what answers is a
 `mentions` and `topics` are what queries find; `facets` only place them in the
 text.
 
+Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fields)).
+
 ## Queries
 
 | Finds | Query |
@@ -56,6 +58,7 @@ text.
 | Someone's posts | `{"kind": <post>, "author": <them>}` |
 | Posts on a topic | `{"kind": <post>, "body.topics": "quantum"}` |
 | Posts that quote something | `{"kind": <post>, "body.quote": <uri>}` |
+| Posts with a video | `{"kind": <post>, "body.media.variant": "video"}` |
 | Posts with these words | `{"kind": <post>, "$text": "falcon signatures"}` |
 
 A home feed is in [Feeds and notifications](feeds.md).
@@ -68,7 +71,7 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "post",
-  "slot": { "type": "string" },
+  "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "types": {
     "image": {
       "type": "object",
@@ -98,107 +101,6 @@ The exact definition, whose hash is the kind's id
       },
       "required": ["url", "type", "cid", "size", "width", "height", "thumbhash"]
     },
-    "media": {
-      "type": "union",
-      "variants": {
-        "image": { "type": "ref", "to": "image" },
-        "video": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "width": { "type": "integer", "min": 1 },
-            "height": { "type": "integer", "min": 1 },
-            "durationMs": { "type": "integer", "min": 1 },
-            "poster": { "type": "ref", "to": "image" },
-            "alt": { "type": "string", "max": 4000 },
-            "renditions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1 },
-                  "secret": { "type": "key", "role": ["file"] },
-                  "width": { "type": "integer", "min": 1 },
-                  "height": { "type": "integer", "min": 1 }
-                },
-                "required": ["url", "type", "cid", "size", "width", "height"]
-              },
-              "min": 1,
-              "max": 8
-            },
-            "captions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1, "max": 524288 },
-                  "secret": { "type": "key", "role": ["file"] }
-                },
-                "required": ["language", "url", "type", "cid", "size"]
-              },
-              "min": 1,
-              "max": 32
-            },
-            "loop": { "type": "boolean" }
-          },
-          "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
-        },
-        "audio": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
-            "durationMs": { "type": "integer", "min": 1 },
-            "alt": { "type": "string", "max": 4000 },
-            "captions": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "language": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" },
-                  "url": { "type": "url", "max": 2048 },
-                  "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
-                  "cid": { "type": "cid" },
-                  "size": { "type": "integer", "min": 1, "max": 524288 },
-                  "secret": { "type": "key", "role": ["file"] }
-                },
-                "required": ["language", "url", "type", "cid", "size"]
-              },
-              "min": 1,
-              "max": 32
-            }
-          },
-          "required": ["url", "type", "cid", "size", "durationMs"]
-        },
-        "file": {
-          "type": "object",
-          "fields": {
-            "url": { "type": "url", "max": 2048 },
-            "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
-            "cid": { "type": "cid" },
-            "size": { "type": "integer", "min": 0 },
-            "secret": { "type": "key", "role": ["file"] },
-            "name": { "type": "string", "min": 1, "max": 255 },
-            "alt": { "type": "string", "max": 4000 }
-          },
-          "required": ["url", "type", "cid", "size", "name"]
-        }
-      }
-    },
     "emoji": {
       "type": "object",
       "fields": {
@@ -224,7 +126,7 @@ The exact definition, whose hash is the kind's id
           "variants": {
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" } }, "required": ["topic"] },
+            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" } }, "required": ["topic"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
           },
           "open": true
@@ -238,12 +140,117 @@ The exact definition, whose hash is the kind's id
     "type": "object",
     "fields": {
       "content": { "type": "string", "max": 100000, "index": ["text"] },
-      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 256, "unique": true, "index": ["exact"] },
-      "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
+      "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 128, "unique": true, "index": ["exact"] },
+      "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" }, "max": 32, "unique": true, "index": ["exact"] },
       "quote": { "type": "url", "max": 2048, "index": ["exact"] },
-      "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*" }, "max": 8, "unique": true, "index": ["exact"] },
+      "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" }, "max": 8, "unique": true, "index": ["exact"] },
       "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
-      "media": { "type": "array", "of": { "type": "ref", "to": "media" }, "max": 20 },
+      "media": {
+        "type": "array",
+        "of": {
+          "type": "union",
+          "variants": {
+            "image": { "type": "ref", "to": "image" },
+            "video": {
+              "type": "object",
+              "fields": {
+                "url": { "type": "url", "max": 2048 },
+                "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+                "cid": { "type": "cid" },
+                "size": { "type": "integer", "min": 1 },
+                "secret": { "type": "key", "role": ["file"] },
+                "width": { "type": "integer", "min": 1 },
+                "height": { "type": "integer", "min": 1 },
+                "durationMs": { "type": "integer", "min": 1 },
+                "poster": { "type": "ref", "to": "image" },
+                "alt": { "type": "string", "max": 4000 },
+                "renditions": {
+                  "type": "array",
+                  "of": {
+                    "type": "object",
+                    "fields": {
+                      "url": { "type": "url", "max": 2048 },
+                      "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
+                      "cid": { "type": "cid" },
+                      "size": { "type": "integer", "min": 1 },
+                      "secret": { "type": "key", "role": ["file"] },
+                      "width": { "type": "integer", "min": 1 },
+                      "height": { "type": "integer", "min": 1 }
+                    },
+                    "required": ["url", "type", "cid", "size", "width", "height"]
+                  },
+                  "min": 1,
+                  "max": 8
+                },
+                "captions": {
+                  "type": "array",
+                  "of": {
+                    "type": "object",
+                    "fields": {
+                      "language": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" },
+                      "url": { "type": "url", "max": 2048 },
+                      "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                      "cid": { "type": "cid" },
+                      "size": { "type": "integer", "min": 1, "max": 524288 },
+                      "secret": { "type": "key", "role": ["file"] }
+                    },
+                    "required": ["language", "url", "type", "cid", "size"]
+                  },
+                  "min": 1,
+                  "max": 32
+                },
+                "loop": { "type": "boolean" }
+              },
+              "required": ["url", "type", "cid", "size", "width", "height", "durationMs", "poster"]
+            },
+            "audio": {
+              "type": "object",
+              "fields": {
+                "url": { "type": "url", "max": 2048 },
+                "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
+                "cid": { "type": "cid" },
+                "size": { "type": "integer", "min": 1 },
+                "secret": { "type": "key", "role": ["file"] },
+                "durationMs": { "type": "integer", "min": 1 },
+                "alt": { "type": "string", "max": 4000 },
+                "captions": {
+                  "type": "array",
+                  "of": {
+                    "type": "object",
+                    "fields": {
+                      "language": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" },
+                      "url": { "type": "url", "max": 2048 },
+                      "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
+                      "cid": { "type": "cid" },
+                      "size": { "type": "integer", "min": 1, "max": 524288 },
+                      "secret": { "type": "key", "role": ["file"] }
+                    },
+                    "required": ["language", "url", "type", "cid", "size"]
+                  },
+                  "min": 1,
+                  "max": 32
+                }
+              },
+              "required": ["url", "type", "cid", "size", "durationMs"]
+            },
+            "file": {
+              "type": "object",
+              "fields": {
+                "url": { "type": "url", "max": 2048 },
+                "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
+                "cid": { "type": "cid" },
+                "size": { "type": "integer", "min": 0 },
+                "secret": { "type": "key", "role": ["file"] },
+                "name": { "type": "string", "min": 1, "max": 255 },
+                "alt": { "type": "string", "max": 4000 }
+              },
+              "required": ["url", "type", "cid", "size", "name"]
+            }
+          },
+          "index": ["exact"]
+        },
+        "max": 20
+      },
       "refs": {
         "type": "array",
         "of": {
@@ -264,7 +271,8 @@ The exact definition, whose hash is the kind's id
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 },
       "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
-    "required": ["content"]
+    "required": ["content"],
+    "open": true
   }
 }
 ```

@@ -14,7 +14,8 @@ In short:
 3. Use the [Shared fields](fields.md) for what they mean, and
    [Media and emoji](media.md) for files.
 4. Index what people will ask for, and nothing else ([below](#indexes)).
-5. Publish a [Kind info](kind-info.md) for it.
+5. Say what it's for and what its fields mean, on a page with its definition,
+   as [Post](post.md) is.
 
 ## Names
 
@@ -49,8 +50,7 @@ In short:
   `mentions`, so an account elsewhere is named as an Ankh identity is.
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
-  - If the target can only be an identity, or only a kind, it's the slot: a
-    space's member, `kind-info`.
+  - If the target can only be an identity, it's the slot: a space's member.
   - If it can be anything with a URI, it's in `subject`, and the slot is a
     `cid` made `from` `["body.subject"]`: reactions, reposts, follows. One kind
     is for people, records and the rest of the web alike. The URI itself may
@@ -64,7 +64,9 @@ In short:
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
-(`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits.
+(`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits. Their
+kinds take any 1 to 128 letters, digits, `-`, `.`, `_` and `~`, which a URI has
+as they are, so an id from elsewhere can be one, such as a bridge's.
 Reusing one overwrites a record
 ([04 §1](../spec/04-versions.md#1-addresses-and-versions)).
 
@@ -84,15 +86,14 @@ hashes, slugs, foreign IDs. Never for human text.
 
 ## Kinds over time
 
-- Publish a `kind-info` for every kind
-  ([Kind info](kind-info.md)): `title`, `summary`, field
-  meanings, `fallback`.
-- Kinds never change. To change one: new definition, `replaces` ↔
-  `replacedBy`, then `deprecated`. Read both with
-  `{"kind": {"$in": [<old>, <new>]}}`.
+- Kinds never change. To change one, make a new one, say on the old one's page
+  what replaced it, and read both with `{"kind": {"$in": [<old>, <new>]}}`.
 - For extensibility without a new kind, leave a body, object or union
   open ([03 §5.13](../spec/03-definitions.md#513-object)). Extras are stored
-  but not checked or indexed.
+  but not checked or indexed, and a misspelled field is one. So leave open what
+  many apps show in ways of their own, such as a [post](post.md), and keep
+  closed what software acts on, such as a [release](release.md).
+- **Clients that edit a record MUST keep the fields they don't know.**
 
 ## Private data
 

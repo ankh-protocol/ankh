@@ -13,7 +13,7 @@ const post = record(ivy, { kind: K.post, slot: 'kq3vnfz2xw7ma', body: { content:
 const NOSTR = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
 
 test('a follow is of anything with a URI, says by what protocol, and has its slot made from the subject alone', () => {
-  const all: [string, string][] = [[ivy.identity, 'ankh'], [uri(post), 'ankh'], [NOSTR, 'nostr'], ['did:plc:oky5czdrnfjpqslsw2a5iclo', 'atproto'], ['https://mastodon.social/users/Gargron', 'activitypub'], ['https://heidi.example/feed.xml', 'rss'], [`https://heidi.example/`, 'web']];
+  const all: [string, string][] = [[ivy.identity, 'ankh'], [uri(post), 'ankh'], [NOSTR, 'nostr'], ['did:plc:oky5czdrnfjpqslsw2a5iclo', 'atproto'], ['https://mastodon.social/users/Gargron', 'activitypub'], ['https://heidi.example/feed.xml', 'rss'], ['https://heidi.example', 'web']];
   for (const [subject, protocol] of all) assert.equal(check(following(subject, protocol)).valid, true, subject.slice(0, 60));
   assert.equal(following(ivy.identity, 'ankh').slot, following(ivy.identity, 'web').slot, 'one follow of each thing');
   assert.equal(check({ ...following(ivy.identity), slot: subjectSlot(dan.identity) }).valid, false, 'made from another subject');

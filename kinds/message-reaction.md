@@ -66,7 +66,7 @@ The exact definition, whose hash is the kind's id
       "locator": { "type": "string", "pattern": "[A-Za-z0-9_\\-]{43}" },
       "subject": { "type": "url", "max": 2048 },
       "reactions": { "type": "array", "of": { "type": "string", "min": 1, "max": 128 }, "max": 16, "unique": true },
-      "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 }
+      "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 16 }
     },
     "required": ["locator", "subject", "reactions"]
   }

@@ -192,9 +192,9 @@ export const DELETION_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      ids: { type: 'array', of: { type: 'id', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
-      addresses: { type: 'array', of: { type: 'address', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
-      identities: { type: 'array', of: { type: 'identity', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+      ids: { type: 'array', of: { type: 'id', deletes: true }, min: 1, max: 256, unique: true },
+      addresses: { type: 'array', of: { type: 'address', deletes: true }, min: 1, max: 256, unique: true },
+      identities: { type: 'array', of: { type: 'identity', deletes: true }, min: 1, max: 256, unique: true },
       content: { type: 'string' },
     },
     requiredAny: [['ids', 'addresses', 'identities']],
@@ -253,8 +253,11 @@ const PIXELS: Record<string, Type> = { width: { type: 'integer', min: 1 }, heigh
 const DURATION: Type = { type: 'integer', min: 1 };
 const ALT: Type = { type: 'string', max: 4000 };
 
-/** kinds/fields.md: a BCP 47 tag (RFC 5646). */
-const LANGUAGE: Type = { type: 'string', max: 35, pattern: '[a-zA-Z]{2,8}(-[a-zA-Z0-9]+)*' };
+/** kinds/fields.md: a BCP 47 tag (RFC 5646) in its usual case, so that equal ones are equal strings: a language, and perhaps a script, a region and variants. */
+const LANGUAGE: Type = { type: 'string', max: 35, pattern: '[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*' };
+
+/** kinds/design.md#storage-and-slots: a slot that is new each time, chosen at random. Its characters are those a URI takes as they are, so other records can name it. */
+const RANDOM_SLOT: Type = { type: 'string', max: 128, pattern: '[A-Za-z0-9._~\\-]+' };
 
 /** kinds/media.md: the words of a video or a sound, timed, a file for each language. */
 const captions = (secrecy: Secrecy): Type => ({
@@ -294,6 +297,8 @@ const emoji = (secrecy: Secrecy): Type => ({
 
 /** kinds/fields.md: the custom emoji a record's facets or reactions name, each by its `cid`. */
 const EMOJIS: Type = { type: 'array', of: { type: 'ref', to: 'emoji' }, max: 32 };
+/** The same of reactions, of which there are up to 16. */
+const REACTION_EMOJIS: Type = { ...EMOJIS, max: 16 };
 
 /** kinds/media.md: any other picture: a banner, a video's poster, or a post's image, with a larger copy to open. */
 const image = (secrecy: Secrecy): Type => picture(secrecy, MAX_IMAGE_BYTES, { full: copyOf(secrecy, 'image') });
@@ -336,6 +341,9 @@ const media = (secrecy: Secrecy): Type => ({
     },
   },
 });
+
+/** kinds/media.md#in-a-definition: a record's files, by whose `variant` it's found: what a feed of videos asks for. A path doesn't go through a `ref`, so the union is in the field. */
+const MEDIA_FOUND: Type = { type: 'array', of: { ...media('either'), index: ['exact'] }, max: 20 };
 
 /** 12 §1: spaces, each defined by its owner's space record. */
 export const SPACE_DEFINITION: Definition = {
@@ -491,7 +499,7 @@ export const HOMES_DEFINITION: Definition = {
 /** kinds/site.md: a static website, whose manifest lists its files (see sites.ts). */
 export const SITE_DEFINITION: Definition = {
   name: 'site',
-  slot: { type: 'string', pattern: '([a-z0-9]+(-[a-z0-9]+)*)?' },
+  slot: { type: 'string', max: 64, pattern: '([a-z0-9]+(-[a-z0-9]+)*)?' },
   types: { avatar: avatar('public') },
   body: {
     type: 'object',
@@ -509,29 +517,6 @@ export const SITE_DEFINITION: Definition = {
       copiedFrom: { type: 'url', max: 2048, index: ['exact'] },
     },
     required: ['manifest', 'servers'],
-  },
-};
-
-/** kinds/kind-info.md: what people need to know about a kind. */
-export const KIND_INFO_DEFINITION: Definition = {
-  name: 'kind-info',
-  slot: { type: 'cid' },
-  types: { avatar: avatar('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: { type: 'string', max: 128, index: ['prefix', 'text'] },
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      content: { type: 'string', index: ['text'] },
-      fields: { type: 'map', of: { type: 'string' } },
-      definition: { type: 'string', max: 65536 },
-      status: { type: 'string', values: ['active', 'deprecated'], index: ['exact'] },
-      replaces: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
-      replacedBy: { type: 'array', of: { type: 'cid' }, unique: true, index: ['exact'] },
-      fallback: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
-      icon: { type: 'ref', to: 'avatar' },
-      links: LINKS,
-    },
   },
 };
 
@@ -624,12 +609,16 @@ const REFS: Type = {
 
 /**
  * kinds/fields.md: who a record names, each by a URI: an Ankh identity, or an account
- * elsewhere (`nostr:npub1…`, an ActivityPub actor's id, a Bluesky DID).
+ * elsewhere (`nostr:npub1…`, an ActivityPub actor's id, a Bluesky DID). With
+ * all else that a comment indexes, 128 are within 03 §7.6's 256 values.
  */
-const MENTIONS: Type = { type: 'array', of: { type: 'url', max: 2048 }, max: 256, unique: true, index: ['exact'] };
+const MENTIONS: Type = { type: 'array', of: { type: 'url', max: 2048 }, max: 128, unique: true, index: ['exact'] };
 
-/** kinds/fields.md: a hashtag, lowercase and without its `#`: letters of any script with their marks, digits and `_`. */
-const TOPIC: Type = { type: 'string', max: 64, pattern: '[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+' };
+/** The same of a profile, and of what someone does to one thing, which only its authors need to hear of. */
+const FEW_MENTIONS: Type = { ...MENTIONS, max: 8 };
+
+/** kinds/fields.md: a hashtag, lowercase and without its `#`: letters of any script with their marks, digits, `_`, and the signs that words are written with in some scripts. */
+const TOPIC: Type = { type: 'string', max: 64, pattern: '[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+' };
 const TOPICS: Type = { type: 'array', of: TOPIC, max: 32, unique: true, index: ['exact'] };
 
 /**
@@ -676,7 +665,7 @@ export const PROFILE_DEFINITION: Definition = {
       avatar: { type: 'ref', to: 'avatar' },
       banner: { type: 'ref', to: 'image' },
       content: { type: 'string', max: 10000, index: ['text'] },
-      mentions: { ...MENTIONS, max: 8 },
+      mentions: FEW_MENTIONS,
       topics: TOPICS,
       emojis: { ...EMOJIS, max: 8 },
       facets: FACETS,
@@ -685,6 +674,7 @@ export const PROFILE_DEFINITION: Definition = {
       location: { type: 'string', max: 128 },
       labels: LABELS,
     },
+    open: true,
   },
 };
 
@@ -732,7 +722,7 @@ export const APP_DEFINITION: Definition = {
   },
 };
 
-/** kinds/release.md: one version of an app, with its files. */
+/** kinds/release.md: one version of an app, with its files. One whose `state` is `withdrawn` stays so. */
 export const RELEASE_DEFINITION: Definition = {
   name: 'release',
   slot: { type: 'cid', from: ['body.app', 'body.version'] },
@@ -743,7 +733,7 @@ export const RELEASE_DEFINITION: Definition = {
       version: { type: 'string', max: 64, pattern: '[0-9A-Za-z]+([.+_\\-][0-9A-Za-z]+)*', index: ['exact'] },
       channel: { type: 'string', max: 64, pattern: '[a-z0-9]+([.\\-][a-z0-9]+)*', index: ['exact'] },
       content: { type: 'string', max: 100000, index: ['text'] },
-      withdrawn: { type: 'boolean', index: ['exact'] },
+      state: { type: 'string', values: ['withdrawn'], ratchet: true, index: ['exact'] },
       commit: { type: 'string', pattern: '[0-9a-f]{40}|[0-9a-f]{64}', index: ['exact'] },
       servers: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
       files: {
@@ -776,7 +766,7 @@ export const RELEASE_DEFINITION: Definition = {
 /** kinds/mute.md: a person or a thread its author wants to see no more of. Its slot is random, as deletions show it. */
 export const MUTE_DEFINITION: Definition = {
   name: 'mute',
-  slot: { type: 'string' },
+  slot: RANDOM_SLOT,
   readers: ['author'],
   body: { type: 'object', fields: { subject: URI }, required: ['subject'] },
 };
@@ -810,7 +800,7 @@ export const MUTED_WORDS_DEFINITION: Definition = {
 /** kinds/report.md: asks those it's to, whom alone relays serve it to besides its author, to look at something. Its slot is random, as deletions show it. */
 export const REPORT_DEFINITION: Definition = {
   name: 'report',
-  slot: { type: 'string' },
+  slot: RANDOM_SLOT,
   readers: ['author', 'body.to'],
   body: {
     type: 'object',
@@ -842,8 +832,8 @@ export const REPORT_DEFINITION: Definition = {
 /** kinds/post.md: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
-  slot: { type: 'string' },
-  types: { image: image('either'), media: media('either'), emoji: emoji('either'), facet: FACET },
+  slot: RANDOM_SLOT,
+  types: { image: image('either'), emoji: emoji('either'), facet: FACET },
   body: {
     type: 'object',
     fields: {
@@ -853,12 +843,13 @@ export const POST_DEFINITION: Definition = {
       quote: URI,
       languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
       labels: LABELS,
-      media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+      media: MEDIA_FOUND,
       refs: REFS,
       emojis: EMOJIS,
       facets: FACETS,
     },
     required: ['content'],
+    open: true,
   },
 };
 
@@ -870,8 +861,8 @@ export const POST_DEFINITION: Definition = {
  */
 export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
-  slot: { type: 'string' },
-  types: { image: image('either'), media: media('either'), emoji: emoji('either'), facet: FACET },
+  slot: RANDOM_SLOT,
+  types: { image: image('either'), emoji: emoji('either'), facet: FACET },
   body: {
     type: 'object',
     fields: {
@@ -884,12 +875,13 @@ export const COMMENT_DEFINITION: Definition = {
       quote: URI,
       languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
       labels: LABELS,
-      media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+      media: MEDIA_FOUND,
       refs: REFS,
       emojis: EMOJIS,
       facets: FACETS,
     },
     required: ['content', 'parent', 'ancestors', 'depth'],
+    open: true,
   },
 };
 
@@ -906,8 +898,8 @@ export const REACTION_DEFINITION: Definition = {
     fields: {
       subject: URI,
       reactions: { type: 'array', of: { type: 'string', min: 1, max: 128 }, min: 1, max: 16, unique: true, index: ['exact'] },
-      emojis: EMOJIS,
-      mentions: MENTIONS,
+      emojis: REACTION_EMOJIS,
+      mentions: FEW_MENTIONS,
       refs: REFS,
     },
     required: ['subject', 'reactions'],
@@ -921,7 +913,7 @@ export const REPOST_DEFINITION: Definition = {
   types: { image: image('either') },
   body: {
     type: 'object',
-    fields: { subject: URI, mentions: MENTIONS, refs: REFS },
+    fields: { subject: URI, mentions: FEW_MENTIONS, refs: REFS },
     required: ['subject'],
   },
 };
@@ -994,7 +986,7 @@ export const CHANNEL_REQUEST_DEFINITION: Definition = {
 /** kinds/message.md: a message in a room. A later version is an edit, and one whose `state` is `deleted` is the last. */
 export const MESSAGE_DEFINITION: Definition = {
   name: 'message',
-  slot: { type: 'string', min: 1 },
+  slot: RANDOM_SLOT,
   publish: 'refuse',
   types: {
     image: image('secret'),
@@ -1016,6 +1008,7 @@ export const MESSAGE_DEFINITION: Definition = {
       facets: FACETS,
     },
     required: ['locator', 'content'],
+    open: true,
   },
 };
 
@@ -1031,7 +1024,7 @@ export const MESSAGE_REACTION_DEFINITION: Definition = {
       locator: LOCATOR,
       subject: { type: 'url', max: 2048 },
       reactions: { type: 'array', of: { type: 'string', min: 1, max: 128 }, max: 16, unique: true },
-      emojis: EMOJIS,
+      emojis: REACTION_EMOJIS,
     },
     required: ['locator', 'subject', 'reactions'],
   },
@@ -1083,7 +1076,6 @@ export const APP_KIND = kindOf(APP_DEFINITION);
 export const RELEASE_KIND = kindOf(RELEASE_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const CHANNEL_REQUEST_KIND = kindOf(CHANNEL_REQUEST_DEFINITION);
-export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
 
 /** The protocol's own kinds by name, which every relay ships with (03 §9, 07 §4). */
 export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
@@ -1122,7 +1114,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   release: RELEASE_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
   'channel-request': CHANNEL_REQUEST_DEFINITION,
-  'kind-info': KIND_INFO_DEFINITION,
 };
 
 /** Every kind this repository defines, by name. */
@@ -1223,10 +1214,21 @@ export const standardKinds: KindLookup = kinds();
 // ---------------------------------------------------------------------------
 // Values against types (03 §5, §8.1).
 
-/** 03 §5: an absolute URL, with a scheme, that the WHATWG URL Standard can parse. */
-export function isUrl(x: unknown): x is string {
+/**
+ * 03 §5.10: a URL in its one form, or undefined if it isn't an absolute one: as
+ * the WHATWG URL Standard serializes it, but with no `/` after an origin alone,
+ * as relays' base URLs are written (07 §1.1).
+ */
+export function urlForm(x: string): string | undefined {
   // Without a base, the URL Standard parses only absolute URLs, which have a scheme.
-  return typeof x === 'string' && URL.canParse(x);
+  if (!URL.canParse(x)) return undefined;
+  const { href, origin } = new URL(x);
+  return href === `${origin}/` ? origin : href;
+}
+
+/** 03 §5.10: an absolute URL, in its one form. */
+export function isUrl(x: unknown): x is string {
+  return typeof x === 'string' && urlForm(x) === x;
 }
 
 /** 06 §2: the fewest bytes of something sealed: its type, an ML-KEM-768 ciphertext, a tag, and one byte. */
@@ -1278,7 +1280,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (t.role !== undefined && !t.role.some((role) => isWellFormedKey(v, role))) no(`${keyTypeName(v as string)} is not allowed for ${t.role.join(' or ')} keys`);
       return;
     case 'url':
-      if (!isUrl(v)) no('must be an absolute URL in the form the URL Standard serializes it');
+      if (!isUrl(v)) no('must be an absolute URL, as the URL Standard serializes it, without the / of an origin alone');
       if (t.max !== undefined && chars(v as string) > t.max) no(`must be at most ${t.max} characters`);
       return;
     case 'base64url':

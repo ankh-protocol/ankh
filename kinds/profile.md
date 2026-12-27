@@ -47,6 +47,8 @@ Who an identity is: a name, pictures and a bio, in their own words.
 Feeds load a profile for every author, so it stays small. How to pay someone is
 in their [Payment methods](payment-methods.md).
 
+Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fields)).
+
 ## The account shown
 
 `account` is one of the author's accounts, by its URI
@@ -158,7 +160,7 @@ The exact definition, whose hash is the kind's id
           "variants": {
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
-            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" } }, "required": ["topic"] },
+            "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" } }, "required": ["topic"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
           },
           "open": true
@@ -176,14 +178,15 @@ The exact definition, whose hash is the kind's id
       "banner": { "type": "ref", "to": "image" },
       "content": { "type": "string", "max": 10000, "index": ["text"] },
       "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 8, "unique": true, "index": ["exact"] },
-      "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" }, "max": 32, "unique": true, "index": ["exact"] },
+      "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" }, "max": 32, "unique": true, "index": ["exact"] },
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 8 },
       "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 },
       "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 },
       "account": { "type": "url", "max": 2048 },
       "location": { "type": "string", "max": 128 },
       "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] }
-    }
+    },
+    "open": true
   }
 }
 ```

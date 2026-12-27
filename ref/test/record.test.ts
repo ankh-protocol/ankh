@@ -7,7 +7,7 @@ import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, t
 import { operationKind, RELAY_OPERATIONS } from '../src/auth.ts';
 import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, DEFINITIONS, record, K, makeIdentity, on, ref, testKinds, text, uri } from './helpers.ts';
+import { at, DEFINITIONS, record, K, makeIdentity, on, ref, subjectSlot, testKinds, text, uri } from './helpers.ts';
 
 const dave = makeIdentity('dave');
 
@@ -100,11 +100,10 @@ test('regular records have no slot or updated; addressable records have slot and
 test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (kinds/post.md, kinds/comment.md)', () => {
   const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
-  assert.match(reason(check(record(dave, { kind: POST_KIND, slot: 'xwq3d6cfhzcfu', body: text('yes', on(post)) }))), /body: unknown member parent/, 'a post is never a comment');
-  const comment = record(dave, { kind: COMMENT_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { ...on(post), refs: [ref(post, ['https://relay.example.com/'])] }) });
+  const comment = record(dave, { kind: COMMENT_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { ...on(post), refs: [ref(post, ['https://relay.example.com'])] }) });
   assert.equal(comment.body.parent, formatAddress(dave.identity, POST_KIND, post.slot!));
   assert.deepEqual(comment.body.ancestors, [comment.body.parent]);
-  assert.deepEqual(comment.body.refs, [{ uri: comment.body.parent, id: post.id, relays: ['https://relay.example.com/'] }], 'refs pin the version seen, with relays as hints');
+  assert.deepEqual(comment.body.refs, [{ uri: comment.body.parent, id: post.id, relays: ['https://relay.example.com'] }], 'refs pin the version seen, with relays as hints');
   assert.equal(check(comment).valid, true);
   const commentOn = (b: Body) => check(record(dave, { kind: COMMENT_KIND, slot: 'jjspjlyblwqvr', body: text('yes', b) }));
   assert.match(reason(commentOn({ parent: uri(post) })), /body: missing ancestors/, 'a comment names its thread');
@@ -141,7 +140,7 @@ test('slot is covered by the id, and holds what the kind says; expires is option
   assert.match(reason(check(record(dave, { kind: K.bookmark, slot: ev.id }))), /slot: must be an address/, 'a bare id');
   assert.match(reason(check(record(dave, { kind: K.bookmark, slot: dave.identity }))), /slot: must be an address/, 'an identity');
   assert.equal(check(record(dave, { kind: K.bookmark, slot: formatAddress(dave.identity, K.article, 'a') })).valid, true);
-  assert.match(reason(check(record(dave, { kind: K.bookmark, slot: 'https://example.com/' }))), /slot: must be an address/);
+  assert.match(reason(check(record(dave, { kind: K.bookmark, slot: 'https://example.com' }))), /slot: must be an address/);
 });
 
 test('expires: later than the record\'s time, and as the kind allows', () => {
@@ -193,7 +192,10 @@ test('the body follows its kind: required fields, no others, each of its type al
   const post = (body: unknown) => check(reid({ ...record(dave, { body: text('') }), body }));
   assert.equal(post(text('hi', { topics: ['a', 'b'] })).valid, true);
   assert.match(reason(post({})), /body: missing content/);
-  assert.match(reason(post(text('hi', { title: 'x' }))), /body: unknown member title/);
+  assert.match(reason(check(record(dave, { kind: K.repost, slot: subjectSlot(dave.identity), body: { subject: dave.identity, title: 'x' } }))), /body: unknown member title/);
+  // The bodies people read are open to what apps add, which only follows 02 §3 (kinds/fields.md#an-apps-own-fields).
+  assert.equal(post(text('hi', { exampleVia: { app: 'Lantern' } })).valid, true);
+  assert.match(reason(post(text('hi', { 'example-via': 'x' }))), /example-via/);
   assert.match(reason(post({ content: 1 })), /body.content: must be a string/);
   assert.match(reason(post(text('hi', { topics: ['a', 'a'] }))), /body.topics: has an element twice/);
   assert.match(reason(post(text('hi', { topics: ['x'.repeat(65)] }))), /body.topics\[0\]: must be at most 64 characters/);
@@ -275,7 +277,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   for (const t of ['Quantum', '#quantum', '$btc', 'post-quantum', '🦀']) assert.match(reason(post(text('hi', { topics: [t] }))), /body.topics\[0\]: must match the pattern/, t);
   for (const l of ['Spoiler', 'graphic media', '']) assert.match(reason(post(text('hi', { labels: [l] }))), /body.labels\[0\]: must match the pattern/, l);
   // A web page's preview is in its ref: what it's called, and a picture small enough to load unasked (kinds/fields.md#previews).
-  const page = (o: object) => post(text('hi', { quote: 'https://example.com/', refs: [{ uri: 'https://example.com/', ...o }] }));
+  const page = (o: object) => post(text('hi', { quote: 'https://example.com', refs: [{ uri: 'https://example.com', ...o }] }));
   const { variant: _v, ...picture } = photo;
   assert.equal(page({ title: 'Example', summary: 'A page.', image: picture }).valid, true);
   assert.match(reason(page({ title: '' })), /body.refs\[0\].title: must be at least 1/);
@@ -367,7 +369,7 @@ test('deletions are regular, and name their author\'s records by id and address,
   assert.match(reason(check(del({ ids: [post.id, post.id] }))), /twice/);
   assert.match(reason(check(del({ ids: Array.from({ length: 257 }, (_, i) => cidOf({ i })) }))), /at most 256 elements/);
   const many = (n: number) => Array.from({ length: n }, (_, i) => addr(K.article, `a${i}`));
-  assert.match(reason(check(del({ ids: Array.from({ length: 200 }, (_, i) => cidOf({ i })), addresses: many(57) }))), /more than 256 values indexed/, 'both are indexed, so the limit on indexed values bounds them together');
+  assert.equal(check(del({ ids: Array.from({ length: 256 }, (_, i) => cidOf({ i })), addresses: many(256) })).valid, true, 'none is indexed in the body, so 256 of each fit: meta.deletes finds them');
   assert.match(reason(check(del({ addresses: [addr(K.article, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
   // Each field holds one kind of thing.
   for (const t of [dave.identity, addr(K.article, 'x')]) assert.match(reason(check(del({ ids: [t] }))), /body.ids\[0\]: must be a record id/, t);
