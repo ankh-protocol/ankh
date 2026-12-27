@@ -14,6 +14,7 @@ enough to load unasked. One that isn't makes its record invalid
 
 | Member | Type | Variants | Required | Meaning |
 | --- | --- | --- | --- | --- |
+| `variant` | `string` | all | in `media` | Which of the four it is: `image`, `video`, `audio` or `file`. Only in a list of files; a field for one picture, such as `avatar` or `poster`, has none. |
 | `url` | `url` | all | yes | Where to fetch it. |
 | `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
 | `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([05 §2](../spec/05-encoding.md#2-hashing)); the hash Blossom writes in hex. |
