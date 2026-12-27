@@ -445,14 +445,27 @@ Only counts have it. The relay:
 | --- | --- |
 | `from` | The `updated` of its first record. It ends before the next one's `from` |
 | `count` | How many records it has, at least 1 |
-| `fingerprint` | The CID ([05 §2](05-encoding.md#2-hashing)) of the canonical form of an array of their ids, in that order |
+| `fingerprint` | A hash of their ids, in that order, as below |
+
+To make a fingerprint:
+
+1. Cut the range's ids into **pieces**: one ends after each id that ends in
+   `aa`, about one in 256, and the last has what's left, if anything is.
+2. Take the CID ([05 §2](05-encoding.md#2-hashing)) of the canonical form of
+   each piece, an array of its ids.
+3. The fingerprint is the CID of the canonical form of an array of those CIDs,
+   in order, though there's only one.
+
+So whoever keeps the CIDs of its pieces hashes again only those that changed
+([rationale](../docs/rationale.md#relays-compare-by-ranges-of-time)).
 
 - Nothing counted: `"ranges": []`.
 - It MUST be exact: no `approximate`.
 - What the filter can't find (§2.3) is in neither the counts nor the
   fingerprints.
-- It takes reading the id and time of every match. Relays SHOULD have an index
-  with both, and MAY limit how often someone asks (`rate-limited`).
+- The first time, it takes reading the id and time of every match. Relays SHOULD
+  have an index with both, and keep the pieces of what's asked for often. They
+  MAY limit how often someone asks (`rate-limited`).
 
 ## 12. Readers
 

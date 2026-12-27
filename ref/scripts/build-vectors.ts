@@ -7,6 +7,7 @@ import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encod
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
+import { endsPiece, fingerprint } from '../src/sync.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -568,9 +569,25 @@ function encodingVectors() {
     redirect('a negative number in sort other than -1', `json=${percentEncode('{"where":{},"sort":{"published":-2}}')}`),
     redirect('q as well', `json=${percentEncode('{"where":{}}')}&q=${percentEncode('{"where":{}}')}`),
   ];
+  // Real ids, some of which end a piece (08 §11.1).
+  const cut: string[] = [];
+  const uncut: string[] = [];
+  for (let i = 0; cut.length < 3 || uncut.length < 5; i++) {
+    const id = rawCid(utf8('fingerprint ' + i));
+    if (endsPiece(id)) cut.push(id);
+    else if (uncut.length < 5) uncut.push(id);
+  }
+  const fingerprints = [
+    { name: 'one id', ids: [uncut[0]!] },
+    { name: 'none that ends a piece', ids: uncut.slice(0, 3) },
+    { name: 'one that ends a piece, among others', ids: [uncut[0]!, uncut[1]!, cut[0]!, uncut[2]!] },
+    { name: 'the last ends a piece, so nothing is left', ids: [uncut[0]!, cut[0]!] },
+    { name: 'pieces of one id', ids: cut.slice(0, 3) },
+    { name: 'several pieces', ids: [uncut[0]!, cut[0]!, uncut[1]!, uncut[2]!, cut[1]!, cut[2]!, uncut[3]!, uncut[4]!] },
+  ].map((x) => ({ ...x, fingerprint: fingerprint(x.ids.map((id) => ({ id, updated: '' }))) }));
   return {
     description:
-      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -587,6 +604,7 @@ function encodingVectors() {
     keys,
     queryUrls: queryUrls,
     queryRedirects,
+    fingerprints,
   };
 }
 

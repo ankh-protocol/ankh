@@ -77,6 +77,7 @@ import {
   type Scalar,
 } from './query.ts';
 import { Counts } from './counts.ts';
+import { Splits, withoutTimes, type ReadEntries } from './splits.ts';
 import { isStale, Joins, rulesOut, type Found as Joined } from './joins.ts';
 import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
@@ -186,8 +187,10 @@ export interface StoreOptions {
    * refused with `unsupported`. Unlimited by default.
    */
   maxRead?: { page: number; set: number };
-  /** From how many on the store keeps a count it made up to date (src/counts.ts): 1,000 by default, as smaller ones are quick to make again. */
+  /** From how many on the store keeps a count it made, or the pieces of a split one, up to date (src/counts.ts, src/splits.ts): 1,000 by default, as smaller ones are quick to make again. */
   keepCountsFrom?: number;
+  /** How many ids and times a split count reads at a time, others being answered in between (`Store.splitting`): 10,000 by default, some 20 ms. */
+  entriesAtATime?: number;
 }
 
 /**
@@ -265,7 +268,9 @@ export class Store {
   /** What subqueries found (08 §8), until a record that could change it comes or goes. */
   private readonly joins = new Joins();
   /** Large counts of public records (08 §11), kept up to date. */
-  private readonly counts = new Counts((e, where) => !rulesOut(where, e) && matches(this.indexedView(e), where, this.indexOf(e), this.metaOf));
+  private readonly counts = new Counts((e, where) => this.matchesFilter(e, where));
+  /** The pieces of large split counts (08 §11.1), kept up to date. */
+  private readonly splits: Splits;
   private readonly keepCountsFrom: number;
 
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
@@ -277,6 +282,7 @@ export class Store {
     this.backend = options.backend ?? new MemoryBackend();
     this.maxRead = options.maxRead ?? { page: Infinity, set: Infinity };
     this.keepCountsFrom = options.keepCountsFrom ?? 1_000;
+    this.splits = new Splits((e, where) => this.matchesFilter(e, where), options.entriesAtATime ?? 10_000);
   }
 
   /** The definition of a kind, if the store knows it. */
@@ -822,10 +828,10 @@ export class Store {
     const deletes = [...deleted.ids, ...deleted.addresses, ...deleted.identities];
     const d = this.definition(e.kind);
     const deleters = this.deletersOf(e).filter((who) => who !== e.author);
-    const before = this.counts.empty || !isAddressable(e) ? undefined : this.holds(e);
+    const before = !this.keeps || !isAddressable(e) ? undefined : this.holds(e);
     this.backend.insert(e, this.arrival(), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
     this.changed(e);
-    if (!this.counts.empty && (before === undefined || isAhead(e, before, d))) this.counts.shift(before, e);
+    if (this.keeps && (before === undefined || isAhead(e, before, d))) this.shift(before, e);
     if (deletes.length > 0) this.applyDeletion(e, deleted);
     return { ok: true };
   }
@@ -897,10 +903,25 @@ export class Store {
   }
 
   private remove(e: AnkhRecord): void {
-    const before = this.counts.empty ? undefined : this.holds(e);
+    const before = this.keeps ? this.holds(e) : undefined;
     this.backend.delete(e.id);
     this.changed(e);
-    if (before) this.counts.shift(before, isAddressable(e) ? this.holds(e) : undefined);
+    if (before) this.shift(before, isAddressable(e) ? this.holds(e) : undefined);
+  }
+
+  /** Whether it keeps any count, or pieces of one, up to date. */
+  private get keeps(): boolean {
+    return !this.counts.empty || !this.splits.empty;
+  }
+
+  /** What an address, or a regular record's id, holds went from one record to another, or from or to nothing. */
+  private shift(from: AnkhRecord | undefined, to: AnkhRecord | undefined): void {
+    this.counts.shift(from, to);
+    this.splits.shift(from, to);
+  }
+
+  private matchesFilter(e: AnkhRecord, where: Filter): boolean {
+    return !rulesOut(where, e) && matches(this.indexedView(e), where, this.indexOf(e), this.metaOf);
   }
 
   /** What a record's address has as its current version, though it has expired; or a regular record itself. */
@@ -914,6 +935,7 @@ export class Store {
       return this.backend.transaction(fn);
     } catch (err) {
       this.counts.clear();
+      this.splits.clear();
       throw err;
     }
   }
@@ -923,11 +945,11 @@ export class Store {
     const together = new Map<string, AnkhRecord[]>();
     for (const e of records) {
       this.changed(e);
-      if (this.counts.empty) continue;
+      if (!this.keeps) continue;
       const item = uriOf(e);
       together.set(item, [...(together.get(item) ?? []), e]);
     }
-    for (const es of together.values()) this.counts.shift(this.holds(es[0]!, es), isAddressable(es[0]!) ? this.holds(es[0]!) : undefined);
+    for (const es of together.values()) this.shift(this.holds(es[0]!, es), isAddressable(es[0]!) ? this.holds(es[0]!) : undefined);
   }
 
   /** A record came or went, which may change what subqueries found: by itself, or by who may read its space (12 §6.2). */
@@ -1278,22 +1300,39 @@ export class Store {
 
   /** Count what a query matches in ranges of time, each with a fingerprint, as its `split` asks (08 §11.1). */
   split(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): SplitCount {
+    const steps = this.splitting(input, limits, viewer);
+    for (;;) {
+      const { done, value } = steps.next();
+      if (done) return value;
+    }
+  }
+
+  /** As `split`, yielding now and then while it reads much, so that others can be answered, and records stored, in between. */
+  *splitting(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Generator<void, SplitCount> {
     const q = checkCountQuery(input, limits, this.meta);
     if (q.split === undefined) fail('invalid', 'a count is split only if it says into how many');
     this.checkReaders(q, viewer);
-    const { where, versions, accept } = this.prepare(q, limits, viewer);
-    const entries = this.entries(where, versions, accept) ?? this.readAll(where, versions, viewer, accept).map((e) => ({ id: e.id, updated: timeOf(e) })).sort(compareEntries);
+    const joined: Joined[] = [];
+    const { where, versions, accept } = this.prepare(q, limits, viewer, undefined, joined);
+    // As with counts, what subqueries find changes, so it isn't kept.
+    if (this.backend.entries && this.acceptsAll(accept) && versions === 'current' && joined.length === 0) {
+      const read = (now: string): ReadEntries => (o) => this.entries(withoutTimes(where).base, versions, accept, { ...o, now });
+      const kept = yield* this.splits.split(where, q.split, read, () => timestamp(this.now()), this.keepCountsFrom);
+      if (kept) return kept;
+    }
+    const entries = this.entries(where, versions, accept)?.entries ?? this.readAll(where, versions, viewer, accept).map((e) => ({ id: e.id, updated: timeOf(e) })).sort(compareEntries);
     return splitEntries(entries, q.split);
   }
 
   /** What the backend can list of a filter's matches without the store reading them, but for what the filter can't find (08 §12); undefined if the store has to look. */
-  private entries(where: Filter, versions: 'current' | 'all', accept: Accept): Entry[] | undefined {
-    const found = this.acceptsAll(accept) ? this.backend.entries?.({ where, versions, now: timestamp(this.now()) }) : undefined;
+  private entries(where: Filter, versions: 'current' | 'all', accept: Accept, o: { after?: Entry; upto?: Entry; limit?: number; now?: string } = {}): ReturnType<ReadEntries> {
+    const found = this.acceptsAll(accept) ? this.backend.entries?.({ now: timestamp(this.now()), ...o, where, versions }) : undefined;
     if (!found) return undefined;
+    const more = found.length === o.limit;
     const hidden = new Set([...new Set(found.map((e) => e.kind))].filter((k) => this.hasReaders(k) || this.definition(k)?.unlisted !== undefined));
     // One that the filter names may be found, by some.
     for (const k of hidden) if (namesKind(where, k)) return undefined;
-    return hidden.size === 0 ? found : found.filter((e) => !hidden.has(e.kind));
+    return { entries: hidden.size === 0 ? found : found.filter((e) => !hidden.has(e.kind)), more };
   }
 
   /** Does a filter have a top-level condition on `kind` naming only kinds the store knows to have no readers, and not to be unlisted (08 §12)? */

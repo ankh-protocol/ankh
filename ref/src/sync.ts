@@ -39,9 +39,24 @@ export function compareEntries(a: Entry, b: Entry): number {
   return compareStrings(a.updated, b.updated) || compareStrings(a.id, b.id);
 }
 
-/** One CID for some records in order: of the canonical form of an array of their ids (08 §11.1). */
+/** Whether a piece ends with this id (08 §11.1): one in 256 does. */
+export const endsPiece = (id: string): boolean => id.endsWith('aa');
+
+/** The CID of the canonical form of an array of ids, or of records' ids. */
+export function hashIds(ids: readonly (string | Entry)[]): string {
+  return rawCid(utf8(canonical(ids.map((x) => (typeof x === 'string' ? x : x.id)))));
+}
+
+/** One CID for some records in order: of the CIDs of the pieces their ids are cut into (08 §11.1). */
 export function fingerprint(entries: readonly Entry[]): string {
-  return rawCid(utf8(canonical(entries.map((e) => e.id))));
+  const pieces: string[] = [];
+  let start = 0;
+  entries.forEach((e, i) => {
+    if (!endsPiece(e.id) && i < entries.length - 1) return;
+    pieces.push(hashIds(entries.slice(start, i + 1)));
+    start = i + 1;
+  });
+  return hashIds(pieces);
 }
 
 /** Split records, in order, into at most `n` ranges of about as many (08 §11.1). Those of one time are all in one. */

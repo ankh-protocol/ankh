@@ -10,6 +10,7 @@ import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { publishRequest } from '../src/publish.ts';
+import { fingerprint } from '../src/sync.ts';
 import { ALL_DEFINITIONS, checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { facetsOf, facetText, type Facet } from '../src/facets.ts';
@@ -84,6 +85,7 @@ test('encoding vectors verify', () => {
     assert.equal(isWellFormedKey(c.key), c.wellFormed, c.name);
     assert.equal(keyTypeName(c.key) ?? null, c.type, c.name);
   }
+  for (const f of v.fingerprints) assert.equal(fingerprint(f.ids.map((id: string) => ({ id, updated: '' }))), f.fingerprint, f.name);
   for (const u of v.queryUrls) {
     if (u.valid) {
       assert.equal(queryTarget('/query', u.query, u.after), u.target, u.name);

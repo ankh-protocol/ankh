@@ -1,5 +1,5 @@
 {
-  "description": "Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1).",
+  "description": "Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).",
   "seedDerivation": "seed(label, n) = first n bytes of SHA-256(\"<label>:0\") || SHA-256(\"<label>:1\") ...; keys use label \"<alg>/<label>\"",
   "canonical": [
     {
@@ -767,6 +767,65 @@
       "valid": false,
       "search": "json=%7B%22where%22%3A%7B%7D%7D&q=%7B%22where%22%3A%7B%7D%7D",
       "reason": "a query URL has q or json, then optionally after, and nothing else"
+    }
+  ],
+  "fingerprints": [
+    {
+      "name": "one id",
+      "ids": [
+        "bafkreif5gjjmghw5ma32jtyvb2g2vcqwhqpjoflz2du3j7o6zmhb3vh2mm"
+      ],
+      "fingerprint": "bafkreihw7rgikm66ssuj4jgx74rfohreeiekgeizls72xb7isr5khuhtt4"
+    },
+    {
+      "name": "none that ends a piece",
+      "ids": [
+        "bafkreif5gjjmghw5ma32jtyvb2g2vcqwhqpjoflz2du3j7o6zmhb3vh2mm",
+        "bafkreidsfs6vex35grnvrbyxblsakw624bftcclaiy6okwylivmfo6t5rm",
+        "bafkreifxctwg7uxnieacxnwvp3sdlb3r6bbzmlfimjcczxjottokqj5dxy"
+      ],
+      "fingerprint": "bafkreieznqre7hclx5p42aoidzt5nljudyxt6frkmdw4te32ob3ce5xp4y"
+    },
+    {
+      "name": "one that ends a piece, among others",
+      "ids": [
+        "bafkreif5gjjmghw5ma32jtyvb2g2vcqwhqpjoflz2du3j7o6zmhb3vh2mm",
+        "bafkreidsfs6vex35grnvrbyxblsakw624bftcclaiy6okwylivmfo6t5rm",
+        "bafkreiazlsnxocyduft7oo4ryipge2hopesq6f6szipuyq45ft7ouc2daa",
+        "bafkreifxctwg7uxnieacxnwvp3sdlb3r6bbzmlfimjcczxjottokqj5dxy"
+      ],
+      "fingerprint": "bafkreifya3epa2i4y2d4x2g2fbekztwfncnog5phrm2qrtmkgb2bhcl2ba"
+    },
+    {
+      "name": "the last ends a piece, so nothing is left",
+      "ids": [
+        "bafkreif5gjjmghw5ma32jtyvb2g2vcqwhqpjoflz2du3j7o6zmhb3vh2mm",
+        "bafkreiazlsnxocyduft7oo4ryipge2hopesq6f6szipuyq45ft7ouc2daa"
+      ],
+      "fingerprint": "bafkreia2zpm2zm5yh5qubr3qlm4isxvi55ypurwdidtnkyawvcum35neky"
+    },
+    {
+      "name": "pieces of one id",
+      "ids": [
+        "bafkreiazlsnxocyduft7oo4ryipge2hopesq6f6szipuyq45ft7ouc2daa",
+        "bafkreignc3kqhlwxbjpcymbmy4mdhsofoviwd3bzksgttleqee52p4egaa",
+        "bafkreiflwhf3ru4w5k4oz6aqxrku57ifpi6d7dbcnv3lctle2epifxzpaa"
+      ],
+      "fingerprint": "bafkreif5op3kkauizvyhzvbi42li6i3kwvibx5wqppilmqzz4s4akqwwkm"
+    },
+    {
+      "name": "several pieces",
+      "ids": [
+        "bafkreif5gjjmghw5ma32jtyvb2g2vcqwhqpjoflz2du3j7o6zmhb3vh2mm",
+        "bafkreiazlsnxocyduft7oo4ryipge2hopesq6f6szipuyq45ft7ouc2daa",
+        "bafkreidsfs6vex35grnvrbyxblsakw624bftcclaiy6okwylivmfo6t5rm",
+        "bafkreifxctwg7uxnieacxnwvp3sdlb3r6bbzmlfimjcczxjottokqj5dxy",
+        "bafkreignc3kqhlwxbjpcymbmy4mdhsofoviwd3bzksgttleqee52p4egaa",
+        "bafkreiflwhf3ru4w5k4oz6aqxrku57ifpi6d7dbcnv3lctle2epifxzpaa",
+        "bafkreieiykls5msknlsfkqxtfd3245okof6y7nei6tbew63yz6ou7xri3y",
+        "bafkreigza322tbitrkf6nhdu3xa6xui7tep5arz2h4zxnaufdtlvyrhbg4"
+      ],
+      "fingerprint": "bafkreieckfzinyaul6gtfkpnmvh743yg6wnwsd6zw7by6qutdric4c6pwu"
     }
   ]
 }

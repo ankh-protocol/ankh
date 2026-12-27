@@ -414,13 +414,19 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const viewer = viewerOf(req, RELAY_OPERATIONS.count);
     const { query, after } = await readQuery(req, url);
     if (after !== undefined) throw refuse('invalid', 'a count has no pages');
-    send(req, res, 200, countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) });
+    send(req, res, 200, await countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) });
   }
 
   /** What `/count` answers (08 §11): how many match, in ranges of time if the query has `split`. */
-  function countOf(query: unknown, viewer: string | undefined): object {
-    if (isObject(query) && 'split' in query) return store.split(query, c.limits, viewer);
-    return { count: store.count(query, c.limits, viewer) };
+  async function countOf(query: unknown, viewer: string | undefined): Promise<object> {
+    if (!isObject(query) || !('split' in query)) return { count: store.count(query, c.limits, viewer) };
+    const steps = store.splitting(query, c.limits, viewer);
+    for (;;) {
+      const { done, value } = steps.next();
+      if (done) return value;
+      // Others are answered between two reads of much.
+      await new Promise((resolve) => setImmediate(resolve));
+    }
   }
 
   /** A query asked for as a stream (08 §10): its stored records, `live`, then new ones as they arrive. */

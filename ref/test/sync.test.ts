@@ -5,7 +5,7 @@ import { canonical, rawCid, utf8 } from '../src/codec.ts';
 import { DELETION_KIND } from '../src/kinds.ts';
 import { timeOf, type AnkhRecord } from '../src/record.ts';
 import type { Store } from '../src/store.ts';
-import { compareEntries, findMissing, MAX_SPLIT, type Entry, type FindOptions, type Scope, type Source } from '../src/sync.ts';
+import { compareEntries, findMissing, fingerprint, MAX_SPLIT, type Entry, type FindOptions, type Scope, type Source } from '../src/sync.ts';
 import { K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
 const alice = makeIdentity('sync/alice');
@@ -48,10 +48,18 @@ test('a split count has ranges of about as many records, each with a fingerprint
   const all = [say(0, 0), say(1, 1_000), say(2, 2_000), say(3, 2_000), say(4, 2_000), say(5, 3_000), say(6, 4_000)];
   const { count, ranges } = storeOf(all).split({ ...statements, split: 3 });
   assert.equal(count, 7);
-  const of = (part: AnkhRecord[]) => ({ from: timeOf(part[0]!), count: part.length, fingerprint: rawCid(utf8(canonical(part.map(entry).sort(compareEntries).map((e) => e.id)))) });
+  const of = (part: AnkhRecord[]) => ({ from: timeOf(part[0]!), count: part.length, fingerprint: fingerprint(part.map(entry).sort(compareEntries)) });
   // Three in each, but what has the time of a range's last record is in it too.
   assert.deepEqual(ranges, [of(all.slice(0, 5)), of(all.slice(5))]);
   assert.deepEqual(storeOf([]).split({ ...statements, split: 2 }), { count: 0, ranges: [] });
+});
+
+test('a fingerprint is of the pieces that ids are cut into, after each that ends in aa', () => {
+  const cid = (x: string[]) => rawCid(utf8(canonical(x)));
+  const of = (...ids: string[]) => fingerprint(ids.map((id) => ({ id, updated: '' })));
+  assert.equal(of('b', 'ca'), cid([cid(['b', 'ca'])]));
+  assert.equal(of('b', 'caa', 'd'), cid([cid(['b', 'caa']), cid(['d'])]));
+  assert.equal(of('baa', 'caa'), cid([cid(['baa']), cid(['caa'])]));
 });
 
 test('only a count is split, into 2 to 256', () => {

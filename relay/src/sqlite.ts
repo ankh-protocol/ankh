@@ -31,6 +31,7 @@ import {
   type Counted,
   type Definition,
   type Entry,
+  type ExpiringEntry,
   type Filter,
   type IndexMap,
   type Position,
@@ -804,28 +805,44 @@ export class SqliteBackend implements Backend {
    * that takes, so no record is read, unless a condition finds few enough, or
    * is on what that index doesn't have.
    */
-  entries(o: { where: Filter; versions: 'current' | 'all'; now: string }): (Entry & { kind: string })[] | undefined {
+  entries(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): (ExpiringEntry & { kind: string })[] | undefined {
+    type Rows = (ExpiringEntry & { kind: string })[];
     const exact = new Where();
     if (!exactly(o.where, exact)) return undefined;
     const { conds } = conditions(o.where);
     const w = this.filters(o, []);
-    const rest = `${w.sql}${exact.sql} ORDER BY r.updated, r.tie`;
+    const rest = w.sql + exact.sql;
     const params = [...w.params, ...exact.params];
-    const select = 'r.tie AS id, r.updated, r.kind';
+    /** Between which entries, in the columns of a table. */
+    const between = (t: string) => {
+      const b = new Where();
+      if (o.after) b.add('(' + t + '.updated, ' + t + '.tie) > (?, ?)', o.after.updated, o.after.id);
+      if (o.upto) b.add('(' + t + '.updated, ' + t + '.tie) <= (?, ?)', o.upto.updated, o.upto.id);
+      return b;
+    };
+    const limited = o.limit !== undefined && Number.isFinite(o.limit) ? ' LIMIT ' + o.limit : '';
+    const select = 'r.tie AS id, r.updated, r.kind, r.expires';
+    const order = ' ORDER BY r.updated, r.tie';
+    const b = between('r');
     const uris = urisIn(conds);
     if (uris) {
       const found = byUri(uris);
-      return this.st(`SELECT ${select} FROM records r WHERE ${found.sql}${rest}`).all(...found.params, ...params) as unknown as (Entry & { kind: string })[];
+      return this.st('SELECT ' + select + ' FROM records r WHERE ' + found.sql + b.sql + rest + order).all(...found.params, ...b.params, ...params) as unknown as Rows;
     }
     const lookup = this.lookups(conds)[0];
-    if (lookup && (lookup.field !== 'kind' || lookup.estimate < ESTIMATE_CAP)) {
+    // Little is between two entries, so a kind's are looked up there, though it has many.
+    if (lookup && (lookup.field !== 'kind' || lookup.estimate < ESTIMATE_CAP || (o.after && o.upto))) {
       // The range of time is on `terms` too, so that a part of what's there is found by its index.
-      const times = conds.flatMap((c) => ('range' in c && c.field === 'updated' ? c.range : []));
-      const bounds = times.map((r) => ` AND t.updated ${SQL_OP[r.op]} ?`).join('');
-      const sql = `SELECT DISTINCT ${select} FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${lookup.values.map(() => '?').join(', ')})${bounds}${rest}`;
-      return this.st(sql).all(lookup.field, ...lookup.values, ...times.map((r) => r.v), ...params) as unknown as (Entry & { kind: string })[];
+      const t = between('t');
+      for (const c of conds) if ('range' in c && c.field === 'updated') for (const r of c.range) t.add('t.updated ' + SQL_OP[r.op] + ' ?', r.v);
+      // One value has its records in order, each once. Several have to be sorted, which reads them all.
+      const one = lookup.values.length === 1;
+      const sql =
+        'SELECT ' + (one ? '' : 'DISTINCT ') + select + ' FROM terms t ' + (one ? 'CROSS ' : '') + 'JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (' + lookup.values.map(() => '?').join(', ') + ')' +
+        t.sql + rest + (one ? ' ORDER BY t.updated, t.tie' + limited : order);
+      return this.st(sql).all(lookup.field, ...lookup.values, ...t.params, ...params) as unknown as Rows;
     }
-    return this.st(`SELECT ${select} FROM records r INDEXED BY records_updated WHERE 1${rest}`).all(...params) as unknown as (Entry & { kind: string })[];
+    return this.st('SELECT ' + select + ' FROM records r INDEXED BY records_updated WHERE 1' + b.sql + rest + order + limited).all(...b.params, ...params) as unknown as Rows;
   }
 
   /** A plan that reads the rows of `terms` for a field that meet a condition, in any order. */

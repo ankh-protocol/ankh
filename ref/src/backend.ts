@@ -7,6 +7,7 @@
 import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
 import type { Counted } from './counts.ts';
+import type { ExpiringEntry } from './splits.ts';
 import type { Entry } from './sync.ts';
 import { stepOf, type Definition, type IndexMap } from './kinds.ts';
 
@@ -105,9 +106,11 @@ export interface Backend {
    * Optionally, the id, `updated` and kind of all that a filter (its
    * subqueries resolved) matches, by `updated` and then id, without the Store
    * reading the records, for a count with `split` (08 §11.1). As for `count`,
-   * undefined when the backend can't decide the filter exactly.
+   * undefined when the backend can't decide the filter exactly. With `after`
+   * and `upto`, only those after one entry, and up to and with another. With
+   * `limit`, only the first so many, or all if it would read as much anyway.
    */
-  entries?(o: { where: Filter; versions: 'current' | 'all'; now: string }): (Entry & { kind: string })[] | undefined;
+  entries?(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): (ExpiringEntry & { kind: string })[] | undefined;
   /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (02 §4.2). The Store may delete them as they come. */
   arrivedBy(time: number): Iterable<Row>;
   /** The highest `seq` it was ever given, even if that record is gone, or 0. */

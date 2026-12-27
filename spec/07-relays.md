@@ -456,7 +456,7 @@ may stop at any of them, or go on with another relay.
   count it in your own fingerprints. Limit how many you keep for each relay.
 - **A range can differ because you have more**, and then nothing in it is missing.
 - **Compare what's recent often, and everything seldom.** Most of what's missing
-  is recent, and the first split reads the id of all that matches.
+  is recent, and the first split may read the id of all that matches.
 - Compare `"current"` versions, the default. Relays keep different old ones
   ([04 §2](04-versions.md#2-storing-versions)), so with `"all"` they'd never
   match.

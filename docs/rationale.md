@@ -1556,10 +1556,20 @@ of its own as it lacks. Queries, and answers compressed, without headers:
   that can't compare never know what they lack.
 - Ids are hashed in the order of the ranges, by time and then id, so a relay
   hashes as it reads its index, and sorts nothing.
+- **Pieces end where an id says so**, so everyone cuts the same, and a record
+  that comes or goes changes its own piece and no other. A relay keeps a CID
+  for each, some 4,000 for a million records, and reads again only the pieces
+  that changed, and those that a range ends inside. The reference relay takes
+  2 s to split a million records the first time, in steps of some 30 ms, and
+  then 0.02 s, whatever was published since.
+- Pieces cut by count would all move when one record is added to the first, and
+  pieces cut by time would hold one record or a million.
+- An author can choose ids that end pieces, or don't. That makes pieces
+  shorter or longer, and so a relay's work, but never hides a record: each
+  CID is still of every id in it.
 
-The cost: the first split reads the id of every match. The reference relay
-takes 2.4 s for a million records, and 0.08 s for the latest sixteenth of its
-posts. So relays compare all they have seldom.
+The cost: a relay has to be told of every record that comes or goes to keep its
+pieces, and reads every id the first time, or when it doesn't keep them.
 
 `npm run measure:sync` in `ref/` measures following and ranges, and
 `npm run bench` in `relay/` the time.
@@ -1572,10 +1582,13 @@ Rejected:
   the ranges are JSON, asked for by the queries relays have.
 - **A filter of all that one has**, as bitchat sends. It's smaller for a few hundred
   records, but grows with all of them, and by chance leaves some out.
+- **One hash of all of a range's ids.** Every change to a range, and every move of
+  where it ends, would take reading and hashing all of it again.
 - **A sum of the ids' hashes**, which an index could keep, so that nothing is
   read. Whoever chooses ids can make other records with the same sum, and
-  so hide that some are missing. One made to withstand that is
-  [open](todo.md#comparing-relays).
+  so hide that some are missing. One made to withstand that, such as
+  [LtHash](https://eprint.iacr.org/2019/227), is another hash in the protocol,
+  with 2 KB to make and add for each record, and pieces do without.
 
 ### Readers, for records to a few
 

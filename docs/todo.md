@@ -165,12 +165,6 @@ A community that trusts its relays is a space already
 
 What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 
-- **Fingerprints from an index.** The first split of all a relay has reads every
-  id, 2.4 s for a million records in the reference relay, which answers nothing
-  else meanwhile. A sum that withstands forgery, such as
-  [LtHash](https://eprint.iacr.org/2019/227), could be kept for each stretch of
-  time and added up, for about 2 KB each. Is it worth another hash in the
-  protocol?
 - **Backdated records.** `updated` is the author's to choose, so someone can
   spread records over old ranges, and each makes a relay list a page of ids.
 - **Slow links between phones**, such as Bluetooth, with a few hundred records:
