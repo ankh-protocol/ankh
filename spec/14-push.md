@@ -170,7 +170,7 @@ One `POST` to `url`, as
 [RFC 8030 §5](https://www.rfc-editor.org/rfc/rfc8030#section-5) says:
 
 ```http
-POST /push/kq3v… HTTP/1.1
+POST /push/kq3v… HTTP/2
 Host: push.example.com
 Authorization: vapid t=eyJ0eXAi…, k=BP4z9KsN…
 Content-Encoding: aes128gcm

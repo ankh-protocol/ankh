@@ -117,7 +117,7 @@ To each of her **homes**, the relays that hold everything she publishes
 ([11 §1](../spec/11-homes.md#1-the-homes-record)):
 
 ```http publish
-POST /records HTTP/1.1
+POST /records HTTP/2
 Host: relay.example.com
 Content-Type: application/json
 
@@ -136,7 +136,7 @@ this one. The relay then checks, in short:
 4. The relay's own rules take it: who may write, how large, how much work.
 
 ```http published
-HTTP/1.1 201 Created
+HTTP/2 201
 
 { "id": "bafkreiaaab7…q4" }
 ```
@@ -180,7 +180,7 @@ Her app asks a relay for posts by those she follows, with their profiles:
 in the URL of one `GET`, so that anyone's cache can answer it again:
 
 ```http
-GET /query?q=%7B%22include%22%3A… HTTP/1.1
+GET /query?q=%7B%22include%22%3A… HTTP/2
 ```
 
 ```json page

@@ -6,7 +6,7 @@ most 10 minutes, and may be for some operations only (§8), or bound to one
 request (§4). Relays use it (§7), and so can any website or API.
 
 ```http
-GET /account HTTP/1.1
+GET /account HTTP/2
 Host: api.example.com
 Authorization: Ankh eyJpZCI6ImJhZmty…
 ```
