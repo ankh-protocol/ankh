@@ -97,19 +97,23 @@ another algorithm. Publish a record for a new key, and revoke the old one, as
 ## 2. Sealing
 
 Uses [HKDF](https://www.rfc-editor.org/rfc/rfc5869)-SHA256 and
-XChaCha20-Poly1305
-([draft-irtf-cfrg-xchacha](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03)).
+ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)).
 
 ```notation
-box(k, aad, m)           = n ‖ XChaCha20-Poly1305.Seal(k, n, m, aad)
-                           where n = 24 random bytes
+encrypt(k, aad, m)        = ChaCha20-Poly1305.Seal(k, nonce = 12 zero bytes, m, aad)
 
-seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UTF-8(context), 32), aad, m)
-                           where (ss, c) = ML-KEM-768.Encaps(ek)
+box(k, aad, m)            = salt ‖ encrypt(HKDF-SHA256(ikm = k, salt = salt, info = "ankh/v1/box", 32), aad, m)
+                            where salt = 24 random bytes
+
+seal(ek, context, aad, m) = c ‖ encrypt(HKDF-SHA256(ikm = ss, salt = "", info = UTF-8(context), 32), aad, m)
+                            where (ss, c) = ML-KEM-768.Encaps(ek)
 ```
 
 - `k`: 32 bytes. `aad`: authenticated, not carried. `Seal` returns
   ciphertext ‖ 16-byte tag.
+- **`encrypt`'s nonce never changes, so its key MUST encrypt one message only.**
+  Every box MUST have a new `salt`, and everything sealed a new `Encaps`, even
+  the same message again.
 - `ek`: an encryption key (§1), which MUST pass the encapsulation key check
   of [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), section 7.2. `c`: 1,088 bytes.
 - `ss`: 32 bytes; the sealer keeps it for protocols that derive keys from it
@@ -128,8 +132,8 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 
 1. Look up `key` among yours, old ones too (§1). If you don't have it, you
    can't open this: say so, rather than that it's corrupt.
-2. Split off `c` (1,088 bytes), decapsulate, derive `k` the same way, and
-   open the box.
+2. Split off `c` (1,088 bytes), decapsulate, derive the key the same way, and
+   open the rest.
 
 Decapsulation never fails by itself, so a wrong key fails at the tag. A
 reader MUST reject a payload that is too short or whose tag fails, and MUST

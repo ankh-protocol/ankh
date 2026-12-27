@@ -29,8 +29,8 @@ export function channelRequestLocator(secret: string): string {
 
 const aadOf = (author: string, locator: string) => utf8(canonical({ author, locator }));
 
-/** kinds/channel-request.md: a client's opening request, for whoever has its pairing URI. `nonce` is for test vectors only. */
-export function createChannelRequest(request: ChannelRequest, o: { author: string; signer: Signer; secret: string; published: string; expires: string; nonce?: Uint8Array }): AnkhRecord {
+/** kinds/channel-request.md: a client's opening request, for whoever has its pairing URI. `salt` is for test vectors only. */
+export function createChannelRequest(request: ChannelRequest, o: { author: string; signer: Signer; secret: string; published: string; expires: string; salt?: Uint8Array }): AnkhRecord {
   const locator = channelRequestLocator(o.secret);
   return createRecord({
     author: o.author,
@@ -38,7 +38,7 @@ export function createChannelRequest(request: ChannelRequest, o: { author: strin
     kind: CHANNEL_REQUEST_KIND,
     published: o.published,
     expires: o.expires,
-    body: { locator, ciphertext: b64u.encode(box(derived(o.secret, 'key'), aadOf(o.author, locator), padded(request), o.nonce)) },
+    body: { locator, ciphertext: b64u.encode(box(derived(o.secret, 'key'), aadOf(o.author, locator), padded(request), o.salt)) },
   });
 }
 

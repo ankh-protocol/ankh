@@ -178,7 +178,7 @@ test('naming its author, a public deletion deletes all they may, everywhere, and
   const fixed = correction(gina, 4, said.id);
   const inTheirs = record(gina, { space: SPACE, at: 5, body: text('in the club') });
   const hugosInMine = record(hugo, { space: OWN, at: 6, body: text('at hers') });
-  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(7), body: { to: gina.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(new Uint8Array(1129)) } });
+  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(7), body: { to: gina.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(new Uint8Array(1105)) } });
   const profileLater = record(gina, { slot: 'late', at: 30, body: { title: 'late' } });
   const gone = [v1, v2, said, fixed, inTheirs, wrap];
   for (const e of [...gone, hugosInMine, profileLater]) if (e !== said) assert.equal(code(s.publish(e, e.author === NOBODY ? hugo.identity : e.author)), 'ok');

@@ -6,7 +6,7 @@ import { keySlot } from './algs.ts';
 import { b64u, canonical, fail, utf8 } from './codec.ts';
 import { checkValue, valueAt, type Definition, type KindLookup } from './kinds.ts';
 import { checkBody } from './record.ts';
-import { openRecord, padded, seal, sealedAt, unpadded, unseal, type Randomness } from './sealed.ts';
+import { openRecord, padded, seal, sealedAt, unpadded, unseal } from './sealed.ts';
 
 /** What an encrypted field is bound to (06 §2.2): it opens only as this field of a record of this kind by this author, by this key. */
 export interface EncryptedPlace {
@@ -21,7 +21,7 @@ const ENCRYPTED_CONTEXT = 'ankh/v1/encrypted';
 const aadOf = ({ author, field, key, kind }: EncryptedPlace) => utf8(canonical({ author, field, key, kind }));
 
 /** 06 §2.2: an encrypted field's value, sealed to its author's encryption key `ek`. */
-export function encryptValue(value: unknown, ek: string, place: Omit<EncryptedPlace, 'key'>, random?: Randomness): string {
+export function encryptValue(value: unknown, ek: string, place: Omit<EncryptedPlace, 'key'>, random?: Uint8Array): string {
   return b64u.encode(seal(ek, ENCRYPTED_CONTEXT, aadOf({ ...place, key: keySlot(place.author, ek) }), padded(value), random));
 }
 
@@ -48,7 +48,7 @@ type Plain = { author?: string; kind: string; slot?: string; body: Record<string
  * names. Fields not given stay as they are, so a client can edit a record
  * it may not decrypt, but not under a name of another key.
  */
-export function encryptRecord<T extends Plain>(record: T, fields: Record<string, unknown>, d: Definition, author: string, ek: string, random?: (field: string) => Randomness): T {
+export function encryptRecord<T extends Plain>(record: T, fields: Record<string, unknown>, d: Definition, author: string, ek: string, random?: (field: string) => Uint8Array): T {
   const body: Record<string, unknown> = { ...record.body };
   const out = { ...record, body };
   const key = keySlot(author, ek);

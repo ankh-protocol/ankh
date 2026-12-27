@@ -1,14 +1,15 @@
 // Sealed fields (03 §5, 06 §2.1), in wraps (kinds/wrap.md) and in kinds like them, as a signer opens them (13 §3.4).
 
 import assert from 'node:assert/strict';
+import { createDecipheriv, hkdfSync } from 'node:crypto';
 import { test } from 'node:test';
-import { formatKey, keySlot } from '../src/algs.ts';
+import { formatKey, keySlot, mlkem768 } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { checkDefinition, checkValue, kindOf, kinds, MIN_SEALED, ROOM_DEFINITION, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { decryptRecord, encryptRecord } from '../src/encrypted.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { createRoomSecret } from '../src/rooms.ts';
-import { createWrap, seal, sealRecord, unseal } from '../src/sealed.ts';
+import { box, createWrap, seal, sealRecord, unseal } from '../src/sealed.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, kem, makeIdentity, seed } from './helpers.ts';
 
@@ -24,18 +25,35 @@ const room = roomOf([jon.identity, ivy.identity]);
 test('what is sealed opens with the key it was sealed to, for the same use and associated data, and unchanged', () => {
   const [m, aad] = [seed('m', 40), seed('aad', 8)];
   const c = seal(IVY.key, 'a', aad, m);
-  assert.equal(c.length, 1088 + 24 + 40 + 16);
+  assert.equal(c.length, 1088 + 40 + 16);
   assert.deepEqual(unseal(IVY.secretKey, 'a', aad, c), m);
   assert.notDeepEqual(seal(IVY.key, 'a', aad, m), c, 'fresh randomness');
   assert.equal(unseal(kem('sealed/jon').secretKey, 'a', aad, c), undefined);
   assert.equal(unseal(IVY.secretKey, 'b', aad, c), undefined);
   assert.equal(unseal(IVY.secretKey, 'a', m, c), undefined);
-  for (const i of [0, 1087, 1088, 1167]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.map((b, j) => (i === j ? b ^ 1 : b))), undefined, `byte ${i}`);
-  for (const n of [0, 1087, 1088, 1127]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.slice(0, n)), undefined, `${n} bytes`);
+  for (const i of [0, 1087, 1088, 1143]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.map((b, j) => (i === j ? b ^ 1 : b))), undefined, `byte ${i}`);
+  for (const n of [0, 1087, 1088, 1103]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.slice(0, n)), undefined, `${n} bytes`);
 });
 
 test('nothing is sealed to a key that fails the check of FIPS 203 §7.2', () => {
   assert.throws(() => seal(formatKey('mlkem768', new Uint8Array(1184).fill(0xff)), 'a', seed('aad', 8), seed('m', 40)), /modulus/);
+});
+
+test('a box and what is sealed are HKDF-SHA256 and ChaCha20-Poly1305 as Node has them too', () => {
+  const [k, m, aad] = [seed('k', 32), seed('m', 40), seed('aad', 8)];
+  const open = (key: ArrayBuffer, c: Uint8Array) => {
+    const d = createDecipheriv('chacha20-poly1305', new Uint8Array(key), new Uint8Array(12), { authTagLength: 16 });
+    d.setAAD(aad, { plaintextLength: c.length - 16 });
+    d.setAuthTag(c.slice(-16));
+    return Uint8Array.from(Buffer.concat([d.update(c.slice(0, -16)), d.final()]));
+  };
+  const b = box(k, aad, m);
+  assert.equal(b.length, 24 + 40 + 16);
+  assert.deepEqual(open(hkdfSync('sha256', k, b.slice(0, 24), 'ankh/v1/box', 32), b.slice(24)), m);
+  assert.notDeepEqual(box(k, aad, m), b, 'a fresh salt');
+  const c = seal(IVY.key, 'a', aad, m);
+  const ss = mlkem768.decapsulate(c.slice(0, 1088), IVY.secretKey);
+  assert.deepEqual(open(hkdfSync('sha256', ss, '', 'a', 32), c.slice(1088)), m);
 });
 
 test('a wrap is valid, and its reader opens the record in it, which is still signed', () => {
@@ -143,5 +161,5 @@ test('sealed is only a field\'s type, and names the slot or required fields of t
   // Relays check only its length.
   const value = (n: number) => () => checkValue(WRAP_DEFINITION.body.fields.ciphertext!, b64u.encode(new Uint8Array(n)), 'x');
   assert.doesNotThrow(value(MIN_SEALED));
-  assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1129 bytes/);
+  assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1105 bytes/);
 });

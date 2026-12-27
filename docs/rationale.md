@@ -917,8 +917,8 @@ And an identity needs a string anyway.
 - A curve would be a backup that may not hold. Quantum computers break it, and
   [ordinary ones may](#elliptic-curves-are-on-their-way-out).
 - It's a finished standard, in wide use.
-- XChaCha20-Poly1305 does the encrypting, under a key ML-KEM agrees on.
-  Quantum computers at best halve its 256 bits.
+- ChaCha20-Poly1305 does the encrypting ([below](#one-cipher)), under a key
+  ML-KEM agrees on. Quantum computers at best halve its 256 bits.
 
 The cost: nothing stands behind ML-KEM. Ciphertext, once copied, can't be
 sealed again, so a break years from now, or a flaw in an implementation, opens
@@ -930,8 +930,37 @@ Rejected:
   to a key and 32 to a ciphertext, but takes over five times as long to open,
   for a backup worth less each year.
 - **ML-KEM-1024**, for a wider margin. It adds 480 bytes to every ciphertext and
-  384 to a key, and takes 1.0 ms to open. No known attack
-  makes 768 practical to break.
+  384 to a key, and takes 1.0 ms to open. No known attack makes 768 practical
+  to break.
+
+### One cipher
+
+**ChaCha20-Poly1305 encrypts everything but pushes, each message under a key of
+its own, which HKDF makes** ([06 §2](../spec/06-encryption.md#2-sealing)). Web
+Push has its own cipher for those ([14 §3.3](../spec/14-push.md#33-the-message)).
+
+- A nonce used twice under one key breaks the cipher. With a key for each
+  message, the nonce is always zero, and there's none to get wrong.
+- Many devices share a room's key and can't count together. So each box has 24
+  random bytes, enough never to repeat, from which HKDF makes its key.
+- What's sealed has a new secret from ML-KEM already, so it needs no random
+  bytes beside it.
+- Files, room records and sealed fields need one cipher, a finished standard,
+  which more platforms have built in, Apple's among them.
+
+The cost: an HKDF for each box, little beside checking a signature, and a step
+of our own where a library has a function.
+
+Rejected:
+
+- **XChaCha20-Poly1305** for all but files. It makes a key from a long nonce as
+  this does, but with a function of its own, HChaCha20, and never got past a
+  draft.
+- **XChaCha20-Poly1305 for everything.** As safe, and with no step of our own,
+  but fewer platforms have it.
+- **ChaCha20-Poly1305 with random nonces.** Of 12 bytes, two are the same with
+  a chance of one in a billion after 13 billion messages under a key: plenty
+  for a room, but a small margin where a large one is cheap.
 
 ### One way to encrypt
 
@@ -1087,8 +1116,8 @@ beside its URL** ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
   published construction (STREAM). A video plays and seeks before it has all
   arrived, and no byte is used unchecked. NIP-17's AES-GCM over the whole file
   allows neither.
-- **ChaCha20-Poly1305, not XChaCha20**, which boxes use for its long random
-  nonces. Here nonces are counted, under a key used once. AES-256-GCM in
+- **ChaCha20-Poly1305**, as [everywhere](#one-cipher). Chunks count their nonces,
+  under a key for that file alone. AES-256-GCM in
   WebCrypto is faster, about 1,400 MB/s against 200 in JS on a laptop, but
   200 is far more than video needs, and without hardware AES is slow or leaks
   its key through timing.

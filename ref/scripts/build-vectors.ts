@@ -32,7 +32,7 @@ import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
-import { box, createWrap, padded, sealRecord, type Randomness } from '../src/sealed.ts';
+import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
 import { channelRequestLocator, createChannelRequest, openChannelRequest } from '../src/channels.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
@@ -813,10 +813,10 @@ function keyVectors() {
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption). This
   // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
-  // blocks as long as a seal of the request: c (1,088), the nonce (24), the
+  // blocks as long as a seal of the request: c (1,088), the
   // request and the tag (16) (06 §2).
   const request = utf8(JSON.stringify({ id: '1', method: 'sign', params: { identity: id, record: {} } }));
-  const sealedLength = 1_088 + 24 + request.length + 16;
+  const sealedLength = 1_088 + request.length + 16;
   const sealed = concat(...Array.from({ length: Math.ceil(sealedLength / 32) }, (_, i) => H(utf8(`vector/sealed:${i}`)))).slice(0, sealedLength);
   const channelMessage = createRecord({
     author: app.identity,
@@ -896,7 +896,7 @@ function keyVectors() {
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
     { name: 'notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
     { name: 'notes not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: { text: 'x' } } }) },
-    { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(new Uint8Array(1128)) } }) },
+    { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(new Uint8Array(1104)) } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
@@ -1605,7 +1605,7 @@ function keyVectors() {
 }
 
 /** Randomness for sealing, by label (06 §2). */
-const randomness = (label: string): Randomness => ({ encapsulation: seed(`vector/sealed/${label}/encapsulation`, 32), nonce: seed(`vector/sealed/${label}/nonce`, 24) });
+const randomness = (label: string) => seed(`vector/sealed/${label}/encapsulation`, 32);
 
 /** Notes Heidi keeps for herself, their one field sealed to her encryption key (06 §2.2). */
 function heidisNotes(text = 'Buy milk. Call Ivy.') {
@@ -1631,10 +1631,10 @@ function lunch() {
   // Dated up to 48 hours before the room, so they don't date it.
   const wrapToIvy = createWrap(room, ivy.identity, kem('vector/ivy').key, at(709_000 - 37_000_000), randomness('ivy'));
   const wrapToHeidi = createWrap(room, heidi.identity, kem('vector/heidi').key, at(709_000 - 5_000_000), randomness('heidi'));
-  const roomRecord = createRoomRecord(message, room, { nonce: seed('vector/room/nonce/1', 24) });
+  const roomRecord = createRoomRecord(message, room, { salt: seed('vector/room/salt/1', 24) });
   // An identity Ivy made for this room, so she can take what she says off its relays.
   const deleter = makeIdentity('vector/signer').identity;
-  const roomRecordFromIvy = createRoomRecord(reaction, room, { deleter, nonce: seed('vector/room/nonce/2', 24) });
+  const roomRecordFromIvy = createRoomRecord(reaction, room, { deleter, salt: seed('vector/room/salt/2', 24) });
   return { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy };
 }
 
@@ -1651,7 +1651,7 @@ function pairing() {
       definitions: [VECTOR_DEFINITIONS.note, VECTOR_DEFINITIONS.notes],
     },
   };
-  const make = (holds: unknown) => createChannelRequest(holds as typeof request, { author: app.identity, signer: app.signing(0), secret, published: at(700_050), expires: at(1_300_050), nonce: seed('vector/channel/nonce', 24) });
+  const make = (holds: unknown) => createChannelRequest(holds as typeof request, { author: app.identity, signer: app.signing(0), secret, published: at(700_050), expires: at(1_300_050), salt: seed('vector/channel/salt', 24) });
   const uri = `ankh+connect:${app.identity}?protocol=signer&relay=${encodeURIComponent('https://relay.example.com')}&secret=${secret}`;
   return { uri, identity: app.identity, secret, request, make, record: make(request) };
 }
@@ -1691,14 +1691,14 @@ function roomVectors() {
   const first = version(0, 720_000, [heidi, ivy, judy]);
   const rooms = [first, version(1, 730_000, [heidi, ivy], first)];
   const secretAt = (v: number) => rooms[v]!.body.secret as string;
-  const nonce = seed('vector/room/nonce/3', 24);
+  const salt = seed('vector/room/salt/3', 24);
   const message = (who: Who, v: number, ms: number, content: string, expires?: string) =>
     createRecord({ ...by(who), kind: K.message, slot: `s${ms}`, updated: at(ms), expires, body: { locator: roomLocator(secretAt(v)), content } });
   /** A room record that holds anything, by whoever has the secret. */
   const holding = (inner: unknown, v: number, more: { expires?: string } = {}, locator = roomLocator(secretAt(v))) =>
-    createNobodyRecord({ kind: K['room-record'], published: at(721_000), ...more, body: { locator, ciphertext: b64u.encode(box(roomKey(secretAt(v)), utf8(canonical({ locator })), padded(inner), nonce)) } });
+    createNobodyRecord({ kind: K['room-record'], published: at(721_000), ...more, body: { locator, ciphertext: b64u.encode(box(roomKey(secretAt(v)), utf8(canonical({ locator })), padded(inner), salt)) } });
   const opens = (name: string, v: number, inner: AnkhRecord, deleter?: string) => {
-    const record = createRoomRecord(inner, rooms[v]!, { deleter, nonce });
+    const record = createRoomRecord(inner, rooms[v]!, { deleter, salt });
     return { name, valid: true, version: v, record, holds: openRoomRecord(record, rooms[v]!, kinds()) };
   };
   const fails = (name: string, v: number, record: AnkhRecord) => {
@@ -1711,7 +1711,7 @@ function roomVectors() {
     throw new Error(`${name}: should be refused`);
   };
   const hello = message(judy, 0, 721_000, 'Sunday?');
-  const good = createRoomRecord(hello, rooms[0]!, { nonce });
+  const good = createRoomRecord(hello, rooms[0]!, { salt });
   const post = createRecord({ ...by(heidi), kind: K.post, slot: 'p1', updated: at(721_000), body: { content: 'Sunday?' } });
   return {
     versions: rooms.map((room) => ({ room, locator: roomLocator(room.body.secret as string), keyHex: hex(roomKey(room.body.secret as string)) })),
@@ -1834,7 +1834,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.19), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
+    description: 'Records with encrypted and sealed fields (03 §5.19), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [

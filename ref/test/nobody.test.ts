@@ -21,8 +21,8 @@ const jon = makeIdentity('nobody/jon');
 const eve = makeIdentity('nobody/eve');
 const NOW = T0 + 1_000_000;
 
-/** Bytes as long as a sealed short message padded to 2 KB: an ML-KEM-768 ciphertext, a nonce, 2,048 bytes and a tag (06 §2, kinds/wrap.md). */
-const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 1088 + 24 + 2048 + 16));
+/** Bytes as long as a sealed short message padded to 2 KB: an ML-KEM-768 ciphertext, 2,048 bytes and a tag (06 §2, kinds/wrap.md). */
+const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 1088 + 2048 + 16));
 
 /** The CID of someone's encryption key, as wraps name it (06 §2). */
 const keyOf = (label: string, who = ivy) => keySlot(who.identity, kem(label).key);

@@ -2,7 +2,7 @@
 // to someone. Which fields are, whom to and by which key is in a kind's
 // definition, so nothing here depends on the kind but `createWrap` (kinds/wrap.md).
 
-import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
+import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
@@ -13,47 +13,52 @@ import { checkRecord, createNobodyRecord, KindMissing, type AnkhRecord } from '.
 
 /** 06 §2.1: the fewest bytes a plaintext is padded to. */
 const MIN_PADDED = 1024;
-const NONCE_LENGTH = 24;
+const SALT_LENGTH = 24;
 const TAG_LENGTH = 16;
+const ZERO_NONCE = new Uint8Array(12);
 /** 06 §2: the bytes of an ML-KEM-768 ciphertext. */
 const KEM_CIPHERTEXT_LENGTH = 1088;
 
-/** 06 §2: `box`. `nonce` is for test vectors only. */
-export function box(k: Uint8Array, aad: Uint8Array, m: Uint8Array, nonce: Uint8Array = randomBytes(NONCE_LENGTH)): Uint8Array {
-  return concat(nonce, xchacha20poly1305(k, nonce, aad).encrypt(m));
-}
+/** 06 §2: `encrypt`. Its nonce never changes, so `k` MUST be a key for this one message. */
+const encrypt = (k: Uint8Array, aad: Uint8Array, m: Uint8Array) => chacha20poly1305(k, ZERO_NONCE, aad).encrypt(m);
 
-/** What's in a box, or undefined if it doesn't open. */
-export function unbox(k: Uint8Array, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
-  if (bytes.length < NONCE_LENGTH + TAG_LENGTH) return undefined;
+/** What `encrypt` was given, or undefined if it doesn't open. */
+function decrypt(k: Uint8Array, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
+  if (bytes.length < TAG_LENGTH) return undefined;
   try {
-    return Uint8Array.from(xchacha20poly1305(k, bytes.slice(0, NONCE_LENGTH), aad).decrypt(bytes.slice(NONCE_LENGTH)));
+    return Uint8Array.from(chacha20poly1305(k, ZERO_NONCE, aad).decrypt(bytes));
   } catch {
     return undefined;
   }
 }
 
-/** Randomness for sealing, fixed in test vectors only. */
-export interface Randomness {
-  /** ML-KEM-768's, 32 bytes. */
-  encapsulation: Uint8Array;
-  nonce: Uint8Array;
+const boxKey = (k: Uint8Array, salt: Uint8Array) => hkdf(sha256, k, salt, utf8('ankh/v1/box'), 32);
+
+/** 06 §2: `box`. `salt` is for test vectors only. */
+export function box(k: Uint8Array, aad: Uint8Array, m: Uint8Array, salt: Uint8Array = randomBytes(SALT_LENGTH)): Uint8Array {
+  return concat(salt, encrypt(boxKey(k, salt), aad, m));
+}
+
+/** What's in a box, or undefined if it doesn't open. */
+export function unbox(k: Uint8Array, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
+  if (bytes.length < SALT_LENGTH + TAG_LENGTH) return undefined;
+  return decrypt(boxKey(k, bytes.slice(0, SALT_LENGTH)), aad, bytes.slice(SALT_LENGTH));
 }
 
 const keyFor = (ss: Uint8Array, context: string) => hkdf(sha256, ss, undefined, utf8(context), 32);
 
-/** 06 §2: `seal`, to an encryption key. */
-export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Randomness): Uint8Array {
-  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(ek, 'encryption').publicKey, random?.encapsulation);
-  return concat(cipherText, box(keyFor(sharedSecret, context), aad, m, random?.nonce));
+/** 06 §2: `seal`, to an encryption key. `random` is ML-KEM's 32 bytes, for test vectors only. */
+export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Uint8Array): Uint8Array {
+  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(ek, 'encryption').publicKey, random);
+  return concat(cipherText, encrypt(keyFor(sharedSecret, context), aad, m));
 }
 
 /** 06 §2: what was sealed, or undefined if it doesn't open. */
 export function unseal(decapsulationKey: Uint8Array, context: string, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
   if (bytes.length < KEM_CIPHERTEXT_LENGTH) return undefined;
-  // With the wrong key this gives another secret, not an error, and the box doesn't open.
+  // With the wrong key this gives another secret, not an error, and it doesn't open.
   const ss = mlkem768.decapsulate(bytes.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
-  return unbox(keyFor(ss, context), aad, bytes.slice(KEM_CIPHERTEXT_LENGTH));
+  return decrypt(keyFor(ss, context), aad, bytes.slice(KEM_CIPHERTEXT_LENGTH));
 }
 
 /** 06 §2.1: a value's canonical form, with spaces to a power of two bytes, at least 1,024. */
@@ -92,7 +97,7 @@ const SEALED_CONTEXT = 'ankh/v1/sealed';
 const aadOf = ({ field, key, kind, to }: SealedPlace) => utf8(canonical({ field, key, kind, to }));
 
 /** 06 §2.1: a sealed field's value, holding a signed record. It takes only the reader's public key, so clients do it, not signers. */
-export function sealRecord(inner: AnkhRecord, ek: string, place: Omit<SealedPlace, 'key'>, random?: Randomness): string {
+export function sealRecord(inner: AnkhRecord, ek: string, place: Omit<SealedPlace, 'key'>, random?: Uint8Array): string {
   return b64u.encode(seal(ek, SEALED_CONTEXT, aadOf({ ...place, key: keySlot(place.to, ek) }), padded(inner), random));
 }
 
@@ -129,7 +134,7 @@ export function sealedAt(t: Type, e: { body: Record<string, unknown> }): { to: s
 }
 
 /** kinds/wrap.md: a wrap of a signed record, to the identity whose current encryption key `ek` is. */
-export function createWrap(inner: AnkhRecord, to: string, ek: string, published: string, random?: Randomness): AnkhRecord {
+export function createWrap(inner: AnkhRecord, to: string, ek: string, published: string, random?: Uint8Array): AnkhRecord {
   return createNobodyRecord({
     kind: WRAP_KIND,
     published,

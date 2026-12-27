@@ -55,8 +55,8 @@ const TOKEN_CLASS: Record<Token['type'], string> = {
 /** What the names in the notation of 05 and 06 mean. */
 const NOTATION: [RegExp, Tip][] = [
   [/HKDF-SHA256/, { name: 'HKDF-SHA256', type: 'function', words: 'Makes a new key from a secret, `ikm`. A different `info` gives a different key ([RFC 5869](https://www.rfc-editor.org/rfc/rfc5869)).' }],
-  [/XChaCha20-Poly1305\.Seal/, { name: 'XChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 24 bytes, and adds a tag of 16 that shows any change.', at: '06 §2' }],
-  [/ChaCha20-Poly1305\.Seal/, { name: 'ChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 12 bytes, and adds a tag of 16 that shows any change.', at: '06 §3' }],
+  [/ChaCha20-Poly1305\.Seal/, { name: 'ChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 12 bytes, and adds a tag of 16 that shows any change.', at: '06 §2' }],
+  [/\bencrypt(?=\()/, { name: 'encrypt', type: 'function', words: 'Encrypts one message, with a key that’s for it alone.', at: '06 §2' }],
   [/ML-KEM(-768)?\.\w+/, { name: 'ML-KEM-768', type: 'algorithm', words: 'Post-quantum agreement on a secret, for encryption keys.', at: '05 §4' }],
   [/SLH-DSA\.\w+/, { name: 'SLH-DSA', type: 'algorithm', words: 'Signatures that rest on hashes alone, for root keys.', at: '05 §4' }],
   [/Falcon\.\w+/, { name: 'Falcon-512', type: 'algorithm', words: 'Small post-quantum signatures, for signing keys.', at: '05 §4' }],
