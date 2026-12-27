@@ -70,7 +70,9 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
   channels, each with its own, holds a subscription for each on every relay
   ([Channel message](../kinds/channel-message.md)). If a request
   could carry several `auth` records, and read as any of them, one would do.
-  Which would then be challenged, limited, or taken as who publishes?
+  Which would then be challenged, limited, or taken as who publishes? It would
+  also tell the relay that one service holds them all, which it can now only
+  guess from their network address.
 - **Does a repeated subquery count once?** Leaving out who and what is muted takes
   the same one up to three times ([Notifications](../kinds/feeds.md#notifications)),
   and each counts towards `maxSubqueries` and `maxSubqueryValues`
@@ -82,6 +84,15 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
   reference relay refuses those that read over 50,000, which nothing allows. A
   limit on records read means little to a client. Estimates would do for
   counts, but not for subqueries.
+- **How deep may JSON nest?** A record's body has a limit, 8 levels
+  ([05 §8](../spec/05-encoding.md#8-limits)), and a query's filters are held by
+  that on their operators ([10 §1.2](../spec/10-policy.md#12-limits)). In a
+  query's `accept`, the members a relay knows are arrays of strings, but those it
+  doesn't know may hold anything ([08 §7](../spec/08-queries.md#7-accept)). Only
+  their size limits those, and a kind's definition
+  ([03 §8.2](../spec/03-definitions.md#82-a-definition)). So they may nest deeper
+  than a relay's parser or its checks can go, and where that is differs between
+  relays. Should they have a limit too, and what would a relay answer over it?
 - **One order for the whole relay?** `meta.seq` only goes up, across all a
   relay stores ([02 §4.2](../spec/02-records.md#42-metaseq)). That's simple on
   one server. On many, each write waits for all to agree on a number. An order
