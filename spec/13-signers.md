@@ -171,11 +171,13 @@ with.
 | `revoke` (§3.7) | An end to one | always; optional |
 | `nostr-key` (§3.8) | The identity's Nostr key | unless allowed; optional |
 | `nostr-sign` (§3.9) | A Nostr event, signed | unless allowed; optional |
-| `nostr-encrypt` (§3.10) | Text, encrypted by NIP-44 | unless allowed; optional |
-| `nostr-decrypt` (§3.11) | Text, decrypted by NIP-44 | unless allowed; optional |
+| `nostr-nip44-encrypt` (§3.10) | Text, encrypted by NIP-44 | unless allowed; optional |
+| `nostr-nip44-decrypt` (§3.11) | Text, decrypted by NIP-44 | unless allowed; optional |
+| `nostr-nip04-encrypt` (§3.12) | Text, encrypted by NIP-04 | unless allowed; optional |
+| `nostr-nip04-decrypt` (§3.13) | Text, decrypted by NIP-04 | unless allowed; optional |
 
 A signer has every method that isn't optional. `connect` says which of the
-others it has.
+others it has, each by name: one may have NIP-44's and not NIP-04's.
 
 ### 3.1 `connect`
 
@@ -207,7 +209,7 @@ Asks for an identity to use. The user picks it.
       "body": { "publicKey": "usCQ…" },
       …
     },
-    "methods": ["nostr-key", "nostr-sign"]
+    "methods": ["nostr-key", "nostr-sign", "nostr-nip44-encrypt", "nostr-nip44-decrypt"]
   }
 }
 ```
@@ -226,7 +228,9 @@ Asks for an identity to use. The user picks it.
 
 - **Offer only what's in `methods`**, rather than try. `issue` and `revoke`
   take the root, say, which not every signer holds. With `nostr-key` there,
-  whether the identity has a Nostr key still takes asking (§3.8).
+  whether the identity has a Nostr key still takes asking (§3.8). `methods` is as
+  of now: one that's gone later answers `unsupported`, and connecting again gives
+  the new list.
 - **The client keeps `keyRecord`**, and publishes it to a relay or service that
   lacks it ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records),
   [09 §3.1](09-authentication.md#31-key-records)), so it needs no relay to find
@@ -699,7 +703,7 @@ whose `key` is the right one.
 the Nostr key, and that the rest is as asked. If another signer made one that
 fails, `unavailable`.
 
-### 3.10 `nostr-encrypt`
+### 3.10 `nostr-nip44-encrypt`
 
 Encrypts text to someone on Nostr
 ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)). Optional.
@@ -707,7 +711,7 @@ Encrypts text to someone on Nostr
 ```json signer-request signer-response
 {
   "id": "10",
-  "method": "nostr-encrypt",
+  "method": "nostr-nip44-encrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
     "publicKey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
@@ -726,7 +730,7 @@ Encrypts text to someone on Nostr
 
 The result is a NIP-44 payload.
 
-### 3.11 `nostr-decrypt`
+### 3.11 `nostr-nip44-decrypt`
 
 Decrypts text that was encrypted between the identity's Nostr key and another
 ([NIP-44](https://github.com/nostr-protocol/nips/blob/master/44.md)). Optional.
@@ -734,7 +738,7 @@ Decrypts text that was encrypted between the identity's Nostr key and another
 ```json signer-request signer-response
 {
   "id": "11",
-  "method": "nostr-decrypt",
+  "method": "nostr-nip44-decrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
     "publicKey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
@@ -752,6 +756,69 @@ Decrypts text that was encrypted between the identity's Nostr key and another
 | `ciphertext` | A NIP-44 payload |
 
 The result is the text. A ciphertext that doesn't open: `invalid`.
+
+### 3.12 `nostr-nip04-encrypt`
+
+Encrypts text to someone on Nostr the old way
+([NIP-04](https://github.com/nostr-protocol/nips/blob/master/04.md)), for apps
+and people that don't have NIP-44 yet. Optional.
+
+```json signer-request signer-response
+{
+  "id": "14",
+  "method": "nostr-nip04-encrypt",
+  "params": {
+    "identity": "did:key:uoCQ1CJy…dKsw",
+    "publicKey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "plaintext": "Hello"
+  }
+}
+
+{ "id": "14", "result": "mZ3W…?iv=Yk9s…" }
+```
+
+| Param | |
+| --- | --- |
+| `identity` | Whose Nostr key encrypts it |
+| `publicKey` | The other side's Nostr public key, in lowercase hex |
+| `plaintext` | The text |
+
+The result is a NIP-04 payload: the ciphertext in base64, `?iv=`, and the
+initialization vector in base64. A client SHOULD use NIP-44 (§3.10) wherever the
+other side can read it, as NIP-04 doesn't show whether a text was changed.
+
+### 3.13 `nostr-nip04-decrypt`
+
+Decrypts text that was encrypted by NIP-04 between the identity's Nostr key and
+another, such as old messages and lists
+([NIP-04](https://github.com/nostr-protocol/nips/blob/master/04.md)). Optional.
+
+```json signer-request signer-response
+{
+  "id": "15",
+  "method": "nostr-nip04-decrypt",
+  "params": {
+    "identity": "did:key:uoCQ1CJy…dKsw",
+    "publicKey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "ciphertext": "mZ3W…?iv=Yk9s…"
+  }
+}
+
+{ "id": "15", "result": "Hello" }
+```
+
+| Param | |
+| --- | --- |
+| `identity` | Whose Nostr key decrypts it |
+| `publicKey` | The other side's Nostr public key, in lowercase hex |
+| `ciphertext` | A NIP-04 payload |
+
+The result is the text. A ciphertext that doesn't open, or not to UTF-8:
+`invalid`.
+
+**The signer** MUST NOT say whether a ciphertext opens until the client is
+allowed to decrypt it. NIP-04 has no authentication, so whoever is told that of
+many altered ones can work out the text.
 
 ## 4. Permissions
 
@@ -773,8 +840,10 @@ What a client may do without the user being asked. It asks for them in
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
 | `{ "method": "nostr-sign", "kind": 24242 }` | `nostr-sign`, events of that kind number |
-| `{ "method": "nostr-encrypt" }` | `nostr-encrypt`, to anyone |
-| `{ "method": "nostr-decrypt" }` | `nostr-decrypt`, anything |
+| `{ "method": "nostr-nip44-encrypt" }` | `nostr-nip44-encrypt`, to anyone |
+| `{ "method": "nostr-nip44-decrypt" }` | `nostr-nip44-decrypt`, anything |
+| `{ "method": "nostr-nip04-encrypt" }` | `nostr-nip04-encrypt`, to anyone |
+| `{ "method": "nostr-nip04-decrypt" }` | `nostr-nip04-decrypt`, anything |
 | `{ "method": "nostr-key" }` | `nostr-key` |
 
 - **A request, not a grant.** The user MUST be able to turn any off before
@@ -806,9 +875,10 @@ What a client may do without the user being asked. It asks for them in
 - **`nostr-sign`** needs a `kind`, an integer from 0 to 65535 other than 62
   (§6.1), or the entry is dropped. No permission covers every kind, and a signer
   MUST NOT offer one. For kind 5, it MUST say that it lets the client delete.
-- **`nostr-decrypt`** can't be narrowed: a NIP-44 payload doesn't say what it's
-  for. The signer MUST say that it opens all the user's private messages and
-  lists on Nostr.
+- **`nostr-nip44-decrypt`** and **`nostr-nip04-decrypt`** can't be narrowed: a
+  payload doesn't say what it's for. The signer MUST say that each opens all the
+  user's private messages and lists on Nostr that are encrypted that way. Neither
+  allows the other.
 - Any `nostr-` permission also allows `nostr-key`.
 - When a permission's kind has a field with `deletes`
   ([03 §6.2](03-definitions.md#62-deletes)), the signer MUST say that it lets the

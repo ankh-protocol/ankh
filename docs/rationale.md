@@ -2124,9 +2124,14 @@ it** ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)).
   API; to give them one from these methods takes a few lines.
 - It's kept apart from the identity. No record is signed with it, and Ankh is as
   safe as before when its curve falls.
+- **NIP-44 and NIP-04 have methods of their own**, rather than one that takes
+  which, or that guesses it from the payload. `connect` then says which a signer
+  has, as for any optional method, and leave to open old messages isn't leave to
+  open new ones. Nostr has replaced NIP-04, but years of messages and lists are
+  in it, and some apps still read nothing else.
 
-The cost: NIP-44 needs the secret key to encrypt as well, and says nothing of
-what it holds, so "always decrypt" covers everything again, for Nostr alone.
+The cost: both need the secret key to encrypt as well, and say nothing of
+what they hold, so "always decrypt" covers everything again, for Nostr alone.
 Signers must say so. Without it, people couldn't bring their messages and
 private lists.
 
@@ -2136,7 +2141,7 @@ Rejected:
   hold it itself.
 - Apps asking a Nostr signer beside the Ankh one: two to install, connect and
   pair, with nothing to say which account goes with which identity.
-- A permission to sign every kind, and NIP-04, which Nostr has replaced.
+- A permission to sign every kind.
 
 ## Push notifications
 

@@ -831,8 +831,10 @@ const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
   revoke: [{ identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW }, 'Revokes a signing key.', '13 §3.7'],
   'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '13 §3.8'],
   'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '13 §3.9') }, 'Signs a Nostr event.', '13 §3.9'],
-  'nostr-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '13 §3.10') }, 'Encrypts by NIP-44.', '13 §3.10'],
-  'nostr-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '13 §3.11') }, 'Decrypts by NIP-44.', '13 §3.11'],
+  'nostr-nip44-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '13 §3.10') }, 'Encrypts by NIP-44.', '13 §3.10'],
+  'nostr-nip44-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '13 §3.11') }, 'Decrypts by NIP-44.', '13 §3.11'],
+  'nostr-nip04-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '13 §3.12') }, 'Encrypts by NIP-04.', '13 §3.12'],
+  'nostr-nip04-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '13 §3.13') }, 'Decrypts by NIP-04.', '13 §3.13'],
 };
 
 /** The methods of signers (13 §3). */

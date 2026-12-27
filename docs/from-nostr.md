@@ -318,7 +318,7 @@ The same requests, however the signer is reached ([13](../spec/13-signers.md)):
 | NIP-46 | `ankh+signer:`, `ankh+connect:` ([Remote signers](../kinds/channel-message.md#remote-signers)). What an app asks for isn't in its URI, but on the relay, encrypted ([Channel request](../kinds/channel-request.md)) |
 | NIP-55 | Android intents ([13 §5.4](../spec/13-signers.md#54-android)) |
 | NIP-5F | Unix sockets ([13 §5.3](../spec/13-signers.md#53-unix-sockets)) |
-| `window.nostr` | `nostr-key`, `nostr-sign`, `nostr-encrypt` and `nostr-decrypt`, if the signer has them ([13 §3.8](../spec/13-signers.md#38-nostr-key)). A library that takes a `window.nostr` needs a few lines between |
+| `window.nostr` | `nostr-key`, `nostr-sign`, and `nostr-nip44-encrypt`, `nostr-nip44-decrypt`, `nostr-nip04-encrypt` and `nostr-nip04-decrypt` ([13 §3.8](../spec/13-signers.md#38-nostr-key)). `connect` says which of them the signer has. A library that takes a `window.nostr` needs a few lines between |
 | `getPublicKey()` | `connect`; every other request names an identity |
 | `signEvent` | `sign`, with the kind's definition ([13 §2.3](../spec/13-signers.md#23-definitions)) |
 | `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([13 §3.4](../spec/13-signers.md#34-decrypt)) |
