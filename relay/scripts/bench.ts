@@ -38,7 +38,7 @@ const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set:
 store.accepts = () => true;
 const owner = makeIdentity('bench/owner');
 store.publish(owner.issue(0));
-for (const d of [statement]) {
+for (const d of [statement, REACTION_DEFINITION, FOLLOW_DEFINITION]) {
   const r = store.addDefinition(kindOf(d), definitionBytes(d));
   if (!r.ok) throw new Error(`definition refused: ${JSON.stringify(r)}`);
 }
