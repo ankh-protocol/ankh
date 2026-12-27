@@ -24,8 +24,8 @@ In short:
   is bytes. No floats: integers in the smallest unit (msat, cents, ms, m).
 - Kind `name`s: lowercase, hyphenated, Nostr's name where there is one
   (`post`, `reaction`, `repost`, `article`).
-- A tagged union's tag ([03 §5.16](../spec/03-definitions.md#516-union)) is `variant`;
-  variants are named for what they hold (`image`, `poll`, `link`).
+- A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
+  what they hold (`image`, `poll`, `link`).
 - Members added to open bodies or objects: names that won't collide
   (`dittoTheme`, not `theme`).
 
@@ -90,7 +90,7 @@ hashes, slugs, foreign IDs. Never for human text.
 - Kinds never change. To change one: new definition, `replaces` ↔
   `replacedBy`, then `deprecated`. Read both with
   `{"kind": {"$in": [<old>, <new>]}}`.
-- For extensibility without a new kind, leave a body, object or tagged union
+- For extensibility without a new kind, leave a body, object or union
   open ([03 §5.13](../spec/03-definitions.md#513-object)). Extras are stored
   but not checked or indexed.
 
@@ -109,5 +109,5 @@ kind of its own, in an `encrypted` field
 - Give it `readers` `["author"]` ([08 §12](../spec/08-queries.md#12-readers)), so
   nobody but relays learns the record exists. They still see its kind, slot and
   times.
-- Leave `of` open (`closed` `false`): the app can add members without a new
+- Leave `of` open (`open` `true`): the app can add members without a new
   kind, which people would have to allow again.

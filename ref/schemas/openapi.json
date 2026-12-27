@@ -2384,24 +2384,15 @@
               "$ref": "#/components/schemas/type"
             },
             "maxProperties": 64,
-            "description": "The types it may be, by name.",
+            "description": "The objects it may be, by the name each has in `variant`.",
             "externalDocs": {
               "description": "03 §5.16",
               "url": "../../spec/03-definitions.md#516-union"
             }
           },
-          "tag": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "The member that names the variant.",
-            "externalDocs": {
-              "description": "03 §5.16",
-              "url": "../../spec/03-definitions.md#516-union"
-            }
-          },
-          "closed": {
+          "open": {
             "type": "boolean",
-            "description": "`false`: members or variants it doesn’t name are allowed.",
+            "description": "Members or variants it doesn’t name are allowed.",
             "externalDocs": {
               "description": "03 §5.13",
               "url": "../../spec/03-definitions.md#513-object"

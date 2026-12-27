@@ -674,7 +674,6 @@
               },
               "feature": {
                 "type": "union",
-                "tag": "variant",
                 "variants": {
                   "mention": {
                     "type": "object",
@@ -725,7 +724,7 @@
                     ]
                   }
                 },
-                "closed": false
+                "open": true
               }
             },
             "required": [
@@ -848,7 +847,7 @@
           }
         }
       },
-      "id": "bafkreigfuqcwixlswhyic37hiivicxqmoavz3abhywmhy43ntxp5uhnw5u",
+      "id": "bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q",
       "indexes": {
         "body.name": [
           "prefix",
@@ -990,7 +989,6 @@
           },
           "media": {
             "type": "union",
-            "tag": "variant",
             "variants": {
               "image": {
                 "type": "ref",
@@ -1357,7 +1355,6 @@
               },
               "feature": {
                 "type": "union",
-                "tag": "variant",
                 "variants": {
                   "mention": {
                     "type": "object",
@@ -1408,7 +1405,7 @@
                     ]
                   }
                 },
-                "closed": false
+                "open": true
               }
             },
             "required": [
@@ -1568,7 +1565,7 @@
           ]
         }
       },
-      "id": "bafkreichws5ivjzq5qzxy2xuh3boi3qdj344zh7cytsmmnwo3witrdnz6y",
+      "id": "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
       "indexes": {
         "body.content": [
           "text"
@@ -1697,7 +1694,6 @@
           },
           "media": {
             "type": "union",
-            "tag": "variant",
             "variants": {
               "image": {
                 "type": "ref",
@@ -2064,7 +2060,6 @@
               },
               "feature": {
                 "type": "union",
-                "tag": "variant",
                 "variants": {
                   "mention": {
                     "type": "object",
@@ -2115,7 +2110,7 @@
                     ]
                   }
                 },
-                "closed": false
+                "open": true
               }
             },
             "required": [
@@ -2306,7 +2301,7 @@
           ]
         }
       },
-      "id": "bafkreieipn4p3wu466tqsafoc3xtj3zer5nkrhojrm54j2sivixw5o25re",
+      "id": "bafkreidrji77a3jli4cunscl5do4ketnm6gnerbbnkkd7edmi4ufjzjgxa",
       "indexes": {
         "body.content": [
           "text"
@@ -3011,10 +3006,10 @@
             "members",
             "relays"
           ],
-          "closed": false
+          "open": true
         }
       },
-      "id": "bafkreihplplnuimxdhzdga7xkzoz7yfg6j3mxd3xlbvg7nitpnm3tn5xly",
+      "id": "bafkreibxppvrfqsotjqfopwfuwm4pbedst2kbwvbzykeq7ks2xlpdaeppy",
       "indexes": {
         "body.members": [
           "exact"
@@ -3173,7 +3168,6 @@
           },
           "media": {
             "type": "union",
-            "tag": "variant",
             "variants": {
               "image": {
                 "type": "ref",
@@ -3547,7 +3541,6 @@
               },
               "feature": {
                 "type": "union",
-                "tag": "variant",
                 "variants": {
                   "mention": {
                     "type": "object",
@@ -3585,7 +3578,7 @@
                     ]
                   }
                 },
-                "closed": false
+                "open": true
               }
             },
             "required": [
@@ -3709,7 +3702,7 @@
           ]
         }
       },
-      "id": "bafkreifv6bzim3vyhv5k6zpnwqnplc5dxvzhgltgfhbtcrw7rt2alpjwve",
+      "id": "bafkreiddqngh34b5jsiirhafnstmjvpekjxbba73cdxnpflsqplj2c2aoi",
       "indexes": {}
     },
     {
@@ -4546,7 +4539,6 @@
           },
           "media": {
             "type": "union",
-            "tag": "variant",
             "variants": {
               "image": {
                 "type": "ref",
@@ -4913,7 +4905,6 @@
               },
               "feature": {
                 "type": "union",
-                "tag": "variant",
                 "variants": {
                   "mention": {
                     "type": "object",
@@ -4964,7 +4955,7 @@
                     ]
                   }
                 },
-                "closed": false
+                "open": true
               }
             },
             "required": [
@@ -5152,7 +5143,7 @@
           ]
         }
       },
-      "id": "bafkreihgj4y6dpcoq7cxgodnb4lvy2i7xlnbgh4ujfo2ncggf4rn3udbr4",
+      "id": "bafkreidb7hmsnvp2nogoqlibhauueyuhypffm4dyl54kp4aarqzmvyhxaa",
       "indexes": {
         "body.content": [
           "text"
@@ -5443,7 +5434,6 @@
             },
             "attachment": {
               "type": "union",
-              "tag": "variant",
               "index": [
                 "exact"
               ],
@@ -5509,28 +5499,9 @@
                 }
               }
             },
-            "price": {
-              "type": "union",
-              "index": [
-                "exact"
-              ],
-              "variants": {
-                "amount": {
-                  "type": "integer",
-                  "min": 0
-                },
-                "free": {
-                  "type": "string",
-                  "values": [
-                    "free"
-                  ]
-                }
-              }
-            },
             "embed": {
               "type": "union",
-              "tag": "variant",
-              "closed": false,
+              "open": true,
               "index": [
                 "exact"
               ],
@@ -5556,7 +5527,6 @@
               "max": 4,
               "of": {
                 "type": "union",
-                "tag": "variant",
                 "index": [
                   "exact"
                 ],
@@ -5598,28 +5568,9 @@
                 }
               }
             },
-            "labels": {
-              "type": "array",
-              "max": 8,
-              "index": [
-                "exact"
-              ],
-              "of": {
-                "type": "union",
-                "variants": {
-                  "word": {
-                    "type": "string",
-                    "max": 64
-                  },
-                  "number": {
-                    "type": "integer"
-                  }
-                }
-              }
-            },
             "extra": {
               "type": "object",
-              "closed": false,
+              "open": true,
               "fields": {
                 "source": {
                   "type": "url",
@@ -5628,10 +5579,10 @@
               }
             }
           },
-          "closed": false
+          "open": true
         }
       },
-      "id": "bafkreialr276dii6xhlt3m2ak5shhlr7nbqojiueda3uwu7wv4q5kvgn7i",
+      "id": "bafkreibsm53b2shr52xpn6cwrisna4tvlcebrxnsialrz3ljq5i5dmoxku",
       "indexes": {
         "body.content": [
           "text"
@@ -5640,9 +5591,6 @@
           "exact"
         ],
         "body.attachment.url": [
-          "exact"
-        ],
-        "body.price": [
           "exact"
         ],
         "body.embed.variant": [
@@ -5655,9 +5603,6 @@
           "exact"
         ],
         "body.media.url": [
-          "exact"
-        ],
-        "body.labels": [
           "exact"
         ]
       }
@@ -5730,7 +5675,7 @@
                 "required": [
                   "text"
                 ],
-                "closed": false
+                "open": true
               }
             }
           },
@@ -5740,7 +5685,7 @@
           ]
         }
       },
-      "id": "bafkreicdekyiqrggsdcklwmghi5gnn7i2tbvcgb66nk556kwbs6kfnosa4",
+      "id": "bafkreiggexate2hsny4xj6kma5vz3yy3wlqzabr7p7rnwpf532y3xbjrc4",
       "indexes": {}
     }
   ],
@@ -6434,7 +6379,7 @@
           }
         }
       },
-      "reason": "definition.body.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.a.of: only the type of a field or an object's member, or a union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "index inside a map, which paths don't reach",
@@ -6460,7 +6405,7 @@
           }
         }
       },
-      "reason": "definition.body.fields.m.of.fields.a: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.m.of.fields.a: only the type of a field or an object's member, or a union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "index on a named type",
@@ -6484,7 +6429,7 @@
           }
         }
       },
-      "reason": "definition.types.t: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.types.t: only the type of a field or an object's member, or a union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "index on a slot",
@@ -6501,7 +6446,7 @@
           "fields": {}
         }
       },
-      "reason": "definition.slot: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.slot: only the type of a field or an object's member, or a union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "33 indexed paths",
@@ -6827,7 +6772,7 @@
       "reason": "definition.body.fields.f: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
     },
     {
-      "name": "closed on a string",
+      "name": "open on a string",
       "definition": {
         "name": "example",
         "body": {
@@ -6835,15 +6780,15 @@
           "fields": {
             "s": {
               "type": "string",
-              "closed": false
+              "open": true
             }
           }
         }
       },
-      "reason": "definition.body.fields.s: a string takes no closed"
+      "reason": "definition.body.fields.s: a string takes no open"
     },
     {
-      "name": "closed on a map, which is open already",
+      "name": "open on a map, which always is",
       "definition": {
         "name": "example",
         "body": {
@@ -6854,24 +6799,24 @@
               "of": {
                 "type": "string"
               },
-              "closed": false
+              "open": true
             }
           }
         }
       },
-      "reason": "definition.body.fields.m: a map takes no closed"
+      "reason": "definition.body.fields.m: a map takes no open"
     },
     {
-      "name": "closed that isn't a boolean",
+      "name": "open that isn't a boolean",
       "definition": {
         "name": "example",
         "body": {
           "type": "object",
           "fields": {},
-          "closed": "no"
+          "open": "no"
         }
       },
-      "reason": "definition.body.closed: must be true or false"
+      "reason": "definition.body.open: must be true or false"
     },
     {
       "name": "a union without variants",
@@ -6881,8 +6826,7 @@
           "type": "object",
           "fields": {
             "u": {
-              "type": "union",
-              "tag": "variant"
+              "type": "union"
             }
           }
         }
@@ -6898,7 +6842,6 @@
           "fields": {
             "u": {
               "type": "union",
-              "tag": "variant",
               "variants": {}
             }
           }
@@ -6907,7 +6850,7 @@
       "reason": "definition.body.fields.u: a union has at least one variant"
     },
     {
-      "name": "a tagged union with a variant that isn't an object",
+      "name": "a union with a variant that isn't an object",
       "definition": {
         "name": "example",
         "body": {
@@ -6915,7 +6858,6 @@
           "fields": {
             "u": {
               "type": "union",
-              "tag": "variant",
               "variants": {
                 "n": {
                   "type": "integer"
@@ -6925,10 +6867,10 @@
           }
         }
       },
-      "reason": "definition.body.fields.u.variants.n: a tagged union's variants are objects, or refs to named objects"
+      "reason": "definition.body.fields.u.variants.n: a union's variants are objects, or refs to named objects"
     },
     {
-      "name": "a tagged union with a variant that names its tag",
+      "name": "a union with a variant that has a field variant",
       "definition": {
         "name": "example",
         "body": {
@@ -6936,7 +6878,6 @@
           "fields": {
             "u": {
               "type": "union",
-              "tag": "variant",
               "variants": {
                 "a": {
                   "type": "object",
@@ -6951,153 +6892,7 @@
           }
         }
       },
-      "reason": "definition.body.fields.u.variants.a: names variant, which is the union's tag"
-    },
-    {
-      "name": "a tag that isn't a member name",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "u": {
-              "type": "union",
-              "tag": "the-variant",
-              "variants": {
-                "a": {
-                  "type": "object",
-                  "fields": {}
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.u.tag: a member name, a lowercase letter, then letters and digits"
-    },
-    {
-      "name": "an untagged union with two variants that are strings",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "u": {
-              "type": "union",
-              "variants": {
-                "s": {
-                  "type": "string"
-                },
-                "u": {
-                  "type": "url"
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.u.variants.u: holds a string, as s does, so without a tag nothing tells them apart"
-    },
-    {
-      "name": "an untagged union with an untagged union as a variant",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "u": {
-              "type": "union",
-              "variants": {
-                "n": {
-                  "type": "integer"
-                },
-                "v": {
-                  "type": "union",
-                  "variants": {
-                    "s": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.u.variants.v: an untagged union's variants are no untagged unions"
-    },
-    {
-      "name": "closed on an untagged union",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "u": {
-              "type": "union",
-              "closed": false,
-              "variants": {
-                "n": {
-                  "type": "integer"
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.u: only a tagged union takes closed"
-    },
-    {
-      "name": "sort on an untagged union",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "u": {
-              "type": "union",
-              "index": [
-                "sort"
-              ],
-              "variants": {
-                "n": {
-                  "type": "integer"
-                },
-                "s": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.u: sort indexes one type, not an untagged union"
-    },
-    {
-      "name": "text on an untagged union with an integer variant",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "u": {
-              "type": "union",
-              "index": [
-                "text"
-              ],
-              "variants": {
-                "n": {
-                  "type": "integer"
-                },
-                "s": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.u.variants.n: text indexes strings and arrays of strings"
+      "reason": "definition.body.fields.u.variants.a: has a field variant, which says which variant a value is"
     },
     {
       "name": "index on a variant",
@@ -7110,23 +6905,43 @@
               "type": "union",
               "variants": {
                 "n": {
-                  "type": "integer",
+                  "type": "object",
+                  "fields": {},
                   "index": [
                     "exact"
                   ]
-                },
-                "s": {
-                  "type": "string"
                 }
               }
             }
           }
         }
       },
-      "reason": "definition.body.fields.u.variants.n: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.u.variants.n: only the type of a field or an object's member, or a union an array holds, on a path that a query can reach, takes index"
     },
     {
-      "name": "index on an untagged union that is an array's of, rather than on the array",
+      "name": "tag, as a union's member is always variant",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {
+            "u": {
+              "type": "union",
+              "tag": "type",
+              "variants": {
+                "a": {
+                  "type": "object",
+                  "fields": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.u: unknown member tag"
+    },
+    {
+      "name": "sort on a union that is an array's of",
       "definition": {
         "name": "example",
         "body": {
@@ -7136,97 +6951,6 @@
               "type": "array",
               "of": {
                 "type": "union",
-                "index": [
-                  "exact"
-                ],
-                "variants": {
-                  "n": {
-                    "type": "integer"
-                  },
-                  "s": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.a.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
-    },
-    {
-      "name": "exact on an array of an untagged union with an array variant",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "a": {
-              "type": "array",
-              "index": [
-                "exact"
-              ],
-              "of": {
-                "type": "union",
-                "variants": {
-                  "n": {
-                    "type": "integer"
-                  },
-                  "l": {
-                    "type": "array",
-                    "of": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.a: exact indexes an array's elements, not arrays in it"
-    },
-    {
-      "name": "sort on an array of an untagged union",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "a": {
-              "type": "array",
-              "index": [
-                "sort"
-              ],
-              "of": {
-                "type": "union",
-                "variants": {
-                  "n": {
-                    "type": "integer"
-                  },
-                  "s": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.a: sort indexes a path with one value, not one through an array"
-    },
-    {
-      "name": "sort on a tagged union that is an array's of",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "a": {
-              "type": "array",
-              "of": {
-                "type": "union",
-                "tag": "variant",
                 "index": [
                   "sort"
                 ],
@@ -7252,7 +6976,6 @@
           "fields": {
             "u": {
               "type": "union",
-              "tag": "variant",
               "variants": {
                 "a": {
                   "type": "object",
@@ -7289,7 +7012,6 @@
           "fields": {
             "u": {
               "type": "union",
-              "tag": "variant",
               "variants": {
                 "a": {
                   "type": "object",
@@ -7436,7 +7158,7 @@
           ]
         }
       },
-      "reason": "definition.body.fields.x.encrypted.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
+      "reason": "definition.body.fields.x.encrypted.of: only the type of a field or an object's member, or a union an array holds, on a path that a query can reach, takes index"
     },
     {
       "name": "encrypted in a kind with key null",

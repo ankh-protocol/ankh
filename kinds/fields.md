@@ -154,7 +154,7 @@ the text as it is.
 | --- | --- | --- |
 | `start`, `end` | `integer` | Code points of `content`, `start` up to but not `end`: the unit `max` counts ([03 §5.1](../spec/03-definitions.md#51-string)). |
 | `styles` | `array` of `string`, `unique` | How it looks: `bold`, `italic`, `strikethrough`, `code`. |
-| `feature` | tagged union (`variant`), not closed | What the range is. |
+| `feature` | union, open | What the range is. |
 
 A facet has `styles`, a `feature`, or both:
 

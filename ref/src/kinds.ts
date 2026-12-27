@@ -53,10 +53,8 @@ export interface Type {
   pattern?: string;
   /** A union's variants, by name (03 §5.16). */
   variants?: Record<string, Type>;
-  /** The member of a tagged union's values that names their variant (03 §5.16). */
-  tag?: string;
-  /** `false` if an object takes members its `fields` doesn't name, or a tagged union tags it doesn't (03 §5.13). */
-  closed?: boolean;
+  /** `true` if an object takes members its `fields` doesn't name, or a union variants it doesn't (03 §5.13, §5.16). */
+  open?: boolean;
   /** A slot's: the paths it is the CID of (03 §3.2). */
   from?: string[];
   /** A key's: the roles, in one of which its type must be allowed (03 §5.9, 05 §4). */
@@ -138,8 +136,7 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
         kind: { type: 'string', max: 69 },
         pattern: { type: 'string', min: 1, max: 256 },
         variants: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
-        tag: { type: 'string', max: 64 },
-        closed: { type: 'boolean' },
+        open: { type: 'boolean' },
         from: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 16, unique: true },
         role: { type: 'array', of: { type: 'string', values: ['root', 'signing', 'encryption', 'file'] }, min: 1, max: 4, unique: true },
         ratchet: { type: 'boolean' },
@@ -313,7 +310,6 @@ export const FILE_TYPE_PATTERN = '[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+';
 /** kinds/media.md: a file attached to a post, an image, a video, a sound or any other file, its `variant` saying which. */
 const media = (secrecy: Secrecy): Type => ({
   type: 'union',
-  tag: 'variant',
   variants: {
     image: { type: 'ref', to: 'image' },
     video: {
@@ -579,7 +575,7 @@ const TOPICS: Type = { type: 'array', of: TOPIC, max: 32, unique: true, index: [
 
 /**
  * kinds/fields.md#facets: a facet, which marks code points `start` to `end` of `content` as one
- * of its variants, or in some styles, or both. Not closed, so apps can add
+ * of its variants, or in some styles, or both. Open, so apps can add
  * features and styles without a new kind. Not indexed: `mentions` and `topics` are.
  */
 const facet = (variants: Record<string, Type>): Type => ({
@@ -588,7 +584,7 @@ const facet = (variants: Record<string, Type>): Type => ({
     start: { type: 'integer', max: 100000 },
     end: { type: 'integer', min: 1, max: 100000 },
     styles: { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, min: 1, max: 8, unique: true },
-    feature: { type: 'union', tag: 'variant', variants, closed: false },
+    feature: { type: 'union', variants, open: true },
   },
   required: ['start', 'end'],
   requiredAny: [['styles', 'feature']],
@@ -745,7 +741,7 @@ export const ROOM_DEFINITION: Definition = {
       avatar: { type: 'ref', to: 'avatar' },
     },
     required: ['secret', 'members', 'relays'],
-    closed: false,
+    open: true,
   },
 };
 
@@ -1096,34 +1092,23 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       for (const [k, x] of Object.entries(o)) {
         const ft = Object.hasOwn(t.fields!, k) ? t.fields![k] : undefined;
         if (ft) checkValue(ft, x, `${path}.${k}`, types);
-        else if (t.closed === false) checkUnnamed(x, `${path}.${k}`, k);
+        else if (t.open) checkUnnamed(x, `${path}.${k}`, k);
         else no(`unknown member ${k}`);
       }
       for (const group of t.requiredAny ?? []) if (!group.some((f) => Object.hasOwn(o, f))) no(`must have at least one of ${group.join(', ')}`);
       return;
     }
     case 'union': {
-      if (t.tag !== undefined) {
-        if (!isObject(v)) no(`must be an object whose ${t.tag} names its variant`);
-        const o = v as Record<string, unknown>;
-        const name = o[t.tag];
-        if (typeof name !== 'string') no(`missing ${t.tag}, which names its variant`);
-        const variant = Object.hasOwn(t.variants!, name as string) ? t.variants![name as string] : undefined;
-        const { [t.tag]: _, ...rest } = o;
-        if (variant) return checkValue(variant, rest, path, types);
-        if (t.closed !== false) no(`${t.tag} must be one of ${Object.keys(t.variants!).map((x) => JSON.stringify(x)).join(', ')}`);
-        // A variant the kind doesn't name, in a union that isn't closed: its name a member name, as every
-        // variant's is, and any members (03 §5).
-        if (!FIELD_NAME.test(name as string)) no(`${t.tag} holds a variant's name, a member name: a lowercase letter, then letters and digits`);
-        for (const [k, x] of Object.entries(rest)) checkUnnamed(x, `${path}.${k}`, k);
-        return;
-      }
-      // An untagged union's variants hold different JSON types, so a value's own picks the one to check it against (03 §5.16).
-      const kind = valueKind(v);
-      for (const variant of Object.values(t.variants!)) {
-        if (typeKind(variant, types) === kind) return checkValue(variant, v, path, types);
-      }
-      return no(`must be ${Object.values(t.variants!).map((x) => a(typeKind(x, types)!)).join(' or ')}`);
+      if (!isObject(v)) no('must be an object whose variant names what it is');
+      const { variant: name, ...rest } = v as Record<string, unknown>;
+      if (typeof name !== 'string') no('missing variant, which names what it is');
+      const variant = Object.hasOwn(t.variants!, name as string) ? t.variants![name as string] : undefined;
+      if (variant) return checkValue(variant, rest, path, types);
+      if (!t.open) no(`variant must be one of ${Object.keys(t.variants!).map((x) => JSON.stringify(x)).join(', ')}`);
+      // A variant the kind doesn't name, in an open union: its name a member name, as every variant's is, and any members (03 §5.16).
+      if (!FIELD_NAME.test(name as string)) no('variant holds a variant\'s name, a member name: a lowercase letter, then letters and digits');
+      for (const [k, x] of Object.entries(rest)) checkUnnamed(x, `${path}.${k}`, k);
+      return;
     }
     case 'map': {
       if (!isObject(v)) no('must be an object');
@@ -1150,7 +1135,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
 }
 
 /**
- * A member a definition doesn't name, in an object or body that isn't closed
+ * A member a definition doesn't name, in an open object or body
  * (03 §5.13): any value 02 §3 allows, whose member names, all the way down,
  * are member names. Its values and depth are checked with the body's (02 §3).
  */
@@ -1162,46 +1147,12 @@ function checkUnnamed(v: unknown, path: string, name?: string): void {
   else if (isObject(v)) for (const [k, x] of Object.entries(v)) checkUnnamed(x, `${path}.${k}`, k);
 }
 
-/** The JSON types an untagged union's variants are told apart by (03 §5.16). */
-type Kind = 'string' | 'integer' | 'boolean' | 'array' | 'object';
-
-function valueKind(v: unknown): Kind | undefined {
-  if (typeof v === 'string') return 'string';
-  if (typeof v === 'number') return 'integer';
-  if (typeof v === 'boolean') return 'boolean';
-  if (Array.isArray(v)) return 'array';
-  if (isObject(v)) return 'object';
-  return undefined;
-}
-
-/** The JSON type a type's values have; undefined for an untagged union, which can't be a variant (03 §5.16). */
-function typeKind(t: Type, types: Record<string, Type>): Kind | undefined {
-  switch (t.type) {
-    case 'integer':
-    case 'boolean':
-    case 'array':
-      return t.type;
-    case 'object':
-    case 'map':
-    case 'filter':
-      return 'object';
-    case 'union':
-      return t.tag === undefined ? undefined : 'object';
-    case 'ref': {
-      const named = Object.hasOwn(types, t.to!) ? types[t.to!] : undefined;
-      return named && named.type !== 'ref' ? typeKind(named, types) : undefined;
-    }
-    default:
-      return 'string';
-  }
-}
-
 /**
  * 03 §7: the part of a valid body that its kind's types name, on paths
  * indexes reach: what relays index, and what conditions on body paths see.
  * Members a definition doesn't name are left out, and so is what's in a
- * variant the kind doesn't name, a `ref` or a `map`, but for a tagged
- * union's tag, which is indexed whichever variant it names.
+ * variant the kind doesn't name, a `ref` or a `map`, but for a
+ * union's `variant`, which is indexed whichever it names.
  */
 export function indexedBody(body: unknown, d: Definition): Record<string, unknown> {
   return (named(d.body, body, d.types ?? {}) as Record<string, unknown> | undefined) ?? {};
@@ -1222,17 +1173,11 @@ function named(t: Type, v: unknown, types: Record<string, Type>): unknown {
     case 'array':
       return Array.isArray(v) ? v.map((x) => named(t.of!, x, types)).filter((x) => x !== undefined) : undefined;
     case 'union': {
-      if (t.tag !== undefined) {
-        if (!isObject(v) || typeof v[t.tag] !== 'string') return undefined;
-        const name = v[t.tag] as string;
-        const variant = Object.hasOwn(t.variants!, name) ? t.variants![name]! : undefined;
-        // A ref variant, like one the kind doesn't name, gives only its tag: a path doesn't go through a ref.
-        const inner = variant?.type === 'object' ? (named(variant, v, types) as Record<string, unknown>) : {};
-        return { ...inner, [t.tag]: name };
-      }
-      const kind = valueKind(v);
-      const variant = Object.values(t.variants!).find((x) => typeKind(x, types) === kind);
-      return variant ? named(variant, v, types) : undefined;
+      if (!isObject(v) || typeof v.variant !== 'string') return undefined;
+      const variant = Object.hasOwn(t.variants!, v.variant) ? t.variants![v.variant]! : undefined;
+      // A ref variant, like one the kind doesn't name, gives only its name: a path doesn't go through a ref.
+      const inner = variant?.type === 'object' ? (named(variant, v, types) as Record<string, unknown>) : {};
+      return { ...inner, variant: v.variant };
     }
     case 'ref':
     case 'map':
@@ -1261,10 +1206,10 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   encrypted: { optional: [], required: ['key', 'of'] },
   sealed: { optional: ['kind'], required: ['to', 'key'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
-  object: { optional: ['required', 'requiredAny', 'closed'], required: ['fields'] },
+  object: { optional: ['required', 'requiredAny', 'open'], required: ['fields'] },
   map: { optional: ['max'], required: ['of'] },
   ref: { optional: [], required: ['to'] },
-  union: { optional: ['tag', 'closed'], required: ['variants'] },
+  union: { optional: ['open'], required: ['variants'] },
   filter: { optional: ['max'] },
 };
 
@@ -1288,16 +1233,6 @@ export type IndexMap = ReadonlyMap<string, readonly string[]>;
  * not. `single` says whether its path holds one value, going through no array.
  */
 function modeProblem(t: Type, mode: string, single: boolean): string | undefined {
-  // An array of an untagged union: each element is one of its variants, so each must allow the mode, as an array's elements (03 §7.5).
-  if (t.type === 'array' && t.of!.type === 'union' && t.of!.tag === undefined && MODE.test(mode)) {
-    if (mode === 'sort') return 'sort indexes a path with one value, not one through an array';
-    for (const v of Object.values(t.of!.variants!)) {
-      if (v.type === 'array') return `${mode} indexes an array's elements, not arrays in it`;
-      const problem = modeProblem(v, mode, false);
-      if (problem) return problem;
-    }
-    return undefined;
-  }
   const elem = t.type === 'array' ? t.of!.type : t.type;
   const scalar = SCALARS.has(elem) && (t.type !== 'array' || SCALARS.has(t.of!.type));
   if (mode === 'exact') return scalar ? undefined : `exact indexes ${[...SCALARS].join(', ')} and arrays of them`;
@@ -1340,32 +1275,15 @@ class Indexed {
   }
 }
 
-/**
- * 03 §5.16: a union's variants. A tagged union's are objects, or refs to named
- * objects, which don't name the tag; an untagged union's hold different JSON
- * types, and none is an untagged union.
- */
+/** 03 §5.16: a union's variants are objects, or refs to named objects, without a field `variant`, which says which of them a value is. */
 function checkUnion(t: Type, where: string, d: Definition): void {
   const variants = Object.entries(t.variants!);
   if (variants.length === 0) fail('invalid', `${where}: a union has at least one variant`);
   const types = d.types ?? {};
-  if (t.tag === undefined) {
-    if (t.closed !== undefined) fail('invalid', `${where}: only a tagged union takes closed`);
-    const seen = new Map<Kind, string>();
-    for (const [name, v] of variants) {
-      const kind = typeKind(v, types);
-      if (kind === undefined) fail('invalid', `${where}.variants.${name}: an untagged union's variants are no untagged unions`);
-      const other = seen.get(kind);
-      if (other !== undefined) fail('invalid', `${where}.variants.${name}: holds ${a(kind)}, as ${other} does, so without a tag nothing tells them apart`);
-      seen.set(kind, name);
-    }
-    return;
-  }
-  if (!FIELD_NAME.test(t.tag)) fail('invalid', `${where}.tag: a member name, a lowercase letter, then letters and digits`);
   for (const [name, v] of variants) {
     const named = v.type === 'ref' && Object.hasOwn(types, v.to!) ? types[v.to!] : v;
-    if (named?.type !== 'object') fail('invalid', `${where}.variants.${name}: a tagged union's variants are objects, or refs to named objects`);
-    if (Object.hasOwn(named.fields!, t.tag)) fail('invalid', `${where}.variants.${name}: names ${t.tag}, which is the union's tag`);
+    if (named?.type !== 'object') fail('invalid', `${where}.variants.${name}: a union's variants are objects, or refs to named objects`);
+    if (Object.hasOwn(named.fields!, 'variant')) fail('invalid', `${where}.variants.${name}: has a field variant, which says which variant a value is`);
   }
 }
 
@@ -1416,27 +1334,18 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
   if (t.type === 'union') checkUnion(t, where, d);
-  // A tagged union's index is its tag's, a string; an untagged union's is its value's, whichever variant holds it (03 §7.5).
-  const tagged = t.type === 'union' && t.tag !== undefined;
-  const at = tagged ? `${path}.${t.tag}` : path;
-  const indexed: Type = tagged ? { type: 'string' } : t;
+  // A union's index is its `variant`'s, a string (03 §7.5).
+  const at = t.type === 'union' ? `${path}.variant` : path;
+  const indexed: Type = t.type === 'union' ? { type: 'string' } : t;
   if (t.index === undefined) {
     if (reachable && indexable) out.add(at, indexed, [], where);
   } else {
     if (!indexable || !reachable) {
-      fail('invalid', `${where}: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index`);
+      fail('invalid', `${where}: only the type of a field or an object's member, or a union an array holds, on a path that a query can reach, takes index`);
     }
     for (const mode of t.index) {
-      if (t.type === 'union' && !tagged) {
-        if (mode === 'sort') fail('invalid', `${where}: sort indexes one type, not an untagged union`);
-        for (const [name, v] of Object.entries(t.variants!)) {
-          const problem = modeProblem(v, mode, single);
-          if (problem) fail('invalid', `${where}.variants.${name}: ${problem}`);
-        }
-      } else {
-        const problem = modeProblem(indexed, mode, single);
-        if (problem) fail('invalid', `${where}: ${problem}`);
-      }
+      const problem = modeProblem(indexed, mode, single);
+      if (problem) fail('invalid', `${where}: ${problem}`);
     }
     out.add(at, indexed, t.index, where);
   }
@@ -1446,8 +1355,8 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       for (const [name, v] of Object.entries(t.variants!)) walk(v, `${where}.variants.${name}`, path, reachable, false, d, out, single);
       break;
     case 'array':
-      // A tagged union's index is its tag's, at a path of its own, so one may be indexed as an array's elements too (03 §5.12).
-      walk(t.of!, `${where}.of`, path, reachable, t.of!.type === 'union' && t.of!.tag !== undefined, d, out, false);
+      // A union's index is its `variant`'s, at a path of its own, so one may be indexed as an array's elements too (03 §5.12).
+      walk(t.of!, `${where}.of`, path, reachable, t.of!.type === 'union', d, out, false);
       break;
     case 'map':
       walk(t.of!, `${where}.of`, path, false, false, d, out);

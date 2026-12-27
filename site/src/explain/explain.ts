@@ -315,11 +315,10 @@ export class Explainer {
     if (t?.type === 'filter') return this.filter(v, {}, key);
     if (v.type === 'object') {
       if (t?.type === 'union') {
-        const tag = t.tag && memberOf(v, t.tag);
-        const { tag: name } = t;
-        const chosen = tag && tag.type === 'scalar' ? t.variants?.[String(tag.value)] : undefined;
-        t = { ...(chosen ? this.deref(chosen, within.definition) : { type: 'object' }), tag: name };
-        t = { ...t, fields: { ...(name ? { [name]: { type: 'string' } } : {}), ...t.fields }, required: [...(name ? [name] : []), ...(t.required ?? [])] };
+        const name = memberOf(v, 'variant');
+        const chosen = name?.type === 'scalar' ? t.variants?.[String(name.value)] : undefined;
+        t = chosen ? this.deref(chosen, within.definition) : { type: 'object' };
+        t = { ...t, fields: { variant: { type: 'string' }, ...t.fields }, required: ['variant', ...(t.required ?? [])] };
       }
       for (const m of v.members) {
         const type = t?.type === 'map' ? t.of : t?.fields?.[m.name];
@@ -430,7 +429,7 @@ export class Explainer {
   private variants(m: Member, within: In, path: string[], tip: Tip): void {
     if (m.value?.type !== 'object') return;
     for (const x of m.value.members) {
-      this.tips.set(x.key, { name: x.name, type: 'variant', words: 'One of the types it may be, under the name that the tag gives it.', at: tip.at });
+      this.tips.set(x.key, { name: x.name, type: 'variant', words: 'One of the objects it may be, under the name that its `variant` has.', at: tip.at });
       this.type(x.value, within, path, tip);
     }
   }

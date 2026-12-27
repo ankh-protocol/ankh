@@ -542,10 +542,10 @@ the top, `author`, `slot` or `body.to`, as queries do**
   [a key's name](#key-records-no-identity-document) does. It is `D` of the
   record itself, cut down to those paths, so there is no second form to define.
 - **The body is a type like any other** (`body`), not a list of fields with
-  `required` and `closed` of its own beside the record's rules. What an object
+  `required` and `open` of its own beside the record's rules. What an object
   can say, a body can, and the other way round, so `requiredAny` works in an
   object inside one.
-- `required`, `requiredAny` and `tag` are names, not paths. They belong to an
+- `required` and `requiredAny` are names, not paths. They belong to an
   object type, which may be in an array or used in several places, and so has no
   one path.
 - **What may ever be several is a list**, since a kind can't change and a later
@@ -583,10 +583,12 @@ Rejected: JSON Schema, whose combinators search and whose `format` goes
 unchecked, and JTD ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927)),
 which has no lengths, ranges or patterns.
 
-### Unions, and kinds that aren't closed
+### Unions, and open kinds
 
-**Tagged and untagged unions where the value names its variant, and
-`closed: false` as an opt-in** ([03 §5.13](../spec/03-definitions.md#513-object)).
+**A union's value names its variant, always in `variant`, and `open` lets a kind
+take what it doesn't name**
+([03 §5.13](../spec/03-definitions.md#513-object),
+[03 §5.16](../spec/03-definitions.md#516-union)).
 
 - Checking costs what checking one variant costs, with no search.
 - A path is indexed one way across all variants. Untyped values aren't
@@ -594,9 +596,16 @@ which has no lengths, ranges or patterns.
 - Open kinds still follow the body's rules. A member that catches on belongs
   in the next version of the kind
   ([Kinds over time](../kinds/design.md#kinds-over-time)).
+- One name for the member means that software can read a union in a kind it has
+  never seen, and that a definition has one less thing to say.
+- What isn't open is closed. The member says only what's unusual, so there's no
+  `false` that opens something.
 - Definitions themselves stay closed, so relays fail safe.
 
-Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
+Rejected: `anyOf`/`oneOf`, and unions without `variant`, told apart by the JSON
+type of their value, so that a price can be `450` or `"free"`. They need rules of
+their own for which types go together, and for indexes. Two optional fields say
+the same, or a union of two objects.
 
 ### Kinds say when the root signs
 

@@ -20,7 +20,6 @@ export interface Type {
   to?: string;
   pattern?: string;
   variants?: Record<string, Type>;
-  tag?: string;
   [member: string]: unknown;
 }
 

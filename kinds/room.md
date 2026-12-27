@@ -264,7 +264,7 @@ The exact definition, whose hash is the kind's id
       "avatar": { "type": "ref", "to": "avatar" }
     },
     "required": ["secret", "members", "relays"],
-    "closed": false
+    "open": true
   }
 }
 ```

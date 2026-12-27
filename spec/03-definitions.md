@@ -294,8 +294,8 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 | `scope` (§3.11) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
 | `to`, `key`, `kind` (§5.18, §5.19) | `slot`, or a required field, of the type given there |
 
-Paths in one list are unique. `required`, `requiredAny` and `tag` aren't paths:
-they name members of the type they are in.
+Paths in one list are unique. `required` and `requiredAny` aren't paths: they
+name members of the type they are in.
 
 ## 5. Types
 
@@ -316,10 +316,10 @@ and what that type takes.
 | `url` (§5.10) | an absolute URL | `max` |
 | `base64url` (§5.11) | bytes | `min`, `max` |
 | `array` (§5.12) | elements of one type | `of`*, `min`, `max`, `unique` |
-| `object` (§5.13) | members it names | `fields`*, `required`, `requiredAny`, `closed` |
+| `object` (§5.13) | members it names | `fields`*, `required`, `requiredAny`, `open` |
 | `map` (§5.14) | any members, of one type | `of`*, `max` |
 | `ref` (§5.15) | what a named type holds | `to`* |
-| `union` (§5.16) | one of several types | `variants`*, `tag`, `closed` |
+| `union` (§5.16) | one of several objects | `variants`*, `open` |
 | `filter` (§5.17) | a query's `where` | `max` |
 | `encrypted` (§5.18) | a value only the author can open | `of`*, `key`* |
 | `sealed` (§5.19) | a signed record only one identity can open | `to`*, `key`*, `kind` |
@@ -440,7 +440,7 @@ The members `fields` names, of which there may be 64, each optional unless
 `required` lists it. `requiredAny` has 1–8 groups of 2–16 members, and an object
 MUST have at least one of each group: here, a title or a summary.
 
-**`closed`** `false` lets it hold members `fields` doesn't name, which only
+**`open`** `true` lets it hold members `fields` doesn't name, which only
 follow [02 §3](02-records.md#3-the-body) and are never indexed. Otherwise it
 MUST NOT have any.
 
@@ -464,15 +464,11 @@ things that hold their like.
 
 ### 5.16 `union`
 
-One of several `variants`.
-
-**Tagged**, with a `tag`: each variant is an `object` (or `ref` to one) not
-naming the tag; the tag member names the variant:
+One of several `variants`, which each value names in a member **`variant`**:
 
 ```json type.fields
 "attachment": {
   "type": "union",
-  "tag": "variant",
   "index": ["exact"],
   "variants": {
     "image": { "type": "object", "fields": { "url": { "type": "url", "max": 2048, "index": ["exact"] }, "alt": { "type": "string", "max": 4000 } }, "required": ["url"] },
@@ -481,21 +477,13 @@ naming the tag; the tag member names the variant:
 }
 ```
 
-holds `{ "variant": "poll", "options": ["tea", "coffee"] }`. An unknown tag
-is invalid unless `closed` is `false`; then only the tag is indexed.
-Variant names and tags are member names ([02 §3](02-records.md#3-the-body)).
+holds `{ "variant": "poll", "options": ["tea", "coffee"] }`.
 
-**Untagged**: the variant is picked by JSON type, so variants have distinct
-ones: one string type (`string`, `timestamp`, `identity`, `id`, `address`,
-`cid`, `key`, `url`, `base64url`), one `integer`, one `boolean`, one `array`,
-one object type (`object`, `map`, `filter`, tagged `union`). No untagged union
-inside another.
-
-```json type.fields
-"price": { "type": "union", "variants": { "amount": { "type": "integer", "min": 0 }, "free": { "type": "string", "values": ["free"] } } }
-```
-
-holds `450`, or `"free"`.
+- Each variant is an `object`, or a `ref` to one, and has no field `variant`.
+- A variant's name is a member name ([02 §3](02-records.md#3-the-body)).
+- A value of a variant it doesn't name is invalid, unless **`open`** is `true`.
+  Then its other members only follow [02 §3](02-records.md#3-the-body), and only
+  its `variant` is indexed.
 
 ### 5.17 `filter`
 
@@ -541,7 +529,7 @@ its user.
             "color": { "type": "string" }
           },
           "required": ["text"],
-          "closed": false
+          "open": true
         }
       }
     },
@@ -659,7 +647,7 @@ A kind with all four:
 }
 ```
 
-`index` goes on the type of a field or of an object's member, or on a tagged
+`index` goes on the type of a field or of an object's member, or on a
 union that is an array's `of`. A mode a relay doesn't know is allowed, and
 skipped ([08 §13](08-queries.md#13-what-relays-index)).
 
@@ -687,10 +675,9 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 
 1. Names are joined with `.`, through objects and array elements (`media.url`),
    never through `map`, `ref` or unnamed members.
-2. **Unions:** paths enter every variant. A tagged union's `index` is its
-   tag's (`attachment.variant`). An untagged union's is its value's, in modes
-   all variants allow, never `sort`. A path reached via several variants is
-   indexed and sorted one way.
+2. **Unions:** paths enter every variant. A union's `index` is its `variant`'s
+   (`attachment.variant`). A path reached via several variants is indexed and
+   sorted one way.
 
 ### 7.6 Limits
 
@@ -736,8 +723,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
         "kind": { "type": "string", "max": 69 },
         "pattern": { "type": "string", "min": 1, "max": 256 },
         "variants": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-        "tag": { "type": "string", "max": 64 },
-        "closed": { "type": "boolean" },
+        "open": { "type": "boolean" },
         "from": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 16, "unique": true },
         "role": { "type": "array", "of": { "type": "string", "values": ["root", "signing", "encryption", "file"] }, "min": 1, "max": 4, "unique": true },
         "ratchet": { "type": "boolean" },

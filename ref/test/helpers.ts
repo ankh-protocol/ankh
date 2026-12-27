@@ -95,7 +95,7 @@ export const DEFINITIONS = {
         notes: {
           type: 'encrypted',
           key: 'body.key',
-          of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], closed: false },
+          of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], open: true },
         },
       },
       required: ['key', 'notes'],
@@ -167,7 +167,7 @@ export const DEFINITIONS = {
   },
   /**
    * A card: unions and members the kind doesn't name (03 §5.13). Its body
-   * isn't closed, nor is `extra`, nor the union `embed`.
+   * is open, and so are `extra` and the union `embed`.
    */
   card: {
     name: 'card',
@@ -180,7 +180,6 @@ export const DEFINITIONS = {
         content: { type: 'string', max: 10000, index: ['text'] },
         attachment: {
           type: 'union',
-          tag: 'variant',
           index: ['exact'],
           variants: {
             image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, alt: { type: 'string', max: 4000 } }, required: ['url'] },
@@ -189,25 +188,18 @@ export const DEFINITIONS = {
             link: { type: 'ref', to: 'link' },
           },
         },
-        price: {
-          type: 'union',
-          index: ['exact'],
-          variants: { amount: { type: 'integer', min: 0 }, free: { type: 'string', values: ['free'] } },
-        },
         embed: {
           type: 'union',
-          tag: 'variant',
-          closed: false,
+          open: true,
           index: ['exact'],
           variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
         },
-        // A tagged union as an array's elements, its tag indexed (03 §5.12).
+        // A union as an array's elements, its `variant` indexed (03 §5.12).
         media: {
           type: 'array',
           max: 4,
           of: {
             type: 'union',
-            tag: 'variant',
             index: ['exact'],
             variants: {
               image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] } }, required: ['url'] },
@@ -215,11 +207,9 @@ export const DEFINITIONS = {
             },
           },
         },
-        // An array of an untagged union, indexed in a mode each variant allows (03 §7.5).
-        labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
-        extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
+        extra: { type: 'object', open: true, fields: { source: { type: 'url', max: 2048 } } },
       },
-      closed: false,
+      open: true,
     },
   },
   /** A statement that may take the place of an earlier one, which publishing it deletes (03 §6.2, 04 §5). */

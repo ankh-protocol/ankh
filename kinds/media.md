@@ -166,7 +166,6 @@ everyone, like a site's icon.
     },
     "media": {
       "type": "union",
-      "tag": "variant",
       "variants": {
         "image": { "type": "ref", "to": "image" },
         "video": {
