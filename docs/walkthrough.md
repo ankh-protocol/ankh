@@ -34,7 +34,7 @@ signs everything else, such as this one for her phone:
   "slot": "bafkreig3y…3ekm",
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
-  "body": { "publicKey": "usCQ…", "name": "Phone" },
+  "body": { "publicKey": "usCQ…" },
   "sig": "…"
 }
 ```

@@ -204,7 +204,7 @@ Asks for an identity to use. The user picks it.
       "author": "did:key:uoCQ1CJy…dKsw",
       "kind": "<key>",
       "slot": "bafkreig3y…3ekm",
-      "body": { "publicKey": "usCQ…", "name": "Phone" },
+      "body": { "publicKey": "usCQ…" },
       …
     },
     "methods": ["nostr-key", "nostr-sign"]
@@ -530,7 +530,6 @@ the signer, such as on a server. Optional: it takes the root.
     "publicKey": "usCQ…",
     "allow": [{ "kind": "<post>" }],
     "definitions": [<post's>],
-    "name": "Example",
     "until": "2027-03-07T01:13:20.000Z"
   }
 }
@@ -546,7 +545,6 @@ the signer, such as on a server. Optional: it takes the root.
     "body": {
       "publicKey": "usCQ…",
       "allow": [{ "kind": "<post>" }],
-      "name": "Example",
       "until": "2027-03-07T01:13:20.000Z"
     },
     …
@@ -560,7 +558,6 @@ the signer, such as on a server. Optional: it takes the root.
 | `publicKey` | The key ([05 §5](05-encoding.md#5-keys)), which the client made |
 | `allow` | What it may sign ([01 §4.1](01-keys.md#41-limited-keys)). Optional: without it, anything |
 | `definitions` | Those of the kinds that `allow` names (§2.3) |
-| `name` | A label. Optional |
 | `until` | When it stops signing. Optional |
 
 The result is the key's record ([01 §4](01-keys.md#4-key-records)), signed by
@@ -572,7 +569,9 @@ the root, for the client to publish.
 - The client checks the `allow` it gets.
 
 **The signer** MUST ask every time, and shows `allow` in words. No permission
-covers this. One that has `issue` MUST support `allow`.
+covers this. One that has `issue` MUST support `allow`. It SHOULD remember which
+client each key is for, by the client name (§5.1), so that the user knows which
+to revoke: the key's record doesn't say.
 
 ### 3.7 `revoke`
 

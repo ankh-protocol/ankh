@@ -17,7 +17,6 @@ export interface KeyState {
   revoked?: Revocation;
   /** When the key stops signing. */
   until?: string;
-  name?: string;
 }
 
 /** Is this a well-formed key record with a valid signature by its author's root (01 §5)? */
@@ -47,8 +46,6 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   if (revoked !== undefined) state.revoked = revoked;
   const until = untilOf(current);
   if (until !== undefined) state.until = until;
-  const name = current.body.name;
-  if (typeof name === 'string') state.name = name;
   return state;
 }
 

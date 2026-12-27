@@ -24,10 +24,10 @@ export interface Verdict {
 
 const ops = {
   /** A new identity and a key it issues. */
-  identity(name: string): { identity: string; keyRecord: AnkhRecord } {
+  identity(): { identity: string; keyRecord: AnkhRecord } {
     root = signer('slh128s');
     phone = signer('falcon512');
-    return { identity: root.identity, keyRecord: createKeyRecord({ root, key: phone.key, updated: now(), name }) };
+    return { identity: root.identity, keyRecord: createKeyRecord({ root, key: phone.key, updated: now() }) };
   },
   /** A post by that identity, signed with that key. */
   post(content: string): AnkhRecord {

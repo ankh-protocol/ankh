@@ -43,7 +43,6 @@ const svg = (body: string, className: string, box = 24) =>
 const ICONS = {
   lock: '<path d="M5 11h14v9H5z"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/>',
-  phone: '<path d="M7 3h10v18H7z"/><path d="M11 18h2"/>',
   server: '<path d="M4 4h16v6H4zM4 14h16v6H4z"/><path d="M8 7h.01M8 17h.01"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
   pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -425,14 +424,14 @@ const DRAWINGS: Record<string, Drawing> = {
   key: {
     caption: 'As a signer might show it',
     draw: (v) => [
-      div('pv-head', v.part('body/name', [icon('phone'), h('strong', v.text('body/name'))], { className: 'pv-tagged pv-title' }), v.when('body/until', day, 'Signs until ')),
+      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('key'), h('strong', 'Signing key')]), v.when('body/until', day, 'Signs until ')),
       div('pv-facts', fact('Signs for', v.person('author')), fact('Public key', v.plain('body/publicKey')), fact('Added', v.when('published', day))),
     ],
   },
   'encryption-key': {
     caption: 'As a signer might show it',
     draw: (v) => [
-      div('pv-head', v.part('body/name', [icon('lock'), h('strong', v.text('body/name'))], { className: 'pv-tagged pv-title' })),
+      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('lock'), h('strong', 'Encryption key')])),
       div('pv-facts', fact('Encrypt to', v.plain('body/publicKey')), fact('For', v.person('author')), fact('Since', v.when('published', day))),
     ],
   },

@@ -115,7 +115,7 @@ function sentence(r: () => number, words: number): string {
 
 const r = rng(7);
 const people = Array.from({ length: 10 }, (_, i) => makeIdentity(`measure/${i}`));
-const keyRecords = people.map((p) => p.issue(0, { name: 'Phone' }));
+const keyRecords = people.map((p) => p.issue(0));
 const posts: AnkhRecord[] = [];
 for (let n = 0; n < 50; n++) {
   const who = people[n % people.length]!;
@@ -162,7 +162,7 @@ const dictionary = utf8(
     '{"id":"bafkrei","author":"did:key:uoC","key":"bafkrei","kind":"' + POST_KIND + '","published":"2026-12-15T00:00:00.000Z",',
     '"body":{"content":"","topics":["ankh"],"reply":"bafkrei"},"expires":"2026-12-15T00:00:00.000Z","sig":""}',
     '"kind":"' + PROFILE_KIND + '","published":"2026-12-15T00:00:00.000Z","updated":"2026-12-15T00:00:00.000Z","slot":"","body":{"name":"","content":"","avatar":{"url":"https://"}},"sig":""}',
-    '"kind":"' + KEY_KIND + '","slot":"bafkrei","body":{"publicKey":"usCQ","name":"Phone","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
+    '"kind":"' + KEY_KIND + '","slot":"bafkrei","body":{"publicKey":"usCQ","until":"2026-12-15T00:00:00.000Z"},"sig":""}',
     '],"next":""}',
   ].join(''),
 );

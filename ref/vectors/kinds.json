@@ -35,9 +35,6 @@
               "min": 1,
               "max": 8
             },
-            "name": {
-              "type": "string"
-            },
             "until": {
               "type": "timestamp"
             },
@@ -47,9 +44,6 @@
                 "compromised"
               ],
               "ratchet": true
-            },
-            "content": {
-              "type": "string"
             }
           },
           "required": [
@@ -57,7 +51,7 @@
           ]
         }
       },
-      "id": "bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki",
+      "id": "bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i",
       "indexes": {}
     },
     {
@@ -84,9 +78,6 @@
                 "encryption"
               ]
             },
-            "name": {
-              "type": "string"
-            },
             "revoked": {
               "type": "string",
               "values": [
@@ -101,7 +92,7 @@
           ]
         }
       },
-      "id": "bafkreigruhhuddikcgbxxqyy7v2jxwx3xptwkcnmk5qgcaurnknmgsvj44",
+      "id": "bafkreiaqiwsuvp5yx2s4hlrckngnlg55pad3nwylt3xz5cqmn4rgtraj7i",
       "indexes": {}
     },
     {

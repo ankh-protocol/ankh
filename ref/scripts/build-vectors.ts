@@ -672,22 +672,22 @@ function keyVectors() {
   // device that hadn't seen the revocation, which stays current (04 §1). Key 1
   // (laptop) is issued with an until time and renewed. Key 2 (tablet) is issued,
   // and retired by an until time.
-  const phone = heidi.issue(0, { at: 0, name: 'Phone' });
-  const laptop = heidi.issue(1, { at: 1_000, name: 'Laptop', until: 7_776_000_000 });
-  const tablet = heidi.issue(2, { at: 2_000, name: 'Tablet' });
-  const phoneLost = heidi.issue(0, { at: 120_000, edits: phone, name: 'Phone', revoked: 'compromised' });
-  const phoneRenewed = heidi.issue(0, { at: 130_000, edits: phone, name: 'Phone', until: 7_776_000_000 });
-  const laptopRenewed = heidi.issue(1, { at: 7_000_000_000, edits: laptop, name: 'Laptop', until: 14_776_000_000 });
-  const tabletRetired = heidi.issue(2, { at: 300_000, edits: tablet, name: 'Tablet', until: 300_000 });
+  const phone = heidi.issue(0, { at: 0 });
+  const laptop = heidi.issue(1, { at: 1_000, until: 7_776_000_000 });
+  const tablet = heidi.issue(2, { at: 2_000 });
+  const phoneLost = heidi.issue(0, { at: 120_000, edits: phone, revoked: 'compromised' });
+  const phoneRenewed = heidi.issue(0, { at: 130_000, edits: phone, until: 7_776_000_000 });
+  const laptopRenewed = heidi.issue(1, { at: 7_000_000_000, edits: laptop, until: 14_776_000_000 });
+  const tabletRetired = heidi.issue(2, { at: 300_000, edits: tablet, until: 300_000 });
   const ivy = makeIdentity('vector/ivy');
-  const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
+  const ivyKey = ivy.issue(0);
   // Key 4 is a chess app's, limited to notes tagged chess, and go if they like (01 §4.1). Key 3 is never issued.
   const chessAllow = [{ kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } }];
-  const chessKey = heidi.issue(4, { at: 3_000, name: 'Chess', allow: chessAllow });
+  const chessKey = heidi.issue(4, { at: 3_000, allow: chessAllow });
   const chess = heidi.limited(4, chessAllow);
   const chessNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (01 §4): what it signs is unsupported.
-  const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500), name: 'A key of a later version' });
+  const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500) });
   const mldsa = { key: MLDSA_KEY, sign: () => b64u.encode(new Uint8Array(2420)) };
   // An app and a signer, each with a connection identity of its own for one channel (kinds/channel-message.md#connection-identities).
   const app = makeIdentity('vector/app');
@@ -1097,7 +1097,7 @@ function keyVectors() {
         },
       }),
     },
-    { name: 'an encryption key, signed by the root, at its CID, which the wrap to Heidi names: valid', record: addressable('root', { at: 680_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key, name: 'December' } }) },
+    { name: 'an encryption key, signed by the root, at its CID, which the wrap to Heidi names: valid', record: addressable('root', { at: 680_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
     { name: 'an encryption key at another key\'s CID: invalid', record: addressable('root', { at: 681_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/ivy').key), body: { publicKey: kem('vector/heidi').key } }) },
     { name: 'an encryption key at the CID of the same key as another author\'s: invalid', record: addressable('root', { at: 681_500, kind: K['encryption-key'], slot: keySlot(ivy.identity, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
     { name: 'an encryption key signed by a signing key, not the root: invalid', record: addressable(1, { at: 681_800, kind: K['encryption-key'], slot: keySlot(id, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
@@ -1389,7 +1389,7 @@ function keyVectors() {
   // key records above, Judy's, and the vectors' kinds: a hidden space and a
   // listed one, each owned by Heidi, with Ivy a writer in both.
   const judy = makeIdentity('vector/judy');
-  const judyKey = judy.issue(0, { name: 'Judy\'s phone' });
+  const judyKey = judy.issue(0);
   const spaceRelays = ['https://relay.example.com'];
   const den = formatAddress(id, SPACE_KIND, 'den');
   const lounge = formatAddress(id, SPACE_KIND, 'lounge');

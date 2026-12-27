@@ -131,7 +131,6 @@ const OWN: Record<string, Record<string, [string, string]>> = {
   member: { role: ['What the member may do: read, publish too, or remove others’ records as well.', 'spec/12-spaces.md#3-members'] },
   'encryption-key': {
     publicKey: ['The X-Wing key to encrypt to.', 'spec/06-encryption.md#1-encryption-keys'],
-    name: ['A label.', 'spec/06-encryption.md#1-encryption-keys'],
     revoked: ['Don’t encrypt to it any more: someone else may have what opens it.', 'spec/06-encryption.md#1-encryption-keys'],
   },
 };

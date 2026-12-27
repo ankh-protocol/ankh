@@ -26,8 +26,7 @@ to (§2), as a key record's is for signing keys.
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
-    "publicKey": "ujiQ…",
-    "name": "My key"
+    "publicKey": "ujiQ…"
   },
   …
 }
@@ -45,7 +44,6 @@ to (§2), as a key record's is for signing keys.
     "type": "object",
     "fields": {
       "publicKey": { "type": "key", "role": ["encryption"] },
-      "name": { "type": "string" },
       "revoked": { "type": "string", "values": ["retired", "compromised"], "ratchet": true }
     },
     "required": ["publicKey"]
@@ -55,7 +53,6 @@ to (§2), as a key record's is for signing keys.
 
 - `publicKey`: an X-Wing key ([05 §5](05-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
-- `name`: a label.
 - **Only the root signs one.** Whoever could publish one could read whatever is
   encrypted to the identity from then on, so a stolen signing key can neither
   replace it nor revoke it. The signer that holds the root makes it
@@ -72,8 +69,7 @@ to (§2), as a key record's is for signing keys.
 {"where": {"author": <identity>, "kind": <encryption-key>}, "limit": 1}
 ```
 
-- Not the latest `updated`: naming or revoking an old key doesn't make it
-  current.
+- Not the latest `updated`: revoking an old key doesn't make it current.
 - Of several relays' answers, the latest. Senders SHOULD ask a home of theirs
   ([11](11-homes.md)), as another relay may not have it.
 - If it's `revoked`, or of an unsupported algorithm, there is none: MUST NOT

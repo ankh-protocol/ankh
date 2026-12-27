@@ -107,10 +107,8 @@ Body:
 | --- | --- |
 | `publicKey` | Required. The issued signing key ([05 §5](05-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
 | `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.12](03-definitions.md#312-key)), which no signing key signs. |
-| `name` | Label, e.g. the device. |
 | `until` | Timestamp after which the key signs nothing (§8). |
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
-| `content` | Description. |
 
 ```json definition
 {
@@ -125,10 +123,8 @@ Body:
     "fields": {
       "publicKey": { "type": "key", "role": ["signing"] },
       "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
-      "name": { "type": "string" },
       "until": { "type": "timestamp" },
-      "revoked": { "type": "string", "values": ["compromised"], "ratchet": true },
-      "content": { "type": "string" }
+      "revoked": { "type": "string", "values": ["compromised"], "ratchet": true }
     },
     "required": ["publicKey"]
   }
@@ -146,7 +142,6 @@ Body:
   "slot": "bafkreig3y…3ekm",
   "body": {
     "publicKey": "usCQ…",
-    "name": "Phone",
     "until": "2027-03-07T01:13:20.000Z"
   },
   "sig": "…7,856 bytes…"
@@ -156,6 +151,9 @@ Body:
 **Every version at an address issues the same key with the same limits**,
 since the slot is their CID. It is of its author's too, so nobody else has a
 key record there, even for the same key.
+
+**Nothing in it says which device or app the key is for.** Anyone can read a key
+record, and it can't be deleted, so that is for the owner's signer to remember.
 
 ### 4.1 Limited keys
 
@@ -325,8 +323,6 @@ Undoing what a thief did is up to the author, with another key:
    Retire the one that signed the deletion: relays yet to get it would refuse
    it from a compromised key (§8).
 3. Destroy the root secret.
-
-Key records can't be deleted, so what their `name` and `content` say stays.
 
 ## 10. Managing keys (non-normative)
 

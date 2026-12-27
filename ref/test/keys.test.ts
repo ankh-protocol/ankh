@@ -19,7 +19,7 @@ test('the identity is the root public key, as a did:key', () => {
 });
 
 test('a record checks out against the key record that issued its key', () => {
-  const k0 = alice.issue(0, { name: 'Phone' });
+  const k0 = alice.issue(0);
   const post = record(alice, { body: text('a') });
   assert.deepEqual(validate(post, [k0]), { valid: true, signer: alice.signing(0).id });
 
@@ -33,7 +33,7 @@ test('a record checks out against the key record that issued its key', () => {
   const stolen = { ...record(mallory, { body: text('a') }), author: alice.identity };
   assert.equal(code(validate(stolen, [mallory.issue(0)])), 'invalid', 'the id covers the author');
 
-  assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0])?.name, 'Phone');
+  assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0])?.key, alice.signing(0).key);
 });
 
 test('a key record signed by another root is ignored', () => {
@@ -45,8 +45,8 @@ test('a key record signed by another root is ignored', () => {
 });
 
 test('an identity can issue several keys, one per device', () => {
-  const phone = alice.issue(0, { name: 'Phone' });
-  const laptop = alice.issue(1, { name: 'Laptop' });
+  const phone = alice.issue(0);
+  const laptop = alice.issue(1);
   assert.notEqual(phone.slot, laptop.slot);
   assert.equal(validate(record(alice, { body: text('p'), n: 0 }), [phone, laptop]).valid, true);
   assert.equal(validate(record(alice, { body: text('l'), n: 1 }), [phone, laptop]).valid, true);
@@ -63,11 +63,11 @@ test('records of retired and compromised keys stay valid, and say if the key was
 
 test('a key\'s state is its current version\'s, and revocations are permanent (01 §6, §7)', () => {
   const k0 = alice.issue(0);
-  const compromised = alice.issue(0, { at: 200, edits: k0, revoked: 'compromised', name: 'Lost' });
-  const later = alice.issue(0, { at: 300, edits: compromised, name: 'Found', until: 9_000 });
+  const compromised = alice.issue(0, { at: 200, edits: k0, revoked: 'compromised' });
+  const later = alice.issue(0, { at: 300, edits: compromised, until: 9_000 });
   const state = (...versions: AnkhRecord[]) => resolveKey(alice.identity, alice.signing(0).id, versions);
   // A version without the revocation is never current once there is one with it, whatever its date.
-  const expected = { key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised', name: 'Lost' };
+  const expected = { key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised' };
   assert.deepEqual(state(k0, compromised, later), expected);
   assert.deepEqual(state(later, compromised, k0), expected);
   // The current version alone says as much as all of them.

@@ -24,7 +24,7 @@ const allow: Filter[] = [
   { kind: K.article, slot: 'chess' },
   { kind: DELETION_KIND, 'body.ids': { $exists: false }, 'body.addresses': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
 ];
-const grant = app.issue(1, { name: 'Chess', allow });
+const grant = app.issue(1, { allow });
 const chess = app.limited(1, allow);
 const note = (topics: string[], ms = 1) => record(app, { kind: K.note, at: ms, body: { content: 'e4', topics }, signer: chess });
 const code = (e: unknown, keyRecords: unknown[] = [grant]) => {

@@ -180,10 +180,8 @@ export const KEY_DEFINITION: Definition = {
     fields: {
       publicKey: { type: 'key', role: ['signing'] },
       allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
-      name: { type: 'string' },
       until: { type: 'timestamp' },
       revoked: { type: 'string', values: ['compromised'], ratchet: true },
-      content: { type: 'string' },
     },
     required: ['publicKey'],
   },
@@ -488,7 +486,6 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
     type: 'object',
     fields: {
       publicKey: { type: 'key', role: ['encryption'] },
-      name: { type: 'string' },
       revoked: { type: 'string', values: ['retired', 'compromised'], ratchet: true },
     },
     required: ['publicKey'],

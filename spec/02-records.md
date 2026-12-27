@@ -121,7 +121,7 @@ the key record that issued it, so it says what to fetch to check `sig`
 ### 2.4 `kind`
 
 ```json record
-"kind": "bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki"
+"kind": "bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i"
 ```
 
 The CID of the kind's definition ([03 §2](03-definitions.md#2-kind-ids)), which
@@ -388,7 +388,7 @@ Every record has one URI:
 | Regular, in a space | `ankh:<owner>/<space>/<space slot>/<identity>/<id>` |
 
 ```uri
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - In a space, the space's address comes first (its kind `space`, or

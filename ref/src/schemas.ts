@@ -823,7 +823,7 @@ const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
     '13 §3.4',
   ],
   issue: [
-    { identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'definitions?': DEFS, 'name?': say(str, 'A label for the key.', '13 §3.6'), 'until?': say(ref('timestamp'), 'After when the key signs nothing.', '01 §4') },
+    { identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'definitions?': DEFS, 'until?': say(ref('timestamp'), 'After when the key signs nothing.', '01 §4') },
     'Issues a signing key.',
     '13 §3.6',
   ],

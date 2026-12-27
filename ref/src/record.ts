@@ -469,8 +469,6 @@ export function createKeyRecord(o: {
   updated: string;
   revoked?: Revocation;
   until?: string;
-  name?: string;
-  content?: string;
   /** What the key may sign (01 §4.1); every version of its key record has the same. */
   allow?: Filter[];
   /** Bits of work to give it, as a relay may ask of a new identity's (10 §3). */
@@ -478,10 +476,8 @@ export function createKeyRecord(o: {
 }): AnkhRecord {
   const body: Body = { publicKey: o.key };
   if (o.allow !== undefined) body.allow = o.allow as Body[];
-  if (o.name !== undefined) body.name = o.name;
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
-  if (o.content !== undefined) body.content = o.content;
   return build(
     {
       author: o.root.identity,

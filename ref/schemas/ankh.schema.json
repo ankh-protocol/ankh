@@ -3797,14 +3797,6 @@
                     "url": "../../spec/13-signers.md#23-definitions"
                   }
                 },
-                "name": {
-                  "type": "string",
-                  "description": "A label for the key.",
-                  "externalDocs": {
-                    "description": "13 §3.6",
-                    "url": "../../spec/13-signers.md#36-issue"
-                  }
-                },
                 "until": {
                   "$ref": "#/$defs/timestamp",
                   "description": "After when the key signs nothing.",

@@ -497,7 +497,7 @@ test('key records: needed before the records they sign, and revocation stops rec
   const revoked = s.current(formatAddress(me, KEY_KIND, k1.slot!))!.id;
   assert.deepEqual(s.publish(erin.issue(1, { at: 90, edits: compromised })), { ok: true, current: revoked });
   assert.deepEqual(s.publish(erin.issue(1, { at: 91 })), { ok: true, current: revoked }, 'nor with another published');
-  assert.deepEqual(s.publish(erin.issue(1, { at: 60, edits: k1, name: 'Laptop' })), { ok: true, current: revoked });
+  assert.deepEqual(s.publish(erin.issue(1, { at: 60, edits: k1 })), { ok: true, current: revoked });
   assert.deepEqual(s.query({ where: { kind: KEY_KIND, slot: k1.slot } }).map((e) => e.id), [revoked]);
   // Nor can key records be deleted.
   assert.equal(s.keyState(me, k1.slot!)?.revoked, 'compromised');
@@ -536,7 +536,7 @@ test('the version furthest along its kind\'s ratchet is current, whatever its da
   const revoked = erin.issue(3, { at: 9, edits: k, revoked: 'compromised' });
   // Made on a device that hadn't seen the revocation, and whose clock is ahead.
   const renewed = erin.issue(3, { at: 10, edits: k, until: 10_000 });
-  const again = erin.issue(3, { at: 8, edits: k, name: 'Lost', revoked: 'compromised' });
+  const again = erin.issue(3, { at: 8, edits: k, revoked: 'compromised' });
   for (const order of [[k, revoked, renewed, again], [again, renewed, revoked, k], [renewed, again, k, revoked]]) {
     const s = store();
     for (const e of order) assert.equal(s.publish(e).ok, true);

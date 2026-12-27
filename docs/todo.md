@@ -37,6 +37,10 @@ out the whole of it: making an identity, adding a device, renewing its key,
 changing the encryption key, and what to do after a theft. How long should
 `until` be?
 
+Key records don't say which device or app a key is for, so only the signer that
+issued it knows. Another signer of the same identity needs that too, to revoke
+the right one: perhaps a kind with an `encrypted` list of the keys' labels.
+
 ### Stolen keys
 
 - **The derivation key** gives every app's secrets

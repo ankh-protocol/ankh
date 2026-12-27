@@ -61,13 +61,13 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 };
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
-  assert.equal(KEY_KIND, 'bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki');
+  assert.equal(KEY_KIND, 'bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i');
   assert.equal(DELETION_KIND, 'bafkreiaogova47ai6i4yd4247ekzpmsnlsecdujcjd2ryb3ghykcobj7jq');
   assert.equal(AUTH_KIND, 'bafkreielummsaw56cvtfufmphzc7qa5gcnqvsnfdwhhyfxqjmrcdcbqpe4');
   assert.equal(PROFILE_KIND, 'bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q');
   assert.equal(FOLLOW_KIND, 'bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreigruhhuddikcgbxxqyy7v2jxwx3xptwkcnmk5qgcaurnknmgsvj44');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreiaqiwsuvp5yx2s4hlrckngnlg55pad3nwylt3xz5cqmn4rgtraj7i');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccctvsdqo4jxct3ajepyuhuvqbg2k4uhrhgapo2u7wvrrl7jvymi');
   assert.equal(CHANNEL_REQUEST_KIND, 'bafkreifji5yem3gq23nuh7uke4dv4fg3dli7qktamqjnlliky6uhq5nkf4');
   assert.equal(WRAP_KIND, 'bafkreidgkmiy2r4ao4px435pd3vdma6jnqjc4tagt4jao2t7ymzye5ojrq');

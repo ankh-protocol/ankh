@@ -84,7 +84,13 @@ key.**
   author's, so nothing is fetched.
 - There is no log, directory or witness to fetch.
 
-Rejected: an identity document or key log, as in did:plc and KERI.
+Rejected:
+
+- An identity document or key log, as in did:plc and KERI.
+- A label, such as "Phone", in key records and those of encryption keys. Only the
+  owner needs it, to know which key to revoke, but everyone could read which
+  devices and apps someone has, and which of them wrote each record. It could
+  never be deleted, and no rule used it.
 
 ### Identities are DIDs
 
@@ -959,8 +965,8 @@ encrypt to the latest** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
   is replaced. With one record per identity, each new key hid the last.
 - Two devices that change the key at once make two keys, both known, rather
   than one overwriting the other.
-- The latest by `published`, which edits keep, so an old key can be named or
-  revoked without becoming current.
+- The latest by `published`, which edits keep, so an old key can be revoked
+  without becoming current.
 - None is deleted or expires, since the one before would become current again,
   perhaps a stolen one. `revoked` on the latest says to encrypt to none.
 

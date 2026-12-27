@@ -360,7 +360,7 @@ test('pages: a cursor goes on where the last page ended, ties included', () => {
 
 test('the key records of a page\'s records are found by slot alone, whoever wrote them (07 §3)', () => {
   const s = world();
-  const benRenewed = ben.issue(0, { at: 500, edits: ben.issue(0), name: 'Ben\'s phone' });
+  const benRenewed = ben.issue(0, { at: 500, edits: ben.issue(0) });
   const anaSecond = ana.issue(1, { at: 600 });
   put(s, benRenewed, anaSecond);
   put(s, post(ana, { body: text('a') }), post(ben, { body: text('b') }), post(ana, { n: 1, body: text('c') }));
@@ -383,7 +383,7 @@ test('include: records found by values in the page, and in what the includes bef
   const anas = [quoting(ana, 'one', quoted), quoting(ana, 'two', regular), quoting(ana, 'three')];
   const four = quoting(ana, 'four', anas[0]);
   const profiles = [ana, ben, cat, dan].map((p) => profile(p, 'someone'));
-  const renewed = ben.issue(0, { at: 500, edits: ben.issue(0), name: 'Phone' });
+  const renewed = ben.issue(0, { at: 500, edits: ben.issue(0) });
   put(s, regular, quoted, ...anas, four, ...profiles, renewed);
   const where = { kind: POST_KIND, author: ana.identity };
   const page = s.page({ where, include: [QUOTES, PROFILES, KEYS] });
