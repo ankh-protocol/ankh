@@ -390,7 +390,7 @@ export class Explainer {
       else if (m.name === 'to' && m.value?.type === 'scalar') {
         const to = String(m.value.value);
         const type = within.definition?.types?.[to];
-        this.tips.set(m.value.token, /^(slot$|body\.)/.test(to) ? this.path(to, within) : type ? this.fieldTip(to, type, false, { words: 'A type that this definition has in `types`.', from: '', at: '03 §3.5' }, within) : tip);
+        this.tips.set(m.value.token, /^(slot$|body\.)/.test(to) ? this.path(to, within) : type ? this.fieldTip(to, type, false, { words: 'A type that this definition has in `types`.', from: '', at: '03 §3.4' }, within) : tip);
       } else if (m.name === 'required' || m.name === 'requiredAny') this.members(m.value, tip);
       else this.schema(m.value, p, within, tip);
     }
@@ -408,7 +408,7 @@ export class Explainer {
     for (const m of v.members) {
       const t = toJson(m.value) as Type | undefined;
       const isType = key?.name === 'types';
-      const meaning = isType ? { words: 'A type that this definition uses by this name.', from: '', at: '03 §3.5' } : (this.defining(within, [...path, m.name]) ?? this.docs.field(within.kind, [...path, m.name]));
+      const meaning = isType ? { words: 'A type that this definition uses by this name.', from: '', at: '03 §3.4' } : (this.defining(within, [...path, m.name]) ?? this.docs.field(within.kind, [...path, m.name]));
       const known = t && typeof t.type === 'string' ? t : undefined;
       const tip = this.fieldTip(m.name, known, required?.includes(m.name) ?? false, meaning, within);
       this.tips.set(m.key, tip);
@@ -419,7 +419,7 @@ export class Explainer {
   /** What a field means in the definition of definitions (03 §8.2): what the schemas say of it. */
   private defining(within: In, path: string[]): Meaning | undefined {
     const d = within.definition;
-    if (d?.name || !d?.types?.type || !d.body?.fields?.storage) return undefined;
+    if (d?.name || !d?.types?.type || !d.body?.fields?.deleters) return undefined;
     const { type, definition } = this.docs.schemas as { type: Schema; definition: Schema };
     let s: Schema | undefined = path[0] === 'type' && path.length > 1 ? type : definition;
     for (const name of s === type ? path.slice(1) : path) s = s && this.resolve(s).properties?.[name];

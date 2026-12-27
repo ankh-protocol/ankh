@@ -13,7 +13,7 @@ for editors, validators and code generators.
   a signature is good, say, or that a definition's paths lead somewhere. What
   one refuses is invalid, but what it takes may be too.
 - **A record's `body` is any object.** Its kind's definition is its schema
-  ([03 §3.4](../../spec/03-definitions.md#34-body)).
+  ([03 §3.3](../../spec/03-definitions.md#33-body)).
 - Each part has a `description`, and `externalDocs` with the section that
   defines it.
 - Relays needn't serve either.

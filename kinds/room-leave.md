@@ -36,7 +36,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "room-leave",
-  "storage": "regular",
   "publish": "refuse",
   "space": "forbidden",
   "body": {

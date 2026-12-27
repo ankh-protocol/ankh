@@ -69,7 +69,7 @@ test('a request to publish has exactly the definitions its record needs, in any 
   no({ record: post, definitions: [DEFINITIONS.statement, DEFINITIONS.statement] }, /is there twice/);
   no({ record: post, definitions: [{ ...DEFINITIONS.statement, name: 'remark' }] }, /definitions lacks/);
   // An invalid definition is refused, though the kind is its CID.
-  const bad = { name: 'bad', storage: 'regular', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
+  const bad = { name: 'bad', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
   no({ record: ev({ kind: kindOf(bad), body: { n: 1 } }), definitions: [bad] }, /text indexes strings/);
   // A definition with its members in another order is the same definition.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse());
@@ -78,7 +78,7 @@ test('a request to publish has exactly the definitions its record needs, in any 
 
 test('a deletion comes with the definitions of the kinds of the addresses it deletes, which the store keeps too', () => {
   const s = store();
-  const diary: Definition = { name: 'diary', storage: 'addressable', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
+  const diary: Definition = { name: 'diary', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
   const deletion = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, kindOf(diary), 'x'), formatAddress(me, K.article, 'y')] } });
   const known = (kind: string) => (kind === kindOf(diary) ? diary : testKinds(kind));
   const request = publishRequest(deletion, known);
@@ -93,7 +93,7 @@ test('a deletion comes with the definitions of the kinds of the addresses it del
 
 test('a refused record leaves no trace of its kind, even refused as it is stored', () => {
   const s = store();
-  const memo: Definition = { name: 'memo', storage: 'regular', body: { type: 'object', fields: { content: { type: 'string', index: ['exact'] } } } };
+  const memo: Definition = { name: 'memo', body: { type: 'object', fields: { content: { type: 'string', index: ['exact'] } } } };
   const lookup = (kind: string) => (kind === kindOf(memo) ? memo : testKinds(kind));
   const old = ev({ kind: kindOf(memo), at: 1, expires: 2, body: { content: 'gone' } });
   assert.equal(code(s.receive(publishRequest(old, lookup))), 'expired');
@@ -157,7 +157,7 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   };
   const bad = { ...DEFINITIONS.statement, body: { ...DEFINITIONS.statement.body, fields: { ...DEFINITIONS.statement.body.fields, n: { type: 'integer', index: ['text'] } } } };
   assert.match(String(invalid(bad)[1]), /text indexes strings/);
-  assert.match(String(invalid({ name: 'x', storage: 'regular' })[1]), /missing body/);
+  assert.match(String(invalid({ name: 'x' })[1]), /missing body/);
   assert.equal(s.definition(cidOf(bad)), undefined);
   // JSON that hashes to its CID but isn't an object, or isn't UTF-8, is no definition either.
   const array = utf8('[1]');
@@ -170,7 +170,6 @@ test('modes the store doesn\'t support are left out of a kind\'s indexes, and th
   const s = storeWith(T0 + 1_000_000, [erin], { indexModes: ['exact', 'text'] });
   const place: Definition = {
     name: 'place',
-    storage: 'regular',
     body: { type: 'object', fields: { title: { type: 'string', index: ['prefix', 'text'] }, region: { type: 'string', index: ['exact', 'geo'] } } },
   };
   // geo is a mode no document defines yet: the definition is valid, and the store leaves it out too.
@@ -389,10 +388,10 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
-/** Kinds whose definitions set deleters or publish (03 §3.7). */
-const RECEIPT: Definition = { name: 'receipt', storage: 'regular', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
-const BADGE: Definition = { name: 'badge', storage: 'addressable', slot: { type: 'string' }, deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
-const PRESENCE: Definition = { name: 'presence', storage: 'regular', publish: 'pass', body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } };
+/** Kinds whose definitions set deleters or publish (03 §3.6). */
+const RECEIPT: Definition = { name: 'receipt', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
+const BADGE: Definition = { name: 'badge', slot: { type: 'string' }, deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
+const PRESENCE: Definition = { name: 'presence', publish: 'pass', body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } };
 const RECEIPT_KIND = kindOf(RECEIPT);
 const BADGE_KIND = kindOf(BADGE);
 const PRESENCE_KIND = kindOf(PRESENCE);

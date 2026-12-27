@@ -277,7 +277,7 @@ test('moderators remove records from a space, by address and by id, and members 
   assert.deepEqual(s.publish(deletion, alice.identity), { ok: true });
 });
 
-test('only the owner removes what only the owner writes, by id or by address (03 §3.10, 12 §4)', () => {
+test('only the owner removes what only the owner writes, by id or by address (03 §3.9, 12 §4)', () => {
   const s = clubStore();
   assert.deepEqual(s.publish(member(club, 'reader'), club.identity), { ok: true });
   assert.equal(s.roleIn(SPACE, club.identity), 'owner', 'a member record naming the owner changes nothing');

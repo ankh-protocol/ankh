@@ -48,7 +48,7 @@ In short:
   follow is of) are `identity`. The people a body talks about are URIs, in
   `mentions`, so an account elsewhere is named as an Ankh identity is.
 - **A kind about one target** has one record per author and target, and
-  deleting it undoes it ([03 §3.3](../spec/03-definitions.md#33-slot)):
+  deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
   - If the target can only be an identity, or only a kind, it's the slot: a
     [follow](follow.md), a space's member, `kind-info`.
   - If it can be anything with a URI, it's in `subject`, and the slot is a

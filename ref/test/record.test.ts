@@ -14,13 +14,11 @@ const dave = makeIdentity('dave');
 /** Two kinds of these tests' own: a recursive tree, and tags indexed exact. */
 const TREE: Definition = {
   name: 'tree',
-  storage: 'regular',
   types: { node: { type: 'object', fields: { d: { type: 'ref', to: 'node' }, leaf: { type: 'string' } } } },
   body: { type: 'object', fields: { d: { type: 'ref', to: 'node' }, leaf: { type: 'string' } } },
 };
 const TAGS: Definition = {
   name: 'tags',
-  storage: 'regular',
   body: {
     type: 'object',
     fields: {

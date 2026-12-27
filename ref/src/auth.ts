@@ -18,7 +18,7 @@ export const AUTH_WINDOW_MS = 10 * 60 * 1000;
 
 /** The kind of a service's operation with this name (09 §8), which auth records list in `kinds`. */
 export function operationKind(name: string): string {
-  return kindOf({ name, storage: 'regular', body: { type: 'object', fields: {} } });
+  return kindOf({ name, body: { type: 'object', fields: {} } });
 }
 
 /** The operations of a relay (09 §8.1). */

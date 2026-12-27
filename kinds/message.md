@@ -63,7 +63,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "message",
-  "storage": "addressable",
   "slot": { "type": "string", "min": 1 },
   "publish": "refuse",
   "space": "forbidden",

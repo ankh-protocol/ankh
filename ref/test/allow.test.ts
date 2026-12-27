@@ -130,9 +130,9 @@ test('names in a filter are exempt from the rule on member names, and nowhere el
 });
 
 test('a definition can give a field the type filter, with max, but not index it exact', () => {
-  assert.doesNotThrow(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', max: 512 } } } }));
-  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', min: 1 } } } }), /takes no min/);
-  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', index: ['exact'] } } } }), /exact indexes/);
+  assert.doesNotThrow(() => checkDefinition({ name: 'x', body: { type: 'object', fields: { rule: { type: 'filter', max: 512 } } } }));
+  assert.throws(() => checkDefinition({ name: 'x', body: { type: 'object', fields: { rule: { type: 'filter', min: 1 } } } }), /takes no min/);
+  assert.throws(() => checkDefinition({ name: 'x', body: { type: 'object', fields: { rule: { type: 'filter', index: ['exact'] } } } }), /exact indexes/);
 });
 
 test('meta.deletes limits what a key deletes, whichever kind it deletes by (01 §4.1)', () => {

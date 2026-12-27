@@ -432,7 +432,6 @@ function hllVectors(target: string) {
 function kindVectors() {
   const route: Definition = {
     name: 'route',
-    storage: 'addressable',
     slot: { type: 'string', min: 1, max: 128 },
     body: {
       type: 'object',
@@ -448,7 +447,6 @@ function kindVectors() {
   };
   const place: Definition = {
     name: 'place',
-    storage: 'regular',
     body: {
       type: 'object',
       fields: { title: { type: 'string', max: 200, index: ['prefix', 'text'] }, geohash: { type: 'string', max: 12, index: ['exact', 'geo'] } },
@@ -461,15 +459,15 @@ function kindVectors() {
     { name: 'place: a mode no document defines yet, geo, which stores leave out', definition: place },
     {
       name: 'presence: not stored, only passed to live subscribers (publish pass)',
-      definition: { name: 'presence', storage: 'regular', publish: 'pass', expires: 'required', maxLifetime: 300, body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } } as Definition,
+      definition: { name: 'presence', publish: 'pass', expires: 'required', maxLifetime: 300, body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } } as Definition,
     },
     {
       name: 'badge: addressable, never deleted (deleters empty)',
-      definition: { name: 'badge', storage: 'addressable', slot: { type: 'string', pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, deleters: [], body: { type: 'object', fields: { title: { type: 'string', max: 128 } } } } as Definition,
+      definition: { name: 'badge', slot: { type: 'string', pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, deleters: [], body: { type: 'object', fields: { title: { type: 'string', max: 128 } } } } as Definition,
     },
     {
       name: 'invoice: read and deleted by its author and whom it is to (readers, deleters)',
-      definition: { name: 'invoice', storage: 'regular', space: 'forbidden', readers: ['author', 'body.to'], deleters: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'array', of: { type: 'identity' }, min: 1, max: 16, unique: true, index: ['exact'] }, amount: { type: 'integer' } }, required: ['to', 'amount'] } } as Definition,
+      definition: { name: 'invoice', space: 'forbidden', readers: ['author', 'body.to'], deleters: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'array', of: { type: 'identity' }, min: 1, max: 16, unique: true, index: ['exact'] }, amount: { type: 'integer' } }, required: ['to', 'amount'] } } as Definition,
     },
     ...VECTOR_KINDS.filter((n) => !(n in ALL_DEFINITIONS)).map((n) => ({ name: `${n} (the vectors')`, definition: VECTOR_DEFINITIONS[n] })),
   ].map((v) => ({ ...v, id: kindOf(v.definition), indexes: Object.fromEntries([...checkDefinition(v.definition)].map(([path, modes]) => [`body.${path}`, modes])) }));
@@ -477,23 +475,19 @@ function kindVectors() {
   /** A regular kind of these fields, the body's own members, if any, and the definition's others. */
   const regular = (fields: Record<string, unknown>, { required, requiredAny, closed, ...more }: Record<string, unknown> = {}) => ({
     name: 'example',
-    storage: 'regular',
     body: { type: 'object', fields, ...(required === undefined ? {} : { required }), ...(requiredAny === undefined ? {} : { requiredAny }), ...(closed === undefined ? {} : { closed }) },
     ...more,
   });
-  const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...regular(fields, more), storage: 'addressable', slot });
+  const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...regular(fields, more), slot });
   const many = Object.fromEntries(Array.from({ length: 33 }, (_, i) => [`f${i}`, { type: 'string', index: ['exact'] }]));
   const invalid = [
-    { name: 'no body', definition: { name: 'example', storage: 'regular' } },
-    { name: 'a body that isn\'t an object', definition: { name: 'example', storage: 'regular', body: { type: 'map', of: { type: 'string' } } } },
-    { name: 'fields outside the body', definition: { name: 'example', storage: 'regular', fields: {}, body: { type: 'object', fields: {} } } },
+    { name: 'no body', definition: { name: 'example' } },
+    { name: 'a body that isn\'t an object', definition: { name: 'example', body: { type: 'map', of: { type: 'string' } } } },
+    { name: 'fields outside the body', definition: { name: 'example', fields: {}, body: { type: 'object', fields: {} } } },
     { name: 'a name with an uppercase letter', definition: { ...regular({}), name: 'Example' } },
     { name: 'a name with two hyphens in a row', definition: { ...regular({}), name: 'two--words' } },
     { name: 'an unknown member', definition: regular({}, { title: 'Example' }) },
-    { name: 'an unknown storage', definition: { ...regular({}), storage: 'replaceable' } },
-    { name: 'an addressable kind without a slot', definition: { ...regular({}), storage: 'addressable' } },
-    { name: 'a regular kind with a slot', definition: regular({}, { slot: { type: 'string' } }) },
-    { name: 'a slot of a type a slot can\'t hold', definition: { name: 'example', storage: 'addressable', slot: { type: 'integer' }, body: { type: 'object', fields: {} } } },
+    { name: 'a slot of a type a slot can\'t hold', definition: { name: 'example', slot: { type: 'integer' }, body: { type: 'object', fields: {} } } },
     { name: 'an unknown type', definition: regular({ f: { type: 'float' } }) },
     { name: 'a member its type doesn\'t take: max on a boolean', definition: regular({ f: { type: 'boolean', max: 1 } }) },
     { name: 'values on an integer', definition: regular({ f: { type: 'integer', values: ['1'] } }) },
@@ -517,7 +511,7 @@ function kindVectors() {
     { name: 'a target by whom a string field names', definition: regular({ note: { type: 'string' }, a: { type: 'address', target: { author: ['body.note'] } } }) },
     { name: 'a target by whom a slot of another type names', definition: addressable({ a: { type: 'address', target: { author: ['slot'] } } }, { type: 'string' }) },
     { name: 'maxLifetime with expires forbidden', definition: regular({}, { expires: 'forbidden', maxLifetime: 60 }) },
-    { name: 'editable, which definitions no longer have', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, editable: false, body: { type: 'object', fields: {} } } },
+    { name: 'editable, which definitions no longer have', definition: { name: 'example', slot: { type: 'string' }, editable: false, body: { type: 'object', fields: {} } } },
     { name: 'publish that isn\'t store, pass or refuse', definition: regular({}, { publish: 'no' }) },
     { name: 'store, which publish replaced', definition: regular({}, { store: false }) },
     { name: 'exact on an object', definition: regular({ o: { type: 'object', fields: {}, index: ['exact'] } }) },
@@ -532,14 +526,14 @@ function kindVectors() {
     { name: 'index on an array\'s of', definition: regular({ a: { type: 'array', of: { type: 'string', index: ['exact'] } } }) },
     { name: 'index inside a map, which paths don\'t reach', definition: regular({ m: { type: 'map', of: { type: 'object', fields: { a: { type: 'string', index: ['exact'] } } } } }) },
     { name: 'index on a named type', definition: regular({ r: { type: 'ref', to: 't' } }, { types: { t: { type: 'string', index: ['exact'] } } }) },
-    { name: 'index on a slot', definition: { name: 'example', storage: 'addressable', slot: { type: 'string', index: ['exact'] }, body: { type: 'object', fields: {} } } },
+    { name: 'index on a slot', definition: { name: 'example', slot: { type: 'string', index: ['exact'] }, body: { type: 'object', fields: {} } } },
     { name: '33 indexed paths', definition: regular(many) },
     { name: 'a pattern on a type that isn\'t a string', definition: regular({ u: { type: 'url', pattern: 'https://.*' } }) },
     { name: 'a pattern with \\d, which isn\'t an I-Regexp', definition: regular({ s: { type: 'string', pattern: '\\d+' } }) },
     { name: 'a pattern with a range quantifier inside another', definition: regular({ s: { type: 'string', pattern: '([0-9]{3}-){2}' } }) },
     { name: 'a pattern of more than 256 atoms, written out', definition: regular({ s: { type: 'string', pattern: '[a-z]{1,128}-[a-z]{1,128}' } }) },
     { name: 'a pattern of [^]', definition: regular({ s: { type: 'string', pattern: '[^]' } }) },
-    { name: 'a slot whose pattern doesn\'t parse', definition: { name: 'example', storage: 'addressable', slot: { type: 'string', pattern: '(a' }, body: { type: 'object', fields: {} } } },
+    { name: 'a slot whose pattern doesn\'t parse', definition: { name: 'example', slot: { type: 'string', pattern: '(a' }, body: { type: 'object', fields: {} } } },
     { name: 'exact on a filter, which isn\'t a scalar', definition: regular({ f: { type: 'filter', index: ['exact'] } }) },
     { name: 'closed on a string', definition: regular({ s: { type: 'string', closed: false } }) },
     { name: 'closed on a map, which is open already', definition: regular({ m: { type: 'map', of: { type: 'string' }, closed: false } }) },
@@ -581,7 +575,7 @@ function kindVectors() {
     { name: 'sealed to a field named without body.', definition: regular({ to: { type: 'identity' }, key: { type: 'cid' }, x: { type: 'sealed', to: 'to', key: 'key' } }, { required: ['to', 'key'] }) },
     { name: 'sealed in an array', definition: regular({ to: { type: 'identity' }, key: { type: 'cid' }, x: { type: 'array', of: { type: 'sealed', to: 'body.to', key: 'body.key' } } }, { required: ['to', 'key'] }) },
     // By nobody (02 §6), readers (08 §12) and deleters (04 §5).
-    { name: 'author null in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, author: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields: {} } } },
+    { name: 'author null in an addressable kind', definition: { name: 'example', slot: { type: 'string' }, author: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields: {} } } },
     { name: 'author null without space forbidden', definition: regular({}, { author: 'null', deleters: [] }) },
     { name: 'author null without deleters', definition: regular({}, { author: 'null', space: 'forbidden' }) },
     { name: 'author null with a scope', definition: regular({ relay: { type: 'url' } }, { author: 'null', space: 'forbidden', deleters: [], scope: ['body.relay'] }) },
@@ -602,11 +596,11 @@ function kindVectors() {
     { name: 'readers naming no one', definition: regular({}, { space: 'forbidden', readers: [] }) },
     { name: 'deleters naming a field without body.', definition: regular({ to: { type: 'identity' } }, { deleters: ['to'] }) },
     { name: 'deleters naming a string field', definition: regular({ note: { type: 'string' } }, { deleters: ['body.note'] }) },
-    { name: 'deleters naming a body field in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, deleters: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'identity' } } } } },
+    { name: 'deleters naming a body field in an addressable kind', definition: { name: 'example', slot: { type: 'string' }, deleters: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'identity' } } } } },
     { name: 'deleters naming a slot that isn\'t an identity', definition: addressable({}, { type: 'string' }, { deleters: ['author', 'slot'] }) },
     { name: 'readers naming a slot that isn\'t an identity', definition: addressable({}, { type: 'address' }, { space: 'forbidden', readers: ['author', 'slot'] }) },
     // Fields that delete (03 §6.3).
-    { name: 'deletes in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, expires: 'forbidden', deleters: [], body: { type: 'object', fields: { id: { type: 'id', target: { space: 'same' }, deletes: true } } } } },
+    { name: 'deletes in an addressable kind', definition: { name: 'example', slot: { type: 'string' }, expires: 'forbidden', deleters: [], body: { type: 'object', fields: { id: { type: 'id', target: { space: 'same' }, deletes: true } } } } },
     { name: 'deletes without deleters []', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { expires: 'forbidden' }) },
     { name: 'deletes without expires forbidden', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [] }) },
     { name: 'deletes in a kind that isn\'t stored', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [], expires: 'forbidden', publish: 'pass' }) },
@@ -801,7 +795,7 @@ function keyVectors() {
     const recordId = cidOf(withNonce);
     return { id: recordId, ...withNonce, sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
   })();
-  const unknownKind: Definition = { name: 'poll', storage: 'regular', body: { type: 'object', fields: { question: { type: 'string' } } } };
+  const unknownKind: Definition = { name: 'poll', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
   // A space Heidi owns, with Ivy a writer in it (12).
   const clubSlot = '5hh7n7mhubqn6';
@@ -1489,11 +1483,11 @@ function keyVectors() {
   const note = VECTOR_DEFINITIONS.note;
   const noted = byJudy(602_000, K.note, { content: 'With my definition.' });
   const reordered = Object.fromEntries(Object.entries(note).reverse());
-  const place: Definition = { name: 'place', storage: 'regular', body: { type: 'object', fields: { title: { type: 'string', index: ['text'] }, region: { type: 'string', index: ['exact', 'geo'] } } } };
+  const place: Definition = { name: 'place', body: { type: 'object', fields: { title: { type: 'string', index: ['text'] }, region: { type: 'string', index: ['exact', 'geo'] } } } };
   const cafe = byJudy(602_100, kindOf(place), { title: 'Café', region: 'u4pruy' });
-  const indexesText = { name: 'example', storage: 'regular', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
+  const indexesText = { name: 'example', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
   const ofInvalid = byJudy(602_200, kindOf(indexesText), { n: 1 });
-  const diary: Definition = { name: 'diary', storage: 'addressable', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
+  const diary: Definition = { name: 'diary', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
   const deletesDiary = byJudy(602_300, DELETION_KIND, { addresses: [formatAddress(judy.identity, kindOf(diary), 'monday')] });
   const deletion = ALL_DEFINITIONS.deletion!;
   const monday = createRecord({ author: judy.identity, signer: judy.signing(0), kind: kindOf(diary), updated: at(602_400), slot: 'monday', body: {} });

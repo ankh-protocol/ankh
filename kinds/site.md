@@ -254,7 +254,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "site",
-  "storage": "addressable",
   "slot": { "type": "string", "pattern": "([a-z0-9]+(-[a-z0-9]+)*)?" },
   "types": {
     "avatar": {

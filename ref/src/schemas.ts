@@ -198,7 +198,6 @@ for (const absent of ['id', 'sig']) delete RECORDS.template!.properties![absent]
 // Definitions: the schema of 03 §8.2, with what each part says
 
 const VALUE_WORDS: Record<string, Record<string, string>> = {
-  storage: { regular: 'Its records never change.', addressable: 'Its records can be edited: each has a `slot`, and a new version replaces the last.' },
   expires: { forbidden: 'Its records never expire.', optional: 'Its records may have `expires`. The default.', required: 'Its records always have `expires`.' },
   publish: { store: 'Relays keep them. The default.', pass: 'Relays send them to live subscribers, and don’t keep them.', refuse: 'Relays refuse them: they’re only for use elsewhere.' },
   space: { optional: 'Its records are public, or in a space. The default.', forbidden: 'Its records are always public.', required: 'Its records are always in a space.', self: 'Each of its records is the space it’s in.' },
@@ -242,20 +241,19 @@ const INDEX_WORDS = {
 /** What each member of a definition says. */
 const DEFINITION_WORDS: Record<string, [string, string]> = {
   name: ['The kind’s name, for people. Two kinds may share one: the id tells them apart.', '03 §3.1'],
-  storage: ['Whether its records can be edited.', '03 §3.2'],
-  slot: ['The type of its records’ `slot`: what an author can have only one of.', '03 §3.3'],
-  body: ['The type of its records’ `body`, always an object. Its members are the kind’s fields.', '03 §3.4'],
-  types: ['Types used more than once, by name.', '03 §3.5'],
-  expires: ['Whether its records expire.', '03 §3.6'],
-  maxLifetime: ['How long its records last at most, in seconds.', '03 §3.6'],
-  deleters: ['Who may delete its records, by where a record names them. Absent: the author. `[]`: no one.', '03 §3.7'],
-  readers: ['The only ones relays serve its records to, by where a record names them. Absent: anyone.', '03 §3.8'],
-  unlisted: ['Where the value is that one must know to find its records.', '03 §3.9'],
-  author: ['Who writes its records. Absent: anyone.', '03 §3.10'],
-  space: ['Whether its records are in a space.', '03 §3.11'],
-  key: ['Which key signs its records. Absent: one of the author’s signing keys.', '03 §3.14'],
-  publish: ['What relays do with a record of it.', '03 §3.12'],
-  scope: ['The values that signers ask about, and permissions narrow to.', '03 §3.13'],
+  slot: ['The type of its records’ `slot`: what an author can have only one of. With one, they can be edited. Without, they never change.', '03 §3.2'],
+  body: ['The type of its records’ `body`, always an object. Its members are the kind’s fields.', '03 §3.3'],
+  types: ['Types used more than once, by name.', '03 §3.4'],
+  expires: ['Whether its records expire.', '03 §3.5'],
+  maxLifetime: ['How long its records last at most, in seconds.', '03 §3.5'],
+  deleters: ['Who may delete its records, by where a record names them. Absent: the author. `[]`: no one.', '03 §3.6'],
+  readers: ['The only ones relays serve its records to, by where a record names them. Absent: anyone.', '03 §3.7'],
+  unlisted: ['Where the value is that one must know to find its records.', '03 §3.8'],
+  author: ['Who writes its records. Absent: anyone.', '03 §3.9'],
+  space: ['Whether its records are in a space.', '03 §3.10'],
+  key: ['Which key signs its records. Absent: one of the author’s signing keys.', '03 §3.13'],
+  publish: ['What relays do with a record of it.', '03 §3.11'],
+  scope: ['The values that signers ask about, and permissions narrow to.', '03 §3.12'],
 };
 
 /** What each member of a type says. */
@@ -276,7 +274,7 @@ const MEMBER_WORDS: Record<string, [string, string]> = {
   variants: ['The types it may be, by name.', '03 §5.16'],
   tag: ['The member that names the variant.', '03 §5.16'],
   closed: ['`false`: members or variants it doesn’t name are allowed.', '03 §5.13'],
-  from: ['What the slot is made from: it’s the hash of these parts of the record.', '03 §3.3'],
+  from: ['What the slot is made from: it’s the hash of these parts of the record.', '03 §3.2'],
   role: ['What the key must be for.', '03 §5.9'],
   ratchet: ['Versions only move forward through `values`: the one furthest along is current.', '03 §6.1'],
   target: ['What the record it names must be.', '03 §6.2'],

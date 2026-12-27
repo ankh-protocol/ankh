@@ -76,7 +76,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "channel-request",
-  "storage": "regular",
   "space": "forbidden",
   "expires": "required",
   "maxLifetime": 86400,

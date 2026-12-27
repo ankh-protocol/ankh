@@ -5,7 +5,6 @@
       "name": "key (the spec's)",
       "definition": {
         "name": "key",
-        "storage": "addressable",
         "slot": {
           "type": "cid",
           "from": [
@@ -58,14 +57,13 @@
           ]
         }
       },
-      "id": "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy",
+      "id": "bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki",
       "indexes": {}
     },
     {
       "name": "encryption-key (the spec's)",
       "definition": {
         "name": "encryption-key",
-        "storage": "addressable",
         "slot": {
           "type": "cid",
           "from": [
@@ -103,14 +101,13 @@
           ]
         }
       },
-      "id": "bafkreiadxl4vvfeczwo4vaeebxrpcniitfsvbwezhb4nubkin7mrjo6g5i",
+      "id": "bafkreigruhhuddikcgbxxqyy7v2jxwx3xptwkcnmk5qgcaurnknmgsvj44",
       "indexes": {}
     },
     {
       "name": "deletion (the spec's)",
       "definition": {
         "name": "deletion",
-        "storage": "regular",
         "expires": "forbidden",
         "deleters": [],
         "body": {
@@ -174,7 +171,7 @@
           ]
         }
       },
-      "id": "bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e",
+      "id": "bafkreia3rha7up7hqkg3ycrh2f7drj33askrnt6347x2mnb5sdbrxgviju",
       "indexes": {
         "body.ids": [
           "exact"
@@ -191,7 +188,6 @@
       "name": "auth (the spec's)",
       "definition": {
         "name": "auth",
-        "storage": "regular",
         "publish": "refuse",
         "space": "forbidden",
         "expires": "required",
@@ -243,14 +239,13 @@
           "body.kinds"
         ]
       },
-      "id": "bafkreidzo6alhfwik5whyq4c6ljclt5okltcjf75pcdyxuojodcwe7niha",
+      "id": "bafkreielummsaw56cvtfufmphzc7qa5gcnqvsnfdwhhyfxqjmrcdcbqpe4",
       "indexes": {}
     },
     {
       "name": "space (the spec's)",
       "definition": {
         "name": "space",
-        "storage": "addressable",
         "space": "self",
         "slot": {
           "type": "string",
@@ -368,7 +363,7 @@
           ]
         }
       },
-      "id": "bafkreiepcgbvck4i4yrencj6vwy6pgbetruqoufe7xsyihx4jje767wesi",
+      "id": "bafkreihkn7jykgv7rwsnpcoundo2w5iem7zh42egzjny3fkfoe7fz5zney",
       "indexes": {
         "body.name": [
           "prefix",
@@ -386,7 +381,6 @@
       "name": "member (the spec's)",
       "definition": {
         "name": "member",
-        "storage": "addressable",
         "space": "required",
         "author": "owner",
         "slot": {
@@ -412,7 +406,7 @@
           ]
         }
       },
-      "id": "bafkreic2ovcjzljh7rbuj3pebtsc3h4ewya4q7upsp6dqrrh6r5o44t2ju",
+      "id": "bafkreibxizyumflpg35sz4sb4lnncuytgfjqzdcfcxsm6bhbmkbnnyjauu",
       "indexes": {
         "body.role": [
           "exact"
@@ -423,7 +417,6 @@
       "name": "homes (the spec's)",
       "definition": {
         "name": "homes",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "max": 0
@@ -449,14 +442,13 @@
           ]
         }
       },
-      "id": "bafkreieear7pvxe2hspj5mh5m66qkoygbuuhhuw73tixgj5zorb3d4ydsq",
+      "id": "bafkreiav4vvxfnaegfe6l3pvi3dv4g6jwaf72fijrwpe6tdmmped76csoy",
       "indexes": {}
     },
     {
       "name": "profile (the spec's)",
       "definition": {
         "name": "profile",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "max": 0
@@ -863,7 +855,7 @@
           }
         }
       },
-      "id": "bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky",
+      "id": "bafkreigfuqcwixlswhyic37hiivicxqmoavz3abhywmhy43ntxp5uhnw5u",
       "indexes": {
         "body.name": [
           "prefix",
@@ -887,7 +879,6 @@
       "name": "follow (the spec's)",
       "definition": {
         "name": "follow",
-        "storage": "addressable",
         "slot": {
           "type": "identity"
         },
@@ -896,14 +887,13 @@
           "fields": {}
         }
       },
-      "id": "bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum",
+      "id": "bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny",
       "indexes": {}
     },
     {
       "name": "post (the spec's)",
       "definition": {
         "name": "post",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -1585,7 +1575,7 @@
           ]
         }
       },
-      "id": "bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu",
+      "id": "bafkreichws5ivjzq5qzxy2xuh3boi3qdj344zh7cytsmmnwo3witrdnz6y",
       "indexes": {
         "body.content": [
           "text"
@@ -1611,7 +1601,6 @@
       "name": "comment (the spec's)",
       "definition": {
         "name": "comment",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -2324,7 +2313,7 @@
           ]
         }
       },
-      "id": "bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u",
+      "id": "bafkreieipn4p3wu466tqsafoc3xtj3zer5nkrhojrm54j2sivixw5o25re",
       "indexes": {
         "body.content": [
           "text"
@@ -2360,7 +2349,6 @@
       "name": "reaction (the spec's)",
       "definition": {
         "name": "reaction",
-        "storage": "addressable",
         "slot": {
           "type": "cid",
           "from": [
@@ -2615,7 +2603,7 @@
           ]
         }
       },
-      "id": "bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a",
+      "id": "bafkreig54462xkbd6iqvdtjzowgqklqiikbrr6khmhhvjytf2kwsab65p4",
       "indexes": {
         "body.subject": [
           "exact"
@@ -2632,7 +2620,6 @@
       "name": "repost (the spec's)",
       "definition": {
         "name": "repost",
-        "storage": "addressable",
         "slot": {
           "type": "cid",
           "from": [
@@ -2813,7 +2800,7 @@
           ]
         }
       },
-      "id": "bafkreicvhr7h7ugwfjxc647sr3pevmiij2e6gmdbb7255muumjium3wpym",
+      "id": "bafkreiae263pebfkohqbfdfk3pit3lxyjesnwum4ayfnvuzihrdyaxzcu4",
       "indexes": {
         "body.subject": [
           "exact"
@@ -2827,7 +2814,6 @@
       "name": "payment-methods (the spec's)",
       "definition": {
         "name": "payment-methods",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "max": 0
@@ -2851,14 +2837,13 @@
           ]
         }
       },
-      "id": "bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm",
+      "id": "bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae",
       "indexes": {}
     },
     {
       "name": "wrap (the spec's)",
       "definition": {
         "name": "wrap",
-        "storage": "regular",
         "author": "null",
         "space": "forbidden",
         "deleters": [
@@ -2903,7 +2888,7 @@
           ]
         }
       },
-      "id": "bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm",
+      "id": "bafkreidmnvow2oqybsjf2mkceilg44gbproftm7cqijdksr6ww54jpboiu",
       "indexes": {
         "body.to": [
           "exact"
@@ -2920,7 +2905,6 @@
       "name": "room (the spec's)",
       "definition": {
         "name": "room",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "min": 1,
@@ -3037,7 +3021,7 @@
           "closed": false
         }
       },
-      "id": "bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga",
+      "id": "bafkreihplplnuimxdhzdga7xkzoz7yfg6j3mxd3xlbvg7nitpnm3tn5xly",
       "indexes": {
         "body.members": [
           "exact"
@@ -3048,7 +3032,6 @@
       "name": "room-record (the spec's)",
       "definition": {
         "name": "room-record",
-        "storage": "regular",
         "author": "null",
         "space": "forbidden",
         "deleters": [
@@ -3078,7 +3061,7 @@
           ]
         }
       },
-      "id": "bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke",
+      "id": "bafkreidpnhb4mnkmgkwrjyjvgf7ofwsmxuigfkcrq4vvd2kmm7c46zfjda",
       "indexes": {
         "body.locator": [
           "exact"
@@ -3089,7 +3072,6 @@
       "name": "message (the spec's)",
       "definition": {
         "name": "message",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "min": 1
@@ -3734,14 +3716,13 @@
           ]
         }
       },
-      "id": "bafkreigclojwo7dn3eb4dbujdgu2vk5tjf7gafuinnxjen6xnzqqdnxvmu",
+      "id": "bafkreifv6bzim3vyhv5k6zpnwqnplc5dxvzhgltgfhbtcrw7rt2alpjwve",
       "indexes": {}
     },
     {
       "name": "message-reaction (the spec's)",
       "definition": {
         "name": "message-reaction",
-        "storage": "addressable",
         "slot": {
           "type": "cid",
           "from": [
@@ -3841,14 +3822,13 @@
           ]
         }
       },
-      "id": "bafkreieo57fkxwcfidg5r5fojs7a4f52eqcmwo3jsmowmzv2iisb5tmgnm",
+      "id": "bafkreiamplfvqi6u7t5ey4tupjmfjl2yr4wr2r5tlvmzyipawn7ikuv2qa",
       "indexes": {}
     },
     {
       "name": "room-leave (the spec's)",
       "definition": {
         "name": "room-leave",
-        "storage": "regular",
         "publish": "refuse",
         "space": "forbidden",
         "body": {
@@ -3864,14 +3844,13 @@
           ]
         }
       },
-      "id": "bafkreidh5qbnqr7avpd5y2t2ydz3dxmlkl4u3op74nu2wscw36cqzdb66q",
+      "id": "bafkreigawpnwp34allt7ffjmvt45crm5xi4rf3obi66adnmtzyz5rv7r5y",
       "indexes": {}
     },
     {
       "name": "site (the spec's)",
       "definition": {
         "name": "site",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "pattern": "([a-z0-9]+(-[a-z0-9]+)*)?"
@@ -3996,7 +3975,7 @@
           ]
         }
       },
-      "id": "bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi",
+      "id": "bafkreihuxojk4br2ptxvz2hkpz23f7u7qnutnadlqb7esnccl6pnw4y35a",
       "indexes": {
         "body.manifest.cid": [
           "exact"
@@ -4017,7 +3996,6 @@
       "name": "channel-message (the spec's)",
       "definition": {
         "name": "channel-message",
-        "storage": "regular",
         "space": "forbidden",
         "expires": "required",
         "maxLifetime": 86400,
@@ -4046,7 +4024,7 @@
           ]
         }
       },
-      "id": "bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64",
+      "id": "bafkreiccctvsdqo4jxct3ajepyuhuvqbg2k4uhrhgapo2u7wvrrl7jvymi",
       "indexes": {
         "body.to": [
           "exact"
@@ -4057,7 +4035,6 @@
       "name": "channel-request (the spec's)",
       "definition": {
         "name": "channel-request",
-        "storage": "regular",
         "space": "forbidden",
         "expires": "required",
         "maxLifetime": 86400,
@@ -4082,7 +4059,7 @@
           ]
         }
       },
-      "id": "bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4",
+      "id": "bafkreifji5yem3gq23nuh7uke4dv4fg3dli7qktamqjnlliky6uhq5nkf4",
       "indexes": {
         "body.locator": [
           "exact"
@@ -4093,7 +4070,6 @@
       "name": "kind-info (the spec's)",
       "definition": {
         "name": "kind-info",
-        "storage": "addressable",
         "slot": {
           "type": "cid"
         },
@@ -4249,7 +4225,7 @@
           }
         }
       },
-      "id": "bafkreihm76hrdtgx625qsn7akakzjc7lq2ojkj3s3syr3webftqpxcdpoe",
+      "id": "bafkreieh4anjz54z4bsyuuh2ofbao6mffrlqa6klq3wo5l6k65wihzvozm",
       "indexes": {
         "body.title": [
           "prefix",
@@ -4276,7 +4252,6 @@
       "name": "route (the spec's example, 03 §7)",
       "definition": {
         "name": "route",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "min": 1,
@@ -4325,7 +4300,7 @@
           ]
         }
       },
-      "id": "bafkreibxuxewiyvfk2cdbk7aoqwn4wvhf4k4tedwaxe5mcfw6ej5p7iap4",
+      "id": "bafkreifx2zzqexbecyyo4eokrp5ifyh3cspqgdoexexflfej3s6uq23fdi",
       "indexes": {
         "body.title": [
           "prefix",
@@ -4347,7 +4322,6 @@
       "name": "place: a mode no document defines yet, geo, which stores leave out",
       "definition": {
         "name": "place",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -4373,7 +4347,7 @@
           ]
         }
       },
-      "id": "bafkreieqturco7ry2fmxhyx5bqfmgyelfa43gbx3eyg7ewzz4svwdbskwu",
+      "id": "bafkreie7jqsvvjhsn5r5ln6fvr6vth66sm67j3epcwsvrymtof734uethu",
       "indexes": {
         "body.title": [
           "prefix",
@@ -4389,7 +4363,6 @@
       "name": "presence: not stored, only passed to live subscribers (publish pass)",
       "definition": {
         "name": "presence",
-        "storage": "regular",
         "publish": "pass",
         "expires": "required",
         "maxLifetime": 300,
@@ -4406,14 +4379,13 @@
           }
         }
       },
-      "id": "bafkreihefyg7i223tdnoqabptjeguodjmd7wg5g65uj42xydfu3hltuoqu",
+      "id": "bafkreigywcdikorrcba27xsd6hsk4hfav2s6l4cahzs75quts3lxbp5k6i",
       "indexes": {}
     },
     {
       "name": "badge: addressable, never deleted (deleters empty)",
       "definition": {
         "name": "badge",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
@@ -4429,14 +4401,13 @@
           }
         }
       },
-      "id": "bafkreifhk35h47deto37fwjk4w56p4aaqg5smnqo3ad32igzrt3oltudvy",
+      "id": "bafkreia6lf2r5sdv6ljz77ntnyxbl34e2zygg5xv5g4tlq23dbzjj4ev34",
       "indexes": {}
     },
     {
       "name": "invoice: read and deleted by its author and whom it is to (readers, deleters)",
       "definition": {
         "name": "invoice",
-        "storage": "regular",
         "space": "forbidden",
         "readers": [
           "author",
@@ -4471,7 +4442,7 @@
           ]
         }
       },
-      "id": "bafkreib2ea6ezet3b7y7ye2vhjfdhsfj2wytx4llg6st72p7eptqe5kt34",
+      "id": "bafkreif6zclundm7sd6kl53a2kxmdq2xsuxto3ojtd6fq34yektzvvdosa",
       "indexes": {
         "body.to": [
           "exact"
@@ -4482,7 +4453,6 @@
       "name": "statement (the vectors')",
       "definition": {
         "name": "statement",
-        "storage": "regular",
         "types": {
           "image": {
             "type": "object",
@@ -5189,7 +5159,7 @@
           ]
         }
       },
-      "id": "bafkreiavvygpxmbhx2pimcu6qj4jiwchs7o7s47hdlifi444vbkl4usy3i",
+      "id": "bafkreihgj4y6dpcoq7cxgodnb4lvy2i7xlnbgh4ujfo2ncggf4rn3udbr4",
       "indexes": {
         "body.content": [
           "text"
@@ -5225,7 +5195,6 @@
       "name": "note (the vectors')",
       "definition": {
         "name": "note",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -5241,14 +5210,13 @@
           }
         }
       },
-      "id": "bafkreiagggn5crq7xoexsu5cvmzcxf4h4otor3sodxled6btqis3wahgii",
+      "id": "bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm",
       "indexes": {}
     },
     {
       "name": "article (the vectors')",
       "definition": {
         "name": "article",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -5334,7 +5302,7 @@
           }
         }
       },
-      "id": "bafkreigagpou6nv2fj2td63ofd6ut77mvzx65e7siuvpnpyvz4luvin3ee",
+      "id": "bafkreibje4klz63aub6iqjhrsnn77cajy627khbjwa26pecr4ifn2e2ufa",
       "indexes": {
         "body.title": [
           "prefix",
@@ -5364,7 +5332,6 @@
       "name": "bookmark (the vectors')",
       "definition": {
         "name": "bookmark",
-        "storage": "addressable",
         "slot": {
           "type": "address"
         },
@@ -5378,14 +5345,13 @@
           }
         }
       },
-      "id": "bafkreidqkot6vwwtxwc4crx5z4giembnyvwva4siv2ffiywuwg7xrxk63a",
+      "id": "bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y",
       "indexes": {}
     },
     {
       "name": "ticket (the vectors')",
       "definition": {
         "name": "ticket",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "pattern": "[A-Z]{2,5}-[0-9]{1,6}"
@@ -5415,14 +5381,13 @@
           ]
         }
       },
-      "id": "bafkreiet3tyvctljab45ih27wr3hwaxm3zsyzdui5a2jvlfrmcvyfel4qi",
+      "id": "bafkreif2ufdzkr32qv4jt77efplpguatxqpvxhl2pai5on3cibjuy6n5bi",
       "indexes": {}
     },
     {
       "name": "listing (the vectors')",
       "definition": {
         "name": "listing",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -5443,7 +5408,7 @@
           }
         }
       },
-      "id": "bafkreidaioyznqzwo56u7bj66bpw4z7z3o26n52jkrgzqci7nggcdbgloq",
+      "id": "bafkreialzhaf5kyaolud5idbkvsbfs2a2zzojo5bslfyxfan7svv2u5ewy",
       "indexes": {
         "body.price": [
           "exact",
@@ -5455,7 +5420,6 @@
       "name": "card (the vectors')",
       "definition": {
         "name": "card",
-        "storage": "regular",
         "types": {
           "link": {
             "type": "object",
@@ -5674,7 +5638,7 @@
           "closed": false
         }
       },
-      "id": "bafkreiem5cgmwlwnfx3t6e5dbb3lkxctrizj3lhdzknlmbtb3tv5ikjvay",
+      "id": "bafkreialr276dii6xhlt3m2ak5shhlr7nbqojiueda3uwu7wv4q5kvgn7i",
       "indexes": {
         "body.content": [
           "text"
@@ -5709,7 +5673,6 @@
       "name": "correction (the vectors')",
       "definition": {
         "name": "correction",
-        "storage": "regular",
         "expires": "forbidden",
         "deleters": [],
         "body": {
@@ -5735,7 +5698,7 @@
           ]
         }
       },
-      "id": "bafkreibl5l7b75qkbz2xvu2arnzuwoeqeytzv5u5nru45xyhwernbj6bim",
+      "id": "bafkreiczcmn2rjov7pvl6lgecg6qhnruzdlvuaivaqequpsycijpbm557i",
       "indexes": {
         "body.content": [
           "text"
@@ -5746,7 +5709,6 @@
       "name": "notes (the vectors')",
       "definition": {
         "name": "example-notes",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "max": 0
@@ -5788,7 +5750,7 @@
           ]
         }
       },
-      "id": "bafkreidf7zv7whgftxkhf7ovjihoowtqed5b2igzfn2swuueqveafx7uly",
+      "id": "bafkreicdekyiqrggsdcklwmghi5gnn7i2tbvcgb66nk556kwbs6kfnosa4",
       "indexes": {}
     }
   ],
@@ -5796,8 +5758,7 @@
     {
       "name": "no body",
       "definition": {
-        "name": "example",
-        "storage": "regular"
+        "name": "example"
       },
       "reason": "definition: missing body"
     },
@@ -5805,7 +5766,6 @@
       "name": "a body that isn't an object",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "map",
           "of": {
@@ -5819,7 +5779,6 @@
       "name": "fields outside the body",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "fields": {},
         "body": {
           "type": "object",
@@ -5832,7 +5791,6 @@
       "name": "a name with an uppercase letter",
       "definition": {
         "name": "Example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -5844,7 +5802,6 @@
       "name": "a name with two hyphens in a row",
       "definition": {
         "name": "two--words",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -5856,7 +5813,6 @@
       "name": "an unknown member",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -5866,49 +5822,9 @@
       "reason": "definition: unknown member title"
     },
     {
-      "name": "an unknown storage",
-      "definition": {
-        "name": "example",
-        "storage": "replaceable",
-        "body": {
-          "type": "object",
-          "fields": {}
-        }
-      },
-      "reason": "definition.storage: must be one of \"regular\", \"addressable\""
-    },
-    {
-      "name": "an addressable kind without a slot",
-      "definition": {
-        "name": "example",
-        "storage": "addressable",
-        "body": {
-          "type": "object",
-          "fields": {}
-        }
-      },
-      "reason": "definition.slot: an addressable kind says what its slot holds"
-    },
-    {
-      "name": "a regular kind with a slot",
-      "definition": {
-        "name": "example",
-        "storage": "regular",
-        "body": {
-          "type": "object",
-          "fields": {}
-        },
-        "slot": {
-          "type": "string"
-        }
-      },
-      "reason": "definition.slot: a regular kind has no slot"
-    },
-    {
       "name": "a slot of a type a slot can't hold",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "slot": {
           "type": "integer"
         },
@@ -5923,7 +5839,6 @@
       "name": "an unknown type",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -5939,7 +5854,6 @@
       "name": "a member its type doesn't take: max on a boolean",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -5956,7 +5870,6 @@
       "name": "values on an integer",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -5975,7 +5888,6 @@
       "name": "min greater than max",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -5993,7 +5905,6 @@
       "name": "an array without of",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6009,7 +5920,6 @@
       "name": "a ref to a type not in types",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6026,7 +5936,6 @@
       "name": "a named type that is only a ref",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -6044,7 +5953,6 @@
       "name": "required naming a field not in fields",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6063,7 +5971,6 @@
       "name": "an object type's required naming a member not in its fields",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6083,7 +5990,6 @@
       "name": "requiredAny naming a field not in fields",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6105,7 +6011,6 @@
       "name": "requiredAny with a group of one, which required is for",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6126,7 +6031,6 @@
       "name": "scope naming a field that isn't a string, a url or an array",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6145,7 +6049,6 @@
       "name": "scope naming an array of strings",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6167,7 +6070,6 @@
       "name": "scope naming a field without body.",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6186,7 +6088,6 @@
       "name": "scope naming the slot in a regular kind",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -6201,7 +6102,6 @@
       "name": "from naming a field without body.",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "body": {
           "type": "object",
           "fields": {
@@ -6223,7 +6123,6 @@
       "name": "from naming a field not in fields",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "body": {
           "type": "object",
           "fields": {
@@ -6246,7 +6145,6 @@
       "name": "from naming the slot itself",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "body": {
           "type": "object",
           "fields": {}
@@ -6264,7 +6162,6 @@
       "name": "from naming the space in a kind with space self, whose space is its own address",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "body": {
           "type": "object",
           "fields": {}
@@ -6283,7 +6180,6 @@
       "name": "a role that isn't in an array",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6300,7 +6196,6 @@
       "name": "a target by whom a string field names",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6324,7 +6219,6 @@
       "name": "a target by whom a slot of another type names",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "body": {
           "type": "object",
           "fields": {
@@ -6348,7 +6242,6 @@
       "name": "maxLifetime with expires forbidden",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -6362,7 +6255,6 @@
       "name": "editable, which definitions no longer have",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -6378,7 +6270,6 @@
       "name": "publish that isn't store, pass or refuse",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -6391,7 +6282,6 @@
       "name": "store, which publish replaced",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -6404,7 +6294,6 @@
       "name": "exact on an object",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6424,7 +6313,6 @@
       "name": "exact on an array of arrays",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6449,7 +6337,6 @@
       "name": "exact on base64url",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6468,7 +6355,6 @@
       "name": "text on an integer",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6487,7 +6373,6 @@
       "name": "sort on an array, which holds several values",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6509,7 +6394,6 @@
       "name": "sort on a field of the objects in an array",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6536,7 +6420,6 @@
       "name": "sort on a boolean",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6555,7 +6438,6 @@
       "name": "a mode that isn't a lowercase word",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6574,7 +6456,6 @@
       "name": "a mode twice",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6594,7 +6475,6 @@
       "name": "index on an array's of",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6616,7 +6496,6 @@
       "name": "index inside a map, which paths don't reach",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6643,7 +6522,6 @@
       "name": "index on a named type",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6668,7 +6546,6 @@
       "name": "index on a slot",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "index": [
@@ -6686,7 +6563,6 @@
       "name": "33 indexed paths",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6897,7 +6773,6 @@
       "name": "a pattern on a type that isn't a string",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6914,7 +6789,6 @@
       "name": "a pattern with \\d, which isn't an I-Regexp",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6931,7 +6805,6 @@
       "name": "a pattern with a range quantifier inside another",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6948,7 +6821,6 @@
       "name": "a pattern of more than 256 atoms, written out",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6965,7 +6837,6 @@
       "name": "a pattern of [^]",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -6982,7 +6853,6 @@
       "name": "a slot whose pattern doesn't parse",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "slot": {
           "type": "string",
           "pattern": "(a"
@@ -6998,7 +6868,6 @@
       "name": "exact on a filter, which isn't a scalar",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7017,7 +6886,6 @@
       "name": "closed on a string",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7034,7 +6902,6 @@
       "name": "closed on a map, which is open already",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7054,7 +6921,6 @@
       "name": "closed that isn't a boolean",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {},
@@ -7067,7 +6933,6 @@
       "name": "a union without variants",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7084,7 +6949,6 @@
       "name": "a union with no variants",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7102,7 +6966,6 @@
       "name": "a tagged union with a variant that isn't an object",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7124,7 +6987,6 @@
       "name": "a tagged union with a variant that names its tag",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7151,7 +7013,6 @@
       "name": "a tag that isn't a member name",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7174,7 +7035,6 @@
       "name": "an untagged union with two variants that are strings",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7198,7 +7058,6 @@
       "name": "an untagged union with an untagged union as a variant",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7227,7 +7086,6 @@
       "name": "closed on an untagged union",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7249,7 +7107,6 @@
       "name": "sort on an untagged union",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7276,7 +7133,6 @@
       "name": "text on an untagged union with an integer variant",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7303,7 +7159,6 @@
       "name": "index on a variant",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7330,7 +7185,6 @@
       "name": "index on an untagged union that is an array's of, rather than on the array",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7360,7 +7214,6 @@
       "name": "exact on an array of an untagged union with an array variant",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7393,7 +7246,6 @@
       "name": "sort on an array of an untagged union",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7423,7 +7275,6 @@
       "name": "sort on a tagged union that is an array's of",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7452,7 +7303,6 @@
       "name": "a path indexed in one variant and not in another",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7490,7 +7340,6 @@
       "name": "a path sorted as an integer in one variant and as a string in another",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7531,7 +7380,6 @@
       "name": "encrypted in an array",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7560,7 +7408,6 @@
       "name": "encrypted without key",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7579,7 +7426,6 @@
       "name": "encrypted whose key isn't required",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7602,7 +7448,6 @@
       "name": "encrypted without of",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7625,7 +7470,6 @@
       "name": "an index in what's encrypted",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7654,7 +7498,6 @@
       "name": "encrypted in a kind with author null",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7683,7 +7526,6 @@
       "name": "sealed without key",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7706,7 +7548,6 @@
       "name": "sealed to a field that isn't required",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7733,7 +7574,6 @@
       "name": "sealed to a field that isn't an identity",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7761,7 +7601,6 @@
       "name": "sealed to a field named without body.",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7789,7 +7628,6 @@
       "name": "sealed in an array",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7820,7 +7658,6 @@
       "name": "author null in an addressable kind",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -7832,13 +7669,12 @@
           "fields": {}
         }
       },
-      "reason": "definition.author: null only with storage regular, space forbidden and deleters"
+      "reason": "definition.author: null only without a slot, and with space forbidden and deleters"
     },
     {
       "name": "author null without space forbidden",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -7846,13 +7682,12 @@
         "author": "null",
         "deleters": []
       },
-      "reason": "definition.author: null only with storage regular, space forbidden and deleters"
+      "reason": "definition.author: null only without a slot, and with space forbidden and deleters"
     },
     {
       "name": "author null without deleters",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -7860,13 +7695,12 @@
         "author": "null",
         "space": "forbidden"
       },
-      "reason": "definition.author: null only with storage regular, space forbidden and deleters"
+      "reason": "definition.author: null only without a slot, and with space forbidden and deleters"
     },
     {
       "name": "author null with a scope",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7888,7 +7722,6 @@
       "name": "author null with key root",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -7904,7 +7737,6 @@
       "name": "key that isn't root",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -7918,7 +7750,6 @@
       "name": "key root without deleters, so a signing key could delete what it can't make",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -7931,7 +7762,6 @@
       "name": "key root with deleters naming the author",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -7947,7 +7777,6 @@
       "name": "key root with a scope",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7968,7 +7797,6 @@
       "name": "author null with a target naming its author",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -7995,7 +7823,6 @@
       "name": "readers naming a field that isn't required",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8018,7 +7845,6 @@
       "name": "readers naming a field of URLs",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8044,7 +7870,6 @@
       "name": "readers naming a field not indexed exact",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8067,7 +7892,6 @@
       "name": "author null with deleters naming the author",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -8084,7 +7908,6 @@
       "name": "unlisted naming a field that isn't required",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8105,7 +7928,6 @@
       "name": "unlisted naming a field not indexed exact",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8126,7 +7948,6 @@
       "name": "unlisted in a kind whose records may be in a space",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8149,7 +7970,6 @@
       "name": "unlisted in a kind with readers",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8176,7 +7996,6 @@
       "name": "readers naming no one",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -8190,7 +8009,6 @@
       "name": "deleters naming a field without body.",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8209,7 +8027,6 @@
       "name": "deleters naming a string field",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8228,7 +8045,6 @@
       "name": "deleters naming a body field in an addressable kind",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -8251,7 +8067,6 @@
       "name": "deleters naming a slot that isn't an identity",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "body": {
           "type": "object",
           "fields": {}
@@ -8270,7 +8085,6 @@
       "name": "readers naming a slot that isn't an identity",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "body": {
           "type": "object",
           "fields": {}
@@ -8290,7 +8104,6 @@
       "name": "deletes in an addressable kind",
       "definition": {
         "name": "example",
-        "storage": "addressable",
         "slot": {
           "type": "string"
         },
@@ -8309,13 +8122,12 @@
           }
         }
       },
-      "reason": "definition: a kind with a field that deletes has storage regular"
+      "reason": "definition: a kind with a field that deletes has no slot"
     },
     {
       "name": "deletes without deleters []",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8336,7 +8148,6 @@
       "name": "deletes without expires forbidden",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8357,7 +8168,6 @@
       "name": "deletes in a kind that isn't stored",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8380,7 +8190,6 @@
       "name": "deletes in a kind with readers",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8406,7 +8215,6 @@
       "name": "deletes without a target in the same space",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8425,7 +8233,6 @@
       "name": "deletes on an identity that isn't a field or its array's elements",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8449,7 +8256,6 @@
       "name": "a target on an identity",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8471,7 +8277,6 @@
       "name": "target.deletable, which deletes replaced",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {
@@ -8491,7 +8296,6 @@
       "name": "the old boolean deletable",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {}
@@ -8504,7 +8308,6 @@
       "name": "readers in a kind whose records may be in a space",
       "definition": {
         "name": "example",
-        "storage": "regular",
         "body": {
           "type": "object",
           "fields": {

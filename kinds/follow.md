@@ -45,7 +45,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "follow",
-  "storage": "addressable",
   "slot": { "type": "identity" },
   "body": { "type": "object", "fields": {} }
 }

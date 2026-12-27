@@ -124,8 +124,8 @@ status.
 ([03](03-definitions.md)), and optionally what it `replaces` (§2.1):
 
 ```json publish
-{ "record": { "id": "bafkreiccc3…", "kind": "bafkreianoe5zg5wvqhhcsordonlxlofyphihhmwahjv3tz4wjhrpfsodvy", … },
-  "definitions": [{ "name": "poll", "storage": "regular", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
+{ "record": { "id": "bafkreiccc3…", "kind": "bafkreids2mcquyfs53zgfheg6safr2x4sv2jd4pttgkaxxgl5ldl3pz3w4", … },
+  "definitions": [{ "name": "poll", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
 ```
 
 `definitions` MUST hold, each once and in any order, the definitions of:
@@ -318,12 +318,12 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([05 §1](05-encoding.md#1-json-and-canonical-form)):
 
 ```http definition
-GET /ankh/kinds/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy HTTP/1.1
+GET /ankh/kinds/bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki HTTP/1.1
 
 HTTP/1.1 200 OK
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
+ETag: "bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki"
 
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```

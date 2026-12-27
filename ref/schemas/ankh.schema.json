@@ -488,38 +488,20 @@
             "url": "../../spec/03-definitions.md#31-name"
           }
         },
-        "storage": {
-          "type": "string",
-          "oneOf": [
-            {
-              "const": "regular",
-              "description": "Its records never change."
-            },
-            {
-              "const": "addressable",
-              "description": "Its records can be edited: each has a `slot`, and a new version replaces the last."
-            }
-          ],
-          "description": "Whether its records can be edited.",
-          "externalDocs": {
-            "description": "03 §3.2",
-            "url": "../../spec/03-definitions.md#32-storage"
-          }
-        },
         "slot": {
           "$ref": "#/$defs/type",
-          "description": "The type of its records’ `slot`: what an author can have only one of.",
+          "description": "The type of its records’ `slot`: what an author can have only one of. With one, they can be edited. Without, they never change.",
           "externalDocs": {
-            "description": "03 §3.3",
-            "url": "../../spec/03-definitions.md#33-slot"
+            "description": "03 §3.2",
+            "url": "../../spec/03-definitions.md#32-slot"
           }
         },
         "body": {
           "$ref": "#/$defs/type",
           "description": "The type of its records’ `body`, always an object. Its members are the kind’s fields.",
           "externalDocs": {
-            "description": "03 §3.4",
-            "url": "../../spec/03-definitions.md#34-body"
+            "description": "03 §3.3",
+            "url": "../../spec/03-definitions.md#33-body"
           }
         },
         "expires": {
@@ -540,8 +522,8 @@
           ],
           "description": "Whether its records expire.",
           "externalDocs": {
-            "description": "03 §3.6",
-            "url": "../../spec/03-definitions.md#36-expires-and-maxlifetime"
+            "description": "03 §3.5",
+            "url": "../../spec/03-definitions.md#35-expires-and-maxlifetime"
           }
         },
         "maxLifetime": {
@@ -550,8 +532,8 @@
           "maximum": 9007199254740991,
           "description": "How long its records last at most, in seconds.",
           "externalDocs": {
-            "description": "03 §3.6",
-            "url": "../../spec/03-definitions.md#36-expires-and-maxlifetime"
+            "description": "03 §3.5",
+            "url": "../../spec/03-definitions.md#35-expires-and-maxlifetime"
           }
         },
         "deleters": {
@@ -570,8 +552,8 @@
           "uniqueItems": true,
           "description": "Who may delete its records, by where a record names them. Absent: the author. `[]`: no one.",
           "externalDocs": {
-            "description": "03 §3.7",
-            "url": "../../spec/03-definitions.md#37-deleters"
+            "description": "03 §3.6",
+            "url": "../../spec/03-definitions.md#36-deleters"
           }
         },
         "publish": {
@@ -592,8 +574,8 @@
           ],
           "description": "What relays do with a record of it.",
           "externalDocs": {
-            "description": "03 §3.12",
-            "url": "../../spec/03-definitions.md#312-publish"
+            "description": "03 §3.11",
+            "url": "../../spec/03-definitions.md#311-publish"
           }
         },
         "space": {
@@ -618,8 +600,8 @@
           ],
           "description": "Whether its records are in a space.",
           "externalDocs": {
-            "description": "03 §3.11",
-            "url": "../../spec/03-definitions.md#311-space"
+            "description": "03 §3.10",
+            "url": "../../spec/03-definitions.md#310-space"
           }
         },
         "author": {
@@ -636,8 +618,8 @@
           ],
           "description": "Who writes its records. Absent: anyone.",
           "externalDocs": {
-            "description": "03 §3.10",
-            "url": "../../spec/03-definitions.md#310-author"
+            "description": "03 §3.9",
+            "url": "../../spec/03-definitions.md#39-author"
           }
         },
         "key": {
@@ -650,8 +632,8 @@
           ],
           "description": "Which key signs its records. Absent: one of the author’s signing keys.",
           "externalDocs": {
-            "description": "03 §3.14",
-            "url": "../../spec/03-definitions.md#314-key"
+            "description": "03 §3.13",
+            "url": "../../spec/03-definitions.md#313-key"
           }
         },
         "types": {
@@ -662,8 +644,8 @@
           "maxProperties": 64,
           "description": "Types used more than once, by name.",
           "externalDocs": {
-            "description": "03 §3.5",
-            "url": "../../spec/03-definitions.md#35-types"
+            "description": "03 §3.4",
+            "url": "../../spec/03-definitions.md#34-types"
           }
         },
         "readers": {
@@ -683,8 +665,8 @@
           "uniqueItems": true,
           "description": "The only ones relays serve its records to, by where a record names them. Absent: anyone.",
           "externalDocs": {
-            "description": "03 §3.8",
-            "url": "../../spec/03-definitions.md#38-readers"
+            "description": "03 §3.7",
+            "url": "../../spec/03-definitions.md#37-readers"
           }
         },
         "unlisted": {
@@ -692,8 +674,8 @@
           "type": "string",
           "description": "Where the value is that one must know to find its records.",
           "externalDocs": {
-            "description": "03 §3.9",
-            "url": "../../spec/03-definitions.md#39-unlisted"
+            "description": "03 §3.8",
+            "url": "../../spec/03-definitions.md#38-unlisted"
           },
           "maxLength": 69
         },
@@ -713,14 +695,13 @@
           "uniqueItems": true,
           "description": "The values that signers ask about, and permissions narrow to.",
           "externalDocs": {
-            "description": "03 §3.13",
-            "url": "../../spec/03-definitions.md#313-scope"
+            "description": "03 §3.12",
+            "url": "../../spec/03-definitions.md#312-scope"
           }
         }
       },
       "required": [
         "name",
-        "storage",
         "body"
       ],
       "additionalProperties": false,
@@ -1087,8 +1068,8 @@
           "uniqueItems": true,
           "description": "What the slot is made from: it’s the hash of these parts of the record.",
           "externalDocs": {
-            "description": "03 §3.3",
-            "url": "../../spec/03-definitions.md#33-slot"
+            "description": "03 §3.2",
+            "url": "../../spec/03-definitions.md#32-slot"
           }
         },
         "role": {

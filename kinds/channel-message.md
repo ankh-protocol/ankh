@@ -236,7 +236,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "channel-message",
-  "storage": "regular",
   "space": "forbidden",
   "expires": "required",
   "maxLifetime": 86400,

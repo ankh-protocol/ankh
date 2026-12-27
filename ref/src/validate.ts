@@ -7,7 +7,7 @@ import { isRootSigned, standardKinds, type KindLookup } from './kinds.ts';
 import { keyAllows, resolveKey } from './keys.ts';
 
 export type Validity =
-  /** A record of a kind with `key` `root` (03 §3.14), such as a key record, signed by its author's root. */
+  /** A record of a kind with `key` `root` (03 §3.13), such as a key record, signed by its author's root. */
   | { valid: true; signer: 'root' }
   /** A record by nobody, which has no signature (02 §6). */
   | { valid: true; signer: 'nobody' }

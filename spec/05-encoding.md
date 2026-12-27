@@ -38,7 +38,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
 
 ```cid
-bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy
+bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki
 ```
 
 **Type:** `codec/hash`, e.g. `raw/sha2-256`; a truncated hash adds
@@ -133,7 +133,7 @@ Later algorithms with a context parameter use it as SLH-DSA does.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/record` | the id of a record | the key its `key` member names ([02 §8](02-records.md#8-validation)): a signing key, or the root, if the kind has `key` `root` ([03 §3.14](03-definitions.md#314-key)) |
+| `ankh/v1/record` | the id of a record | the key its `key` member names ([02 §8](02-records.md#8-validation)): a signing key, or the root, if the kind has `key` `root` ([03 §3.13](03-definitions.md#313-key)) |
 
 ## 7. Timestamps
 

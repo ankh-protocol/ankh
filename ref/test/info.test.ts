@@ -96,7 +96,7 @@ test('homes are taken whatever the rules say, from identities the relay knows, a
 });
 
 test('a definition isn\'t learned with a record the rules refuse', () => {
-  const widget: Definition = { name: 'widget', storage: 'regular', body: { type: 'object', fields: { content: { type: 'string' } } } };
+  const widget: Definition = { name: 'widget', body: { type: 'object', fields: { content: { type: 'string' } } } };
   const s = storeWith(NOW, [ann], { rules: [{ where: { kind: { $in: [KEY_KIND, K.statement] } } }] });
   assert.equal(code(s.receive({ record: record(ann, { kind: kindOf(widget), body: { content: 'x' } }), definitions: [widget] })), 'refused');
   assert.equal(s.definition(kindOf(widget)), undefined);

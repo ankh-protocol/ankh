@@ -48,7 +48,6 @@ Its definition:
 ```json definition
 {
   "name": "auth",
-  "storage": "regular",
   "publish": "refuse",
   "space": "forbidden",
   "expires": "required",
@@ -75,7 +74,7 @@ Its definition:
 ```
 
 `expires` is at most 10 minutes after `published`. The record is never
-published: relays refuse it ([03 §3.12](03-definitions.md#312-publish)).
+published: relays refuse it ([03 §3.11](03-definitions.md#311-publish)).
 
 ## 2. The token
 
@@ -189,7 +188,7 @@ With `request`, a token is good for one request and no other:
   "request": {
     "method": "POST",
     "target": "/transfers?notify=1",
-    "cid": "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
+    "cid": "bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki"
   }
 }
 ```
@@ -326,7 +325,6 @@ is the same operation everywhere:
 ```json definition
 {
   "name": "relay-query",
-  "storage": "regular",
   "body": { "type": "object", "fields": {} }
 }
 ```

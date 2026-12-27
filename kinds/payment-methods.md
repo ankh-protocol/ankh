@@ -49,7 +49,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "payment-methods",
-  "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "body": {
     "type": "object",

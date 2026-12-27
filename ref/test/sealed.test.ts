@@ -52,7 +52,6 @@ test('a wrap is valid, and its reader opens the record in it, which is still sig
 test('nothing is looked for by the wrap\'s kind id: any kind with a sealed field opens, whatever its fields are called', () => {
   const PARCEL: Definition = {
     name: 'parcel',
-    storage: 'regular',
     body: {
       type: 'object',
       fields: { for: { type: 'identity' }, lock: { type: 'cid' }, note: { type: 'string' }, contents: { type: 'sealed', to: 'body.for', key: 'body.lock' } },
@@ -73,7 +72,7 @@ test('nothing is looked for by the wrap\'s kind id: any kind with a sealed field
 });
 
 test('whom it\'s to may be in the slot: one record for each reader', () => {
-  const LETTER: Definition = { name: 'letter', storage: 'addressable', slot: { type: 'identity' }, body: { type: 'object', fields: { key: { type: 'cid' }, text: { type: 'sealed', to: 'slot', key: 'body.key' } }, required: ['key', 'text'] } };
+  const LETTER: Definition = { name: 'letter', slot: { type: 'identity' }, body: { type: 'object', fields: { key: { type: 'cid' }, text: { type: 'sealed', to: 'slot', key: 'body.key' } }, required: ['key', 'text'] } };
   const lookup = kinds(LETTER);
   const kind = kindOf(LETTER);
   const e = { author: jon.identity, kind, slot: ivy.identity, body: { key, text: sealRecord(room, IVY.key, { kind, field: 'text', to: ivy.identity }) } };
@@ -84,7 +83,6 @@ test('whom it\'s to may be in the slot: one record for each reader', () => {
 test('one record may have both: each opens for whom it\'s for, and no one is given the other', () => {
   const BOTH: Definition = {
     name: 'both',
-    storage: 'regular',
     body: {
       type: 'object',
       fields: { to: { type: 'identity' }, key: { type: 'cid' }, own: { type: 'cid' }, mine: { type: 'encrypted', key: 'body.own', of: { type: 'string' } }, theirs: { type: 'sealed', to: 'body.to', key: 'body.key' } },
@@ -120,7 +118,7 @@ test('what\'s inside must be a record of a kind for sealing, known to the signer
 
 test('sealed is only a field\'s type, and names the slot or required fields of the body (03 §5)', () => {
   const base = { to: { type: 'identity' }, key: { type: 'cid' }, kind: { type: 'cid' }, text: { type: 'string' } };
-  const def = (t: unknown, required = ['to', 'key', 'kind']) => () => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { ...base, x: t }, required } });
+  const def = (t: unknown, required = ['to', 'key', 'kind']) => () => checkDefinition({ name: 'x', body: { type: 'object', fields: { ...base, x: t }, required } });
   const sealed = { type: 'sealed', to: 'body.to', key: 'body.key' };
   assert.doesNotThrow(def(sealed));
   assert.doesNotThrow(def({ ...sealed, kind: 'body.kind' }));
@@ -133,7 +131,7 @@ test('sealed is only a field\'s type, and names the slot or required fields of t
   assert.throws(def({ ...sealed, to: 'body.text' }), /x\.to/);
   assert.throws(def({ ...sealed, key: 'body.none' }), /x\.key/);
   assert.throws(def({ ...sealed, kind: 'body.kind' }, ['to', 'key']), /x\.kind/);
-  assert.doesNotThrow(() => checkDefinition({ name: 'x', storage: 'addressable', slot: { type: 'identity' }, body: { type: 'object', fields: { key: { type: 'cid' }, x: { ...sealed, to: 'slot' } }, required: ['key'] } }));
+  assert.doesNotThrow(() => checkDefinition({ name: 'x', slot: { type: 'identity' }, body: { type: 'object', fields: { key: { type: 'cid' }, x: { ...sealed, to: 'slot' } }, required: ['key'] } }));
   assert.throws(def({ type: 'array', of: sealed }), /only a field's type is sealed/);
   assert.throws(def({ type: 'object', fields: { y: sealed } }), /only a field's type is sealed/);
   assert.throws(def({ type: 'encrypted', key: 'body.key', of: sealed }), /only a field's type is sealed/);

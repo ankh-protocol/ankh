@@ -24,7 +24,7 @@ Records at one address are versions.
 It doesn't depend on the order they arrive in. Queries return it
 ([08 §4](08-queries.md#4-versions)).
 
-Reusing a slot replaces what's there ([03 §3.3](03-definitions.md#33-slot)).
+Reusing a slot replaces what's there ([03 §3.2](03-definitions.md#32-slot)).
 
 ### 1.1 Editing
 
@@ -72,7 +72,7 @@ addresses, in its space or none; or identities, for all of their records
 
 | Who | May delete |
 | --- | --- |
-| Whoever the kind's `deleters` name ([03 §3.7](03-definitions.md#37-deleters)), by default the author | a regular record, by id |
+| Whoever the kind's `deleters` name ([03 §3.6](03-definitions.md#36-deleters)), by default the author | a regular record, by id |
 | Whoever they name by `author` or `slot`, by default the author | an address |
 | In a space, its owner and moderators | anyone's of either, by [12 §4](12-spaces.md#4-removal) |
 
@@ -95,7 +95,6 @@ say who may. The kind `deletion` is for only deleting:
 ```json definition
 {
   "name": "deletion",
-  "storage": "regular",
   "expires": "forbidden",
   "deleters": [],
   "body": {

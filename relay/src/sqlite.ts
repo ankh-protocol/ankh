@@ -94,7 +94,7 @@ const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
 /** What a record deletes, its `meta.deletes` (02 §4.6). */
 const DELETES = 'deletes';
-/** Who may delete a record besides its author (03 §3.7). */
+/** Who may delete a record besides its author (03 §3.6). */
 const DELETER = 'deleter';
 const PREFIX = '^';
 /** After a body path, the terms of a path indexed `sort`, read in value order (03 §7.4). */

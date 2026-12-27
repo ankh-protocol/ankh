@@ -240,7 +240,7 @@ only the first three.
   one, and with any other relay it wants to hear of, such as a space's. When
   the homes change, so do these.
 - **Keeps apart what relays shouldn't tie to the user**, as unlisted records
-  ([03 §3.9](03-definitions.md#39-unlisted)) are for. It registers for those as
+  ([03 §3.8](03-definitions.md#38-unlisted)) are for. It registers for those as
   an identity made for the relay
   ([10 §3](10-policy.md#3-identities-for-one-relay)), with a target of their
   own: one `url` in two registrations shows that they're of one device. Other

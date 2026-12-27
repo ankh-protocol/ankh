@@ -57,7 +57,7 @@ export interface Type {
   tag?: string;
   /** `false` if an object takes members its `fields` doesn't name, or a tagged union tags it doesn't (03 §5.13). */
   closed?: boolean;
-  /** A slot's: the paths it is the CID of (03 §3.3). */
+  /** A slot's: the paths it is the CID of (03 §3.2). */
   from?: string[];
   /** A key's: the roles, in one of which its type must be allowed (03 §5.9, 05 §4). */
   role?: Role[];
@@ -81,34 +81,34 @@ export interface Target {
 /** A definition (03 §3). */
 export interface Definition {
   name: string;
-  storage: 'regular' | 'addressable';
+  /** What its records' slots hold. With one, the kind is addressable, and its records can be edited; without, regular (03 §3.2). */
   slot?: Type;
   /** The body's type, an object. */
   body: Type & { type: 'object'; fields: Record<string, Type> };
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** Who may delete its records, as paths to identities: `author`, `slot`, or in a regular kind a body field. The author, if absent; no one, if empty (03 §3.10, 04 §5). */
+  /** Who may delete its records, as paths to identities: `author`, `slot`, or in a regular kind a body field. The author, if absent; no one, if empty (03 §3.9, 04 §5). */
   deleters?: string[];
-  /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (03 §3.12, 04 §4). */
+  /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (03 §3.11, 04 §4). */
   publish?: 'store' | 'pass' | 'refuse';
-  /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (03 §3.11, 12 §2). */
+  /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (03 §3.10, 12 §2). */
   space?: 'optional' | 'forbidden' | 'required' | 'self';
   /**
    * `owner` if records of the kind are authored by the owner of their space
-   * (03 §3.10, 12 §3); `null` if by nobody, `did:null:null`, unsigned (02 §6).
+   * (03 §3.9, 12 §3); `null` if by nobody, `did:null:null`, unsigned (02 §6).
    */
   author?: 'owner' | 'null';
   /**
-   * `root` if records of the kind are signed by their author's root (03 §3.14); by
+   * `root` if records of the kind are signed by their author's root (03 §3.13); by
    * one of its signing keys, if absent.
    */
   key?: 'root';
-  /** Who may read its records, the only ones relays serve them to, as paths to identities. Anyone, if absent (03 §3.8, 08 §12). */
+  /** Who may read its records, the only ones relays serve them to, as paths to identities. Anyone, if absent (03 §3.7, 08 §12). */
   readers?: string[];
-  /** The path to a value that a filter must name to find its records (03 §3.9, 08 §12.1). Anyone who knows it may read them. */
+  /** The path to a value that a filter must name to find its records (03 §3.8, 08 §12.1). Anyone who knows it may read them. */
   unlisted?: string;
-  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.13, 13 §6.1). */
+  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.12, 13 §6.1). */
   scope?: string[];
 }
 
@@ -174,7 +174,6 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
     type: 'object',
     fields: {
       name: { type: 'string', min: 1, max: 64 },
-      storage: { type: 'string', values: ['regular', 'addressable'] },
       slot: { type: 'ref', to: 'type' },
       body: { type: 'ref', to: 'type' },
       expires: { type: 'string', values: ['forbidden', 'optional', 'required'] },
@@ -189,14 +188,13 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
       unlisted: { type: 'string', max: 69 },
       scope: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
     },
-    required: ['name', 'storage', 'body'],
+    required: ['name', 'body'],
   },
 };
 
 /** 01 §4: key records. */
 export const KEY_DEFINITION: Definition = {
   name: 'key',
-  storage: 'addressable',
   slot: { type: 'cid', from: ['author', 'body.allow', 'body.publicKey'] },
   key: 'root',
   expires: 'forbidden',
@@ -219,7 +217,6 @@ export const KEY_DEFINITION: Definition = {
 /** 04 §5: the kind made only to delete. Others may too, by a field with `deletes`. */
 export const DELETION_DEFINITION: Definition = {
   name: 'deletion',
-  storage: 'regular',
   expires: 'forbidden',
   deleters: [],
   body: {
@@ -237,7 +234,6 @@ export const DELETION_DEFINITION: Definition = {
 /** 09 §1: authentication, to relays (09 §7) and any other service. */
 export const AUTH_DEFINITION: Definition = {
   name: 'auth',
-  storage: 'regular',
   publish: 'refuse',
   space: 'forbidden',
   expires: 'required',
@@ -376,7 +372,6 @@ const media = (secrecy: Secrecy): Type => ({
 /** 12 §1: spaces, each defined by its owner's space record. */
 export const SPACE_DEFINITION: Definition = {
   name: 'space',
-  storage: 'addressable',
   space: 'self',
   slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
   types: { avatar: avatar('either') },
@@ -397,7 +392,6 @@ export const SPACE_DEFINITION: Definition = {
 /** 12 §3: a space's members, one record each, by its owner. */
 export const MEMBER_DEFINITION: Definition = {
   name: 'member',
-  storage: 'addressable',
   space: 'required',
   author: 'owner',
   slot: { type: 'identity' },
@@ -413,7 +407,6 @@ export const MEMBER_DEFINITION: Definition = {
 /** kinds/follow.md: that its author follows an identity, its slot. */
 export const FOLLOW_DEFINITION: Definition = {
   name: 'follow',
-  storage: 'addressable',
   slot: { type: 'identity' },
   body: { type: 'object', fields: {} },
 };
@@ -431,7 +424,6 @@ const LABELS: Type = { type: 'array', of: { type: 'string', max: 64, pattern: '[
 /** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
-  storage: 'addressable',
   slot: { type: 'string', max: 0 },
   body: {
     type: 'object',
@@ -448,7 +440,6 @@ export const PAYMENT_METHODS_DEFINITION: Definition = {
  */
 export const HOMES_DEFINITION: Definition = {
   name: 'homes',
-  storage: 'addressable',
   slot: { type: 'string', max: 0 },
   space: 'forbidden',
   expires: 'forbidden',
@@ -464,7 +455,6 @@ export const HOMES_DEFINITION: Definition = {
 /** kinds/site.md: a static website, whose manifest lists its files (see sites.ts). */
 export const SITE_DEFINITION: Definition = {
   name: 'site',
-  storage: 'addressable',
   slot: { type: 'string', pattern: '([a-z0-9]+(-[a-z0-9]+)*)?' },
   types: { avatar: avatar('public') },
   body: {
@@ -489,7 +479,6 @@ export const SITE_DEFINITION: Definition = {
 /** kinds/kind-info.md: what people need to know about a kind. */
 export const KIND_INFO_DEFINITION: Definition = {
   name: 'kind-info',
-  storage: 'addressable',
   slot: { type: 'cid' },
   types: { avatar: avatar('public') },
   body: {
@@ -517,7 +506,6 @@ export const KIND_INFO_DEFINITION: Definition = {
  */
 export const ENCRYPTION_KEY_DEFINITION: Definition = {
   name: 'encryption-key',
-  storage: 'addressable',
   slot: { type: 'cid', from: ['author', 'body.publicKey'] },
   key: 'root',
   expires: 'forbidden',
@@ -537,7 +525,6 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
 /** kinds/channel-message.md: a channel's messages, such as those between a client and a remote signer. `key` is the encryption key each side's first is sealed to (06 §2). */
 export const CHANNEL_MESSAGE_DEFINITION: Definition = {
   name: 'channel-message',
-  storage: 'regular',
   space: 'forbidden',
   expires: 'required',
   maxLifetime: 86400,
@@ -560,7 +547,6 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
  */
 export const WRAP_DEFINITION: Definition = {
   name: 'wrap',
-  storage: 'regular',
   author: 'null',
   space: 'forbidden',
   deleters: ['body.to'],
@@ -649,7 +635,6 @@ const FACETS: Type = { type: 'array', of: { type: 'ref', to: 'facet' }, max: 256
  */
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
-  storage: 'addressable',
   slot: { type: 'string', max: 0 },
   types: { avatar: avatar('either'), image: image('either'), emoji: emoji('either'), facet: FACET },
   body: {
@@ -673,7 +658,6 @@ export const PROFILE_DEFINITION: Definition = {
 /** kinds/post.md: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
-  storage: 'addressable',
   slot: { type: 'string' },
   types: { image: image('either'), media: media('either'), emoji: emoji('either'), facet: FACET },
   body: {
@@ -702,7 +686,6 @@ export const POST_DEFINITION: Definition = {
  */
 export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
-  storage: 'addressable',
   slot: { type: 'string' },
   types: { image: image('either'), media: media('either'), emoji: emoji('either'), facet: FACET },
   body: {
@@ -732,7 +715,6 @@ export const COMMENT_DEFINITION: Definition = {
  */
 export const REACTION_DEFINITION: Definition = {
   name: 'reaction',
-  storage: 'addressable',
   slot: { type: 'cid', from: ['body.subject'] },
   types: { image: image('either'), emoji: emoji('either') },
   body: {
@@ -751,7 +733,6 @@ export const REACTION_DEFINITION: Definition = {
 /** kinds/repost.md: a repost of one thing, of whatever a reaction may be to. */
 export const REPOST_DEFINITION: Definition = {
   name: 'repost',
-  storage: 'addressable',
   slot: { type: 'cid', from: ['body.subject'] },
   types: { image: image('either') },
   body: {
@@ -771,7 +752,6 @@ const LOCATOR: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' };
  */
 export const ROOM_DEFINITION: Definition = {
   name: 'room',
-  storage: 'addressable',
   slot: { type: 'string', min: 1, max: 256 },
   publish: 'refuse',
   space: 'forbidden',
@@ -798,7 +778,6 @@ export const ROOM_DEFINITION: Definition = {
  */
 export const ROOM_RECORD_DEFINITION: Definition = {
   name: 'room-record',
-  storage: 'regular',
   author: 'null',
   space: 'forbidden',
   deleters: ['body.deleter'],
@@ -817,7 +796,6 @@ export const ROOM_RECORD_DEFINITION: Definition = {
 /** kinds/channel-request.md: what an app that shows a pairing URI asks for, encrypted under the URI's secret, and found only by who has it. */
 export const CHANNEL_REQUEST_DEFINITION: Definition = {
   name: 'channel-request',
-  storage: 'regular',
   space: 'forbidden',
   expires: 'required',
   maxLifetime: 86400,
@@ -835,7 +813,6 @@ export const CHANNEL_REQUEST_DEFINITION: Definition = {
 /** kinds/message.md: a message in a room. A later version is an edit, and one whose `state` is `deleted` is the last. */
 export const MESSAGE_DEFINITION: Definition = {
   name: 'message',
-  storage: 'addressable',
   slot: { type: 'string', min: 1 },
   publish: 'refuse',
   space: 'forbidden',
@@ -865,7 +842,6 @@ export const MESSAGE_DEFINITION: Definition = {
 /** kinds/message-reaction.md: someone's reactions to one message in a room. None takes them back. */
 export const MESSAGE_REACTION_DEFINITION: Definition = {
   name: 'message-reaction',
-  storage: 'addressable',
   slot: { type: 'cid', from: ['body.subject'] },
   publish: 'refuse',
   space: 'forbidden',
@@ -885,7 +861,6 @@ export const MESSAGE_REACTION_DEFINITION: Definition = {
 /** kinds/room-leave.md: that its author has left a room, or, by its owner, that the group has ended. */
 export const ROOM_LEAVE_DEFINITION: Definition = {
   name: 'room-leave',
-  storage: 'regular',
   publish: 'refuse',
   space: 'forbidden',
   body: { type: 'object', fields: { locator: LOCATOR }, required: ['locator'] },
@@ -968,7 +943,7 @@ export function kinds(...definitions: Definition[]): KindLookup {
   return (kind) => map.get(kind);
 }
 
-/** Can deletions remove records of this kind (03 §3.7, 04 §5)? */
+/** Can deletions remove records of this kind (03 §3.6, 04 §5)? */
 export function isDeletable(d: Definition): boolean {
   return deletersOf(d).length > 0;
 }
@@ -978,17 +953,17 @@ export function canDelete(d: Definition): boolean {
   return Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
 }
 
-/** Are records of this kind signed by their author's root (03 §3.14)? */
+/** Are records of this kind signed by their author's root (03 §3.13)? */
 export function isRootSigned(d: Definition | undefined): boolean {
   return d?.key === 'root';
 }
 
-/** Are records of this kind written by their space's owner alone, so that only the owner removes them (03 §3.10, 12 §4)? */
+/** Are records of this kind written by their space's owner alone, so that only the owner removes them (03 §3.9, 12 §4)? */
 export function isOwnerOnly(d: Definition): boolean {
   return d.author === 'owner' || d.space === 'self';
 }
 
-/** Who may delete records of this kind, as its `deleters` names them: the author, unless it says otherwise (03 §3.7, 04 §5). */
+/** Who may delete records of this kind, as its `deleters` names them: the author, unless it says otherwise (03 §3.6, 04 §5). */
 export function deletersOf(d: Definition): readonly string[] {
   return d.deleters ?? ['author'];
 }
@@ -1033,7 +1008,7 @@ function checkWho(d: Definition, paths: readonly string[], where: string): void 
   }
 }
 
-/** What relays do with a record of this kind published to them (03 §3.12, 04 §4). */
+/** What relays do with a record of this kind published to them (03 §3.11, 04 §4). */
 export function publishOf(d: Definition): 'store' | 'pass' | 'refuse' {
   return d.publish ?? 'store';
 }
@@ -1320,7 +1295,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
 const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']);
 /** 03 §7.4: the types `sort` indexes, one value at a path. Not booleans: nothing is sorted true or false. */
 const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']);
-/** 03 §3.3: what a slot may hold. */
+/** 03 §3.2: what a slot may hold. */
 const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'identity', 'id', 'address', 'cid']);
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 03 §7: a mode is a lowercase word. */
@@ -1463,7 +1438,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     if (t.type !== 'identity' && t.target?.space !== 'same') fail('invalid', `${where}.deletes: only with a target whose space is same`);
   }
   if (t.ratchet !== undefined) {
-    if (!/^definition\.body\.fields\.[^.]+$/.test(where) || d.storage !== 'addressable') fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
+    if (!/^definition\.body\.fields\.[^.]+$/.test(where) || d.slot === undefined) fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
     if (t.values === undefined) fail('invalid', `${where}: ratchet orders values, so it needs them`);
   }
   if (t.type === 'ref' && !(d.types && Object.hasOwn(d.types, t.to!))) fail('invalid', `${where}: no type named ${JSON.stringify(t.to)} in types`);
@@ -1533,23 +1508,18 @@ export function checkDefinition(x: unknown): IndexMap {
   const d = x as unknown as Definition;
   if (!NAME.test(d.name)) fail('invalid', 'definition.name: lowercase letters and digits, in words joined by single hyphens');
   if (d.body.type !== 'object') fail('invalid', `definition.body: a body is an object, not ${a(d.body.type)}`);
-  if (d.storage === 'addressable') {
-    if (d.slot === undefined) fail('invalid', 'definition.slot: an addressable kind says what its slot holds');
-    if (!SLOT_TYPES.has(d.slot.type)) fail('invalid', `definition.slot: a slot holds ${[...SLOT_TYPES].map(a).join(', ')}, not ${a(d.slot.type)}`);
-  } else if (d.slot !== undefined) {
-    fail('invalid', 'definition.slot: a regular kind has no slot');
-  }
+  if (d.slot !== undefined && !SLOT_TYPES.has(d.slot.type)) fail('invalid', `definition.slot: a slot holds ${[...SLOT_TYPES].map(a).join(', ')}, not ${a(d.slot.type)}`);
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
-  if (d.space === 'self' && d.storage !== 'addressable') fail('invalid', 'definition.space: self only in an addressable kind, whose records have addresses');
+  if (d.space === 'self' && d.slot === undefined) fail('invalid', 'definition.space: self only in an addressable kind, whose records have addresses');
   if (d.author === 'owner' && d.space !== 'required' && d.space !== 'self') fail('invalid', 'definition.author: owner only with space required or self');
   if (d.author === 'null') {
     // Nothing proves who made such a record, so nothing can be its author's (02 §6).
-    if (d.storage !== 'regular' || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only with storage regular, space forbidden and deleters');
+    if (d.slot !== undefined || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only without a slot, and with space forbidden and deleters');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
     if (d.key !== undefined) fail('invalid', 'definition.key: not with author null, who has no root');
   }
   if (d.key === 'root') {
-    // A signing key, which may be stolen, can't make these records, so it can't delete them either (03 §3.14).
+    // A signing key, which may be stolen, can't make these records, so it can't delete them either (03 §3.13).
     if (d.deleters?.length !== 0) fail('invalid', 'definition.key: root only with deleters []');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with key root, which signers never sign with for a client');
   }
@@ -1564,7 +1534,7 @@ export function checkDefinition(x: unknown): IndexMap {
   if (Object.values(d.body.fields).filter((t) => t.ratchet).length > 1) fail('invalid', 'definition.body: only one field takes ratchet');
   checkWho(d, d.deleters ?? [], 'definition.deleters');
   // Versions of an address may name different people in their bodies, but all have its author and slot (04 §5).
-  if (d.storage === 'addressable' && d.deleters?.some((p) => p.startsWith('body.'))) fail('invalid', 'definition.deleters: a body field only in a regular kind');
+  if (d.slot !== undefined && d.deleters?.some((p) => p.startsWith('body.'))) fail('invalid', 'definition.deleters: a body field only in a regular kind');
   if (d.readers !== undefined) {
     checkWho(d, d.readers, 'definition.readers');
     for (const p of d.readers) {
@@ -1594,7 +1564,7 @@ export function checkDefinition(x: unknown): IndexMap {
   if (canDelete(d)) {
     // What a record deleted stays deleted: it is never edited, deleted, expired, dropped or hidden, and someone made it (03 §6.3).
     const why = (rule: string) => fail('invalid', `definition: a kind with a field that deletes has ${rule}`);
-    if (d.storage !== 'regular') why('storage regular');
+    if (d.slot !== undefined) why('no slot');
     if (d.deleters?.length !== 0) why('deleters []');
     if (d.expires !== 'forbidden') why('expires forbidden');
     if (publishOf(d) !== 'store') why('publish store');
@@ -1608,7 +1578,7 @@ export function checkDefinition(x: unknown): IndexMap {
 }
 
 /**
- * 03 §3.3: the slot a kind whose slot has `from` gives a record: D of the
+ * 03 §3.2: the slot a kind whose slot has `from` gives a record: D of the
  * record with only what is at the paths `from` names, and a `body` only if
  * any of that is in it. Undefined if the slot has no `from`.
  */

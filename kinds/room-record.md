@@ -102,7 +102,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "room-record",
-  "storage": "regular",
   "author": "null",
   "space": "forbidden",
   "deleters": ["body.deleter"],

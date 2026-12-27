@@ -154,7 +154,7 @@ Named by their definition's hash: no registry
 
 ## Storage
 
-The definition sets storage, not a number range
+The definition says whether records can be edited, not a number range
 ([rationale](rationale.md#regular-and-addressable-records)).
 
 | Nostr | Ankh |

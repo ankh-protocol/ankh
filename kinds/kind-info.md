@@ -60,7 +60,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "kind-info",
-  "storage": "addressable",
   "slot": { "type": "cid" },
   "types": {
     "avatar": {

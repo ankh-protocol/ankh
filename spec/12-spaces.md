@@ -53,7 +53,6 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 ```json definition
 {
   "name": "space",
-  "storage": "addressable",
   "space": "self",
   "slot": { "type": "string", "min": 1, "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
   "types": {
@@ -89,7 +88,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 ```
 
 - **It is in itself** (`space` `self`,
-  [03 §3.11](03-definitions.md#311-space)): its `space` is its own address,
+  [03 §3.10](03-definitions.md#310-space)): its `space` is its own address,
   written in the short form above.
 - A hidden space SHOULD have a random slot, so a link doesn't hint at its
   topic.
@@ -128,7 +127,7 @@ only if:
 
 1. `space` is the short-form address of a record of kind `space`.
 2. Its kind doesn't say `space` `forbidden`, as `key` and `auth` do
-   ([03 §3.11](03-definitions.md#311-space)). (Definitions are never in a
+   ([03 §3.10](03-definitions.md#310-space)). (Definitions are never in a
    space: [07 §4](07-relays.md#4-kinds).)
 
 A kind's definition also says if its records must be in a space (`required`,
@@ -170,7 +169,6 @@ space. Slot = the member's identity.
 ```json definition
 {
   "name": "member",
-  "storage": "addressable",
   "space": "required",
   "author": "owner",
   "slot": { "type": "identity" },
@@ -222,7 +220,7 @@ reason from a list:
 ```
 
 - What it names may be anyone's in its space, but never of a kind with
-  `deleters` `[]` ([03 §3.7](03-definitions.md#37-deleters)), nor, from a
+  `deleters` `[]` ([03 §3.6](03-definitions.md#36-deleters)), nor, from a
   moderator, of a kind only the owner writes (`author` `owner` or `space`
   `self`): the space record, member records, and any other.
 - It may name an identity, to remove everything they wrote in the space

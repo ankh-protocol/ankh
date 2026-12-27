@@ -55,12 +55,11 @@ export const DEFINITIONS = {
   profile: PROFILE_DEFINITION,
   follow: FOLLOW_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
-  statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
-  /** A regular kind only a space's owner writes (03 §3.10): only the owner removes one. */
-  announcement: { name: 'announcement', storage: 'regular', space: 'required', author: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
+  statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
+  /** A regular kind only a space's owner writes (03 §3.9): only the owner removes one. */
+  announcement: { name: 'announcement', space: 'required', author: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
   article: {
     name: 'article',
-    storage: 'addressable',
     slot: { type: 'string' },
     body: {
       type: 'object',
@@ -86,7 +85,6 @@ export const DEFINITIONS = {
   /** 03 §5.18's example of an encrypted field. */
   notes: {
     name: 'example-notes',
-    storage: 'addressable',
     slot: { type: 'string', max: 0 },
     space: 'forbidden',
     readers: ['author'],
@@ -105,27 +103,23 @@ export const DEFINITIONS = {
   },
   mute: {
     name: 'mute',
-    storage: 'addressable',
     slot: { type: 'identity' },
     body: { type: 'object', fields: {} },
   },
   /** A kind whose slot is an address. */
   bookmark: {
     name: 'bookmark',
-    storage: 'addressable',
     slot: { type: 'address' },
     body: { type: 'object', fields: { note: { type: 'string', max: 200 } } },
   },
   typing: {
     name: 'typing',
-    storage: 'regular',
     expires: 'required',
     maxLifetime: 60,
     body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] } } },
   },
   'zap-goal': {
     name: 'zap-goal',
-    storage: 'regular',
     body: {
       type: 'object',
       fields: {
@@ -138,13 +132,11 @@ export const DEFINITIONS = {
   },
   scores: {
     name: 'scores',
-    storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } } },
   },
   /** Something for sale, sorted by its price (03 §7). */
   listing: {
     name: 'listing',
-    storage: 'addressable',
     slot: { type: 'string' },
     body: {
       type: 'object',
@@ -157,13 +149,11 @@ export const DEFINITIONS = {
   /** Scores again, unindexed. */
   tally: {
     name: 'tally',
-    storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' } } } },
   },
   /** A ticket in a tracker: its slot and fields take patterns (03 §5.1). */
   ticket: {
     name: 'ticket',
-    storage: 'addressable',
     slot: { type: 'string', pattern: '[A-Z]{2,5}-[0-9]{1,6}' },
     body: {
       type: 'object',
@@ -181,7 +171,6 @@ export const DEFINITIONS = {
    */
   card: {
     name: 'card',
-    storage: 'regular',
     types: {
       link: { type: 'object', fields: { url: { type: 'url', max: 2048 }, title: { type: 'string', max: 200 } }, required: ['url'] },
     },
@@ -236,7 +225,6 @@ export const DEFINITIONS = {
   /** A statement that may take the place of an earlier one, which publishing it deletes (03 §6.3, 04 §5). */
   correction: {
     name: 'correction',
-    storage: 'regular',
     expires: 'forbidden',
     deleters: [],
     body: {
@@ -251,7 +239,6 @@ export const DEFINITIONS = {
   /** A moderator's action on others' records, with a reason from a list, which deletes them (03 §6.3, 12 §4). */
   takedown: {
     name: 'takedown',
-    storage: 'regular',
     expires: 'forbidden',
     deleters: [],
     space: 'required',
@@ -267,7 +254,6 @@ export const DEFINITIONS = {
   /** A post that indexes nothing. */
   note: {
     name: 'note',
-    storage: 'regular',
     body: { type: 'object', fields: { content: { type: 'string' }, topics: { type: 'array', of: { type: 'string' } } } },
   },
 } satisfies Record<string, Definition>;

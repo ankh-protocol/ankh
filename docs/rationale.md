@@ -279,14 +279,17 @@ Rejected: top-level common fields, in the style of ActivityStreams.
 
 ### Regular and addressable records
 
-**Two storage rules, chosen by the kind.**
+**Two sorts of record, chosen by the kind: with a slot, or without.**
 
 - Regular records are named by id and never change. Auth records and
   deletions have to be final.
 - Addressable records live at (author, kind, slot) and can be edited. That
   covers replaceable records (slot `""`) and ephemeral ones (a short
   `expires`).
-- Addressable is the default. Posts get random slots, so authors can fix
+- **Having a `slot` is what makes a kind addressable**
+  ([03 §3.2](../spec/03-definitions.md#32-slot)). A member that said so as well
+  could only repeat it, or contradict it.
+- Most kinds should be addressable. Posts get random slots, so authors can fix
   them ([Storage and slots](../kinds/design.md#storage-and-slots)).
 
 Rejected: everything addressable (finality is lost), Nostr's four ranges,
@@ -415,7 +418,7 @@ JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s
 
 ### Kinds are definitions, named by their hash
 
-**A kind is the CID of a definition: a schema plus storage, slot, expiry and
+**A kind is the CID of a definition: a schema plus slot, expiry and
 index rules** ([03](../spec/03-definitions.md)).
 
 - No registry and no collisions. Numbers need a registry. Domains tie a kind
@@ -460,7 +463,7 @@ else's kinds like guests.
 
 ### Kind definitions decide the rest
 
-**Definitions set storage, slot and expiry. Clients and `kind-info` decide
+**Definitions set slots and expiry. Clients and `kind-info` decide
 pinning and merging.** The protocol defines only the means, plus seven
 kinds of its own.
 
@@ -473,7 +476,7 @@ say what it names (`target`), and a kind can say what relays do with its records
 published (`publish`), how they relate to spaces (`space`), that only the
 space's owner writes them or nobody does (`author`), and who may read them
 (`readers`) and delete them (`deleters`)**
-([03 §3.7](../spec/03-definitions.md#37-deleters),
+([03 §3.6](../spec/03-definitions.md#36-deleters),
 [03 §5](../spec/03-definitions.md#5-types)).
 
 - A rule a definition can't state is code every relay writes for one kind.
@@ -593,7 +596,7 @@ Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
 
 **`key` `root` in a definition has the author's root sign its records, and no
 other record can name the root**
-([03 §3.14](../spec/03-definitions.md#314-key)). `key` and `encryption-key`
+([03 §3.13](../spec/03-definitions.md#313-key)). `key` and `encryption-key`
 have it.
 
 - A stolen device could otherwise publish an encryption key of the thief's, and

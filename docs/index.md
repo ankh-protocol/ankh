@@ -76,21 +76,20 @@ What a kind says of its records ([03 §3](../spec/03-definitions.md#3-members)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `author` | Who writes them: anyone, a space's owner, or nobody | [03 §3.10](../spec/03-definitions.md#310-author) |
-| `body` | Their fields | [03 §3.4](../spec/03-definitions.md#34-body) |
-| `deleters` | Who may delete them | [03 §3.7](../spec/03-definitions.md#37-deleters) |
-| `expires` | Whether they expire | [03 §3.6](../spec/03-definitions.md#36-expires-and-maxlifetime) |
-| `key` | Which key signs them: a signing key, or the root | [03 §3.14](../spec/03-definitions.md#314-key) |
-| `maxLifetime` | How long they last at most | [03 §3.6](../spec/03-definitions.md#36-expires-and-maxlifetime) |
+| `author` | Who writes them: anyone, a space's owner, or nobody | [03 §3.9](../spec/03-definitions.md#39-author) |
+| `body` | Their fields | [03 §3.3](../spec/03-definitions.md#33-body) |
+| `deleters` | Who may delete them | [03 §3.6](../spec/03-definitions.md#36-deleters) |
+| `expires` | Whether they expire | [03 §3.5](../spec/03-definitions.md#35-expires-and-maxlifetime) |
+| `key` | Which key signs them: a signing key, or the root | [03 §3.13](../spec/03-definitions.md#313-key) |
+| `maxLifetime` | How long they last at most | [03 §3.5](../spec/03-definitions.md#35-expires-and-maxlifetime) |
 | `name` | The kind's name, for people | [03 §3.1](../spec/03-definitions.md#31-name) |
-| `publish` | What relays do with one: keep it, pass it on or refuse it | [03 §3.12](../spec/03-definitions.md#312-publish) |
-| `readers` | Who may read them | [03 §3.8](../spec/03-definitions.md#38-readers) |
-| `scope` | What signers ask about | [03 §3.13](../spec/03-definitions.md#313-scope) |
-| `slot` | What there can be only one of | [03 §3.3](../spec/03-definitions.md#33-slot) |
-| `space` | Whether they are in a space | [03 §3.11](../spec/03-definitions.md#311-space) |
-| `storage` | Whether they can be edited | [03 §3.2](../spec/03-definitions.md#32-storage) |
-| `types` | Types used more than once | [03 §3.5](../spec/03-definitions.md#35-types) |
-| `unlisted` | What one must know to find them | [03 §3.9](../spec/03-definitions.md#39-unlisted) |
+| `publish` | What relays do with one: keep it, pass it on or refuse it | [03 §3.11](../spec/03-definitions.md#311-publish) |
+| `readers` | Who may read them | [03 §3.7](../spec/03-definitions.md#37-readers) |
+| `scope` | What signers ask about | [03 §3.12](../spec/03-definitions.md#312-scope) |
+| `slot` | That they can be edited, and what there can be only one of | [03 §3.2](../spec/03-definitions.md#32-slot) |
+| `space` | Whether they are in a space | [03 §3.10](../spec/03-definitions.md#310-space) |
+| `types` | Types used more than once | [03 §3.4](../spec/03-definitions.md#34-types) |
+| `unlisted` | What one must know to find them | [03 §3.8](../spec/03-definitions.md#38-unlisted) |
 
 ## Types
 
@@ -127,7 +126,7 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 | `closed` | `false`: members it does not name are allowed | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `deletes` | Publishing the record deletes what this names | [03 §6.3](../spec/03-definitions.md#63-deletes) |
 | `fields` | An object's members | [03 §5.13](../spec/03-definitions.md#513-object) |
-| `from` | What a slot is made from | [03 §3.3](../spec/03-definitions.md#33-slot) |
+| `from` | What a slot is made from | [03 §3.2](../spec/03-definitions.md#32-slot) |
 | `index` | How relays index it: `exact`, `text`, `prefix`, `sort` | [03 §7](../spec/03-definitions.md#7-indexes) |
 | `key` | Where the name of the key that opens it is | [03 §5.18](../spec/03-definitions.md#518-encrypted) |
 | `kind` | Where the kind of the sealed record is | [03 §5.19](../spec/03-definitions.md#519-sealed) |

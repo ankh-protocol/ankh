@@ -15,7 +15,6 @@ const DRAFTS: Definition = { ...NOTES, name: 'example-drafts' };
 /** Two encrypted fields and a public one, at any slot. */
 const PAIR: Definition = {
   name: 'pair',
-  storage: 'addressable',
   slot: { type: 'string' },
   body: {
     type: 'object',
@@ -109,7 +108,7 @@ test('after a key is changed, the old one still opens what names it, and a recor
 });
 
 test('encrypted is only a field\'s type, names its key, and what\'s in it takes nothing relays act on (03 §5.19)', () => {
-  const def = (t: unknown, { required = ['key'], ...more }: Record<string, unknown> = {}) => () => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { key: { type: 'cid' }, x: t }, required }, ...more });
+  const def = (t: unknown, { required = ['key'], ...more }: Record<string, unknown> = {}) => () => checkDefinition({ name: 'x', body: { type: 'object', fields: { key: { type: 'cid' }, x: t }, required }, ...more });
   const encrypted = (of: unknown) => ({ type: 'encrypted', key: 'body.key', of });
   const string = { type: 'string' };
   assert.doesNotThrow(def(encrypted(string)));
@@ -119,8 +118,8 @@ test('encrypted is only a field\'s type, names its key, and what\'s in it takes 
   assert.throws(def({ ...encrypted(string), key: 'key' }), /x\.key: slot, or body\. and a required field, of type cid/);
   assert.throws(def(encrypted(string), { required: [] }), /x\.key/);
   assert.throws(def({ ...encrypted(string), key: 'slot' }), /x\.key/, 'a regular kind has no slot');
-  assert.doesNotThrow(def({ ...encrypted(string), key: 'slot' }, { storage: 'addressable', slot: { type: 'cid' } }));
-  assert.throws(def({ ...encrypted(string), key: 'slot' }, { storage: 'addressable', slot: { type: 'string' } }), /x\.key/);
+  assert.doesNotThrow(def({ ...encrypted(string), key: 'slot' }, { slot: { type: 'cid' } }));
+  assert.throws(def({ ...encrypted(string), key: 'slot' }, { slot: { type: 'string' } }), /x\.key/);
   assert.throws(def({ ...encrypted(string), to: 'body.key' }), /takes no to/);
   assert.throws(def({ type: 'array', of: encrypted(string) }), /only a field's type is encrypted/);
   assert.throws(def({ type: 'object', fields: { y: encrypted(string) } }), /only a field's type is encrypted/);
@@ -136,7 +135,7 @@ test('encrypted is only a field\'s type, names its key, and what\'s in it takes 
 });
 
 test('a key may be named in the slot: one record for each key, encrypted to it', () => {
-  const d: Definition = { name: 'x', storage: 'addressable', slot: { type: 'cid' }, body: { type: 'object', fields: { a: { type: 'encrypted', key: 'slot', of: { type: 'string' } }, b: { type: 'encrypted', key: 'slot', of: { type: 'string' } } } } };
+  const d: Definition = { name: 'x', slot: { type: 'cid' }, body: { type: 'object', fields: { a: { type: 'encrypted', key: 'slot', of: { type: 'string' } }, b: { type: 'encrypted', key: 'slot', of: { type: 'string' } } } } };
   const e = encrypt(template(d, {}), { a: 'x', b: 'y' }, d);
   assert.equal(e.slot, keySlot(id, NOW.key));
   assert.deepEqual(decrypt(e, d), { a: 'x', b: 'y' });

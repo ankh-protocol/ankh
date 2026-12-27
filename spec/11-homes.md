@@ -32,7 +32,6 @@ One of the protocol's own kinds
 ```json definition
 {
   "name": "homes",
-  "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "space": "forbidden",
   "expires": "forbidden",

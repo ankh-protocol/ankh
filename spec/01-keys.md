@@ -57,7 +57,7 @@ nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.14](03-definitions.md#314-key)), and nothing else: of the protocol's own, key records and encryption keys |
+| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.13](03-definitions.md#313-key)), and nothing else: of the protocol's own, key records and encryption keys |
 | **Signing keys** | Falcon-512 ([05 §4](05-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
 | **Encryption key** | X-Wing ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
@@ -93,7 +93,7 @@ Records name keys by it: the one that signed them in `key`
 
 A **key record** is an addressable record of kind `key`, which relays act on
 ([03 §9](03-definitions.md#9-the-protocols-own-kinds)). It is at its key's name, by
-its definition's `from` ([03 §3.3](03-definitions.md#33-slot)). Its members:
+its definition's `from` ([03 §3.2](03-definitions.md#32-slot)). Its members:
 
 | Member | Value |
 | --- | --- |
@@ -106,7 +106,7 @@ Body:
 | Field | Meaning |
 | --- | --- |
 | `publicKey` | Required. The issued signing key ([05 §5](05-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
-| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.14](03-definitions.md#314-key)), which no signing key signs. |
+| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.13](03-definitions.md#313-key)), which no signing key signs. |
 | `name` | Label, e.g. the device. |
 | `until` | Timestamp after which the key signs nothing (§8). |
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
@@ -115,7 +115,6 @@ Body:
 ```json definition
 {
   "name": "key",
-  "storage": "addressable",
   "slot": { "type": "cid", "from": ["author", "body.allow", "body.publicKey"] },
   "key": "root",
   "expires": "forbidden",

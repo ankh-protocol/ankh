@@ -53,7 +53,6 @@ fields:
 ```json definition
 {
   "name": "post",
-  "storage": "addressable",
   "slot": { "type": "string" },
   "body": {
     "type": "object",
@@ -66,11 +65,11 @@ fields:
 }
 ```
 
-`addressable` means she can edit a post. `index` means relays can find posts by
+Having a `slot` means she can edit a post. `index` means relays can find posts by
 topic, and by the words in them. The definition's hash is the **kind**:
 
 ```notation
-<post> = bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu
+<post> = bafkreichws5ivjzq5qzxy2xuh3boi3qdj344zh7cytsmmnwo3witrdnz6y
 ```
 
 Nobody registers it, and nobody can change what it means.
@@ -123,7 +122,7 @@ Host: relay.example.com
 Content-Type: application/json
 
 { "record": { "id": "bafkreiaaab7…q4", "author": "did:key:uoCQVf6g…tppw", … },
-  "definitions": [{ "name": "post", "storage": "addressable", … }] }
+  "definitions": [{ "name": "post", … }] }
 ```
 
 The definition goes with it, so a relay that never saw a post before can take

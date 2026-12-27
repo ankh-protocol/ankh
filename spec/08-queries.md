@@ -191,7 +191,7 @@ Records the client can't check aren't sent
 | --- | --- | --- | --- |
 | `did` | DID methods | `author`'s and `space` owner's method listed | `["key"]` |
 | `root` | Root key types ([05 §4](05-encoding.md#4-algorithms)) | `author`'s and `space` owner's root listed | `["slhdsa-sha2-128s-pub"]` |
-| `alg` | Signing key types | Signing key listed; records signed by a root ([03 §3.14](03-definitions.md#314-key)) exempt | `["falcon-512-pub"]` |
+| `alg` | Signing key types | Signing key listed; records signed by a root ([03 §3.13](03-definitions.md#313-key)) exempt | `["falcon-512-pub"]` |
 | `cid` | CID codec/hash ([05 §2](05-encoding.md#2-hashing)) | `id`, `kind`, `key`, `space`'s kind listed | `["raw/sha2-256"]` |
 
 - **Defaults never change** in later versions.
@@ -277,12 +277,12 @@ record. Any other is `invalid`:
 | `author` | one `kind` and one `slot` | authors' profiles |
 | `slot` | one `kind` and one `author` | whom of the page's authors someone follows |
 | `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([Reaction](../kinds/reaction.md)) |
-| `slot` | one `kind`, whose slot is made `from` its `author` ([03 §3.3](03-definitions.md#33-slot)) | key records |
+| `slot` | one `kind`, whose slot is made `from` its `author` ([03 §3.2](03-definitions.md#32-slot)) | key records |
 
 "One" is the value, or `$eq` with it. With `author`, `slot` or a body field,
 `space` is one address, or absent. The body field holds one value, not an array,
 and the kind's slot is made `from` it, and from nothing else but `author` or
-`space` ([03 §3.3](03-definitions.md#33-slot)). A kind the relay doesn't know
+`space` ([03 §3.2](03-definitions.md#32-slot)). A kind the relay doesn't know
 finds nothing.
 
 **The answer** has `included`, which may be `[]`:
@@ -380,7 +380,7 @@ way. It answers `{"count": 42}`.
 - Counts what `accept` allows; never deleted or expired records.
 - `"current"`: regular records plus addresses whose current version matches.
   `"all"`: every version. Follows and reactions are one address per author
-  and target ([03 §3.3](03-definitions.md#33-slot)), so they count people.
+  and target ([03 §3.2](03-definitions.md#32-slot)), so they count people.
 - A relay MAY estimate, with `"approximate": true`.
 - Don't add counts across relays: merge them (§11.1), or show the largest.
 
@@ -484,7 +484,7 @@ Only counts have it. The relay:
 
 ## 12. Readers
 
-A kind's `readers` ([03 §3.8](03-definitions.md#38-readers)) list who may
+A kind's `readers` ([03 §3.7](03-definitions.md#37-readers)) list who may
 read its records: everyone a record holds at the paths listed. Only a
 record's **readers** may read it:
 
@@ -517,7 +517,7 @@ authenticated ([09 §7](09-authentication.md#7-relays)) as
 
 ### 12.1 Unlisted records
 
-A kind with `unlisted` ([03 §3.9](03-definitions.md#39-unlisted)) names a field
+A kind with `unlisted` ([03 §3.8](03-definitions.md#38-unlisted)) names a field
 by which alone its records are found. A filter matches one only if it has, both
 at its top level:
 

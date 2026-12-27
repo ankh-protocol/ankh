@@ -506,7 +506,7 @@ export class Store {
       return { ok: false, code, message };
     }
     const kind = this.definition(e.kind)!;
-    // A kind used only where the protocol carries it, as auth records are in requests, is never published (03 §3.12).
+    // A kind used only where the protocol carries it, as auth records are in requests, is never published (03 §3.11).
     if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
     // A record by nobody has no author to limit, so the request's identity is limited instead (07 §2).
     // One in a place the relay already keeps is taken from whoever knows it (10 §1.1).
@@ -657,7 +657,7 @@ export class Store {
     return { ok: false, code: 'challenge-required', challenges, message };
   }
 
-  /** Who may delete this record, by its kind's `deleters` (03 §3.7, 04 §5): its author, for a kind that has none. */
+  /** Who may delete this record, by its kind's `deleters` (03 §3.6, 04 §5): its author, for a kind that has none. */
   private deletersOf(e: AnkhRecord): string[] {
     const d = this.definition(e.kind);
     return d === undefined ? [e.author] : identitiesAt(deletersOf(d), e);
@@ -880,7 +880,7 @@ export class Store {
    * Does a query's `accept` let a record through (08 §7)? What makes a
    * record unsupported (02 §8) must each be named: the DID method and type of
    * root of its author and of its space's owner, the type of key that signed
-   * it unless its root signed it (03 §3.14), and the types of CID
+   * it unless its root signed it (03 §3.13), and the types of CID
    * of its id, its kind, its key, and its space's kind. A record by nobody has only its id and
    * kind to check.
    */

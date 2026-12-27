@@ -150,7 +150,7 @@ test('of two edits of one version sent at once, one is taken, and the other told
 test('definitions come with every record, and are served at /kinds/, cached for good', async () => {
   const r = await start({ people: [kim] });
   try {
-    const poll: Definition = { name: 'poll', storage: 'regular', body: { type: 'object', fields: { question: { type: 'string', max: 280, index: ['text'] } } } };
+    const poll: Definition = { name: 'poll', body: { type: 'object', fields: { question: { type: 'string', max: 280, index: ['text'] } } } };
     const kind = kindOf(poll);
     const ask = record(kim, { kind, at: (clock += 1_000), body: { question: 'Tea or coffee?' } });
     const refused = async (body: unknown) => {
@@ -192,7 +192,7 @@ test('definitions come with every record, and are served at /kinds/, cached for 
     for (const method of ['POST', 'PUT']) assert.equal((await r.call(`/kinds/${kind}`, { method })).status, 405);
 
     // Together, a request's definitions have a limit of their own.
-    const long: Definition = { name: 'long', storage: 'regular', body: { type: 'object', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } } };
+    const long: Definition = { name: 'long', body: { type: 'object', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } } };
     const large = await r.send({ record: record(kim, { kind: kindOf(long), body: { word: 'word-1' } }), definitions: [long] });
     assert.deepEqual([large.status, large.body.error], [413, 'too-large']);
   } finally {

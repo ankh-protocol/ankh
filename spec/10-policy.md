@@ -104,7 +104,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 - A relay that takes an author's records MUST take their key records.
 - **A place it keeps, it keeps for all who know it.** Once a relay holds a
   record by nobody of an unlisted kind
-  ([03 §3.9](03-definitions.md#39-unlisted)), it SHOULD take others of that kind
+  ([03 §3.8](03-definitions.md#38-unlisted)), it SHOULD take others of that kind
   with the same value without authentication, challenge or `authors`. So people
   in one conversation needn't say who they are, or all be let in. The rule's
   other members still apply. To bound it, a relay counts them against whoever

@@ -57,7 +57,7 @@ whose it is, what it is, when it was made, and who signed it.
 - **Regular** records never change. **Addressable** ones can be edited: each
   edit is another version at the same address
   ([04 §1](04-versions.md#1-addresses-and-versions)). A record's kind says
-  which it is ([03 §3.2](03-definitions.md#32-storage)).
+  which it is ([03 §3.2](03-definitions.md#32-slot)).
 - **Members are closed.** Relays refuse unknown ones
   ([10 §1](10-policy.md#1-relay-information)). `meta` is never part of a
   record: one signed or published with it is invalid.
@@ -114,14 +114,14 @@ delete anything its identity published.
 The name of the key that signed it, which is a CID and not the key itself
 ([01 §4](01-keys.md#4-key-records)). It's one of the author's signing keys, or
 the author's root if the kind says so, as `key`'s does
-([03 §3.14](03-definitions.md#314-key)). A signing key's name is also the slot of
+([03 §3.13](03-definitions.md#313-key)). A signing key's name is also the slot of
 the key record that issued it, so it says what to fetch to check `sig`
 ([07 §3](07-relays.md#3-keys)). `null` in a record by nobody (§6).
 
 ### 2.4 `kind`
 
 ```json record
-"kind": "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
+"kind": "bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki"
 ```
 
 The CID of the kind's definition ([03 §2](03-definitions.md#2-kind-ids)), which
@@ -141,7 +141,7 @@ of a kind at each slot, and publishing there again replaces it: with `author`,
 
 At most 512 characters, and may be `""`. The kind says what it holds: a random
 string for a post, the identity followed for a follow, `""` for what there's
-only one of ([03 §3.3](03-definitions.md#33-slot)).
+only one of ([03 §3.2](03-definitions.md#32-slot)).
 
 ### 2.6 `published`
 
@@ -187,7 +187,7 @@ address, so every version has the same one.
 When the record stops being valid, and relays stop serving it
 ([04 §4](04-versions.md#4-expiration)). Later than the record's time (§2.7). A
 kind may require it, forbid it or limit how late it is
-([03 §3.6](03-definitions.md#36-expires-and-maxlifetime)).
+([03 §3.5](03-definitions.md#35-expires-and-maxlifetime)).
 
 ### 2.10 `nonce`
 
@@ -388,7 +388,7 @@ Every record has one URI:
 | Regular, in a space | `ankh:<owner>/<space>/<space slot>/<identity>/<id>` |
 
 ```uri
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - In a space, the space's address comes first (its kind `space`, or
@@ -432,7 +432,7 @@ What else a record knows of a URI, such as where to find it, goes beside it, in
 ## 6. Records by nobody
 
 A record of a kind with `author` `null`
-([03 §3.10](03-definitions.md#310-author)) is by **`did:null:null`**
+([03 §3.9](03-definitions.md#39-author)) is by **`did:null:null`**
 ([01 §1.1](01-keys.md#11-nobody)), and its `key` and `sig` are `null`. Its
 `id` is still `D(record; id, sig)`. Every record by `did:null:null` is of such
 a kind.
@@ -452,7 +452,7 @@ a kind.
 - Nothing proves who made it, or that two were made by the same person.
 - So it has no author to edit or delete it: its kind is regular, never in a
   space, and says who else may delete it, if anyone (`deleters`,
-  [03 §3.7](03-definitions.md#37-deleters)).
+  [03 §3.6](03-definitions.md#36-deleters)).
 - It is for what a signature would only give away, such as who sent a
   sealed record ([Wrap](../kinds/wrap.md)), or wrote in a private conversation
   ([Room record](../kinds/room-record.md)).
@@ -484,7 +484,7 @@ A record is **valid** when:
    it follows it ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)).
 3. `sig` verifies with the key `key` names
    ([01 §4](01-keys.md#4-key-records)): the author's root, if the
-   kind has `key` `root` ([03 §3.14](03-definitions.md#314-key)); otherwise the
+   kind has `key` `root` ([03 §3.13](03-definitions.md#313-key)); otherwise the
    key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
    ([01 §4.1](01-keys.md#41-limited-keys)). A record by `did:null:null` has no
    signature, so this step doesn't apply (§6).

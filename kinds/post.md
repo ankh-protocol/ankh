@@ -68,7 +68,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "post",
-  "storage": "addressable",
   "slot": { "type": "string" },
   "types": {
     "image": {

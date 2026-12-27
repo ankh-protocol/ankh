@@ -108,7 +108,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "wrap",
-  "storage": "regular",
   "author": "null",
   "space": "forbidden",
   "deleters": ["body.to"],

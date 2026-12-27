@@ -17,7 +17,6 @@ A definition, for rating anything with a URL:
 ```json definition
 {
   "name": "rating",
-  "storage": "addressable",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "body": {
     "type": "object",
@@ -47,8 +46,8 @@ What each line of the definition does:
 
 | It says | So |
 | --- | --- |
-| `storage` `addressable` | The author can change their mind: a new version replaces the old. |
-| `slot` made `from` `body.subject` | Each author has one rating of each thing. A second is an edit. |
+| `slot` | The author can change their mind: a new version replaces the old. |
+| It's made `from` `body.subject` | Each author has one rating of each thing. A second is an edit. |
 | `stars` is 1 to 5, and required | Relays refuse six stars, or none. |
 | `subject` and `stars` indexed `exact`, `content` `text` | Relays can answer what follows, on a kind they first saw a second ago. |
 
@@ -81,19 +80,18 @@ belong to nobody. What people need to know of one goes in
 | Member | Required | Says | Default |
 | --- | --- | --- | --- |
 | `name` (§3.1) | yes | What it's called | |
-| `storage` (§3.2) | yes | Whether its records can be edited | |
-| `slot` (§3.3) | if addressable | What tells an author's records of it apart | |
-| `body` (§3.4) | yes | The fields | |
-| `types` (§3.5) | no | Types used more than once | none |
-| `expires`, `maxLifetime` (§3.6) | no | Whether they expire, and when at the latest | `optional`, no limit |
-| `deleters` (§3.7) | no | Who may delete them | the author |
-| `readers` (§3.8) | no | Who may read them | anyone |
-| `unlisted` (§3.9) | no | What one must know to find them | nothing |
-| `author` (§3.10) | no | Who writes them | anyone |
-| `space` (§3.11) | no | Whether they're in a space | `optional` |
-| `publish` (§3.12) | no | What relays do with one | `store` |
-| `scope` (§3.13) | no | What signers ask about | nothing more |
-| `key` (§3.14) | no | Which key signs them | a signing key |
+| `slot` (§3.2) | no | That its records can be edited, and what tells an author's apart | they never change |
+| `body` (§3.3) | yes | The fields | |
+| `types` (§3.4) | no | Types used more than once | none |
+| `expires`, `maxLifetime` (§3.5) | no | Whether they expire, and when at the latest | `optional`, no limit |
+| `deleters` (§3.6) | no | Who may delete them | the author |
+| `readers` (§3.7) | no | Who may read them | anyone |
+| `unlisted` (§3.8) | no | What one must know to find them | nothing |
+| `author` (§3.9) | no | Who writes them | anyone |
+| `space` (§3.10) | no | Whether they're in a space | `optional` |
+| `publish` (§3.11) | no | What relays do with one | `store` |
+| `scope` (§3.12) | no | What signers ask about | nothing more |
+| `key` (§3.13) | no | Which key signs them | a signing key |
 
 There are no others. A definition with one is invalid.
 
@@ -107,18 +105,17 @@ Lowercase words of letters and digits, joined by single hyphens, ≤ 64
 characters. It's for people: kinds are told apart by their id, and two may
 share a name.
 
-### 3.2 `storage`
+### 3.2 `slot`
 
-| Value | Its records |
-| --- | --- |
-| `addressable` | Have a `slot` and `updated`. A new version at the same address replaces the last ([04 §1](04-versions.md#1-addresses-and-versions)). |
-| `regular` | Never change. They have neither. |
+Whether a kind has one decides whether its records can be edited:
 
-### 3.3 `slot`
+| `slot` | The kind is | Its records |
+| --- | --- | --- |
+| there | **addressable** | Have a `slot` and `updated`. A new version at the same address replaces the last ([04 §1](04-versions.md#1-addresses-and-versions)). |
+| absent | **regular** | Never change. They have neither. |
 
-The type of its records' `slot`: `string`, `identity`, `id`, `address` or
-`cid`, with what that type takes (§5). Only in an addressable kind, which MUST
-have it.
+It is the type of its records' `slot`: `string`, `identity`, `id`, `address` or
+`cid`, with what that type takes (§5).
 
 An author has one record of the kind for each slot, so the slot's type decides
 what there can be only one of:
@@ -145,12 +142,12 @@ makes the slot `D({"author": …, "body": {"allow": …, "publicKey": …}})`, o
 `D({"author": …, "body": {"publicKey": …}})` in a record without `allow`: a key
 record's ([01 §4](01-keys.md#4-key-records)).
 
-### 3.4 `body`
+### 3.3 `body`
 
 The type of the body, which MUST be an `object` (§5.13). Its members are the
 kind's **fields**.
 
-### 3.5 `types`
+### 3.4 `types`
 
 Types by name, each to be used in many places by a `ref` (§5.15):
 
@@ -160,7 +157,7 @@ Types by name, each to be used in many places by a `ref` (§5.15):
 
 At most 64. One can't itself be only a `ref`.
 
-### 3.6 `expires` and `maxLifetime`
+### 3.5 `expires` and `maxLifetime`
 
 | `expires` | Its records' `expires` ([04 §4](04-versions.md#4-expiration)) |
 | --- | --- |
@@ -171,7 +168,7 @@ At most 64. One can't itself be only a `ref`.
 `maxLifetime` is the most seconds from a record's time to its `expires`. Not
 with `expires` `forbidden`.
 
-### 3.7 `deleters`
+### 3.6 `deleters`
 
 ```json definition
 "deleters": ["author", "body.to"]
@@ -185,7 +182,7 @@ record holds at these paths (§4), of which there are at most 8.
 - Paths to body fields go only in regular kinds: the versions at an address may
   name different people in them. All have one author and one slot.
 
-### 3.8 `readers`
+### 3.7 `readers`
 
 ```json definition
 "readers": ["body.to"]
@@ -202,7 +199,7 @@ a record holds at these paths (§4), 1 to 8 of them. Absent: anyone.
 It keeps records from a relay's other users, not from the relay. What relays
 shouldn't read either is encrypted ([06](06-encryption.md)).
 
-### 3.9 `unlisted`
+### 3.8 `unlisted`
 
 ```json definition
 "unlisted": "body.locator"
@@ -223,7 +220,7 @@ don't tell anyone else that they exist.
 It's for people who share a secret and don't want relays to know who they are,
 as in a [Room](../kinds/room.md).
 
-### 3.10 `author`
+### 3.9 `author`
 
 | Value | Its records are by |
 | --- | --- |
@@ -231,12 +228,12 @@ as in a [Room](../kinds/room.md).
 | `owner` | the owner of the space they're in ([12 §3](12-spaces.md#3-members)). Only with `space` `required` or `self`. |
 | `null` | `did:null:null`, unsigned ([02 §6](02-records.md#6-records-by-nobody)) |
 
-`null` goes only with `storage` `regular`, `space` `forbidden` and `deleters`
+`null` goes only without a `slot`, and with `space` `forbidden` and `deleters`
 given, as a record without an author has nobody to edit, place or delete it. It
 excludes everything about an author or a signer: `scope`, `key`, `encrypted`
 fields, fields with `deletes`, and the path `author`.
 
-### 3.11 `space`
+### 3.10 `space`
 
 | Value | Its records are |
 | --- | --- |
@@ -245,7 +242,7 @@ fields, fields with `deletes`, and the path `author`.
 | `required` | in a space |
 | `self` | each the space it's in: its `space` is its own address. Only in an addressable kind. |
 
-### 3.12 `publish`
+### 3.11 `publish`
 
 What a relay does with one that is published to it:
 
@@ -255,7 +252,7 @@ What a relay does with one that is published to it:
 | `pass` | sends it to live subscribers, and doesn't keep it ([04 §4](04-versions.md#4-expiration)) |
 | `refuse` | refuses it: the kind is only for use elsewhere, as `auth` records are in requests and messages are in room records |
 
-### 3.13 `scope`
+### 3.12 `scope`
 
 For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
@@ -263,7 +260,7 @@ For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people befor
 `auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
 service, not to all, and for some of what it does.
 
-### 3.14 `key`
+### 3.13 `key`
 
 | Value | Its records are signed by |
 | --- | --- |
@@ -300,9 +297,9 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 | Member | Takes |
 | --- | --- |
 | `readers`, `deleters`, `target`'s `author` (§6.2) | Paths to identities: `author`, not in a kind with `author` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
-| `unlisted` (§3.9) | A field of type `string` or `cid` |
-| `from` (§3.3) | `author`; `space`, not in a kind with `space` `self`; or any field |
-| `scope` (§3.13) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
+| `unlisted` (§3.8) | A field of type `string` or `cid` |
+| `from` (§3.2) | `author`; `space`, not in a kind with `space` `self`; or any field |
+| `scope` (§3.12) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
 | `to`, `key`, `kind` (§5.18, §5.19) | `slot`, or a required field, of the type given there |
 
 Paths in one list are unique. `required`, `requiredAny` and `tag` aren't paths:
@@ -469,7 +466,7 @@ type `of`; at most `max` of them. Nothing in a map can be indexed.
 "avatar": { "type": "ref", "to": "image" }
 ```
 
-The type that `types` (§3.5) has by that name. It may be inside that type, for
+The type that `types` (§3.4) has by that name. It may be inside that type, for
 things that hold their like.
 
 ### 5.16 `union`
@@ -534,7 +531,6 @@ its user.
 ```json definition
 {
   "name": "example-notes",
-  "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "space": "forbidden",
   "readers": ["author"],
@@ -645,7 +641,7 @@ without the field deletes nothing.
 
 - `true` goes on an `id` or `address` beside a `target` with `space` `same`, or
   on an `identity`.
-- What is deleted stays deleted, so its kind has `storage` `regular`, `expires`
+- What is deleted stays deleted, so its kind has no `slot`, `expires`
   `forbidden`, `deleters` `[]`, `publish` `store`, no `readers`, and not
   `author` `null`.
 - Its [Kind info](../kinds/kind-info.md) SHOULD say what it deletes.
@@ -670,7 +666,6 @@ A kind with all four:
 ```json definition
 {
   "name": "route",
-  "storage": "addressable",
   "slot": { "type": "string", "min": 1, "max": 128 },
   "body": {
     "type": "object",
@@ -728,7 +723,7 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 
 ### 8.1 A record against its kind
 
-It matches `storage`, `slot` and its `from`, `space`, `author` (by
+It has a `slot` exactly when the kind does, and matches it and its `from`, `space`, `author` (by
 `did:null:null` exactly when `null`), `key` (the author's root exactly when
 `root`), `expires`/`maxLifetime`, `body` and
 every type in it, all the way down, with the targets of addresses, and §7.6's
@@ -784,7 +779,6 @@ go, and what each needs or excludes beside it. The schema can't state those.
     "type": "object",
     "fields": {
       "name": { "type": "string", "min": 1, "max": 64 },
-      "storage": { "type": "string", "values": ["regular", "addressable"] },
       "slot": { "type": "ref", "to": "type" },
       "body": { "type": "ref", "to": "type" },
       "expires": { "type": "string", "values": ["forbidden", "optional", "required"] },
@@ -799,7 +793,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
       "unlisted": { "type": "string", "max": 69 },
       "scope": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true }
     },
-    "required": ["name", "storage", "body"]
+    "required": ["name", "body"]
   }
 }
 ```

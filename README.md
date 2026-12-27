@@ -48,7 +48,7 @@ is gone. Ankh fixes that:
 identity:   did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw  (SLH-DSA-SHA2-128s root)
 
 kind:       CID of a definition, served at /kinds/<kind>:
-            {"name": "post", "storage": "addressable", "slot": {"type": "string"},
+            {"name": "post", "slot": {"type": "string"},
              "body": {"type": "object",
                       "fields": {"content": {"type": "string", "index": ["text"]}, ...}, ...}}
 

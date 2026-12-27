@@ -57,32 +57,32 @@ const defErr = (d: unknown) => err(() => checkDefinition(d));
 const regular = (fields: Record<string, unknown>, more: Record<string, unknown> = {}) => {
   const ofBody = Object.entries(more).filter(([k]) => ['required', 'requiredAny', 'closed'].includes(k));
   const others = Object.entries(more).filter(([k]) => !['required', 'requiredAny', 'closed'].includes(k));
-  return { name: 'x', storage: 'regular', body: { type: 'object', fields, ...Object.fromEntries(ofBody) }, ...Object.fromEntries(others) };
+  return { name: 'x', body: { type: 'object', fields, ...Object.fromEntries(ofBody) }, ...Object.fromEntries(others) };
 };
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
-  assert.equal(KEY_KIND, 'bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy');
-  assert.equal(DELETION_KIND, 'bafkreiaotke7h5ldz6s7lkpyqsifiaexb4lvkaemgc7u67evkiecw7ui2e');
-  assert.equal(AUTH_KIND, 'bafkreidzo6alhfwik5whyq4c6ljclt5okltcjf75pcdyxuojodcwe7niha');
-  assert.equal(PROFILE_KIND, 'bafkreigbtganllpeqnugv7kuwp5c36izbil2fblup7uk4gywemrbzloaky');
-  assert.equal(FOLLOW_KIND, 'bafkreiaswxzulgkamoszvkst7agevwh744g25o2pniwfjjfher2thm3jum');
-  assert.equal(PAYMENT_METHODS_KIND, 'bafkreierof6ocz3n2yjdufzirvseejmat6m44vs5zvly4t6crpqnn7ojlm');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreiadxl4vvfeczwo4vaeebxrpcniitfsvbwezhb4nubkin7mrjo6g5i');
-  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccgsx3dcpmvasnyghmgtenkra26fryqvvx3ezuepnpqgpzttms64');
-  assert.equal(CHANNEL_REQUEST_KIND, 'bafkreifxxphbkxnnbtlbqlauwgpzgsdiz4t3ssrexpsklinisx2uyjmdn4');
-  assert.equal(WRAP_KIND, 'bafkreicgydnwckku547bccwn4ncantvhab3xbqq3sm64xjmwglfjhclxgm');
-  assert.equal(MESSAGE_KIND, 'bafkreigclojwo7dn3eb4dbujdgu2vk5tjf7gafuinnxjen6xnzqqdnxvmu');
-  assert.equal(ROOM_KIND, 'bafkreiaixmq4m7jv2ns25kb3uniokkofb57d7fghol25damno4pjvsrsga');
-  assert.equal(ROOM_RECORD_KIND, 'bafkreibsebfg5z4bamqikdmtwadkdz5dg343ytfsgman67zskiehzy6yke');
-  assert.equal(MESSAGE_REACTION_KIND, 'bafkreieo57fkxwcfidg5r5fojs7a4f52eqcmwo3jsmowmzv2iisb5tmgnm');
-  assert.equal(ROOM_LEAVE_KIND, 'bafkreidh5qbnqr7avpd5y2t2ydz3dxmlkl4u3op74nu2wscw36cqzdb66q');
-  assert.equal(KIND_INFO_KIND, 'bafkreihm76hrdtgx625qsn7akakzjc7lq2ojkj3s3syr3webftqpxcdpoe');
-  assert.equal(POST_KIND, 'bafkreid722xttif4wbmwtltb3gzghvqoztq7cxay4z26no7fbsegixeisu');
-  assert.equal(COMMENT_KIND, 'bafkreiaxrsqeldov55mg3auu7tmfp7fppof5r6r3ezdyl4rghr3xdpsy4u');
-  assert.equal(REACTION_KIND, 'bafkreifysyg4dqvgkcjd6oavpf5z2euyulnvinlscvtdwdsqivrqjemz2a');
-  assert.equal(REPOST_KIND, 'bafkreicvhr7h7ugwfjxc647sr3pevmiij2e6gmdbb7255muumjium3wpym');
-  assert.equal(SITE_KIND, 'bafkreiguxjekpsmiy2nqdu6lacw5ryavlcionj3wcsnuefgf23cgrosrzi');
-  assert.equal(HOMES_KIND, 'bafkreieear7pvxe2hspj5mh5m66qkoygbuuhhuw73tixgj5zorb3d4ydsq');
+  assert.equal(KEY_KIND, 'bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki');
+  assert.equal(DELETION_KIND, 'bafkreia3rha7up7hqkg3ycrh2f7drj33askrnt6347x2mnb5sdbrxgviju');
+  assert.equal(AUTH_KIND, 'bafkreielummsaw56cvtfufmphzc7qa5gcnqvsnfdwhhyfxqjmrcdcbqpe4');
+  assert.equal(PROFILE_KIND, 'bafkreigfuqcwixlswhyic37hiivicxqmoavz3abhywmhy43ntxp5uhnw5u');
+  assert.equal(FOLLOW_KIND, 'bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny');
+  assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreigruhhuddikcgbxxqyy7v2jxwx3xptwkcnmk5qgcaurnknmgsvj44');
+  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccctvsdqo4jxct3ajepyuhuvqbg2k4uhrhgapo2u7wvrrl7jvymi');
+  assert.equal(CHANNEL_REQUEST_KIND, 'bafkreifji5yem3gq23nuh7uke4dv4fg3dli7qktamqjnlliky6uhq5nkf4');
+  assert.equal(WRAP_KIND, 'bafkreidmnvow2oqybsjf2mkceilg44gbproftm7cqijdksr6ww54jpboiu');
+  assert.equal(MESSAGE_KIND, 'bafkreifv6bzim3vyhv5k6zpnwqnplc5dxvzhgltgfhbtcrw7rt2alpjwve');
+  assert.equal(ROOM_KIND, 'bafkreihplplnuimxdhzdga7xkzoz7yfg6j3mxd3xlbvg7nitpnm3tn5xly');
+  assert.equal(ROOM_RECORD_KIND, 'bafkreidpnhb4mnkmgkwrjyjvgf7ofwsmxuigfkcrq4vvd2kmm7c46zfjda');
+  assert.equal(MESSAGE_REACTION_KIND, 'bafkreiamplfvqi6u7t5ey4tupjmfjl2yr4wr2r5tlvmzyipawn7ikuv2qa');
+  assert.equal(ROOM_LEAVE_KIND, 'bafkreigawpnwp34allt7ffjmvt45crm5xi4rf3obi66adnmtzyz5rv7r5y');
+  assert.equal(KIND_INFO_KIND, 'bafkreieh4anjz54z4bsyuuh2ofbao6mffrlqa6klq3wo5l6k65wihzvozm');
+  assert.equal(POST_KIND, 'bafkreichws5ivjzq5qzxy2xuh3boi3qdj344zh7cytsmmnwo3witrdnz6y');
+  assert.equal(COMMENT_KIND, 'bafkreieipn4p3wu466tqsafoc3xtj3zer5nkrhojrm54j2sivixw5o25re');
+  assert.equal(REACTION_KIND, 'bafkreig54462xkbd6iqvdtjzowgqklqiikbrr6khmhhvjytf2kwsab65p4');
+  assert.equal(REPOST_KIND, 'bafkreiae263pebfkohqbfdfk3pit3lxyjesnwum4ayfnvuzihrdyaxzcu4');
+  assert.equal(SITE_KIND, 'bafkreihuxojk4br2ptxvz2hkpz23f7u7qnutnadlqb7esnccl6pnw4y35a');
+  assert.equal(HOMES_KIND, 'bafkreiav4vvxfnaegfe6l3pvi3dv4g6jwaf72fijrwpe6tdmmped76csoy');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -97,7 +97,7 @@ test('the schema of definitions describes every definition the spec gives, and i
   // Its types are types, as a definition's are: the schema checks its own named type.
   checkValue({ type: 'ref', to: 'type' }, DEFINITION_SCHEMA.types.type, 'type', DEFINITION_SCHEMA.types);
   // A definition of a kind whose records were definitions, with the schema's fields, is valid.
-  assert.equal(defErr({ name: 'definition', storage: 'regular', ...DEFINITION_SCHEMA }), 'no error');
+  assert.equal(defErr({ name: 'definition', ...DEFINITION_SCHEMA }), 'no error');
 });
 
 test('the spec\'s example definitions are valid, and index what they say', () => {
@@ -123,7 +123,6 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
   });
   const route: Definition = {
     name: 'route',
-    storage: 'addressable',
     slot: { type: 'string', min: 1, max: 128 },
     body: {
       type: 'object',
@@ -144,10 +143,10 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
   assert.deepEqual([...indexOf(media as Definition).keys()], ['media.url', 'media.meta.w']);
 });
 
-test('definitions: their members, name, storage and slot (03 §3.3, §8.2)', () => {
+test('definitions: their members, name and slot (03 §3.2, §8.2)', () => {
   assert.equal(defErr(regular({})), 'no error');
   assert.match(defErr([]), /a definition is an object/);
-  assert.match(defErr({ name: 'x', storage: 'regular' }), /definition: missing body/);
+  assert.match(defErr({ name: 'x' }), /definition: missing body/);
   assert.match(defErr(regular({}, { title: 'X' })), /unknown member title/);
   assert.match(defErr(regular({}, { max_lifetime: 60 })), /unknown member max_lifetime/, 'the old snake_case name');
   assert.match(defErr(regular({ reply_version: { type: 'id' } })), /member names/);
@@ -155,17 +154,14 @@ test('definitions: their members, name, storage and slot (03 §3.3, §8.2)', () 
   for (const name of ['Post', 'post-', '-post', 'two--words', 'a_b', 'a.b', '']) assert.match(defErr({ ...regular({}), name }), /name/, name);
   assert.match(defErr({ ...regular({}), name: 'x'.repeat(65) }), /at most 64 characters/);
   assert.equal(defErr({ ...regular({}), name: 'encryption-key2' }), 'no error');
-  assert.match(defErr({ ...regular({}), storage: 'replaceable' }), /storage: must be one of/);
-  assert.match(defErr({ ...regular({}), storage: 'addressable' }), /says what its slot holds/);
-  assert.match(defErr(regular({}, { slot: { type: 'string' } })), /a regular kind has no slot/);
   for (const type of ['string', 'identity', 'id', 'address', 'cid']) {
-    assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type }, body: { type: 'object', fields: {} } }), 'no error', type);
+    assert.equal(defErr({ name: 'x', slot: { type }, body: { type: 'object', fields: {} } }), 'no error', type);
   }
   for (const type of ['integer', 'boolean', 'timestamp', 'key', 'url', 'base64url']) {
-    assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type }, body: { type: 'object', fields: {} } }), /a slot holds/, type);
+    assert.match(defErr({ name: 'x', slot: { type }, body: { type: 'object', fields: {} } }), /a slot holds/, type);
   }
-  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', index: ['exact'] }, body: { type: 'object', fields: {} } }), /takes index/);
-  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'identity', max: 3 }, body: { type: 'object', fields: {} } }), /an identity takes no max/);
+  assert.match(defErr({ name: 'x', slot: { type: 'string', index: ['exact'] }, body: { type: 'object', fields: {} } }), /takes index/);
+  assert.match(defErr({ name: 'x', slot: { type: 'identity', max: 3 }, body: { type: 'object', fields: {} } }), /an identity takes no max/);
 });
 
 test('definitions: required, scope, expires and maxLifetime', () => {
@@ -180,10 +176,10 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.match(defErr(regular({}, { scope: ['body.missing'] })), /scope: body.missing is neither slot/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { scope: Array(9).fill('a') })), /at most 8 elements/);
   // slot, of any type, in a kind with one.
-  assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type: 'cid' }, body: { type: 'object', fields: {} }, scope: ['slot'] }), 'no error');
+  assert.equal(defErr({ name: 'x', slot: { type: 'cid' }, body: { type: 'object', fields: {} }, scope: ['slot'] }), 'no error');
   assert.match(defErr(regular({}, { scope: ['slot'] })), /scope: a regular kind has no slot/);
   for (const s of ['a', 'author', 'space']) assert.match(defErr(regular({ a: { type: 'string' } }, { scope: [s] })), /is neither slot nor/, s);
-  // key root (03 §3.14): with nobody but the root able to undo it, and nothing for signers to ask about.
+  // key root (03 §3.13): with nobody but the root able to undo it, and nothing for signers to ask about.
   assert.equal(defErr(regular({}, { key: 'root', deleters: [] })), 'no error');
   assert.match(defErr(regular({}, { key: 'signing', deleters: [] })), /definition.key/);
   for (const deleters of [undefined, ['author']]) assert.match(defErr(regular({}, { key: 'root', ...(deleters ? { deleters } : {}) })), /key: root only with deleters \[\]/);
@@ -193,8 +189,8 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
   assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
-  // deleters (03 §3.7): author, fields of identities in a regular kind, or no one. There is no editable: an addressable record can always be replaced.
-  const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', storage: 'addressable', slot: { type: 'string' }, body: { type: 'object', fields: {} }, ...more });
+  // deleters (03 §3.6): author, fields of identities in a regular kind, or no one. There is no editable: an addressable record can always be replaced.
+  const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', slot: { type: 'string' }, body: { type: 'object', fields: {} }, ...more });
   for (const deleters of [[], ['author']]) {
     assert.equal(addressable({ deleters }), 'no error');
     assert.equal(defErr(regular({}, { deleters })), 'no error');
@@ -261,8 +257,8 @@ test('types take only the members the table gives them (03 §5)', () => {
   assert.match(field({ type: 'string', pattern: 'x'.repeat(257) }), /pattern: must be at most 256 characters/);
   assert.match(field({ type: 'string', pattern: '[^]' }), /\[\^\] isn't allowed/);
   // A slot that's a string may take a pattern too.
-  assert.equal(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '[a-z]{2}-[0-9]{4}' }, body: { type: 'object', fields: {} } }), 'no error');
-  assert.match(defErr({ name: 'x', storage: 'addressable', slot: { type: 'string', pattern: '\\w' }, body: { type: 'object', fields: {} } }), /definition.slot.pattern: \\w isn't/);
+  assert.equal(defErr({ name: 'x', slot: { type: 'string', pattern: '[a-z]{2}-[0-9]{4}' }, body: { type: 'object', fields: {} } }), 'no error');
+  assert.match(defErr({ name: 'x', slot: { type: 'string', pattern: '\\w' }, body: { type: 'object', fields: {} } }), /definition.slot.pattern: \\w isn't/);
   assert.match(field({ type: 'integer', values: ['1'] }), /an? integer takes no values/);
   assert.match(field({ type: 'url', min: 1 }), /a url takes no min/);
   assert.match(field({ type: 'map', of: { type: 'string' }, unique: true }), /a map takes no unique/);
@@ -541,8 +537,8 @@ test('indexes through unions: a tagged union\'s tag, an untagged union\'s value,
   assert.match(defErr(regular({ l: { type: 'array', of: { type: 'object', fields: { a: { type: 'union', tag: 'variant', index: ['sort'], variants: { image } } } } } })), /sort indexes a path with one value/);
 });
 
-test('a slot from the record, a key in a role, and a ratchet (03 §3.3, §6.1, 04 §1)', () => {
-  const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown> = { type: 'cid' }) => ({ name: 'x', storage: 'addressable', slot, body: { type: 'object', fields } });
+test('a slot from the record, a key in a role, and a ratchet (03 §3.2, §6.1, 04 §1)', () => {
+  const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown> = { type: 'cid' }) => ({ name: 'x', slot, body: { type: 'object', fields } });
   // from: only a slot's, naming what is in the record by path.
   assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] })), 'no error');
   assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: ['body.a', 'body.c'] })), /definition.slot.from: body.c is neither author, space nor body. and a field/);

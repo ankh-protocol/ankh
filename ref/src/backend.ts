@@ -66,7 +66,7 @@ export interface Backend {
    * and `indexed` the part of its body that its kind's types name (03 §7),
    * where the values to index are. `deletes` is
    * what it deletes: its `meta.deletes` (02 §4.6). `deleters` is who may
-   * delete it besides its author (03 §3.7), by whom `involving` finds it.
+   * delete it besides its author (03 §3.6), by whom `involving` finds it.
    * `step` is how far its kind's ratchet is (04 §1), which decides which
    * version is current before `updated` does.
    */

@@ -34,7 +34,7 @@ function blocks(f: string): { section: string; json: unknown }[] {
   return out;
 }
 
-const isDefinition = (x: unknown): x is Definition => typeof x === 'object' && x !== null && 'name' in x && 'storage' in x;
+const isDefinition = (x: unknown): x is Definition => typeof x === 'object' && x !== null && 'name' in x && 'body' in x;
 
 /** Every `pattern` member anywhere in a JSON value. */
 function patternsIn(x: unknown, out: string[] = []): string[] {
@@ -87,9 +87,9 @@ test('the conventions\' examples, assembled into definitions, are valid (kinds/f
   const fields = blocks('kinds/fields.md').find((b) => b.section === '## All of them')!.json as Record<string, unknown>;
   const media = blocks('kinds/media.md').find((b) => b.section === '## In a definition')!.json as Record<string, unknown>;
   assert.ok(fields && media);
-  const common = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields } } as unknown as Definition;
-  const withMedia = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields: (media.body as Definition['body']).fields } } as unknown as Definition;
-  const both = { name: 'example', storage: 'regular', types: media.types, body: { type: 'object', fields: { ...fields, ...(media.body as Definition['body']).fields } } } as unknown as Definition;
+  const common = { name: 'example', types: media.types, body: { type: 'object', fields } } as unknown as Definition;
+  const withMedia = { name: 'example', types: media.types, body: { type: 'object', fields: (media.body as Definition['body']).fields } } as unknown as Definition;
+  const both = { name: 'example', types: media.types, body: { type: 'object', fields: { ...fields, ...(media.body as Definition['body']).fields } } } as unknown as Definition;
   for (const d of [common, withMedia, both]) assert.doesNotThrow(() => checkDefinition(d));
   // Their patterns match what the conventions say they're for.
   const p = (path: string[]) => compilePattern(path.reduce((x: any, k) => x[k], both) as string);

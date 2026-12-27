@@ -44,7 +44,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "repost",
-  "storage": "addressable",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "types": {
     "image": {

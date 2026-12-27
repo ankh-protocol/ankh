@@ -69,7 +69,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "profile",
-  "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "types": {
     "avatar": {

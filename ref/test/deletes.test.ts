@@ -25,7 +25,7 @@ const correction = (who: typeof gina, ms: number, replaces?: string, more: { spa
 test('deletes goes on an id or address with a target in the same space, or an identity, in a kind whose records last (03 §5, §8.2)', () => {
   const field = { type: 'id', target: { space: 'same' }, deletes: true };
   const kind = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { gone: field }) => {
-    const d = { name: 'x', storage: 'regular', expires: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more } as Record<string, unknown>;
+    const d = { name: 'x', expires: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more } as Record<string, unknown>;
     for (const k of Object.keys(d)) if (d[k] === undefined) delete d[k];
     try {
       checkDefinition(d);
@@ -37,7 +37,7 @@ test('deletes goes on an id or address with a target in the same space, or an id
   assert.equal(kind(), 'no error');
   assert.equal(kind({}, { gone: { type: 'array', of: { ...field, type: 'address' } } }), 'no error');
   assert.equal(kind({ publish: 'store', space: 'required', author: 'owner' }), 'no error');
-  assert.match(kind({ storage: 'addressable', slot: { type: 'string' } }), /has storage regular/);
+  assert.match(kind({ slot: { type: 'string' } }), /has no slot/);
   for (const deleters of [undefined, ['author']]) assert.match(kind({ deleters }), /has deleters \[\]/);
   for (const expires of [undefined, 'optional', 'required']) assert.match(kind({ expires }), /has expires forbidden/);
   for (const publish of ['pass', 'refuse']) assert.match(kind({ publish }), /has publish store/);
@@ -276,8 +276,8 @@ test('a key\'s limits on meta.deletes cover identities (01 §4.1)', () => {
   assert.equal(matchesRecord(e, { 'meta.deletes': { $exists: false } }, DELETION_DEFINITION), false);
 });
 
-test('whom an address\'s slot names may delete it, if its kind\'s deleters say slot, in a space or out of one (03 §3.7, 04 §5)', () => {
-  const INVITE: Definition = { name: 'invite', storage: 'addressable', slot: { type: 'identity' }, deleters: ['author', 'slot'], body: { type: 'object', fields: {} } };
+test('whom an address\'s slot names may delete it, if its kind\'s deleters say slot, in a space or out of one (03 §3.6, 04 §5)', () => {
+  const INVITE: Definition = { name: 'invite', slot: { type: 'identity' }, deleters: ['author', 'slot'], body: { type: 'object', fields: {} } };
   const kind = kindOf(INVITE);
   const lookup = (k: string) => (k === kind ? INVITE : standardKinds(k));
   const eve = makeIdentity('deletes-eve');
@@ -312,7 +312,6 @@ test('whom an address\'s slot names may delete it, if its kind\'s deleters say s
 test('a target\'s author is any of those its paths name (03 §6.2)', () => {
   const REPLY: Definition = {
     name: 'answer',
-    storage: 'regular',
     body: { type: 'object', fields: { to: { type: 'array', of: { type: 'identity' } }, about: { type: 'address', target: { author: ['author', 'body.to'] } } }, required: ['about'] },
   };
   const kind = kindOf(REPLY);

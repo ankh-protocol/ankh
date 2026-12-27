@@ -42,7 +42,6 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "message-reaction",
-  "storage": "addressable",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "publish": "refuse",
   "space": "forbidden",
