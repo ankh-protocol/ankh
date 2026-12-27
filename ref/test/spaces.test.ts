@@ -99,7 +99,7 @@ test('the space record, members and deletions in a space are checked as their de
   assert.match(reason(spaceRecord({ body: { visibility: 'friends' } })), /visibility/);
   assert.match(reason(spaceRecord({ body: { type: 'Forum' } })), /type/);
   assert.match(reason(record(club, { kind: SPACE_KIND, slot: SLOT, space: formatAddress(club.identity, SPACE_KIND, 'other'), body: { relays: RELAYS } })), /in itself/);
-  // Its definition says it's in a space, its own (space self), and member records are in one (space required) and the owner's (author owner).
+  // Its definition says it's in a space, its own (space self), and member records are in one and its owner's (space owner).
   assert.match(reason(record(club, { kind: SPACE_KIND, slot: SLOT, body: { relays: RELAYS } })), /are in a space/);
   assert.match(reason(record(club, { kind: MEMBER_KIND, slot: alice.identity, body: { role: 'writer' } })), /are in a space/);
   assert.match(reason(record(alice, { kind: MEMBER_KIND, slot: bob.identity, space: SPACE, body: { role: 'writer' } })), /authored by their space's owner/);

@@ -103,7 +103,7 @@ test('a record\'s key is the slot of its key record', () => {
   assert.equal(ev.key, alice.issue(1).slot);
 });
 
-test('a kind with key root is signed by the root alone, whoever\'s kind it is, and no other is (03 §3.13)', () => {
+test('a kind with key root is signed by the root alone, whoever\'s kind it is, and no other is (03 §3.12)', () => {
   const pledge: Definition = { name: 'pledge', key: 'root', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
   const lookup = (kind: string) => (kind === kindOf(pledge) ? pledge : testKinds(kind));
   const why = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.reason);
@@ -123,7 +123,7 @@ test('a kind with key root is signed by the root alone, whoever\'s kind it is, a
   assert.match(why(validate(limited)), /are signed by the author's root/);
 });
 
-test('a stolen signing key can neither replace, revoke nor delete an encryption key (03 §3.13, 06 §1)', () => {
+test('a stolen signing key can neither replace, revoke nor delete an encryption key (03 §3.12, 06 §1)', () => {
   const s = storeWith(T0 + 1_000, [alice]);
   const own = kem('alice/0').key;
   const mine = record(alice, { kind: ENCRYPTION_KEY_KIND, slot: keySlot(alice.identity, own), body: { publicKey: own }, signer: alice.root });

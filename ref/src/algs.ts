@@ -195,7 +195,7 @@ export function isIdentity(x: unknown): x is string {
 }
 
 /**
- * 01 §1.1: nobody, the author of the records of kinds with `author` `null`,
+ * 01 §1.1: nobody, the author of the records of kinds with `key` `null`,
  * whose key and sig are null (02 §6).
  */
 export const NOBODY = 'did:null:null';

@@ -190,7 +190,7 @@ An app that isn't running hears of a room by registering its locator
 
 Anyone can make a kind to be used in rooms, such as a poll. It has:
 
-- `publish` `refuse` ([03 §3.11](../spec/03-definitions.md#311-publish)), so a
+- `publish` `refuse` ([03 §3.10](../spec/03-definitions.md#310-publish)), so a
   member who hands one to relays bare is refused;
 - a required field `locator`, a `string` with the pattern `[A-Za-z0-9_\-]{43}`,
   that says which room, and which version, the record is for. It's signed, so

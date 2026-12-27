@@ -381,8 +381,7 @@
       "name": "member (the spec's)",
       "definition": {
         "name": "member",
-        "space": "required",
-        "author": "owner",
+        "space": "owner",
         "slot": {
           "type": "identity"
         },
@@ -406,7 +405,7 @@
           ]
         }
       },
-      "id": "bafkreibxizyumflpg35sz4sb4lnncuytgfjqzdcfcxsm6bhbmkbnnyjauu",
+      "id": "bafkreifh2cr7dcv44qyzultmr2ggpdvtl4od53433jlxanbduwvvxnt6qa",
       "indexes": {
         "body.role": [
           "exact"
@@ -2844,7 +2843,7 @@
       "name": "wrap (the spec's)",
       "definition": {
         "name": "wrap",
-        "author": "null",
+        "key": "null",
         "space": "forbidden",
         "deleters": [
           "body.to"
@@ -2888,7 +2887,7 @@
           ]
         }
       },
-      "id": "bafkreidmnvow2oqybsjf2mkceilg44gbproftm7cqijdksr6ww54jpboiu",
+      "id": "bafkreidgkmiy2r4ao4px435pd3vdma6jnqjc4tagt4jao2t7ymzye5ojrq",
       "indexes": {
         "body.to": [
           "exact"
@@ -3032,7 +3031,7 @@
       "name": "room-record (the spec's)",
       "definition": {
         "name": "room-record",
-        "author": "null",
+        "key": "null",
         "space": "forbidden",
         "deleters": [
           "body.deleter"
@@ -3061,7 +3060,7 @@
           ]
         }
       },
-      "id": "bafkreidpnhb4mnkmgkwrjyjvgf7ofwsmxuigfkcrq4vvd2kmm7c46zfjda",
+      "id": "bafkreidlwkvxijifd3qjvvmx6rm6szatt3npguokjop3ff7recfz2vsqim",
       "indexes": {
         "body.locator": [
           "exact"
@@ -7495,7 +7494,7 @@
       "reason": "definition.body.fields.x.encrypted.of: only the type of a field or an object's member, or a tagged union an array holds, on a path that a query can reach, takes index"
     },
     {
-      "name": "encrypted in a kind with author null",
+      "name": "encrypted in a kind with key null",
       "definition": {
         "name": "example",
         "body": {
@@ -7516,11 +7515,11 @@
             "key"
           ]
         },
-        "author": "null",
+        "key": "null",
         "space": "forbidden",
         "deleters": []
       },
-      "reason": "definition.body.fields.x: no encrypted in a kind with author null, as only a record's author opens it"
+      "reason": "definition.body.fields.x: no encrypted in a kind with key null, as only a record's author opens it"
     },
     {
       "name": "sealed without key",
@@ -7655,13 +7654,13 @@
       "reason": "definition.body.fields.x.of: only a field's type is sealed"
     },
     {
-      "name": "author null in an addressable kind",
+      "name": "key null in an addressable kind",
       "definition": {
         "name": "example",
         "slot": {
           "type": "string"
         },
-        "author": "null",
+        "key": "null",
         "space": "forbidden",
         "deleters": [],
         "body": {
@@ -7669,36 +7668,36 @@
           "fields": {}
         }
       },
-      "reason": "definition.author: null only without a slot, and with space forbidden and deleters"
+      "reason": "definition.key: null only without a slot, and with space forbidden and deleters"
     },
     {
-      "name": "author null without space forbidden",
+      "name": "key null without space forbidden",
       "definition": {
         "name": "example",
         "body": {
           "type": "object",
           "fields": {}
         },
-        "author": "null",
+        "key": "null",
         "deleters": []
       },
-      "reason": "definition.author: null only without a slot, and with space forbidden and deleters"
+      "reason": "definition.key: null only without a slot, and with space forbidden and deleters"
     },
     {
-      "name": "author null without deleters",
+      "name": "key null without deleters",
       "definition": {
         "name": "example",
         "body": {
           "type": "object",
           "fields": {}
         },
-        "author": "null",
+        "key": "null",
         "space": "forbidden"
       },
-      "reason": "definition.author: null only without a slot, and with space forbidden and deleters"
+      "reason": "definition.key: null only without a slot, and with space forbidden and deleters"
     },
     {
-      "name": "author null with a scope",
+      "name": "key null with a scope",
       "definition": {
         "name": "example",
         "body": {
@@ -7709,32 +7708,17 @@
             }
           }
         },
-        "author": "null",
+        "key": "null",
         "space": "forbidden",
         "deleters": [],
         "scope": [
           "body.relay"
         ]
       },
-      "reason": "definition.scope: not with author null, whose records no signer signs"
+      "reason": "definition.scope: not with key null, whose records no signer signs"
     },
     {
-      "name": "author null with key root",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {}
-        },
-        "author": "null",
-        "space": "forbidden",
-        "deleters": [],
-        "key": "root"
-      },
-      "reason": "definition.key: not with author null, who has no root"
-    },
-    {
-      "name": "key that isn't root",
+      "name": "key that isn't root or null",
       "definition": {
         "name": "example",
         "body": {
@@ -7744,7 +7728,7 @@
         "key": "signing",
         "deleters": []
       },
-      "reason": "definition.key: must be one of \"root\""
+      "reason": "definition.key: must be one of \"root\", \"null\""
     },
     {
       "name": "key root without deleters, so a signing key could delete what it can't make",
@@ -7794,7 +7778,7 @@
       "reason": "definition.scope: not with key root, which signers never sign with for a client"
     },
     {
-      "name": "author null with a target naming its author",
+      "name": "key null with a target naming its author",
       "definition": {
         "name": "example",
         "body": {
@@ -7813,11 +7797,11 @@
             }
           }
         },
-        "author": "null",
+        "key": "null",
         "space": "forbidden",
         "deleters": []
       },
-      "reason": "definition.body.fields.ids.of.target.author: not author in a kind with author null, whose records are nobody's"
+      "reason": "definition.body.fields.ids.of.target.author: not author in a kind with key null, whose records are nobody's"
     },
     {
       "name": "readers naming a field that isn't required",
@@ -7889,20 +7873,20 @@
       "reason": "definition.readers: body.to is not indexed exact"
     },
     {
-      "name": "author null with deleters naming the author",
+      "name": "key null with deleters naming the author",
       "definition": {
         "name": "example",
         "body": {
           "type": "object",
           "fields": {}
         },
-        "author": "null",
+        "key": "null",
         "space": "forbidden",
         "deleters": [
           "author"
         ]
       },
-      "reason": "definition.deleters: not author in a kind with author null, whose records are nobody's"
+      "reason": "definition.deleters: not author in a kind with key null, whose records are nobody's"
     },
     {
       "name": "unlisted naming a field that isn't required",

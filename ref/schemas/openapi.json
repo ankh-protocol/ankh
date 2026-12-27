@@ -1940,8 +1940,8 @@
             ],
             "description": "What relays do with a record of it.",
             "externalDocs": {
-              "description": "03 §3.11",
-              "url": "../../spec/03-definitions.md#311-publish"
+              "description": "03 §3.10",
+              "url": "../../spec/03-definitions.md#310-publish"
             }
           },
           "space": {
@@ -1960,32 +1960,18 @@
                 "description": "Its records are always in a space."
               },
               {
+                "const": "owner",
+                "description": "Its records are always in a space, and by its owner."
+              },
+              {
                 "const": "self",
                 "description": "Each of its records is the space it’s in."
               }
             ],
-            "description": "Whether its records are in a space.",
-            "externalDocs": {
-              "description": "03 §3.10",
-              "url": "../../spec/03-definitions.md#310-space"
-            }
-          },
-          "author": {
-            "type": "string",
-            "oneOf": [
-              {
-                "const": "owner",
-                "description": "Only the owner of the space writes them."
-              },
-              {
-                "const": "null",
-                "description": "Nobody writes them: they’re by `did:null:null`, unsigned."
-              }
-            ],
-            "description": "Who writes its records. Absent: anyone.",
+            "description": "Whether its records are in a space, and only by its owner.",
             "externalDocs": {
               "description": "03 §3.9",
-              "url": "../../spec/03-definitions.md#39-author"
+              "url": "../../spec/03-definitions.md#39-space"
             }
           },
           "key": {
@@ -1993,13 +1979,17 @@
             "oneOf": [
               {
                 "const": "root",
-                "description": "The author’s root signs them. Absent: one of its signing keys."
+                "description": "The author’s root signs them."
+              },
+              {
+                "const": "null",
+                "description": "Nobody signs them: they’re by `did:null:null`."
               }
             ],
             "description": "Which key signs its records. Absent: one of the author’s signing keys.",
             "externalDocs": {
-              "description": "03 §3.13",
-              "url": "../../spec/03-definitions.md#313-key"
+              "description": "03 §3.12",
+              "url": "../../spec/03-definitions.md#312-key"
             }
           },
           "types": {
@@ -2061,8 +2051,8 @@
             "uniqueItems": true,
             "description": "The values that signers ask about, and permissions narrow to.",
             "externalDocs": {
-              "description": "03 §3.12",
-              "url": "../../spec/03-definitions.md#312-scope"
+              "description": "03 §3.11",
+              "url": "../../spec/03-definitions.md#311-scope"
             }
           }
         },

@@ -133,7 +133,7 @@ Later algorithms with a context parameter use it as SLH-DSA does.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/record` | the id of a record | the key its `key` member names ([02 §8](02-records.md#8-validation)): a signing key, or the root, if the kind has `key` `root` ([03 §3.13](03-definitions.md#313-key)) |
+| `ankh/v1/record` | the id of a record | the key its `key` member names ([02 §8](02-records.md#8-validation)): a signing key, or the root, if the kind has `key` `root` ([03 §3.12](03-definitions.md#312-key)) |
 
 ## 7. Timestamps
 

@@ -74,7 +74,7 @@ Its definition:
 ```
 
 `expires` is at most 10 minutes after `published`. The record is never
-published: relays refuse it ([03 §3.11](03-definitions.md#311-publish)).
+published: relays refuse it ([03 §3.10](03-definitions.md#310-publish)).
 
 ## 2. The token
 

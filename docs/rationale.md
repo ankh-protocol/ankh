@@ -473,9 +473,9 @@ kinds of its own.
 role (`role`), an address can only move forward along a field (`ratchet`), an
 object can need one of several members (`requiredAny`), an id or address can
 say what it names (`target`), and a kind can say what relays do with its records
-published (`publish`), how they relate to spaces (`space`), that only the
-space's owner writes them or nobody does (`author`), and who may read them
-(`readers`) and delete them (`deleters`)**
+published (`publish`), how they relate to spaces and their owners (`space`),
+what signs them, if anything (`key`), and who may read them (`readers`) and
+delete them (`deleters`)**
 ([03 §3.6](../spec/03-definitions.md#36-deleters),
 [03 §5](../spec/03-definitions.md#5-types)).
 
@@ -503,18 +503,22 @@ space's owner writes them or nobody does (`author`), and who may read them
   not two flags.
 - That an auth record names this service stays with what `auth` does: only the
   service it's sent to can tell, when it's used.
-- Spaces and members needed three: in a space (`space` `required`), in
-  itself (`space` `self`), and the owner's alone (`author` `owner`). One
-  member says how a kind's records relate to spaces, as `expires` does for
-  time. `author` `owner` also says what moderators can't remove, so space
-  settings or pinned posts can be kinds of their own, safe from moderators,
-  with nothing in the relay naming them.
+- Spaces and members needed two: in itself (`space` `self`), and in a space
+  but its owner's alone (`space` `owner`). One member says how a kind's records
+  relate to spaces, as `expires` does for time. `space` `owner` also says what
+  moderators can't remove, so space settings or pinned posts can be kinds of
+  their own, safe from moderators, with nothing in the relay naming them.
 - A member record naming the owner isn't invalid, only meaningless: the
   owner has every role anyway, so a rule against it would guard nothing.
-- Wraps needed three: by nobody (`author` `null`), and read and deleted only
+- Wraps needed three: by nobody (`key` `null`), and read and deleted only
   by whom they're for (`readers`, `deleters`). `null` brings regular and no
   space with it, since such a record has no author to edit or place it, and
   makes the kind say who deletes it, since the default is the author.
+- No member says who the author is. Only two kinds of author were worth a rule,
+  and each is part of another choice: a space's owner is about the space, and
+  nobody is about the key, which is `null` in such a record. As values of
+  `space` and `key`, an owner without a space, and a root of nobody's, can't be
+  written.
 - What stays in [03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)
   is what a kind does to other records or requests (revocation, authentication,
   access), not what makes one valid.
@@ -596,7 +600,7 @@ Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
 
 **`key` `root` in a definition has the author's root sign its records, and no
 other record can name the root**
-([03 §3.13](../spec/03-definitions.md#313-key)). `key` and `encryption-key`
+([03 §3.12](../spec/03-definitions.md#312-key)). `key` and `encryption-key`
 have it.
 
 - A stolen device could otherwise publish an encryption key of the thief's, and
@@ -604,7 +608,8 @@ have it.
   real one too.
 - It's one rule for both, which every relay reads in the definition. Before, that
   the root signs key records, and nothing else, was a rule about one kind's id.
-- It's named for the member it's about, as `author`, `space` and `expires` are.
+- It's named for the member it's about, as `slot`, `space` and `expires` are.
+  With `null`, for records by nobody, it says all that a record's `key` can be.
 - `deleters` must be `[]`. A signing key can delete everything its author may, so
   otherwise it could remove what it can't make.
 - `sign` never uses the root, whoever's kind it is. An app could ask for an

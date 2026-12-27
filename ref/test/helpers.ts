@@ -57,7 +57,7 @@ export const DEFINITIONS = {
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
   statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
   /** A regular kind only a space's owner writes (03 §3.9): only the owner removes one. */
-  announcement: { name: 'announcement', space: 'required', author: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
+  announcement: { name: 'announcement', space: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
   article: {
     name: 'article',
     slot: { type: 'string' },

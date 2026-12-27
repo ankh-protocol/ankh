@@ -88,27 +88,23 @@ export interface Definition {
   types?: Record<string, Type>;
   expires?: 'forbidden' | 'optional' | 'required';
   maxLifetime?: number;
-  /** Who may delete its records, as paths to identities: `author`, `slot`, or in a regular kind a body field. The author, if absent; no one, if empty (03 §3.9, 04 §5). */
+  /** Who may delete its records, as paths to identities: `author`, `slot`, or in a regular kind a body field. The author, if absent; no one, if empty (03 §3.6, 04 §5). */
   deleters?: string[];
-  /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (03 §3.11, 04 §4). */
+  /** What relays do with a record of the kind published to them: `store` it (the default), only `pass` it to live subscribers, or `refuse` it (03 §3.10, 04 §4). */
   publish?: 'store' | 'pass' | 'refuse';
-  /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, or `self`, being the space they're in (03 §3.10, 12 §2). */
-  space?: 'optional' | 'forbidden' | 'required' | 'self';
+  /** Whether records of the kind are in a space: `optional` (the default), `forbidden`, `required`, `owner`, in one and by its owner, or `self`, being the space they're in (03 §3.9, 12 §2). */
+  space?: 'optional' | 'forbidden' | 'required' | 'owner' | 'self';
   /**
-   * `owner` if records of the kind are authored by the owner of their space
-   * (03 §3.9, 12 §3); `null` if by nobody, `did:null:null`, unsigned (02 §6).
+   * `root` if records of the kind are signed by their author's root; `null` if by
+   * nobody, as they're by `did:null:null` (03 §3.12, 02 §6); by one of its
+   * signing keys, if absent.
    */
-  author?: 'owner' | 'null';
-  /**
-   * `root` if records of the kind are signed by their author's root (03 §3.13); by
-   * one of its signing keys, if absent.
-   */
-  key?: 'root';
+  key?: 'root' | 'null';
   /** Who may read its records, the only ones relays serve them to, as paths to identities. Anyone, if absent (03 §3.7, 08 §12). */
   readers?: string[];
   /** The path to a value that a filter must name to find its records (03 §3.8, 08 §12.1). Anyone who knows it may read them. */
   unlisted?: string;
-  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.12, 13 §6.1). */
+  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.11, 13 §6.1). */
   scope?: string[];
 }
 
@@ -180,9 +176,8 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
       maxLifetime: { type: 'integer', min: 1 },
       deleters: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
       publish: { type: 'string', values: ['store', 'pass', 'refuse'] },
-      space: { type: 'string', values: ['optional', 'forbidden', 'required', 'self'] },
-      author: { type: 'string', values: ['owner', 'null'] },
-      key: { type: 'string', values: ['root'] },
+      space: { type: 'string', values: ['optional', 'forbidden', 'required', 'owner', 'self'] },
+      key: { type: 'string', values: ['root', 'null'] },
       types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
       readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
       unlisted: { type: 'string', max: 69 },
@@ -392,8 +387,7 @@ export const SPACE_DEFINITION: Definition = {
 /** 12 §3: a space's members, one record each, by its owner. */
 export const MEMBER_DEFINITION: Definition = {
   name: 'member',
-  space: 'required',
-  author: 'owner',
+  space: 'owner',
   slot: { type: 'identity' },
   body: {
     type: 'object',
@@ -547,7 +541,7 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
  */
 export const WRAP_DEFINITION: Definition = {
   name: 'wrap',
-  author: 'null',
+  key: 'null',
   space: 'forbidden',
   deleters: ['body.to'],
   readers: ['body.to'],
@@ -778,7 +772,7 @@ export const ROOM_DEFINITION: Definition = {
  */
 export const ROOM_RECORD_DEFINITION: Definition = {
   name: 'room-record',
-  author: 'null',
+  key: 'null',
   space: 'forbidden',
   deleters: ['body.deleter'],
   unlisted: 'body.locator',
@@ -953,14 +947,14 @@ export function canDelete(d: Definition): boolean {
   return Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
 }
 
-/** Are records of this kind signed by their author's root (03 §3.13)? */
+/** Are records of this kind signed by their author's root (03 §3.12)? */
 export function isRootSigned(d: Definition | undefined): boolean {
   return d?.key === 'root';
 }
 
 /** Are records of this kind written by their space's owner alone, so that only the owner removes them (03 §3.9, 12 §4)? */
 export function isOwnerOnly(d: Definition): boolean {
-  return d.author === 'owner' || d.space === 'self';
+  return d.space === 'owner' || d.space === 'self';
 }
 
 /** Who may delete records of this kind, as its `deleters` names them: the author, unless it says otherwise (03 §3.6, 04 §5). */
@@ -993,7 +987,7 @@ function typeAt(d: Definition, path: string): Type | undefined {
 
 /** Does every record of a kind have something at a path `typeAt` knows? */
 function alwaysAt(d: Definition, path: string): boolean {
-  if (path === 'space') return d.space === 'required' || d.space === 'self';
+  if (path === 'space') return d.space === 'required' || isOwnerOnly(d);
   return !path.startsWith('body.') || (d.body.required ?? []).includes(path.slice('body.'.length));
 }
 
@@ -1003,12 +997,12 @@ function checkWho(d: Definition, paths: readonly string[], where: string): void 
     if (p === 'slot' && d.slot === undefined) fail('invalid', `${where}: a regular kind has no slot`);
     const t = p === 'space' ? undefined : typeAt(d, p);
     if (t === undefined) fail('invalid', `${where}: ${p} is neither author, slot nor body. and a field`);
-    if (p === 'author' && d.author === 'null') fail('invalid', `${where}: not author in a kind with author null, whose records are nobody's`);
+    if (p === 'author' && d.key === 'null') fail('invalid', `${where}: not author in a kind with key null, whose records are nobody's`);
     if (t.type !== 'identity' && !(t.type === 'array' && t.of!.type === 'identity')) fail('invalid', `${where}: ${p} is not of type identity, or an array of them`);
   }
 }
 
-/** What relays do with a record of this kind published to them (03 §3.11, 04 §4). */
+/** What relays do with a record of this kind published to them (03 §3.10, 04 §4). */
 export function publishOf(d: Definition): 'store' | 'pass' | 'refuse' {
   return d.publish ?? 'store';
 }
@@ -1416,7 +1410,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   if (t.from !== undefined && where !== 'definition.slot') fail('invalid', `${where}: only a slot takes from`);
   if (t.type === 'encrypted') {
     if (!/^definition\.body\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is encrypted`);
-    if (d.author === 'null') fail('invalid', `${where}: no encrypted in a kind with author null, as only a record's author opens it`);
+    if (d.key === 'null') fail('invalid', `${where}: no encrypted in a kind with key null, as only a record's author opens it`);
   }
   if (t.type === 'sealed' && !/^definition\.body\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is sealed`);
   if (t.type === 'encrypted' || t.type === 'sealed') {
@@ -1511,15 +1505,13 @@ export function checkDefinition(x: unknown): IndexMap {
   if (d.slot !== undefined && !SLOT_TYPES.has(d.slot.type)) fail('invalid', `definition.slot: a slot holds ${[...SLOT_TYPES].map(a).join(', ')}, not ${a(d.slot.type)}`);
   if (d.maxLifetime !== undefined && d.expires === 'forbidden') fail('invalid', 'definition.maxLifetime: not with expires forbidden');
   if (d.space === 'self' && d.slot === undefined) fail('invalid', 'definition.space: self only in an addressable kind, whose records have addresses');
-  if (d.author === 'owner' && d.space !== 'required' && d.space !== 'self') fail('invalid', 'definition.author: owner only with space required or self');
-  if (d.author === 'null') {
+  if (d.key === 'null') {
     // Nothing proves who made such a record, so nothing can be its author's (02 §6).
-    if (d.slot !== undefined || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.author: null only without a slot, and with space forbidden and deleters');
-    if (d.scope !== undefined) fail('invalid', 'definition.scope: not with author null, whose records no signer signs');
-    if (d.key !== undefined) fail('invalid', 'definition.key: not with author null, who has no root');
+    if (d.slot !== undefined || d.space !== 'forbidden' || d.deleters === undefined) fail('invalid', 'definition.key: null only without a slot, and with space forbidden and deleters');
+    if (d.scope !== undefined) fail('invalid', 'definition.scope: not with key null, whose records no signer signs');
   }
   if (d.key === 'root') {
-    // A signing key, which may be stolen, can't make these records, so it can't delete them either (03 §3.13).
+    // A signing key, which may be stolen, can't make these records, so it can't delete them either (03 §3.12).
     if (d.deleters?.length !== 0) fail('invalid', 'definition.key: root only with deleters []');
     if (d.scope !== undefined) fail('invalid', 'definition.scope: not with key root, which signers never sign with for a client');
   }
@@ -1568,7 +1560,7 @@ export function checkDefinition(x: unknown): IndexMap {
     if (d.deleters?.length !== 0) why('deleters []');
     if (d.expires !== 'forbidden') why('expires forbidden');
     if (publishOf(d) !== 'store') why('publish store');
-    if (d.author === 'null') why('an author, not null');
+    if (d.key === 'null') why('an author, so not key null');
     if (d.readers !== undefined) why('no readers');
     if (d.unlisted !== undefined) why('no unlisted');
   }

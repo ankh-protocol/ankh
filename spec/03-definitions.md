@@ -87,11 +87,10 @@ belong to nobody. What people need to know of one goes in
 | `deleters` (§3.6) | no | Who may delete them | the author |
 | `readers` (§3.7) | no | Who may read them | anyone |
 | `unlisted` (§3.8) | no | What one must know to find them | nothing |
-| `author` (§3.9) | no | Who writes them | anyone |
-| `space` (§3.10) | no | Whether they're in a space | `optional` |
-| `publish` (§3.11) | no | What relays do with one | `store` |
-| `scope` (§3.12) | no | What signers ask about | nothing more |
-| `key` (§3.13) | no | Which key signs them | a signing key |
+| `space` (§3.9) | no | Whether they're in a space, and by its owner alone | `optional` |
+| `publish` (§3.10) | no | What relays do with one | `store` |
+| `scope` (§3.11) | no | What signers ask about | nothing more |
+| `key` (§3.12) | no | Which key signs them, if any | a signing key |
 
 There are no others. A definition with one is invalid.
 
@@ -220,29 +219,17 @@ don't tell anyone else that they exist.
 It's for people who share a secret and don't want relays to know who they are,
 as in a [Room](../kinds/room.md).
 
-### 3.9 `author`
-
-| Value | Its records are by |
-| --- | --- |
-| absent (default) | any identity |
-| `owner` | the owner of the space they're in ([12 §3](12-spaces.md#3-members)). Only with `space` `required` or `self`. |
-| `null` | `did:null:null`, unsigned ([02 §6](02-records.md#6-records-by-nobody)) |
-
-`null` goes only without a `slot`, and with `space` `forbidden` and `deleters`
-given, as a record without an author has nobody to edit, place or delete it. It
-excludes everything about an author or a signer: `scope`, `key`, `encrypted`
-fields, fields with `deletes`, and the path `author`.
-
-### 3.10 `space`
+### 3.9 `space`
 
 | Value | Its records are |
 | --- | --- |
 | `optional` (default) | public, or in a space ([12 §2](12-spaces.md#2-records-in-a-space)) |
 | `forbidden` | public |
 | `required` | in a space |
-| `self` | each the space it's in: its `space` is its own address. Only in an addressable kind. |
+| `owner` | in a space, and by its owner ([12 §3](12-spaces.md#3-members)) |
+| `self` | each the space it's in, and so by its owner: its `space` is its own address. Only in an addressable kind. |
 
-### 3.11 `publish`
+### 3.10 `publish`
 
 What a relay does with one that is published to it:
 
@@ -252,7 +239,7 @@ What a relay does with one that is published to it:
 | `pass` | sends it to live subscribers, and doesn't keep it ([04 §4](04-versions.md#4-expiration)) |
 | `refuse` | refuses it: the kind is only for use elsewhere, as `auth` records are in requests and messages are in room records |
 
-### 3.12 `scope`
+### 3.11 `scope`
 
 For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
@@ -260,27 +247,32 @@ For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people befor
 `auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
 service, not to all, and for some of what it does.
 
-### 3.13 `key`
+### 3.12 `key`
 
 | Value | Its records are signed by |
 | --- | --- |
 | absent (default) | one of the author's signing keys |
 | `root` | the author's root ([01 §2](01-keys.md#2-keys)) |
+| `null` | nobody: they are by `did:null:null`, and unsigned ([02 §6](02-records.md#6-records-by-nobody)) |
 
-**A record's `key` names the root exactly when its kind says so.** Any other
-record that names it is invalid, and so is one of a `root` kind that a signing
-key signed, whatever the key's `allow` says.
+**A record's `key` names the root, or is `null`, exactly when its kind says
+so.** Any other record with such a `key` is invalid, and so is one of a `root`
+kind that a signing key signed, whatever the key's `allow` says.
 
 `root` is for what a stolen signing key must not be able to do, such as issue
 another ([Key records](01-keys.md#4-key-records)). A root is often offline, so
 few kinds should have it. It goes:
 
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
-- not with `author` `null`, as nobody has no root;
 - not with `scope`: signers never sign one because a client asks
   ([13 §6.1](13-signers.md#61-asking-the-user)).
 
 Checking such a record takes no key record, as the root is in its `author`.
+
+`null` goes only without a `slot`, and with `space` `forbidden` and `deleters`
+given, as a record by nobody has no author to edit, place or delete it. It
+excludes everything about an author or a signer: `scope`, `encrypted` fields,
+fields with `deletes`, and the path `author`.
 
 ## 4. Paths
 
@@ -296,10 +288,10 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 
 | Member | Takes |
 | --- | --- |
-| `readers`, `deleters`, `target`'s `author` (§6.2) | Paths to identities: `author`, not in a kind with `author` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
+| `readers`, `deleters`, `target`'s `author` (§6.2) | Paths to identities: `author`, not in a kind with `key` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
 | `unlisted` (§3.8) | A field of type `string` or `cid` |
 | `from` (§3.2) | `author`; `space`, not in a kind with `space` `self`; or any field |
-| `scope` (§3.12) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
+| `scope` (§3.11) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
 | `to`, `key`, `kind` (§5.18, §5.19) | `slot`, or a required field, of the type given there |
 
 Paths in one list are unique. `required`, `requiredAny` and `tag` aren't paths:
@@ -557,7 +549,7 @@ its user.
 }
 ```
 
-- It goes only on a field's type, in a kind whose `author` isn't `null`.
+- It goes only on a field's type, in a kind whose `key` isn't `null`.
 - `of` takes no `index`, `target`, `deletes` or `ratchet`, at any depth, and
   no `encrypted`: nobody else can see what's in it.
 - Relays check only that the field is base64url of at least 1,161 bytes. What's
@@ -643,7 +635,7 @@ without the field deletes nothing.
   on an `identity`.
 - What is deleted stays deleted, so its kind has no `slot`, `expires`
   `forbidden`, `deleters` `[]`, `publish` `store`, no `readers`, and not
-  `author` `null`.
+  `key` `null`.
 - Its [Kind info](../kinds/kind-info.md) SHOULD say what it deletes.
 
 The protocol's own such kind is `deletion` ([04 §5](04-versions.md#5-deletion)).
@@ -723,9 +715,9 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 
 ### 8.1 A record against its kind
 
-It has a `slot` exactly when the kind does, and matches it and its `from`, `space`, `author` (by
-`did:null:null` exactly when `null`), `key` (the author's root exactly when
-`root`), `expires`/`maxLifetime`, `body` and
+It has a `slot` exactly when the kind does, and matches it and
+its `from`. It matches `space`, `key` (the author's root exactly when `root`,
+and by `did:null:null` exactly when `null`), `expires`/`maxLifetime`, `body` and
 every type in it, all the way down, with the targets of addresses, and §7.6's
 limits. An address in a field with `deletes` is one its author may delete
 ([04 §5](04-versions.md#5-deletion)), or in a space, one of a kind its owner
@@ -785,9 +777,8 @@ go, and what each needs or excludes beside it. The schema can't state those.
       "maxLifetime": { "type": "integer", "min": 1 },
       "deleters": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
       "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
-      "space": { "type": "string", "values": ["optional", "forbidden", "required", "self"] },
-      "author": { "type": "string", "values": ["owner", "null"] },
-      "key": { "type": "string", "values": ["root"] },
+      "space": { "type": "string", "values": ["optional", "forbidden", "required", "owner", "self"] },
+      "key": { "type": "string", "values": ["root", "null"] },
       "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
       "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
       "unlisted": { "type": "string", "max": 69 },

@@ -43,19 +43,19 @@ const err = (f: () => unknown) => {
 /** A definition's errors, with members given as undefined left out. */
 const defErr = (d: Record<string, unknown>) => err(() => checkDefinition(Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))));
 
-test('a kind with author null: regular, in no space, with deleters other than its author, no scope, no target with author and no deletes (03 §3.6, §8.2)', () => {
+test('a kind with key null: regular, in no space, with deleters other than its author, no scope, no target with author and no deletes (03 §3.6, §8.2)', () => {
   const nobody = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { x: { type: 'string' } }) =>
-    ({ name: 'x', author: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more });
+    ({ name: 'x', key: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more });
   assert.equal(defErr(nobody()), 'no error');
   assert.equal(defErr(WRAP_DEFINITION as unknown as Record<string, unknown>), 'no error');
   for (const more of [{ slot: { type: 'string' } }, { space: 'optional' }, { space: undefined }, { deleters: undefined }]) {
-    assert.match(defErr(nobody(more)), /author: null only without a slot, and with space forbidden and deleters/, JSON.stringify(more));
+    assert.match(defErr(nobody(more)), /key: null only without a slot, and with space forbidden and deleters/, JSON.stringify(more));
   }
-  assert.match(defErr(nobody({ deleters: ['author'] })), /deleters: not author in a kind with author null/);
-  assert.match(defErr(nobody({ readers: ['author'] })), /readers: not author in a kind with author null/);
-  assert.match(defErr(nobody({ scope: ['body.x'] })), /scope: not with author null/);
-  assert.match(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { author: ['author'] } } } })), /target.author: not author in a kind with author null/);
-  assert.match(defErr(nobody({ expires: 'forbidden' }, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true } } })), /deletes has an author, not null/);
+  assert.match(defErr(nobody({ deleters: ['author'] })), /deleters: not author in a kind with key null/);
+  assert.match(defErr(nobody({ readers: ['author'] })), /readers: not author in a kind with key null/);
+  assert.match(defErr(nobody({ scope: ['body.x'] })), /scope: not with key null/);
+  assert.match(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { author: ['author'] } } } })), /target.author: not author in a kind with key null/);
+  assert.match(defErr(nobody({ expires: 'forbidden' }, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true } } })), /deletes has an author, so not key null/);
   assert.equal(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' } } } })), 'no error');
   assert.match(defErr(nobody({ author: 'nobody' })), /author/);
 });
@@ -107,9 +107,9 @@ test('records are by nobody exactly when their kind says so (02 §6, 03 §8.1)',
   assert.match(err(() => checkRecord(signed)), /are by nobody: their author is did:null:null/);
   // A post, key record or space by nobody.
   const post = createNobodyRecord({ kind: K.statement, published: at(1), body: text('who wrote this?') });
-  assert.match(err(() => checkRecord(post, (k) => (k === K.statement ? { name: 'statement', body: { type: 'object', fields: { content: { type: 'string' } } } } : undefined))), /only records of kinds with author null are by did:null:null/);
+  assert.match(err(() => checkRecord(post, (k) => (k === K.statement ? { name: 'statement', body: { type: 'object', fields: { content: { type: 'string' } } } } : undefined))), /only records of kinds with key null are by did:null:null/);
   const key = createNobodyRecord({ kind: KEY_KIND, published: at(1), body: { publicKey: ivy.signing(0).key } });
-  assert.match(err(() => checkRecord(key)), /only records of kinds with author null|slot and updated/);
+  assert.match(err(() => checkRecord(key)), /only records of kinds with key null|slot and updated/);
   // Nothing is in a space nobody owns.
   const inSpace = { ...record(ivy, { kind: K.statement, body: text('x') }), space: `ankh:${NOBODY}/${K.statement}/s` };
   assert.match(err(() => checkRecord(inSpace)), /nobody owns a space|space must be/);
