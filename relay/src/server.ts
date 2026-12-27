@@ -42,7 +42,6 @@ import {
   wantsStream,
 } from '../../ref/src/index.ts';
 import { DEFAULTS, type Challenges, type Config } from './config.ts';
-import { subqueryKinds } from './joins.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
 import { SqliteBackend } from './sqlite.ts';
@@ -122,8 +121,6 @@ interface Subscription {
   client: string;
   send(event: string, data: unknown): void;
   close(error?: Response<ErrorBody>): void;
-  /** Kinds its subqueries read, whose records change their sets (08 §8 rule 5); undefined for any. */
-  joinKinds?: Set<string>;
   /** What it remembered for its includes when it sent `live` (08 §10). */
   rememberedAtLive: number;
 }
@@ -332,13 +329,12 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
   }
 
-  /** Tell the subscriptions a record matches about it (08 §10), resolving their subqueries again first if it could change them, or what they found has expired; and push it (14 §3.1). */
-  function broadcast(e: AnkhRecord, stored: boolean): void {
-    push.arrive(e, stored);
+  /** Tell the subscriptions a record matches about it (08 §10), resolving their subqueries again first if what they found may have changed; and push it (14 §3.1). */
+  function broadcast(e: AnkhRecord): void {
+    push.arrive(e);
     for (const sub of subscriptions) {
       try {
-        const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || store.isDeletion(e);
-        if (sub.live.joins && ((stored && changesSets) || sub.live.stale)) sub.live.refresh();
+        if (sub.live.stale) sub.live.refresh();
         for (const m of sub.live.arrive(e)) sub.send(m.event, m.data);
         // Too much to remember: the client reopens it, and it starts over.
         if (sub.live.remembered - sub.rememberedAtLive > c.limits.maxSubqueryValues) sub.close();
@@ -349,9 +345,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   /** What follows from taking a record, however it came: what it cancels of what is scheduled (07 §7.3), and who hears of it. */
-  function published(e: AnkhRecord, stored: boolean): void {
+  function published(e: AnkhRecord): void {
     schedule.took(e);
-    broadcast(e, stored);
+    broadcast(e);
   }
 
   /** The largest record any of its rules takes, or that it takes whatever they say (10 §1.1). */
@@ -388,8 +384,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (r.status === 201) headers.Location = c.url + queryTarget('/query', { versions: 'all', where: { id } });
     if (r.status === 401) headers['WWW-Authenticate'] = 'Ankh';
     send(req, res, r.status, r.body, headers);
-    if (r.status === 201) published(input as AnkhRecord, true);
-    if (r.status === 202) published(input as AnkhRecord, false);
+    if (r.status === 201 || r.status === 202) published(input as AnkhRecord);
   }
 
   /** Send a query given in `json` to its one URL (08 §1). Whether to answer it is decided there. */
@@ -469,7 +464,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const sub: Subscription = {
       live,
       client,
-      joinKinds: subqueryKinds(query),
       rememberedAtLive: 0,
       send: (event, data) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
       close: (error) => {
@@ -714,7 +708,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     listen: () =>
       new Promise((resolve) => {
         purge = setInterval(() => {
-          backend.purgeExpired(timestamp(now()));
+          store.gone(backend.purgeExpired(timestamp(now())));
           dropOld();
           dropIdle();
           push.tick();

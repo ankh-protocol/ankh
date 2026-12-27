@@ -40,12 +40,12 @@ export class Scheduler {
   private readonly store: Store;
   private readonly backend: SqliteBackend;
   private readonly limits: RelayLimits;
-  /** Told of each record published, and whether it was stored or only passed on. */
-  private readonly published: (e: AnkhRecord, stored: boolean) => void;
+  /** Told of each record published. */
+  private readonly published: (e: AnkhRecord) => void;
   private timer: NodeJS.Timeout | undefined;
   private closed = true;
 
-  constructor(o: { store: Store; backend: SqliteBackend; limits: RelayLimits; published: (e: AnkhRecord, stored: boolean) => void }) {
+  constructor(o: { store: Store; backend: SqliteBackend; limits: RelayLimits; published: (e: AnkhRecord) => void }) {
     this.store = o.store;
     this.backend = o.backend;
     this.limits = o.limits;
@@ -127,7 +127,7 @@ export class Scheduler {
     }
     if (result?.ok) {
       this.backend.dropScheduled(s.identity, s.id);
-      if (!('duplicate' in result)) this.published(record, !('stored' in result));
+      if (!('duplicate' in result)) this.published(record);
       return;
     }
     const error = result ? (publishResponse(s.id, result).body as ErrorBody) : errorResponse('error', 'the relay failed').body;

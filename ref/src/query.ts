@@ -689,6 +689,17 @@ interface Context {
   meta: MetaOf;
 }
 
+/** The values of long lists, looked up by hash: a feed's `$in` has hundreds of authors, and is checked for every record. */
+const LISTS = new WeakMap<readonly unknown[], ReadonlySet<unknown>>();
+
+/** Is a value one of a condition's list, which never changes? */
+export function within(list: readonly unknown[], x: unknown): boolean {
+  if (list.length <= 8) return list.includes(x);
+  let set = LISTS.get(list);
+  if (!set) LISTS.set(list, (set = new Set(list)));
+  return set.has(x);
+}
+
 function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Context): Tri {
   const ls = leaves(values);
   const eq = (x: unknown) => ls.some((l) => l === x);
@@ -733,9 +744,9 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
         case '$ne':
           return !eq(v);
         case '$in':
-          return (v as unknown[]).some(eq);
+          return ls.some((l) => within(v as unknown[], l));
         case '$nin':
-          return !(v as unknown[]).some(eq);
+          return !ls.some((l) => within(v as unknown[], l));
         case '$all':
           return (v as unknown[]).length > 0 && (v as unknown[]).every(eq);
         case '$range':
@@ -795,7 +806,7 @@ export function namesKind(f: Filter, kind: string): boolean {
  */
 export function namesValue(f: Filter, path: string, value: unknown): boolean {
   const v = f[path];
-  return isObject(v) ? v.$eq === value || (Array.isArray(v.$in) && v.$in.includes(value)) : v === value;
+  return isObject(v) ? v.$eq === value || (Array.isArray(v.$in) && within(v.$in, value)) : v === value;
 }
 
 /** The kinds a filter names with a condition on `kind` at its top level: the kind, or `$eq` or `$in` with it. */
@@ -845,22 +856,21 @@ export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean 
 
 /**
  * Replace every subquery in a filter with the set of values it selects
- * (08 §8). `run` returns the current versions matching a filter, and is
- * called with filters whose own subqueries are already replaced.
+ * (08 §8). `run` gives the values a path selects from the current versions
+ * matching a filter, each once, and is called with filters whose own
+ * subqueries are already replaced.
  */
-export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], limits: QueryLimits, meta: MetaOf = recordMeta, budget = { values: 0 }): Filter {
+export function resolveSubqueries(f: Filter, run: (from: Filter, select: string) => Scalar[], limits: QueryLimits, budget = { values: 0 }): Filter {
   const resolveOps = (ops: Record<string, unknown>): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
     for (const [op, v] of Object.entries(ops)) {
       if ((op === '$in' || op === '$nin') && isSubquery(v)) {
-        const from = resolveSubqueries(v.$from, run, limits, meta, budget);
-        const set = new Set<Value>();
-        for (const e of run(from)) for (const x of selected(e, v.$select, meta)) set.add(x);
-        budget.values += set.size;
+        const values = run(resolveSubqueries(v.$from, run, limits, budget), v.$select);
+        budget.values += values.length;
         if (budget.values > limits.maxSubqueryValues) {
           fail('unsupported', `subqueries produce more than ${limits.maxSubqueryValues} values`);
         }
-        out[op] = [...set];
+        out[op] = values;
       } else if (op === '$not' && isObject(v)) {
         out[op] = resolveOps(v);
       } else {
@@ -871,7 +881,7 @@ export function resolveSubqueries(f: Filter, run: (f: Filter) => AnkhRecord[], l
   };
   const out: Filter = {};
   for (const [k, v] of Object.entries(f)) {
-    if (LOGIC.has(k)) out[k] = (v as Filter[]).map((x) => resolveSubqueries(x, run, limits, meta, budget));
+    if (LOGIC.has(k)) out[k] = (v as Filter[]).map((x) => resolveSubqueries(x, run, limits, budget));
     else out[k] = isObject(v) ? resolveOps(v) : v;
   }
   return out;

@@ -60,6 +60,7 @@ import {
   project,
   recordMeta,
   resolveSubqueries,
+  namesSpaces,
   SCORE,
   selected,
   sortValue,
@@ -76,6 +77,7 @@ import {
   type QueryLimits,
   type Scalar,
 } from './query.ts';
+import { isStale, Joins, rulesOut, type Found as Joined } from './joins.ts';
 import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
@@ -225,8 +227,6 @@ interface Read {
   accept: Accept;
   /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
   scores: Map<string, number>;
-  /** When the first of the records its subqueries found expires, and with it what they find (08 §8 rule 5). */
-  until?: string;
 }
 
 /** An include of a query, ready to look records up (08 §9). `read` has its filter without the values, its subqueries resolved. */
@@ -260,6 +260,8 @@ export class Store {
   private readonly indexMaps = new Map<string, IndexMap>();
   /** The algorithm of each signing key, by author and key (08 §1): a key's never changes. */
   private readonly algs = new Map<string, string | undefined>();
+  /** What subqueries found (08 §8), until a record that could change it comes or goes. */
+  private readonly joins = new Joins();
 
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
@@ -650,7 +652,7 @@ export class Store {
       if (typeof keep !== 'number') continue;
       const last = Math.max(...versions.map((v) => Date.parse(this.backend.arrival(v.id)!.received)));
       if (last > now - keep * DAY_MS) continue;
-      this.backend.transaction(() => versions.forEach((v) => this.backend.delete(v.id)));
+      this.backend.transaction(() => versions.forEach((v) => this.remove(v)));
       dropped.push(...versions.map((v) => v.id));
     }
     return dropped;
@@ -680,7 +682,7 @@ export class Store {
       if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
       if (this.hasOtherRecords(author, now)) continue;
       const homes = this.versions(formatAddress(author, HOMES_KIND, ''));
-      this.backend.transaction(() => [...keys, ...homes].forEach((e) => this.backend.delete(e.id)));
+      this.backend.transaction(() => [...keys, ...homes].forEach((e) => this.remove(e)));
       dropped.push(author);
     }
     return dropped;
@@ -815,6 +817,7 @@ export class Store {
     const d = this.definition(e.kind);
     const deleters = this.deletersOf(e).filter((who) => who !== e.author);
     this.backend.insert(e, this.arrival(), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
+    this.changed(e);
     if (deletes.length > 0) this.applyDeletion(e, deleted);
     return { ok: true };
   }
@@ -854,7 +857,7 @@ export class Store {
       if (removes) this.backend.addRemoved(id, d.space!);
       const e = this.backend.get(id)?.record;
       // An id names a regular record in the deletion's space, which its author may delete, or removes.
-      if (e && !isAddressable(e) && e.space === d.space && (this.deletersOf(e).includes(d.author) || (removes && this.removable(e)))) this.backend.delete(e.id);
+      if (e && !isAddressable(e) && e.space === d.space && (this.deletersOf(e).includes(d.author) || (removes && this.removable(e)))) this.remove(e);
     }
     this.removeAddresses(addresses, d.published);
     for (const who of identities) {
@@ -868,7 +871,7 @@ export class Store {
     this.bury(name, d.published);
     for (const e of this.backend.involving(who, d.published)) {
       if (e.id === d.id || !this.reachedBy(e, (n) => n === name)) continue;
-      this.backend.delete(e.id);
+      this.remove(e);
       if (isAddressable(e)) this.dropSpace(addressOf(e));
     }
   }
@@ -881,7 +884,24 @@ export class Store {
 
   /** A deleted space takes everything in it along, but its deletions (12 §5). */
   private dropSpace(address: string): void {
+    // What's in it was only found by who might read it, which `changed` was told of with the space's own record.
     if (parseSpace(address) && this.versions(address).length === 0) this.backend.deleteSpace(address);
+  }
+
+  private remove(e: AnkhRecord): void {
+    this.backend.delete(e.id);
+    this.changed(e);
+  }
+
+  /** Records the backend holds no longer, though the store didn't delete them, as when it purges what has expired. */
+  gone(records: Iterable<AnkhRecord>): void {
+    for (const e of records) this.changed(e);
+  }
+
+  /** A record came or went, which may change what subqueries found: by itself, or by who may read its space (12 §6.2). */
+  private changed(e: AnkhRecord): void {
+    this.joins.touch(e);
+    if (e.space !== undefined && isOfSpace(e.kind)) this.joins.touchSpace(e.space);
   }
 
   /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §5). */
@@ -890,7 +910,7 @@ export class Store {
       this.bury(address, time);
       const versions = this.versions(address);
       if (versions.length === 0) continue;
-      for (const v of versions) if (v.published <= time) this.backend.delete(v.id);
+      for (const v of versions) if (v.published <= time) this.remove(v);
       this.dropSpace(address);
     }
   }
@@ -983,16 +1003,35 @@ export class Store {
     return out;
   }
 
-  /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (08 §8 rule 2), and how to read it. */
-  private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }): Read {
+  /**
+   * A filter's subqueries replaced by what they find, as `viewer` may see, with
+   * the query's `accept` (08 §8 rule 2). What each found is added to `joined`.
+   */
+  private resolve(q: Pick<Query, 'where' | 'accept'>, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }, joined: Joined[] = []): Filter {
     const accept = acceptOf(q);
-    let until: string | undefined;
-    const from = (f: Filter) => {
-      const found = this.readAll(f, 'current', viewer, accept);
-      for (const { expires } of found) if (expires !== undefined && (until === undefined || expires < until)) until = expires;
-      return found.map(this.indexedView);
+    const run = (from: Filter, select: string) => {
+      // Who asks matters only where it decides what they may read (08 §12, 12 §6.2).
+      const whose = namesSpaces(from) || kindsAsked({ where: from }).some((k) => this.hasReaders(k)) ? viewer : undefined;
+      const found = this.joins.get(from, select, JSON.stringify([q.accept, whose]), this.now(), timestamp, () => {
+        const values = new Set<Scalar>();
+        let until: string | undefined;
+        for (const e of this.readAll(from, 'current', viewer, accept)) {
+          if (e.expires !== undefined && (until === undefined || e.expires < until)) until = e.expires;
+          for (const v of selected(this.indexedView(e), select, this.metaOf)) values.add(v);
+        }
+        return { values: [...values], ...(until === undefined ? {} : { until }) };
+      });
+      joined.push(found);
+      if (found.error) throw found.error;
+      return found.values;
     };
-    const where = resolveSubqueries(q.where, from, limits, this.metaOf, budget);
+    return resolveSubqueries(q.where, run, limits, budget);
+  }
+
+  /** A query checked, its subqueries resolved, and how to read it. */
+  private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }, joined: Joined[] = []): Read {
+    const accept = acceptOf(q);
+    const where = this.resolve(q, limits, viewer, budget, joined);
     const search = where.$text as string | undefined;
     const scores = new Map<string, number>();
     const meta: MetaOf = (e, name) => {
@@ -1001,21 +1040,21 @@ export class Store {
     };
     const versions = q.versions ?? 'current';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
-    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores, until };
+    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
   }
 
   /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (08 §8). */
-  private prepareAll(q: Query, limits: QueryLimits, viewer: string | undefined): { read: Read; includes: Including[] } {
+  private prepareAll(q: Query, limits: QueryLimits, viewer: string | undefined, joined: Joined[] = []): { read: Read; includes: Including[] } {
     this.checkReaders(q, viewer);
     const budget = { values: 0 };
-    const read = this.prepare(q, limits, viewer, budget);
+    const read = this.prepare(q, limits, viewer, budget, joined);
     const includes = (q.include ?? []).map((x): Including => {
       const lookup = lookupOf(x.where);
       const d = this.definition(kindNamed(lookup.where) ?? '');
       // Of a kind the store doesn't know it has no records, so there is nothing to check, or to find.
       const problem = d && lookupProblem(lookup, d);
       if (problem) fail('invalid', problem);
-      return { lookup, read: this.prepare({ where: lookup.where, versions: x.versions, accept: q.accept }, limits, viewer, budget), fields: x.fields };
+      return { lookup, read: this.prepare({ where: lookup.where, versions: x.versions, accept: q.accept }, limits, viewer, budget, joined), fields: x.fields };
     });
     return { read, includes };
   }
@@ -1143,8 +1182,15 @@ export class Store {
    * them again (08 §8 rule 5).
    */
   live(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): LiveQuery {
+    const live = this.watch(input, limits, viewer);
+    live.refresh();
+    return live;
+  }
+
+  /** As `live`, but its subqueries aren't resolved until `refresh`, which may throw: until it succeeds, nothing matches (14 §3.1). */
+  watch(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): LiveQuery {
     const q = checkQuery(input, limits, this.meta);
-    return new LiveQuery(this, q, viewer, limits, () => this.prepareAll(q, limits, viewer));
+    return new LiveQuery(this, q, viewer, limits, (joined) => this.prepareAll(q, limits, viewer, joined));
   }
 
   /**
@@ -1153,6 +1199,7 @@ export class Store {
    * current when it was stored (08 §10).
    */
   admitsLive(e: AnkhRecord, r: Read): boolean {
+    if (rulesOut(r.where, e)) return false;
     if (r.versions === 'current' && isAddressable(e) && this.current(addressOf(e))?.id !== e.id) return false;
     return this.admits(e, r);
   }
@@ -1183,7 +1230,7 @@ export class Store {
     const q = checkCountQuery(input, limits, this.meta);
     this.checkReaders(q, viewer);
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf);
+    const where = this.resolve(q, limits, viewer);
     const versions = q.versions ?? 'current';
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
     // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (08 §12).
@@ -1249,9 +1296,12 @@ export class LiveQuery {
   readonly viewer: string | undefined;
   private readonly store: Store;
   private readonly limits: QueryLimits;
-  private readonly prepare: () => { read: Read; includes: Including[] };
-  private read: Read;
-  private includes: Including[];
+  private readonly prepare: (joined: Joined[]) => { read: Read; includes: Including[] };
+  /** Absent while its subqueries find more than the limits allow. */
+  private read?: Read;
+  private includes: Including[] = [];
+  /** What its subqueries found. */
+  private joined: Joined[] = [];
   /** The kinds its filters name. */
   private readonly asked: string[];
   /** The values each include has selected so far, by which it finds records that arrive later. */
@@ -1259,26 +1309,19 @@ export class LiveQuery {
   /** The records sent, by id, with `include`: none is sent again as included. */
   private readonly sent = new Set<string>();
 
-  constructor(store: Store, query: Query, viewer: string | undefined, limits: QueryLimits, prepare: () => { read: Read; includes: Including[] }) {
+  constructor(store: Store, query: Query, viewer: string | undefined, limits: QueryLimits, prepare: (joined: Joined[]) => { read: Read; includes: Including[] }) {
     this.store = store;
     this.query = query;
     this.viewer = viewer;
     this.limits = limits;
     this.prepare = prepare;
     this.asked = kindsAsked(query);
-    ({ read: this.read, includes: this.includes } = prepare());
-    this.known = this.includes.map(() => new Set());
+    this.known = (query.include ?? []).map(() => new Set());
   }
 
-  /** Whether the query has subqueries, whose sets change as records arrive. */
-  get joins(): boolean {
-    return JSON.stringify([this.query.where, this.query.include]).includes('"$from"');
-  }
-
-  /** Whether a record that its subqueries found has expired, so that they find something else now. */
+  /** Whether its subqueries may find something else now: a record that could change what they found has come or gone, or one they found has expired. */
   get stale(): boolean {
-    const now = timestamp(this.store.now());
-    return [this.read, ...this.includes.map((x) => x.read)].some((r) => r.until !== undefined && r.until <= now);
+    return this.joined.some((x) => isStale(x, () => timestamp(this.store.now())));
   }
 
   /** How many values and records it remembers, for its includes. */
@@ -1286,25 +1329,28 @@ export class LiveQuery {
     return this.known.reduce((n, s) => n + s.size, this.sent.size);
   }
 
-  /** Resolve the subqueries again, with what the store holds now (08 §8 rule 5). */
+  /** Resolve the subqueries again, with what the store holds now (08 §8 rule 5). If that throws, nothing matches until it's done again and doesn't. */
   refresh(): void {
-    ({ read: this.read, includes: this.includes } = this.prepare());
+    this.read = undefined;
+    this.includes = [];
+    this.joined = [];
+    ({ read: this.read, includes: this.includes } = this.prepare(this.joined));
   }
 
   /** Does a record that just arrived match? */
   matches(e: AnkhRecord): boolean {
-    return this.store.admitsLive(e, this.read);
+    return this.read !== undefined && this.store.admitsLive(e, this.read);
   }
 
   /** Should a record that just arrived be pushed for this query (14 §3.1)? Throws as `arrive` does. */
   pushes(e: AnkhRecord): boolean {
     this.store.checkReaders(this.query, this.viewer, this.asked);
-    return this.matches(e) && this.store.isNews(e, this.read);
+    return this.matches(e) && this.store.isNews(e, this.read!);
   }
 
   /** What to send of the records stored, up to `limit` of them. */
   stored(limit: number): Message[] {
-    return limit === 0 ? [] : this.store.first(this.read, limit).flatMap((e) => this.record(e));
+    return limit === 0 ? [] : this.store.first(this.read!, limit).flatMap((e) => this.record(e));
   }
 
   /**
@@ -1322,7 +1368,7 @@ export class LiveQuery {
   }
 
   private record(e: AnkhRecord): Message[] {
-    return [...this.before(e, 0), { event: 'record', data: project(e, this.query.fields, this.read.meta) }];
+    return [...this.before(e, 0), { event: 'record', data: project(e, this.query.fields, this.read!.meta) }];
   }
 
   /** What the includes from the `first` on find for a record, and hadn't yet, which goes before it. */

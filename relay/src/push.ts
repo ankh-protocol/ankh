@@ -33,7 +33,6 @@ import {
   type RelayLimits,
   type Store,
 } from '../../ref/src/index.ts';
-import { subqueryKinds } from './joins.ts';
 import type { SqliteBackend } from './sqlite.ts';
 
 /** A registration as the database has it. */
@@ -64,7 +63,7 @@ interface Job {
 
 interface Entry extends StoredRegistration {
   /** Its queries, prepared; without `live`, one over the relay's limits now. */
-  prepared: { name: string; live?: LiveQuery; joinKinds?: Set<string> }[];
+  prepared: { name: string; live?: LiveQuery }[];
   queue: Job[];
   sending: boolean;
   /** When to try again, after a failure, and how many there were in a row since when. */
@@ -110,19 +109,30 @@ export class Pusher {
   }
 
   private add(r: StoredRegistration): void {
-    const prepared = Object.entries(r.registration.queries).map(([name, query]) => ({ name, live: this.prepare(query, r.identity), joinKinds: subqueryKinds(query) }));
+    const prepared = Object.entries(r.registration.queries).map(([name, query]) => ({ name, live: this.prepare(query, r.identity) }));
     const mine = this.entries.get(r.identity) ?? new Map<string, Entry>();
     mine.set(r.id, { ...r, prepared, queue: [], sending: false, retryAt: 0, failures: 0, sent: [], held: new Set() });
     this.entries.set(r.identity, mine);
   }
 
-  /** A query ready to check what arrives, or undefined if its subqueries find more than the limits allow now (14 §3.1). */
+  /** A query ready to check what arrives, or undefined if it's over the limits by itself. */
   private prepare(query: unknown, identity: string): LiveQuery | undefined {
     try {
-      return this.store.live(query, this.limits, identity);
+      const live = this.store.watch(query, this.limits, identity);
+      this.refresh(live);
+      return live;
     } catch (err) {
       if (err instanceof AnkhError) return undefined;
       throw err;
+    }
+  }
+
+  /** Resolve a query's subqueries again. If they find more than the limits allow, it matches nothing until they may find something else (14 §3.1). */
+  private refresh(live: LiveQuery): void {
+    try {
+      live.refresh();
+    } catch (err) {
+      if (!(err instanceof AnkhError)) throw err;
     }
   }
 
@@ -200,8 +210,8 @@ export class Pusher {
     return e !== undefined;
   }
 
-  /** Push a record that just arrived to the registrations it matches (14 §3.1). `stored`: whether the store has it now. */
-  arrive(record: AnkhRecord, stored: boolean): void {
+  /** Push a record that just arrived to the registrations it matches (14 §3.1). */
+  arrive(record: AnkhRecord): void {
     // A key that was revoked ends what it registered (14 §1.4).
     if (record.kind === KEY_KIND) {
       for (const e of [...(this.entries.get(record.author)?.values() ?? [])]) if (e.key === record.slot && this.ended(e)) this.drop(e);
@@ -211,9 +221,7 @@ export class Pusher {
       for (const e of [...mine.values()]) {
         const names: string[] = [];
         for (const q of e.prepared) {
-          const changesSets = stored && (q.joinKinds === undefined || q.joinKinds.has(record.kind) || this.store.isDeletion(record));
-          // Again too if it was over the limits, which it may not be now.
-          if (q.live?.stale || (changesSets && (q.live === undefined || q.live.joins))) q.live = this.prepare(e.registration.queries[q.name], e.identity);
+          if (q.live?.stale) this.refresh(q.live);
           if (!old && q.live?.pushes(record)) names.push(q.name);
         }
         if (names.length === 0) continue;

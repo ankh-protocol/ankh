@@ -143,4 +143,34 @@ time('the next page of the latest statements, 100 deep', () => {
   after = p.next;
   return p;
 });
+
+// Streams: what each record that arrives costs, with many open at once.
+const STREAMS = 1_000;
+const RECORDS = 10;
+function arrive(name: string, query: (i: number) => object, next: (i: number) => AnkhRecord) {
+  const streams = Array.from({ length: STREAMS }, (_, i) => store.live(query(i)));
+  let ms = 0;
+  let sent = 0;
+  for (let i = 0; i < RECORDS; i++) {
+    const e = next(i);
+    store.put(e);
+    const t0 = performance.now();
+    for (const s of streams) {
+      if (s.stale) s.refresh();
+      sent += s.arrive(e).length;
+    }
+    ms += performance.now() - t0;
+  }
+  console.log((ms / RECORDS).toFixed(2).padStart(8) + ' ms  a record to ' + STREAMS + ' streams, ' + name + ' → sent to ' + sent / RECORDS);
+}
+const statementBy = (author: string) => make({ author, kind: KIND.statement, published: timestamp((t += 1_000)), body: { content: 'hello' } } as never);
+const followBy = (author: string, whom: string) => make({ author, kind: KIND.follow, published: timestamp((t += 1_000)), updated: timestamp(t), ...following(whom) } as never);
+const some = (i: number) => Array.from({ length: 300 }, (_, j) => authors[(i + j * 7) % AUTHORS]!);
+const feed = (who: string) => ({ where: { kind: KIND.statement, author: { $in: { $from: { kind: KIND.follow, author: who }, $select: 'body.subject' } } } });
+arrive('of an author each', (i) => ({ where: { kind: KIND.statement, author: authors[i]! } }), (i) => statementBy(authors[i]!));
+arrive('of 300 authors each', (i) => ({ where: { kind: KIND.statement, author: { $in: some(i) } } }), (i) => statementBy(authors[i]!));
+arrive('each the feed of the same 300 follows', () => feed(me), (i) => statementBy(authors[i * 7]!));
+arrive('each the feed of the same 300 follows, which each record adds to', () => feed(me), (i) => followBy(me, authors[1_999 - i]!));
+arrive('each a feed of its own, a follow by one of them', (i) => feed(authors[i]!), (i) => followBy(authors[i]!, authors[1_900 - i]!));
+arrive('each a feed of its own, a follow by someone else', (i) => feed(authors[i]!), (i) => followBy(authors[1_500 + i]!, me));
 backend.close();

@@ -62,7 +62,12 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
 - **Includes** ([08 §9](../spec/08-queries.md#9-includes)): each is one
   more query, by the values it selects. A page that finds too much is halved
   until it fits.
-- **Subscriptions:** SSE, checked record by record as they're stored.
+- **Subqueries** ([08 §8](../spec/08-queries.md#8-joins),
+  [`ref/src/joins.ts`](../ref/src/joins.ts)): what one finds is kept, for
+  everyone who asks the same, until a record comes or goes that could change
+  it, by its author, kind, slot and space.
+- **Subscriptions:** SSE, each checked for every record as it's stored. Its
+  subqueries are resolved again only if what they found may have changed.
 - **Scheduled records** ([07 §7](../spec/07-relays.md#7-scheduled-records),
   [`src/schedule.ts`](src/schedule.ts)) are in a table of their own, which
   queries never read. A timer is set for the next one due, and what came due
@@ -89,6 +94,8 @@ Laptop, 100,000 records:
 | --- | --- |
 | Storing (no signature checks) | ~6,500/s |
 | An author's posts, latest posts, a topic | ~1 ms |
-| Home feed joined from 300 follows | ~13 ms |
+| Home feed joined from 300 follows | ~4 ms, ~18 ms the first time |
+| A record to 1,000 open streams | ~0.2 to 4 ms |
+| A follow, to 1,000 open feeds joined from it | ~30 ms |
 | Count of 1,500 with registers | ~9 ms |
 | Search / best first | ~5 ms / ~20 ms |

@@ -490,11 +490,11 @@ export class SqliteBackend implements Backend {
     });
   }
 
-  /** Delete records that have expired (04 §4), a batch at a time. Returns how many. */
-  purgeExpired(now: string, batch = 1_000): number {
-    const ids = (this.st('SELECT id FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { id: string }[]).map((r) => r.id);
-    this.transaction(() => ids.forEach((id) => this.delete(id)));
-    return ids.length;
+  /** Delete records that have expired (04 §4), a batch at a time. Returns them, for the Store to know. */
+  purgeExpired(now: string, batch = 1_000): AnkhRecord[] {
+    const expired = (this.st('SELECT json FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
+    this.transaction(() => expired.forEach((e) => this.delete(e.id)));
+    return expired;
   }
 
   /** Every registration for push notifications (14 §1), ended or not. */
