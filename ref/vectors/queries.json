@@ -262,6 +262,9 @@
         "bafkreic3kkpdrqlgysvuf7o7jtc2debydr2a55svznasl73ecdgr7atkae",
         "bafkreiciivjmeahwiwpjouficq5bma6fdsl2njv6bvs53rummkku2hwcwa",
         "bafkreibuqcqcwjsoltfthe2oskrzhen52kbgeiljvpz65rlg77wfwnhrpe",
+        "bafkreier4zjqfmh274mkyuo7eejfroqvp4cxidhg2cygzgrd5b32absq6q",
+        "bafkreiaaxzth6x7tywol4cwcghhlod7dyfeiyonhbkseru5zexr76ruyba",
+        "bafkreif3cpfzs2f7df4exlyqqlejg4uakkclz5zoh3zpd34yvni3x2jbli",
         "bafkreicj43hexom25wui3ryr2mn3orpye4gz4hmfljubzpdqeuzuveianm",
         "bafkreihdpihyalgwxcehm4jcnjn7vkzbvr3skq37bw45zqj2zqfmoblxlm",
         "bafkreigyac3r2x6muh3pgwtbhpw5quf76lgn24ubrqzzn4jdhhsx3v5fba",
@@ -615,6 +618,7 @@
         "bafkreic3kkpdrqlgysvuf7o7jtc2debydr2a55svznasl73ecdgr7atkae",
         "bafkreiciivjmeahwiwpjouficq5bma6fdsl2njv6bvs53rummkku2hwcwa",
         "bafkreibuqcqcwjsoltfthe2oskrzhen52kbgeiljvpz65rlg77wfwnhrpe",
+        "bafkreif3cpfzs2f7df4exlyqqlejg4uakkclz5zoh3zpd34yvni3x2jbli",
         "bafkreicj43hexom25wui3ryr2mn3orpye4gz4hmfljubzpdqeuzuveianm",
         "bafkreihdpihyalgwxcehm4jcnjn7vkzbvr3skq37bw45zqj2zqfmoblxlm",
         "bafkreigyac3r2x6muh3pgwtbhpw5quf76lgn24ubrqzzn4jdhhsx3v5fba",
@@ -1007,6 +1011,97 @@
         "bafkreifhchjolca7nawke2ymm7jt2765p6g54hlw5bra5qcq2sx6z6mnku",
         "bafkreihf3qkwedygp5yiamtfmefgh2lboqpgvppbhb4ukfkl37bijnol3y",
         "bafkreicyd4wdp5jswhjqlyble3sidsm4d3bkqzglzdegiz6d2bx7upvzgi"
+      ]
+    },
+    {
+      "name": "apps with a build for Android on AArch64, whether it says so or runs on any processor",
+      "query": {
+        "where": {
+          "kind": "bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4",
+          "body.builds": {
+            "$elemMatch": {
+              "os": "android",
+              "$or": [
+                {
+                  "arches": "aarch64"
+                },
+                {
+                  "arches": {
+                    "$exists": false
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": [
+        "bafkreif3cpfzs2f7df4exlyqqlejg4uakkclz5zoh3zpd34yvni3x2jbli"
+      ]
+    },
+    {
+      "name": "apps with a Flatpak for Android, which no one build is: nothing",
+      "query": {
+        "where": {
+          "kind": "bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4",
+          "body.builds": {
+            "$elemMatch": {
+              "os": "android",
+              "type": "application/vnd.flatpak"
+            }
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "apps that open posts",
+      "query": {
+        "where": {
+          "kind": "bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4",
+          "body.opens.kinds": "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4"
+        }
+      },
+      "expected": [
+        "bafkreif3cpfzs2f7df4exlyqqlejg4uakkclz5zoh3zpd34yvni3x2jbli"
+      ]
+    },
+    {
+      "name": "an app's releases, the latest first, though the one before was edited since",
+      "query": {
+        "where": {
+          "kind": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "body.app": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4/lantern"
+        }
+      },
+      "expected": [
+        "bafkreiaaxzth6x7tywol4cwcghhlod7dyfeiyonhbkseru5zexr76ruyba",
+        "bafkreier4zjqfmh274mkyuo7eejfroqvp4cxidhg2cygzgrd5b32absq6q"
+      ]
+    },
+    {
+      "name": "the latest release that an updater on Linux takes, none withdrawn",
+      "query": {
+        "where": {
+          "kind": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "body.app": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4/lantern",
+          "body.channel": "stable",
+          "body.withdrawn": {
+            "$ne": true
+          },
+          "body.files": {
+            "$elemMatch": {
+              "type": "application/vnd.flatpak",
+              "arches": "x86_64"
+            }
+          }
+        },
+        "limit": 1
+      },
+      "expected": [
+        "bafkreiaaxzth6x7tywol4cwcghhlod7dyfeiyonhbkseru5zexr76ruyba"
       ]
     },
     {
@@ -3613,22 +3708,22 @@
         "split": 3
       },
       "expected": {
-        "count": 70,
+        "count": 73,
         "ranges": [
           {
             "from": "2025-12-06T23:59:59.000Z",
-            "count": 24,
-            "fingerprint": "bafkreihnwzgg6ugdsnblgriunmgjz7motezpbjucj5sbd2e7iy5xvfvkee"
+            "count": 25,
+            "fingerprint": "bafkreidb5rgy6aopxvcicfugy7sad7sqpxlol26b6g6y3w5ceo22n4vyc4"
           },
           {
-            "from": "2025-12-07T00:06:43.620Z",
-            "count": 24,
-            "fingerprint": "bafkreiejjxy6k2uokuc4unt4ze56ax2jbad6z4eipiodqdo2wdjzkjfvqy"
+            "from": "2025-12-07T00:06:43.615Z",
+            "count": 25,
+            "fingerprint": "bafkreifvmnbfjtbcqrim6jkj5zfjvj6sm3o2i2u2t7nefjylvpu6stfjmm"
           },
           {
-            "from": "2025-12-07T00:10:20.000Z",
-            "count": 22,
-            "fingerprint": "bafkreiccod25c5tugj3t4wzgypqb6zrh5nc4bmty5eagzjn5gdtutg2why"
+            "from": "2025-12-07T00:10:12.000Z",
+            "count": 23,
+            "fingerprint": "bafkreiaeya7omztk7utrkxnkelzpebundrgpi32cswkmwtyki7fo2nnwpi"
           }
         ]
       }

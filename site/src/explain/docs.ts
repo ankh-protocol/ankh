@@ -221,6 +221,9 @@ function read(root: string): Docs {
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
     if (kind === 'site' && parent === 'manifest') return table('kinds/site.md', 'the-manifest')?.get(name);
+    if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);
+    if (parent === 'opens') return table('kinds/app.md', 'opening-records')?.get(name);
+    if (parent === 'files') return table(kind === 'site' ? 'kinds/site.md' : 'kinds/release.md', kind === 'site' ? 'the-manifest' : 'files')?.get(name);
     if (name === 'variant') return own('Which it is: an `image`, a `video`, an `audio` or a `file`.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'language') return own('The language it’s in, as a BCP 47 tag.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'name' && /^emojis?$/.test(parent)) return own('What to call it: letters, digits, `_` and `-`.', 'kinds/media.md#custom-emoji');

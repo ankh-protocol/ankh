@@ -42,6 +42,8 @@ for SHOULD use it, so that apps can read what others write.
 | `message-reaction` | Someone's reactions to one message | made from its subject | [Message reaction](message-reaction.md) |
 | `room-leave` | That someone left a room | none: regular | [Room leave](room-leave.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
+| `app` | A program people use, and the kinds it opens | the app's name | [App](app.md) |
+| `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
 | `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
 | `kind-info` | What people should know of a kind | the kind it describes | [Kind info](kind-info.md) |

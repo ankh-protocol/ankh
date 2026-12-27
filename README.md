@@ -35,7 +35,7 @@ is gone. Ankh fixes that:
 | | |
 | --- | --- |
 | [Specification](spec/README.md) | The protocol: an overview, and its 14 chapters |
-| [Kinds](kinds/README.md) | Posts, profiles, comments, private messages, websites and the rest, and [how to design one](kinds/design.md) |
+| [Kinds](kinds/README.md) | Posts, profiles, comments, private messages, websites, apps and the rest, and [how to design one](kinds/design.md) |
 | [A post, end to end](docs/walkthrough.md) | One post from definition to deletion, for those new to Ankh |
 | [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
 | [Index](docs/index.md) | Every field, operator, error and limit |

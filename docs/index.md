@@ -279,6 +279,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
+| `app` | A program people use | [App](../kinds/app.md) |
 | `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
 | `channel-message` | A request or answer between programs | [Channel message](../kinds/channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | [Channel request](../kinds/channel-request.md) |
@@ -296,6 +297,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `post` | Something said | [Post](../kinds/post.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
+| `release` | One version of an app | [Release](../kinds/release.md) |
 | `repost` | Something passed on | [Repost](../kinds/repost.md) |
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-leave` | That someone left a room | [Room leave](../kinds/room-leave.md) |

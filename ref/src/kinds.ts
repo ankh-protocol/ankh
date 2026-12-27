@@ -615,6 +615,91 @@ export const PROFILE_DEFINITION: Definition = {
   },
 };
 
+/** kinds/app.md#builds: what a build of an app runs on: a system, processors, and by its media type, what opens it. */
+const BUILD: Record<string, Type> = {
+  type: { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN, index: ['exact'] },
+  os: { type: 'string', max: 32, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+  arches: { type: 'array', of: { type: 'string', max: 32, pattern: '[a-z0-9]+(_[a-z0-9]+)*' }, min: 1, max: 8, unique: true, index: ['exact'] },
+};
+
+/** kinds/app.md: a program people use, what it runs on, and which kinds it opens. */
+export const APP_DEFINITION: Definition = {
+  name: 'app',
+  slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
+  types: { avatar: avatar('public'), image: image('public'), media: media('public') },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      summary: { type: 'string', max: 1000, index: ['text'] },
+      content: { type: 'string', max: 100000, index: ['text'] },
+      icon: { type: 'ref', to: 'avatar' },
+      media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
+      topics: TOPICS,
+      labels: LABELS,
+      url: { type: 'url', max: 2048 },
+      source: { type: 'url', max: 2048 },
+      license: { type: 'string', min: 1, max: 256, index: ['exact'] },
+      builds: { type: 'array', of: { type: 'object', fields: BUILD, required: ['type'] }, min: 1, max: 64, unique: true },
+      opens: {
+        type: 'array',
+        of: {
+          type: 'object',
+          fields: {
+            kinds: { type: 'array', of: { type: 'cid' }, min: 1, max: 64, unique: true, index: ['exact'] },
+            url: { type: 'url', max: 2048 },
+          },
+          required: ['kinds', 'url'],
+        },
+        min: 1,
+        max: 16,
+      },
+    },
+    required: ['name'],
+  },
+};
+
+/** kinds/release.md: one version of an app, with its files. */
+export const RELEASE_DEFINITION: Definition = {
+  name: 'release',
+  slot: { type: 'cid', from: ['body.app', 'body.version'] },
+  body: {
+    type: 'object',
+    fields: {
+      app: { type: 'address', index: ['exact'] },
+      version: { type: 'string', max: 64, pattern: '[0-9A-Za-z]+([.+_\\-][0-9A-Za-z]+)*', index: ['exact'] },
+      channel: { type: 'string', max: 64, pattern: '[a-z0-9]+([.\\-][a-z0-9]+)*', index: ['exact'] },
+      content: { type: 'string', max: 100000, index: ['text'] },
+      withdrawn: { type: 'boolean', index: ['exact'] },
+      commit: { type: 'string', pattern: '[0-9a-f]{40}|[0-9a-f]{64}', index: ['exact'] },
+      servers: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
+      files: {
+        type: 'array',
+        of: {
+          type: 'object',
+          fields: {
+            name: { type: 'string', min: 1, max: 255 },
+            title: { type: 'string', min: 1, max: 128 },
+            url: { type: 'url', max: 2048 },
+            cid: { type: 'cid', index: ['exact'] },
+            size: { type: 'integer', min: 1 },
+            ...BUILD,
+            minOs: { type: 'string', min: 1, max: 64 },
+            appId: { type: 'string', min: 1, max: 256, index: ['exact'] },
+            versionCode: { type: 'integer' },
+            certificates: { type: 'array', of: { type: 'cid' }, min: 1, max: 8, unique: true },
+          },
+          required: ['name', 'url', 'cid', 'size', 'type'],
+        },
+        min: 1,
+        max: 64,
+        unique: true,
+      },
+    },
+    required: ['app', 'version', 'channel', 'files'],
+  },
+};
+
 /** kinds/post.md: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
@@ -849,6 +934,8 @@ export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
 export const ROOM_LEAVE_KIND = kindOf(ROOM_LEAVE_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
+export const APP_KIND = kindOf(APP_DEFINITION);
+export const RELEASE_KIND = kindOf(RELEASE_DEFINITION);
 export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
 export const CHANNEL_REQUEST_KIND = kindOf(CHANNEL_REQUEST_DEFINITION);
 export const KIND_INFO_KIND = kindOf(KIND_INFO_DEFINITION);
@@ -880,6 +967,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'message-reaction': MESSAGE_REACTION_DEFINITION,
   'room-leave': ROOM_LEAVE_DEFINITION,
   site: SITE_DEFINITION,
+  app: APP_DEFINITION,
+  release: RELEASE_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
   'channel-request': CHANNEL_REQUEST_DEFINITION,
   'kind-info': KIND_INFO_DEFINITION,

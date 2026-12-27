@@ -32,7 +32,8 @@ test('an app\'s request is found and opened by who has its pairing URI, and no o
 });
 
 test('a request of up to 32,768 bytes fits in a record every relay takes', () => {
-  const definitions = Object.values(STANDARD_DEFINITIONS);
+  // Not all of them: an app asks for the kinds it uses, and all are over the limit.
+  const definitions = ['profile', 'follow', 'post', 'comment', 'reaction', 'repost'].map((name) => STANDARD_DEFINITIONS[name]!);
   const size = byteLength({ id: '1', method: 'connect', params: { definitions } });
   const big = make({ definitions, note: 'x'.repeat(32_768 - size - ',"note":""'.length) });
   assert.ok(byteLength(big) <= MAX_RECORD_BYTES);

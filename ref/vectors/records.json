@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, repost, bookmark, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, channel-request, wrap, room, room-record, message, message-reaction, room-leave, site, homes, notes. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, reaction, repost, bookmark, ticket, listing, card, correction, kind-info, payment-methods, encryption-key, channel-message, channel-request, wrap, room, room-record, message, message-reaction, room-leave, site, app, release, homes, notes. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
     "comment": "bafkreidrji77a3jli4cunscl5do4ketnm6gnerbbnkkd7edmi4ufjzjgxa",
@@ -27,6 +27,8 @@
     "message-reaction": "bafkreibtu2g6vdxgtehe2mfi32pxdddvojbfznbib4npbt24fzdl72mxru",
     "room-leave": "bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm",
     "site": "bafkreihuxojk4br2ptxvz2hkpz23f7u7qnutnadlqb7esnccl6pnw4y35a",
+    "app": "bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4",
+    "release": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
     "homes": "bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y",
     "notes": "bafkreibeskbmdsolvcpaor2yebex5vz2lkfvmwhsgaxw6bmfaswziayiiy"
   },
@@ -734,6 +736,403 @@
         "valid": false,
         "code": "invalid",
         "reason": "invalid: body.manifest: missing size",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an app, with what it's made for and which kinds it opens: valid",
+      "record": {
+        "id": "bafkreif3cpfzs2f7df4exlyqqlejg4uakkclz5zoh3zpd34yvni3x2jbli",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4",
+        "published": "2025-12-07T00:06:42.010Z",
+        "updated": "2025-12-07T00:06:42.010Z",
+        "slot": "lantern",
+        "body": {
+          "name": "Lantern",
+          "summary": "Read and write posts, by a warm light.",
+          "url": "https://lantern.example/",
+          "license": "AGPL-3.0-or-later",
+          "builds": [
+            {
+              "type": "text/html"
+            },
+            {
+              "type": "application/vnd.android.package-archive",
+              "os": "android",
+              "arches": [
+                "aarch64"
+              ]
+            },
+            {
+              "type": "application/vnd.flatpak",
+              "os": "linux",
+              "arches": [
+                "x86_64",
+                "aarch64"
+              ]
+            }
+          ],
+          "opens": [
+            {
+              "kinds": [
+                "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
+                "bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q"
+              ],
+              "url": "https://lantern.example/open?uri="
+            }
+          ]
+        },
+        "sig": "OZf9PO6DqOxu2LwhHTb4SUlXNTD0Z54JQG3vCv6doF4AN2ixnWGR96AA1fGXaKo6SOG7Q6dAaGSZdjk1bHK9tarOpZRtDqeOdf0QX-0CSJ6XRzGK6K-TUwSAkJ09BSJmcek7VxkjT5Qry9TPLs_uKRqfomz0eNIn9npOWyTNlhGPWvRpSu7gSWN95_0-5zXJd0S88WCd_FpvrKkt3s_mZl-PYuJK63-Bu3nUbdEJPs4iaqKumKjdWY7jHebolrWMwh0OieJ1qFw9i-POiZlezxhnPRqL5kysvbOYrd6d1kS1JT2GyhT5PHSG5SVUFQnsvqeFa9RzWLlB9rGzkw6F4omWy7Gh-KNoNlDe7sydfiBOLHMYbFcw8WZnCNHwoM-RqStf3orCW8gE0eSO76xHfrWSbC1k1cTYaZDCmuDcHBvuiXa2o1LyADTpG4BMcwoR6k7hLAOFEK6zikak42WVGgrR_2o1SEZ3ZuVCEB8ZLlgIK6-ofHMWDJN81Ez5bdX7lVdKWT4Kr4NPzjp8iFZtFR8EuY9mMDDVkT2L6hrVOqNcdJr_DD5IibJYhBodqLdTMk_V3QBcKjRs2vMRFwr7RbWD50j6QyZD-Gqyuo7pJbxWANJ9nR86HOHZJssL3W1KfLinXXrO7KOtPs7RDr2y3JptYZx1IMWEl8Bg0oeB45HgspUo690mYqjrrSiHJfCDRjHrtr8Mtd46D3YLGNfMt2cnItdrEySTVtt1Ej4fUPfBL0YruP3NtXQdXmDuEDwMKdOVSp1HvmcAj9jsjL1xDky8be42aPv_0jSqPSdr2iYmBzfRzZAOS325Je9aBEeSHJoXGsvKODeietvDnU5jiQopWaSVniYzq5-5oWPWSAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "an app whose slot is empty: invalid",
+      "record": {
+        "id": "bafkreiglldx32br6zzhkfvq37eqfadxdwzvkem4s23exmxdvxxc7tkzem4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4",
+        "published": "2025-12-07T00:06:42.020Z",
+        "updated": "2025-12-07T00:06:42.020Z",
+        "slot": "",
+        "body": {
+          "name": "Lantern",
+          "summary": "Read and write posts, by a warm light.",
+          "url": "https://lantern.example/",
+          "license": "AGPL-3.0-or-later",
+          "builds": [
+            {
+              "type": "text/html"
+            },
+            {
+              "type": "application/vnd.android.package-archive",
+              "os": "android",
+              "arches": [
+                "aarch64"
+              ]
+            },
+            {
+              "type": "application/vnd.flatpak",
+              "os": "linux",
+              "arches": [
+                "x86_64",
+                "aarch64"
+              ]
+            }
+          ],
+          "opens": [
+            {
+              "kinds": [
+                "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
+                "bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q"
+              ],
+              "url": "https://lantern.example/open?uri="
+            }
+          ]
+        },
+        "sig": "OfA4Fw91kjPI4wZgsXGaBthZt6vQkV7uXfiTx1Vo0ofxy_dvpQgzcLnqlUM6O-X7VsMyLkM4n9wolIrXBanW0w3YvhPcfJWzgZzad9YdL1XkXA8aCwmwLpaoViilQIoV1zLELWqOrwZjocvcPiIe1IkW_HqbgxJNkEkYmGKQhHIosCfRZQWTcJuSbZFTmQSahxFZkzs-KZFpEB0GPoj7Z8dqaYdWuLrSz5fa2OKoAZ3rqE6dlltLUYr3a91UymnJNJaHiCciQSJ3OxJHKgBf60gn1FM-9bwfxldUy0JoDVbPwc4bBxPP4tNhUB_fI1TuS1n8IiwuPGNkncInkacCMbYgMOxSV_f6-TEEnprPqqpSXMQQhN6xBrp3SkTltBnSFLR28zaMM1VRz2WnWbJ4JV46FWctyF4JpW6S382ezvxF1HyWiAkS1ytt-5ZPPHBvbSjqIKxT3xpSqKTOju7BXuv32PdUTfWyYTrbIW-OpoacPNbkJ0CB5_Vmxp4r3vxnMgVHGDRyPytJptNo08UlMAqBMsRXiw1lh85n4a77bGVJNczo0OYPS-OFeG-0vtxAvVmUh0-JmpMwz9WWJ6ky6-OBoB6zJvrDtnLrzHca5PG_CvpyU7nJc213kbwRbnvZ7KwzCCPbOMiQUzKWRtSkukJ0HI4MhFDhVWcX1TK6582_6KuoPUZMwpRadwSm0Vcp-l7vIyRU6LZNm1cqU6zO0zsJGkxffXPYybIwywtJHT7ak--zJJpyjV_30xpO7hy0UNg9R28Mjsun6QbooEH4yBiRZ9VjRd2BQPB31uVPMr7eQpKv7oeey4GGhC7XukAyM8atGcaLm0i8PT6msoZVswol0UuS760aSY99jIxubLAkLQAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: slot: must be at least 1 characters",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an app with a build that says no type: invalid",
+      "record": {
+        "id": "bafkreigoshk6psrxvoac7pyyopugbb7p62pwffyjsiivenz2jygngtwogu",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4",
+        "published": "2025-12-07T00:06:42.030Z",
+        "updated": "2025-12-07T00:06:42.030Z",
+        "slot": "torch",
+        "body": {
+          "name": "Lantern",
+          "summary": "Read and write posts, by a warm light.",
+          "url": "https://lantern.example/",
+          "license": "AGPL-3.0-or-later",
+          "builds": [
+            {
+              "os": "linux"
+            }
+          ],
+          "opens": [
+            {
+              "kinds": [
+                "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
+                "bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q"
+              ],
+              "url": "https://lantern.example/open?uri="
+            }
+          ]
+        },
+        "sig": "OcPwxJzBWjyuBiCmkKhHIXSql6aaaY0zYu38g6QaCRKKa0RGd8MCJbtV_hDZiYjKUMsbf6g2kPXj6dV-Egb3uJlk4HUDcNepa6X57rFqukzcSuR17RRcs0FQ-p6c-mCYXI57jYLDbVTnFJisFsTq62FbiL4Wdk9XaO1vLGK7eARxrrCxcno7md_W9dJaw-uxxS4oH3nGRZylzQQjqy8_H1epWcdTdxmuYQ8NCMhgp_MCEte5taRkcTLGB50TbI0ieLRSXEZGTFFUinLnTPC0FF3VDUvB7dCSKQCMJVYlFXnJH83KYODv54W5fZlmHBjy4OJCrNJlbQPyaGIt62PKVCL1-BUJ9mMMXjrRGE9eOlS1lmkVNZjcKrnMdtnz1yGP_Bo6OVMGkca7xW3kMw24W9QUDQO9Rew9xUMMY4deaRiLqVU4SQSb8peUzURsUbiJnjtJf_MCwpCaLqb_kjEKXkLpWTJGk0H-5LQ7zQyEdJnZ9AvrIv-ysSzmNLUtfazXIRNp2eYl6sCYaOFBMhqUIskasvnlUxTRlB86VsM1dIHBX7mUajkXvsl7GSVGYLNRaWY3KX3S7wisjtRUuTim3aGWuuQ05mPNzFWhWP9Ut7mVSdHyMGYgCq1ZREsSdlDNQpXprM8D2fBFz1aGbsg_ceTBpXS83A0sMlDyV3SoOL7RdLnaM0Vb99m2boSFe7JcqWyDCnYR_Ly0Wj305I3gcroYwsU3aPHDGpNUKYSGaLY3bHzRAWF6WYk-ltrDNvkGi1aN1DV7BaZQWG3jvWSTK28djjWdZmPb5i9ilpOJTVP8iB10AWRYfUa3uJmszBoCyZZsY98ukuEK0qy1owKwpCDr-ts-6BFYTLnPpaO5HFZ2AAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.builds[0]: missing type",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a release of the app, its slot made from the app and version: valid",
+      "record": {
+        "id": "bafkreiaaxzth6x7tywol4cwcghhlod7dyfeiyonhbkseru5zexr76ruyba",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
+        "published": "2025-12-07T00:06:42.200Z",
+        "updated": "2025-12-07T00:06:42.200Z",
+        "slot": "bafkreia6x25hsesozpdepid6ted6i3qljb5zoshi2cfvp2lagyqcl6ywv4",
+        "body": {
+          "app": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4/lantern",
+          "version": "1.4.0",
+          "channel": "stable",
+          "content": "Starts twice as fast.",
+          "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
+          "servers": [
+            "https://blossom.example"
+          ],
+          "files": [
+            {
+              "name": "lantern-1.4.0.apk",
+              "url": "https://heidi.example/lantern-1.4.0.apk",
+              "type": "application/vnd.android.package-archive",
+              "cid": "bafkreiefkxxuv7rchbe7lkg23gzy63lfl6ebcnd75yjcw2k546hw5iq24q",
+              "size": 18350080,
+              "os": "android",
+              "arches": [
+                "aarch64"
+              ],
+              "minOs": "26",
+              "appId": "example.lantern",
+              "versionCode": 10400,
+              "certificates": [
+                "bafkreibaye6x2buav3ol5souqtfeg4fcyyc2up7ljn5hlbcekxeyjuqa34"
+              ]
+            },
+            {
+              "name": "lantern-1.4.0.flatpak",
+              "url": "https://heidi.example/lantern-1.4.0.flatpak",
+              "type": "application/vnd.flatpak",
+              "cid": "bafkreibu2szwfr3ecgpphy7grtwpjuqoctfp2nypsimtev6z45jubx434q",
+              "size": 24117248,
+              "os": "linux",
+              "arches": [
+                "x86_64"
+              ]
+            }
+          ]
+        },
+        "sig": "OTjKwKTBygtJaxIBYpgxYnKC7d4SyZlgyb8oxicj6WmTWn8Wy0NFwErsJIR89eBiOCbmK2000dbf1pBL-VfO1hTjuMQOuxVyvnIq3BURr7P51AFAosgWXex6Fa1GHsnMImtRctOqB-dBt1ZgFzlbHUVvdJBaTM5pycUxsIgb_Pr5lUfRNzL97_sNT-DgaO7dhTt4oSTliM6w1O3Z9s0udFzxFoP3ueMrQTsYh3WDvy5y-19rtS9w2mRycPBCGvW-_RwkbeHrmCK-z3u82NfmCf4qqOuzV0gnLtmCQTZtz4tU17JkRo0w4Mg7iPJDpZ2XtGeoivH4Yzz87CEbKJJt9N5efvdZeSMwKaMqkzUR1iqDJWW1RDFzzTb2fqQK-LErmqTCLtQ2kYqbQpIilZVlqjEJFippAndpa3MohcqQZ9vjPILCRr4ox6WRP78eAMdg3s-MqUrAtsgYk1Z3sBYJ0YeblCoAILokmJlml1xB-ctn4VT4TsY-QOWbHgpejGUufMiwr-0vpJcR7ubACVprGGRGhr6Qcxo8N3_Pg45RJmhjevZa6ewuO7lD7RNKq1yAKxl0npLXfPpXTicQwiUtBttRaypw_b2Xe4R97N_tWnW0RMZrFaGyE2O_a735IUrVmhCbJ9piNOdaJpmiW66SRVa6hOOWoE038Qllw35ZsReapaVhY8vdUUpOIELn4TooE6hrUXdY677p6y5Auy8qAztmExe2y2vM7deo4dvbvNKDn0ExDvXXgE8Z1hiUa5rSXESM-5kPZTqtPW5IimY6DZIHCCcFs_uFjse2HKpZvUJ4UVPi02CgroVumHgYaGyHXcfpZtaKRWCC6CdzV5q607Ef4-tO_P74aKs0zF8IAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "the release before it, edited after it came out, which keeps its place in time: valid",
+      "record": {
+        "id": "bafkreier4zjqfmh274mkyuo7eejfroqvp4cxidhg2cygzgrd5b32absq6q",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
+        "published": "2025-12-07T00:06:42.100Z",
+        "updated": "2025-12-07T00:06:42.300Z",
+        "slot": "bafkreig4ohdtri4dsvip3rslytjvwpohfes6cvwzdhnqqu7dd7hwe6hbxi",
+        "body": {
+          "app": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4/lantern",
+          "version": "1.3.0",
+          "channel": "stable",
+          "content": "Withdrawn: it loses drafts.",
+          "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
+          "servers": [
+            "https://blossom.example"
+          ],
+          "files": [
+            {
+              "name": "lantern-1.3.0.apk",
+              "url": "https://heidi.example/lantern-1.3.0.apk",
+              "type": "application/vnd.android.package-archive",
+              "cid": "bafkreihgvk5qvxcaoygke3peww5mrexrtmcj46wqntbnlmxaieaag2tzsq",
+              "size": 18350080,
+              "os": "android",
+              "arches": [
+                "aarch64"
+              ],
+              "minOs": "26",
+              "appId": "example.lantern",
+              "versionCode": 10400,
+              "certificates": [
+                "bafkreibaye6x2buav3ol5souqtfeg4fcyyc2up7ljn5hlbcekxeyjuqa34"
+              ]
+            },
+            {
+              "name": "lantern-1.3.0.flatpak",
+              "url": "https://heidi.example/lantern-1.3.0.flatpak",
+              "type": "application/vnd.flatpak",
+              "cid": "bafkreical6nn332b2jnqkwq6pvm7hnsuboedm4ieuehvkieoeetxo6zlhy",
+              "size": 24117248,
+              "os": "linux",
+              "arches": [
+                "x86_64"
+              ]
+            }
+          ],
+          "withdrawn": true
+        },
+        "sig": "OWe1TW3KCT3XXNJ0KvViLoAG9l0O4cS_SC-xb8sxEBCJg7F-wiH0t7r5pU_t6Frb6zbnclFKxqdykb5KDbftAXrSRXtq7eZJ02qaPh0zYKyPnOcU4wwaoxmMbHGM6vXm6eI6xB0IOSbVfScfeWOzuGnipdsdLMRTVFwObRRFl_4Oq_UePvmX1iOWcXmxjVuJY_bZUsahmCuavIS6bcH5OZR3Pmkf4fOU2zpC_mqfGTM4NqkTD9U_ivws9njc9Rt2VAmSYYemKfiYXyiU1LdIxRYlLHc0d2pvhjb6XVhoviOVTSqcovZdoPXyLZTpE-paqEUNhx-d2044nWpnE8f9WRapZbzyIb1vzynA1s557XoW76DoZTtdHZEQlsdVCtt2RIaTgVWTqYJ_5UNNnfvAy5-VeVsqlE67kXufbC_olN_FUJs0lL7E2pV25vx0fln0Ul8vitxdFvUz6xAy3Y72UIoJqKj3TVQ-3z1pOxDm01zbUHSLms8TY-g2Td3Zu8ooRnCotC4OQcC0LHn5-35QqKQeVZUaF6IJs9G4afjGl1aZCEgjP-jiMuMltfZOWfF-nuh7O4NsCLQtuqJ77lMrjprt3rVyJLQ50wN_zVJX7fTqfp5AiVdc1nUiaFwVZLtp2mNrG0xTmaLWaBuLxoejS4BVux641xIh9pLkDx5tfIIj2LikmYS7wiJnydcnbTzDca_lx4hzpNhDTN-LNIMnRN2w9G80LLXr7_Bx09ZjMoN4_01WNvk3cCU7awkW7HVtG2t03tSEkilt6qWiwdzQh6YggCnJtAncapB3X-qcLU4WIkCUxOhNha2gM3zl1VzKXGCfhv1J0u_fOctsmj_xPKpyZJf_gjyGaJioXzyAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "a release at the slot of another version: invalid",
+      "record": {
+        "id": "bafkreid4zhhubini4iiscajv7xxj4risvj64udjjiszayawoq54k62ik7m",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
+        "published": "2025-12-07T00:06:42.400Z",
+        "updated": "2025-12-07T00:06:42.400Z",
+        "slot": "bafkreia6x25hsesozpdepid6ted6i3qljb5zoshi2cfvp2lagyqcl6ywv4",
+        "body": {
+          "app": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4/lantern",
+          "version": "1.5.0",
+          "channel": "stable",
+          "content": "Starts twice as fast.",
+          "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
+          "servers": [
+            "https://blossom.example"
+          ],
+          "files": [
+            {
+              "name": "lantern-1.5.0.apk",
+              "url": "https://heidi.example/lantern-1.5.0.apk",
+              "type": "application/vnd.android.package-archive",
+              "cid": "bafkreife52a3bcnf5naj3rcpyg2pbrpryyrosdblfzgbmzdcn7zyg7xkbe",
+              "size": 18350080,
+              "os": "android",
+              "arches": [
+                "aarch64"
+              ],
+              "minOs": "26",
+              "appId": "example.lantern",
+              "versionCode": 10400,
+              "certificates": [
+                "bafkreibaye6x2buav3ol5souqtfeg4fcyyc2up7ljn5hlbcekxeyjuqa34"
+              ]
+            },
+            {
+              "name": "lantern-1.5.0.flatpak",
+              "url": "https://heidi.example/lantern-1.5.0.flatpak",
+              "type": "application/vnd.flatpak",
+              "cid": "bafkreibgqp77gu4pefzifb6lar6vwujsiu3zvqyiyegaagfpmrukjzvbc4",
+              "size": 24117248,
+              "os": "linux",
+              "arches": [
+                "x86_64"
+              ]
+            }
+          ]
+        },
+        "sig": "OZqAvWFX7iZz9avNekPuac4tEEcqOs8SilNdTf6LAOOpxjRftlPc4br_wdOt-TnyaJh803qfiZgTBNzEmHO9j149c2a2XQaUkLVpYs0qataTgo2asp7JY1KtUYZtPjbfDFiYPnjaBgTbzejRpP6HC8SrKJsQjc7haIoE7dSolyMEWvcQi70f5wF-e6oQ1rjNnKDHlhXXt4snhhq9w8PqjLwtk5PSpPWXQ5KqwDkUe23Qs6_x_-ttsOJ0YiNrRrnClVaVtZZmT-V7M1LvUJPuPr1NTDXfmpRsTRr1GSO2p6gf6x2UKuiLMZJl2Wl3lxZY2UbhEYFO6FzKBG-bjsEgqbdJT-2dTS0otnjjERzDSuHJ6NN-fcqVJ_OodYZFd4B3hlE6u2sTytc_VoC5ZWkr_dMj0iSPnZ8ylTvrIVAY5DZ8zWwpDSxpclvwy6kMk9dXpryY_r16lWIHDK09Fk3VF4WzI2tGsKvyEJUUwBUG_0QyiU0U3W4hKr7U9CWH6U7YneI7ZqU6nivkPyH_VfULHs5c5FaoScksUYq6sczA9OKwxd3alUTRD6TSp1Ay2kc1PfTLPjt68y0N5WLQFru9V9yjVhsah8q_QBJNcmTO7wozaYL6OBdblWoWIq0zw4H-twlqdlpn05k3J48IehZp9HvP5IIQ5HbDktDjSnmHskjR-BMQjSK92McdxNv4qHZ2eSNpEpMrZqI5K6tDHGVortwzYkl11OzbalwOJ7IAnsgmCoLs5fOlFOsHw67rSA6d9ZfvSrsaH6KBE2wdRynM47tLlmK3eCGOMk3_mVXrGUeR6_uhSQXlqkt0bBM6z8iuW9nZgR0dCTqd3PW1_K4o1tOgjfYnl6UyigyHKVOAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: slot must be the CID of the record's body.app, body.version",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a release without files: invalid",
+      "record": {
+        "id": "bafkreienmld4c5pt7sgd6u7e36o4b3fehrcaxyycepclnrvnqdyb7evlau",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
+        "published": "2025-12-07T00:06:42.500Z",
+        "updated": "2025-12-07T00:06:42.500Z",
+        "slot": "bafkreigmmszoygeyi5dwbvir75igtspiuyw5hrnbyqd3dbc3xgfgeddhbu",
+        "body": {
+          "app": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4/lantern",
+          "version": "1.5.0",
+          "channel": "stable",
+          "content": "Starts twice as fast.",
+          "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
+          "servers": [
+            "https://blossom.example"
+          ],
+          "files": []
+        },
+        "sig": "Oed1Qg4Q8PloNzDv98rHpydhhiTnAHmOojuqLBxYBP-XqFLgq_e6kXgXNjGrIuyEsDlLs8M0S61s7Bk377O4mtGKUzufjsU6kc-Lu9ip42MHJ2SSOT1Lu39NfNb1dbhk3zh0fi2SiY0PPSdnpvTrSxw1yboU5-BQQ5cFnFNeM4WGNLHrB1GYtNwZRk2_hlbwCP-BtKPhSHJNgE_M26jTt1jMWvTvEEaScXOkJebKbpezNhqniYVhRvuJbYjILNhX85eQ41LJYeCyZH3eBHUdml9ZbUTWy1TO4xB4m7VGuNPTG99n8Xp96MYEkNxlOxQKLLPXbvR0FYhLkP6DXzF39FkGZL9M7ZwJrNDkZ5PMYzZv49p-Dg5O-CeYrX02meiAUqBnszJW0R21iwfhls1jBSVGzx2XI7Lr8CR8GKW_Ow_Bsxj5_26Fno0vb1o6hiL_PSouY-U9mg2uCoR-7TKnxubWcT-UpMpbzkXhTMvZL2t-f5GQKosCaLCSI5rS57-QE90z5VryKjWpF4U8CPoCjhpkKSPGFIfzw4fNDV71wYE6dqlZy4GukYX7CYN3mOSWH5FQjvUDTfAWR7mj7SkSFCmKandPNUnL_hUfVK4i1B4-To3hafejWqjQG1G8TjNcCnel-TE8JGxoc9urX7VclpnLPJWuU-DIJF0D18gh5qE3XK-yIrcJaHOOm1iXEWcGX11X9M2KEWyeLexTi81LiRetwDuoSnyoR89bWF4VSy9Brc6tOGEdzCGaIMc3LIN3v7LTHp4K7oNhnNoU6Y5h22y5mPz-S_SNJ0dhdZ4rRRdKTISd832QGx7Bq5r-tCcmR9bbHiRVU4r9EBcrD4Ii6mEqSryvHFcpuqqe5xXXuZAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.files: must have at least 1 elements",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a release that names a processor as others do, with a hyphen: invalid",
+      "record": {
+        "id": "bafkreifya6walggrckmrsxy5xnuopccsu5ji5kqtygstn2fdxu7htmfwfa",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreiglm2ptljzorlvhphc372z2mysb3ratisoixzm4jssjo3j7i67ufq",
+        "published": "2025-12-07T00:06:42.600Z",
+        "updated": "2025-12-07T00:06:42.600Z",
+        "slot": "bafkreigmmszoygeyi5dwbvir75igtspiuyw5hrnbyqd3dbc3xgfgeddhbu",
+        "body": {
+          "app": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreihwwgzv4f46vmnilr3fn7dyoch73jljrm3bs4l257mjiosxh6ern4/lantern",
+          "version": "1.5.0",
+          "channel": "stable",
+          "content": "Starts twice as fast.",
+          "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
+          "servers": [
+            "https://blossom.example"
+          ],
+          "files": [
+            {
+              "name": "lantern-1.5.0.apk",
+              "url": "https://heidi.example/lantern-1.5.0.apk",
+              "type": "application/vnd.android.package-archive",
+              "cid": "bafkreife52a3bcnf5naj3rcpyg2pbrpryyrosdblfzgbmzdcn7zyg7xkbe",
+              "size": 18350080,
+              "os": "android",
+              "arches": [
+                "arm64-v8a"
+              ],
+              "minOs": "26",
+              "appId": "example.lantern",
+              "versionCode": 10400,
+              "certificates": [
+                "bafkreibaye6x2buav3ol5souqtfeg4fcyyc2up7ljn5hlbcekxeyjuqa34"
+              ]
+            }
+          ]
+        },
+        "sig": "OZwekwmPMyvu11428PLpCeSMMJDV0pH5SUMJv-eU6IY_k04f7xo6leIC6HNNPtcW28C2bn6uHWWfliP62qSbRgzswZTpjbJBs4LlIU2cGOS03tKemvB1xNO9iz03vUBSHS2Bxk2FDweUW_BzmWmwsqb9nEwZ75BS3MKIp5DKtLZX94_P4lpkRQiIdAoCRqQNv0144KBjcEG3nHzl_VdNE0_uph-5xy1TNTbJCctPoedN_xuq5uuUxSbS17_jT64i2djSkQ6bamJt0u0lmiMXrTRvIE85g7rh4Ig9bU_MMDzZvXEVU486CEm1D6ESuy4VqMeTp0qxw5ZuZB3P8rIIG7RsMwabFv_n0Ip6QQfybzgKpQoFi7mu8ub6YWNkEPWZfsenG2gmabHbKyi-m7d1p8nLrYOVCuEpZe2IIAZhQdNSMxtFHyfL7be7U14kLvNb-GKMwiEVnRVywwbXw0hXdwkvi8HfjTwCD8pV1Ejfp8_SzSckIwp5erKnaUOJJlQNY_O0azEnUS2YJtgcNOplrkDwPOZg_mrlltTexQU8-1hiGJKQowlGwcYOfLIBFnw7qXRH3Ty1Otu_Gn7UIUyYYedbjhv3Kr08j9Z6Bkw0PFQUQmLn8NaqUysm-5-h6MEisLtfwgP1TLkTctEx1d21EETJEaDnrZEmqK8p21RcwJP2AVLDGCEZ_E80bF_KroOk-Mre5qZaH7YsihC6j7FcUhYaN4qe3GX7vcwZjnCXhx_Y--60V-y3nbGyog6sJKqvvDwOYgxJNqpFlMJWCBfdBJDp8CZSoafvpYYc2hjcRhPbE2AadnwmSp_6LrLxD7JxH5hKSV4omdQ5gV3M02nGkxPPXvmLch1ndnToRkhJqDAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.files[0].arches[0]: must match the pattern \"[a-z0-9]+(_[a-z0-9]+)*\"",
         "unresolved": false
       }
     },

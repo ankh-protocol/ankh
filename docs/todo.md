@@ -60,6 +60,9 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
   ([Media and emoji](../kinds/media.md)): try screenshots, artwork,
   comics and animations. A custom emoji has an avatar's, 128 KiB, and a post
   up to 32: try sets people use.
+- **Which app wrote a record?** Nostr's `client` tag says. It could be a field of
+  posts and comments that names an [App](../kinds/app.md), or a member of every
+  record, or nothing. It's anyone's claim, and tells everyone what someone uses.
 
 ### Requests
 
@@ -101,7 +104,8 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 
 A link to a record or an identity, with its author's
 [homes](../spec/11-homes.md) as relay hints, as `nevent` has, and to a page in a
-[site](../kinds/site.md). Someone with nothing but an identity can only ask
+[site](../kinds/site.md), which an [App](../kinds/app.md#opening-records) that is one
+needs to open records. Someone with nothing but an identity can only ask
 the relays they know for its homes: is there a way to look it up that no one
 runs, such as a hash table shared by relays?
 
@@ -189,6 +193,10 @@ problems fixed: reports; mutes; sets of custom emoji to pick
 from ([Custom emoji](../kinds/media.md#custom-emoji)); and approvals for
 moderation. And what other networks have that Nostr's common kinds don't:
 
+- Lists of [App](../kinds/app.md)s, as a store or a friend would make, and of
+  anything else with a URI.
+- An app's name and description in several languages.
+- That whoever holds an Android certificate is who publishes the app.
 - Polls: one that can't change once people vote, which a post quotes, and votes.
 - Pinned posts, kept out of the profile.
 - Who may comment on or quote a post, and comments its author hides.

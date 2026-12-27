@@ -114,6 +114,8 @@ export const SECTIONS: Section[] = [
       kind('room-leave', 'D54'),
       { part: 'Other' },
       kind('site', 'O49'),
+      kind('app', 'D4'),
+      kind('release', 'P2'),
       kind('channel-message', 'N36'),
       kind('channel-request', 'D46'),
       kind('kind-info', 'V10'),

@@ -468,34 +468,36 @@ export class Explainer {
     return t;
   }
 
-  private filter(v: Value, outer: In, key?: Tip): void {
+  /** `inside` is the path to what a filter in `$elemMatch` is on, whose names are of its elements' members. */
+  private filter(v: Value, outer: In, key?: Tip, inside?: string): void {
     if (v.type !== 'object') {
       if (v.type !== 'array' && key) this.tips.set(v.token, key);
       return;
     }
     const s = this.resolve({ $ref: '#/$defs/filter' });
-    const within = memberOf(v, 'kind') ? this.filterKind(v) : outer;
+    const within = !inside && memberOf(v, 'kind') ? this.filterKind(v) : outer;
     for (const m of v.members) {
       if (m.name.startsWith('$')) {
         const p = s.properties?.[m.name] ?? this.docs.schemas.operators!.properties![m.name];
         if (!p) this.unknown(m.name);
         const tip = p ? this.schemaTip(m.name, this.resolve(p)) : { name: m.name };
         this.tips.set(m.key, tip);
-        if (m.value?.type === 'array') m.value.items.forEach((x) => (x.type === 'object' ? this.filter(x, within, tip) : this.scalar(x as never, {}, within, tip)));
+        if (m.value?.type === 'array') m.value.items.forEach((x) => (x.type === 'object' ? this.filter(x, within, tip, inside) : this.scalar(x as never, {}, within, tip)));
         else if (m.value) this.condition(m.value, undefined, within, tip);
         continue;
       }
-      const tip = this.path(m.name, within);
+      const path = inside ? `${inside}.${m.name}` : m.name;
+      const tip = this.path(path, within);
       this.tips.set(m.key, tip);
-      const about = m.name.startsWith('body.') ? undefined : m.name.startsWith('meta.') ? this.docs.schemas.meta!.properties![m.name.slice(5)] : this.docs.schemas.record!.properties![m.name];
-      this.condition(m.value, about, within, tip);
+      const about = path.startsWith('body.') ? undefined : m.name.startsWith('meta.') ? this.docs.schemas.meta!.properties![m.name.slice(5)] : this.docs.schemas.record!.properties![m.name];
+      this.condition(m.value, about, within, tip, path);
     }
   }
 
   /** What a path must be: a value of the form its schema says, or operators. */
-  private condition(v: Value | undefined, about: Schema | undefined, within: In, key: Tip): void {
+  private condition(v: Value | undefined, about: Schema | undefined, within: In, key: Tip, path?: string): void {
     if (!v) return;
-    if (v.type === 'array') return v.items.forEach((x) => this.condition(x, about, within, key));
+    if (v.type === 'array') return v.items.forEach((x) => this.condition(x, about, within, key, path));
     if (v.type !== 'object') {
       const s = about && this.resolve(about);
       return this.scalar(v, s?.anyOf ? this.resolve(s.anyOf[0]!) : s?.type === 'array' ? {} : (s ?? {}), within, key);
@@ -516,7 +518,8 @@ export class Explainer {
         if (m.value?.type === 'scalar') this.tips.set(m.value.token, this.path(String(m.value.value), from ? this.filterKind(from) : {}));
         else if (m.value?.type === 'placeholder') this.tips.set(m.value.token, tip);
       } else if (m.name === '$exists') this.schema(m.value, p, within, tip);
-      else this.condition(m.value, about, within, tip);
+      else if (m.name === '$elemMatch' && m.value?.type === 'object' && m.value.members.some((x) => !x.name.startsWith('$') || /^\$(and|or|nor)$/.test(x.name))) this.filter(m.value, within, tip, path);
+      else this.condition(m.value, about, within, tip, path);
     }
   }
 

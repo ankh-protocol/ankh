@@ -2675,6 +2675,71 @@ takes a fetch per directory; an archive of the whole site, which can't be
 fetched or reused in part; and naming the first of a line of copies as well as
 the last, as NIP-5A's `A` does, since following `copiedFrom` finds it.
 
+### An app is described once
+
+**One `app` record says what an app is, what it runs on and which kinds it
+opens** ([App](../kinds/app.md)). Nostr has two kinds for it: NIP-89's, of apps
+that open events, and NIP-82's, of apps to install. An app that is both is
+described twice, by records that don't know of each other.
+
+- **`opens` is a prefix**, to which the URI is added, not a template. Every
+  thing on Ankh has one URI, so there's no form to choose, as between `nevent`
+  and `nprofile`, and nothing to replace.
+- The kinds an app opens say what it supports better than a list of documents.
+- Recommending an app is a reaction to it. NIP-89's recommendation is one record
+  for each kind, that lists apps, so liking an app takes many, and two
+  devices that change one undo each other.
+- **`builds` repeats what the releases have**, on purpose. A store for one
+  sort of package would otherwise read every release of every app to find those
+  it can offer. If the two disagree, a store lists an app that it has nothing
+  of, and no more harm is done.
+- The system and the processor are two members, each with one name for a thing.
+  NIP-82 has one for both, so what runs on every Linux lists them all, and one
+  processor is `aarch64`, `arm64` or `arm64-v8a`.
+
+### A release has its files in it
+
+**One `release` record has the notes and every file of a version**
+([Release](../kinds/release.md)). NIP-82 has a record for each file, which the
+release names by id.
+
+- Nobody asks for one file without its release, and a file means nothing
+  without one. Apart, a reader makes two requests and checks a signature for
+  each, and a relay can hold some of a version and not the rest.
+- A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
+  relays take by default.
+- What's to be trusted of a file, such as that someone built the same one, can
+  be said of its `cid`, which stays as it is wherever the file is listed.
+
+**A release can be edited, but its files can't.** Notes have mistakes, and a
+build for one system is often ready after the others. NIP-82's can be edited
+too, but there an edit changes the only date, so nothing tells an old release
+corrected from a new one. Here `published` stays, and orders them.
+
+**The latest is by date, in a channel, not by version.** Versions are written in
+too many ways to compare: is `1.0-hotfix` before `1.0` or after? A rule for it
+would have to be the same in every client, and a relay couldn't sort by it. The
+cost: fixes to an old version need a channel of their own.
+
+**The slot is made from the app and version**, so a version can't be released
+twice, or at an address that says another.
+
+**Only the app's author releases it.** The app's address then says whom to
+trust, and an updater needs nothing else. People who work on an app together,
+and the machines that build it, have keys limited to its releases, so there's no
+list of maintainers to look up, or to get wrong.
+
+**A bad release is `withdrawn`**, each by itself, not all before some version,
+since versions aren't compared.
+
+The cost: relays can't check that a release is by its app's author, as a
+definition relates no field to another, so readers do.
+
+Rejected: a regular record, which can't be corrected; a release of a repository,
+not of an app, as many apps have none that is public, and some repositories have
+several; and only packages that need nothing else, as NIP-82 has it, since a
+`.deb` is what people want on Debian.
+
 ## Sizes
 
 | Object | Approximate size (JSON) |

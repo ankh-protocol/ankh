@@ -24,6 +24,8 @@ import {
   SPACE_KIND,
   ALL_DEFINITIONS,
   type Definition,
+  RELEASE_DEFINITION,
+  slotFrom,
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
@@ -43,7 +45,7 @@ import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectS
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -59,6 +61,8 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'message-reaction': ALL_DEFINITIONS['message-reaction']!,
   'room-leave': ALL_DEFINITIONS['room-leave']!,
   site: ALL_DEFINITIONS.site!,
+  app: ALL_DEFINITIONS.app!,
+  release: ALL_DEFINITIONS.release!,
   homes: ALL_DEFINITIONS.homes!,
 };
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
@@ -92,6 +96,30 @@ const SITE: Manifest = {
   },
 };
 const siteBody = { manifest: encodeManifest(SITE).manifest, servers: ['https://blossom.example'], title: 'Heidi\'s notes' };
+
+// Apps and their releases (kinds/app.md, kinds/release.md).
+const APK = 'application/vnd.android.package-archive';
+const FLATPAK = 'application/vnd.flatpak';
+const appBody: Body = {
+  name: 'Lantern',
+  summary: 'Read and write posts, by a warm light.',
+  url: 'https://lantern.example/',
+  license: 'AGPL-3.0-or-later',
+  builds: [{ type: 'text/html' }, { type: APK, os: 'android', arches: ['aarch64'] }, { type: FLATPAK, os: 'linux', arches: ['x86_64', 'aarch64'] }],
+  opens: [{ kinds: [K.post, K.profile], url: 'https://lantern.example/open?uri=' }],
+};
+const releaseBody = (app: string, version: string) => ({
+  app,
+  version,
+  channel: 'stable',
+  content: 'Starts twice as fast.',
+  commit: 'b2b4e840bee180905ea2b64f2be46f91e47ba6e9',
+  servers: ['https://blossom.example'],
+  files: [
+    { name: `lantern-${version}.apk`, ...mediaFile(`lantern-${version}.apk`, APK, 18_350_080), os: 'android', arches: ['aarch64'], minOs: '26', appId: 'example.lantern', versionCode: 10_400, certificates: [cidOf({ file: 'lantern.der' })] },
+    { name: `lantern-${version}.flatpak`, ...mediaFile(`lantern-${version}.flatpak`, FLATPAK, 24_117_248), os: 'linux', arches: ['x86_64'] },
+  ],
+});
 
 function siteVectors() {
   const text = canonical(SITE);
@@ -806,6 +834,11 @@ function keyVectors() {
     slot: '24g3twyjioqj7',
     body: { content: 'Agreed. And did you see Ivy\'s public post?', parent: uriOf(ivyInClub), ancestors: [uriOf(ivyInClub)], depth: 1, mentions: [ivy.identity], quote: uriOf(ivyPost), refs: [refOf(ivyInClub), refOf(ivyPost)] },
   });
+  // An app of Heidi's, and two of its releases (kinds/app.md, kinds/release.md).
+  const lantern = formatAddress(id, K.app, 'lantern');
+  const releaseSlot = (version: string) => slotFrom(RELEASE_DEFINITION, { author: id, body: { app: lantern, version } })!;
+  const release13 = addressable(1, { at: 402_100, kind: K.release, slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0') });
+  const release14 = addressable(1, { at: 402_200, kind: K.release, slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.4.0') });
   const clubReaction = inClub(1, { at: 500_400, ...reacting(uriOf(ivyInClub), '❤️') });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
@@ -888,6 +921,14 @@ function keyVectors() {
     { name: 'a site by name, copied from another site, with where its source is: valid', record: addressable(1, { at: 401_920, kind: K.site, slot: 'my-notes', body: { ...siteBody, summary: 'What I learn', source: 'https://git.example/notes', copiedFrom: 'https://ivy.example/' } }) },
     { name: 'a site whose name has a capital: invalid', record: addressable(1, { at: 401_930, kind: K.site, slot: 'Notes', body: siteBody }) },
     { name: 'a site that gives only its manifest\'s CID: invalid, as it needs a size too', record: addressable(1, { at: 401_940, kind: K.site, slot: 'notes', body: { ...siteBody, manifest: { cid: siteBody.manifest.cid } } }) },
+    { name: 'an app, with what it\'s made for and which kinds it opens: valid', record: addressable(1, { at: 402_010, kind: K.app, slot: 'lantern', body: appBody }) },
+    { name: 'an app whose slot is empty: invalid', record: addressable(1, { at: 402_020, kind: K.app, slot: '', body: appBody }) },
+    { name: 'an app with a build that says no type: invalid', record: addressable(1, { at: 402_030, kind: K.app, slot: 'torch', body: { ...appBody, builds: [{ os: 'linux' }] } }) },
+    { name: 'a release of the app, its slot made from the app and version: valid', record: release14 },
+    { name: 'the release before it, edited after it came out, which keeps its place in time: valid', record: addressable(1, { at: 402_300, kind: K.release, slot: releaseSlot('1.3.0'), body: { ...releaseBody(lantern, '1.3.0'), withdrawn: true, content: 'Withdrawn: it loses drafts.' }, edits: release13 }) },
+    { name: 'a release at the slot of another version: invalid', record: addressable(1, { at: 402_400, kind: K.release, slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.5.0') }) },
+    { name: 'a release without files: invalid', record: addressable(1, { at: 402_500, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [] } }) },
+    { name: 'a release that names a processor as others do, with a hyphen: invalid', record: addressable(1, { at: 402_600, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [{ ...releaseBody(lantern, '1.5.0').files[0]!, arches: ['arm64-v8a'] }] } }) },
     { name: 'a site with no servers: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, servers: [] } }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
     { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
@@ -1268,6 +1309,11 @@ function keyVectors() {
     { name: 'bookmarked records: their URIs joined with the bookmarks\' slots', query: { where: { 'meta.uri': { $in: { $from: { kind: K.bookmark }, $select: 'slot' } } } } },
     { name: 'reactions with one custom emoji, by its cid', query: { where: { kind: K.reaction, 'body.reactions': blobcat.cid } } },
     { name: 'reactions and reposts mentioning Ivy, as comments answering her do', query: { where: { kind: { $in: [K.reaction, K.repost] }, 'body.mentions': ivy.identity } } },
+    { name: 'apps with a build for Android on AArch64, whether it says so or runs on any processor', query: { where: { kind: K.app, 'body.builds': { $elemMatch: { os: 'android', $or: [{ arches: 'aarch64' }, { arches: { $exists: false } }] } } } } },
+    { name: 'apps with a Flatpak for Android, which no one build is: nothing', query: { where: { kind: K.app, 'body.builds': { $elemMatch: { os: 'android', type: FLATPAK } } } } },
+    { name: 'apps that open posts', query: { where: { kind: K.app, 'body.opens.kinds': K.post } } },
+    { name: 'an app\'s releases, the latest first, though the one before was edited since', query: { where: { kind: K.release, author: id, 'body.app': lantern } } },
+    { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.withdrawn': { $ne: true }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },
     { name: 'posts in a space, asked by a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
     { name: 'posts in a space, asked anonymously: nothing, as if it didn\'t exist', query: { where: { space: club, kind: K.post } } },
     { name: 'posts in a space, asked by someone not in it: nothing', query: { where: { space: club, kind: K.post } }, as: outsider },

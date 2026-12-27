@@ -103,6 +103,7 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([Media and emoji](../kinds/media.md)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped. Size, dimensions and a ThumbHash are required and images are at most 512 KiB, so a bridge fetches the file, and shrinks it or sends it as a `file` |
 | `L`, `l` | `languages`, for a language; `labels`, for what a label there means |
 | relay hints | `relays`, in `refs` only |
+| `client` | nowhere yet ([to do](todo.md#kinds)) |
 
 - `refs` gives the version seen (`id`)
   ([References](../kinds/fields.md#references)), and a web page's
@@ -143,6 +144,10 @@ Named by their definition's hash: no registry
 | `30023` | `article` | its `d` tag |
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `servers`, `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
 | `5128` | none: a manifest's CID names a version for good ([Publishing](../kinds/site.md#publishing)) | |
+| `32267` (NIP-82) | `app` ([App](../kinds/app.md)): `image` as `media`, `t` as `topics`, `repository` as `source`; `f`, with the types of its assets, as `builds` | a name: its `d` tag has periods |
+| `30063`, with its `3063`s (NIP-82) | one `release` ([Release](../kinds/release.md)): its assets are `files`, `c` is `channel`, with `main` as `stable`, and `f` is `os` and `arches`. `supported_nip` is the app's `opens`; `min_allowed_version` is `withdrawn` on each version before it | made from its app and version |
+| `31990` (NIP-89) | the same `app`: `k` tags and URLs are its `opens`. A `url` ends where the URI goes, so one with more after `<bech32>` can't be carried over | a name |
+| `31989` (NIP-89) | a `reaction` to the app ([Opening records](../kinds/app.md#opening-records)) | made from its subject |
 
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works
