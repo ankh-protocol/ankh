@@ -63,19 +63,9 @@ export interface Type {
   role?: Role[];
   /** A field's of an addressable kind, a string with values: the version whose value is last in them is current (04 §1). One in a kind. */
   ratchet?: boolean;
-  /** An id's or address's, as a field or a field's array's elements: what the record it names must be (03 §6.2). */
-  target?: Target;
-  /** An id's or address's with a target in the same space, or an identity's: publishing the record deletes what it names, or an identity's records, which its author may delete (03 §6.3, 04 §5). */
+  /** An id's, address's or identity's, as a field or a field's array's elements: publishing the record deletes what it names, in the same space, or an identity's records, if its author may (03 §6.2, 04 §5). */
   deletes?: true;
   index?: string[];
-}
-
-/** 03 §5: what the record an id or address names must be. */
-export interface Target {
-  /** Paths to identities, one of which wrote it (03 §3). */
-  author?: string[];
-  /** `same`: in the record's space, or public with it. */
-  space?: 'same';
 }
 
 /** A definition (03 §3). */
@@ -153,13 +143,6 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
         from: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 16, unique: true },
         role: { type: 'array', of: { type: 'string', values: ['root', 'signing', 'encryption', 'file'] }, min: 1, max: 4, unique: true },
         ratchet: { type: 'boolean' },
-        target: {
-          type: 'object',
-          fields: {
-            author: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
-            space: { type: 'string', values: ['same'] },
-          },
-        },
         deletes: { type: 'boolean' },
         index: { type: 'array', of: { type: 'string', min: 1, max: 32 }, min: 1, unique: true },
       },
@@ -217,8 +200,8 @@ export const DELETION_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
-      addresses: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+      ids: { type: 'array', of: { type: 'id', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
+      addresses: { type: 'array', of: { type: 'address', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
       identities: { type: 'array', of: { type: 'identity', deletes: true }, min: 1, max: 256, unique: true, index: ['exact'] },
       content: { type: 'string' },
     },
@@ -942,7 +925,7 @@ export function isDeletable(d: Definition): boolean {
   return deletersOf(d).length > 0;
 }
 
-/** Can records of this kind delete others, by a field with `deletes` (03 §6.3, 04 §5)? */
+/** Can records of this kind delete others, by a field with `deletes` (03 §6.2, 04 §5)? */
 export function canDelete(d: Definition): boolean {
   return Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);
 }
@@ -968,7 +951,7 @@ export function valueAt(path: string, e: { body: Record<string, unknown> }): unk
   return Object.hasOwn(o, name) ? o[name] : undefined;
 }
 
-/** The identities a record holds at `paths` (03 §4), as `readers`, `deleters` and `target` name them. Assumes the record follows its kind. */
+/** The identities a record holds at `paths` (03 §4), as `readers` and `deleters` name them. Assumes the record follows its kind. */
 export function identitiesAt(paths: readonly string[], e: { author: string; slot?: string; body: Record<string, unknown> }): string[] {
   return paths.flatMap((p) => {
     const v = valueAt(p, e);
@@ -991,7 +974,7 @@ function alwaysAt(d: Definition, path: string): boolean {
   return !path.startsWith('body.') || (d.body.required ?? []).includes(path.slice('body.'.length));
 }
 
-/** 03 §8.2: check paths to identities, as `readers`, `deleters` and `target` take. */
+/** 03 §8.2: check paths to identities, as `readers` and `deleters` take. */
 function checkWho(d: Definition, paths: readonly string[], where: string): void {
   for (const p of paths) {
     if (p === 'slot' && d.slot === undefined) fail('invalid', `${where}: a regular kind has no slot`);
@@ -1269,8 +1252,8 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   boolean: { optional: [] },
   timestamp: { optional: [] },
   identity: { optional: ['deletes'] },
-  id: { optional: ['target', 'deletes'] },
-  address: { optional: ['target', 'deletes'] },
+  id: { optional: ['deletes'] },
+  address: { optional: ['deletes'] },
   cid: { optional: ['from'] },
   key: { optional: ['role'] },
   url: { optional: ['max'] },
@@ -1423,13 +1406,9 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     }
   }
   const inField = /^definition\.body\.fields\.[^.]+(\.of)?$/.test(where);
-  if (t.target !== undefined && !inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes target`);
-  if (t.target?.author !== undefined) checkWho(d, t.target.author, `${where}.target.author`);
   if (t.deletes !== undefined) {
     if ((t.deletes as boolean) === false) fail('invalid', `${where}.deletes: true, or absent`);
     if (!inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes deletes`);
-    // A record named one by one is in the deletion's space (12 §2). An identity is in none.
-    if (t.type !== 'identity' && t.target?.space !== 'same') fail('invalid', `${where}.deletes: only with a target whose space is same`);
   }
   if (t.ratchet !== undefined) {
     if (!/^definition\.body\.fields\.[^.]+$/.test(where) || d.slot === undefined) fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);
@@ -1474,7 +1453,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       walk(t.of!, `${where}.of`, path, false, false, d, out);
       break;
     case 'encrypted':
-      // Nobody but the author sees what's in it, so it's no field's: no path reaches it, and it takes no target or deletes (03 §6.3).
+      // Nobody but the author sees what's in it, so it's no field's: no path reaches it, and it takes no deletes (03 §6.2).
       walk(t.of!, `${where}.encrypted.of`, '', false, false, d, out);
       break;
     case 'object': {
@@ -1554,7 +1533,7 @@ export function checkDefinition(x: unknown): IndexMap {
     if (!narrows) fail('invalid', `definition.scope: ${p} is neither slot nor body. and a field of type string or url, or an array of cid`);
   }
   if (canDelete(d)) {
-    // What a record deleted stays deleted: it is never edited, deleted, expired, dropped or hidden, and someone made it (03 §6.3).
+    // What a record deleted stays deleted: it is never edited, deleted, expired, dropped or hidden, and someone made it (03 §6.2).
     const why = (rule: string) => fail('invalid', `definition: a kind with a field that deletes has ${rule}`);
     if (d.slot !== undefined) why('no slot');
     if (d.deleters?.length !== 0) why('deleters []');
@@ -1588,27 +1567,21 @@ export function slotFrom(d: Definition, e: { author: string; space?: string; bod
   return cidOf(o);
 }
 
-/** What a record names in a field with `target` or `deletes` (03 §6.2). An identity has no target. */
+/** What a record names in a field with `deletes` (03 §6.2). */
 export interface Named {
   value: string;
   type: 'id' | 'address' | 'identity';
-  target: Target;
-  deletes: boolean;
 }
 
-/**
- * 03 §6.2: what a valid body names in fields with `target` or `deletes`, each
- * with its target and whether the record deletes it, as a field or a field's
- * array's elements.
- */
-export function targetsOf(d: Definition, body: Record<string, unknown>): Named[] {
+/** 03 §6.2: what a valid body names in fields with `deletes`, as a field or a field's array's elements. */
+export function namedToDelete(d: Definition, body: Record<string, unknown>): Named[] {
   const out: Named[] = [];
   for (const [name, t] of Object.entries(d.body.fields)) {
     if (!Object.hasOwn(body, name)) continue;
     const one = t.type === 'array' ? t.of! : t;
-    if ((one.target === undefined && one.deletes !== true) || (one.type !== 'id' && one.type !== 'address' && one.type !== 'identity')) continue;
+    if (one.deletes !== true) continue;
     const v = body[name];
-    for (const x of Array.isArray(v) ? v : [v]) out.push({ value: x as string, type: one.type, target: one.target ?? {}, deletes: one.deletes === true });
+    for (const x of Array.isArray(v) ? v : [v]) out.push({ value: x as string, type: one.type as Named['type'] });
   }
   return out;
 }

@@ -222,7 +222,7 @@ export const DEFINITIONS = {
       closed: false,
     },
   },
-  /** A statement that may take the place of an earlier one, which publishing it deletes (03 §6.3, 04 §5). */
+  /** A statement that may take the place of an earlier one, which publishing it deletes (03 §6.2, 04 §5). */
   correction: {
     name: 'correction',
     expires: 'forbidden',
@@ -231,12 +231,12 @@ export const DEFINITIONS = {
       type: 'object',
       fields: {
         content: { type: 'string', max: 1000, index: ['text'] },
-        replaces: { type: 'id', target: { space: 'same' }, deletes: true },
+        replaces: { type: 'id', deletes: true },
       },
       required: ['content'],
     },
   },
-  /** A moderator's action on others' records, with a reason from a list, which deletes them (03 §6.3, 12 §4). */
+  /** A moderator's action on others' records, with a reason from a list, which deletes them (03 §6.2, 12 §4). */
   takedown: {
     name: 'takedown',
     expires: 'forbidden',
@@ -245,7 +245,7 @@ export const DEFINITIONS = {
     body: {
       type: 'object',
       fields: {
-        records: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 64, unique: true },
+        records: { type: 'array', of: { type: 'address', deletes: true }, min: 1, max: 64, unique: true },
         reason: { type: 'string', values: ['spam', 'abuse', 'off-topic'], index: ['exact'] },
       },
       required: ['records', 'reason'],

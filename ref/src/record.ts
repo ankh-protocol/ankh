@@ -18,7 +18,7 @@ import {
   KEY_KIND,
   MAX_INDEXED_VALUES,
   slotFrom,
-  targetsOf,
+  namedToDelete,
   type Definition,
   type KindLookup,
   type Named,
@@ -215,28 +215,26 @@ export interface Deleted {
 
 /** What a record deletes: what its kind's fields with `deletes` name (04 §5). Assumes it passed checkRecord. */
 export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): Deleted {
-  const named = targetsOf(d, e.body).filter((t) => t.deletes);
+  const named = namedToDelete(d, e.body);
   const of = (type: Named['type']) => [...new Set(named.filter((t) => t.type === type).map((t) => t.value))];
   return { ids: of('id'), addresses: of('address'), identities: of('identity') };
 }
 
 /**
- * 03 §6.2: the addresses in fields with `target` name what it allows, and
- * outside spaces a record deletes no identity's records but its author's. An id's
- * target is checked once its record is known, by whoever acts on it. Whether
+ * 03 §6.2: the addresses a record deletes are in its space, and outside spaces
+ * it deletes no identity's records but its author's. An id's space is checked
+ * once its record is known, by whoever acts on it. Whether
  * the author may name others' records in a space is the store's to decide,
  * from the roles it holds. What an address's kind allows takes its
  * definition, so naming an address of a kind the verifier doesn't know is
  * unresolved (`kind-missing`).
  */
-function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
-  for (const { value, type, target, deletes } of targetsOf(d, x.body)) {
+function checkDeletes(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
+  for (const { value, type } of namedToDelete(d, x.body)) {
     if (type === 'identity' && x.space === undefined && value !== x.author) fail('invalid', `${value}: outside spaces, a record deletes only its author's records`);
     if (type !== 'address') continue;
     const a = parseAddress(value)!;
-    if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
-    if (target.author !== undefined && !identitiesAt(target.author, x).includes(a.author)) fail('invalid', `${value}: must be by one of the record's ${target.author.join(', ')}`);
-    if (!deletes) continue;
+    if (a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
     const t = lookupAddressed(a.kind, lookup);
     if (!isDeletable(t)) fail('invalid', `${value}: records of kind ${t.name} can't be deleted`);
     // An address is for those its kind's `deleters` name to delete, or in a space, its owner and moderators (04 §5).
@@ -257,8 +255,8 @@ function mayDeleteAddress(who: string, a: { author: string; slot: string }, d: D
  * the space's owner or a moderator?
  */
 export function namesOthers(x: AnkhRecord, d: Definition, lookup: KindLookup): boolean {
-  return targetsOf(d, x.body).some(({ value, type, deletes }) => {
-    if (!deletes || type === 'id') return false;
+  return namedToDelete(d, x.body).some(({ value, type }) => {
+    if (type === 'id') return false;
     if (type === 'identity') return value !== x.author;
     const a = parseAddress(value)!;
     return !mayDeleteAddress(x.author, a, lookupAddressed(a.kind, lookup));
@@ -389,7 +387,7 @@ export function checkRecord(x: unknown, lookup: KindLookup = standardKinds): Ank
   const d = lookup(e.kind);
   if (!d) throw new KindMissing(e.kind);
   checkAgainstKind(e, d);
-  checkTargets(e, d, lookup);
+  checkDeletes(e, d, lookup);
   return e;
 }
 

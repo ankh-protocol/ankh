@@ -1,4 +1,4 @@
-// 03 §6.3, 04 §5: fields with `deletes`, by which a kind of any definition deletes what its records name.
+// 03 §6.2, 04 §5: fields with `deletes`, by which a kind of any definition deletes what its records name.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -22,8 +22,8 @@ const ids = (rs: { id: string }[]) => rs.map((r) => r.id).sort();
 const correction = (who: typeof gina, ms: number, replaces?: string, more: { space?: string } = {}) =>
   record(who, { kind: K.correction, at: ms, body: { content: 'Friday.', ...(replaces === undefined ? {} : { replaces }) }, ...more });
 
-test('deletes goes on an id or address with a target in the same space, or an identity, in a kind whose records last (03 §5, §8.2)', () => {
-  const field = { type: 'id', target: { space: 'same' }, deletes: true };
+test('deletes goes on an id, an address or an identity, in a kind whose records last (03 §5, §8.2)', () => {
+  const field = { type: 'id', deletes: true };
   const kind = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { gone: field }) => {
     const d = { name: 'x', expires: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more } as Record<string, unknown>;
     for (const k of Object.keys(d)) if (d[k] === undefined) delete d[k];
@@ -44,8 +44,6 @@ test('deletes goes on an id or address with a target in the same space, or an id
   assert.match(kind({ space: 'forbidden', key: 'null' }), /has an author, so not key null/);
   assert.match(kind({ space: 'forbidden', readers: ['author'] }), /has no readers/);
   assert.match(kind({}, { gone: { ...field, deletes: false } }), /deletes: true, or absent/);
-  assert.match(kind({}, { gone: { type: 'id', deletes: true } }), /deletes: only with a target whose space is same/);
-  assert.match(kind({}, { gone: { type: 'id', target: { author: ['author'] }, deletes: true } }), /deletes: only with a target whose space is same/);
   assert.match(kind({}, { gone: { type: 'cid', deletes: true } }), /a cid takes no deletes/);
   assert.match(kind({}, { o: { type: 'object', fields: { gone: field } } }), /only a field's type/);
   const who = { type: 'identity', deletes: true };
@@ -53,9 +51,8 @@ test('deletes goes on an id or address with a target in the same space, or an id
   assert.equal(kind({}, { who: { type: 'array', of: who } }), 'no error');
   assert.match(kind({ deleters: undefined }, { who }), /has deleters \[\]/);
   assert.match(kind({}, { o: { type: 'object', fields: { who } } }), /only a field's type, or its array's elements', takes deletes/);
-  assert.match(kind({}, { who: { ...who, target: { space: 'same' } } }), /an identity takes no target/);
   // The rules are for kinds that delete, and no others.
-  assert.equal(kind({ expires: undefined, deleters: undefined }, { seen: { type: 'id', target: { space: 'same' } } }), 'no error');
+  assert.equal(kind({ expires: undefined, deleters: undefined }, { seen: { type: 'id' } }), 'no error');
   assert.equal(canDelete(DELETION_DEFINITION), true);
   assert.equal(canDelete(DEFINITIONS.correction), true);
   assert.equal(canDelete(DEFINITIONS.statement), false);
@@ -307,18 +304,4 @@ test('whom an address\'s slot names may delete it, if its kind\'s deleters say s
   assert.equal(send(invite(20)), 201);
   assert.equal(send(record(hugo, { kind: DELETION_KIND, at: 21, body: { identities: [hugo.identity] } })), 201);
   assert.equal(s.get(invite(20).id), undefined);
-});
-
-test('a target\'s author is any of those its paths name (03 §6.2)', () => {
-  const REPLY: Definition = {
-    name: 'answer',
-    body: { type: 'object', fields: { to: { type: 'array', of: { type: 'identity' } }, about: { type: 'address', target: { author: ['author', 'body.to'] } } }, required: ['about'] },
-  };
-  const kind = kindOf(REPLY);
-  const eve = makeIdentity('deletes-eve');
-  const answer = (about: typeof gina, to?: string[]) => () => checkRecord(record(gina, { kind, body: { about: formatAddress(about.identity, K.article, 'a'), ...(to ? { to } : {}) } }), () => REPLY);
-  assert.doesNotThrow(answer(gina));
-  assert.doesNotThrow(answer(hugo, [eve.identity, hugo.identity]));
-  assert.throws(answer(hugo, [eve.identity]), /must be by one of the record's author, body\.to/);
-  assert.throws(answer(hugo), /must be by one of/);
 });

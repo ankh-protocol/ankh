@@ -34,7 +34,7 @@ import {
   WRAP_KIND,
   slotFrom,
   ALL_DEFINITIONS,
-  targetsOf,
+  namedToDelete,
   textPaths,
   unindexedOf,
   type Definition,
@@ -62,7 +62,7 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
   assert.equal(KEY_KIND, 'bafkreig35l3gkp56feob4aowh3nz23vm5euboebumqgljeyvbhkslx2yki');
-  assert.equal(DELETION_KIND, 'bafkreia3rha7up7hqkg3ycrh2f7drj33askrnt6347x2mnb5sdbrxgviju');
+  assert.equal(DELETION_KIND, 'bafkreiaogova47ai6i4yd4247ekzpmsnlsecdujcjd2ryb3ghykcobj7jq');
   assert.equal(AUTH_KIND, 'bafkreielummsaw56cvtfufmphzc7qa5gcnqvsnfdwhhyfxqjmrcdcbqpe4');
   assert.equal(PROFILE_KIND, 'bafkreigfuqcwixlswhyic37hiivicxqmoavz3abhywmhy43ntxp5uhnw5u');
   assert.equal(FOLLOW_KIND, 'bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny');
@@ -578,7 +578,7 @@ test('a slot from the record, a key in a role, and a ratchet (03 §3.2, §6.1, 0
   assert.equal(slotFrom(d, { author, body: { status: 'placed' } }), undefined);
 });
 
-test('requiredAny, and targets on ids and addresses (03 §3, §6.2)', () => {
+test('requiredAny, and what a body names to delete (03 §5.13, §6.2)', () => {
   assert.equal(defErr(regular({ a: { type: 'id' }, b: { type: 'address' } }, { requiredAny: [['a', 'b']] })), 'no error');
   assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: [['a', 'c']] })), /definition.body: requiredAny names c, which is not in its fields/);
   assert.match(defErr(regular({ a: { type: 'id' } }, { requiredAny: [['a']] })), /at least 2/);
@@ -588,19 +588,8 @@ test('requiredAny, and targets on ids and addresses (03 §3, §6.2)', () => {
   assert.equal(defErr(regular({ o: either })), 'no error');
   assert.equal(err(() => checkValue(either, { a: 'x', d: 'x' }, 'v')), 'no error');
   assert.match(err(() => checkValue(either, { a: 'x', b: 'x' }, 'v')), /v: must have at least one of c, d/);
-  const target = { author: ['author'], space: 'same' };
-  assert.equal(defErr(regular({ a: { type: 'address', target } })), 'no error');
-  assert.equal(defErr(regular({ a: { type: 'array', of: { type: 'id', target: { space: 'same' } } } })), 'no error');
-  assert.match(defErr(regular({ a: { type: 'id', target: { author: ['self'] } } })), /target.author: self is neither author, slot nor body. and a field/);
-  assert.match(defErr(regular({ a: { type: 'identity', target } })), /an identity takes no target/);
-  assert.match(defErr(regular({ a: { type: 'address', target: { author: 'author' } } })), /author: must be an array/);
-  // By any one of those its paths name.
-  const to = { to: { type: 'array', of: { type: 'identity' } }, note: { type: 'string' } };
-  assert.equal(defErr(regular({ ...to, a: { type: 'address', target: { author: ['author', 'body.to'] } } })), 'no error');
-  assert.match(defErr(regular({ ...to, a: { type: 'address', target: { author: ['body.note'] } } })), /target.author: body.note is not of type identity/);
-  assert.match(defErr(regular({ a: { type: 'address', target: { kinds: [] } } })), /unknown member kinds/);
-  assert.match(defErr(regular({ a: { type: 'address', target: { deletable: true } } })), /unknown member deletable/, 'deletes replaced it');
-  assert.match(defErr(regular({ o: { type: 'object', fields: { a: { type: 'address', target } } } })), /only a field's type, or its array's elements', takes target/);
-  const d = regular({ one: { type: 'address', target }, many: { type: 'array', of: { type: 'id', target } }, plain: { type: 'address' } }) as unknown as Definition;
-  assert.deepEqual(targetsOf(d, { one: 'ankh:x', many: ['b1', 'b2'], plain: 'ankh:y' }).map((t) => [t.type, t.value]), [['address', 'ankh:x'], ['id', 'b1'], ['id', 'b2']]);
+  // What a body names in fields with deletes.
+  const d = regular({ one: { type: 'address', deletes: true }, many: { type: 'array', of: { type: 'id', deletes: true } }, plain: { type: 'address' } }, { expires: 'forbidden', deleters: [] }) as unknown as Definition;
+  assert.equal(defErr(d), 'no error');
+  assert.deepEqual(namedToDelete(d, { one: 'ankh:x', many: ['b1', 'b2'], plain: 'ankh:y' }).map((t) => [t.type, t.value]), [['address', 'ankh:x'], ['id', 'b1'], ['id', 'b2']]);
 });

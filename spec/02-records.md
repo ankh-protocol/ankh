@@ -350,7 +350,7 @@ trying.
 ```
 
 What it names in fields with `deletes`
-([03 §6.3](03-definitions.md#63-deletes)): the ids, then the addresses, then
+([03 §6.2](03-definitions.md#62-deletes)): the ids, then the addresses, then
 the identities, each once. Absent if there are none, so
 `{ "meta.deletes": { "$exists": true } }` finds deletions of every kind
 ([04 §5](04-versions.md#5-deletion)).

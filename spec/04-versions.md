@@ -66,7 +66,7 @@ Sort by `published`, so edits don't bump records.
 ## 5. Deletion
 
 A **deletion** is a record that names others in a field with `deletes`
-([03 §6.3](03-definitions.md#63-deletes)): regular records by id, or
+([03 §6.2](03-definitions.md#62-deletes)): regular records by id, or
 addresses, in its space or none; or identities, for all of their records
 (§5.1). It deletes those its author may:
 
@@ -102,12 +102,12 @@ say who may. The kind `deletion` is for only deleting:
     "fields": {
       "ids": {
         "type": "array",
-        "of": { "type": "id", "target": { "space": "same" }, "deletes": true },
+        "of": { "type": "id", "deletes": true },
         "min": 1, "max": 256, "unique": true, "index": ["exact"]
       },
       "addresses": {
         "type": "array",
-        "of": { "type": "address", "target": { "space": "same" }, "deletes": true },
+        "of": { "type": "address", "deletes": true },
         "min": 1, "max": 256, "unique": true, "index": ["exact"]
       },
       "identities": {

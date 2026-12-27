@@ -2468,58 +2468,12 @@
               "url": "../../spec/03-definitions.md#61-ratchet"
             }
           },
-          "target": {
-            "type": "object",
-            "properties": {
-              "author": {
-                "type": "array",
-                "items": {
-                  "title": "path",
-                  "type": "string",
-                  "description": "A path from the top of a record: `author`, `slot`, `body.<field>`.",
-                  "externalDocs": {
-                    "description": "03 §4",
-                    "url": "../../spec/03-definitions.md#4-paths"
-                  },
-                  "maxLength": 69
-                },
-                "minItems": 1,
-                "maxItems": 8,
-                "uniqueItems": true,
-                "description": "It’s by one of the identities the record holds at these paths.",
-                "externalDocs": {
-                  "description": "03 §6.2",
-                  "url": "../../spec/03-definitions.md#62-target"
-                }
-              },
-              "space": {
-                "type": "string",
-                "oneOf": [
-                  {
-                    "const": "same",
-                    "description": "In the same space as this record, or public with it."
-                  }
-                ],
-                "description": "Where it is.",
-                "externalDocs": {
-                  "description": "03 §6.2",
-                  "url": "../../spec/03-definitions.md#62-target"
-                }
-              }
-            },
-            "additionalProperties": false,
-            "description": "What the record it names must be.",
-            "externalDocs": {
-              "description": "03 §6.2",
-              "url": "../../spec/03-definitions.md#62-target"
-            }
-          },
           "deletes": {
             "type": "boolean",
             "description": "Publishing the record deletes what this names.",
             "externalDocs": {
-              "description": "03 §6.3",
-              "url": "../../spec/03-definitions.md#63-deletes"
+              "description": "03 §6.2",
+              "url": "../../spec/03-definitions.md#62-deletes"
             }
           },
           "index": {

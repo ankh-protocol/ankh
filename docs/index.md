@@ -123,7 +123,7 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `closed` | `false`: members it does not name are allowed | [03 §5.13](../spec/03-definitions.md#513-object) |
-| `deletes` | Publishing the record deletes what this names | [03 §6.3](../spec/03-definitions.md#63-deletes) |
+| `deletes` | Publishing the record deletes what this names | [03 §6.2](../spec/03-definitions.md#62-deletes) |
 | `fields` | An object's members | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `from` | What a slot is made from | [03 §3.2](../spec/03-definitions.md#32-slot) |
 | `index` | How relays index it: `exact`, `text`, `prefix`, `sort` | [03 §7](../spec/03-definitions.md#7-indexes) |
@@ -138,7 +138,6 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 | `requiredAny` | Groups of which it must have one | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `role` | What a key is for | [03 §5.9](../spec/03-definitions.md#59-key) |
 | `tag` | The member that names the variant | [03 §5.16](../spec/03-definitions.md#516-union) |
-| `target` | What the record named must be | [03 §6.2](../spec/03-definitions.md#62-target) |
 | `to` | The type a `ref` is, or whom a field is sealed to | [03 §5.15](../spec/03-definitions.md#515-ref), [03 §5.19](../spec/03-definitions.md#519-sealed) |
 | `unique` | No two elements are the same | [03 §5.12](../spec/03-definitions.md#512-array) |
 | `values` | The only values allowed | [03 §5.1](../spec/03-definitions.md#51-string) |

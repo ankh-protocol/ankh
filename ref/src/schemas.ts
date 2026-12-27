@@ -203,7 +203,6 @@ const VALUE_WORDS: Record<string, Record<string, string>> = {
   space: { optional: 'Its records are public, or in a space. The default.', forbidden: 'Its records are always public.', required: 'Its records are always in a space.', owner: 'Its records are always in a space, and by its owner.', self: 'Each of its records is the space it’s in.' },
   key: { root: 'The author’s root signs them.', null: 'Nobody signs them: they’re by `did:null:null`.' },
   role: { root: 'For signing records of kinds with `key` `root`.', signing: 'For signing everything else.', encryption: 'For encrypting to an identity.', file: 'For opening an encrypted file.' },
-  'target.space': { same: 'In the same space as this record, or public with it.' },
 };
 
 /** What each type holds, and the section that defines it. */
@@ -275,8 +274,7 @@ const MEMBER_WORDS: Record<string, [string, string]> = {
   from: ['What the slot is made from: it’s the hash of these parts of the record.', '03 §3.2'],
   role: ['What the key must be for.', '03 §5.9'],
   ratchet: ['Versions only move forward through `values`: the one furthest along is current.', '03 §6.1'],
-  target: ['What the record it names must be.', '03 §6.2'],
-  deletes: ['Publishing the record deletes what this names.', '03 §6.3'],
+  deletes: ['Publishing the record deletes what this names.', '03 §6.2'],
   index: ['How relays index it, so that queries can use it.', '03 §7'],
 };
 
@@ -289,7 +287,7 @@ function fromType(t: Type, name: string): Schema {
     case 'string': {
       if (t.values) return words ? { type: 'string', oneOf: t.values.map((v) => ({ const: v, description: words[v]!, ...(name === 'type' ? { at: TYPE_WORDS[v]![1] } : {}) })) } : { type: 'string', enum: [...t.values] };
       const limits = { ...(t.min === undefined ? {} : { minLength: t.min }), ...(t.max === undefined ? {} : { maxLength: t.max }) };
-      return PATH_MEMBERS.has(name) || name === 'target.author' ? { ...VALUES.path!, ...limits } : { type: 'string', ...limits };
+      return PATH_MEMBERS.has(name) ? { ...VALUES.path!, ...limits } : { type: 'string', ...limits };
     }
     case 'integer':
       return { ...int, ...(t.min === undefined ? {} : { minimum: t.min }) };
@@ -318,7 +316,6 @@ function described(t: Type, words: Record<string, [string, string]>): Record<str
   return Object.fromEntries(Object.entries(t.fields!).map(([m, x]) => [t.required?.includes(m) ? m : `${m}?`, say(fromType(x, m), ...words[m]!)]));
 }
 
-const target = (DEFINITION_SCHEMA.types.type!.fields as Record<string, Type>).target!;
 const DEFINITIONS: Record<string, Schema> = {
   definition: {
     title: 'Kind definition',
@@ -333,13 +330,6 @@ const DEFINITIONS: Record<string, Schema> = {
     at: '03 §5',
   },
 };
-DEFINITIONS.type!.properties!.target = say(
-  obj({
-    'author?': say(fromType(target.fields!.author!, 'target.author'), 'It’s by one of the identities the record holds at these paths.', '03 §6.2'),
-    'space?': say(fromType(target.fields!.space!, 'target.space'), 'Where it is.', '03 §6.2'),
-  }),
-  ...MEMBER_WORDS.target!,
-);
 
 // ---------------------------------------------------------------------------
 // Queries

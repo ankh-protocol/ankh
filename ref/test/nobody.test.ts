@@ -43,7 +43,7 @@ const err = (f: () => unknown) => {
 /** A definition's errors, with members given as undefined left out. */
 const defErr = (d: Record<string, unknown>) => err(() => checkDefinition(Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))));
 
-test('a kind with key null: regular, in no space, with deleters other than its author, no scope, no target with author and no deletes (03 §3.6, §8.2)', () => {
+test('a kind with key null: regular, in no space, with deleters other than its author, no scope and no deletes (03 §3.6, §8.2)', () => {
   const nobody = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { x: { type: 'string' } }) =>
     ({ name: 'x', key: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more });
   assert.equal(defErr(nobody()), 'no error');
@@ -54,9 +54,8 @@ test('a kind with key null: regular, in no space, with deleters other than its a
   assert.match(defErr(nobody({ deleters: ['author'] })), /deleters: not author in a kind with key null/);
   assert.match(defErr(nobody({ readers: ['author'] })), /readers: not author in a kind with key null/);
   assert.match(defErr(nobody({ scope: ['body.x'] })), /scope: not with key null/);
-  assert.match(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { author: ['author'] } } } })), /target.author: not author in a kind with key null/);
-  assert.match(defErr(nobody({ expires: 'forbidden' }, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' }, deletes: true } } })), /deletes has an author, so not key null/);
-  assert.equal(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id', target: { space: 'same' } } } })), 'no error');
+  assert.match(defErr(nobody({ expires: 'forbidden' }, { ids: { type: 'array', of: { type: 'id', deletes: true } } })), /deletes has an author, so not key null/);
+  assert.equal(defErr(nobody({}, { ids: { type: 'array', of: { type: 'id' } } })), 'no error');
   assert.match(defErr(nobody({ author: 'nobody' })), /author/);
 });
 

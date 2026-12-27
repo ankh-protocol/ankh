@@ -471,8 +471,8 @@ kinds of its own.
 
 **A slot can be the CID of what's in the record (`from`), a key field can need a
 role (`role`), an address can only move forward along a field (`ratchet`), an
-object can need one of several members (`requiredAny`), an id or address can
-say what it names (`target`), and a kind can say what relays do with its records
+object can need one of several members (`requiredAny`), a field can delete what
+it names (`deletes`), and a kind can say what relays do with its records
 published (`publish`), how they relate to spaces and their owners (`space`),
 what signs them, if anything (`key`), and who may read them (`readers`) and
 delete them (`deleters`)**
@@ -484,10 +484,10 @@ delete them (`deleters`)**
   stays revoked. Now their definition says all three.
 - `from` also makes a version's key and limits fixed: other ones hash to
   another address.
-- Deletions needed three more: at least one of `ids` and `addresses`
-  (`requiredAny`), that what they name is in their space (`target`), and that
-  naming it deletes it (`deletes`,
-  [below](#any-kind-may-delete)). Who may delete is said once, in the kind
+- Deletions needed two more: at least one of `ids` and `addresses`
+  (`requiredAny`), and that naming a record deletes it (`deletes`,
+  [below](#any-kind-may-delete)). What's named is always in the deletion's own
+  space, as roles in one mean nothing in another, so no member says so. Who may delete is said once, in the kind
   deleted, not in the deletion.
 - `deleters` replaced the boolean `deletable`: no one, the author, or people
   the record names is one list. The author counts only if listed, there and
@@ -523,8 +523,11 @@ delete them (`deleters`)**
   is what a kind does to other records or requests (revocation, authentication,
   access), not what makes one valid.
 
-Rejected: a name of its own for unlimited keys. Theirs is made by the same rule
-as a limited key's, with `allow` absent.
+Rejected: a rule on whose records an id or address may name, such as only the
+author's own. No kind needed one, a relay can't check it of an id whose record it
+hasn't got, and whoever may delete is said by the kind deleted. And a name of its
+own for unlimited keys: theirs is made by the same rule as a limited key's, with
+`allow` absent.
 
 ### Definitions name things by their path in the record
 
@@ -546,9 +549,8 @@ the top, `author`, `slot` or `body.to`, as queries do**
   object type, which may be in an array or used in several places, and so has no
   one path.
 - **What may ever be several is a list**, since a kind can't change and a later
-  form would be another way to say the same: the roles a key may have, those a
-  target may be by, groups of which one member is needed, what to show of an
-  unknown kind. Whom a `sealed` field is to, its key and its kind stay single:
+  form would be another way to say the same: the roles a key may have,
+  groups of which one member is needed, what to show of an unknown kind. Whom a `sealed` field is to, its key and its kind stay single:
   a ciphertext has one of each.
 
 ### Slots are required
@@ -715,7 +717,7 @@ Rejected:
 ### Any kind may delete
 
 **A field with `deletes` deletes what it names, in a kind of any definition**
-([03 §6.3](../spec/03-definitions.md#63-deletes),
+([03 §6.2](../spec/03-definitions.md#62-deletes),
 [04 §5](../spec/04-versions.md#5-deletion)).
 
 - Before, relays knew the kind `deletion` by its id. A better one would have

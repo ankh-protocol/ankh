@@ -288,7 +288,7 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 
 | Member | Takes |
 | --- | --- |
-| `readers`, `deleters`, `target`'s `author` (§6.2) | Paths to identities: `author`, not in a kind with `key` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
+| `readers` (§3.7), `deleters` (§3.6) | Paths to identities: `author`, not in a kind with `key` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
 | `unlisted` (§3.8) | A field of type `string` or `cid` |
 | `from` (§3.2) | `author`; `space`, not in a kind with `space` `self`; or any field |
 | `scope` (§3.11) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
@@ -309,8 +309,8 @@ and what that type takes.
 | `boolean` (§5.3) | `true` or `false` | |
 | `timestamp` (§5.4) | a timestamp | |
 | `identity` (§5.5) | an identity | `deletes` |
-| `id` (§5.6) | a record's id | `target`, `deletes` |
-| `address` (§5.7) | an `ankh:` address | `target`, `deletes` |
+| `id` (§5.6) | a record's id | `deletes` |
+| `address` (§5.7) | an `ankh:` address | `deletes` |
 | `cid` (§5.8) | any CID | `from`, on a slot |
 | `key` (§5.9) | a key | `role` |
 | `url` (§5.10) | an absolute URL | `max` |
@@ -378,18 +378,19 @@ A DID ([01 §1](01-keys.md#1-the-identity)), such as `did:key:uoCQ1CJy…dKsw`.
 For a record's own people: whom it's to, or who may read it. The people a text
 mentions may not be on Ankh, so they are `url`s
 ([Mentions](../kinds/fields.md#mentions)). With `deletes`, it deletes all of
-theirs (§6.3).
+theirs (§6.2).
 
 ### 5.6 `id`
 
-A record's `id`: one version, and never what replaced it. A `target` says what
-it must be of (§6.2).
+A record's `id`: one version, and never what replaced it. With `deletes`, it
+deletes that record (§6.2).
 
 ### 5.7 `address`
 
 The `ankh:` URI of an addressable record
-([02 §5.1](02-records.md#51-a-records-uri)), whatever its current version. For
-something that may be of any kind, or not on Ankh, use a `url`.
+([02 §5.1](02-records.md#51-a-records-uri)), whatever its current version. With
+`deletes`, it deletes every version there (§6.2). For something that may be of
+any kind, or not on Ankh, use a `url`.
 
 ### 5.8 `cid`
 
@@ -550,8 +551,8 @@ its user.
 ```
 
 - It goes only on a field's type, in a kind whose `key` isn't `null`.
-- `of` takes no `index`, `target`, `deletes` or `ratchet`, at any depth, and
-  no `encrypted`: nobody else can see what's in it.
+- `of` takes no `index`, `deletes` or `ratchet`, at any depth, and no
+  `encrypted`: nobody else can see what's in it.
 - Relays check only that the field is base64url of at least 1,161 bytes. What's
   in it never makes a record invalid, since only its author can tell.
 - Whoever opens it checks the value against `of` and
@@ -588,9 +589,8 @@ what the record it's in tells of it:
 
 ## 6. Rules on fields
 
-Three members of a type give a field a meaning beyond its value. They go only
-on a field's type, or for `target` and `deletes`, on the type of its array's
-elements.
+Two members of a type give a field a meaning beyond its value. They go only on
+a field's type, or for `deletes`, on the type of its array's elements.
 
 ### 6.1 `ratchet`
 
@@ -605,37 +605,23 @@ dates. So an order delivered stays delivered, and a key revoked stays revoked.
 `true` goes on a `string` with `values`, in an addressable kind, and on one
 field at most.
 
-### 6.2 `target`
+### 6.2 `deletes`
 
 ```json type.fields
-"addresses": { "type": "array", "of": { "type": "address", "target": { "author": ["author"], "space": "same" } } }
-```
-
-What the record an `id` or `address` names must be:
-
-| Member | Value | The record named |
-| --- | --- | --- |
-| `author` | 1–8 paths to identities (§4) | is by one of those the record holds there |
-| `space` | `same` | is in the record's space, or public with it |
-
-An address shows its author and space, so relays check them. An id's target is
-checked once its record is known, by whoever acts on it.
-
-### 6.3 `deletes`
-
-```json type.fields
-"replaces": { "type": "id", "target": { "space": "same" }, "deletes": true }
+"replaces": { "type": "id", "deletes": true }
 ```
 
 Publishing a record deletes the records it names there, or all of an
 identity's, if its author may ([04 §5](04-versions.md#5-deletion)). A record
 without the field deletes nothing.
 
-- `true` goes on an `id` or `address` beside a `target` with `space` `same`, or
-  on an `identity`.
+- `true` goes on an `id`, an `address` or an `identity`.
+- What an `id` or `address` names MUST be in the record's space, or public with
+  it. An address shows its space, so relays check it. An id's is checked once
+  its record is known, by whoever acts on it.
 - What is deleted stays deleted, so its kind has no `slot`, `expires`
-  `forbidden`, `deleters` `[]`, `publish` `store`, no `readers`, and not
-  `key` `null`.
+  `forbidden`, `deleters` `[]`, `publish` `store`, no `readers` or
+  `unlisted`, and not `key` `null`.
 - Its [Kind info](../kinds/kind-info.md) SHOULD say what it deletes.
 
 The protocol's own such kind is `deletion` ([04 §5](04-versions.md#5-deletion)).
@@ -718,10 +704,11 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 It has a `slot` exactly when the kind does, and matches it and
 its `from`. It matches `space`, `key` (the author's root exactly when `root`,
 and by `did:null:null` exactly when `null`), `expires`/`maxLifetime`, `body` and
-every type in it, all the way down, with the targets of addresses, and §7.6's
-limits. An address in a field with `deletes` is one its author may delete
-([04 §5](04-versions.md#5-deletion)), or in a space, one of a kind its owner
-or moderators may. An identity in one is the author, or in a space, anyone.
+every type in it, all the way down, and §7.6's limits. An address in a field
+with `deletes` is in the record's space, or public with it, and one its author
+may delete ([04 §5](04-versions.md#5-deletion)), or in a space, one of a kind
+its owner or moderators may. An identity in one is the author, or in a space,
+anyone.
 
 ### 8.2 A definition
 
@@ -754,13 +741,6 @@ go, and what each needs or excludes beside it. The schema can't state those.
         "from": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 16, "unique": true },
         "role": { "type": "array", "of": { "type": "string", "values": ["root", "signing", "encryption", "file"] }, "min": 1, "max": 4, "unique": true },
         "ratchet": { "type": "boolean" },
-        "target": {
-          "type": "object",
-          "fields": {
-            "author": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
-            "space": { "type": "string", "values": ["same"] }
-          }
-        },
         "deletes": { "type": "boolean" },
         "index": { "type": "array", "of": { "type": "string", "min": 1, "max": 32 }, "min": 1, "unique": true }
       },
@@ -801,7 +781,7 @@ and signers do the same.
 | --- | --- | --- |
 | `key` | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
 | `encryption-key` | Says which key to encrypt to for an identity | [06 §1](06-encryption.md#1-encryption-keys) |
-| `deletion` | Deletes, as any kind can with `deletes` (§6.3), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
+| `deletion` | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
 | `auth` | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
 | `space` | Keeps records to its members | [12 §1](12-spaces.md#1-the-space-record) |
 | `member` | Lets someone into a space | [12 §3](12-spaces.md#3-members) |

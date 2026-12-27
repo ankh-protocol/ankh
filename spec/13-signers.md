@@ -812,7 +812,7 @@ What a client may do without the user being asked. It asks for them in
   lists on Nostr.
 - Any `nostr-` permission also allows `nostr-key`.
 - When a permission's kind has a field with `deletes`
-  ([03 §6.3](03-definitions.md#63-deletes)), the signer MUST say that it lets the
+  ([03 §6.2](03-definitions.md#62-deletes)), the signer MUST say that it lets the
   client delete. It never covers deleting all of an identity's records (§6.1).
 
 ## 5. Transports

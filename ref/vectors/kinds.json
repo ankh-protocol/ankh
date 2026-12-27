@@ -117,9 +117,6 @@
               "type": "array",
               "of": {
                 "type": "id",
-                "target": {
-                  "space": "same"
-                },
                 "deletes": true
               },
               "min": 1,
@@ -133,9 +130,6 @@
               "type": "array",
               "of": {
                 "type": "address",
-                "target": {
-                  "space": "same"
-                },
                 "deletes": true
               },
               "min": 1,
@@ -171,7 +165,7 @@
           ]
         }
       },
-      "id": "bafkreia3rha7up7hqkg3ycrh2f7drj33askrnt6347x2mnb5sdbrxgviju",
+      "id": "bafkreiaogova47ai6i4yd4247ekzpmsnlsecdujcjd2ryb3ghykcobj7jq",
       "indexes": {
         "body.ids": [
           "exact"
@@ -5686,9 +5680,6 @@
             },
             "replaces": {
               "type": "id",
-              "target": {
-                "space": "same"
-              },
               "deletes": true
             }
           },
@@ -5697,7 +5688,7 @@
           ]
         }
       },
-      "id": "bafkreiczcmn2rjov7pvl6lgecg6qhnruzdlvuaivaqequpsycijpbm557i",
+      "id": "bafkreiggq6tlkxhagfri5gpm3e27tqhzoopapnjpuxwfqjgcaslchutwd4",
       "indexes": {
         "body.content": [
           "text"
@@ -6190,52 +6181,6 @@
         }
       },
       "reason": "definition.body.fields.k.role: must be an array"
-    },
-    {
-      "name": "a target by whom a string field names",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "note": {
-              "type": "string"
-            },
-            "a": {
-              "type": "address",
-              "target": {
-                "author": [
-                  "body.note"
-                ]
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.a.target.author: body.note is not of type identity, or an array of them"
-    },
-    {
-      "name": "a target by whom a slot of another type names",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "a": {
-              "type": "address",
-              "target": {
-                "author": [
-                  "slot"
-                ]
-              }
-            }
-          }
-        },
-        "slot": {
-          "type": "string"
-        }
-      },
-      "reason": "definition.body.fields.a.target.author: slot is not of type identity, or an array of them"
     },
     {
       "name": "maxLifetime with expires forbidden",
@@ -7778,32 +7723,6 @@
       "reason": "definition.scope: not with key root, which signers never sign with for a client"
     },
     {
-      "name": "key null with a target naming its author",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "ids": {
-              "type": "array",
-              "of": {
-                "type": "id",
-                "target": {
-                  "author": [
-                    "author"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "key": "null",
-        "space": "forbidden",
-        "deleters": []
-      },
-      "reason": "definition.body.fields.ids.of.target.author: not author in a kind with key null, whose records are nobody's"
-    },
-    {
       "name": "readers naming a field that isn't required",
       "definition": {
         "name": "example",
@@ -8098,9 +8017,6 @@
           "fields": {
             "id": {
               "type": "id",
-              "target": {
-                "space": "same"
-              },
               "deletes": true
             }
           }
@@ -8117,9 +8033,6 @@
           "fields": {
             "id": {
               "type": "id",
-              "target": {
-                "space": "same"
-              },
               "deletes": true
             }
           }
@@ -8137,9 +8050,6 @@
           "fields": {
             "id": {
               "type": "id",
-              "target": {
-                "space": "same"
-              },
               "deletes": true
             }
           }
@@ -8157,9 +8067,6 @@
           "fields": {
             "id": {
               "type": "id",
-              "target": {
-                "space": "same"
-              },
               "deletes": true
             }
           }
@@ -8179,9 +8086,6 @@
           "fields": {
             "id": {
               "type": "id",
-              "target": {
-                "space": "same"
-              },
               "deletes": true
             }
           }
@@ -8196,14 +8100,14 @@
       "reason": "definition: a kind with a field that deletes has no readers"
     },
     {
-      "name": "deletes without a target in the same space",
+      "name": "deletes on a cid",
       "definition": {
         "name": "example",
         "body": {
           "type": "object",
           "fields": {
             "id": {
-              "type": "id",
+              "type": "cid",
               "deletes": true
             }
           }
@@ -8211,7 +8115,7 @@
         "deleters": [],
         "expires": "forbidden"
       },
-      "reason": "definition.body.fields.id.deletes: only with a target whose space is same"
+      "reason": "definition.body.fields.id: a cid takes no deletes"
     },
     {
       "name": "deletes on an identity that isn't a field or its array's elements",
@@ -8235,46 +8139,6 @@
         "expires": "forbidden"
       },
       "reason": "definition.body.fields.o.fields.who: only a field's type, or its array's elements', takes deletes"
-    },
-    {
-      "name": "a target on an identity",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "who": {
-              "type": "identity",
-              "target": {
-                "space": "same"
-              },
-              "deletes": true
-            }
-          }
-        },
-        "deleters": [],
-        "expires": "forbidden"
-      },
-      "reason": "definition.body.fields.who: an identity takes no target"
-    },
-    {
-      "name": "target.deletable, which deletes replaced",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "id": {
-              "type": "id",
-              "target": {
-                "space": "same",
-                "deletable": true
-              }
-            }
-          }
-        }
-      },
-      "reason": "definition.body.fields.id.target: unknown member deletable"
     },
     {
       "name": "the old boolean deletable",

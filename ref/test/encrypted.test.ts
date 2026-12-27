@@ -128,7 +128,7 @@ test('encrypted is only a field\'s type, names its key, and what\'s in it takes 
   assert.throws(def({ ...encrypted(string), index: ['exact'] }), /exact indexes/);
   assert.throws(def(encrypted({ ...string, index: ['exact'] })), /takes index/);
   assert.throws(def(encrypted({ type: 'object', fields: { y: { ...string, index: ['exact'] } } })), /takes index/);
-  assert.throws(def(encrypted({ type: 'id', target: { space: 'same' } })), /takes target/);
+  assert.throws(def(encrypted({ type: 'id', deletes: true })), /takes deletes/);
   assert.throws(def(encrypted({ type: 'identity', deletes: true })), /takes deletes/);
   assert.throws(def(encrypted({ type: 'string', values: ['a'], ratchet: true })), /takes ratchet/);
   assert.throws(def(encrypted(string), { key: 'null', space: 'forbidden', deleters: [] }), /key null/);

@@ -835,7 +835,7 @@ export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf 
 /**
  * Does a record match a filter on one record by itself (`checkRecordFilter`)?
  * Every condition is decided from the record, indexed or not, and what it
- * deletes from `d`, its kind's definition (03 §6.3), and a record in a space matches only a filter that names spaces (08 §2.3).
+ * deletes from `d`, its kind's definition (03 §6.2), and a record in a space matches only a filter that names spaces (08 §2.3).
  */
 export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean {
   if (e.space !== undefined && !namesSpaces(f)) return false;
