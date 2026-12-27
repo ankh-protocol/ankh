@@ -16,7 +16,7 @@ The **client** opens the channel and asks; the **service** answers.
   "body": {
     "to": "did:key:uoCQ1CJy…dKsw",
     "key": "bafkreid7…",
-    "ciphertext": "…"
+    "ciphertext": "gMAC…"
   },
   …
 }
@@ -57,7 +57,7 @@ The **client** opens the channel and asks; the **service** answers.
 | --- | --- | --- | --- |
 | `to` | `identity` | yes | The recipient's connection identity |
 | `key` | `cid` | no | The name of the recipient's encryption key, in each side's first message only |
-| `ciphertext` | `base64url` | yes | The message ([below](#encryption)) |
+| `ciphertext` | `ciphertext` | yes | The message ([below](#encryption)) |
 
 ## Connection identities
 
@@ -245,7 +245,7 @@ The exact definition, whose hash is the kind's id
     "fields": {
       "to": { "type": "identity", "index": ["exact"] },
       "key": { "type": "cid" },
-      "ciphertext": { "type": "base64url" }
+      "ciphertext": { "type": "ciphertext" }
     },
     "required": ["to", "ciphertext"]
   }

@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import {
+  CIPHERTEXT_TYPE,
+  concat,
   authHeader,
   b64u,
   createNobodyRecord,
@@ -175,7 +177,7 @@ test('a room is heard of by its locator, as someone made for the relay, and its 
   try {
     for (const p of [bea, guest]) await r.publish(p.issue(0));
     const locator = (c: string) => c.repeat(43);
-    const said = (at: string) => createNobodyRecord({ kind: ROOM_RECORD_KIND, published: new Date(r.clock.now).toISOString(), body: { locator: at, ciphertext: b64u.encode(randomBytes(2_088)) } });
+    const said = (at: string) => createNobodyRecord({ kind: ROOM_RECORD_KIND, published: new Date(r.clock.now).toISOString(), body: { locator: at, ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, randomBytes(2_088))) } });
     const send = async (e: AnkhRecord, as?: Parameters<typeof r.call>[2]) => assert.equal((await r.call('POST', '/records', as, publishRequest(e, standardKinds))).status, 201);
     const { target, own } = createPushTarget(`${service.origin}/room`);
     const where = { kind: ROOM_RECORD_KIND, 'body.locator': { $in: [locator('A')] } };

@@ -4,7 +4,7 @@ import { falcon512padded } from '@noble/post-quantum/falcon.js';
 import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 import { base58 } from '@scure/base';
-import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts';
+import { b64u, cidBytes, cidOf, concat, fail, H, readVarint, utf8, varint } from './codec.ts';
 
 /**
  * The algorithms, by this implementation's own short names. `falcon512` is
@@ -111,6 +111,26 @@ function decodeKey(k: unknown): { base: 'u' | 'z'; code: number; publicKey: Uint
     return publicKey.length >= 1 && publicKey.length <= MAX_KEY_BYTES ? { base, code, publicKey } : undefined;
   }
   return undefined;
+}
+
+/** 06 §2: the fewest bytes of a ciphertext this version supports, without its type: a box's salt, a tag, and one byte. */
+const MIN_CIPHERTEXT = 24 + 16 + 1;
+
+/** 06 §2: what a ciphertext starts with: its type, the code of its cipher. */
+export const CIPHERTEXT_TYPE = varint(MULTICODEC.chacha20poly1305);
+
+/**
+ * 06 §2: a ciphertext's type and what follows it, if it is well-formed, of a
+ * type this version supports (`alg`) or not: a cipher's code, or one this
+ * version doesn't know, and at least a byte.
+ */
+export function readCiphertext(bytes: Uint8Array): { alg?: FileAlg; rest: Uint8Array } | undefined {
+  const type = readVarint(bytes, 0);
+  if (!type || type.next >= bytes.length) return undefined;
+  const rest = bytes.slice(type.next);
+  const alg = algOf(type.n);
+  if (alg === undefined) return { rest };
+  return alg === 'chacha20poly1305' && rest.length >= MIN_CIPHERTEXT ? { alg, rest } : undefined;
 }
 
 /** This version's algorithm for a multicodec code, if it has one. */

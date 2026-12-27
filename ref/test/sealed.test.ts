@@ -3,13 +3,13 @@
 import assert from 'node:assert/strict';
 import { createDecipheriv, hkdfSync } from 'node:crypto';
 import { test } from 'node:test';
-import { formatKey, keySlot, mlkem768 } from '../src/algs.ts';
-import { b64u } from '../src/codec.ts';
+import { CIPHERTEXT_TYPE, formatKey, keySlot, mlkem768 } from '../src/algs.ts';
+import { b64u, concat, varint } from '../src/codec.ts';
 import { checkDefinition, checkValue, kindOf, kinds, MIN_SEALED, ROOM_DEFINITION, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { decryptRecord, encryptRecord } from '../src/encrypted.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { createRoomSecret } from '../src/rooms.ts';
-import { box, createWrap, seal, sealRecord, unseal } from '../src/sealed.ts';
+import { box, createWrap, seal, sealRecord, unbox, unseal } from '../src/sealed.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, kem, makeIdentity, seed } from './helpers.ts';
 
@@ -25,14 +25,14 @@ const room = roomOf([jon.identity, ivy.identity]);
 test('what is sealed opens with the key it was sealed to, for the same use and associated data, and unchanged', () => {
   const [m, aad] = [seed('m', 40), seed('aad', 8)];
   const c = seal(IVY.key, 'a', aad, m);
-  assert.equal(c.length, 1088 + 40 + 16);
+  assert.equal(c.length, 3 + 1088 + 40 + 16);
   assert.deepEqual(unseal(IVY.secretKey, 'a', aad, c), m);
   assert.notDeepEqual(seal(IVY.key, 'a', aad, m), c, 'fresh randomness');
   assert.equal(unseal(kem('sealed/jon').secretKey, 'a', aad, c), undefined);
   assert.equal(unseal(IVY.secretKey, 'b', aad, c), undefined);
   assert.equal(unseal(IVY.secretKey, 'a', m, c), undefined);
-  for (const i of [0, 1087, 1088, 1143]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.map((b, j) => (i === j ? b ^ 1 : b))), undefined, `byte ${i}`);
-  for (const n of [0, 1087, 1088, 1103]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.slice(0, n)), undefined, `${n} bytes`);
+  for (const i of [3, 1090, 1091, 1146]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.map((b, j) => (i === j ? b ^ 1 : b))), undefined, `byte ${i}`);
+  for (const n of [0, 2, 3, 1090, 1091, 1106]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.slice(0, n)), undefined, `${n} bytes`);
 });
 
 test('nothing is sealed to a key that fails the check of FIPS 203 §7.2', () => {
@@ -47,13 +47,34 @@ test('a box and what is sealed are HKDF-SHA256 and ChaCha20-Poly1305 as Node has
     d.setAuthTag(c.slice(-16));
     return Uint8Array.from(Buffer.concat([d.update(c.slice(0, -16)), d.final()]));
   };
+  // 06 §2: a context, a zero, and the cipher's type, which the ciphertext starts with.
+  const type = [0x80, 0xc0, 0x02];
+  const info = (context: string) => Uint8Array.from([...Buffer.from(context), 0, ...type]);
   const b = box(k, aad, m);
-  assert.equal(b.length, 24 + 40 + 16);
-  assert.deepEqual(open(hkdfSync('sha256', k, b.slice(0, 24), 'ankh/v1/box', 32), b.slice(24)), m);
+  assert.deepEqual([...b.slice(0, 3)], type);
+  assert.equal(b.length, 3 + 24 + 40 + 16);
+  assert.deepEqual(open(hkdfSync('sha256', k, b.slice(3, 27), info('ankh/v1/box'), 32), b.slice(27)), m);
   assert.notDeepEqual(box(k, aad, m), b, 'a fresh salt');
   const c = seal(IVY.key, 'a', aad, m);
-  const ss = mlkem768.decapsulate(c.slice(0, 1088), IVY.secretKey);
-  assert.deepEqual(open(hkdfSync('sha256', ss, '', 'a', 32), c.slice(1088)), m);
+  const ss = mlkem768.decapsulate(c.slice(3, 1091), IVY.secretKey);
+  assert.deepEqual(open(hkdfSync('sha256', ss, '', info('a'), 32), c.slice(1091)), m);
+});
+
+test('a ciphertext says what it was encrypted with, and one of a type this version lacks is unsupported, not broken (06 §2)', () => {
+  const [k, m, aad] = [seed('k', 32), seed('m', 40), seed('aad', 8)];
+  const later = (c: Uint8Array) => concat(varint(0x300000), c.slice(3));
+  assert.throws(() => unbox(k, aad, later(box(k, aad, m))), /^Error: unsupported: /);
+  assert.throws(() => unseal(IVY.secretKey, 'a', aad, later(seal(IVY.key, 'a', aad, m))), /^Error: unsupported: /);
+  const check = (bytes: Uint8Array) => () => checkValue({ type: 'ciphertext' }, b64u.encode(bytes), 'x');
+  assert.doesNotThrow(check(box(k, aad, m)));
+  assert.doesNotThrow(check(later(box(k, aad, m))));
+  assert.doesNotThrow(check(concat(varint(0x300000), new Uint8Array(1))));
+  assert.doesNotThrow(check(concat(CIPHERTEXT_TYPE, new Uint8Array(41))));
+  for (const bad of [new Uint8Array(), CIPHERTEXT_TYPE, concat(CIPHERTEXT_TYPE, new Uint8Array(40)), varint(0x300000), new Uint8Array(60).fill(0xff), concat(new Uint8Array([0x81, 0x00]), new Uint8Array(60)), concat(varint(0x1230), new Uint8Array(60))]) {
+    assert.throws(check(bad), /must be a ciphertext, its type first/, b64u.encode(bad));
+    assert.equal(unbox(k, aad, bad), undefined);
+  }
+  assert.throws(() => checkValue({ type: 'ciphertext' }, 'AQID==', 'x'), /base64url/);
 });
 
 test('a wrap is valid, and its reader opens the record in it, which is still signed', () => {
@@ -158,8 +179,8 @@ test('sealed is only a field\'s type, and names the slot or required fields of t
   assert.throws(def({ type: 'object', fields: { y: sealed } }), /only a field's type is sealed/);
   assert.throws(def({ type: 'encrypted', key: 'body.key', of: sealed }), /only a field's type is sealed/);
   assert.throws(def({ ...sealed, index: ['exact'] }), /exact indexes/);
-  // Relays check only its length.
-  const value = (n: number) => () => checkValue(WRAP_DEFINITION.body.fields.ciphertext!, b64u.encode(new Uint8Array(n)), 'x');
+  // Relays check only its type and length.
+  const value = (n: number) => () => checkValue(WRAP_DEFINITION.body.fields.ciphertext!, b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(n - 3))), 'x');
   assert.doesNotThrow(value(MIN_SEALED));
-  assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1105 bytes/);
+  assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1108 bytes/);
 });

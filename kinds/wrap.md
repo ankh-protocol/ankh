@@ -21,7 +21,7 @@ conversation, has a wrap to start it, with a secret, and none after
     "to": "did:key:uoCQ1CJy…dKsw",
     "kind": "<room>",
     "key": "bafkreid7…",
-    "ciphertext": "…"
+    "ciphertext": "gMAC…"
   },
   "sig": null
 }

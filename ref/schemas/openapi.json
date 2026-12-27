@@ -2709,19 +2709,27 @@
                 }
               },
               {
+                "const": "ciphertext",
+                "description": "Something encrypted, with the type of its cipher inside it.",
+                "externalDocs": {
+                  "description": "03 §5.18",
+                  "url": "../../spec/03-definitions.md#518-ciphertext"
+                }
+              },
+              {
                 "const": "encrypted",
                 "description": "A value that only the record’s author can open.",
                 "externalDocs": {
-                  "description": "03 §5.18",
-                  "url": "../../spec/03-definitions.md#518-encrypted"
+                  "description": "03 §5.19",
+                  "url": "../../spec/03-definitions.md#519-encrypted"
                 }
               },
               {
                 "const": "sealed",
                 "description": "A signed record that only one identity can open.",
                 "externalDocs": {
-                  "description": "03 §5.19",
-                  "url": "../../spec/03-definitions.md#519-sealed"
+                  "description": "03 §5.20",
+                  "url": "../../spec/03-definitions.md#520-sealed"
                 }
               },
               {
@@ -2891,8 +2899,8 @@
             "type": "string",
             "description": "The path to the name of the encryption key that opens it.",
             "externalDocs": {
-              "description": "03 §5.18",
-              "url": "../../spec/03-definitions.md#518-encrypted"
+              "description": "03 §5.19",
+              "url": "../../spec/03-definitions.md#519-encrypted"
             },
             "maxLength": 69
           },
@@ -2901,8 +2909,8 @@
             "type": "string",
             "description": "The path to the kind of the record sealed in it.",
             "externalDocs": {
-              "description": "03 §5.19",
-              "url": "../../spec/03-definitions.md#519-sealed"
+              "description": "03 §5.20",
+              "url": "../../spec/03-definitions.md#520-sealed"
             },
             "maxLength": 69
           },

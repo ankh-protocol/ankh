@@ -224,8 +224,9 @@ export const TYPE_WORDS: Record<string, [string, string]> = {
   ref: ['Whatever the type of that name in `types` holds.', '03 §5.15'],
   union: ['One of several types.', '03 §5.16'],
   filter: ['A query’s `where`.', '03 §5.17'],
-  encrypted: ['A value that only the record’s author can open.', '03 §5.18'],
-  sealed: ['A signed record that only one identity can open.', '03 §5.19'],
+  ciphertext: ['Something encrypted, with the type of its cipher inside it.', '03 §5.18'],
+  encrypted: ['A value that only the record’s author can open.', '03 §5.19'],
+  sealed: ['A signed record that only one identity can open.', '03 §5.20'],
 };
 VALUE_WORDS.type = Object.fromEntries(Object.entries(TYPE_WORDS).map(([n, [d]]) => [n, d]));
 
@@ -265,8 +266,8 @@ const MEMBER_WORDS: Record<string, [string, string]> = {
   requiredAny: ['Groups of members, of each of which it must have one.', '03 §5.13'],
   unique: ['No two elements are the same.', '03 §5.12'],
   to: ['For a `ref`, the name of the type. For a `sealed` field, the path to whom it’s sealed to.', '03 §5.15'],
-  key: ['The path to the name of the encryption key that opens it.', '03 §5.18'],
-  kind: ['The path to the kind of the record sealed in it.', '03 §5.19'],
+  key: ['The path to the name of the encryption key that opens it.', '03 §5.19'],
+  kind: ['The path to the kind of the record sealed in it.', '03 §5.20'],
   pattern: ['A regular expression (I-Regexp) that the whole string must match.', '03 §5.1'],
   variants: ['The objects it may be, by the name each has in `variant`.', '03 §5.16'],
   open: ['Members or variants it doesn’t name are allowed.', '03 §5.13'],

@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { keySlot, NOBODY } from '../src/algs.ts';
-import { b64u } from '../src/codec.ts';
+import { CIPHERTEXT_TYPE, keySlot, NOBODY } from '../src/algs.ts';
+import { concat, b64u } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
 import { CHANNEL_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
@@ -21,8 +21,8 @@ const jon = makeIdentity('nobody/jon');
 const eve = makeIdentity('nobody/eve');
 const NOW = T0 + 1_000_000;
 
-/** Bytes as long as a sealed short message padded to 2 KB: an ML-KEM-768 ciphertext, 2,048 bytes and a tag (06 §2, kinds/wrap.md). */
-const sealed = (label: string) => b64u.encode(seed(`wrap/${label}`, 1088 + 2048 + 16));
+/** Bytes as long as a sealed short message padded to 2 KB: its type, an ML-KEM-768 ciphertext, 2,048 bytes and a tag (06 §2, kinds/wrap.md). */
+const sealed = (label: string) => b64u.encode(concat(CIPHERTEXT_TYPE, seed(`wrap/${label}`, 1088 + 2048 + 16)));
 
 /** The CID of someone's encryption key, as wraps name it (06 §2). */
 const keyOf = (label: string, who = ivy) => keySlot(who.identity, kem(label).key);

@@ -26,7 +26,7 @@ to (§2), as a key record's is for signing keys.
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
-    "publicKey": "ujiQ…"
+    "publicKey": "ujCQ…"
   },
   …
 }
@@ -100,18 +100,28 @@ Uses [HKDF](https://www.rfc-editor.org/rfc/rfc5869)-SHA256 and
 ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)).
 
 ```notation
-encrypt(k, aad, m)        = ChaCha20-Poly1305.Seal(k, nonce = 12 zero bytes, m, aad)
+type                      = varint(0xa000) = 80 c0 02
 
-box(k, aad, m)            = salt ‖ encrypt(HKDF-SHA256(ikm = k, salt = salt, info = "ankh/v1/box", 32), aad, m)
+box(k, aad, m)            = type ‖ salt ‖ encrypt(ikm = k, salt, "ankh/v1/box", aad, m)
                             where salt = 24 random bytes
 
-seal(ek, context, aad, m) = c ‖ encrypt(HKDF-SHA256(ikm = ss, salt = "", info = UTF-8(context), 32), aad, m)
+seal(ek, context, aad, m) = type ‖ c ‖ encrypt(ikm = ss, salt = "", context, aad, m)
                             where (ss, c) = ML-KEM-768.Encaps(ek)
+
+encrypt(ikm, salt, context, aad, m) = ChaCha20-Poly1305.Seal(key, nonce = 12 zero bytes, m, aad)
+    where key = HKDF-SHA256(ikm, salt, info = UTF-8(context) ‖ 0x00 ‖ type, 32)
 ```
 
+- **Every ciphertext starts with its `type`**, the code of its cipher
+  ([05 §4](05-encoding.md#4-algorithms)), so in base64url with `gMAC`. The type
+  stands for all of the above but ML-KEM, which `ek`'s own type says: the
+  cipher, its nonce, and how its key is made. Another way of any of it is
+  another type.
+- `type` is in what makes the key too, so a ciphertext said to be of another
+  type doesn't open, and no key is used with two ciphers.
 - `k`: 32 bytes. `aad`: authenticated, not carried. `Seal` returns
   ciphertext ‖ 16-byte tag.
-- **`encrypt`'s nonce never changes, so its key MUST encrypt one message only.**
+- **The nonce never changes, so each key MUST encrypt one message only.**
   Every box MUST have a new `salt`, and everything sealed a new `Encaps`, even
   the same message again.
 - `ek`: an encryption key (§1), which MUST pass the encapsulation key check
@@ -120,6 +130,13 @@ seal(ek, context, aad, m) = c ‖ encrypt(HKDF-SHA256(ikm = ss, salt = "", info 
   ([Encryption](../kinds/channel-message.md#encryption)).
 - `context` separates uses ([05 §6](05-encoding.md#6-signatures)).
 - Encoded as base64url ([05 §3](05-encoding.md#3-binary-values)).
+
+**Well-formed:** a minimal varint of at most 9 bytes, then at least one byte. Of
+the type above, at least 41 after it: a salt, a tag, and one byte. MUST NOT be of
+a type that [05 §4](05-encoding.md#4-algorithms) lists for something else. Any
+type it doesn't list is **unsupported**: such a ciphertext can't be opened, but
+the record it's in can be valid, and be kept. Whoever would open it says that they
+can't yet, rather than that it's corrupt.
 
 **In a record:**
 
@@ -132,7 +149,8 @@ seal(ek, context, aad, m) = c ‖ encrypt(HKDF-SHA256(ikm = ss, salt = "", info 
 
 1. Look up `key` among yours, old ones too (§1). If you don't have it, you
    can't open this: say so, rather than that it's corrupt.
-2. Split off `c` (1,088 bytes), decapsulate, derive the key the same way, and
+2. Read `type`. If you don't support it, stop, as above.
+3. Split off `c` (1,088 bytes), decapsulate, derive the key the same way, and
    open the rest.
 
 Decapsulation never fails by itself, so a wrong key fails at the tag. A
@@ -150,7 +168,7 @@ derives keys from a secret, as rooms do ([The secret](../kinds/room.md#the-secre
 
 ### 2.1 Sealed fields
 
-A `sealed` field ([03 §5.19](03-definitions.md#519-sealed)) holds a signed record,
+A `sealed` field ([03 §5.20](03-definitions.md#520-sealed)) holds a signed record,
 sealed to one identity:
 
 ```notation
@@ -191,7 +209,7 @@ any record.
 
 ### 2.2 Encrypted fields
 
-An `encrypted` field ([03 §5.18](03-definitions.md#518-encrypted)) holds a value its
+An `encrypted` field ([03 §5.19](03-definitions.md#519-encrypted)) holds a value its
 record's author keeps for themselves, sealed to their own current encryption
 key (§1):
 
@@ -209,7 +227,7 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
 **Encrypting.** It takes only a public key, so clients do it themselves:
 
 1. Get the author's current encryption key (§1). If there is none, stop.
-2. Check the value ([03 §5.18](03-definitions.md#518-encrypted)), and seal it.
+2. Check the value ([03 §5.19](03-definitions.md#519-encrypted)), and seal it.
 3. Put the ciphertext in the field, and the key's name where the type's `key`
    says.
 4. Have a signer `sign` the record ([13 §3.3](13-signers.md#33-sign)).
@@ -247,7 +265,8 @@ beside its URL:
 ```
 
 - `secret`: a ChaCha20-Poly1305 key, with its type
-  ([05 §5](05-encoding.md#5-keys)). MUST be 32 new random bytes for each
+  ([05 §5](05-encoding.md#5-keys)). The file's bytes don't repeat the type, so
+  its server isn't told that it's one of Ankh's. MUST be 32 new random bytes for each
   file. The type stands for all of this section, so another way to encrypt
   files is another type.
 - `cid`: of the encrypted bytes, those at `url`. So servers keep, find and

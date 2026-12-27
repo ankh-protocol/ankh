@@ -122,7 +122,7 @@ const HASH_NAMES: ReadonlyMap<number, { name: string; length: number }> = new Ma
 export const CID_TYPES: readonly string[] = ['raw/sha2-256'];
 
 /** Read an unsigned varint at `at`: the shortest that writes its number, at most 9 bytes (05 §2). */
-function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } | undefined {
+export function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } | undefined {
   let n = 0;
   for (let i = 0; i < 9 && at + i < bytes.length; i++) {
     const b = bytes[at + i]!;

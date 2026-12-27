@@ -363,7 +363,7 @@ The user's own notes:
     "record": {
       "author": "did:key:uoCQ1CJy…dKsw",
       "kind": "<example-notes>",
-      "body": { "key": "bafkreid7…", "notes": "kJ8x…" },
+      "body": { "key": "bafkreid7…", "notes": "gMAC…" },
       …
     },
     "definitions": [<example-notes's>]
@@ -393,7 +393,7 @@ A wrap from someone else:
       "kind": "<wrap>",
       "body": {
         "to": "did:key:uoCQ1CJy…dKsw",
-        "ciphertext": "gQsL…",
+        "ciphertext": "gMAC…",
         …
       },
       …
@@ -443,12 +443,12 @@ A wrap from someone else:
   ([06 §2.2](06-encryption.md#22-encrypted-fields)).
 
 **The signer** finds what to open by the types of the fields, never by the
-kind's id ([03 §5.18](03-definitions.md#518-encrypted),
-[03 §5.19](03-definitions.md#519-sealed)). It:
+kind's id ([03 §5.19](03-definitions.md#519-encrypted),
+[03 §5.20](03-definitions.md#520-sealed)). It:
 
 1. Opens each field that is for the identity, and checks what's in it. If one
-   fails, or there is none: `invalid`, without asking. Without the key:
-   `unsupported`.
+   fails, or there is none: `invalid`, without asking. Without the key, or
+   if its type is unsupported ([06 §2](06-encryption.md#2-sealing)): `unsupported`.
 2. Finds the kinds the client needs: the record's own, for an `encrypted`
    field; for a `sealed` one, **the kind of the record inside**, not the one
    it's in.

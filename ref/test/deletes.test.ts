@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { NOBODY } from '../src/algs.ts';
-import { b64u, AnkhError, cidOf } from '../src/codec.ts';
+import { CIPHERTEXT_TYPE, NOBODY } from '../src/algs.ts';
+import { concat, b64u, AnkhError, cidOf } from '../src/codec.ts';
 import { canDelete, checkDefinition, DELETION_DEFINITION, DELETION_KIND, KEY_KIND, kindOf, MEMBER_KIND, SPACE_KIND, standardKinds, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { publishResponse } from '../src/http.ts';
 import { publishRequest } from '../src/publish.ts';
@@ -178,7 +178,7 @@ test('naming its author, a public deletion deletes all they may, everywhere, and
   const fixed = correction(gina, 4, said.id);
   const inTheirs = record(gina, { space: SPACE, at: 5, body: text('in the club') });
   const hugosInMine = record(hugo, { space: OWN, at: 6, body: text('at hers') });
-  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(7), body: { to: gina.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(new Uint8Array(1105)) } });
+  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(7), body: { to: gina.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1105))) } });
   const profileLater = record(gina, { slot: 'late', at: 30, body: { title: 'late' } });
   const gone = [v1, v2, said, fixed, inTheirs, wrap];
   for (const e of [...gone, hugosInMine, profileLater]) if (e !== said) assert.equal(code(s.publish(e, e.author === NOBODY ? hugo.identity : e.author)), 'ok');

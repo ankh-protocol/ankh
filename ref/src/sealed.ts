@@ -1,4 +1,4 @@
-// 06 §2: boxes and sealing, and sealed fields (03 §5.19): a signed record, encrypted
+// 06 §2: boxes and sealing, and sealed fields (03 §5.20): a signed record, encrypted
 // to someone. Which fields are, whom to and by which key is in a kind's
 // definition, so nothing here depends on the kind but `createWrap` (kinds/wrap.md).
 
@@ -6,7 +6,7 @@ import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { keySlot, mlkem768, NOBODY, parseKey } from './algs.ts';
+import { CIPHERTEXT_TYPE, keySlot, mlkem768, NOBODY, parseKey, readCiphertext } from './algs.ts';
 import { b64u, canonical, concat, fail, utf8 } from './codec.ts';
 import { identitiesAt, isSealable, valueAt, WRAP_KIND, type KindLookup, type Type } from './kinds.ts';
 import { checkRecord, createNobodyRecord, KindMissing, type AnkhRecord } from './record.ts';
@@ -19,7 +19,10 @@ const ZERO_NONCE = new Uint8Array(12);
 /** 06 §2: the bytes of an ML-KEM-768 ciphertext. */
 const KEM_CIPHERTEXT_LENGTH = 1088;
 
-/** 06 §2: `encrypt`. Its nonce never changes, so `k` MUST be a key for this one message. */
+/** 06 §2: the key that encrypts one message alone. Its cipher is in it, so none is used with two. */
+const keyFor = (ikm: Uint8Array, salt: Uint8Array | undefined, context: string) => hkdf(sha256, ikm, salt, concat(utf8(context), new Uint8Array([0]), CIPHERTEXT_TYPE), 32);
+
+/** 06 §2: `encrypt`. The nonce never changes, so `k` MUST be from `keyFor`, for this one message. */
 const encrypt = (k: Uint8Array, aad: Uint8Array, m: Uint8Array) => chacha20poly1305(k, ZERO_NONCE, aad).encrypt(m);
 
 /** What `encrypt` was given, or undefined if it doesn't open. */
@@ -32,33 +35,39 @@ function decrypt(k: Uint8Array, aad: Uint8Array, bytes: Uint8Array): Uint8Array 
   }
 }
 
-const boxKey = (k: Uint8Array, salt: Uint8Array) => hkdf(sha256, k, salt, utf8('ankh/v1/box'), 32);
+/** A ciphertext without its type, or undefined if it isn't one. Throws `unsupported:` for a type this version doesn't have. */
+function untyped(bytes: Uint8Array): Uint8Array | undefined {
+  const c = readCiphertext(bytes);
+  if (c && !c.alg) fail('unsupported', 'a ciphertext of a type this version doesn\'t support');
+  return c?.rest;
+}
+
+const BOX_CONTEXT = 'ankh/v1/box';
 
 /** 06 §2: `box`. `salt` is for test vectors only. */
 export function box(k: Uint8Array, aad: Uint8Array, m: Uint8Array, salt: Uint8Array = randomBytes(SALT_LENGTH)): Uint8Array {
-  return concat(salt, encrypt(boxKey(k, salt), aad, m));
+  return concat(CIPHERTEXT_TYPE, salt, encrypt(keyFor(k, salt, BOX_CONTEXT), aad, m));
 }
 
-/** What's in a box, or undefined if it doesn't open. */
+/** What's in a box, or undefined if it doesn't open. Throws `unsupported:` for a type this version doesn't have. */
 export function unbox(k: Uint8Array, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
-  if (bytes.length < SALT_LENGTH + TAG_LENGTH) return undefined;
-  return decrypt(boxKey(k, bytes.slice(0, SALT_LENGTH)), aad, bytes.slice(SALT_LENGTH));
+  const c = untyped(bytes);
+  return c && decrypt(keyFor(k, c.slice(0, SALT_LENGTH), BOX_CONTEXT), aad, c.slice(SALT_LENGTH));
 }
-
-const keyFor = (ss: Uint8Array, context: string) => hkdf(sha256, ss, undefined, utf8(context), 32);
 
 /** 06 §2: `seal`, to an encryption key. `random` is ML-KEM's 32 bytes, for test vectors only. */
 export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Uint8Array): Uint8Array {
   const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(ek, 'encryption').publicKey, random);
-  return concat(cipherText, encrypt(keyFor(sharedSecret, context), aad, m));
+  return concat(CIPHERTEXT_TYPE, cipherText, encrypt(keyFor(sharedSecret, undefined, context), aad, m));
 }
 
-/** 06 §2: what was sealed, or undefined if it doesn't open. */
+/** 06 §2: what was sealed, or undefined if it doesn't open. Throws `unsupported:` for a type this version doesn't have. */
 export function unseal(decapsulationKey: Uint8Array, context: string, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
-  if (bytes.length < KEM_CIPHERTEXT_LENGTH) return undefined;
+  const c = untyped(bytes);
+  if (!c || c.length < KEM_CIPHERTEXT_LENGTH) return undefined;
   // With the wrong key this gives another secret, not an error, and it doesn't open.
-  const ss = mlkem768.decapsulate(bytes.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
-  return decrypt(keyFor(ss, context), aad, bytes.slice(KEM_CIPHERTEXT_LENGTH));
+  const ss = mlkem768.decapsulate(c.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
+  return decrypt(keyFor(ss, undefined, context), aad, c.slice(KEM_CIPHERTEXT_LENGTH));
 }
 
 /** 06 §2.1: a value's canonical form, with spaces to a power of two bytes, at least 1,024. */
@@ -127,7 +136,7 @@ export function openRecord(decapsulationKey: Uint8Array, place: SealedPlace, val
   return record;
 }
 
-/** What a record holds where a sealed field's type says: whom it's to, their key, and the kind inside, if it says (03 §5.19). */
+/** What a record holds where a sealed field's type says: whom it's to, their key, and the kind inside, if it says (03 §5.20). */
 export function sealedAt(t: Type, e: { body: Record<string, unknown> }): { to: string; key: string; kind?: string } {
   const at = (path: string) => valueAt(path, e) as string;
   return { to: at(t.to!), key: at(t.key!), ...(t.kind === undefined ? {} : { kind: at(t.kind) }) };

@@ -15,7 +15,7 @@ only to those who know the room's locator
   "published": "2026-12-20T11:02:44.519Z",
   "body": {
     "locator": "Zk1x…",
-    "ciphertext": "…"
+    "ciphertext": "gMAC…"
   },
   "sig": null
 }
@@ -27,7 +27,7 @@ only to those who know the room's locator
 | --- | --- | --- | --- |
 | `locator` | `string` | yes | The room's, made from its secret ([The secret](room.md#the-secret)) |
 | `deleter` | `identity` | no | Who may delete it: an identity its sender made for this room ([below](#deleting)) |
-| `ciphertext` | `base64url` | yes | The record, encrypted |
+| `ciphertext` | `ciphertext` | yes | The record, encrypted |
 
 - `published` is the record's inside: its `updated`, or its `published` if it's
   regular. So relays sort a room as its members do.
@@ -111,7 +111,7 @@ The exact definition, whose hash is the kind's id
     "fields": {
       "locator": { "type": "string", "pattern": "[A-Za-z0-9_\\-]{43}", "index": ["exact"] },
       "deleter": { "type": "identity" },
-      "ciphertext": { "type": "base64url" }
+      "ciphertext": { "type": "ciphertext" }
     },
     "required": ["locator", "ciphertext"]
   }

@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import {
+  CIPHERTEXT_TYPE,
+  concat,
   AUTH_KIND,
   authHeader,
   createAuth,
@@ -264,7 +266,7 @@ test('deleting everything cancels what is scheduled: everywhere, or in a space (
     const inClub = record(bea, { kind: K.post, slot: 'x', space: SPACE, at: START + HOUR, body: text('at the club') });
     const outside = later(bea, HOUR);
     const adas = later(ada, HOUR);
-    const secret = createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(START + HOUR), body: { locator: b64u.encode(new Uint8Array(32).fill(7)), ciphertext: b64u.encode(new Uint8Array(2_088)) } });
+    const secret = createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(START + HOUR), body: { locator: b64u.encode(new Uint8Array(32).fill(7)), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(2_088))) } });
     assert.equal((await r.schedule(inClub, ada)).body.error, 'restricted');
     for (const e of [inClub, outside]) assert.equal((await r.schedule(e, bea)).status, 201);
     assert.equal((await r.schedule(adas, ada)).status, 201);

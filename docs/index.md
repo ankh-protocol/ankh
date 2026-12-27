@@ -102,7 +102,8 @@ What a field may hold ([03 §5](../spec/03-definitions.md#5-types)).
 | `base64url` | Bytes | [03 §5.11](../spec/03-definitions.md#511-base64url) |
 | `boolean` | `true` or `false` | [03 §5.3](../spec/03-definitions.md#53-boolean) |
 | `cid` | Any CID | [03 §5.8](../spec/03-definitions.md#58-cid) |
-| `encrypted` | A value only the record's author can open | [03 §5.18](../spec/03-definitions.md#518-encrypted) |
+| `ciphertext` | Something encrypted, its type in it | [03 §5.18](../spec/03-definitions.md#518-ciphertext) |
+| `encrypted` | A value only the record's author can open | [03 §5.19](../spec/03-definitions.md#519-encrypted) |
 | `filter` | A query's `where` | [03 §5.17](../spec/03-definitions.md#517-filter) |
 | `id` | A record's id | [03 §5.6](../spec/03-definitions.md#56-id) |
 | `identity` | A DID | [03 §5.5](../spec/03-definitions.md#55-identity) |
@@ -111,7 +112,7 @@ What a field may hold ([03 §5](../spec/03-definitions.md#5-types)).
 | `map` | Any members, of one type | [03 §5.14](../spec/03-definitions.md#514-map) |
 | `object` | Members it names | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `ref` | A type from `types` | [03 §5.15](../spec/03-definitions.md#515-ref) |
-| `sealed` | A signed record only one identity can open | [03 §5.19](../spec/03-definitions.md#519-sealed) |
+| `sealed` | A signed record only one identity can open | [03 §5.20](../spec/03-definitions.md#520-sealed) |
 | `string` | Text | [03 §5.1](../spec/03-definitions.md#51-string) |
 | `timestamp` | A time, in UTC | [03 §5.4](../spec/03-definitions.md#54-timestamp) |
 | `union` | One of several types | [03 §5.16](../spec/03-definitions.md#516-union) |
@@ -127,8 +128,8 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 | `fields` | An object's members | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `from` | What a slot is made from | [03 §3.2](../spec/03-definitions.md#32-slot) |
 | `index` | How relays index it: `exact`, `text`, `prefix`, `sort` | [03 §7](../spec/03-definitions.md#7-indexes) |
-| `key` | Where the name of the key that opens it is | [03 §5.18](../spec/03-definitions.md#518-encrypted) |
-| `kind` | Where the kind of the sealed record is | [03 §5.19](../spec/03-definitions.md#519-sealed) |
+| `key` | Where the name of the key that opens it is | [03 §5.19](../spec/03-definitions.md#519-encrypted) |
+| `kind` | Where the kind of the sealed record is | [03 §5.20](../spec/03-definitions.md#520-sealed) |
 | `max` | The most, or the longest | [03 §5](../spec/03-definitions.md#5-types) |
 | `min` | The least, or the shortest | [03 §5](../spec/03-definitions.md#5-types) |
 | `of` | The type of what is in it | [03 §5.12](../spec/03-definitions.md#512-array) |
@@ -138,7 +139,7 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 | `required` | The members an object must have | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `requiredAny` | Groups of which it must have one | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `role` | What a key is for | [03 §5.9](../spec/03-definitions.md#59-key) |
-| `to` | The type a `ref` is, or whom a field is sealed to | [03 §5.15](../spec/03-definitions.md#515-ref), [03 §5.19](../spec/03-definitions.md#519-sealed) |
+| `to` | The type a `ref` is, or whom a field is sealed to | [03 §5.15](../spec/03-definitions.md#515-ref), [03 §5.20](../spec/03-definitions.md#520-sealed) |
 | `unique` | No two elements are the same | [03 §5.12](../spec/03-definitions.md#512-array) |
 | `values` | The only values allowed | [03 §5.1](../spec/03-definitions.md#51-string) |
 | `variants` | The objects a union may be | [03 §5.16](../spec/03-definitions.md#516-union) |

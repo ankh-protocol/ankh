@@ -14,7 +14,7 @@ stays small enough for a QR code, however much the app asks for.
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
     "locator": "Zk1x…",
-    "ciphertext": "…"
+    "ciphertext": "gMAC…"
   },
   …
 }
@@ -29,7 +29,7 @@ stays small enough for a QR code, however much the app asks for.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `locator` | `string` | yes | Where to find it, made from the URI's `secret` ([below](#encryption)) |
-| `ciphertext` | `base64url` | yes | The request, encrypted |
+| `ciphertext` | `ciphertext` | yes | The request, encrypted |
 
 ## Encryption
 
@@ -84,7 +84,7 @@ The exact definition, whose hash is the kind's id
     "type": "object",
     "fields": {
       "locator": { "type": "string", "pattern": "[A-Za-z0-9_\\-]{43}", "index": ["exact"] },
-      "ciphertext": { "type": "base64url" }
+      "ciphertext": { "type": "ciphertext" }
     },
     "required": ["locator", "ciphertext"]
   }

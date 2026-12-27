@@ -3,7 +3,7 @@
 // index it, and whether its records are regular or addressable.
 
 import { isAddress } from './address.ts';
-import { isWellFormedIdentity, isWellFormedKey, keyTypeName, type Role } from './algs.ts';
+import { isWellFormedIdentity, isWellFormedKey, keyTypeName, readCiphertext, type Role } from './algs.ts';
 import { AnkhError, b64u, canonical, cidOf, fail, isCid, isObject, isTimestamp, isWellFormedCid, rawCid, utf8 } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { checkRecordFilter } from './query.ts';
@@ -20,6 +20,7 @@ export const TYPE_NAMES = [
   'key',
   'url',
   'base64url',
+  'ciphertext',
   'encrypted',
   'sealed',
   'array',
@@ -43,11 +44,11 @@ export interface Type {
   /** An object's: groups of its fields, of each of which a value has at least one (03 §5.13). */
   requiredAny?: string[][];
   unique?: boolean;
-  /** A ref's: the named type. A sealed's: the path to whom it's to (03 §4, §5.19). */
+  /** A ref's: the named type. A sealed's: the path to whom it's to (03 §4, §5.20). */
   to?: string;
-  /** An encrypted's or sealed's: the path to the encryption key it's sealed to (03 §5.19). */
+  /** An encrypted's or sealed's: the path to the encryption key it's sealed to (03 §5.20). */
   key?: string;
-  /** A sealed's: the path to the kind of the record in it, if one says (03 §5.19). */
+  /** A sealed's: the path to the kind of the record in it, if one says (03 §5.20). */
   kind?: string;
   /** An I-Regexp the whole string matches (03 §5.1). */
   pattern?: string;
@@ -121,7 +122,7 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
       fields: {
         type: {
           type: 'string',
-          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url', 'base64url', 'encrypted', 'sealed', 'array', 'object', 'map', 'ref', 'union', 'filter'],
+          values: ['string', 'integer', 'boolean', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url', 'base64url', 'ciphertext', 'encrypted', 'sealed', 'array', 'object', 'map', 'ref', 'union', 'filter'],
         },
         min: { type: 'integer' },
         max: { type: 'integer' },
@@ -504,7 +505,7 @@ export const CHANNEL_MESSAGE_DEFINITION: Definition = {
     fields: {
       to: { type: 'identity', index: ['exact'] },
       key: { type: 'cid' },
-      ciphertext: { type: 'base64url' },
+      ciphertext: { type: 'ciphertext' },
     },
     required: ['to', 'ciphertext'],
   },
@@ -757,7 +758,7 @@ export const ROOM_RECORD_DEFINITION: Definition = {
     fields: {
       locator: { ...LOCATOR, index: ['exact'] },
       deleter: { type: 'identity' },
-      ciphertext: { type: 'base64url' },
+      ciphertext: { type: 'ciphertext' },
     },
     required: ['locator', 'ciphertext'],
   },
@@ -774,7 +775,7 @@ export const CHANNEL_REQUEST_DEFINITION: Definition = {
     type: 'object',
     fields: {
       locator: { ...LOCATOR, index: ['exact'] },
-      ciphertext: { type: 'base64url' },
+      ciphertext: { type: 'ciphertext' },
     },
     required: ['locator', 'ciphertext'],
   },
@@ -1000,8 +1001,8 @@ export function isUrl(x: unknown): x is string {
   return typeof x === 'string' && URL.canParse(x);
 }
 
-/** 06 §2: the fewest bytes of something sealed: an ML-KEM-768 ciphertext, a tag, and one byte. */
-export const MIN_SEALED = 1088 + 16 + 1;
+/** 06 §2: the fewest bytes of something sealed: its type, an ML-KEM-768 ciphertext, a tag, and one byte. */
+export const MIN_SEALED = 3 + 1088 + 16 + 1;
 
 const chars = (s: string) => [...s].length;
 
@@ -1061,16 +1062,19 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (t.min !== undefined && (v as string).length < t.min) no(`must be at least ${t.min} characters`);
       if (t.max !== undefined && (v as string).length > t.max) no(`must be at most ${t.max} characters`);
       return;
+    case 'ciphertext':
     case 'encrypted':
     case 'sealed': {
-      // What's in it is for whoever opens it to check (03 §5).
-      let length = 0;
+      // What's in it is for whoever opens it to check (03 §5). One of a type this version doesn't support passes: opening it is unsupported.
+      let bytes = new Uint8Array();
       try {
-        length = b64u.decode(v, path).length;
+        bytes = Uint8Array.from(b64u.decode(v, path));
       } catch {
         no(`must be ${t.type}, base64url without padding`);
       }
-      if (length < MIN_SEALED) no(`must be ${t.type}, at least ${MIN_SEALED} bytes`);
+      const c = readCiphertext(bytes);
+      if (!c) no('must be a ciphertext, its type first (06 §2)');
+      if (t.type !== 'ciphertext' && c!.alg && bytes.length < MIN_SEALED) no(`must be ${t.type}, at least ${MIN_SEALED} bytes`);
       return;
     }
     case 'array': {
@@ -1200,6 +1204,7 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   key: { optional: ['role'] },
   url: { optional: ['max'] },
   base64url: { optional: ['min', 'max'] },
+  ciphertext: { optional: [] },
   encrypted: { optional: [], required: ['key', 'of'] },
   sealed: { optional: ['kind'], required: ['to', 'key'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
@@ -1312,7 +1317,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
   }
   if (t.type === 'sealed' && !/^definition\.body\.fields\.[^.]+$/.test(where)) fail('invalid', `${where}: only a field's type is sealed`);
   if (t.type === 'encrypted' || t.type === 'sealed') {
-    // Whoever opens it looks here, so they're always there (03 §5.18).
+    // Whoever opens it looks here, so they're always there (03 §5.19).
     for (const [member, type] of [['to', 'identity'], ['key', 'cid'], ['kind', 'cid']] as const) {
       const p = t[member];
       if (p === undefined) continue;

@@ -107,7 +107,7 @@ test('after a key is changed, the old one still opens what names it, and a recor
   assert.deepEqual(decrypt(moved, PAIR), opened);
 });
 
-test('encrypted is only a field\'s type, names its key, and what\'s in it takes nothing relays act on (03 §5.19)', () => {
+test('encrypted is only a field\'s type, names its key, and what\'s in it takes nothing relays act on (03 §5.20)', () => {
   const def = (t: unknown, { required = ['key'], ...more }: Record<string, unknown> = {}) => () => checkDefinition({ name: 'x', body: { type: 'object', fields: { key: { type: 'cid' }, x: t }, required }, ...more });
   const encrypted = (of: unknown) => ({ type: 'encrypted', key: 'body.key', of });
   const string = { type: 'string' };

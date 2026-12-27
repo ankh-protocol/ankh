@@ -98,7 +98,7 @@ hashes, slugs, foreign IDs. Never for human text.
 
 What an app keeps for its user alone (settings, drafts, notes) goes in a
 kind of its own, in an `encrypted` field
-([03 §5.18](../spec/03-definitions.md#518-encrypted)):
+([03 §5.19](../spec/03-definitions.md#519-encrypted)):
 
 - **The kind is what people allow apps to decrypt**
   ([13 §4](../spec/13-signers.md#4-permissions)). Name it for the app and what's in it,

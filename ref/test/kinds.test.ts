@@ -68,12 +68,12 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(FOLLOW_KIND, 'bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreiaqiwsuvp5yx2s4hlrckngnlg55pad3nwylt3xz5cqmn4rgtraj7i');
-  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiccctvsdqo4jxct3ajepyuhuvqbg2k4uhrhgapo2u7wvrrl7jvymi');
-  assert.equal(CHANNEL_REQUEST_KIND, 'bafkreifji5yem3gq23nuh7uke4dv4fg3dli7qktamqjnlliky6uhq5nkf4');
+  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreidpqtd2gzmoi4oqmnky23mnzoeorxd5dsp3whfrmicywtvheyvxtu');
+  assert.equal(CHANNEL_REQUEST_KIND, 'bafkreicheqvkg5qawibhjtstmyrxbd24bvkig5mc6wbmqrnwqvmif5g54i');
   assert.equal(WRAP_KIND, 'bafkreidgkmiy2r4ao4px435pd3vdma6jnqjc4tagt4jao2t7ymzye5ojrq');
   assert.equal(MESSAGE_KIND, 'bafkreiddqngh34b5jsiirhafnstmjvpekjxbba73cdxnpflsqplj2c2aoi');
   assert.equal(ROOM_KIND, 'bafkreibxppvrfqsotjqfopwfuwm4pbedst2kbwvbzykeq7ks2xlpdaeppy');
-  assert.equal(ROOM_RECORD_KIND, 'bafkreidlwkvxijifd3qjvvmx6rm6szatt3npguokjop3ff7recfz2vsqim');
+  assert.equal(ROOM_RECORD_KIND, 'bafkreiekn6rayklpdrgnxlcdnahhaocm36svfspr55nrs357pjysdzihmy');
   assert.equal(MESSAGE_REACTION_KIND, 'bafkreiamplfvqi6u7t5ey4tupjmfjl2yr4wr2r5tlvmzyipawn7ikuv2qa');
   assert.equal(ROOM_LEAVE_KIND, 'bafkreigawpnwp34allt7ffjmvt45crm5xi4rf3obi66adnmtzyz5rv7r5y');
   assert.equal(KIND_INFO_KIND, 'bafkreieh4anjz54z4bsyuuh2ofbao6mffrlqa6klq3wo5l6k65wihzvozm');

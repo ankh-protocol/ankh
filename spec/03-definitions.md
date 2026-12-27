@@ -292,7 +292,7 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 | `unlisted` (§3.8) | A field of type `string` or `cid` |
 | `from` (§3.2) | `author`; `space`, not in a kind with `space` `self`; or any field |
 | `scope` (§3.11) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
-| `to`, `key`, `kind` (§5.18, §5.19) | `slot`, or a required field, of the type given there |
+| `to`, `key`, `kind` (§5.19, §5.20) | `slot`, or a required field, of the type given there |
 
 Paths in one list are unique. `required` and `requiredAny` aren't paths: they
 name members of the type they are in.
@@ -321,8 +321,9 @@ and what that type takes.
 | `ref` (§5.15) | what a named type holds | `to`* |
 | `union` (§5.16) | one of several objects | `variants`*, `open` |
 | `filter` (§5.17) | a query's `where` | `max` |
-| `encrypted` (§5.18) | a value only the author can open | `of`*, `key`* |
-| `sealed` (§5.19) | a signed record only one identity can open | `to`*, `key`*, `kind` |
+| `ciphertext` (§5.18) | something encrypted, in a way of the kind's own | |
+| `encrypted` (§5.19) | a value only the author can open | `of`*, `key`* |
+| `sealed` (§5.20) | a signed record only one identity can open | `to`*, `key`*, `kind` |
 
 \* required.
 
@@ -498,7 +499,19 @@ canonical size in bytes. Key records use it to limit keys
 ([01 §4.1](01-keys.md#41-limited-keys)), and relays to say what they take
 ([10 §1.1](10-policy.md#11-which-records-it-takes)).
 
-### 5.18 `encrypted`
+### 5.18 `ciphertext`
+
+Something encrypted, as base64url, with its type inside it
+([06 §2](06-encryption.md#2-sealing)), so whoever opens it knows how. For what
+a kind encrypts in a way of its own, as a [Room record](../kinds/room-record.md)
+does. A kind MUST NOT have a ciphertext in a `base64url` field.
+
+- Relays check only that it's well-formed. One of an unsupported type passes,
+  as only whoever opens it needs to support it.
+- What's in the other two types, `encrypted` (§5.19) and `sealed` (§5.20), is a
+  ciphertext too, and the definition says how to open it.
+
+### 5.19 `encrypted`
 
 A value only the record's author can open
 ([06 §2.2](06-encryption.md#22-encrypted-fields)), for what an app keeps for
@@ -541,8 +554,8 @@ its user.
 - It goes only on a field's type, in a kind whose `key` isn't `null`.
 - `of` takes no `index`, `deletes` or `ratchet`, at any depth, and no
   `encrypted`: nobody else can see what's in it.
-- Relays check only that the field is base64url of at least 1,161 bytes. What's
-  in it never makes a record invalid, since only its author can tell.
+- Relays check only that the field is a well-formed ciphertext (§5.18), of at
+  least 1,108 bytes if its type is supported. What's in it never makes a record invalid, since only its author can tell.
 - Whoever opens it checks the value against `of` and
   [02 §3](02-records.md#3-the-body), as if it were the field's, and MUST NOT
   use one that fails.
@@ -550,7 +563,7 @@ its user.
   says how to encrypt and edit it, and [13 §3.4](13-signers.md#34-decrypt) how
   a client gets what's in it.
 
-### 5.19 `sealed`
+### 5.20 `sealed`
 
 A signed record that only one identity can open
 ([06 §2.1](06-encryption.md#21-sealed-fields)). Its members are paths (§4) to
@@ -567,7 +580,7 @@ what the record it's in tells of it:
 ```
 
 - It goes only on a field's type.
-- Relays check only that the field is base64url of at least 1,161 bytes.
+- Relays check only what they do of an `encrypted` field (§5.19).
   What's in it never makes a record invalid, since only its reader can tell.
 - The field only ever holds the ciphertext. A client gets the record in it from
   its signer ([13 §3.4](13-signers.md#34-decrypt)).
@@ -709,7 +722,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
     "type": {
       "type": "object",
       "fields": {
-        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "encrypted", "sealed", "array", "object", "map", "ref", "union", "filter"] },
+        "type": { "type": "string", "values": ["string", "integer", "boolean", "timestamp", "identity", "id", "address", "cid", "key", "url", "base64url", "ciphertext", "encrypted", "sealed", "array", "object", "map", "ref", "union", "filter"] },
         "min": { "type": "integer" },
         "max": { "type": "integer" },
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },

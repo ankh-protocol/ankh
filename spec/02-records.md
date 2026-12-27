@@ -444,7 +444,7 @@ a kind.
   "key": null,
   "kind": "<wrap>",
   "published": "2026-12-20T09:41:07.000Z",
-  "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": "…" },
+  "body": { "to": "did:key:uoCQ1CJy…dKsw", "ciphertext": "gMAC…" },
   "sig": null
 }
 ```

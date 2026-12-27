@@ -1,4 +1,4 @@
-// 06 §2.2: encrypted fields (03 §5.18), a value an author keeps for themselves,
+// 06 §2.2: encrypted fields (03 §5.19), a value an author keeps for themselves,
 // sealed to their own encryption key, which clients do. And a signer's
 // `decrypt` (13 §3.4), which opens those and sealed fields (sealed.ts).
 

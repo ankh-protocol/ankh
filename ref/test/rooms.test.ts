@@ -3,13 +3,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { b64u, canonical, utf8 } from '../src/codec.ts';
+import { concat, b64u, canonical, utf8 } from '../src/codec.ts';
 import { decryptRecord } from '../src/encrypted.ts';
 import { checkDefinition, DELETION_KIND, kindOf, kinds, MESSAGE_KIND, MESSAGE_REACTION_KIND, ROOM_KIND, ROOM_LEAVE_KIND, ROOM_RECORD_KIND, slotFrom, MESSAGE_REACTION_DEFINITION, type Definition } from '../src/kinds.ts';
 import { createNobodyRecord, createRecord, uriOf, type AnkhRecord, type Body } from '../src/record.ts';
 import { checkRoom, conversationOf, countsNow, createRoomRecord, createRoomSecret, currentRoom, isDirect, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { box, createWrap, padded } from '../src/sealed.ts';
-import { keySlot } from '../src/algs.ts';
+import { CIPHERTEXT_TYPE, keySlot } from '../src/algs.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, K, kem, makeIdentity, record, seed, storeWith, T0, teach } from './helpers.ts';
 
@@ -149,7 +149,7 @@ test('a message is edited, deleted for good, and reacted to (kinds/message.md, k
   assert.equal(validateRecord(none, [jon.issue(0)]).valid, true);
 });
 
-const junk = (locator: string, n: number, deleter?: string) => createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(n), body: { locator, ...(deleter ? { deleter } : {}), ciphertext: b64u.encode(seed(`junk/${n}`, 1064)) } });
+const junk = (locator: string, n: number, deleter?: string) => createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(n), body: { locator, ...(deleter ? { deleter } : {}), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, seed(`junk/${n}`, 1064))) } });
 
 test('unlisted records are found only by a filter that names their kind and their value, by anyone (08 §12.1)', () => {
   const s = storeWith(NOW, [ivy, eve]);
@@ -205,7 +205,7 @@ test('once a relay keeps a room, it takes what comes to it from anyone (10 §1.1
   assert.equal(code(s.publish(junk(mine, 2))), 'ok', 'anyone who knows it, saying nothing of who they are');
   assert.equal(code(s.publish(junk(mine, 3), eve.identity)), 'ok');
   assert.equal(code(s.publish(junk(other, 4))), 'auth-required', 'but nowhere else');
-  const big = createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(5), body: { locator: mine, ciphertext: b64u.encode(seed('big', 3_000)) } });
+  const big = createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(5), body: { locator: mine, ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, seed('big', 3_000))) } });
   assert.equal(code(s.publish(big)), 'too-large');
 });
 
@@ -257,6 +257,6 @@ test('room vectors open, or don\'t, as they say', () => {
   for (const c of rooms.cases) {
     const open = () => openRoomRecord(c.record, rooms.versions[c.version].room, lookup);
     if (c.valid) assert.deepEqual(open(), c.holds, c.name);
-    else assert.throws(open, /invalid:/, c.name);
+    else assert.throws(open, c.unsupported ? /unsupported:/ : /invalid:/, c.name);
   }
 });

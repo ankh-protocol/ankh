@@ -79,8 +79,9 @@ key     = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/room/key", 32)
 2. **Open the room on each**: publish a room record there, authenticated. From
    then on, the relay takes others from anyone who knows the locator
    ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)). If there's
-   nothing to say yet, its `ciphertext` is 2,088 random bytes, as long as a
-   short message's. It looks like any other, and readers skip it, as it doesn't
+   nothing to say yet, its `ciphertext` is a type
+   ([06 §2](../spec/06-encryption.md#2-sealing)) and 2,088 random bytes, as long as
+   a short message's. It looks like any other, and readers skip it, as it doesn't
    open.
 3. Have the signer sign the `room`, and send each member, the author too, a
    wrap of it ([Sending](wrap.md#sending)).

@@ -67,7 +67,8 @@ D(x; m...) = the CID of UTF-8(C(x without members m...))
 | CIDs | base32, prefix `b` (§2); sort as strings |
 | keys | base64url, prefix `u` (§5) |
 | identities | DIDs ([01 §1](01-keys.md#1-the-identity)) |
-| signatures, ciphertexts | base64url ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)), no prefix |
+| signatures | base64url ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)), no prefix |
+| ciphertexts | base64url, no prefix, their type in their bytes ([06 §2](06-encryption.md#2-sealing)) |
 
 base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 
@@ -78,14 +79,14 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | `slhdsa-sha2-128s-pub`, `0x1220` | 32 B | 7,856 B signature | root keys |
 | Falcon-512, round 3 ([specification v1.2](https://falcon-sign.info/falcon.pdf)), padded signatures | `falcon-512-pub`, `0x1230` | 897 B | 666 B signature | signing keys |
 | ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) | `mlkem-768-pub`, `0x120c` | 1,184 B | 1,088 B ciphertext | encryption keys |
-| ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)), in chunks as [06 §3](06-encryption.md#3-encrypted-files) says | `chacha20-poly1305`, `0xa000` | 32 B, secret | 16 B more a chunk | files' secrets |
+| ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)) | `chacha20-poly1305`, `0xa000` | 32 B, secret | 16 B more, for each chunk of a file | ciphertexts ([06 §2](06-encryption.md#2-sealing)), files' secrets ([06 §3](06-encryption.md#3-encrypted-files)) |
 
 - MUST support all of them; MUST reject one in a role it isn't allowed.
 - **Round 3 Falcon**, not FN-DSA, which may come later as its own type
   ([rationale](../docs/rationale.md#falcon-512-for-signing-keys)).
 - Unlisted types are **unsupported**: well-formed per §5, but what they sign
-  can't be validated ([02 §8](02-records.md#8-validation)), and files
-  encrypted under them can't be opened.
+  can't be validated ([02 §8](02-records.md#8-validation)), and
+  ciphertexts and files encrypted with them can't be opened.
 
 ## 5. Keys
 

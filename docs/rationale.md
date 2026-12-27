@@ -851,7 +851,8 @@ Rejected: truncation, SHA-3, BLAKE3.
 
 ### Base32 for CIDs, base64url for payloads
 
-**CIDs are base32 (`b…`). Signatures and ciphertexts are bare base64url.**
+**CIDs are base32 (`b…`). Signatures and ciphertexts are base64url, with no
+prefix.**
 
 - Base32 is what IPFS prints. It survives lost case and selects whole on a
   double click.
@@ -962,6 +963,35 @@ Rejected:
   a chance of one in a billion after 13 billion messages under a key: plenty
   for a room, but a small margin where a large one is cheap.
 
+### Ciphertexts say their type
+
+**Every ciphertext starts with the code of what encrypted it, as keys and CIDs
+do** ([06 §2](../spec/06-encryption.md#2-sealing)).
+
+- Whoever opens one knows how, from it alone. So a new cipher can come later
+  beside this one, and old records still open as they did.
+- One it can't open for its type isn't mistaken for a corrupt one, so an app can
+  say that it needs an update.
+- **One code for the whole of it**, cipher, nonce and derivation, so there are no
+  parts to combine wrongly, and nothing to negotiate.
+- **The code goes into the key**, so changing it only makes opening fail. Nobody
+  can have a reader take one cipher's output for another's.
+- `ciphertext` is a type of field, so relays refuse one without it, and no kind
+  can forget.
+
+The cost: 3 bytes each.
+
+Rejected:
+
+- **The cipher in the encryption key's type.** A key says how to agree on a
+  secret, which is another matter. A new cipher would take a new key from
+  everyone, and rooms and channels have ciphertexts with no such key.
+- **A field beside the ciphertext.** It can be lost or disagree, and what isn't in
+  a record has nowhere to put it.
+- **It in a file's bytes.** The file's secret says it already
+  ([below](#encrypted-files-have-a-secret-each)), and its server would learn whose
+  format it is.
+
 ### One way to encrypt
 
 **What people keep for themselves is sealed to their own encryption key, as
@@ -1029,7 +1059,7 @@ query could fetch many people's only key.
 ### Sealed fields are typed
 
 **A kind says which field holds a sealed record, whom it's to and which key
-opens it** ([03 §5.19](../spec/03-definitions.md#519-sealed),
+opens it** ([03 §5.20](../spec/03-definitions.md#520-sealed),
 [06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
 
 - Otherwise signers would know wraps by their kind's id, and nobody could make
@@ -1051,7 +1081,7 @@ sentence.
 ### Encrypted fields have a schema
 
 **A kind says which fields are encrypted and what's in them, and permission to
-decrypt is for one kind** ([03 §5.18](../spec/03-definitions.md#518-encrypted),
+decrypt is for one kind** ([03 §5.19](../spec/03-definitions.md#519-encrypted),
 [13 §3.4](../spec/13-signers.md#34-decrypt)).
 
 - On Nostr, "always decrypt" covers everything. A wallet's seed that one app
@@ -1076,8 +1106,8 @@ decrypt is for one kind** ([03 §5.18](../spec/03-definitions.md#518-encrypted),
   the signer hasn't checked it.
 - There's no `encrypt`: it takes only a public key, so clients do it.
 - Plaintext is never in a record, only beside it. One put in the field by mistake
-  is refused, unless it's a string that could be a ciphertext: base64url, and as
-  long as one.
+  is refused, unless it's a string that could be a ciphertext: base64url, with a
+  type, and as long as one.
 
 The costs: relays see the kind, so they know who has `example-notes`; `readers`
 hides it from the rest. And a changed schema is a new kind, to be allowed

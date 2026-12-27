@@ -82,7 +82,7 @@ export const DEFINITIONS = {
       },
     },
   },
-  /** 03 §5.18's example of an encrypted field. */
+  /** 03 §5.19's example of an encrypted field. */
   notes: {
     name: 'example-notes',
     slot: { type: 'string', max: 0 },

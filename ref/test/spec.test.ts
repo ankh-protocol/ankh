@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { CIPHERTEXT_TYPE } from '../src/algs.ts';
 import { ERROR_STATUS } from '../src/http.ts';
 import { LIMIT_FLOORS } from '../src/info.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { ALL_DEFINITIONS, checkDefinition, DEFINITION_SCHEMA, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, checkDefinition, DEFINITION_SCHEMA, kindOf, MIN_SEALED, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition } from '../src/kinds.ts';
 import { CORE_META } from '../src/query.ts';
 import { MEMBERS } from '../src/record.ts';
 import { SCHEMAS } from '../src/schemas.ts';
@@ -134,6 +135,14 @@ test('All kinds lists the kinds there are, and each standard one has a page with
     assert.deepEqual(fields.map(([f]) => f).sort(), Object.keys(d.body.fields).sort(), `${name}'s fields`);
     for (const [f, required] of fields) assert.equal(required, d.body.required?.includes(f) ?? false, `${name}'s ${f}`);
   }
+});
+
+test('the sizes and type of ciphertexts that the text gives are this implementation\'s (03 §5.19, 05 §5, 06 §2)', () => {
+  const type = [...CIPHERTEXT_TYPE].map((b) => b.toString(16).padStart(2, '0')).join(' ');
+  assert.match(read('spec/06-encryption.md'), new RegExp(`= varint\\(0xa000\\) = ${type}\\n`));
+  assert.match(read('spec/05-encoding.md'), new RegExp(`\\| ChaCha20-Poly1305 \\| \`${type}\``));
+  const sizes = [...read('spec/03-definitions.md').matchAll(/least\s+([\d,]+) bytes/g)].map((m) => Number(m[1]!.replace(',', '')));
+  assert.deepEqual(sizes, [MIN_SEALED]);
 });
 
 test('03 has a heading for every member and type of a definition, and tables that name them all', () => {
