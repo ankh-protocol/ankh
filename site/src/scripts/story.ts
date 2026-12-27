@@ -14,7 +14,7 @@ export const HEART = FORM.loop.y + FORM.loop.h;
 export const JEWELS: { at: Vec; size: [number, number] }[] = [
   { at: [0, 0.665, -0.02], size: [0.3, 0.3] },
   { at: [0, 0.135, 0.17], size: [0.6611, 0.5] },
-  { at: [0, -0.4, 0.15], size: [0.5022, 0.4] },
+  { at: [0, -0.41, 0.15], size: [0.4713, 0.42] },
 ];
 /** The middle of what's looked at of each piece. */
 const FOCUS: Vec[] = [[0, 0.57, 0], [0, 0.12, 0.12], [0, -0.52, 0.1]];
