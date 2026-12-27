@@ -54,6 +54,7 @@ const ICONS = {
   tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8 8h.01"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
   program: '<path d="M3 5h18v14H3zM3 9h18"/><path d="M6 7h.01"/>',
+  mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   leave: '<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>',
 } as const;
 
@@ -290,6 +291,21 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-pair', v.person('author'), h('span', { className: ['pv-between'] }, ['follows', icon('arrow')]), v.person('slot', { note: 'Whom they follow is the slot itself, so there’s one record for each person followed.' })),
       div('pv-foot', v.when('published', day, 'Since ')),
+    ],
+  },
+  mute: {
+    caption: 'As an app might show it, to its author alone',
+    draw: (v) => [
+      div('pv-event', icon('mute'), v.person('author'), 'muted', v.person('body/subject', { note: 'Whom they mute. The slot says nothing of it.' })),
+      div('pv-foot', v.when('published', day, 'Since '), v.when('expires', day, 'Until ')),
+    ],
+  },
+  'muted-words': {
+    caption: 'As a relay sees it: a list it can’t open',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('mute'), h('strong', 'Muted words')]), v.person('author'), v.when('updated', day, 'Changed ')),
+      v.sealed('body/muted', 'Only its author sees the words and topics here.'),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
     ],
   },
   post: {

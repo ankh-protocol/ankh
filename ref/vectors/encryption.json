@@ -90,6 +90,58 @@
       }
     },
     {
+      "name": "muted-words",
+      "slot": {
+        "type": "string",
+        "max": 0
+      },
+      "readers": [
+        "author"
+      ],
+      "body": {
+        "type": "object",
+        "fields": {
+          "key": {
+            "type": "cid"
+          },
+          "muted": {
+            "type": "encrypted",
+            "key": "body.key",
+            "of": {
+              "type": "object",
+              "fields": {
+                "words": {
+                  "type": "array",
+                  "of": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "max": 1000,
+                  "unique": true
+                },
+                "topics": {
+                  "type": "array",
+                  "of": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+"
+                  },
+                  "max": 1000,
+                  "unique": true
+                }
+              },
+              "open": true
+            }
+          }
+        },
+        "required": [
+          "key",
+          "muted"
+        ]
+      }
+    },
+    {
       "name": "wrap",
       "key": "null",
       "deleters": [
@@ -1017,6 +1069,33 @@
       },
       "kinds": [
         "bafkreibeskbmdsolvcpaor2yebex5vz2lkfvmwhsgaxw6bmfaswziayiiy"
+      ]
+    },
+    {
+      "name": "the words and topics Heidi mutes (kinds/muted-words.md)",
+      "valid": true,
+      "identity": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+      "encrypted": {
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "kind": "bafkreieyyehfb2pngmcijvtintl6b32zgnf6jdrhwcdgvzuesuelo5olya",
+        "body": {
+          "muted": "gMACiNHiKt3RsTthf5QJCzDvZFJ-MyHXGjL5p5Y7L_IsCVe6WPecVFiaN9GaPs9t7tkOmsk3EBp-vjNx3baJsLX29c_d7SuyHXmfiOAh--muOBxGJhYsj_dyqMzW79AEHfPdfjwH9kxL1b5NlPxuCODe7-Wz2GxUJi991LxlWp8Yi8ttJMlXewsfshEdm9PzjAsUYyi_LEsx7uVMmOgUhJjEbfgvjFl8F1I-mTnsDWFuyty0zGdqj1zvTtLHQScPyCwpBZ96IvgqDXhx3fDinI5mJ2lxxdjRjeI0RMTjklwwaQGm09Mv0j5ShGU7eDB96uOEfKLyLzFq1-EqLxZKsZEQyh_C7aveEwI3R4KB5iUDLNnb3mPs__fiwBVmCZqcjounhW2cUaBRGPuE_ziJniAJIw1BVifIHArqYy7zQuzF9x006QxhIvypOY2LKx5S0uX9vPWA2fP1cj0s-dOfFnnJQKtFy353ox__92NX5toNDglKU9bCOyxUpBvsAYi-GgEfnwUvaZQTBiXyX7KEdDrZJGG6DKFvMWOIV0R5_5cqVd40KtpYPKcsNNt1TMsivtfZyIOgg3twakYR3tyfCdD688OygOQvG0FCxAsQiVSQO8m6a9VcWeQsg3Jiknzdl_DFZGGJYcUb9_LBQjCfvCqpZprZuuoNBHoEdWOYy9UxRN3yneWjYijHlRcykuPgZRikCkY3fqxICIPGIxXmJL4iFU6zEA-pZPI9TbEtM_2W-bxtpL88vwSR3SFKmwJRx11AQyGk1T5uwA47uWjrfBRhf7uTnxYJ5CDfMvTITuB84O0Zj0whQ6zu9AHqfwrKHyJDabtmq-B7RwdFZqDgi3LObVUfLOpdAn-Y9r0xB6lq_xN6XETc6Yzum6anVUofuELg2OgJYD_sh_k_i55XK9q3hS-PLGh1bDJi6tH3KXw4hPqxFMvgbJVVn4xtonRxqnoYtE2Szbisi3kEuBeVb7vEA6-zEx4dJDe2_Rs9HTH_oR2bPP7xh8NeUwaFzjHTEggRHgX48mdheWsvjSQKoniaVswlSbxLXwIeHVvMv-Mrx6FLCSmV0zyeqAlqacsyaAGeQ7RjpaGlktEQ7HwegvJSUnjjze0iebadg8BFnZlunTygX3iU2erbldjiaTV3MR5cwgJg-XoAG7OGiD12ksOsYaXK_qnF4roG_mDvGF4aW603vDEh02yyyFlwvUOrKt2sDqDxLSuPYyhExtwVQ5DPlxn8ojjIigr-Ss9pS-sdmzwdn6m6PnHBymp_xV_yMOyKj0k27iSFHHYfPVRuV8WvKRfyqMSP0VHNAt8pV5_xqXycSs836cyKpTTjWyRF235qv66w7M8KUwloMEI_v62uBnlDr8KF6NOaEfytercHuroCl6hiNaLF7tFSLD_TplVq312FnanWU4pu05z91eeA79lTf2B_ILhq9EbvL9Ymf5rmWwX5IXIvWo9SkyFV0iqUTy707WlH1QThZOCDQuOskFr6VHbUPVaezSSdcg-wXpKVHXPbvnhKRUqe0VjEOciYc5Ju4yX89G3wdhQFhZGbhbiQysGM_IIXxblk7JXKWPzAtykr2mS2eAublyKwK5haUAAFJE_u0aIqiv58a-o2GSWXhSxgbmzSSXqBIDG4z020YXDpJz-NqgqhKhucOhQqNAnzPsh-BeJ8uQATEKEphHRvlJORe4Rhj6jDg9hcLELxw8SVYVUlzfDq7Q_nn7yLAXEo-0set2KkFl-wTfgkWMxiIvhS0yzps2DAxVJeOMGegxOKr64NzkVal82eS9FwckXEkiWP3v6Reayakhq3tjbWI-EOgTleivxfAcbcgSuRwXST1r9rIeeFB_HGchIi1oTh5VNZMaFoyGGY66TKUpe8oNQ3My9KLe06J0MrJ0vz-XmVcMhv5z9PG-T25BnoytcNam3ZIkV-ZC_J5MpQ_hHUZXAcYggCPUsnAEgkhzZ4LRSGq-uMBYYw4NdzbiZNE3MtkZy153Mb1J24guGAxR-Y2ea0yTmjA2-d535O6ZMSSgngj4jbwcK4iU0vo6EXtVBE_7hGtX80UVNPO5_xO00lurM5FqT9iXltUuBLityMnjuP68CshxkpZt56R3yU4M-zrVV1iGaBI-WUDdKDQ7tEUAIBnCwAdPt0TclVI0uEZa9ERwJQmloj8REzLlvH6olrXIdM8wpax0tFB65dTsA3FvXvS9wWsaC2P28-vYBtefEaswm8sabSxWbp3E5cPVGFzGnif4xv2eYiezuiQm-3F6vCIsegJ8KLRJAe_0Dr2Sj0gE0I9-5xSOiJ5lhszKwyfGW43lM_gpZZf3J549WmRtpcMs3K60FeLppRvzrCzs5tuMjU4d6ERAB27VtzZomxbfnulR_0gDETbsptMY60XvSUqdc9IwDXF35KLkf-tRZ6KZ7-Q11cw_wLrb6K_86IQuSDnPDithTZipo-5rVJK77dHGHJJ_nfTl-vU5yRW7u-i_cY-FgOFmoQ2hoqZV5mzIMmbOz_JLM6uqU-OSeqcJH11p8JKBBR2esTdjsQcNBmHf5sgfiWJ1SnVWpjJP-Ina7HLdhoBegy6V5wEIsOFlxjjDDpoFBUQeNoHlXEtswNLwjhht2WSPDv7b7XhI20DSHORg_NnA1rVWOuZS9KtJwyTERvwpcNjUyGhbRnI3JaP_gumOxdwCK415fZa_rPvuC4EpcMCBaB4279edFIN1tBQ-ukc8ev8QFPX_iwE_jrwLLrnH0CF3ejaiZWfmrma67XwUCqYgbe_HWp9EanH2U3u41A4wEbq9nZBrrYVYVK97lfvB_TZiHbxX9pNgAMTckPRvZuEYji6nJ7Yw",
+          "key": "bafkreie44gzmjhusyridlf53nyi7l42xiq4fnnnucgzc7yjgavysf5viji"
+        }
+      },
+      "fields": {
+        "muted": {
+          "topics": [
+            "football"
+          ],
+          "words": [
+            "spider",
+            "season finale"
+          ]
+        }
+      },
+      "kinds": [
+        "bafkreieyyehfb2pngmcijvtintl6b32zgnf6jdrhwcdgvzuesuelo5olya"
       ]
     },
     {

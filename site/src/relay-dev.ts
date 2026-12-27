@@ -7,6 +7,7 @@
 import { Readable } from 'node:stream';
 import type { AstroIntegration } from 'astro';
 import type { Kind } from './kinds';
+import { importNow } from './live.ts';
 
 /** The CORS headers relays send with every response (07 §1.4). */
 const CORS = {
@@ -71,9 +72,9 @@ export default function relayDev(): AstroIntegration {
           if (!url.pathname.startsWith('/kinds/')) return next();
           try {
             // Through Vite, so it has the pages, Markdown and vectors as they are now.
-            const { pages } = (await server.ssrLoadModule('/src/site.ts')) as typeof import('./site');
+            const { pages } = await importNow<typeof import('./site')>(server, '/src/site.ts');
             if (pages.some((p) => p.path === url.pathname || p.path === `${url.pathname}/`)) return next();
-            const { officialKinds } = (await server.ssrLoadModule('/src/kinds.ts')) as typeof import('./kinds');
+            const { officialKinds } = await importNow<typeof import('./kinds')>(server, '/src/kinds.ts');
             const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])));
             const response = definition(new Request(url, { method: req.method, headers }), url, officialKinds());
             res.writeHead(response.status, Object.fromEntries(response.headers));

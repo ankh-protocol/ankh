@@ -331,13 +331,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
   }
 
-  /** Tell the subscriptions a record matches about it (08 §10), resolving their subqueries again first if it could change them; and push it (14 §3.1). */
+  /** Tell the subscriptions a record matches about it (08 §10), resolving their subqueries again first if it could change them, or what they found has expired; and push it (14 §3.1). */
   function broadcast(e: AnkhRecord, stored: boolean): void {
     push.arrive(e, stored);
     for (const sub of subscriptions) {
       try {
         const changesSets = sub.joinKinds === undefined || sub.joinKinds.has(e.kind) || store.isDeletion(e);
-        if (sub.live.joins && stored && changesSets) sub.live.refresh();
+        if (sub.live.joins && ((stored && changesSets) || sub.live.stale)) sub.live.refresh();
         for (const m of sub.live.arrive(e)) sub.send(m.event, m.data);
         // Too much to remember: the client reopens it, and it starts over.
         if (sub.live.remembered - sub.rememberedAtLive > c.limits.maxSubqueryValues) sub.close();

@@ -1004,7 +1004,7 @@ new as well as old. Only signers could make one, so `sign` had to encrypt.
 
 ### Encryption keys are kept
 
-**An encryption key is changed only if it leaks, and old ones are never thrown
+**An encryption key is replaced only if it leaks, and old ones are never thrown
 away** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
 
 - People expect to open their old messages and notes. An old key thrown away
@@ -1021,7 +1021,7 @@ the keys come from, and the messages have to be kept some other way.
 ### Encryption keys each have a record
 
 **An encryption key's slot is its CID, as a signing key's is, and people
-encrypt to the latest** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+encrypt to the latest of a type** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
 
 - So the `key` of a wrap, or anything sealed, is an address, even once the key
   is replaced. With one record per identity, each new key hid the last.
@@ -1030,10 +1030,17 @@ encrypt to the latest** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
 - The latest by `published`, which edits keep, so an old key can be revoked
   without becoming current.
 - None is deleted or expires, since the one before would become current again,
-  perhaps a stolen one. `revoked` on the latest says to encrypt to none.
+  perhaps a stolen one. `revoked` on the latest says to encrypt to none of its
+  type.
+- **Each type has a latest of its own**, so a new algorithm can come in beside the
+  old. With one latest of all, whoever published a new type of key could get
+  nothing from anyone whose app didn't know it yet, so nobody could be first.
+- The sender picks among types, not the latest date: replacing a leaked key of an
+  older type would otherwise bring everyone back to that type.
 
-The cost: about 13 KB stays per change, and one query per recipient, where one
-query could fetch many people's only key.
+The costs: until its owner revokes the old type, messages from older apps are
+only as safe as that. About 13 KB stays per change, and it takes one query
+per recipient, where one could fetch many people's only key.
 
 ### What is sealed names its key
 
@@ -1345,16 +1352,27 @@ cost is unbounded and it can't be kept live.
 
 ### Clients say what they can check
 
-**Each query's `accept` lists the DID methods, root and signing key types,
-and CID types the client supports** ([08 §7](../spec/08-queries.md#7-accept)).
+**Each query's `accept` lists the DID methods, types of key and types of CID
+the client supports** ([08 §7](../spec/08-queries.md#7-accept)).
 
 - Defaults are fixed forever, so old clients get only what they can check.
 - It reaches everything a query reads, subqueries and counts included.
 - A record must pass all of its forms, which `$in` can't express.
 - Unknown values are ignored, so newer clients work with older relays.
+- `encryption` is for keys the client can check but not use. A query for
+  someone's key wants the latest of those it can encrypt to, and without this
+  would get the latest of all.
+- So a relay refuses an encryption key of a type it doesn't know. It couldn't
+  tell whom to send it to, and to keep it and never send it would leave its owner
+  thinking that it's published.
 
-Rejected: `meta.alg`-style conditions in `where`. With no condition, a
-client gets everything, and they left key records out.
+Rejected:
+
+- `meta.alg`-style conditions in `where`. With no condition, a client gets
+  everything, and they left key records out.
+- An `algorithm` beside an encryption key's `publicKey`, to filter by. The key
+  says its type already, so the two could disagree, and a client that forgot the
+  condition would find a key it can't use.
 
 ### Fields
 
@@ -2456,6 +2474,45 @@ on; and separate kinds for records, people and everything else.
 Rejected: following topics, or accounts elsewhere by URI. A feed finds records
 by `author`, so it would find nothing of theirs. An account that is bridged has
 an identity, and is followed by that.
+
+### Mutes are private, but relays read them
+
+**A mute is a record for each person or thread, which only its author and their
+relays can read** ([Mute](../kinds/mute.md)).
+
+- Whom someone mutes is nobody else's business, and a public list tells those on
+  it. On Nostr the list is public, or encrypted if the app does so.
+- **Relays have to read it to leave anything out.** That matters most for push
+  notifications, since a phone shows nearly all it's sent. The homes that get
+  them see whom someone follows, and what they read, already.
+- One record each, so two devices that mute at once don't undo each other, and
+  each can end by itself.
+- A person and a thread are both a URI, so one subquery selects both, and values
+  that don't fit where it's used match nothing.
+
+**Its slot is random**, though a follow's is the identity. Deletions are public,
+and have to be, for relays to pass them on. If the slot were the identity,
+unmuting someone would tell them that they had been muted. A hash of it is no
+better, as anyone can hash the identities they know. The cost: there can be two
+mutes of one person, which do no harm, as a subquery's values are a set.
+
+**Words are encrypted, in a kind of their own**
+([Muted words](../kinds/muted-words.md)). No filter can leave out records by the
+words in them, so relays would have no use for these, and they can say more of
+someone than whom they mute does. Topics could be left out, but are muted for the
+same reasons. The cost: pushes with a muted word are still sent.
+
+Rejected:
+
+- All of it encrypted, in one list. It hides mutes from relays too, but muted
+  people could still make a phone ring, and two devices could undo each
+  other's edits.
+- Follows' way of being private, a personal space. It hides deletions, but
+  everyone would need a space before they could mute anyone.
+- Stopping whoever is muted from reading or answering, as "blocking" does
+  elsewhere. What's public can be read by anyone, so it would promise what it
+  can't do. Who may comment is for a kind about the post
+  ([to do](todo.md#standard-kinds)).
 
 ### Profiles are small; payment methods are their own kind
 

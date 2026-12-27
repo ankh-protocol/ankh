@@ -34,7 +34,7 @@ a path:
 | Block | Shows |
 | --- | --- |
 | `json record`, `json definition`, `json query`… | One of those, or some members of one |
-| `json post.body` | Fields of a kind |
+| `json post.body` | Fields of a kind, or what's in one of them that's encrypted |
 | `json type.fields` | Fields as a definition has them |
 | `http publish` | A request or answer whose body is that |
 | `identity`, `uri`, `cid`, `key`, `timestamp` | One string of that form |

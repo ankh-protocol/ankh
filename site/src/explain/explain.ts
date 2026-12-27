@@ -50,7 +50,7 @@ export class Explainer {
     if (!kind?.definition || path[0] !== 'body') throw new Error(`no type ${types[0]}`);
     let type = kind.definition.body;
     for (const name of path.slice(1)) type = this.deref(type, kind.definition).fields![name]!;
-    if (type.type === 'array' && value.type === 'object') type = type.of!;
+    if (type.type === 'encrypted' || (type.type === 'array' && value.type === 'object')) type = type.of!;
     this.value(value, type, { kind: first, definition: kind.definition }, path.slice(1), undefined);
   }
 
@@ -232,7 +232,7 @@ export class Explainer {
     const kind: Kind | undefined = v.type === 'placeholder' ? this.docs.kinds.get(v.name) : this.docs.kindIds.get(String(v.value));
     if (kind?.is) return { name: v.type === 'placeholder' ? v.token.text.replaceAll('"', '') : kind.name, type: 'kind', words: `${kind.is}. ${v.type === 'placeholder' ? 'This stands for the kind’s id: the CID of its definition.' : 'The id is the CID of its definition.'}`, at: kind.at };
     if (v.type !== 'placeholder') return undefined;
-    if (this.local.has(v.name) || /^(article|mute|poll|settings|rating|example-notes)$/.test(v.name)) return { name: `<${v.name}>`, type: 'kind', words: `An example kind, named \`${v.name}\`. This stands for its id: the CID of its definition.`, at: '03 §2' };
+    if (this.local.has(v.name) || /^(article|poll|settings|rating|example-notes)$/.test(v.name)) return { name: `<${v.name}>`, type: 'kind', words: `An example kind, named \`${v.name}\`. This stands for its id: the CID of its definition.`, at: '03 §2' };
     if (/'s$/.test(v.name) && this.docs.kinds.has(v.name.slice(0, -2))) return { name: v.name.slice(0, -2), type: 'definition', words: 'That kind’s whole definition.', at: this.docs.kinds.get(v.name.slice(0, -2))!.at };
     if (/^(me|identity|author)$|identity$/.test(v.name)) return { name: `<${v.name}>`, type: 'identity', words: `Stands for an identity’s DID: ${v.name === 'me' ? 'that of whoever asks' : v.name === 'identity' ? 'whichever it’s about' : v.name}.`, at: '01 §1' };
     return undefined;

@@ -61,7 +61,7 @@ In short:
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists |
 | One per target | the target's identity; or made from `subject` | follows; reactions, reposts |
-| New each time | random, unique among the author's slots of the kind | posts, comments, messages |
+| New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
 (`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits.
@@ -109,5 +109,12 @@ kind of its own, in an `encrypted` field
 - Give it `readers` `["author"]` ([08 §12](../spec/08-queries.md#12-readers)), so
   nobody but relays learns the record exists. They still see its kind, slot and
   times.
+- **Its slot MUST NOT tell what's private.** Deletions are public, and show the
+  slot of what they delete ([04 §5](../spec/04-versions.md#5-deletion)). So one that
+  is about a person or a thing has a random slot, not one made from its target,
+  which anyone could guess and check, as a [Mute](mute.md#writing) does.
+- What a relay is to use for its user, such as whom to leave out, it has to read.
+  That goes in an indexed field, not an `encrypted` one, still with `readers`
+  `["author"]`: only the author's own queries can join it.
 - Leave `of` open (`open` `true`): the app can add members without a new
   kind, which people would have to allow again.

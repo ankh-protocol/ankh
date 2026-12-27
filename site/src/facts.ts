@@ -34,6 +34,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Before burial, a priest touched a mummy’s lips with an adze in the Opening of the Mouth, so that the dead could eat, breathe and speak.',
     ],
   },
+  D35: {
+    read: 'Read n: “not”.',
+    facts: [
+      'It’s a gesture: arms out, hands empty. There’s nothing here.',
+      'In the hall of judgment, the dead said what they had not done, before 42 gods: not stolen, not killed, not told lies. Each denial in that part of the Book of the Dead begins with “not”.',
+    ],
+  },
   D36: {
     read: 'Read a: “arm”. It’s a sound from deep in the throat that English doesn’t have.',
     facts: [

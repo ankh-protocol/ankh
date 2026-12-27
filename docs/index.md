@@ -149,7 +149,7 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `accept` | The forms the client can check | [08 §7](../spec/08-queries.md#7-accept) |
+| `accept` | The forms the client can use | [08 §7](../spec/08-queries.md#7-accept) |
 | `fields` | Which parts to send, and which `meta` | [08 §6](../spec/08-queries.md#6-fields) |
 | `include` | Records the page's lead to | [08 §9](../spec/08-queries.md#9-includes) |
 | `limit` | How many to send | [08 §1](../spec/08-queries.md#1-a-query) |
@@ -293,6 +293,8 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `member` | A member of a space | [12 §3](../spec/12-spaces.md#3-members) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
+| `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
+| `muted-words` | Words and topics someone wants to see no more of | [Muted words](../kinds/muted-words.md) |
 | `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |

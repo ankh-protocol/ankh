@@ -29,6 +29,7 @@ import {
   stepOf,
   deletersOf,
   identitiesAt,
+  ENCRYPTION_KEY_KIND,
   HOMES_KIND,
   isRootSigned,
   KEY_KIND,
@@ -224,6 +225,8 @@ interface Read {
   accept: Accept;
   /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
   scores: Map<string, number>;
+  /** When the first of the records its subqueries found expires, and with it what they find (08 §8 rule 5). */
+  until?: string;
 }
 
 /** An include of a query, ready to look records up (08 §9). `read` has its filter without the values, its subqueries resolved. */
@@ -554,6 +557,10 @@ export class Store {
       const code = v.code === 'unsupported' ? 'unsupported' : 'invalid';
       const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
       return { ok: false, code, message };
+    }
+    // Valid, but nobody's `accept` could be told to let it through (07 §2).
+    if (e.kind === ENCRYPTION_KEY_KIND && keyTypeName(e.body.publicKey as string) === undefined) {
+      return { ok: false, code: 'unsupported', message: 'the encryption key is of a type this relay doesn\'t support' };
     }
     const kind = this.definition(e.kind)!;
     // A kind used only where the protocol carries it, as auth records are in requests, is never published (03 §3.9).
@@ -944,7 +951,8 @@ export class Store {
    * record unsupported (02 §8) must each be named: the DID method and type of
    * root of its author and of its space's owner, the type of key that signed
    * it unless its root signed it (03 §3.11), and the types of CID
-   * of its id, its kind, its key, and its space's kind. A record by nobody has only its id and
+   * of its id, its kind, its key, and its space's kind. So must the type of the
+   * key in an encryption key's record (06 §1). A record by nobody has only its id and
    * kind to check.
    */
   accepts(e: AnkhRecord, accept: Accept): boolean {
@@ -957,6 +965,7 @@ export class Store {
       if (!has('did', method) || !has('root', root === undefined ? undefined : keyTypeName(root))) return false;
     }
     if (!isRootSigned(this.definition(e.kind)) && !has('alg', this.signingType(e))) return false;
+    if (e.kind === ENCRYPTION_KEY_KIND && !has('encryption', keyTypeName(e.body.publicKey as string))) return false;
     const cids = [e.id, e.kind, e.key, ...(space ? [space.kind] : [])];
     return cids.every((cid) => has('cid', cidType(cid)));
   }
@@ -977,7 +986,13 @@ export class Store {
   /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (08 §8 rule 2), and how to read it. */
   private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }): Read {
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf, budget);
+    let until: string | undefined;
+    const from = (f: Filter) => {
+      const found = this.readAll(f, 'current', viewer, accept);
+      for (const { expires } of found) if (expires !== undefined && (until === undefined || expires < until)) until = expires;
+      return found.map(this.indexedView);
+    };
+    const where = resolveSubqueries(q.where, from, limits, this.metaOf, budget);
     const search = where.$text as string | undefined;
     const scores = new Map<string, number>();
     const meta: MetaOf = (e, name) => {
@@ -986,7 +1001,7 @@ export class Store {
     };
     const versions = q.versions ?? 'current';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
-    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
+    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores, until };
   }
 
   /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (08 §8). */
@@ -1258,6 +1273,12 @@ export class LiveQuery {
   /** Whether the query has subqueries, whose sets change as records arrive. */
   get joins(): boolean {
     return JSON.stringify([this.query.where, this.query.include]).includes('"$from"');
+  }
+
+  /** Whether a record that its subqueries found has expired, so that they find something else now. */
+  get stale(): boolean {
+    const now = timestamp(this.store.now());
+    return [this.read, ...this.includes.map((x) => x.read)].some((r) => r.until !== undefined && r.until <= now);
   }
 
   /** How many values and records it remembers, for its includes. */

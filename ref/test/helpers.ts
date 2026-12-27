@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { kemKeyPair, keySlot, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, rawCid, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
-import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, REPOST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, MUTE_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, REPOST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
 
@@ -43,9 +43,9 @@ export function at(ms = 0): string {
 }
 
 // ---------------------------------------------------------------------------
-// Kinds the tests use: `post`, `comment`, `reaction`, `repost`, `profile`
-// and `follow` as the spec gives them, a regular `statement` with a comment's fields, and
-// others for articles, mutes and so on (docs/from-nostr.md).
+// Kinds the tests use: `post`, `comment`, `reaction`, `repost`, `profile`,
+// `follow` and `mute` as the spec gives them, a regular `statement` with a comment's fields, and
+// others for articles, bookmarks and so on (docs/from-nostr.md).
 
 export const DEFINITIONS = {
   post: POST_DEFINITION,
@@ -54,6 +54,7 @@ export const DEFINITIONS = {
   repost: REPOST_DEFINITION,
   profile: PROFILE_DEFINITION,
   follow: FOLLOW_DEFINITION,
+  mute: MUTE_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
   statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
   article: {
@@ -97,11 +98,6 @@ export const DEFINITIONS = {
       },
       required: ['key', 'notes'],
     },
-  },
-  mute: {
-    name: 'mute',
-    slot: { type: 'identity' },
-    body: { type: 'object', fields: {} },
   },
   /** A kind whose slot is an address. */
   bookmark: {

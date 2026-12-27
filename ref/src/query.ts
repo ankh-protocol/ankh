@@ -47,14 +47,15 @@ export interface Include {
 }
 
 /**
- * What a client can check (08 §7): the DID methods, types of root and
- * signing key, and types of CID of the records it can take. Members a later
+ * What a client can use (08 §7): the DID methods, types of root and
+ * signing key, and types of CID of the records it can check, and the types of
+ * encryption key it can encrypt to. Members a later
  * version adds are allowed, and ignored.
  */
 export type AcceptQuery = Partial<Record<AcceptMember, string[]>> & Record<string, unknown>;
 
 /** The members of `accept` this version defines (08 §7). */
-export const ACCEPT_MEMBERS = ['did', 'root', 'alg', 'cid'] as const;
+export const ACCEPT_MEMBERS = ['did', 'root', 'alg', 'encryption', 'cid'] as const;
 export type AcceptMember = (typeof ACCEPT_MEMBERS)[number];
 
 /** What `accept` lets through, each member a set; values a relay doesn't know match nothing, as if dropped. */
@@ -69,6 +70,7 @@ export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> =
   did: ['key'],
   root: ['slhdsa-sha2-128s-pub'],
   alg: ['falcon-512-pub'],
+  encryption: ['mlkem-768-pub'],
   cid: CID_TYPES,
 };
 

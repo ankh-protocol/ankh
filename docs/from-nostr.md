@@ -137,6 +137,7 @@ Named by their definition's hash: no registry
 | `14` | `chat` | random |
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
 | `1984` | `report` | made from its subject |
+| `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds` ([Uploading](../kinds/media.md#uploading)) | regular |
@@ -274,7 +275,7 @@ A home feed without sending the follow list
 { "kind": "<post>",
   "author": {
     "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } }
+    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } }
 ```
 
 ### Includes

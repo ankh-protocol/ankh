@@ -422,6 +422,109 @@
       ]
     },
     {
+      "name": "posts by anyone but those Heidi mutes, asked by her: a mute's subject joined with the author",
+      "query": {
+        "where": {
+          "kind": "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
+          "author": {
+            "$nin": {
+              "$from": {
+                "kind": "bafkreicucgx6p6jbikd4qzxfziiyxgqjsrbgbzhoxo2ndpwomvzzjwbta4",
+                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+              },
+              "$select": "body.subject"
+            }
+          }
+        }
+      },
+      "as": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+      "expected": [
+        "bafkreiaaadpwnbc54gmqbhae5xbkcahixnmqwat3dsrpnooxrqjduysi7i",
+        "bafkreifzlkucliqsgfl2dkq3qeagbuz67sdpvokm5ysbo3czazlmyqewuy",
+        "bafkreibn4sjsakquu6y7vrcp5bkpoaplnsfct2n5xpwv2opghbrlstsiwu",
+        "bafkreiebrfd5xb2dxmezjk2s56zx3ywnzffywg4wwnvj7nq6itx63on6lm",
+        "bafkreihxluy3gio2trslclzcv5ddliwygf4jjtu7lvncxtbuju7ipftqfy",
+        "bafkreifktiswrkzz47d3rhtxcw6j2gwnyv6yrybbcrk6t5wit4sakcehwy",
+        "bafkreigvgswwbxvfgxtdpzviex2jp6zzwln2huqjmqlaqhiuvq2kyhp4pa",
+        "bafkreicxxsr44xrugqupoeiacjfsyavrz3iv7qm4ktpsv5juzyrhohd2qm",
+        "bafkreifwsebecqdodjqrjgzxlffuxf26wdnfkzy3bkdfujj4ciwaj6ywfi",
+        "bafkreic3s5tjvbtxmvamdxkwei5aj7jswytnbqy6kvk23junyvahy5c36a",
+        "bafkreiabatek2lfmmad5dkpmc7kzneznjlelo353lugw3nrg3xjxfnfyym",
+        "bafkreihsnko5ac4xidzafduf6hqpsxsbn3elcgv2d7srxoxlru3nwdmdgi",
+        "bafkreigq46ttsme3l3im2u5mftjhl5h2t7yzesjcvkq6fikt3blcmga6di",
+        "bafkreidekwe4fcj7xpsx4swe4n5bdlp4rjaviw7hiiye64dmld7y6x37xu"
+      ]
+    },
+    {
+      "name": "the same asked by Ivy, who can't read Heidi's mutes: every post",
+      "query": {
+        "where": {
+          "kind": "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
+          "author": {
+            "$nin": {
+              "$from": {
+                "kind": "bafkreicucgx6p6jbikd4qzxfziiyxgqjsrbgbzhoxo2ndpwomvzzjwbta4",
+                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+              },
+              "$select": "body.subject"
+            }
+          }
+        }
+      },
+      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+      "expected": [
+        "bafkreiaaadpwnbc54gmqbhae5xbkcahixnmqwat3dsrpnooxrqjduysi7i",
+        "bafkreifzlkucliqsgfl2dkq3qeagbuz67sdpvokm5ysbo3czazlmyqewuy",
+        "bafkreibn4sjsakquu6y7vrcp5bkpoaplnsfct2n5xpwv2opghbrlstsiwu",
+        "bafkreiebrfd5xb2dxmezjk2s56zx3ywnzffywg4wwnvj7nq6itx63on6lm",
+        "bafkreihxluy3gio2trslclzcv5ddliwygf4jjtu7lvncxtbuju7ipftqfy",
+        "bafkreifktiswrkzz47d3rhtxcw6j2gwnyv6yrybbcrk6t5wit4sakcehwy",
+        "bafkreigvgswwbxvfgxtdpzviex2jp6zzwln2huqjmqlaqhiuvq2kyhp4pa",
+        "bafkreicxxsr44xrugqupoeiacjfsyavrz3iv7qm4ktpsv5juzyrhohd2qm",
+        "bafkreifwsebecqdodjqrjgzxlffuxf26wdnfkzy3bkdfujj4ciwaj6ywfi",
+        "bafkreic3s5tjvbtxmvamdxkwei5aj7jswytnbqy6kvk23junyvahy5c36a",
+        "bafkreiabatek2lfmmad5dkpmc7kzneznjlelo353lugw3nrg3xjxfnfyym",
+        "bafkreihsnko5ac4xidzafduf6hqpsxsbn3elcgv2d7srxoxlru3nwdmdgi",
+        "bafkreigq46ttsme3l3im2u5mftjhl5h2t7yzesjcvkq6fikt3blcmga6di",
+        "bafkreidekwe4fcj7xpsx4swe4n5bdlp4rjaviw7hiiye64dmld7y6x37xu",
+        "bafkreie3dsb63rrsfxepajfehjawyaalvxdjji4xeaydg5dzf3du7btvuy"
+      ]
+    },
+    {
+      "name": "comments not under a thread Heidi mutes, asked by her: the same mutes joined with their ancestors",
+      "query": {
+        "where": {
+          "kind": "bafkreidrji77a3jli4cunscl5do4ketnm6gnerbbnkkd7edmi4ufjzjgxa",
+          "body.ancestors": {
+            "$nin": {
+              "$from": {
+                "kind": "bafkreicucgx6p6jbikd4qzxfziiyxgqjsrbgbzhoxo2ndpwomvzzjwbta4",
+                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+              },
+              "$select": "body.subject"
+            }
+          }
+        }
+      },
+      "as": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+      "expected": [
+        "bafkreidhk5j5r4jskesun4woobqszkaxupkf32hyjjumue4452yqeeey5i",
+        "bafkreid6hu4vky3grifive7a4azm7bpevjvzcutz2i5ghsahokyve543iy",
+        "bafkreic3kkpdrqlgysvuf7o7jtc2debydr2a55svznasl73ecdgr7atkae",
+        "bafkreiciivjmeahwiwpjouficq5bma6fdsl2njv6bvs53rummkku2hwcwa"
+      ]
+    },
+    {
+      "name": "Heidi's mutes, asked by Ivy: nothing",
+      "query": {
+        "where": {
+          "kind": "bafkreicucgx6p6jbikd4qzxfziiyxgqjsrbgbzhoxo2ndpwomvzzjwbta4"
+        }
+      },
+      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+      "expected": []
+    },
+    {
       "name": "Ivy's followers",
       "query": {
         "where": {
@@ -759,6 +862,9 @@
           "alg": [
             "falcon-512-pub"
           ],
+          "encryption": [
+            "mlkem-768-pub"
+          ],
           "cid": [
             "raw/sha2-256"
           ]
@@ -834,6 +940,51 @@
       },
       "expected": [
         "bafkreihrvo47mevlqujlldoxydxm67y73yqd3xlbmktwrbhuiu5pw5kya4",
+        "bafkreihgr25bv2mcirprisqngadcvi4ikijk6zsorucicqauosmp2buscy",
+        "bafkreig5cdeqwut5tsxc64unilngq3gh6rpdq5gajjmfiymnns7ylhejw4",
+        "bafkreieo6x5wjswzlh2wog2jzr5o5vminatdkcdbfwaeedubf6dmimlyyy",
+        "bafkreicqde6nusxlnmpavqdhrch26dlp34va33hooqzhg5hqj46fqrmvay",
+        "bafkreicebib3lsqzyly57ixe4tao3d2wnv3caf5nv3vau4tbqwy7nvtise"
+      ]
+    },
+    {
+      "name": "Heidi's encryption key, asked with a type the relay doesn't know beside its own: hers",
+      "query": {
+        "where": {
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "kind": "bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa"
+        },
+        "accept": {
+          "encryption": [
+            "mlkem-1024-pub",
+            "mlkem-768-pub"
+          ]
+        },
+        "limit": 1
+      },
+      "expected": [
+        "bafkreihrvo47mevlqujlldoxydxm67y73yqd3xlbmktwrbhuiu5pw5kya4"
+      ]
+    },
+    {
+      "name": "accept naming only a type of encryption key the relay doesn't know: of Heidi's key records and encryption key, only the key records",
+      "query": {
+        "where": {
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "kind": {
+            "$in": [
+              "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y",
+              "bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa"
+            ]
+          }
+        },
+        "accept": {
+          "encryption": [
+            "mlkem-1024-pub"
+          ]
+        }
+      },
+      "expected": [
         "bafkreihgr25bv2mcirprisqngadcvi4ikijk6zsorucicqauosmp2buscy",
         "bafkreig5cdeqwut5tsxc64unilngq3gh6rpdq5gajjmfiymnns7ylhejw4",
         "bafkreieo6x5wjswzlh2wog2jzr5o5vminatdkcdbfwaeedubf6dmimlyyy",

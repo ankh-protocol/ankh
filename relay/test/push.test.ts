@@ -32,7 +32,7 @@ import {
   type PushMessage,
   type Signer,
 } from '../../ref/src/index.ts';
-import { K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
+import { K, makeIdentity, reacting, record, T0, testKinds, text, uri, type TestIdentity } from '../../ref/test/helpers.ts';
 import { isPublicAddress, post } from '../src/push.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay } from '../src/server.ts';
@@ -200,6 +200,60 @@ test('subqueries follow what is published: those followed meanwhile are heard of
     await r.publish(record(ada, { kind: K.follow, slot: bea.identity, at: r.clock.now - T0, body: {} }));
     await r.publish(r.post(bea, { content: 'after' }));
     await until(() => service.got.length === 1);
+  } finally {
+    service.close();
+    await r.close();
+  }
+});
+
+test('who and what is muted isn\'t pushed, until the mute expires (kinds/feeds.md#notifications)', async () => {
+  const r = await start();
+  const service = await pushService();
+  try {
+    const cal = makeIdentity('push/cal');
+    for (const p of [ada, bea, cal]) await r.publish(p.issue(0));
+    const { target, own } = createPushTarget(`${service.origin}/x`);
+    const me = ada.identity;
+    const muted = { $nin: { $from: { kind: K.mute, author: me }, $select: 'body.subject' } };
+    const where = {
+      'body.mentions': me,
+      author: { $ne: me, ...muted },
+      $or: [
+        { kind: { $nin: [K.comment, K.reaction, K.repost] } },
+        { kind: K.comment, 'body.ancestors': muted },
+        { kind: { $in: [K.reaction, K.repost] }, 'body.subject': muted },
+      ],
+    };
+    const made = await r.call('POST', '/push', r.as(ada), { name: 'x', target, queries: { mentions: { where } } });
+    assert.equal(made.status, 200, JSON.stringify(made.body));
+    const pushed = () => service.got.map((g) => decryptPush(own, g.body).record?.id);
+    const now = () => r.clock.now - T0;
+    const thread = r.post(ada);
+    const root = uri(thread);
+    const comment = () => record(cal, { kind: K.comment, slot: `c${posts++}`, at: now(), body: { ...text('hi'), mentions: [me], parent: root, ancestors: [root], depth: 1 } });
+    const like = () => record(cal, { ...reacting(root, '👍'), at: now(), body: { ...reacting(root, '👍').body, mentions: [me] } });
+
+    const heard = [r.post(bea, { mentions: [me] }), comment()];
+    for (const e of [thread, ...heard]) await r.publish(e);
+    await until(() => service.got.length === 2);
+
+    // Bea for an hour, and the thread for good.
+    await r.publish(record(ada, { kind: K.mute, slot: 'x1', at: now(), expires: now() + 60 * MINUTE, body: { subject: bea.identity } }));
+    await r.publish(record(ada, { kind: K.mute, slot: 'x2', at: now(), body: { subject: root } }));
+    for (const e of [r.post(bea, { mentions: [me] }), comment(), like()]) await r.publish(e);
+    const other = r.post(cal, { mentions: [me] });
+    await r.publish(other);
+    await until(() => service.got.length === 3);
+    await quiet();
+    assert.deepEqual(pushed(), [...heard, other].map((e) => e.id));
+
+    r.clock.now += 61 * MINUTE;
+    const again = r.post(bea, { mentions: [me] });
+    await r.publish(comment());
+    await r.publish(again);
+    await until(() => service.got.length === 4);
+    await quiet();
+    assert.deepEqual(pushed(), [...heard, other, again].map((e) => e.id));
   } finally {
     service.close();
     await r.close();

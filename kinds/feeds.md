@@ -25,6 +25,9 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 - Private follows ([Follow](follow.md)) are only in a feed that asks for them: an
   `$or` of two conditions on `author`, the second's subquery naming their
   `space`.
+- **Who and what is muted** ([Mute](mute.md)), the client leaves out, as it does
+  reposts and quotes of them. Feeds often come from relays that aren't the
+  reader's homes, and needn't know whom they mute.
 - **In a space**, filters name it, in subqueries and includes too. For
   profiles, include the public ones as well, for members who have none there
   ([In a space](profile.md#in-a-space)).
@@ -34,11 +37,17 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 ## Notifications
 
 What mentions the reader, whatever its kind, and follows of them, on each of
-the reader's homes ([11 §4](../spec/11-homes.md#4-reading)):
+the reader's homes ([11 §4](../spec/11-homes.md#4-reading)), but nothing by those
+they have muted ([Mute](mute.md)):
 
 ```json query
-{ "where": { "$or": [{ "body.mentions": "<me>" }, { "kind": "<follow>", "slot": "<me>" }] } }
+{ "where": {
+    "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
+    "$or": [{ "body.mentions": "<me>" }, { "kind": "<follow>", "slot": "<me>" }] } }
 ```
+
+It MUST be authenticated as the reader, as nobody else may read their mutes
+([08 §12](../spec/08-queries.md#12-readers)).
 
 Mentions are their authors' claims, so clients SHOULD check that a comment,
 reaction or repost is of something of the reader's before saying so.
@@ -46,13 +55,29 @@ reaction or repost is of something of the reader's before saying so.
 **As push notifications**, an app registers the same with each home
 ([14 §1.1](../spec/14-push.md#11-registering)), and for new private
 conversations, which start with a wrap ([Room](room.md)). As every push is shown, the queries leave out what
-the reader wouldn't want to see, such as their own:
+the reader wouldn't want to see: their own, those of people they have muted, and
+what is said in threads they have muted, or of them:
 
 ```json push-queries
-{ "mentions": { "where": { "body.mentions": "<me>", "author": { "$ne": "<me>" } } },
-  "follows": { "where": { "kind": "<follow>", "slot": "<me>" } },
+{ "mentions": { "where": {
+    "body.mentions": "<me>",
+    "author": { "$ne": "<me>", "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
+    "$or": [
+      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>"] } },
+      { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
+      { "kind": { "$in": ["<reaction>", "<repost>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
+  "follows": { "where": {
+    "kind": "<follow>", "slot": "<me>",
+    "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },
   "rooms": { "where": { "kind": "<wrap>", "body.to": "<me>", "body.kind": "<room>" } } }
 ```
+
+- **Conditions on `ancestors` and `subject` go beside the kinds that have
+  them.** On its own, `$nin` finds no record of a kind that doesn't index the
+  field ([08 §2.1](../spec/08-queries.md#21-unindexed-paths)), so there would be no
+  mentions in posts.
+- Relays can't tell who started a room, as wraps are by nobody. The app opens
+  the wrap to know whether they're muted.
 
 What is said in rooms is registered for apart from these
 ([Push notifications](room.md#push-notifications)).
