@@ -200,6 +200,36 @@ test('definitions come with every record, and are served at /kinds/, cached for 
   }
 });
 
+test('bodies that aren\'t the JSON 05 §1 allows are refused, whatever they\'re sent to', async () => {
+  const r = await start({ people: [kim] });
+  try {
+    const e = post(kim, 'given twice');
+    const sent = JSON.stringify(publishRequest(e, testKinds));
+    const headers = { 'Content-Type': 'application/json' };
+    const refused = async (path: string, body: string | Buffer<ArrayBuffer>, message: RegExp) => {
+      const res = await r.call(path, { method: 'POST', body, headers, as: path === '/push' ? kim : undefined });
+      assert.deepEqual([res.status, res.body.error], [400, 'invalid'], path);
+      assert.match(String(res.body.message), message, path);
+    };
+    // Each reads as a valid request to a parser that keeps the last of two.
+    await refused('/records', sent.replace('{"record":', '{"record":null,"record":'), /twice/);
+    await refused('/records', sent.replace(`"id":"${e.id}"`, `"id":"x","id":"${e.id}"`), /twice/);
+    for (const path of ['/query', '/count']) await refused(path, '{"where":{"author":"x"},"where":{}}', /twice/);
+    await refused('/push', '{"url":"x","url":"y"}', /twice/);
+    for (const path of ['/query', '/count']) await refused(path, '{"where":{},"accept":{"\\ud800":["x"]}}', /surrogate/);
+    await refused('/records', '{"record":null,"definitions":[{"\\ud800":1}]}', /surrogate/);
+    await refused('/query', Buffer.from('{"where":{"$text":"\xff"}}', 'latin1'), /not JSON/);
+    for (const depth of [1_000, 2_000, 5_000, 8_000, 12_000, 30_000]) {
+      const nested = '['.repeat(depth) + ']'.repeat(depth);
+      await refused('/query', `{"where":${nested}}`, /./);
+      await refused('/records', `{"record":{"body":${nested}},"definitions":[]}`, /./);
+    }
+    assert.equal((await r.call('/records', { method: 'POST', body: sent, headers })).status, 201);
+  } finally {
+    await r.close();
+  }
+});
+
 test('queries: one URL each, POST for long ones, pages with cursors, and the relay\'s maxLimit', async () => {
   const r = await start({ config: { limits: { maxLimit: 3 } as never } });
   try {
@@ -209,6 +239,32 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     // The same query in another form is refused.
     assert.equal((await r.call(`/query?q=${encodeURIComponent(JSON.stringify({ where: { kind: K.statement }, limit: 2 }))}`)).status, 400);
     assert.equal((await r.call(`/query?q=${percentEncode(canonical(q))}&x=1`)).status, 400);
+    // In `json`, in any form, it's sent to its one URL, which answers it.
+    for (const path of ['/query', '/count']) {
+      const byHand = `${path}?json=${encodeURIComponent('{ "where": { "kind": "' + K.statement + '" } }').replaceAll('%20', '+')}`;
+      for (const method of ['GET', 'HEAD']) {
+        const res = await r.call(byHand, { method, redirect: 'manual' });
+        assert.deepEqual([res.status, res.headers.get('location'), res.headers.get('access-control-allow-origin')], [308, r.url + queryTarget(path, q), '*'], method);
+      }
+      const followed = await fetch(r.url + byHand);
+      assert.deepEqual([followed.status, followed.url], [200, r.url + queryTarget(path, q)]);
+    }
+    const twice = await r.call(`/query?json=${encodeURIComponent('{"where":{},"where":{}}')}`);
+    assert.deepEqual([twice.status, twice.body.error], [400, 'invalid']);
+    for (const search of [`json=${encodeURIComponent('{"where":{},"accept":{"\\ud800":["x"]}}')}`, ...['q', 'json'].map((name) => `${name}=${percentEncode('{"sort":{"\\ud800":-1},"where":{}}')}`)]) {
+      const surrogate = await r.call(`/query?${search}`);
+      assert.deepEqual([surrogate.status, surrogate.body.error], [400, 'invalid'], search);
+    }
+    // A descending sort is taken however the query is sent, though -1 is allowed nowhere else.
+    for (const sorted of [{ ...q, sort: { published: -1 } }, { where: { ...q.where, $text: 'post' }, sort: { 'meta.score': -1 } }]) {
+      const body = JSON.stringify(sorted);
+      const answers = [await r.query(sorted), await r.call('/query', { method: 'POST', body }), await r.call(`/query?json=${encodeURIComponent(body)}`)];
+      for (const a of answers) assert.deepEqual([a.status, a.body.records?.length], [200, 3], body);
+    }
+    for (const body of ['{"where":{},"limit":-1}', '{"where":{"meta.work":-1}}', '{"where":{},"sort":{"published":-2}}', '{"where":{},"sort":{"published":-1,"published":-1}}']) {
+      const res = await r.call('/query', { method: 'POST', body });
+      assert.deepEqual([res.status, res.body.error], [400, 'invalid'], body);
+    }
     const seen: string[] = [];
     let after: string | undefined;
     for (let i = 0; i < 5; i++) {

@@ -1194,7 +1194,9 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 **Relays speak plain HTTP** ([07](../spec/07-relays.md)).
 
 - `GET` queries can be cached by browsers and CDNs, with one canonical URL
-  per query. `curl` works. Proxies and logs see requests.
+  per query. Proxies and logs see requests.
+- A query typed by hand, for `curl` say, is redirected to that URL. So it
+  needn't be in canonical form, and still shares the cache.
 - HTTP/2 makes many small requests cheap, so there are no batches.
 - Errors are status plus code. Paging uses cursors. Live queries use SSE.
 - Auth is a signed record in `Authorization`
@@ -1341,6 +1343,9 @@ Rejected:
 - Developers already know them. Nostr filters can't say "and", ranges or
   "not".
 - The spec defines every operator, so nobody needs to know MongoDB.
+- `sort` takes `-1` for descending, as MongoDB's does. It's the one negative
+  number allowed ([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)), as
+  a query isn't signed or hashed to an id.
 - One deliberate difference: the bounds within a single range condition must
   be met by the same value, so an index can use both.
 - Relays bound costs with limits, short pages and refusals.

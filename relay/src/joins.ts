@@ -18,6 +18,7 @@ export function subqueryKinds(query: unknown): Set<string> | undefined {
     }
     Object.values(x).forEach(visit);
   };
-  visit(query);
+  // Only these hold subqueries, and only their depth is limited: `accept` may have anything in it (08 §7).
+  if (isObject(query)) visit([query.where, query.include]);
   return any ? undefined : kinds;
 }

@@ -36,11 +36,12 @@ const OFFER = { 'Ankh-Challenge': header('A challenge offered early, by the URL 
 const Q = {
   name: 'q',
   in: 'query',
-  required: true,
-  description: 'The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL.',
+  description: 'The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL. Required without `json`.',
   content: json('query'),
 };
 const COUNT_Q = { ...Q, content: json('count-query') };
+const JSON_Q = { name: 'json', in: 'query', description: 'The query in any spacing and order, instead of `q`. Answered with a redirect to the URL that has `q`.', content: json('query') };
+const COUNT_JSON_Q = { ...JSON_Q, content: json('count-query') };
 const AFTER = { name: 'after', in: 'query', description: 'The `next` of the page before. Not with a stream.', schema: { type: 'string', pattern: '^[A-Za-z0-9._~-]+$' } };
 
 const ANSWER = {
@@ -61,6 +62,9 @@ const ANSWER = {
   ...errors('invalid', 'too-large', 'unsupported', ...ACCESS),
 };
 const COUNTED = { 200: { description: 'How many match.', headers: OFFER, content: json('count') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS) };
+
+/** The answer to a `GET` with its query in `json` (08 §1). */
+const ELSEWHERE = { 308: { description: 'The query was in `json`: the same one, by its one URL.', headers: { Location: header('The URL, with `q`.', { type: 'string', format: 'uri' }) } } };
 
 /** The answer to a `GET` for what the client has already (07 §1.5). */
 const SAME = { 304: { description: 'The client has it, by its `If-None-Match`.' } };
@@ -91,7 +95,7 @@ const PATHS: Json = {
     },
   },
   '/query': {
-    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '08 §1', security: ANYONE, parameters: [Q, AFTER], responses: { ...ANSWER, ...SAME } },
+    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '08 §1', security: ANYONE, parameters: [Q, JSON_Q, AFTER], responses: { ...ANSWER, ...SAME, ...ELSEWHERE } },
     post: {
       operationId: 'queryByBody',
       summary: 'The same, for a query too long for a URL',
@@ -103,7 +107,7 @@ const PATHS: Json = {
     },
   },
   '/count': {
-    get: { operationId: 'count', summary: 'How many records match', at: '08 §11', security: ANYONE, parameters: [COUNT_Q], responses: { ...COUNTED, ...SAME } },
+    get: { operationId: 'count', summary: 'How many records match', at: '08 §11', security: ANYONE, parameters: [COUNT_Q, COUNT_JSON_Q], responses: { ...COUNTED, ...SAME, ...ELSEWHERE } },
     post: {
       operationId: 'countByBody',
       summary: 'The same, for a query too long for a URL',

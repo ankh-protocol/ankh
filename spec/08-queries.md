@@ -11,7 +11,8 @@ app ── query ──▶ relay ── matching records ──▶ app
 
 ## 1. A query
 
-`GET /query?q=<query>`. **One URL per query.** Any other form is `400 invalid`:
+`GET /query?q=<query>`. **One URL per query.** Any other form of `q` is
+`400 invalid`:
 
 - `q` is the canonical form ([05 §1](05-encoding.md#1-json-and-canonical-form)).
 - Percent-encode every UTF-8 byte except `A`–`Z` `a`–`z` `0`–`9` `-` `.` `_`
@@ -19,7 +20,18 @@ app ── query ──▶ relay ── matching records ──▶ app
   `encodeURIComponent` and `curl` need fixing up.
 - `q` first, then optional `after`. Nothing else.
 
-The [test vectors](../ref/vectors/) have valid and invalid URLs.
+**By hand:** `GET /query?json=<query>` takes the query in any spacing and
+order, then optional `after`. It's percent-encoded as HTML forms are, so a
+space may be `+`, as `curl --data-urlencode` writes it. A relay MUST answer it
+with `308` and the `q` URL in `Location`, before it checks the query itself, or
+with an error. Apps SHOULD use `q`, which saves a request.
+
+- `invalid`: it isn't JSON, or it has a number, a string or a member given twice
+  that [05 §1](05-encoding.md#1-json-and-canonical-form) rejects.
+- `too-large`: the request target with `q` would be over 8,000 bytes. `POST` the
+  query instead.
+
+The [test vectors](../ref/vectors/) have valid and invalid URLs of both.
 
 Over 8,000 bytes ([07 §1.3](07-relays.md#13-requests-and-responses)): `POST`
 the query as the body, any JSON form. A relay MUST take shorter ones too, but
@@ -374,8 +386,8 @@ How to define a kind that must be read whole and in order is in
 
 ## 11. Counts
 
-`/count?q=<query>` takes a query as `/query` does, and may refuse it the same
-way. It answers `{"count": 42}`.
+`/count?q=<query>` takes a query as `/query` does, in `json` too, and may refuse
+it the same way. It answers `{"count": 42}`.
 
 - Joins allowed. `sort`, `limit`, `fields` or `include`: `invalid`. No pages.
 - Counts what `accept` allows; never deleted or expired records.

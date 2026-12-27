@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { base58 } from '@scure/base';
-import { b32, b64u, canonical, cidType, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isWellFormedCid, utf8 } from '../src/codec.ts';
+import { b32, b64u, canonical, cidType, decodeSlot, rawCid, cidBytes, cidHash, cidOf, encodeSlot, H, isCid, isWellFormedCid, parseJson, utf8 } from '../src/codec.ts';
 import { didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, parseKey, rootOf } from '../src/algs.ts';
 import { kem, key, root } from './helpers.ts';
 
@@ -15,6 +15,18 @@ test('canonical form rejects non-integers, negatives and lone surrogates', () =>
   assert.throws(() => canonical({ n: -1 }), /integers/);
   assert.throws(() => canonical({ n: 2 ** 53 }), /integers/);
   assert.throws(() => canonical({ s: '\ud800' }), /surrogate/);
+});
+
+test('JSON is read as 05 §1 allows it: no member twice, only integers and UTF-8', () => {
+  assert.deepEqual(parseJson('{"a:b":"x:\\"y\\":{","c":[{"a":1},{"a":2}]}'), { 'a:b': 'x:"y":{', c: [{ a: 1 }, { a: 2 }] });
+  assert.deepEqual(parseJson('{"a":"\\":","b\\\\":":"}'), { a: '":', 'b\\': ':' });
+  assert.deepEqual(Object.keys(parseJson('{"__proto__":{"a":1}}') as object), ['__proto__']);
+  assert.deepEqual(parseJson(utf8('{ "é": "🦀" }')), { é: '🦀' });
+  for (const s of ['{"a":1,"a":1}', '{"a":1,"\\u0061":2}', '[{"b":{"a":1,"a":2}}]', '{"__proto__":1,"__proto__":2}']) assert.throws(() => parseJson(s), /twice/, s);
+  assert.throws(() => parseJson('{"a":1.5}'), /integers/);
+  for (const s of ['"\\ud800"', '{"\\ud800":1}', '[{"a":{"\\udc00":1}}]']) assert.throws(() => parseJson(s), /invalid: .*surrogate/, s);
+  for (const s of ['', '{', '\ufeff{}']) assert.throws(() => parseJson(utf8(s)), /not JSON/, s);
+  assert.throws(() => parseJson(new Uint8Array([0x22, 0xff, 0x22])), /not JSON/);
 });
 
 test('CIDs of objects ignore member order and leave out the named members', () => {

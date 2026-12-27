@@ -282,8 +282,19 @@
           {
             "name": "q",
             "in": "query",
-            "required": true,
-            "description": "The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL.",
+            "description": "The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL. Required without `json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/query"
+                }
+              }
+            }
+          },
+          {
+            "name": "json",
+            "in": "query",
+            "description": "The query in any spacing and order, instead of `q`. Answered with a redirect to the URL that has `q`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -335,6 +346,18 @@
           },
           "304": {
             "description": "The client has it, by its `If-None-Match`."
+          },
+          "308": {
+            "description": "The query was in `json`: the same one, by its one URL.",
+            "headers": {
+              "Location": {
+                "description": "The URL, with `q`.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
           },
           "400": {
             "description": "`invalid`",
@@ -616,8 +639,19 @@
           {
             "name": "q",
             "in": "query",
-            "required": true,
-            "description": "The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL.",
+            "description": "The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL. Required without `json`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/count-query"
+                }
+              }
+            }
+          },
+          {
+            "name": "json",
+            "in": "query",
+            "description": "The query in any spacing and order, instead of `q`. Answered with a redirect to the URL that has `q`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -648,6 +682,18 @@
           },
           "304": {
             "description": "The client has it, by its `If-None-Match`."
+          },
+          "308": {
+            "description": "The query was in `json`: the same one, by its one URL.",
+            "headers": {
+              "Location": {
+                "description": "The URL, with `q`.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
           },
           "400": {
             "description": "`invalid`",

@@ -34,18 +34,87 @@ function checkJson(x: unknown, path: string): void {
     return;
   }
   if (typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype) {
-    for (const [k, v] of Object.entries(x)) checkJson(v, `${path}.${k}`);
+    for (const [k, v] of Object.entries(x)) {
+      if (!k.isWellFormed()) fail('invalid', `${path}: lone surrogate in a member's name`);
+      checkJson(v, `${path}.${k}`);
+    }
     return;
   }
   fail('invalid', `${path}: not JSON`);
 }
 
+/** `checkJson` for a query, whose `sort` may also have `-1`, the one negative number (05 §1). */
+function checkQueryJson(x: unknown, path: string): void {
+  if (!isObject(x) || !isObject(x.sort)) return checkJson(x, path);
+  const { sort, ...rest } = x;
+  checkJson(rest, path);
+  // Its names are checked as any others are.
+  checkJson(Object.fromEntries(Object.entries(sort).map(([k, dir]) => [k, dir === -1 ? 1 : dir])), `${path}.sort`);
+}
+
 /** C(x): the RFC 8785 canonical form, after checking Ankh's JSON rules. */
 export function canonical(x: unknown): string {
-  checkJson(x, '$');
+  return canonicalAfter(checkJson, x);
+}
+
+/** C(x) of a query. */
+export function canonicalQuery(x: unknown): string {
+  return canonicalAfter(checkQueryJson, x);
+}
+
+function canonicalAfter(check: typeof checkJson, x: unknown): string {
+  check(x, '$');
   const s = canonicalize(x);
   if (s === undefined) fail('invalid', 'cannot canonicalize');
   return s;
+}
+
+/**
+ * JSON as 05 §1 allows it. Unlike `JSON.parse`, it refuses a member given
+ * twice, which parsers read differently, and bytes that aren't UTF-8.
+ */
+export function parseJson(input: string | Uint8Array): unknown {
+  return parseChecked(checkJson, input);
+}
+
+/** `parseJson` for a query. */
+export function parseQueryJson(input: string | Uint8Array): unknown {
+  return parseChecked(checkQueryJson, input);
+}
+
+function parseChecked(check: typeof checkJson, input: string | Uint8Array): unknown {
+  let text: string;
+  let x: unknown;
+  try {
+    text = typeof input === 'string' ? input : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(input);
+    x = JSON.parse(text);
+  } catch {
+    fail('invalid', 'not JSON');
+  }
+  check(x, '$');
+  if (countColons(text) !== countMembers(x)) fail('invalid', 'a member is given twice');
+  return x;
+}
+
+/** How many members valid JSON gives: it has a colon for each, outside its strings. */
+function countColons(text: string): number {
+  let n = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') inString = !inString;
+    else if (inString) i += c === '\\' ? 1 : 0;
+    else if (c === ':') n++;
+  }
+  return n;
+}
+
+function countMembers(x: unknown): number {
+  if (typeof x !== 'object' || x === null) return 0;
+  const values = Object.values(x);
+  let n = Array.isArray(x) ? 0 : values.length;
+  for (const v of values) n += countMembers(v);
+  return n;
 }
 
 export function H(bytes: Uint8Array): Uint8Array {

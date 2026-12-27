@@ -2,7 +2,7 @@
 // Authorization header, and 09 §7: to a relay.
 
 import type { Signer } from './algs.ts';
-import { b64u, canonical, rawCid, timestamp, utf8 } from './codec.ts';
+import { b64u, canonical, parseJson, rawCid, timestamp, utf8 } from './codec.ts';
 import { acceptsRecord, keyRecordIsValid, resolveKey } from './keys.ts';
 import { AUTH_KIND, KEY_DEFINITION, KEY_KIND, kindOf } from './kinds.ts';
 import { readPublishRequest } from './publish.ts';
@@ -78,7 +78,7 @@ export function authHeader(e: AnkhRecord): string {
 
 /** The record a token is, its form checked but not its kind or signature (09 §2). Throws if it isn't one. */
 export function parseAuthToken(token: string): AnkhRecord {
-  return checkEnvelope(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b64u.decode(token))));
+  return checkEnvelope(parseJson(b64u.decode(token)));
 }
 
 type Refused =

@@ -23,9 +23,12 @@ import {
   MAX_RECORD_BYTES,
   namesRoot,
   NOBODY,
+  parseJson,
+  parseQueryJson,
   parseQueryString,
   publishResponse,
   queryTarget,
+  redirectTarget,
   RELAY_OPERATIONS,
   Store,
   timestamp,
@@ -260,12 +263,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   async function readBody(req: IncomingMessage, max: number): Promise<unknown> {
-    const body = await readBytes(req, max);
-    try {
-      return JSON.parse(body.toString('utf8'));
-    } catch {
-      throw refuse('invalid', 'the body is not JSON');
-    }
+    return parseJson(await readBytes(req, max));
   }
 
   /** A request's body, decompressed, of at most `max` bytes (07 §1.3). */
@@ -298,7 +296,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (req.method === 'GET' || req.method === 'HEAD') return parseQueryString(search);
     const after = /^after=([A-Za-z0-9._~-]+)$/.exec(search)?.[1];
     if (search !== '' && after === undefined) throw refuse('invalid', `a query sent with ${req.method} takes only after in its URL`);
-    const query = await readBody(req, c.limits.maxQueryBytes);
+    const query = parseQueryJson(await readBytes(req, c.limits.maxQueryBytes));
     return after === undefined ? { query } : { query, after };
   }
 
@@ -392,6 +390,15 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, r.status, r.body, headers);
     if (r.status === 201) published(input as AnkhRecord, true);
     if (r.status === 202) published(input as AnkhRecord, false);
+  }
+
+  /** Send a query given in `json` to its one URL (08 §1). Whether to answer it is decided there. */
+  function redirected(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
+    const target = req.method === 'GET' || req.method === 'HEAD' ? redirectTarget(url.pathname, url.search.slice(1)) : undefined;
+    if (target === undefined) return false;
+    res.writeHead(308, { ...CORS, Location: new URL(c.url).origin + target, 'Cache-Control': 'public, max-age=300', 'Content-Length': '0' });
+    res.end();
+    return true;
   }
 
   async function query(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
@@ -633,12 +640,14 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       case '/records':
         return publish(req, res);
       case '/query':
+        if (redirected(req, res, url)) return;
         return req.method !== 'HEAD' && wantsStream(req.headers.accept) ? subscribe(req, res, url) : query(req, res, url);
       case '/scheduled':
         return scheduled(req, res, url);
       case '/push':
         return registrations(req, res, url);
       case '/count':
+        if (redirected(req, res, url)) return;
         return count(req, res, url);
       default: {
         const text = `${c.name}\n\n${c.description}\n\nAn Ankh relay. Its information document is at ${c.url}/info.\n`;
@@ -660,6 +669,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         const r = errorFrom(err);
         return send(req, res, r.status, r.body, r.status === 401 ? { 'WWW-Authenticate': 'Ankh' } : {});
       }
+      // What checks JSON calls itself for each level of it, so this is JSON nested deeper than the stack goes.
+      if (err instanceof RangeError && /call stack/.test(err.message)) return send(req, res, 400, { error: 'invalid', message: 'nested too deeply' });
       console.error(err);
       send(req, res, 500, { error: 'error', message: 'the relay failed' });
     });
