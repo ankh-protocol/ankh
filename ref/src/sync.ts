@@ -1,4 +1,4 @@
-// 07 §6, 08 §11.2: finding which records a relay has that you lack.
+// 07 §6, 08 §11.1: finding which records a relay has that you lack.
 //
 // `splitEntries` is what a relay answers to a count with `split`, and
 // `findMissing` what whoever asks does with the answers.
@@ -12,23 +12,23 @@ export interface Entry {
   updated: string;
 }
 
-/** A range of a split count (08 §11.2): up to the next one's `from`, or the end of what was asked. */
+/** A range of a split count (08 §11.1): up to the next one's `from`, or the end of what was asked. */
 export interface SplitRange {
   from: string;
   count: number;
   fingerprint: string;
 }
 
-/** The answer to a count with `split` (08 §11.2). */
+/** The answer to a count with `split` (08 §11.1). */
 export interface SplitCount {
   count: number;
   ranges: SplitRange[];
 }
 
-/** The most ranges a count may ask for (08 §11.2). */
+/** The most ranges a count may ask for (08 §11.1). */
 export const MAX_SPLIT = 256;
 
-/** Validate a count's `split` (08 §11.2). Throws `invalid:`. */
+/** Validate a count's `split` (08 §11.1). Throws `invalid:`. */
 export function checkSplit(n: unknown): number {
   if (!Number.isSafeInteger(n) || (n as number) < 2 || (n as number) > MAX_SPLIT) fail('invalid', `split is a whole number from 2 to ${MAX_SPLIT}`);
   return n as number;
@@ -39,12 +39,12 @@ export function compareEntries(a: Entry, b: Entry): number {
   return compareStrings(a.updated, b.updated) || compareStrings(a.id, b.id);
 }
 
-/** One CID for some records in order: of the canonical form of an array of their ids (08 §11.2). */
+/** One CID for some records in order: of the canonical form of an array of their ids (08 §11.1). */
 export function fingerprint(entries: readonly Entry[]): string {
   return rawCid(utf8(canonical(entries.map((e) => e.id))));
 }
 
-/** Split records, in order, into at most `n` ranges of about as many (08 §11.2). Those of one time are all in one. */
+/** Split records, in order, into at most `n` ranges of about as many (08 §11.1). Those of one time are all in one. */
 export function splitEntries(entries: readonly Entry[], n: number): SplitCount {
   const size = Math.ceil(entries.length / n);
   const ranges: SplitRange[] = [];

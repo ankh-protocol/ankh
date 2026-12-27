@@ -1,4 +1,4 @@
-// 07 §6, 08 §11.2: counts split by time, and finding what a relay has that you lack.
+// 07 §6, 08 §11.1: counts split by time, and finding what a relay has that you lack.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canonical, rawCid, utf8 } from '../src/codec.ts';

@@ -365,10 +365,9 @@ Every relay MUST support all of this
   [08 §2](08-queries.md#2-filters) and
   [08 §13](08-queries.md#13-what-relays-index), joins
   ([08 §8](08-queries.md#8-joins)), subscriptions
-  ([08 §10](08-queries.md#10-subscriptions)), counts with HyperLogLog
-  ([08 §11](08-queries.md#11-counts),
-  [08 §11.1](08-queries.md#111-merging-counts-across-relays)) and split by time
-  ([08 §11.2](08-queries.md#112-splitting-by-time)), and includes
+  ([08 §10](08-queries.md#10-subscriptions)), counts
+  ([08 §11](08-queries.md#11-counts)), also split by time
+  ([08 §11.1](08-queries.md#111-splitting-by-time)), and includes
   ([08 §9](08-queries.md#9-includes)).
 - **Push notifications** ([14](14-push.md)).
 - **Access:** authentication ([09 §7](09-authentication.md#7-relays)), readers
@@ -409,7 +408,7 @@ lost with a disk.
 ### 6.2 Comparing
 
 1. **Ask for a count of the query, split**
-   ([08 §11.2](08-queries.md#112-splitting-by-time)), such as in 16:
+   ([08 §11.1](08-queries.md#111-splitting-by-time)), such as in 16:
 
    ```json count-query
    { "where": { "kind": "<post>" }, "split": 16 }

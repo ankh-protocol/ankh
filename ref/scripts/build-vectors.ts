@@ -7,7 +7,6 @@ import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encod
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
-import { hllAdd, hllCount, hllEncode, hllEstimate, hllHash, hllNew, hllOf } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -569,7 +568,7 @@ function encodingVectors() {
   ];
   return {
     description:
-      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and HyperLogLog registers (08 §11.1).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -586,40 +585,6 @@ function encodingVectors() {
     keys,
     queryUrls: queryUrls,
     queryRedirects,
-    hll: hllVectors(article),
-  };
-}
-
-/**
- * HyperLogLog registers (08 §11.1): item hashes, registers and estimates for
- * counts of made-up addresses, counts merged, and the hashes of regular records' ids.
- */
-function hllVectors(target: string) {
-  const query = { where: { kind: K.reaction, 'body.subject': target } };
-  const address = (i: number) => `ankh:did:key:u${i}/${K.reaction}/${subjectSlot(target)}`;
-  const items = [0, 1, 2].map((i) => ({ address: address(i), hash: hex(hllHash(query, address(i))) }));
-  const sets = [0, 1, 100, 1_000, 10_000].map((n) => {
-    const r = hllNew();
-    for (let i = 0; i < n; i++) hllAdd(r, query, address(i));
-    return { addresses: n, hll: hllEncode(r), estimate: hllEstimate(r) };
-  });
-  const range = (from: number, to: number) => hllOf(query, Array.from({ length: to - from }, (_, i) => address(from + i)));
-  const merges = [
-    { name: 'two relays that share some: the estimate', counts: [{ count: 3_000, hll: range(0, 3_000) }, { count: 3_000, hll: range(2_000, 5_000) }] },
-    { name: 'registers that estimate less than a relay counted: the largest count', counts: [{ count: 3_000, hll: range(0, 2_000) }, { count: 1_000, hll: range(0, 1_000) }] },
-    { name: 'items chosen for their hashes, whose registers estimate far more than there are: the sum', counts: [{ count: 256, hll: range(0, 10_000) }, { count: 256, hll: range(0, 10_000) }] },
-  ].map((m) => ({ name: m.name, counts: m.counts.map((c) => ({ count: c.count, hll: hllEncode(c.hll) })), merged: hllCount(m.counts) }));
-  const regularQuery = { where: { kind: K.statement, 'body.parent': formatRecordUri('did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw', cidOf({ example: 'statement' })) } };
-  const regular = [0, 1, 2].map((i) => cidOf({ example: 'reply', i })).map((id) => ({ id, hash: hex(hllHash(regularQuery, id)) }));
-  return {
-    description:
-      'Registers for counts under query. Set n holds n addresses: item i is "ankh:did:key:u" + i + "/" + the reaction kind + "/" + the slot made from the subject, for i from 0 to n - 1; items lists the first three with their hashes. The made-up identities are not valid did:key, which the registers don\'t need. merges has counts from several relays, and the merged count a client shows. regular gives the hashes of three regular records\' ids under regularQuery: a regular record\'s item is its id.',
-    query,
-    items,
-    sets,
-    merges,
-    regularQuery: regularQuery,
-    regular,
   };
 }
 
@@ -1639,12 +1604,9 @@ function keyVectors() {
     { name: 'every room record, counted: none', query: { where: { kind: K['room-record'] } } },
     { name: 'wraps, counted for Ivy: hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
   ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
-    const expected = store.count(q.query, undefined, q.as);
-    if (q.query.versions === 'all') return { ...q, expected };
-    const hll = store.hll(q.query, undefined, q.as);
-    return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
+    return { ...q, expected: store.count(q.query, undefined, q.as) };
   });
-  // Counts in ranges of time (08 §11.2), over the same store.
+  // Counts in ranges of time (08 §11.1), over the same store.
   const everyPost = store.query({ where: { kind: K.post }, sort: { updated: 1 } });
   const splits = [
     { name: 'posts, in at most four ranges', query: { where: { kind: K.post }, split: 4 } },
@@ -1855,7 +1817,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.2), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing into spaces (12 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read in spaces (12 §6.2) and of kinds with readers (08 §12); one without is anonymous.',
+        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.1), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing into spaces (12 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read in spaces (12 §6.2) and of kinds with readers (08 §12); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,

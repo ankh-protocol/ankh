@@ -3335,8 +3335,8 @@
             "maximum": 256,
             "description": "Into how many ranges of time to split the count, each with a fingerprint.",
             "externalDocs": {
-              "description": "08 §11.2",
-              "url": "../../spec/08-queries.md#112-splitting-by-time"
+              "description": "08 §11.1",
+              "url": "../../spec/08-queries.md#111-splitting-by-time"
             }
           }
         },
@@ -3869,16 +3869,6 @@
               "url": "../../spec/08-queries.md#11-counts"
             }
           },
-          "hll": {
-            "$ref": "#/components/schemas/base64url",
-            "minLength": 342,
-            "maxLength": 342,
-            "description": "HyperLogLog registers, which merge with other relays’ without counting anything twice.",
-            "externalDocs": {
-              "description": "08 §11.1",
-              "url": "../../spec/08-queries.md#111-merging-counts-across-relays"
-            }
-          },
           "approximate": {
             "const": true,
             "description": "The count is an estimate.",
@@ -3894,8 +3884,8 @@
             },
             "description": "The count in ranges of time, oldest first, if the query has `split`.",
             "externalDocs": {
-              "description": "08 §11.2",
-              "url": "../../spec/08-queries.md#112-splitting-by-time"
+              "description": "08 §11.1",
+              "url": "../../spec/08-queries.md#111-splitting-by-time"
             }
           }
         },
@@ -3917,8 +3907,8 @@
             "$ref": "#/components/schemas/timestamp",
             "description": "The `updated` of its first record. It goes up to the next range’s `from`.",
             "externalDocs": {
-              "description": "08 §11.2",
-              "url": "../../spec/08-queries.md#112-splitting-by-time"
+              "description": "08 §11.1",
+              "url": "../../spec/08-queries.md#111-splitting-by-time"
             }
           },
           "count": {
@@ -3927,16 +3917,16 @@
             "maximum": 9007199254740991,
             "description": "How many records are in it.",
             "externalDocs": {
-              "description": "08 §11.2",
-              "url": "../../spec/08-queries.md#112-splitting-by-time"
+              "description": "08 §11.1",
+              "url": "../../spec/08-queries.md#111-splitting-by-time"
             }
           },
           "fingerprint": {
             "$ref": "#/components/schemas/cid",
             "description": "A hash of the ids of its records: the same as yours if you have the same ones.",
             "externalDocs": {
-              "description": "08 §11.2",
-              "url": "../../spec/08-queries.md#112-splitting-by-time"
+              "description": "08 §11.1",
+              "url": "../../spec/08-queries.md#111-splitting-by-time"
             }
           }
         },
@@ -3948,8 +3938,8 @@
         "additionalProperties": false,
         "description": "Some of what a split count counted, by time.",
         "externalDocs": {
-          "description": "08 §11.2",
-          "url": "../../spec/08-queries.md#112-splitting-by-time"
+          "description": "08 §11.1",
+          "url": "../../spec/08-queries.md#111-splitting-by-time"
         }
       },
       "publish": {

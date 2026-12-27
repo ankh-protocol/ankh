@@ -768,12 +768,10 @@ export class SqliteBackend implements Backend {
 
   /**
    * Count in SQL alone, when SQL decides the filter exactly (see `exactly`)
-   * and one of its values can be looked up: for `versions: "current"`, the
-   * distinct addresses and regular records' ids, which a count counts
-   * (08 §11); for `"all"`, how many records. Undefined otherwise, and the
-   * Store reads the records.
+   * and one of its values can be looked up. Undefined otherwise, and the Store
+   * reads the records.
    */
-  count(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined {
+  count(o: { where: Filter; versions: 'current' | 'all'; now: string }): number | undefined {
     const exact = new Where();
     if (!exactly(o.where, exact)) return undefined;
     const { conds } = conditions(o.where);
@@ -793,16 +791,14 @@ export class SqliteBackend implements Backend {
     }
     from += w.sql + exact.sql;
     const params = [...found, ...w.params, ...exact.params];
-    if (o.versions === 'all') return { count: Number((this.st(`SELECT count(DISTINCT r.seq) AS n FROM ${from}`).get(...params) as { n: number }).n) };
-    // One value has each record once, and each address has one current version, so only several can find one twice.
-    const distinct = found.length === 2 && !uris ? '' : 'DISTINCT ';
-    const items = (this.st(`SELECT ${distinct}coalesce(r.address, r.id) AS item FROM ${from}`).all(...params) as { item: string }[]).map((r) => r.item);
-    return { count: items.length, items };
+    // One value has each record once, so only several can find one twice.
+    const n = found.length === 2 && !uris ? 'count(*)' : 'count(DISTINCT r.seq)';
+    return Number((this.st('SELECT ' + n + ' AS n FROM ' + from).get(...params) as { n: number }).n);
   }
 
   /**
    * What a filter matches, by `updated` and then id, when SQL decides it
-   * exactly, for a count with `split` (08 §11.2). `records_updated` has all
+   * exactly, for a count with `split` (08 §11.1). `records_updated` has all
    * that takes, so no record is read, unless a condition finds few enough, or
    * is on what that index doesn't have.
    */

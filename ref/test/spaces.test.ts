@@ -196,10 +196,9 @@ test('a query reaches into a space only when it names it, and only for those who
   assert.deepEqual(s.query({ where: { space: { $exists: true } } }, undefined, mallory.identity), []);
   // $ne and $nin name no space, so they reach none.
   assert.deepEqual(s.query({ where: { kind: K.post, space: { $ne: 'x' } } }, undefined, alice.identity).map((e) => e.space), [undefined]);
-  // Counts and HyperLogLog registers don't give it away either.
+  // Counts don't give it away either.
   assert.equal(s.count(inClub(), undefined, mallory.identity), 0);
   assert.equal(s.count(inClub({ kind: K.post }), undefined, alice.identity), 1);
-  assert.deepEqual(s.hll(inClub(), undefined, mallory.identity), new Uint8Array(256));
 
   // A member finds their own memberships, in every space the relay holds.
   const mine = { where: { kind: MEMBER_KIND, slot: alice.identity, space: { $exists: true } } };

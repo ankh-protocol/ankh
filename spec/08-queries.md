@@ -396,62 +396,20 @@ it the same way. It answers `{"count": 42}`.
   `"all"`: every version. Follows and reactions are one address per author
   and target ([03 §3.2](03-definitions.md#32-slot)), so they count people.
 - A relay MAY estimate, with `"approximate": true`.
-- Don't add counts across relays: merge them (§11.1), or show the largest.
 
-### 11.1 Merging counts across relays
+**From several relays,** clients show the largest count, never the sum, as
+relays hold the same records. It may be too low
+([rationale](../docs/rationale.md#a-count-is-one-relays)).
 
-Every `"current"` count, unless it's split (§11.2), carries **HyperLogLog** registers that merge without
-double-counting:
+- What's sent to someone's homes ([11 §3](11-homes.md#3-publishing)), such as
+  follows of them and reactions to what they wrote, is best counted there.
+- To know exactly, fetch the records, and count each address, or regular
+  record's id, once.
+- A count is a relay's word. It MUST NOT decide anything, such as a ranking, a
+  payment or who gets in: a relay can say what it likes, and one person can have
+  many identities.
 
-```json count
-{ "count": 2044, "hll": "BwUFBggGBQUIBgcHBwcGCQ0ICwYFCQYHBwsHCQYGBgsH…" }
-```
-
-256 one-byte registers start at `0`. For each counted item:
-
-```notation
-h = SHA-256(C(query) ‖ item)
-```
-
-- `C(query)`: the count query's canonical form
-  ([05 §1](05-encoding.md#1-json-and-canonical-form)). `item`: the address's
-  `ankh:` URI ([02 §5.1](02-records.md#51-a-records-uri)), or a regular record's id.
-  Both UTF-8.
-- `h[0]` picks the register; the value is the leading zero bits of `h[1..31]`
-  plus one. Keep the max.
-- `hll` is the registers in order, base64url
-  ([05 §3](05-encoding.md#3-binary-values)), 342 characters.
-- **Merge** by taking each register's max across relays. Records fetched
-  elsewhere are one more count, with registers of their own.
-- No registers with `"all"`.
-
-With `m = 256` registers `M[0]`…`M[255]`, `V` of them zero:
-
-```
-α = 0.7213 / (1 + 1.079 / m)
-E = α · m² / Σ 2^(−M[j])
-estimate = round(m · ln(m / V))   if E ≤ 2.5 · m and V > 0
-           round(E)               otherwise
-```
-
-Error ≈ 6.5%. The merged count is the estimate, kept within what the relays
-counted:
-
-```
-merged = min(max(estimate, the largest count), the sum of the counts)
-```
-
-- Clients MUST keep it so. Authors choose their slots and ids, so they can
-  find a few whose hashes make the registers estimate millions
-  ([rationale](../docs/rationale.md#merged-counts-stay-within-what-was-counted)).
-- If a count is `approximate`, so are these bounds.
-- A merged count is for people to see. It MUST NOT decide anything, such as a
-  ranking, a payment or who gets in: a relay can say what it likes, and one
-  person can have many identities.
-
-See the [test vectors](../ref/vectors/).
-
-### 11.2 Splitting by time
+### 11.1 Splitting by time
 
 With `split`, a count comes in ranges of time, each with a **fingerprint** of the
 records in it. Whoever has the same records gets the same fingerprints, so two
@@ -490,7 +448,7 @@ Only counts have it. The relay:
 | `fingerprint` | The CID ([05 §2](05-encoding.md#2-hashing)) of the canonical form of an array of their ids, in that order |
 
 - Nothing counted: `"ranges": []`.
-- It MUST be exact: no `approximate`. There is no `hll`.
+- It MUST be exact: no `approximate`.
 - What the filter can't find (§2.3) is in neither the counts nor the
   fingerprints.
 - It takes reading the id and time of every match. Relays SHOULD have an index
@@ -510,8 +468,8 @@ authenticated ([09 §7](09-authentication.md#7-relays)) as
 `did:key:uoCQ1CJy…dKsw`, finds the wraps sent to them
 ([Wrap](../kinds/wrap.md)).
 
-- To anyone else they don't exist: queries, subscriptions, counts, HyperLogLog
-  registers, subqueries (§8 rule 2), and publish answers' `current`
+- To anyone else they don't exist: queries, subscriptions, counts,
+  subqueries (§8 rule 2), and publish answers' `current`
   ([07 §2](07-relays.md#2-publishing-records)) leave them out.
   Records of kinds with `publish` `pass` go only to subscriptions
   authenticated as a reader.
@@ -545,7 +503,7 @@ at its top level:
 
 - No other filter finds them: not `{"kind": "<room-record>"}`, nor one by `id`,
   a range, `$exists` or `$ne`. That goes for queries, subscriptions, counts,
-  HyperLogLog registers, subqueries and includes alike.
+  subqueries and includes alike.
 - An `$in` that is a subquery (§8) names the values it finds. It finds only what
   whoever asks could read, so it tells them nothing new.
 - **It isn't an error.** What else a filter matches, it still matches, and what

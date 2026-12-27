@@ -364,7 +364,7 @@ const QUERIES: Record<string, Schema> = {
       where: say(ref('filter'), 'The filter: which records to count. `{}` matches all.', '08 §2'),
       'versions?': VERSIONS,
       'accept?': ref('accept'),
-      'split?': say({ type: 'integer', minimum: 2, maximum: MAX_SPLIT }, 'Into how many ranges of time to split the count, each with a fingerprint.', '08 §11.2'),
+      'split?': say({ type: 'integer', minimum: 2, maximum: MAX_SPLIT }, 'Into how many ranges of time to split the count, each with a fingerprint.', '08 §11.1'),
     }),
     description: 'What’s asked of `/count`: how many records match.',
     at: '08 §11',
@@ -463,9 +463,8 @@ const QUERIES: Record<string, Schema> = {
     title: 'Count',
     ...obj({
       count: say(int, 'How many records match.', '08 §11'),
-      'hll?': say({ ...ref('base64url'), minLength: 342, maxLength: 342 }, 'HyperLogLog registers, which merge with other relays’ without counting anything twice.', '08 §11.1'),
       'approximate?': say({ const: true }, 'The count is an estimate.', '08 §11'),
-      'ranges?': say(list(ref('count-range')), 'The count in ranges of time, oldest first, if the query has `split`.', '08 §11.2'),
+      'ranges?': say(list(ref('count-range')), 'The count in ranges of time, oldest first, if the query has `split`.', '08 §11.1'),
     }),
     description: 'The answer to `/count`.',
     at: '08 §11',
@@ -473,12 +472,12 @@ const QUERIES: Record<string, Schema> = {
   'count-range': {
     title: 'Range of a count',
     ...obj({
-      from: say(ref('timestamp'), 'The `updated` of its first record. It goes up to the next range’s `from`.', '08 §11.2'),
-      count: say(int, 'How many records are in it.', '08 §11.2'),
-      fingerprint: say(ref('cid'), 'A hash of the ids of its records: the same as yours if you have the same ones.', '08 §11.2'),
+      from: say(ref('timestamp'), 'The `updated` of its first record. It goes up to the next range’s `from`.', '08 §11.1'),
+      count: say(int, 'How many records are in it.', '08 §11.1'),
+      fingerprint: say(ref('cid'), 'A hash of the ids of its records: the same as yours if you have the same ones.', '08 §11.1'),
     }),
     description: 'Some of what a split count counted, by time.',
-    at: '08 §11.2',
+    at: '08 §11.1',
   },
 };
 

@@ -96,15 +96,14 @@ export interface Backend {
   /**
    * Optionally, count what a filter (its subqueries resolved) matches without
    * the Store reading the records, when the backend can decide the filter
-   * exactly: with `versions: "current"`, the distinct items a count counts,
-   * addresses and regular records' ids (08 §11); with `"all"`, the count
-   * alone. Undefined when it can't, and the Store reads the records.
+   * exactly (08 §11). Undefined when it can't, and the Store reads the
+   * records.
    */
-  count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
+  count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): number | undefined;
   /**
    * Optionally, the id, `updated` and kind of all that a filter (its
    * subqueries resolved) matches, by `updated` and then id, without the Store
-   * reading the records, for a count with `split` (08 §11.2). As for `count`,
+   * reading the records, for a count with `split` (08 §11.1). As for `count`,
    * undefined when the backend can't decide the filter exactly.
    */
   entries?(o: { where: Filter; versions: 'current' | 'all'; now: string }): (Entry & { kind: string })[] | undefined;

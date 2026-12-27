@@ -57,9 +57,9 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
   row number: the clock in microseconds, or one more than the last given,
   which the database keeps.
 - **Pages:** cursor = last sort value + id, so nothing repeats or skips.
-- **Counts:** in SQL when exact, else by reading records. Both give
-  HyperLogLog registers. With `split`
-  ([08 §11.2](../spec/08-queries.md#112-splitting-by-time)), SQL lists ids and
+- **Counts:** in SQL when exact, else by reading records.
+  With `split`
+  ([08 §11.1](../spec/08-queries.md#111-splitting-by-time)), SQL lists ids and
   times, from an index alone if it can.
 - **Includes** ([08 §9](../spec/08-queries.md#9-includes)): each is one
   more query, by the values it selects. A page that finds too much is halved

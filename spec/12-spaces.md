@@ -295,8 +295,8 @@ arrive.
 To anyone who may not read a space, its records don't exist:
 
 - **Queries, subscriptions, counts** ([08](08-queries.md)),
-  subqueries ([08 §8](08-queries.md#8-joins) rule 2) and HyperLogLog
-  registers match only what the asker may read. If the kind has `readers`, they
+  subqueries ([08 §8](08-queries.md#8-joins) rule 2)
+  match only what the asker may read. If the kind has `readers`, they
   must be one of them too, and if it's `unlisted`, name the value
   ([08 §12](08-queries.md#12-readers)). Records of kinds with `publish` `pass`
   ([04 §4](04-versions.md#4-expiration)) go only to subscriptions that may

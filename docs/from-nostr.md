@@ -234,7 +234,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `REQ` | `GET /query`, paged ([08 §1](../spec/08-queries.md#1-a-query)), or SSE ([08 §10](../spec/08-queries.md#10-subscriptions)) |
 | `EOSE`, `CLOSED` | `event: live`, `closed` |
 | `NOTICE` | none |
-| `COUNT` | `GET /count`, `hll` ([08 §11](../spec/08-queries.md#11-counts)) |
+| `COUNT` | `GET /count`, with no `hll` ([08 §11](../spec/08-queries.md#11-counts)) |
 | NIP-77, Negentropy | `/count` with `split`: a fingerprint for each range of time, by plain requests ([07 §6](../spec/07-relays.md#6-syncing)) |
 | `AUTH` | `Authorization: Ankh` ([09 §7](../spec/09-authentication.md#7-relays)) |
 | NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([09 §4](../spec/09-authentication.md#4-one-request)). The service is sent the key record once ([09 §3.1](../spec/09-authentication.md#31-key-records)) |

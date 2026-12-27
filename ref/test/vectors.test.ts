@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem768, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, H, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
-import { hllAdd, hllCount, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
@@ -85,23 +84,6 @@ test('encoding vectors verify', () => {
     assert.equal(isWellFormedKey(c.key), c.wellFormed, c.name);
     assert.equal(keyTypeName(c.key) ?? null, c.type, c.name);
   }
-  const h = v.hll;
-  const prefix = 'ankh:did:key:u0/';
-  const item = (i: number) => `ankh:did:key:u${i}/${h.items[0].address.slice(prefix.length)}`;
-  for (const [i, it] of h.items.entries()) {
-    assert.equal(item(i), it.address);
-    assert.equal(hex(hllHash(h.query, it.address)), it.hash);
-  }
-  for (const set of h.sets) {
-    const r = hllNew();
-    for (let i = 0; i < set.addresses; i++) hllAdd(r, h.query, item(i));
-    assert.equal(hllEncode(r), set.hll, `${set.addresses} addresses`);
-    assert.equal(hllEstimate(r), set.estimate, `${set.addresses} addresses`);
-  }
-  for (const m of h.merges) {
-    assert.equal(hllCount(m.counts.map((c: { count: number; hll: string }) => ({ count: c.count, hll: hllDecode(c.hll) }))), m.merged, m.name);
-  }
-  for (const it of h.regular) assert.equal(hex(hllHash(h.regularQuery, it.id)), it.hash);
   for (const u of v.queryUrls) {
     if (u.valid) {
       assert.equal(queryTarget('/query', u.query, u.after), u.target, u.name);
@@ -262,13 +244,7 @@ test('query vectors return the same records, in the same order', () => {
   }
   for (const q of read('queries.json').refused) assert.throws(() => store.page(q.query), { code: q.error }, q.name);
   for (const c of read('queries.json').splits) assert.deepEqual(store.split(c.query, undefined, c.as), c.expected, c.name);
-  for (const c of read('queries.json').counts) {
-    assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
-    if (c.hll) {
-      assert.equal(hllEncode(store.hll(c.query, undefined, c.as)), c.hll, c.name);
-      assert.equal(hllEstimate(hllDecode(c.hll)), c.estimate, c.name);
-    }
-  }
+  for (const c of read('queries.json').counts) assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
 });
 
 test('signer vectors derive the same secrets and Nostr keys (13 §3.5, §6.3)', () => {

@@ -161,7 +161,7 @@ test('every query: the same records in the same order, and the same pages', () =
     }
     if (!('sort' in (q as object)) && !(JSON.stringify(q).includes('$text'))) {
       const cq = { where: (q as { where: unknown }).where, ...((q as { versions?: string }).versions ? { versions: (q as { versions: string }).versions } : {}) };
-      assert.deepEqual(sql.tally(cq), mem.tally(cq), `count ${name}`);
+      assert.equal(sql.count(cq), mem.count(cq), `count ${name}`);
       assert.deepEqual(sql.split({ ...cq, split: 16 }), mem.split({ ...cq, split: 16 }), `split ${name}`);
     }
   }

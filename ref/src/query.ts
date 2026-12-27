@@ -7,7 +7,7 @@
 // shapes a record as `fields` asks (see Store.answer).
 
 import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
-import { deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord, type Value } from './record.ts';
+import { deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord } from './record.ts';
 import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
 import { checkSplit } from './sync.ts';
 import { workOf } from './work.ts';
@@ -502,7 +502,7 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (08 §11): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`; and maybe `split` (08 §11.2). */
+/** A query for `/count` (08 §11): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`; and maybe `split` (08 §11.1). */
 export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'> & { split?: number };
 
 /** Validate a count query (08 §11). Throws `invalid:` or `unsupported:` errors. */

@@ -204,11 +204,10 @@ It has `where`, `versions` and `accept` as any query.
 | --- | --- | --- |
 | `approximate` | It's an estimate | [08 §11](../spec/08-queries.md#11-counts) |
 | `count` | How many records match, or are in a range | [08 §11](../spec/08-queries.md#11-counts) |
-| `fingerprint` | A hash of the ids in a range | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
-| `from` | When a range starts | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
-| `hll` | Registers to merge it with others by | [08 §11.1](../spec/08-queries.md#111-merging-counts-across-relays) |
-| `ranges` | The count in ranges of time | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
-| `split` | Into how many ranges | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
+| `fingerprint` | A hash of the ids in a range | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
+| `from` | When a range starts | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
+| `ranges` | The count in ranges of time | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
+| `split` | Into how many ranges | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
 
 ## Endpoints and headers
 

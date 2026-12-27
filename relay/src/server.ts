@@ -15,7 +15,6 @@ import {
   errorFrom,
   errorResponse,
   Gatekeeper,
-  hllEncode,
   isBoundTo,
   isWellFormedCid,
   isIdentity,
@@ -418,11 +417,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) });
   }
 
-  /** What `/count` answers (08 §11): how many match, with registers, or in ranges of time if the query has `split`. */
+  /** What `/count` answers (08 §11): how many match, in ranges of time if the query has `split`. */
   function countOf(query: unknown, viewer: string | undefined): object {
     if (isObject(query) && 'split' in query) return store.split(query, c.limits, viewer);
-    const t = store.tally(query, c.limits, viewer);
-    return t.hll ? { count: t.count, hll: hllEncode(t.hll) } : { count: t.count };
+    return { count: store.count(query, c.limits, viewer) };
   }
 
   /** A query asked for as a stream (08 §10): its stored records, `live`, then new ones as they arrive. */

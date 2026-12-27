@@ -9,7 +9,6 @@
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
 import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
-import { hllOf } from './hll.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, type AnkhRecord, type Deleted } from './record.ts';
@@ -1217,18 +1216,12 @@ export class Store {
     return before === undefined || !this.admits(before, r);
   }
 
-  /** What a count counts (08 §11, §11.1): an addressable record's address, or a regular record's id. */
-  private items(where: Filter, viewer: string | undefined, accept: Accept): Set<string> {
-    return new Set(this.readAll(where, 'current', viewer, accept).map((e) => (isAddressable(e) ? addressOf(e) : e.id)));
-  }
-
   /**
    * Count what a query matches (08 §11): regular records, and addresses
    * whose current version matches; or with `versions: "all"`, records, every
-   * version counted. With `versions: "current"`, also HyperLogLog registers for the count (08 §11.1): each
-   * address or regular record's id counted, hashed with the query.
+   * version counted.
    */
-  tally(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; hll?: Uint8Array } {
+  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
     const q = checkCountQuery(input, limits, this.meta);
     this.checkReaders(q, viewer);
     const accept = acceptOf(q);
@@ -1237,12 +1230,11 @@ export class Store {
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
     // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (08 §12).
     const counted = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where) ? this.backend.count?.({ where, versions, now: timestamp(this.now()) }) : undefined;
-    if (versions === 'all') return { count: counted?.count ?? this.readAll(where, 'all', viewer, accept).length };
-    const items = counted?.items ? new Set(counted.items) : this.items(where, viewer, accept);
-    return { count: items.size, hll: hllOf(q, items) };
+    // An address has one current version, so each is counted once.
+    return counted ?? this.readAll(where, versions, viewer, accept).length;
   }
 
-  /** Count what a query matches in ranges of time, each with a fingerprint, as its `split` asks (08 §11.2). */
+  /** Count what a query matches in ranges of time, each with a fingerprint, as its `split` asks (08 §11.1). */
   split(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): SplitCount {
     const q = checkCountQuery(input, limits, this.meta);
     if (q.split === undefined) fail('invalid', 'a count is split only if it says into how many');
@@ -1274,18 +1266,6 @@ export class Store {
   /** Does an `accept` let through every form the store supports, and so every record it holds (10 §1)? */
   private acceptsAll(accept: Accept): boolean {
     return ACCEPT_MEMBERS.every((m) => this.supports[m].every((v) => accept[m].has(v)));
-  }
-
-  /** The count alone (see tally). */
-  count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
-    return this.tally(input, limits, viewer).count;
-  }
-
-  /** The registers alone (see tally): only for `versions: "current"`. */
-  hll(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Uint8Array {
-    const t = this.tally(input, limits, viewer);
-    if (!t.hll) fail('invalid', 'hll counts addresses and regular records, so not with versions: "all"');
-    return t.hll;
   }
 }
 

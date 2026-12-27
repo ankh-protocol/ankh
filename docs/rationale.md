@@ -1237,8 +1237,6 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 - Errors are status plus code. Paging uses cursors. Live queries use SSE.
 - Auth is a signed record in `Authorization`
   ([below](#one-way-to-sign-in-anywhere)). CORS is required.
-- HyperLogLog counts merge across relays
-  ([below](#merged-counts-stay-within-what-was-counted)).
 
 Rejected: WebSockets, which can't be cached, need their own framing and
 auth, and push people to build gateways.
@@ -1482,37 +1480,38 @@ Rejected: a separate stream endpoint, whose gap every client would have to
 close; and SSE's `Last-Event-ID`, a second way to resume, which would need the
 relay to know what a client was sent, and can't work with `include`.
 
-### Merged counts stay within what was counted
+### A count is one relay's
 
-**Relays send HyperLogLog registers with their counts, and a client keeps the
-merged estimate between the largest count and their sum**
-([08 §11.1](../spec/08-queries.md#111-merging-counts-across-relays)).
+**Relays answer with a number, and a client that asks several shows the
+largest** ([08 §11](../spec/08-queries.md#11-counts)).
 
-- People expect one number for followers or replies, whichever relays they
-  use. Counts can't be added, as relays hold the same records, and the largest
-  leaves out what only the others have.
-- HyperLogLog trusts hashes to be random, but authors choose slots, and the
-  query is public. 20 million tries, half a minute in JavaScript, find 256
-  comments by one identity that it takes for 16 million. The true number is
-  never above the sum, so with the bound they count as 256 for each relay that
-  has them.
-- What's counted is an address, not an id, so an edit that only some relays
-  have isn't counted twice. For follows, reactions and reposts, whose slot is
-  made from their target, it also leaves nothing to choose but the
-  identity.
+- Counts can't be added, as relays hold the same records. The largest is never
+  more than there are, if the relay is honest.
+- It's seldom far off where people look: follows of someone, and reactions and
+  comments to what they wrote, go to their homes too
+  ([11 §3](../spec/11-homes.md#3-publishing)), so one of those has nearly all.
+- A relay can keep a number up to date as records come and go, however many
+  there are.
 
-The cost: relays hash every match for each count, and a relay that lies is
-believed, about its count as about its registers. So merged counts are only for
-show.
+The cost: a count is too low where no one relay has everything, as of reactions
+to a web page, which has no homes.
 
-Rejected: a secret salt for each relay, whose registers wouldn't merge, and a
-shared one, which attackers would know too.
+Rejected: HyperLogLog registers with each count, as NIP-45 has, which merge
+without counting anything twice.
+
+- Authors choose their slots and ids, and so their hashes. 20 million tries, half
+  a minute in JavaScript, find 256 comments by one identity that it takes for 16
+  million. Hashing the query too only makes that a search for each query.
+- So clients had to keep the estimate between the largest count and the sum. An
+  attacker could still choose where in between, which is all that it told.
+- Relays had to hash every match for each count: 0.3 s of blocking for 70,000,
+  and seconds for a million, to answer clients who mostly ask one relay.
 
 ### Relays compare by ranges of time
 
 **A count can be split into ranges of time, each with a fingerprint, and a relay
 finds what it lacks where they differ**
-([08 §11.2](../spec/08-queries.md#112-splitting-by-time),
+([08 §11.1](../spec/08-queries.md#111-splitting-by-time),
 [07 §6](../spec/07-relays.md#6-syncing)). It does what
 [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) does for
 Nostr.
@@ -2506,9 +2505,6 @@ that; one reaction record holds all of its author's to that subject**
   with 🔥: who chose it. With a record for each reaction, counting them all
   counts someone with five of them five times, and to ask which of a page's
   posts you reacted to has no bounded answer, so no `include` could.
-- **Merged counts stay honest**
-  ([above](#merged-counts-stay-within-what-was-counted)). If the reaction were
-  in the slot, one author could try strings until their hashes were lucky.
 - How many reactions to allow is a question for apps. One with a single heart
   and one with a row of emoji write and read the same kind.
 - Deletion undoes it, whatever was in it.

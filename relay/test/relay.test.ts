@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { CIPHERTEXT_TYPE, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { CIPHERTEXT_TYPE, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -323,14 +323,13 @@ test('one relay finds what it lacks of another\'s by comparing ranges of time, a
   }
 });
 
-test('counts, with HyperLogLog registers', async () => {
+test('counts', async () => {
   const r = await start();
   try {
     const target = formatAddress(kim.identity, K.article, 'counted');
     for (const who of [kim, lev, max]) assert.equal((await r.publish(record(who, { ...reacting(target, '👍'), at: (clock += 1_000) }))).status, 201);
     const c = await r.count({ where: { kind: K.reaction, 'body.subject': target } });
-    assert.equal(c.body.count, 3);
-    assert.equal(hllEstimate(hllDecode(c.body.hll)), 3);
+    assert.deepEqual(c.body, { count: 3 });
     assert.match(c.headers.get('cache-control')!, /max-age=60/);
   } finally {
     await r.close();
