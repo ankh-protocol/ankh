@@ -496,6 +496,9 @@ export const HOMES_DEFINITION: Definition = {
   },
 };
 
+/** kinds/site.md#file-servers: a URL with one `{sha256}` or `{cid}` in it, after the host. */
+export const FILE_SERVER_PATTERN = 'https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*';
+
 /** kinds/site.md: a static website, whose manifest lists its files (see sites.ts). */
 export const SITE_DEFINITION: Definition = {
   name: 'site',
@@ -509,14 +512,14 @@ export const SITE_DEFINITION: Definition = {
         fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 } },
         required: ['cid', 'size'],
       },
-      servers: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
+      fileServers: { type: 'array', of: { type: 'string', max: 2048, pattern: FILE_SERVER_PATTERN }, min: 1, max: 8, unique: true },
       title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
       summary: { type: 'string', max: 1000, index: ['text'] },
       icon: { type: 'ref', to: 'avatar' },
       source: { type: 'url', max: 2048 },
       copiedFrom: { type: 'url', max: 2048, index: ['exact'] },
     },
-    required: ['manifest', 'servers'],
+    required: ['manifest', 'fileServers'],
   },
 };
 
@@ -735,7 +738,6 @@ export const RELEASE_DEFINITION: Definition = {
       content: { type: 'string', max: 100000, index: ['text'] },
       state: { type: 'string', values: ['withdrawn'], ratchet: true, index: ['exact'] },
       commit: { type: 'string', pattern: '[0-9a-f]{40}|[0-9a-f]{64}', index: ['exact'] },
-      servers: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
       files: {
         type: 'array',
         of: {

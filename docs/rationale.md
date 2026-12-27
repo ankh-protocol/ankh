@@ -2837,11 +2837,32 @@ lists them in the event.
 - Definitions can't describe it: a `map`'s names are camelCase, which paths
   aren't. As an array, a path could be given twice.
 
+**A site says once where its files are, by hash; other files have a `url`
+each** ([File servers](../kinds/site.md#file-servers)).
+
+- A URL for each file would add about 100 bytes to its 140 in the manifest, and
+  moving the site would change the manifest, and so its CID, though no file had
+  changed.
+- Other records name a few files, and a `url` can be anywhere: a release on
+  GitHub, an emoji on a server that knows nothing of hashes. The `cid` beside
+  it lets a client look elsewhere when it's dead.
+- A template, not a base URL, as Blossom goes by hex and IPFS by CID. Both work
+  as they are, and so does a plain directory or bucket of files. `{cid}` will
+  do for any later hash function.
+- Two variables and no more of RFC 6570, so filling one in is replacing a
+  string. Not in the host, as each file would then need a connection of its own.
+- `fileServers`, not `servers`, which could be of anything.
+
+Rejected: file servers in every record, in place of `url`. A post with one
+picture gains nothing, a borrowed emoji has to be copied or its server listed
+and tried for every file, and no definition can require the list only where
+there are files.
+
 **Each file has a size and a type.**
 
 - With its size, a reader knows what a file costs, and when to stop reading.
 - With its type, a file is what the author says, not what its server or its
-  extension suggests. Blob servers often guess, or don't know. `/about` can be
+  extension suggests. File servers often guess, or don't know. `/about` can be
   a page, with no `.html`.
 
 **Unknown paths are answered by `_redirects`**, as on IPFS
@@ -2910,6 +2931,8 @@ release names by id.
   each, and a relay can hold some of a version and not the rest.
 - A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
   relays take by default.
+- A file has one `url`, and its `cid` finds any other copy. A container's image
+  is many files, but registries already give all of them, by hash.
 - What's to be trusted of a file, such as that someone built the same one, can
   be said of its `cid`, which stays as it is wherever the file is listed.
 

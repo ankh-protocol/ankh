@@ -9,8 +9,8 @@ all of it.
 site record ──CID──▶ manifest ──CIDs──▶ files
 ```
 
-The record is on relays. The manifest and the files are on blob servers
-([below](#fetching)).
+The record is on relays. The manifest and the files are on file
+servers ([below](#file-servers)).
 
 ```json record
 {
@@ -21,7 +21,7 @@ The record is on relays. The manifest and the files are on blob servers
   "updated": "2026-12-23T12:00:00.000Z",
   "body": {
     "manifest": { "cid": "bafkrei…", "size": 4210 },
-    "servers": ["https://blossom.example"],
+    "fileServers": ["https://blossom.example/{sha256}", "https://ipfs.example/ipfs/{cid}"],
     "title": "Notes on signatures",
     "summary": "What it takes to sign things for good.",
     "icon": {
@@ -39,7 +39,7 @@ The record is on relays. The manifest and the files are on blob servers
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `manifest` | object | yes | The manifest's `cid`, and its `size` in bytes, exactly ([The manifest](#the-manifest)) |
-| `servers` | `array` of `url` | yes | Where its manifest and files are, by base URL, the best first ([Fetching](#fetching)) |
+| `fileServers` | `array` of `string` | yes | Where its manifest and files are, 1 to 8 URLs to put a hash in, the best first ([File servers](#file-servers)) |
 | `title`, `summary` | `string` | no | As in [Shared fields](fields.md) |
 | `icon` | `avatar` | no | Its picture, to show without opening it ([Media and emoji](media.md)) |
 | `source` | `url` | no | Where its source code is: a repository or an archive |
@@ -110,17 +110,31 @@ and MUST be ignored, so later versions can add some.
 Relays can't check a manifest: a record whose manifest is invalid or missing
 is still valid.
 
+## File servers
+
+A **file server** is anything that gives a file by its hash. Each of
+`fileServers` is an `https:` URL with one variable, after its host. With the
+variable replaced, it's where that server has the file:
+
+| Variable | Replaced by | Such as |
+| --- | --- | --- |
+| `{sha256}` | The SHA-256 in the file's CID, in lowercase hex | [Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md): `https://blossom.example/{sha256}` |
+| `{cid}` | The file's CID, as the manifest has it | An IPFS gateway: `https://ipfs.example/ipfs/{cid}` |
+
+These are URI templates ([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)),
+of which nothing else is allowed.
+
+- Each SHOULD have the manifest and every file, so one that answers is enough.
+- Browsers need the server to allow requests from other origins
+  ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)).
+- IPFS has a file by this CID only if it was added as a single block, and many
+  gateways and peers take none over 2 MiB.
+
 ## Fetching
 
-A blob server gives a file by its SHA-256 in lowercase hex, as
-[Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md) does:
-
-```
-GET <server>/<sha256 in hex>
-```
-
-Clients try `servers` in order, over `https:` only, and go on to the next if
-one fails or sends the wrong bytes.
+Clients try `fileServers` in order, and go on to the next if one fails or sends
+the wrong bytes. If none has a file, they MAY get it from anywhere else that
+does, by its CID.
 
 1. **Stop at `size`.** Clients MUST NOT read more of a manifest or file than
    its `size`. One of another length is wrong.
@@ -229,7 +243,7 @@ A site is someone else's code.
 
 ## Publishing
 
-1. Upload the files, then the manifest, to each of `servers`.
+1. Upload the files, then the manifest, to each of `fileServers`.
 2. Publish the record, with the manifest's CID and size.
 
 In that order, no reader finds a site whose files aren't there yet.
@@ -282,14 +296,14 @@ The exact definition, whose hash is the kind's id
         },
         "required": ["cid", "size"]
       },
-      "servers": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 8, "unique": true },
+      "fileServers": { "type": "array", "of": { "type": "string", "max": 2048, "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*" }, "min": 1, "max": 8, "unique": true },
       "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
       "summary": { "type": "string", "max": 1000, "index": ["text"] },
       "icon": { "type": "ref", "to": "avatar" },
       "source": { "type": "url", "max": 2048 },
       "copiedFrom": { "type": "url", "max": 2048, "index": ["exact"] }
     },
-    "required": ["manifest", "servers"]
+    "required": ["manifest", "fileServers"]
   }
 }
 ```

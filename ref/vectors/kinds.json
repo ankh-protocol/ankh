@@ -4278,11 +4278,12 @@
                 "size"
               ]
             },
-            "servers": {
+            "fileServers": {
               "type": "array",
               "of": {
-                "type": "url",
-                "max": 2048
+                "type": "string",
+                "max": 2048,
+                "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*"
               },
               "min": 1,
               "max": 8,
@@ -4322,11 +4323,11 @@
           },
           "required": [
             "manifest",
-            "servers"
+            "fileServers"
           ]
         }
       },
-      "id": "bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e",
+      "id": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
       "indexes": {
         "body.manifest.cid": [
           "exact"
@@ -4999,16 +5000,6 @@
                 "exact"
               ]
             },
-            "servers": {
-              "type": "array",
-              "of": {
-                "type": "url",
-                "max": 2048
-              },
-              "min": 1,
-              "max": 8,
-              "unique": true
-            },
             "files": {
               "type": "array",
               "of": {
@@ -5115,7 +5106,7 @@
           ]
         }
       },
-      "id": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+      "id": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
       "indexes": {
         "body.app": [
           "exact"

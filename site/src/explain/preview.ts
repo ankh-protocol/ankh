@@ -453,7 +453,7 @@ const DRAWINGS: Record<string, Drawing> = {
       ),
       v.part('body/summary', v.text('body/summary'), { as: 'div' }),
       line(
-        v.each('body/servers').map((p) => v.part(p, [icon('server'), host(v.text(p))], { className: 'pv-tagged' })),
+        v.each('body/fileServers').map((p) => v.part(p, [icon('server'), host(v.text(p))], { className: 'pv-tagged' })),
         v.part('body/source', [icon('code'), 'Source'], { className: 'pv-tagged pv-link' }),
         v.when('updated', day, 'Published '),
       ),

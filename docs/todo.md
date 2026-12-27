@@ -110,15 +110,19 @@ runs, such as a hash table shared by relays?
 
 ### Media uploads
 
-- Blossom, an endpoint of relays, or both; and files by hash in hex, as
-  [Fetching](../kinds/site.md#fetching) fetches them, or by CID.
+- What takes uploads: Blossom, a server of Ankh's own that goes by CID, or
+  relays. Reading needs none of them in particular
+  ([File servers](../kinds/site.md#file-servers)).
 - Authorization: Blossom servers that take `auth` records
   ([Uploading](../kinds/media.md#uploading)). None does yet, and a key can be
   limited to uploads, but not to one site's files. Blossom's own takes a Nostr
   key's signature, which signers may offer
   ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)), but it isn't post-quantum, and
   limited keys can't make it.
-- A list of the servers someone uses.
+- Where someone's files go, for the apps they use to upload to, and for readers
+  to look in by `cid` when a `url` is dead. It could be in
+  [homes](../spec/11-homes.md), which every relay that has the author's keys
+  keeps. A site's `fileServers` say only how to read, so it needs more.
 
 ### Messages
 

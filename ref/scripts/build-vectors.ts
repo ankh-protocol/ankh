@@ -6,7 +6,7 @@ import { base58 } from '@scure/base';
 import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
-import { encodeManifest, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
+import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { hllAdd, hllCount, hllEncode, hllEstimate, hllHash, hllNew, hllOf } from '../src/hll.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
@@ -234,7 +234,7 @@ const SITE: Manifest = {
     '/404.html': siteFile('<!doctype html><title>Not found</title>'),
   },
 };
-const siteBody = { manifest: encodeManifest(SITE).manifest, servers: ['https://blossom.example'], title: 'Heidi\'s notes' };
+const siteBody = { manifest: encodeManifest(SITE).manifest, fileServers: ['https://blossom.example/{sha256}', 'https://ipfs.example/ipfs/{cid}'], title: 'Heidi\'s notes' };
 
 // Apps and their releases (kinds/app.md, kinds/release.md).
 const APK = 'application/vnd.android.package-archive';
@@ -253,7 +253,6 @@ const releaseBody = (app: string, version: string) => ({
   channel: 'stable',
   content: 'Starts twice as fast.',
   commit: 'b2b4e840bee180905ea2b64f2be46f91e47ba6e9',
-  servers: ['https://blossom.example'],
   files: [
     { name: `lantern-${version}.apk`, ...mediaFile(`lantern-${version}.apk`, APK, 18_350_080), os: 'android', arches: ['aarch64'], minOs: '26', appId: 'example.lantern', versionCode: 10_400, certificates: [cidOf({ file: 'lantern.der' })] },
     { name: `lantern-${version}.flatpak`, ...mediaFile(`lantern-${version}.flatpak`, FLATPAK, 24_117_248), os: 'linux', arches: ['x86_64'] },
@@ -290,7 +289,8 @@ function siteVectors() {
     throw new Error(`${name}: should be refused`);
   };
   return {
-    description: 'Manifests of sites (kinds/site.md#the-manifest): the text whose UTF-8 bytes were fetched, what the site\'s record says of them, and whether they are a valid manifest. And requests for paths in sites (kinds/site.md#paths), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site\'s /_redirects (kinds/site.md#redirects). And texts that are no valid /_redirects.',
+    description: 'Manifests of sites (kinds/site.md#the-manifest): the text whose UTF-8 bytes were fetched, what the site\'s record says of them, and whether they are a valid manifest. And requests for paths in sites (kinds/site.md#paths), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site\'s /_redirects (kinds/site.md#redirects). And texts that are no valid /_redirects. And where a file server has the file with a CID (kinds/site.md#file-servers).',
+    fileUrls: siteBody.fileServers.map((fileServer) => ({ fileServer, cid: page.cid, url: fileUrl(fileServer, page.cid) })),
     manifests: [
       manifestCase('the site in Heidi\'s record in records.json', text),
       of('one with members a later version added', { files: { '/index.html': { ...page, later: 1 } }, later: ['x'] }),
@@ -1108,7 +1108,8 @@ function keyVectors() {
     { name: 'a release at the slot of another version: invalid', record: addressable(1, { at: 402_400, kind: K.release, slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.5.0') }) },
     { name: 'a release without files: invalid', record: addressable(1, { at: 402_500, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [] } }) },
     { name: 'a release that names a processor as others do, with a hyphen: invalid', record: addressable(1, { at: 402_600, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [{ ...releaseBody(lantern, '1.5.0').files[0]!, arches: ['arm64-v8a'] }] } }) },
-    { name: 'a site with no servers: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, servers: [] } }) },
+    { name: 'a site with no file servers: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, fileServers: [] } }) },
+    { name: 'a site whose file server has nowhere to put a hash: invalid', record: addressable(1, { at: 401_952, kind: K.site, slot: 'notes', body: { ...siteBody, fileServers: ['https://blossom.example'] } }) },
     { name: 'an account that signed, on Ethereum (accounts.json checks more): valid', record: from('account', 401_951, { subject: KEY_ACCOUNTS.ethereum.subject, proof: { ...accountProof('ethereum', id) } }) },
     { name: 'an account by its URL, without a proof: valid', record: from('account', 401_952, { subject: 'https://github.com/heidi' }) },
     { name: 'an account at another\'s slot: invalid', record: addressable(1, { at: 401_953, kind: K.account, slot: from('account', 401_952, { subject: 'https://github.com/heidi' }).slot!, body: { subject: 'https://github.com/ivy' } }) },

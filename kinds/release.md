@@ -16,7 +16,6 @@ signature covers the whole of it, and one query finds the latest.
     "channel": "stable",
     "content": "- Opens links from other apps\n- Starts twice as fast",
     "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
-    "servers": ["https://blossom.example"],
     "files": [
       {
         "name": "lantern-1.4.0.apk",
@@ -49,7 +48,6 @@ version, and whoever knows both knows its address.
 | `content` | `string` | no | What's new in it, in Markdown |
 | `state` | `string` | no | `withdrawn`: nobody should use it any more ([Withdrawing one](#withdrawing-one)) |
 | `commit` | `string` | no | The Git commit it was built from, in full, in the app's `source` |
-| `servers` | `array` of `url` | no | More servers that have its files, by base URL, asked by hash as a site's are ([Fetching](site.md#fetching)) |
 | `files` | `array` of files | yes | What there is to install, 1 to 64 ([below](#files)) |
 
 **Only an app's author releases it.** A release whose `author` isn't the one in
@@ -62,7 +60,7 @@ someone else's app publishes an app of their own.
 | --- | --- | --- | --- |
 | `name` | `string` | yes | File name, to show and to save it as |
 | `title` | `string` | no | What to call it, where its system and `type` don't tell it from the others: `Portable` |
-| `url` | `url` | yes | Where to fetch it |
+| `url` | `url` | yes | Where to fetch it, on any server |
 | `cid` | `cid` | yes | SHA-256 of its bytes as a `raw` CID ([05 §2](../spec/05-encoding.md#2-hashing)) |
 | `size` | `integer` | yes | Bytes, exactly |
 | `type` | `string` | yes | Media type, lowercase, without parameters: what sort of package or program it is ([Builds](app.md#builds)) |
@@ -76,7 +74,10 @@ someone else's app publishes an app of their own.
 - An `.apk` SHOULD have `minOs`, `appId`, `versionCode` and `certificates`, so
   a client knows before it's fetched whether the system will take it.
 - A container's image has one file for each processor, which is the image's
-  manifest. What that names is fetched from `servers`, by hash.
+  manifest. Its `url` is the manifest's in a registry, by digest:
+  `https://registry.example/v2/lantern/manifests/sha256:7c02…`. What the
+  manifest names is in the same repository, at `/v2/lantern/blobs/<digest>`
+  ([OCI](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pull)).
 - The app's `builds` SHOULD have the `type`, `os` and `arches` of each file of
   its latest release.
 
@@ -104,8 +105,9 @@ which are only names.
 
 ## Installing
 
-1. **Fetch** the file from `url`, or if that fails, from each of `servers`.
-   Clients MUST NOT read more than its `size`.
+1. **Fetch** the file from `url`. If that fails, or sends other bytes, clients
+   MAY get it from anywhere else that has it, by its `cid`. They MUST NOT read
+   more than its `size`.
 2. **Check** that the bytes have its `cid`. Clients MUST NOT open or install a
    file that doesn't, or whose `cid` they can't check.
 3. **Ask.** A client MUST NOT install or run anything that the user didn't ask
@@ -222,7 +224,6 @@ The exact definition, whose hash is the kind's id
       "content": { "type": "string", "max": 100000, "index": ["text"] },
       "state": { "type": "string", "values": ["withdrawn"], "ratchet": true, "index": ["exact"] },
       "commit": { "type": "string", "pattern": "[0-9a-f]{40}|[0-9a-f]{64}", "index": ["exact"] },
-      "servers": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 8, "unique": true },
       "files": {
         "type": "array",
         "of": {

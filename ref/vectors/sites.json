@@ -1,5 +1,17 @@
 {
-  "description": "Manifests of sites (kinds/site.md#the-manifest): the text whose UTF-8 bytes were fetched, what the site's record says of them, and whether they are a valid manifest. And requests for paths in sites (kinds/site.md#paths), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site's /_redirects (kinds/site.md#redirects). And texts that are no valid /_redirects.",
+  "description": "Manifests of sites (kinds/site.md#the-manifest): the text whose UTF-8 bytes were fetched, what the site's record says of them, and whether they are a valid manifest. And requests for paths in sites (kinds/site.md#paths), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site's /_redirects (kinds/site.md#redirects). And texts that are no valid /_redirects. And where a file server has the file with a CID (kinds/site.md#file-servers).",
+  "fileUrls": [
+    {
+      "fileServer": "https://blossom.example/{sha256}",
+      "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+      "url": "https://blossom.example/54e3d5de8feee2f0a5cfeb08f867556c300a419b606b5f9b2dc4b33f94bee4a2"
+    },
+    {
+      "fileServer": "https://ipfs.example/ipfs/{cid}",
+      "cid": "bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui",
+      "url": "https://ipfs.example/ipfs/bafkreicu4pk55d7o4lyklt7lbd4govlmgafedg3annpzwloewm7zjpxeui"
+    }
+  ],
   "manifests": [
     {
       "name": "the site in Heidi's record in records.json",

@@ -55,6 +55,8 @@ What a record says of a file is only its author's claim.
   anything else. They SHOULD check the `cid` of a file they have whole.
 - One that is longer than `size`, or doesn't match its `cid`, SHOULD NOT be
   shown. An image's `thumbhash` stays in its place.
+- If `url` fails, or sends other bytes, clients MAY get the file from anywhere
+  else that has it, by its `cid`.
 - Clients MUST NOT fetch a `file` or `full` until the reader asks. They show a
   file by `name`, `type` and `size`, and once asked MAY show it as a picture
   or in a player.

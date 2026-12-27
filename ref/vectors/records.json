@@ -32,9 +32,9 @@
     "message": "bafkreidtndzwqfovrt3k3bqtircvqbmlqiux66qcqv34w2hpfpsix7t6rq",
     "message-reaction": "bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q",
     "room-leave": "bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm",
-    "site": "bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e",
+    "site": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
     "app": "bafkreihhwa6mkdraqekis44iczpnbpdxbrfhddps27r65a4qkxdcswyrie",
-    "release": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+    "release": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
     "homes": "bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y",
     "notes": "bafkreibeskbmdsolvcpaor2yebex5vz2lkfvmwhsgaxw6bmfaswziayiiy"
   },
@@ -635,10 +635,10 @@
     {
       "name": "a site, its manifest in sites.json, at the slot \"\": valid",
       "record": {
-        "id": "bafkreie5a6q2t4mfkyokuqbwh2ff3j5e4p3wqgfqwjq2uvmkgmsdruecny",
+        "id": "bafkreiahoh364hj6ab3p3trnwxfwpmrxk5etpnu4us4msuymcmlsvefvke",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e",
+        "kind": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
         "published": "2025-12-07T00:06:41.910Z",
         "updated": "2025-12-07T00:06:41.910Z",
         "slot": "",
@@ -647,12 +647,13 @@
             "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
             "size": 693
           },
-          "servers": [
-            "https://blossom.example"
+          "fileServers": [
+            "https://blossom.example/{sha256}",
+            "https://ipfs.example/ipfs/{cid}"
           ],
           "title": "Heidi's notes"
         },
-        "sig": "ObBTYICCNepkE0Ugdp8IS5zC8U9XiyZWyiUan8if3XlzEtZ-Y-9JjO3TlD2d7hQdKLyh9jYVvaUzh4u1kIFge3lY5e_n6luYKCMrsmJj1yMKp8esc84WOZ8uaOVps7U4cKcleE_c1HVViWa0kYNO1isK5lEtq9x-jsSTwQlODioJi7xKk3qSuEObCgo4tjS7l4tNS9wT-tqznW-WWxwF_Uuwd8k3-_KrtyVB96DCDzM5uEDhcx49w7irIUtRq7fPMIyXr8PWdScpeLhPWwuNvMfQcpGnLS_JMec2dtnC0AJQwBqU_Rg5dvW2hZKQ4hu6LZ06454VH86c7Kj02acLsf1iWYrhGrw2MqlZH5JBpgmbWUZxYNlDRweaaAiruxJGOnDUlc7H7RnnCmygnM2sNmuUf5bvExZCNeaoWRuEQk6tyD2DImfi7WYuKoCMek_ts91x6HXamqd1FFvSbaDVzGKT-Qe9oYXkxnKVs7PiSrYltJeZ9NFLIxm1mr0kW0kOsqXA9K949BJeoX4OdJk-9qs6RKo4msLYXkRVtir681UByRIiHUaF4bizxCGJav9LXirMk2z22hm3gixH9zO03cS66gzKOeXRr06dsZSac6sZHFEr1jRZxS1HSLwLNmmSu0BdmZfO_bRKoGTizqlUX2YmutX0dXCFFexDE-1KdrVR6QdaBS4gBGZPnFtwnx9Sj7VjtrNZkpcjJr4naYo5ZACcoREIPptXKsATdqdiTRIivYtI4OmR1NybBgUwdTUuc1OAO6p54F9ktn3SJs3azHqMWmLrK2ak_Sevqdi2tnAiu7BRnNQZiKJuq1jFIx1FnkW5xIuQjlQVRTmrt1-3rKEtRW9UflwZu5bsmxQbFwAAAAAAAAAAAAAA"
+        "sig": "Obc2u5Vlj_LPI1dyIV7W2Ax146y574nP-TE69ekxlqM_QW7gzSirLLySRJujTdJHq1kJxT6-6KVqCuF73VAyfcwOcp8wvcuM3ry4EkaIypGrTqpYndP1c93us5JuJg0K1bbkLyrtQ0FhZias_AVf2CImiJ3A8qhSGJD9Lf_dxBcEZ9GG20JBPTXVqjJ0lKyjKL-tnDQJo3ykZkV3SEjEXYeEJ51HzSZB9HkWJIGpkmb-IruavX5ufqYztb3ZukaMZKndrPdHLs6d9zTk46DEbL5V1ba_m0_jsHbVYKhsB6rT2GL3J5CrTtiFgo-Ph5IltgRe2vYng56ioSgD2l6nc5rEeY6UJ3kVKgXwaSRzFgXijd67FwmpNZxGF0xDrIrukvicZV7AJirrabyD1XiUJhYSTTJrXtqP1STMc-FAc9uexFNiyDLapS0QRJnkbUY-siGZeiVxiV1WcxhSplDa49ac59Go1lkaey4SlvUE0kyskpxKoSC42s5ElKX99HIFXv2qaCr-3CMsvrRzu2T9xkAu2vrVsVjWpokDhws83hoXP9J0270GaEzmuT6HzwcfT1_C7sQpxvfnZt_8aHWiGYcoHNqGnxsEhqb3GDbJaoO0eKEUPYpiPMVV5xxbv13MzRBHw1pDXDTZ24ZG3K5g2-puM-lqOY4iRJFmzrPHJg6cdhQ9tKJcyTw0SgQGt1q-qxoI626IbXPsvLJ9JDlZBTDFUnMJFECFrpS93cZtM9zoLHkXX0615pEY84kJhUsZ3TL1QmcdG5Q5wES99HdDoS5oj3wbALRLoKkzhPRxZMaskrvsavdUupflVjal4EgUPfkprXMfP1PqS3VuDJnBMtaNwh0ncTJRrMoZXejAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -662,10 +663,10 @@
     {
       "name": "a site by name, copied from another site, with where its source is: valid",
       "record": {
-        "id": "bafkreib2h55fqzgqkvwldcrhxzq42b4qq6b5gcxgaspur7nct3mucp27bi",
+        "id": "bafkreib3i6o2pxzfnemytzmqi6gn7kxmpp5anaaotti4r75m7jhyhxpf6e",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e",
+        "kind": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
         "published": "2025-12-07T00:06:41.920Z",
         "updated": "2025-12-07T00:06:41.920Z",
         "slot": "my-notes",
@@ -674,15 +675,16 @@
             "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
             "size": 693
           },
-          "servers": [
-            "https://blossom.example"
+          "fileServers": [
+            "https://blossom.example/{sha256}",
+            "https://ipfs.example/ipfs/{cid}"
           ],
           "title": "Heidi's notes",
           "summary": "What I learn",
           "source": "https://git.example/notes",
           "copiedFrom": "https://ivy.example"
         },
-        "sig": "ObLNzcy6es5c--ISaP-Dha4-Riq3zH6vHt-9iZotgJasj96xgDNBA6m8pMn4OPxsMOdCeBO0KQngTqjb9-ojJ0P8VUlCI45PFFjthYFkyd6uAzEyvB3qGYwwz8tF1UCZJcdJXp3K1exmVnaIqNyFFlmkqpGauqO6tszxMaw8vyWPJdu4Z-tAtOUe2nN8ztB36angbqDLDvMVMJyhYgmCVVDzzeFkIfBM9S9GYa5mJYNRH3izV71F5CO4IiezldfswYgqh2hOBqcM--yT2hXnO5pZsifNLE837PTjH4jDwKIX3LKfhDEx1mjgLy58BLOIFqENsNSTR52lefSxRArfDYitRnsFAEYsciKLn2SQkl5jeqRsiGgWyLbpK0NR067x20oNmXBSaVG_PgYLLZ9RK3spE89EWtnJyYNU1QQ83ugY2V4LIKrb6zqKJJlH2vItU0IibzUrjNXjLthlD05RI4uD9o2me-yrgt-UpATZ7XMZTPJ3VPH-qoS-WI-2FhkCzrNl3wgmdDam_WbKOZ1r-qTCL1RKNTdaTzGbtm6QjXM37Xa5tU5OZJJk0Ud9X3mz-TPNLyq-gSUzcxIvVy-lxx-3ufVlaLsnwzqY5D4W9oqVXXeRonJ9k6hTNhG2rW2hSpJsCV6FUFat7gkFyDMd-hPKk1tI9AXpPypvXeKOVeKZ9yKQ2fhYBA6jA0R7v8y8WpuZTuU11N3BzK9JO5qWM066SZgwTrw8hSRKdAq_qIsdpfu8sc5bCAmCxhk5jE5TopAMkki5XHCq7VVb834Rats_L6IQlkJAYeu8CPkrkKO5qNJR3UEb8gcfly24UliaKzwZcrjWGFyEDr_7yXB-LN1muI-hHEw-DZjvSVRZ-QAAAAAAAAAAAAAA"
+        "sig": "OQBBhhlUJS1tQn9y6RlEH6CFlrkvpRqjKdR0J59F2FNbVRszceL-AjNqS7W_2C07B6TnGDTOfOBcMPFdw-sIQsiJoo2MOieAK91OVr-v22iF22iOpeY4irUcZqmiSzTq9S45FYQWrZJfBUW7-BV_zNexpCEy4kCjcdg_rjCL6686T0_CK59psqks2U7lMazLQcG0QAqV3sP6Tb7SxTLXWXla_ZiIcyy8H8kyQ_xPjBkb_slrsIp8ZlAmClVnbt32aJJCDsb8oJ_VsJyfajc1jUGS9rooguM0J0qm6zHtL16VR74tVG80Qu8slHdcFudEjQ5WieqIJPvsNoo5ZlqcjwKUnBllRnujTqO-8mJE8Ovnt7rDW1CGMFFzruJv65cXnSoS1x9LS_Squj3bU5oxmInEmc2v1uI1y1mv-jTpET0zTQE6ww1yG9CFnp1kBiyD4fns0sXchhK83o8ITn6xTb_Jyk-ftWp8SFhXSipdLRDmXRcR5xkTbBmKbJ6qlOBOP5TMFy2Fuh8koEQdJJ_qrCLPqQLtetDDTHXy9OFkUW0YHUfjXOptlJqEWLjStWNFRKgSroYZY5zsbwiV1nDjs6czmq7vmqbNvYb5eBzZGiUtft06ISBKEvbfvWykaerrn4Oq8vheb3YvMndQl3oyR3GqlaoChRBpVchNNB51LmKVvfViZZPDEF1W716EOmYtXyVO_atK_RCzMs7vl3u3hjyEOKSVC2j6CeVz_2d08hmGt412irSRJeIAnJuoA7PX1yisNFmH3iM8hK7DYKSc_UX2mO99aiTxoMPhUYgdqerLTvudzm2xQ4M2vj3DDtZ6tutkuYiEZ-iUSDDc1JRfQhJ1SFVdevnuc7vYiO1hXBgAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -692,10 +694,10 @@
     {
       "name": "a site whose name has a capital: invalid",
       "record": {
-        "id": "bafkreif5fzeows2a2uxjo3rgyqpew3m2xj4u2b32tvr6sgv3nyjoruuq5q",
+        "id": "bafkreif46vmpppl72jrhcyql4kjucowyc2cxjw54ow2palv3v6s3o2zc5m",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e",
+        "kind": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
         "published": "2025-12-07T00:06:41.930Z",
         "updated": "2025-12-07T00:06:41.930Z",
         "slot": "Notes",
@@ -704,12 +706,13 @@
             "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
             "size": 693
           },
-          "servers": [
-            "https://blossom.example"
+          "fileServers": [
+            "https://blossom.example/{sha256}",
+            "https://ipfs.example/ipfs/{cid}"
           ],
           "title": "Heidi's notes"
         },
-        "sig": "OSNXlNvEjSX9MSDEXkjWoQIVs3bT_InwP2IYeyyRDuvBpPgMYsxw2FR0ypx9nHjDxBJ9tHKPyuVr9mNeQNs4SqTT33XVjDtJaaQ-CTOHimizziI_rFZNVTY86ywOW386SK9PBIm1TK0UKIp7ni54qkWLqPJa8Q4fL10j70aaigSr6PRZZiiToQNdzU8c2Z8Mlu6srRxHLt151WiyfI9LqL82Kgy5MyFpyYZPNsi7c7Z2zMYNuiLfNkNwv3x1baaQwgyK0weI151GrjfqPJ-vFGo3s8M89egUMv0lIUlWSKKwYckkLAk4zxffxvYbGYpJEC6mpOW6lvcOaOTprRl2si2S6kwrnEWdyarXdHwNA68ax6r4MwkdMIhaUMyYjtxQucs0K67zdrAnrwWzdGp1z1dmaVLWYtIm9iWeZX8I1tUSGGV6wYJsdHGHvdrUnwgC2eHDK_LtokRNTWeRBGfgKL-rucfMpghDJzGLdXo7Ja_EiSctI22dTdHMq8Oc0R94qxTlYMaVu0M9MMeqiEh12y48LX5Jq9B8zDURopHHdko4ikm8Y3F6hEVQ7qW1Jg8O-rOw4wLpdHuu1rlCQBgXN9xX-T5rS72-xc-wzLnf6coXMuWHICRhvTbl715HZUuNd7yWUZddwSF4nA-krNrNf6qF24tfkBGOrYpjx5Qym4NIwUDZtQ0npFG-967rE25z5ZWLPr-N_dSizmTcnsGWrksPNiHbPDbjali7duRyyMLuelBZiojkItANQnUbRZsld1Kv1mEsvRPtuDHsdiRV_FFMAkCRDM3Q2z8tzkIf_GcvSH46Pou7UXQwyzeNzbld1EDyWZyCjIkwiBuDFtZco_H0Pluux_asT1YYzsH_sAAAAAAAAAAAAAAA"
+        "sig": "OW3LXrceo2lOYnA09Q8Hsg_sNiQkCtRpm93DBAOVR9GGa5EK5zwmWOfBlMuZht4CcRZdinURZN2c635dc92liGmLxdpnfqj9N083ciJ3lawmbkSDrDEYpgoc3kN7MRQ_oOIkWj8jPpJt0BKFvWUX95tvCk5naaJVPjRJo_ebp_MT1pHPu_GoPQcelwF1ZzPxTnFavhqQ9Hu-k_oaJkHQVkSMs6OKpVw80eI5K55P5sulQzDXsUpffsznV7P3DCe31pvx9pJ8phie1dDIvTUE0-fVrTTVytvMGD2uDmzELOQCGkCuSqPhxEVgaRvk1qs6Nrhpxf0kk3Nsm-V5pzif-_uZp6Y1dR5RXyl2s2_FtWvZhJkGUdRDkU8wTp_n4z1__ZboBcSQU6r5fjydBa50Y32EVUttI6hb42sojb2uuymsmPa1Hdln1k45vyT2Xq6_8LOrmz_bD8tpkNZdv-2xysmAeiiP9UYQmbL5eHtYxbjwSS-VYNLIHpYYhGhRhzYuZNfEhKlSky4zzwiazE4yxwrup46KJubEyf7S3LnBdPhY2YaXLQ_qd9HbH34-_eCuRGf131oet2IaX9a_1Hq5LGXArpLMqMjTm8oU1-0rzAvGC4bsY9P9FqLk80UnCzqq1-Sy77W2h7h2cX8nxvOUGuV5O_DGzkqL4_VQLB-OC-cwRxuLxIkIJ7BUAWCP72ATNNdgQFCTCXGq55-uhF91v-glBMCZ5R3rLWlVIUKZgFthhXnIK6RvJOnH2drMi0NR5GeRzbY55jLKttR5W6uyjabx0StchNf08_7wbPo1OUb8SoQywWjz8r28uYUaW0qG_3bMlRui06y-4gpGcw0DR4o50k20uOGgdH4mcLbnyAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -721,10 +724,10 @@
     {
       "name": "a site that gives only its manifest's CID: invalid, as it needs a size too",
       "record": {
-        "id": "bafkreidwckaapt4ohk4sj5hee7loqes26p222guiha4lw5ywowrlaancly",
+        "id": "bafkreiclcfohvm5cdmb3dnymmbg2aez7nxwvts24wwfl54jabyfgp5q7ge",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e",
+        "kind": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
         "published": "2025-12-07T00:06:41.940Z",
         "updated": "2025-12-07T00:06:41.940Z",
         "slot": "notes",
@@ -732,12 +735,13 @@
           "manifest": {
             "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe"
           },
-          "servers": [
-            "https://blossom.example"
+          "fileServers": [
+            "https://blossom.example/{sha256}",
+            "https://ipfs.example/ipfs/{cid}"
           ],
           "title": "Heidi's notes"
         },
-        "sig": "OfKf-vmAZGVYNI7BKmrZXUl2VMQu2OQfPGVU7DYnZiwo4DLZMaWHvZ2gcFGEplxNmMmVkfLBo31iHMbmL7ccXSkbiTP7K1rdFu0liD-GNJI8rYMJtcvQ-JoZfMFryzhOzmo8Wmiato8PEVt7KtqFfsbfLhBeYjzU0V5UuY7BJVU5SXRZ-D6lIjHcoPSx3NQJe9HxsZasohbSMvBSj3mCIiiJUi9Rh2o6tJX2fTr5cg1MjylK1mhzb9RacsgGIkUpgrUZM5ZEdpgn3X42PimtgiiqmaobC3nyaCmy3tv8wZafs4J7SxyjuIPdI7BVr8LE5psEzUEwbwt3lUrTRHmZPM1aLsZ15uYZRt9cvyjIZbXvhsW4Y6-a1dvhPKxmeI0sPU6lGH-RPLWTaB2ayeaxymwyzrYUqkqJLHuVjy0JgikkQbGFHodrobe3C0dSkR2DrjnsjmETf3lwqRQFrG6X-vd_eRIs2DM-wibZKkmamuZTKCoZo0tyxLytV6bV6HmFKJMO7TRUuX5CLFCzI1M0id9s0Zpivag0TRPZRkZJWZBIWkX6fRryVNvIaRmOMSy6Lw_iSF09cMzllAT3hpAQ24J97MIgirDmExdVwZx90xx-T1CpWVzJj0I6pG8T-C7uyTR5KjWbQbbuHKhVw1UaYmywbeOUeM15SToGv-MUfWQpVeZ1GsH-ZO5ks3bgfG-4Am2EkDXdTA4l_8K2UhbRgU3fwges9idc_SWp_XAh6uKkjriskziUHHqs8av4I-w6jpkiWDQ0tEoa54lhz1jbSKoMbYoCFSRne8LVkM-te2xLIX_Mpu1DCwaBQcziGzwps8yaytsr7K8uFm5Qlh1mzfM08GWunH3rthxRc8O4NdQAAAAAAAAAAAAA"
+        "sig": "OTktEaPWkxptXhXD-XEqOPqdk-mECU6v7pGWsVaszTWb7p5jZRIkwWuUGtEfz9ZR7OVwnfx7eVu086DsIRgjXFkWuZ96rMvMqy4fA4CRCacRJmxQlS5ecZPEhbaAFtzamwSwsrX_D6cynVim_C-EAIGQwJVFO9eUqYtsmsyWvqNaNoavRXYiEcybQ6zIYi5M2ZhMZZnFjVvNETe-_JDOHwSdkqtG91HdISavZ3pGOBUuWx4-doc0iUGm0Y-MXoeDxKyx-EqpbEnZZp5r9Vvrtqk6qRPFpS5kz6-7xR2iSrxa9In8cxaWIfiIYsLYvwijHOUw5d0YR-JtwVjXa2Qf-DkwndOLVlTFZXr0WKIr156n1Id5hEZ6kH4cTK2yqNk_L8mRHZwzPMycoetPVuwZVbG73n6s6i96aYepCcFihviVweHtB58NacK-z6wXgcOMRbHmbdEcFMIgoRb6zDoxF737644csVykNrsbepcD2KWoafuQwxfiYM2qjkshbq4wWr4OSaxTZq_dzkwjR86NA8ruM1SfzsfPHu4435cn6081egcLi_ZSdQxsxQ5MMO98DyVU6O3-7BHqNEREVPiquwNYRiq8WFGa8iVLlqZH5SrRvYzIqadUqLauO9r1m5_2LOdKt5Omx_uQXhJk7Z1SYv_F2rKAmSPrieT4pfBbzwZU7mjpqRapvotY87psiaGQd7u9JGommVKmZ0CHLh5P7ZmTXZQYa08Wb4uPTovwJpiI4V1mnrz6vf5uqGT1N1ZxnWfuPHSmDnt_s0ecRnUxIHopVrSo0W-OhrKCqpjN-TKi43B6qedt7lAeP8KSyqHosWtSax9NrO6-U3vaSvdqcSE5WT-Szbi-V_-LTHtFcIAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -894,10 +898,10 @@
     {
       "name": "a release of the app, its slot made from the app and version: valid",
       "record": {
-        "id": "bafkreifh3v6uu5ty7l3le6khkzgeeyajr5taenka76q3bhtwfgszumaaae",
+        "id": "bafkreigvb2g5gupmc7fwu2hak2c3im6bnuhjznx3hsp524xqz5x6g4mbva",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+        "kind": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
         "published": "2025-12-07T00:06:42.200Z",
         "updated": "2025-12-07T00:06:42.200Z",
         "slot": "bafkreiggkyzzl7fxa5xsxwquwba4lmt7irh42gs6ock66qxrrroxdwymrm",
@@ -907,9 +911,6 @@
           "channel": "stable",
           "content": "Starts twice as fast.",
           "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
-          "servers": [
-            "https://blossom.example"
-          ],
           "files": [
             {
               "name": "lantern-1.4.0.apk",
@@ -941,7 +942,7 @@
             }
           ]
         },
-        "sig": "OaCPixooOt3GcU32m7o26HvltPJfk45dfn_P-z21BPcmpitAhOHWzOAvWVbWRRTDN01h10TcNlZSp9Rx3i_7QQGaWh6q5q6pvrPvEiJQdhQ1IiYtiPshjEo7BUkL27KvR2EaROYZQwUUq1KzNj_-lh33RCWUiToi6-CYaOsTldcLg1CY2uk7fbqDmplG4TpZZPSd8F7UWy7hPdLXZU1eKRnssiejiHJUT40GQIlaOs6Nn2x6V8EOTR_qESeNWph6tNSLoxq_Cakw0ugMK5SEE9h2ThKFR6XzorKGTE4_ZSHH5DxWrKsdtyarDTNGus3nZR2SxmYtyMLR1LS_m-wB-MLIy0oIiH7izlrTn__a5W8j3r9tIEuObkO4S04BU85j8G-CqJG357JNMpdKknVmH2yD5bHw4r18Zxukm3vc-rusu8Csof8EZ7UBOp4cI9rzdqBkfQtCfyUNAZi1y-YngKmNwZJZ8-kMD6DPyISSCH80SnSlOYTL_bJt-pztV-x91w01yu-8cbIVvRLje3mDHnVrW4thC4zeEJj6J7tz6IYmxJkVcJHtjuIqiFa-7rcyGSAgztJfK5VrlDwK4UJu0y8btLPRoNhvSl7xYdW5vzrsnXJ5LlIdIyZnfQD-Txa_bAfUmq4M2yjS3TpfSF5B4y6_frfyke-l6gp52nEsdjOItPXbXDOgs9ZRtaEDzESqqZ5c--RQiNWTWwmV6dJqZHBYT6SdA2FoaVaxopg7bjbBo9ftnNQos_thntxToJfbnyNETpAClz5W7zS-m8yU4q7OBoea5pYGds88TI5EUlzhomwfJciIo-5tzW_5yO9clsoi4uMav-QI0_MRUy2iZL1yIhMEOP5f_OtZBzpwCAAAAAAAAAAAAAAA"
+        "sig": "OSOYLL0Qb8N9mr9OPVsoYTSiLIm2sISF6km9ghgOt-au0nwFqh9DijhB8ED7qSKZiV8rmbLKnGuSg8ATytGRRec9rHyIhz4b6bT57tCvinJVOifLlPHnqzbJrlYM59mRAjDQV-4p_vCfoin8yiS7pv7m-kmHnM-8KB5Vm_V2_3NKxOnUaN6KghTpJZ6LzgUy5abYKSxRNTeoOuDe89UHasmh1vh2MW9eFseC49PbKaNhJkWrzqdbRw9xNtyDwxB8vBcNJhmDlCS1BV4NvO7lc_0sSmJS0yk38h8IWbuXiIMz-4q82bfhTKZlX7RFhiToMYLP4ghZhOSULj7qEON10Hm-70KZV-uXGbZNs1O85l1twBpyoa_XJjDEzIE-lJ59gmK8uk_KBoAmG38dnsF7iL-SbT5rj1wzR9tSMpAhV5do5PtJl98W3lwRCkJKrXwcon0geD_ppiVablcWVSZmqxBaFs8cpX5ZNedmqijyt2fxg-Zq967RfL5X6pr50pqTkXRfT7kob8arjatZbfdoIf1vurS-N_ErZOCKTlsrke9PtbIWljV6w1mJ-SjWvm3DHNlH_pIyVQbs5mjSPHzKuN9jGuif5Y-y5c0cdpWCpGdvGAaY2O08POLWou9e-O09TI1-mhFHf2dJkodKnUNxTivVuMkz0w2XazddVOkNmz9BUC536keDFxp2GaihLkkqb939xuV-saRJMqPK1HVzQJozl6wyUqLOP86aTx9LMExQlhHHNUVhVQ268UFNI5n5-zqKsgkkldykLffV6xWrnutTqF-j-7m4QMiVGkyTx35RjvfSeKUvX7RTh9vkOTg5OSR4GchCFkjPhNKBPIZAtOwdo2rCo7HLJ7kAAAAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -951,10 +952,10 @@
     {
       "name": "the release before it, edited after it came out, which keeps its place in time: valid",
       "record": {
-        "id": "bafkreicl2gzxmfl3iour33udtryg5cbgppruvleupvhftc5ko6hnofqv3u",
+        "id": "bafkreia7siwejl6ngo5kyqnmn4olbqcys3xcy6vkycnptpvnm3vup7bzvu",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+        "kind": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
         "published": "2025-12-07T00:06:42.100Z",
         "updated": "2025-12-07T00:06:42.300Z",
         "slot": "bafkreihwz6edk3vskaitrqtffa56m2433fgzb2agswvfosvbmsvjjsfo5q",
@@ -964,9 +965,6 @@
           "channel": "stable",
           "content": "Withdrawn: it loses drafts.",
           "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
-          "servers": [
-            "https://blossom.example"
-          ],
           "files": [
             {
               "name": "lantern-1.3.0.apk",
@@ -999,7 +997,7 @@
           ],
           "state": "withdrawn"
         },
-        "sig": "OYVOBc63Tqlo91NbGrF8IdqJDwNBRRfrkK0xxVcDYhhMCBho1XeWze09ecwSVFLKZ0-VxizfigLhc73jSOZV2Loe5NvFLYx0vZMYMjqDE8kcA7fScWCx7YM21rr9SsU2eP5gbOJs6OnRpPs2dLuqc1bDdXC_TBt6PJfsmx9syf_nvqnFPcWCvrXfNqBjivQa4sOZlsWsrLI0ZznegZhVRuBBKUpxf26oBoooaCntybDYsznvehSCVvsUfZ29p3PcQSYh0Kr1w40mTM_Lhmt1qYRlT22YpJzoQqRdrp1qXZ1V0STJoTgFGK5x4vA1jYePngiTUGlm2RaAvvHzFOTWLeVVaZbrHEmsjv5wb6T9a_D438jdOscl_WvIsxRGJ3gnOlTMJtK7Fg1KxpPm5Rx1GB3dcv83g8MSRTJOYS10dm9XYlAe5lV8Zvnaf1if_ePL7m4fpuKTPfpfY6RS6B83e4mvmXCNbbnom17liHoFgm7Zn2WRpPpxGFTjAsvYvQ5OlTOY4b-L8eqSSPsINMS3SpmrP6ONZLeSeXrLH19S6FZMv692IioqaMHO4Z15ln1eoeCZg2zEvOlf5bDy27CQvKsvsOy7-pS4VV_5MWedqCwUNe0QF2CUHIUtKtfSMg4aHJk1rKPLJFeiaifTGZWsVGOuDkERQ5iDycjB9P84M4jpx93Mtpn1aHos0ctl2JFXhrHSzuzmHpbk99ualoKUWZS2LjGgxuBPDMtO_RAl-xfQ4mo6XhQR6v_o1h5C4vh9t3nX8K9kblcaHcZVSNsXC5J57429ptW4wdbOk5E0Wt-ClRiQJ-yOpcSFQaOLXyOfy2GNoNlVXUHp0FehZicISPBczR5DVwBoN3imnpsDnaAAAAAAAAAAAAAA"
+        "sig": "OV9qmf1EEwHV3rF8r9FaRBQH52XuJgD9E2KNVzZ12PmkOoATGMoQN2TjnepXe-xsjOIr14l6y_asvbPyDQxn3bdqfmVhLp06uRfhMT850SSDWyCMfKEshmCRvnPruDoy3wo1OnBND3Xxit-Zs57ZTyHZHxueXv-oaa6AmC-crKfUtE1N9cZ8MOWaDQjTzaSLm09dpuHWlcjIaqTVFDEu4uQxl5XklT8astutu7pxY8TkS3m5JAcY4uByLutH51zTLmQKqzCskiPA9WP-09mBO3UoeGRsvWQVB2_58LrYpXhU3alb20arj6X-ZxHWSj62Z-EoJBl9N6kGUNZRMfO840dJxyuUc1cmLaXTmWSbM4wMnX-iy92nwJn6FyrX_VvF1REv1Jsc7DWZovF1aLcs1fzTsVEVDrkK4DQe1AqaexJG-4OG1PZUeXd84kByJQceprGKxI0QUe84LIFJrF7OPAMYatYaQwSiQzV6V53N6DyUHXw-cnQtZR5630rXmedSNaWBY5gYcc3z73tJ5DUWMm99-p85_pROWwtIxC00Cbp2gJasUi8AO-RyzWZOFC_1Ib51J-TdMY7ili_2B4NcqupTl6uHgT4aDD4hEkISqrMMZSheZY2i1mCnUypPOsxHodiN9C8RYdqtuSOinrowWQS7bYHdm1uq7fLVk9RuFokOTvkQLjXGbKOpWm9l7u2b1J5KVI8GYpoKNDs_HGPLqwh2JXAA42ocvZzolZ-e3l1zwfSnlMgh8K5CNMwjgyEYpBbi4ci9zMKTPoLPXbh2r9ELbldk5qrwRJNdB07g0tKTK3bL636Uus-bauVsEMHiPx4qO_GO4UbaFRIUdylx5KZPzIHiZzkdFzeglsAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -1009,10 +1007,10 @@
     {
       "name": "the withdrawn release again, without its state: valid, but the withdrawn version stays current",
       "record": {
-        "id": "bafkreigui2chlxmuhmm4y3peulpvguocs3iwhzo6twewhe4o7cpa5vv3ci",
+        "id": "bafkreihsaiuwya77vnqzvuwh3ihcy6y6ccqvybnol5enqcwjvo2m4xhjou",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+        "kind": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
         "published": "2025-12-07T00:06:42.100Z",
         "updated": "2025-12-07T00:06:42.350Z",
         "slot": "bafkreihwz6edk3vskaitrqtffa56m2433fgzb2agswvfosvbmsvjjsfo5q",
@@ -1022,9 +1020,6 @@
           "channel": "stable",
           "content": "Starts twice as fast.",
           "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
-          "servers": [
-            "https://blossom.example"
-          ],
           "files": [
             {
               "name": "lantern-1.3.0.apk",
@@ -1056,7 +1051,7 @@
             }
           ]
         },
-        "sig": "OeCJAr9e_Q6wajYTlNS5_kwrz-6r2_Wo30pBNLAqSIiXaW--dFMh6x_EfZmbQyZHaVOIpwe7gdKODz2ymnIGzxLXRfFGVf3eTkcuITVF77Xvg9Moy3gczFvAjGP2CbbDrkWlRB8izKBYNPnH2VXjjhsUZUs-yeDjZRT3Wc12dvStof3xTg41aOM-sRNIc_JOYsKA5JENm17J7gmBDFMMCXeiHT5qIthjNLBXMxWeTp3dl2G5tt0emYWTIRhan7szizqCpVRHyC_w1K7zud4kRw5qgJL8Ez3G8LKpfQCHq128bXnT62Ne578iviJb-cHQgvtWFUeLg_pQSP6k0WMm9C6bT999_fPGRI98EqywgXY_sQqyDm_ZvJYl3MnQK-51VmnePy1nRadldD3UYGV4vtypMqPBSBZuiT7HN7KZa-8ycd92awz7llc5IeXy7LMcYgD74TEXXsoGluNz8j8mK1vF_3WXKzvOa5gmSf-w-5nGxw8yifaP5Y8LqplGCAcfGceVuIlzSGE7aZQNFN1r6kt6GlvvSvzkwKyHpxsJEq8q1_SKyccDmPG0vKvSDeun_Q2jbIc6k932WqW6SVUJWJVq5nWfHSNqiffwD8w8i0hhBzNIQaJkR-2oQBvGMR-AJD_1GdaxpU-v3fWkONMPNAN8mRpFFnS-c61cShqmjEfGIZeEb8R42zjcToISeVu2ny-qPKzanrEsORxuYr_1nO0xKXoS_reMpWGXIx2ErnBt-pCL1-jhQtFYeRPXpRaOHoz28-ESSNJ1lIjv94zF731T49nmBu0d9sRVVlS73JVvzndmw6i_99rGr-m1DsJjVVVbghjfw5WsKjpOoTFI2ZxxJnXs5YIH_ZmXChRPEEAAAAAAAAAAAAAA"
+        "sig": "OXleO_kiXBwLtfoi_CSUOa9Pe9Qi6m6fMCs770l-0A5si0tNm3sHwwlM9cERpbvIlPiMGrWNtGHObPvPCTDvVTs_RrXQ9lh1ZlbZVu_unQ0i6mH-WnNRDlcZNHNZTjtSNO8DrstCTENb-urNKbDklQImS6lpVA6D0qBtSspC4kWTOP6fmQpT_Vk8IJO1R4Rb3knmi3GqcOQRNfEtP_ifHGCbuQh-7z6sQJmTFHaxu7XZYp5_I7sW84cgInXPHEaDayndlWq3DqpakqknlwKPCoI6oKwRHgWyHVqjfSQJ4w8Z__9ZLjvTmmk4bFwZoVGIupkvDj7-Gp7HaVUiGnSr0l_1wS7PsnPTvoUu_g6e3eiUbwS2eJ6RTxE42cUbflthT-lCfBx2fVyy232ozW69W502LfsarKrmRyI6rEliaRM5Nqb53rXKy037P_CCppT0d8hrjRqqaE1qez-0KdhNfbIqwXjYmWTYt846sIVGDlY9CACJaaP7DaSl1ZpqP6kjI7LIyY5LSRZRZNnyx0ZEE6tUQQD5Sfq55tWptG82DMsvQSfLJmmEcZmJoSh_I-35iGWlqJ3Tkx7C4nHslIKS1kaZwj6ich-WJMkSnzQRy7bfGbmWISLzZZbE1SCtOH49A3MbyKqy3grNz3V3JFc3Nr41z2Rk4O0UrNo5gxduc5OZoGmlMo7mNapvTWwnQoQWvQophMQkTDHfx70VY3uBZmUNrfL6gxTO0ztX08fMKcwutw4mBc2-H7g7K46A9lrKVmt5uFRZaQ_J7P__UMeuhL1hI4i6o2lM-02-uMkVyK85UFAo72yyYEbKfdHkj64aBCOnXm6l2L7bK9J9NFTyUUzkdU92t8bTkjIUQ0IhEYAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -1066,10 +1061,10 @@
     {
       "name": "a release at the slot of another version: invalid",
       "record": {
-        "id": "bafkreiccqtfqerhmx66bw4xwylkimbxo7q4qbsayiifxhbwt2tavpcqwg4",
+        "id": "bafkreigaowco3uoumg7kt3hpyrei3yfizdvnehtb4m6o7ysoyyyifcb7re",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+        "kind": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
         "published": "2025-12-07T00:06:42.400Z",
         "updated": "2025-12-07T00:06:42.400Z",
         "slot": "bafkreiggkyzzl7fxa5xsxwquwba4lmt7irh42gs6ock66qxrrroxdwymrm",
@@ -1079,9 +1074,6 @@
           "channel": "stable",
           "content": "Starts twice as fast.",
           "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
-          "servers": [
-            "https://blossom.example"
-          ],
           "files": [
             {
               "name": "lantern-1.5.0.apk",
@@ -1113,7 +1105,7 @@
             }
           ]
         },
-        "sig": "OeWiPUxOCmpd911075sqeSZRWc3fsq-u9oFoceW_Hr23fERwf05DVsnEQWb_-Ekuw72ff1Z7u6axthalTcWcXH0Ki9KSQ3tE4SNy_PoWuS1KKFEdAQdgYJDEGaJkyYs1wW4plf8cFmftiNqHWc_jwQkyLF0ZJGstDNd1_aNB_49Lf-usLfnGMLTPxGeXllSSxl2B1ByZY072aFJWUsEdk6YYT0KNkFHKEibZyycVuBzgxaAr39OfhTt_mBVBrWnOUgBD5A1mVN2gTURb93xjNPFmM2-HozfMijMwdmD6V4XlP7wmRMUFx5JFYklEjibcJ3GXohkaRtYf0iiEU2lY-RebJbuqYBx5qZlqZBDEqd5dtrZN3-djBWhZh6d-mlQadIaqRplc1-zoJSxKBkisrAsITpryfeNVc1y4-4dTS-vMx-UPd5aENcktDkZWeUbUNhxkGx90Wzx0LInjlCtEvmCZM3yvRqMkeHDrW0hACHJmp8Rdw7bmtRoEsdyIxupqDZ9z4yU5pojvzRmpia4el_kmRklovLCajiG9rGony1QKVtFYFysah8Nuo3sM1TE0wBBPpQPtw5lHMkhq_4danoeRV2jUKT5DKq5FyNVgrtxgFw6aYkXNcr_OwrFUrlT6QarhMYVublKSRaca5Mwbzm12JOdN5MQaQYPbIqbVk0KrepyzJoCS5peVXW1Wfco4pLd1B9SxnIm5kXNXJq4HutJsiJwk6iKqj80cICy3WYOz6V1kY5ZlPvXGDNThVc2iEUlKLtflJtUv-UW53xpUjGdQZSXyLxmlL1d6QBTy41K_13jWfgR7Osl9Cv9FPUQytDojUDNd_CS-gFgc9jNcv08IjZ__hhREFmimzUhzk9muIAAAAAAAAAAA"
+        "sig": "ORMzwb6QWix41bQ-h8-OKaRxU9wpVFU6dQVtnM9NVBit3U7WROWQMW586cPsVmTDdQ7zXRbqPGlH68wcBketEpNrsL6WoSymX_wOVzTLaxkZ1WpUiHcYhiWH08upKIFKs2_PKfZ8L6xPc6tSq6uNW7bm4lIc3iXSbNwJtSUo3NvQs8bV47GPOxaYzV086WTCIzK1iMVsmSqDGDreSKIhgW4nLPYJJ7G3IqbgzbtQ7etuuCq03HSdO0jjzfSBN2AE15TmFWlKmZ-uOPs5_VH2sVMYkR_1ufokGT683b4TTb4bfNOmVAUFBp0jOSYHu-21q5_Sc1pK81YWe6_8XuzwtfEjjDuN03866lQahNieR94EGQ_-xpGvu6Oy9Myi6NGnQuV1QyLdLt72Mxht9knyDQqq33mHkmcjyf6gTMsj7NCV3rICju2HH8DrbuKn4v7Pa1jbBjtz__4bUpKy0PTGFSfbK0wyBeERR1eRBqASdJ2iQ5Q5gm2gJqlqBtdVjC03FO6z-JwiXPil_y6lNNB0L6kyPFQTadTIoUUVpNmR0DUJGI8Vb18C-8IRCTWhu-ZFpaj7DIwuzBEfIF-JfZEDsfgpXVaZ7vEWjFJX4flIGKx5HGaGs6nM4LE357UQKXboJ-34nrdNjEiJr9AmDKU4TUJqbdgHvUXIKkyOn0eAU6mafADGIei70fHMvD0kd8EOIkkSy4PMNsiqGZBDp8wucVAt0WXpBSq2id0lTFokGpZ34avAK3J-eL1Vsb7Js8fjVwj0DkHYiVM1i0Fyg5Waiwe7EeiVS1aLstruilEfsfR0zgqm87hvzQmHUYwsussCQshdlk1x3pdOYoixRPc94xFp6RQ_C3htfujk_fP1JmvKAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -1125,10 +1117,10 @@
     {
       "name": "a release without files: invalid",
       "record": {
-        "id": "bafkreicow3kxj2rflzraxpcfko5d5qvse6b5m4czoe3txjpiwicyrzbu3a",
+        "id": "bafkreieaqg426xfu4y4gwo5dln6hd5q2ypitgvdk43res7rulxkjdkqjte",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+        "kind": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
         "published": "2025-12-07T00:06:42.500Z",
         "updated": "2025-12-07T00:06:42.500Z",
         "slot": "bafkreihimku5vk6awsr7cmv7a7qgjj2tczwau4w4mum6esyippf4iiipcy",
@@ -1138,12 +1130,9 @@
           "channel": "stable",
           "content": "Starts twice as fast.",
           "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
-          "servers": [
-            "https://blossom.example"
-          ],
           "files": []
         },
-        "sig": "OZICwVUYg27Bo9JJxOmTs9hQRP2XxPRFQ1oGN2WnB34csm3GE2ogj8st_xCDzO0XFMZS3k0QNEqWjsD7MMQdwsE1EoVxV7alu-zKIJ3j1Np_Poci9xQnbS6pECe7FR_-9akYi1wBRYHC1aMa1NGkcWZ9NXT3-Gr8o9fmgZ7-jJ4tSZ-xNL0_WnDjxFTqzX9KiHcjHpbnsTpf_dIoUh2soO6bTowngtGeLjJ9KVu19nbz1ttB29ereePKaaEFY5NjorY3TWuips8-UjbbdUuyVZ3ksTS7zWOI_nsMQpQtXh_jwM0qGaYeNKKw2TW_OULfkUhRaqHguYsU8h-zQVuncM2z-QxOrZHs1Le4ORdHLp6XGq2S7820VaCUxk8Wp0XsDCsdbr7tjSGLVrFI1hT7rntUikqpZboX38f1RHhZsji1c5EotAkSfeTyPpKSR59LDpIbO5A5caWCCO4ip-mvYJjUsTSSduCWG0HmONovlIrdGUmS2nuZKVhOY5ZuiOBqhhTdCuQVj6YwK_LjM6FRGkkqnxpVmQ8y3-3ocY8SPk8flHC01NKooXTld4gAz6lyzFm1cfxaln3aSWm554ev0IuGKYxIdCgFzq6jwLSloifOl1tlpM4IvEFOOXjMPXpFKllo3jOof7X7IaRq1q6xUtadHZk6rOky_DIs2QT17vWZSBvPmowkrrabFrq4JuVNEqH92CXrGfDSfb6-vJo7CHQJcJoVQl6F1_dENWT8U3H1bUTCfzyi_eoUOvNGSCfR81sIKIonPuEZZhCmbYhC07SVtEbTpIJXsUI-CS7VCqbR4TNOsychp9fgSvqAOPccciTe2zoRho6AlaktjTfn4Hi6ls0qLJEIj2ib6WL7yAAAAAAAAAAAAAAA"
+        "sig": "OVNWopluzNpJB3zZHHrvIipfoONeFNm6exaYBpKQuVOxR0kshUByzFegYWMuDp_AqetWz6RdTodyFG7POuJvjX6HpiIGlZ-HpLZZUZZ0pP9LWWs48JVLw7qwxpF5q9LlapMSYeCrldoOKL-3c-3SfNH5mIM6pXpdc2DeTdO5GibmMOySkS5EWHMz2cHlFc0K6UmBaWJIMrpPaqdpROe_GiJ2qCwLtKoeYp-MnBmxW511PQNyqrdVpwtKrfHis1xGOwNfffQtBr7xE2YSGM6Bn9pC1dNixpCc74_kzCHEjX-__yXz-VvGgb5QKf8bFLA_12O7E81XXWTv340RAag5HY2lvwi2aVt0xoMqQVsSUayKMIfhiCIHF4zZJzxMZqZpK4ZEDraCD1VYXck8Hir84lGnTqs409HOTOCawlrK7dnbnOMUaR-X_5N3E2huQmyzKFS9s9MzmKBRUhWFKpk2XePPuEhuZ3OO6s-ZhH4M4H0cHJrgjunMt8czOmYXTl4aIKttSrEFIGTtwuFe6ZJGWRKGaqeahQGkeX6YmD1ZCbMR7OY5-UKbKQyNbcYZRVEPgKDL_S-i42HsqEfloUPygXBAechyBox0F2V2cr6kBC4nknoSJ8n_6sOQH1YzEMqqbgSP2zC18-jX1o4XWWba8929THeJxgnLRTFU7IHVPqn6E8MoX37zqMMxWYfWWUfPSiobns7n5yWr6jdIZ455pMculcUhlocT54t_03iPopO9aktSEevHJJhFusbU7rRUGH6BWaR56FnLdOtNhINbK8QT92qUWtqpRWc4QadEs9GV-7ntgRb44tNW5dSYU_g4fMFqTTDyr3X7xdJAk52ikwssyBIh8DyIT6tdhqlAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -1155,10 +1144,10 @@
     {
       "name": "a release that names a processor as others do, with a hyphen: invalid",
       "record": {
-        "id": "bafkreigoo5z2y2347jc2crpbkcoivvw7zhecd6ujgvwg2q2mwpqycnyhoa",
+        "id": "bafkreifw6m4vokogj4sew76p5yonl2hsaehsih6l2egeplaegcfhbqfrlq",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreie2an4drshdj7rwuxjzu5lkhybt4essucapkxdhwiumpfbbbqkeny",
+        "kind": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
         "published": "2025-12-07T00:06:42.600Z",
         "updated": "2025-12-07T00:06:42.600Z",
         "slot": "bafkreihimku5vk6awsr7cmv7a7qgjj2tczwau4w4mum6esyippf4iiipcy",
@@ -1168,9 +1157,6 @@
           "channel": "stable",
           "content": "Starts twice as fast.",
           "commit": "b2b4e840bee180905ea2b64f2be46f91e47ba6e9",
-          "servers": [
-            "https://blossom.example"
-          ],
           "files": [
             {
               "name": "lantern-1.5.0.apk",
@@ -1191,7 +1177,7 @@
             }
           ]
         },
-        "sig": "OcIMJ1REMQ7Ct85SEsDpOXJsrwHtWxZEcvKn7Mim28UFPOAaRfGFWDcTUSZ6iBSDPweV76wmi0cmbloWKej2rDq8SR7WEmkik8V1XOgeb2WCQ9fPJXUr-oxBFNqjcFbNohbVWhmNlkf7WS8tuuld9Zp3bY8wSHpmNEQ9C57K2_MuV11brcHokEYWWIdExjUsWw9AY45tWYAh0Jd2X2DDsNRpXSr_TMYOHrWqSp9NHKMoc1KN_8_vyoJ8HrRRhR5kmlNtgmUdztNL-EZZHxbp0NZw29QXVRxaPD5bKZ1C99iip9cYXZ246LCtwliyd5MY3ztBy75zmTaeLVfBuwx75jPGHQD_4NLb3ca4z5o6hKl4tq9ZDIp6pDBajLS5zK9R0ieHsOOiO2NTWUDy_3kXbQ-hdMsX3kj4bBtt5_HJ6OSgCyEqlZVymFx4a0z2QVeY-N4PTapDgngR93dXJvxE2i1tlzMZfjq_p2rrD4QH2Np2UFUMwdb5-jw5m19va5Vt42KrUM5LzvbjUdZZrFhLNjv34keQ8s0zgjcKBG8929hLxUE4rpqD5wMnk2IOTvQp84lPXeNbaXmdUh9yUnp5Hrw7RqDGEUM23R-JruXLQGFwDH4S_6WEtgxDvQjBoFwzB-78W9nPsZAyufXFJCa8yX82rINq9VLoxXa58DY8bo8y6bA8e-i2jX94cCxzD9x89bMbd-0iq1cz1u-6VLtpZPIZJSaIw1CcygYA2bSUHGTgqioVr7Sr8q_E0iQaRdJGEeTqsuMQXCEmwJgot2K9vHA0Pgbn1c9mGuLtM_5O0CLdAjUNphtV2EFmnqcrkWElULEVHG4foWXDItImQ-Wpn9FOHIOkwch7_6yrZvFO4AAAAAAAAAAAAAAA"
+        "sig": "OUmuRWCo-zP4qtoa-qkX3vXi6wOQjZz-dACkDOJ3kPb4SqvbOY3z785RU4SeLu4t6wuP2WONFgWKp8H3kIMiOrHfTdHnlrMJyQIUeUTWNxBn3ewBkHpnSzuC78mRUTswLh0jpIfPWTgSNbq-etB0ORaJ4JrKIqtkRl4om93GgJMTH3HPzYipEdepZyJH1F-tuEmuTyhAG-abSRhBrZ7vxy27redZJF2iuSaMQ1ZFFAz1BW3-wWK9eXsjh81KpoxXdREj7IJXGM8jELIUYFD6BHYZn2sSfNkZkHv09ZiDIVywSeQrpEEmh0XJ3lepF8RPGiUBHiitrf9b8MH0t9OrcwSrsNjsbi9VMX9yCKLooiEEXdIgkU4mpbnf47sw-yfvUptLEmj0h6q9QChsh9mGfje4NERB1jqqEKL5LTlJJieIhdRKGfTCWODEEyqakqgmshkrzeemGNSSbsLAIoRY2L8OBztnjMc0WCXohE68M9s0kSf0ZdiElOSUPu75nGF-G1rXSKj40OgmIsm5xIx_Wyfqiyr6uKwpQJnJ1uC34BnGsxaCJW7iWP8iNqgk9Rl1kf2FrWAqiVw2RN4jSfbjmMRsnP2mxjRJIIzmmn0TxsaRfop3zWmKXq3yq9S2OawabavVLDfUZ3V6KVrYY5s9r23QtiY4hao3Uh_hiZ755E6pqC77pgFBY15IFrk5PzdzK6S4TCnXVylJqM7IudhkpJ6o21ftxCzXDBDNxbUjccSlVqjyB4VymMKIg_fxcr57Wr2nZYGcN8oeubn0yfBUPH7WvRDUJXXzLoFK1S5d_xrjydM9tCcvvBDplIlQJUzbvVXOu7byR7ObENdSqth3PZXf14q5Bx7t1_6MrcAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -1201,12 +1187,12 @@
       }
     },
     {
-      "name": "a site with no servers: invalid",
+      "name": "a site with no file servers: invalid",
       "record": {
-        "id": "bafkreidsd5jgq3jluyheaw7n5qxnnfd5kxl6ltobxirvy32xpta2gv37ku",
+        "id": "bafkreicz72mrltjrewmwm2ayrex6wzzxeirp3pgom4pgwxj5tvdfsyco7y",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreidqhigmccry6ugojh7kfgm4fxkcv6t42na2jhuu27evqkpspprr4e",
+        "kind": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
         "published": "2025-12-07T00:06:41.950Z",
         "updated": "2025-12-07T00:06:41.950Z",
         "slot": "notes",
@@ -1215,15 +1201,44 @@
             "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
             "size": 693
           },
-          "servers": [],
+          "fileServers": [],
           "title": "Heidi's notes"
         },
-        "sig": "OeuVqDzIC6ajbNrKSb9y6fHAbyTq-3-i04EPrqaRBKXQK1lZmL5B1vLck6GsSTlKW2YKxGGR_x1ZAkpYElGOtGsJUfKqwtH_7AFY2jYehz8gyj6ebERXHyZmIXURHTQefyvd97bzWJJQRQwPbxrRsChjmQ05slb-ENoRqaJ7odxClvfmYNTSYqyuD-XT0-eQLvKJpViwN7zeOb92--zJpj3ZKFKfNH5oWrfLh7Bg1axvI0CAFhyH4dex_-ekYVuNYrKHj0Um_LRNFME5nuvhViddHUQ9KUfqa0aUMDf7NTsCUKqXlImMQrvIDc3ulyitqnm9TaumXi3x_c7l76pnbfEpkfhcn4MZyKONjkSCKljUEpwiAmIcliM-gJcvcuTbNvUCGyHMJG-uhY8l5Iam6PPRvORp2L5HHvR-YEfUXXYMi9oMSuVpjpBnnS-rGOhPT5iDtkY9MEWrEakTYs4iPuWcnkR1EL2YqcmriT9DDzdO-4rF8-FrMQZjot63NcSKtPN-OffdZ0XFVJTIOWBNWPl-jREs1UnbFZSM7n8Ze4IDMliWLB45jWLUKFzXgPhmZGVI5EsdmtYeIkf78zVBF2-tbR6jHIdFapuECYpBU-Zh72XsXakU0ZCtRFjIXFuNN8w6uKalM9BJHrZZRtYRVlUH3rSvV73k8HM9TAvM1RK2Hotj2UT1L682eMrGp0oatuueBR5nKYlC2ErvV6tWTn78rhUOFKct_RnnuIygxL5kKxw3s2BW1oWxh4FkaiUZypKJV09EZxOKPLB6UvOVijospoCe8gnihxA40yiNp1PBb1iW65Zw2CbF75Rw_ckew1NFtPer-yYbixFU9PPoHl2QmjGJen7JtKYjJ2PKW2AAAAAAAAAAAAAA"
+        "sig": "OePJL3zH960ZUlOZDfiqzMTIuETuFRau_raUifwcMGjusJhS9sWVzEEvoaNbLCPjbEkby8o-1Fh4OC8ZseTWa1f4zwZTrdeju7WZnWFtbpwdR7P6nFfWdOYwqk5_Gl5SFB66oIokHX5gm3dd8UV0O9TF3Mz0GY9iVNTvsZ7vzJpXnsmVN736EQlWWI8iyL1vNGw6KAKK_Cf_KY0Lp4v_9Wad6RpHSHD7MJpvHqsKXS1cLiwtrKY5DmMQ_LdLbNpExS-uRVdKdcgeyOjCl_ZltCCQ7dcCPzGcdrbPRsedyP90xslIuu4ZX8rGnXJ5JBCEeuoQaG6V9DY96DYrV3waGM4JmPuwmZ4MdSIfpoS1_CDnPS52ulFOW0xGtcQhCXTgsfZOoLJ27O9OTeDA19BYQnnKcony_4KIKqsO1csjizYlBXIVbFmrrNiErQ1BsGQsjvKnaibqIbKXZVeM2fpKSlepXGWhc0edTVkvX5sff-kpWlD-5WM_hrfCc8vWyyDFlzrnNZ5QdLBeJDsjP6d9sY6xkk2zlQ1dWQDsYzRrficNQpacpXuQm0ipZKJgisyuGUzRnnmo_x5MYZNxP_SP0-UEkSayGLOA8rFrTS4fsqGrL2zClR0rGixeZ80OYlPUn8M03iWYpZ8scOVdGskqZKiUN5N07Vyp1wQE00Raokenm3N1BP9V9-ho8SPFHvTMaU83E1Ywz0EW3r18Tfr3t_O-uzNHDUMYrA3_rLu_tflbh0aM9zt7kiiWwYSp5OnVuNil2XuW4zqvHdIVh2rlypwBo4hlZ_BPDcdZEUjxxniHrhtVubkrXh_f6d39x5zWLh0xx1lPfvLazTZoFkb7hTUmC-eWt9byrxw1AAAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
         "code": "invalid",
-        "reason": "invalid: body.servers: must have at least 1 elements",
+        "reason": "invalid: body.fileServers: must have at least 1 elements",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a site whose file server has nowhere to put a hash: invalid",
+      "record": {
+        "id": "bafkreiaffapuogondo2phwvagyilmeqo24likyv4w7adhycrjsnu3vt5fe",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
+        "published": "2025-12-07T00:06:41.952Z",
+        "updated": "2025-12-07T00:06:41.952Z",
+        "slot": "notes",
+        "body": {
+          "manifest": {
+            "cid": "bafkreifarrv3vprdhqce5hwm7lez2pjdcdagbc7wgp325nxy5cevpqwlfe",
+            "size": 693
+          },
+          "fileServers": [
+            "https://blossom.example"
+          ],
+          "title": "Heidi's notes"
+        },
+        "sig": "OdYhRMnzlIOVogAcr4CNTEtruLP7xLIrRQOLEQlsi7mSMHLlPVoG3eOoMEm1cmfcsTo72IxPoH63fVVSBN1Bt4G9nlMtqsE7EokW5sbULN71ckrPpbmC6QedRlYuMgz1tpAY15FxdiCYxI47nUbTyzFiteCMEdNPDJmXTecOb6jcTtqYSxrDKjClfQ2CWiZIQmvxeqtTxQ8Qu8f5ZvIyxU0pBlN6nBG0WpZL_phSXj9LbkGNkUucchyqbQWKDSa0IcIG06PK9kKRAZhhrNmsRjrSxByy7u1xELFr5B_-TaNbn1LovI92ri9ty-JoXuxkrdyCm4Y-a5I4PFovBSlr2KWNMHr6vQ99-624d_51stSRrBHcJxaYzdKQRrFxj_APXt3taw2ar8ux72nx1mrL1I9EUCp92zOqxEi6K2DRFC9zNmovyA7uJqn-7BUY7kKtEryusvwbg4KWIYcNn09hsrXsVSP4cnKtK8xrIuCpSxNFts089E2hDe1koRbLVCmgUiW8SBIzkt5CGN1NQdK7KFwJRylTntx6u0gbTEsMTG0GeEs-zhvMy36wqG5q0Q73N2h2mZDKphEmlvthIFRn8_iK8NhWEyifTIxxv8lIMaZtZcsq_NQle-0q0jjTMsKuh44riD_ZP4VLBZP68Q7GNiCeTtiaIWExH_7lmTSKPjAiOwAwX5iRiqE4V8fhpsXq6A90ckU5JrvGXe6ZGSNvjTWUdrc_1szkmPWFr6Io0HkU6hJ3FEx7QyrgHHIJCby0R3scFvs8Qv90YXRqi96AVDPaXQRJYZi7XfTBqxxsDv9pXyi-ZqdTg2FoDKZsWyjryZ_JxSxyQxH3pdTaNDWR4b5KDWZzcL9t5A3_ryUMgAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.fileServers[0]: must match the pattern \"https://[a-z0-9.\\\\-]+(:[0-9]+)?/[!$-z|~]*\\\\{(cid|sha256)\\\\}[!$-z|~]*\"",
         "unresolved": false
       }
     },
