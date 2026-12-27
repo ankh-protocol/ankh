@@ -423,6 +423,7 @@ function encodingVectors() {
     redirect('a member twice', `json=${percentEncode('{"where":{},"where":{"author":"x"}}')}`),
     redirect('a member twice, once with an escape', `json=${percentEncode('{"where":{},"\\u0077here":{"author":"x"}}')}`),
     redirect('a lone surrogate in a member\'s name', `json=${percentEncode('{"where":{},"accept":{"\\ud800":["x"]}}')}`),
+    redirect('a lone surrogate in the name of what to sort by', `json=${percentEncode('{"where":{},"sort":{"\\ud800":-1}}')}`),
     redirect('a fraction', `json=${percentEncode('{"where":{},"limit":1.5}')}`),
     redirect('a negative number outside sort', `json=${percentEncode('{"where":{},"limit":-1}')}`),
     redirect('a negative number in sort other than -1', `json=${percentEncode('{"where":{},"sort":{"published":-2}}')}`),

@@ -739,6 +739,12 @@
       "reason": "$.accept: lone surrogate in a member's name"
     },
     {
+      "name": "a lone surrogate in the name of what to sort by",
+      "valid": false,
+      "search": "json=%7B%22where%22%3A%7B%7D%2C%22sort%22%3A%7B%22%5Cud800%22%3A-1%7D%7D",
+      "reason": "$.sort: lone surrogate in a member's name"
+    },
+    {
       "name": "a fraction",
       "valid": false,
       "search": "json=%7B%22where%22%3A%7B%7D%2C%22limit%22%3A1.5%7D",

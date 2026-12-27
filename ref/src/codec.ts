@@ -48,7 +48,8 @@ function checkQueryJson(x: unknown, path: string): void {
   if (!isObject(x) || !isObject(x.sort)) return checkJson(x, path);
   const { sort, ...rest } = x;
   checkJson(rest, path);
-  checkJson(Object.fromEntries(Object.entries(sort).filter(([, dir]) => dir !== -1)), `${path}.sort`);
+  // Its names are checked as any others are.
+  checkJson(Object.fromEntries(Object.entries(sort).map(([k, dir]) => [k, dir === -1 ? 1 : dir])), `${path}.sort`);
 }
 
 /** C(x): the RFC 8785 canonical form, after checking Ankh's JSON rules. */
