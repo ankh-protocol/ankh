@@ -1,6 +1,7 @@
 # Index
 
-Where everything with a name is defined. Fields that many kinds
+Where each word, kind, error and limit is defined, and each member of records,
+definitions and queries. Fields that many kinds
 share, such as `mentions`, are in [Shared fields](../kinds/fields.md), and those of a
 file in [Media and emoji](../kinds/media.md).
 
@@ -115,7 +116,7 @@ What a field may hold ([03 §5](../spec/03-definitions.md#5-types)).
 | `sealed` | A signed record only one identity can open | [03 §5.20](../spec/03-definitions.md#520-sealed) |
 | `string` | Text | [03 §5.1](../spec/03-definitions.md#51-string) |
 | `timestamp` | A time, in UTC | [03 §5.4](../spec/03-definitions.md#54-timestamp) |
-| `union` | One of several types | [03 §5.16](../spec/03-definitions.md#516-union) |
+| `union` | One of several objects | [03 §5.16](../spec/03-definitions.md#516-union) |
 | `url` | An absolute URL or URI | [03 §5.10](../spec/03-definitions.md#510-url) |
 
 ## On a type

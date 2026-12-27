@@ -327,8 +327,8 @@ The result is the signed record.
 **The signer**:
 
 1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`.
-2. Picks a signing key for the identity: issued, unrevoked, before `until`,
-   and if limited, allowing this record
+2. Picks a signing key for the identity: issued, unrevoked, not past its
+   `until`, and if limited, allowing this record
    ([01 §4.1](01-keys.md#41-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
 3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the

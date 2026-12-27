@@ -31,11 +31,10 @@ A post, as a relay sends it to someone who asked for all of its `meta`:
 
   "meta": {
     "uri": "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x",
-    "address": "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x",
     "seq": 1797271800000000,
     "received": "2026-12-14T18:10:00.000Z",
-    "bytes": 1342,
-    "work": 16
+    "bytes": 1367,
+    "work": 17
   }
 }
 ```
@@ -348,7 +347,7 @@ the relay holds the record, and doesn't compare across relays.
 ### 4.4 `meta.bytes`
 
 ```json result.meta
-"bytes": 1342
+"bytes": 1367
 ```
 
 The size of its canonical form
@@ -359,7 +358,7 @@ they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 ### 4.5 `meta.work`
 
 ```json result.meta
-"work": 16
+"work": 17
 ```
 
 The proof of work it has (§7), in bits. `0` or little for a record made without
@@ -518,7 +517,7 @@ A record is **valid** when:
 
 | State | When | Handling |
 | --- | --- | --- |
-| **unresolved** | key record or definition missing | fetch it ([07 §3](07-relays.md#3-keys), [07 §4](07-relays.md#4-kinds)) |
+| **unresolved** | key record missing, or the definition of its kind or of an address it deletes | fetch it ([07 §3](07-relays.md#3-keys), [07 §4](07-relays.md#4-kinds)) |
 | **unsupported** | `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 

@@ -21,12 +21,12 @@ const json = (x: unknown) => JSON.stringify(x, null, 2);
   <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
   <details>
     <summary>Its author’s key records</summary>
-    <p>A record names the key that signed it. A relay gives the key’s record at <code>/keys</code>. Paste one, or an array of them.</p>
+    <p>A record names the key that signed it. Ask a relay for the <code>key</code> record at that name, its <code>slot</code>. Paste one, or an array of them.</p>
     <textarea id="keys" class="json" rows="8" spellcheck="false" aria-label="Key records">{json(issued)}</textarea>
   </details>
   <details>
     <summary>The definition of its kind</summary>
-    <p>Only for a kind the specification doesn’t define. Paste one, or an array of them.</p>
+    <p>Only for a kind that isn’t one of Ankh’s own. Paste one, or an array of them.</p>
     <textarea id="definitions" class="json" rows="8" spellcheck="false" aria-label="Definitions">{json(definition)}</textarea>
   </details>
 </section>

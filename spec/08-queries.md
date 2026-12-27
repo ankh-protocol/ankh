@@ -105,7 +105,8 @@ strings.
 - Operands are strings, integers, booleans; never arrays or objects.
 - Ranges compare same types only: integers by value, strings by code point.
   Timestamps ([05 §7](05-encoding.md#7-timestamps)) are strings.
-- `published`, `updated`, `expires` against non-timestamps: `invalid`.
+- `published`, `updated`, `expires`, `meta.received` against non-timestamps:
+  `invalid`.
 - A regular record's `updated` is its `published`.
 - A `null` member is absent: `{"key": {"$exists": false}}` finds records by
   `did:null:null` ([02 §6](02-records.md#6-records-by-nobody)).
@@ -335,7 +336,6 @@ JSON ([07 §1.6](07-relays.md#16-errors)). Otherwise `200`,
 
 ```stream
 event: record
-id: 8f2k1
 data: {"id":"bafkreiccc3…","author":"did:key:uoCQVf6g…tppw",…}
 
 event: live

@@ -6,13 +6,14 @@
 
 import { Readable } from 'node:stream';
 import type { AstroIntegration } from 'astro';
+import { isWellFormedCid } from '../../ref/src/codec.ts';
 import type { Kind } from './kinds';
 import { importNow } from './live.ts';
 
 /** The CORS headers relays send with every response (07 §1.4). */
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate',
+  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge',
 };
 
 /** An error as relays answer one (07 §1.6). */
@@ -41,7 +42,7 @@ function definition(request: Request, url: URL, kinds: Kind[]): Response {
   // In the relay's order: paths under a kind, then a kind that isn't a CID,
   // then a query string, then a kind it doesn't have.
   if (rest.includes('/')) return fail(404, 'not-found', "this site serves only a kind's definition, at the kind");
-  if (!/^b[a-z2-7]+$/.test(rest)) return fail(400, 'invalid', 'not a CID in the form 05 §2 allows');
+  if (!isWellFormedCid(rest)) return fail(400, 'invalid', 'not a CID in the form 05 §2 allows');
   if (url.search !== '') return fail(400, 'invalid', '/kinds/ takes nothing in its URL but the kind');
   const kind = kinds.find((k) => k.id === rest);
   if (!kind) return fail(404, 'not-found', "this site doesn't have the kind", { 'Cache-Control': 'no-cache' });

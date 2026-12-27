@@ -156,7 +156,7 @@ Exactly `YYYY-MM-DDTHH:MM:SS.sssZ` (`toISOString()`, years 0000–9999):
 | Object | Maximum |
 | --- | --- |
 | Record body | 8 levels of nesting, counting the body itself ([02 §3](02-records.md#3-the-body)) |
-| Indexed values in a record | 256 values indexed `exact` or `prefix` ([03 §7.6](03-definitions.md#76-limits)) |
+| Indexed values in a record | 256 distinct values indexed `exact` or `prefix`, added up over its paths ([03 §7.6](03-definitions.md#76-limits)) |
 | Kind definition | 32 indexed paths ([03 §7.6](03-definitions.md#76-limits)) |
 
 MUST reject objects over these. Record size: per relay

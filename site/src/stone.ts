@@ -2,6 +2,7 @@
 // Nostr event and as an Ankh record. Each has the same parts, marked with
 // data-part, so pointing at one lights it in all three (scripts/stone.ts).
 
+import { POST_KIND } from '../../ref/src/kinds.ts';
 import { cartouche } from './glyphs.ts';
 
 const PARTS: Record<string, [string, string]> = {
@@ -32,7 +33,7 @@ const NOSTR = [
 
 const ANKH = [
   row(part('who', '"author": "did:key:uoCQVf6g…", "key": "bafkreig3y…"'), ','),
-  row(part('what', '"kind": "bafkreid722…"'), ', ', part('when', '"published": "2026-12-24T21:00:00.000Z"'), ','),
+  row(part('what', `"kind": "${POST_KIND.slice(0, 11)}…"`), ', ', part('when', '"published": "2026-12-24T21:00:00.000Z"'), ','),
   row(part('words', '"body": { "content": "Life, prosperity, health." }'), ','),
   row(part('seal', '"sig": "OZI8yB1eDWXJ…"')),
 ].join('');

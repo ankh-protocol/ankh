@@ -40,7 +40,7 @@ invalid) is part of the design, and worth getting right now.
 | `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
 | `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
-| `docs/index.md` | Where every member, operator, error and limit is defined |
+| `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/todo.md` | What's open, and only that |

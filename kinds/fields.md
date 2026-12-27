@@ -21,7 +21,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
-| `subject` | URI | `exact` | The one thing this is about, from which its slot is made ([Storage and slots](design.md#storage-and-slots)). |
+| `subject` | URI | `exact` | The one thing this is about, from which its slot is made, unless that would tell what is private ([Storage and slots](design.md#storage-and-slots)). |
 | `protocol` | `string`, with a pattern | `exact` | What to get `subject` by ([Protocols](#protocols)). |
 | `refs` | `array` of refs ([References](#references)) | | What else is known of the URIs it names: the versions seen, where to find them, previews. |
 | `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR` ([Languages](#languages)). |
@@ -29,7 +29,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `links` | `array` of `{url, title}` | | Related web pages, the main one first, each with what to call it, if not its host. |
 | `location` | `string` | | Where a person or thing is, in words: `Lisbon`. |
 | `image` | `image` ([Media and emoji](media.md)) | | The one image that stands for it. |
-| `media` | `array` of `media` ([Media and emoji](media.md)) | | Attached files, in order, found by their `variant`. |
+| `media` | `array` of `media` ([Media and emoji](media.md)) | `exact`, on `variant` | Attached files, in order. |
 | `start`, `end` | `timestamp` | `exact` | When, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
 | `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
 | `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
@@ -262,8 +262,8 @@ their own record; what others say of it is for kinds of theirs.
 ## An app's own fields
 
 The bodies of a [Profile](profile.md), a [Post](post.md), a
-[Comment](comment.md) and a [Message](message.md) are open: an app may add
-fields of its own, such as a theme for a profile.
+[Comment](comment.md), a [Message](message.md) and a [Room](room.md) are open: an
+app may add fields of its own, such as a theme for a profile.
 
 - Give them names that won't collide ([Names](design.md#names)).
 - Relays keep them, but don't check or index them. So clients MUST check one

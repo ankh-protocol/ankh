@@ -188,6 +188,8 @@ Definitions for what Nostr's common kinds do, with their problems fixed: sets
 of custom emoji to pick from ([Custom emoji](../kinds/media.md#custom-emoji));
 and approvals for moderation. And what other networks have that Nostr's common kinds don't:
 
+- Articles: long texts in Markdown, which the documentation's examples call
+  `article`.
 - Lists of [App](../kinds/app.md)s, as a store or a friend would make, and of
   anything else with a URI.
 - An app's name and description in several languages.

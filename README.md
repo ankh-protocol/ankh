@@ -85,8 +85,8 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
 - **Queries can join.** One query asks for the posts of everyone someone
   follows, so a relay builds the home feed itself
   ([08](spec/08-queries.md)).
-- **Private things stay private.** Messages are encrypted with ML-KEM-768
-  ([06](spec/06-encryption.md)), and spaces hold records that only their
+- **Private things stay private.** Messages are encrypted under a secret shared
+  with ML-KEM-768 ([06](spec/06-encryption.md)), and spaces hold records that only their
   members can read, on any relay ([12](spec/12-spaces.md)).
 
 ## Read the specification
@@ -148,7 +148,7 @@ What social apps are made of, each defined on a page of its own in
 | [A post, end to end](docs/walkthrough.md) | One post from its definition to its deletion |
 | [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
 | [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |
-| [Index](docs/index.md) | Where every field, operator, error and limit is defined |
+| [Index](docs/index.md) | Where each member of a record or definition, operator, error and limit is defined |
 | [To do](docs/todo.md) | What's still open |
 
 ## What's in this repository

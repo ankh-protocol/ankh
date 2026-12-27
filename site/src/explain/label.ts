@@ -84,7 +84,7 @@ export function jsonLabel(docs: Docs, types: string[], values: Value[]): Label {
     return kind?.is ? { name, type: 'kind', words: `${kind.is}.`, at: kind.at } : undefined;
   };
   if (path[0] === 'body') {
-    return label('record', 'Part of a record', { words: `Some of the fields in the body of a \`${first}\` record.`, at: '02 §3' }, { name: first, tip: kindTip(first) });
+    return label('record', 'Part of a record', { words: `Some of the fields in the body of ${/^[aeiou]/.test(first) ? 'an' : 'a'} \`${first}\` record.`, at: '02 §3' }, { name: first, tip: kindTip(first) });
   }
   const tone = TONES[first] ?? 'message';
   if (first === 'type') return label(tone, path.length ? 'Part of a kind definition' : 'Type, in a kind definition', { words: path.length ? 'Fields, as a kind’s definition gives them: each name, and the type of what it holds.' : docs.schemas.type!.description, at: '03 §5' });

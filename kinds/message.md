@@ -26,7 +26,7 @@ never published by itself, only in a [Room record](room-record.md).
 | `content` | `string` | yes | The text |
 | `state` | `string` | no | `deleted`: this is the last version ([below](#editing-and-deleting)) |
 | `parent` | URI | no | The message it answers, by its address ([02 §5.1](../spec/02-records.md#51-a-records-uri)) |
-| `mentions` | `array` of URIs | no | People it names ([Mentions](fields.md#mentions)) |
+| `mentions` | `array` of URIs | no | People it names, up to 64 ([Mentions](fields.md#mentions)) |
 | `facets` | `array` of facets | no | Mentions, links, custom emoji and styles in the text ([Facets](fields.md#facets)) |
 | `media` | `array` of `media` | no | Files, as in a post, each encrypted ([Media and emoji](media.md)) |
 | `emojis` | `array` of `emoji` | no | Custom emoji, each encrypted ([Custom emoji](media.md#custom-emoji)) |

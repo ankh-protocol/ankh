@@ -32,7 +32,9 @@ In `known`:
 
 | Member | Required | Meaning |
 | --- | --- | --- |
-| `accounts` | yes | Up to 64 accounts, each with its `subject` and when it was last `seen` linked |
+| `accounts` | yes | Up to 64 accounts, each with the two below |
+| `subject` | yes | The account, by its URI, as in an [Account](account.md) |
+| `seen` | yes | When it was last seen linked |
 
 With more than 64, the client keeps the one the profile shows, and those that
 were linked first. It then MUST NOT call an account new

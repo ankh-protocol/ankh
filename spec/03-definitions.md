@@ -254,7 +254,7 @@ few kinds should have it. It goes:
 
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
 - not with `scope`: signers never sign one because a client asks
-  ([13 §6.1](13-signers.md#61-asking-the-user)).
+  ([13 §3.3](13-signers.md#33-sign)).
 
 Checking such a record takes no key record, as the root is in its `author`.
 
@@ -340,7 +340,9 @@ matching the whole string; `.` excludes LF and CR. Examples: `[a-z0-9-]+`,
 - ≤ 256 code points. No nested range quantifiers. `{3,2}` and `[z-a]` are
   errors.
 - ≤ 256 atoms, counting a quantified atom by its maximum (`n + 1` for
-  `{n,}`, 1 for `?`, `*`, `+`): `[a-z]{1,64}` is 64, `[0-9a-f]{128}` 128.
+  `{n,}`, 1 for `?`, `*`, `+`): `[a-z]{1,64}` is 64, `[0-9a-f]{128}` 128. A
+  group counts as all the atoms in it, in every branch, and at least 1:
+  `(ab|cd){2}` is 8.
 - **Match in linear time** with an automaton (RE2), MUST NOT backtrack.
 
 ### 5.2 `integer`
@@ -477,6 +479,7 @@ One of several `variants`, which each value names in a member **`variant`**:
 
 holds `{ "variant": "poll", "options": ["tea", "coffee"] }`.
 
+- `variants` has at least one.
 - Each variant is an `object`, or a `ref` to one, and has no field `variant`.
 - A variant's name is a member name ([02 §3](02-records.md#3-the-body)).
 - A value of a variant it doesn't name is invalid, unless **`open`** is `true`.
@@ -656,8 +659,9 @@ A kind with all four:
 ```
 
 `index` goes on the type of a field or of an object's member, or on a
-union that is an array's `of`. A mode a relay doesn't know is allowed, and
-skipped ([08 §13](08-queries.md#13-what-relays-index)).
+union that is an array's `of`. A mode is a word of the letters `a`–`z`. One a
+relay doesn't know is allowed, and skipped
+([08 §13](08-queries.md#13-what-relays-index)).
 
 ### 7.1 `exact`
 
@@ -689,8 +693,9 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 
 ### 7.6 Limits
 
-≤ 32 indexed paths in a definition, or it's invalid. ≤ 256 distinct `exact` or
-`prefix` values in a record, or it's invalid.
+≤ 32 indexed paths in a definition, or it's invalid. ≤ 256 `exact` or `prefix`
+values in a record, or it's invalid: each path's distinct values, added up over
+all paths.
 
 ## 8. Checking
 

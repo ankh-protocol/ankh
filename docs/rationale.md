@@ -336,7 +336,7 @@ and a `ulid` slot type (nothing sorts by slot).
 ### What relays know goes in `meta`
 
 **One reserved path, `meta.*`, for values a relay computes:** URI, work,
-score, bytes, order and time of arrival.
+score, bytes, what it deletes, order and time of arrival.
 
 - It replaces one-off pseudo-members (`address`, `score`, `$work`).
 - Filters and joins work on it unchanged, and it can't collide with a member.
@@ -422,6 +422,10 @@ seen and relay hints** ([References](../kinds/fields.md#references)).
   what was seen, unindexed, since no query asks for it.
 - `relays` gives hints, for someone who has nothing else of the author's and so
   can't look up their homes.
+
+Rejected: `{author, kind, id, slot?, relays?}`, which took three conditions to
+find replies to an address and a union to also name a web page, and a map of
+hints keyed by URI, since member names are camelCase.
 
 ### Proof of work on the id
 
@@ -519,7 +523,7 @@ them (`readers`) and delete them (`deleters`)**
   stays revoked. Now their definition says all three.
 - `from` also makes a version's key and limits fixed: other ones hash to
   another address.
-- Deletions needed two more: at least one of `ids` and `addresses`
+- Deletions needed two more: at least one of `ids`, `addresses` and `identities`
   (`requiredAny`), and that naming a record deletes it (`deletes`,
   [below](#any-kind-may-delete)). What's named is always in the deletion's own
   space, as roles in one mean nothing in another, so no member says so. Who may delete is said once, in the kind
@@ -807,7 +811,7 @@ forgotten takes one record**
   key was revoked.
 
 The cost: a stolen key can delete everything with one record. It could
-already, 256 at a time, so asking for the root here would stop no one. Signers
+already, a few hundred at a time, so asking for the root here would stop no one. Signers
 always ask, and `allow` can keep a key from it
 ([01 §4.1](../spec/01-keys.md#41-limited-keys)).
 
@@ -1022,7 +1026,7 @@ what others send them is**
   key. So if a key leaks, its owner moves to another.
 - It takes only a public key. Clients encrypt, signers only decrypt.
 
-The costs: 1,088 bytes more than a symmetric box, and it's as safe as ML-KEM,
+The costs: 1,064 bytes more than a symmetric box, and it's as safe as ML-KEM,
 not as a symmetric cipher alone.
 
 Rejected: a symmetric box, under one key from the derivation key. Nothing named
@@ -1208,10 +1212,10 @@ stored once, which tells the server who has a file it knows.
 
 | | JSON | JSON, brotli | Binary | Binary, zstd |
 | --- | --- | --- | --- | --- |
-| A page of 50 posts | 67,813 | 38,396 | 47,208 | 38,462 |
-| One post, alone | 1,350 | 1,003 | 939 | 920 |
+| A page of 50 posts | 67,813 | 38,344 | 47,208 | 38,451 |
+| One post, alone | 1,350 | 1,006 | 939 | 929 |
 
-- Compressed, a page is within about 1.5% of binary. Signatures dominate.
+- Compressed, a page of posts is within 1% of binary. Signatures dominate.
 - People can read it, and there is one form of a record.
 
 Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/13).
@@ -1258,8 +1262,8 @@ and is refused without them, even by a relay that has them**
 - A deletion's addresses need theirs too: whether an address may be deleted is
   for its kind to say.
 
-The cost is upload. Definitions of the kinds defined here are 0.1 to
-6.3 KB, 0.1 to 1 KB compressed, and a post's is larger than most posts.
+The cost is upload. Definitions of the kinds defined here are 0.2 to
+6.5 KB, 0.1 to 1 KB compressed, and a post's is larger than most posts.
 Readers never pay it: queries send no definitions, and each is fetched once
 and cached for good. A relay that knows a kind only hashes its definition.
 
@@ -2039,7 +2043,7 @@ them, even by a signer that has them**
   messages never has the user asked about another app's records. The signer
   doesn't say which kind it was, as nobody has allowed the client to know.
 
-The cost: 0.1 to 6.3 KB with each request. In a browser or on a phone that's
+The cost: 0.2 to 6.5 KB with each request. In a browser or on a phone that's
 nothing. A remote signer's goes through relays each time.
 
 Rejected: optional definitions, signers that fetch or remember them, and an
@@ -2052,7 +2056,7 @@ secret** ([Channel request](../kinds/channel-request.md)).
 
 - People scan these from a screen, so they have to stay small: an identity, a
   relay and a secret. Each permission has a kind's id, of 59 characters, and
-  needs the kind's definition, of up to 6.3 KB.
+  needs the kind's definition, of up to 6.5 KB.
 - The app has published its key records there already, so it's one more record.
 - It's there before the URI is shown. On a phone, opening the signer often
   suspends the app, which then couldn't send anything until the user went back.
@@ -2205,8 +2209,8 @@ of any app.
 
 - One is between a device and a relay, as a subscription is. Nobody else has
   anything to check.
-- A record would hold the target's secrets, be kept for a week once replaced,
-  and be deleted in public.
+- A record would hold the target's secrets, be kept a while once replaced
+  ([04 §2](../spec/04-versions.md#2-storing-versions)), and be deleted in public.
 - A signed record would show who registered it. Naming the key does as well,
   and revoking the key ends it.
 
@@ -2262,9 +2266,10 @@ find a thread only from its first record.
 and styles in it by code points** ([Facets](../kinds/fields.md#facets)), as Bluesky does.
 
 - A client that knows no facets, and `$text`, see only the words.
-- Identities are long: a Falcon-512 one is about 1,200 characters. Markdown
-  links to them would put a kilobyte in the text for each `@ivy`, and in
-  front of any client that doesn't render it. A facet costs ~80 characters.
+- Markdown links would put an identity, of 55 characters now and up to 256 with
+  a later type of root, in the text for each `@ivy`, in front of any client that
+  doesn't render it, and where search finds it. A facet costs about 60
+  characters more than the identity in it.
 - No escaping, no dialect, no HTML: `5 * 3 * 2` and `my_var` stay as typed.
 - Code points are the unit `max` counts, and no offset can split a
   character. Bluesky's UTF-8 bytes can; JavaScript's UTF-16 units are
@@ -2361,10 +2366,6 @@ The costs: an author can say what they like of a page, so clients show its host.
 A page that isn't in the text has to be the `quote`, so a post can't quote a
 record and show such a page too. Rejected: a `card` field, which only posts and
 comments would have, and a variant of `media`, which are files.
-
-Rejected: `{author, kind, id, slot?, relays?}`, which took three conditions to
-find replies to an address and a union to also name a web page, and a map of
-hints keyed by URI, since member names are camelCase.
 
 ### Labels, not warnings
 
@@ -2658,8 +2659,8 @@ author is `payment-methods`, a list of URIs**
   the profile because feeds show it, and another signed record for each author
   would cost far more. Which one it is, its author chooses: some are known by a
   domain, others by a GitHub or Nostr account.
-- A bio has facets, as a post does. It mentions at most 8, since an identity is
-  about 1,200 characters, which every feed would load.
+- A bio has facets, as a post does. It mentions at most 8, since every
+  feed loads it, for each author.
 - A pinned post would cost as much, for something only the profile's page shows,
   so it isn't here ([to do](todo.md#standard-kinds)).
 

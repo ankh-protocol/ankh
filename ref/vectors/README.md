@@ -34,6 +34,18 @@ seed:
 
 Identity labels: `<name>/root`, `<name>/key/<n>`.
 
+## Encryption
+
+What is random when sealing is fixed here, from the same `seed`. **Real clients
+MUST use fresh randomness.**
+
+- **What's sealed** ([06 §2](../../spec/06-encryption.md#2-sealing)):
+  ML-KEM-768's encapsulation takes `seed("vector/sealed/<label>/encapsulation", 32)`,
+  with the labels that `build-vectors.ts` gives.
+- **Room records** ([Room record](../../kinds/room-record.md)): the salt is
+  `seed("vector/room/salt/<n>", 24)`.
+- **Files' secrets:** `seed("vector/file/<name>", 32)`.
+
 ## Signatures
 
 - **SLH-DSA:** deterministic (`opt_rand` = PK.seed). Real signers should

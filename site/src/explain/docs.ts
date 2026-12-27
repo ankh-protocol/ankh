@@ -125,13 +125,12 @@ const OWN: Record<string, Record<string, [string, string]>> = {
     addresses: ['Addresses to delete, with every version at them.', 'spec/04-versions.md#5-deletion'],
     identities: ['Identities to delete everything of: only the author’s own, or in a space, anyone’s.', 'spec/04-versions.md#51-deleting-everything'],
     content: ['Why, for people.', 'spec/04-versions.md#5-deletion'],
-    reason: ['Why, from a list.', 'spec/12-spaces.md#4-removal'],
   },
   homes: { relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'] },
   member: { role: ['What the member may do: read, publish too, or remove others’ records as well.', 'spec/12-spaces.md#3-members'] },
   'encryption-key': {
     publicKey: ['The ML-KEM-768 key to encrypt to.', 'spec/06-encryption.md#1-encryption-keys'],
-    revoked: ['Don’t encrypt to it any more: someone else may have what opens it.', 'spec/06-encryption.md#1-encryption-keys'],
+    revoked: ['Don’t encrypt to it any more. `retired`: nobody should; `compromised`: someone else may have what opens it.', 'spec/06-encryption.md#1-encryption-keys'],
   },
 };
 
@@ -220,7 +219,8 @@ function read(root: string): Docs {
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
     if (kind === 'account' && parent === 'proof') return table('kinds/account.md', 'signatures')?.get(name);
-    if (kind === 'site' && parent === 'manifest') return table('kinds/site.md', 'the-manifest')?.get(name);
+    if (kind === 'site' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the site’s files.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/site.md#fields') ?? table('kinds/site.md', 'the-manifest')?.get(name);
+    if (parent === 'known' || (kind === 'known-accounts' && parent === 'accounts')) return table('kinds/known-accounts.md', 'fields')?.get(name);
     if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);
     if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);
     if (parent === 'opens') return table('kinds/app.md', 'opening-records')?.get(name);

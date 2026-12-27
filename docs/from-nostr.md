@@ -97,7 +97,7 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `t` | `topics`, lowercase |
 | `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([02 §5.2](../spec/02-records.md#52-referring-to-things)) |
 | `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([Comment](../kinds/comment.md)) |
-| `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made ([Storage and slots](../kinds/design.md#storage-and-slots)) |
+| `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made, but for a report's ([Storage and slots](../kinds/design.md#storage-and-slots)) |
 | `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([Custom emoji](../kinds/media.md#custom-emoji)). Size and dimensions are required, so a bridge fetches the file. A profile has them in its bio, not its name |
 | `content-warning` | `labels`: `sensitive`, and any other that fits ([Labels](../kinds/fields.md#labels)); its reason is dropped |
 | `title`, `summary` | same |
@@ -135,7 +135,7 @@ Named by their definition's hash: no registry
 | `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([Private data](../kinds/design.md#private-data)) | the app's choice |
 | `6`, `16` | `repost` ([Repost](../kinds/repost.md)); the event isn't copied into it | made from its subject |
 | `7`, `17` | `reaction` ([Reaction](../kinds/reaction.md)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
-| `14` | `chat` | random |
+| `14` | `message` ([Message](../kinds/message.md)), in a [Room](../kinds/room.md) | random |
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
 | `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `sexual`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone, and what others say of something is for labels, a kind [to come](todo.md#standard-kinds) | random |
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
@@ -143,7 +143,7 @@ Named by their definition's hash: no registry
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds` ([Uploading](../kinds/media.md#uploading)) | regular |
 | `24133`, `23194`, `23195` | `channel-message` ([Channel message](../kinds/channel-message.md)) | regular |
-| `30023` | `article` | its `d` tag |
+| `30023` | `article`, a kind [to come](todo.md#standard-kinds) | its `d` tag |
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `fileServers`, with `/{sha256}` added; `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
 | `5128` | none: a manifest's CID names a version for good ([Publishing](../kinds/site.md#publishing)) | |
 | `32267` (NIP-82) | `app` ([App](../kinds/app.md)): `image` as `media`, `t` as `topics`, `repository` as `source`; `f`, with the types of its assets, as `builds` | a name: its `d` tag has periods |
@@ -166,9 +166,9 @@ The definition says whether records can be edited, not a number range
 
 | Nostr | Ankh |
 | --- | --- |
-| regular | `addressable`, random slot; `regular` where immutable |
-| replaceable | `addressable`, slot `""` |
-| parameterized replaceable | `addressable` |
+| regular | addressable, with a random `slot`; regular, without one, where immutable |
+| replaceable | addressable, with the `slot` `""` |
+| parameterized replaceable | addressable, with any other `slot` |
 | ephemeral | `publish: "pass"`, or short `expires` |
 
 ### Last write wins, if you let it
@@ -181,8 +181,9 @@ The definition says whether records can be edited, not a number range
 
 ### Deletion
 
-`deletion` lists `ids` and `addresses`; never others' records or key records
-([04 §5](../spec/04-versions.md#5-deletion)). Unlike kind 5, it isn't the only
+`deletion` lists `ids`, `addresses` or `identities`. It deletes others' records
+only where their kind's `deleters` or a role in their space allows it, and never
+key records ([04 §5](../spec/04-versions.md#5-deletion)). Unlike kind 5, it isn't the only
 kind that deletes: any may, by a field with `deletes`, and `meta.deletes`
 finds them all.
 
@@ -212,12 +213,12 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 ```
 → POST /records
       {"record": {"id": "bafkreibbb2…e4", …},
-       "definitions": [{"name": "post", …}]}
+       "definitions": [{"name": "comment", …}]}
 ← 201 Created   {"id": "bafkreibbb2…e4"}
 
 → GET /query?q={"where":
       {"body.topics":"quantum",
-       "kind":"<post>"}}
+       "kind":"<comment>"}}
   Accept: text/event-stream
 ← event: record  {…}
 ← event: live    {}

@@ -41,6 +41,9 @@ npm test && npm run check
 - `ANKH_PUSH_SECRET`, or `secret`: at least 32 random characters. Each
   device's URL has its token in it, encrypted with this. If it changes, every
   URL stops working until its app is opened again.
+- It listens on `port`, 8788 by default, of `host`, `127.0.0.1` by default.
+- `server`, under `apns` or `fcm`, is where to push, if not the platform's usual
+  server.
 - Put it behind a proxy that has a certificate. Limit how often one address
   may call `/subscriptions`.
 
