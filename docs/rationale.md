@@ -153,15 +153,17 @@ can sign safely until relays and clients take another type of key.
 Rejected: waiting for FN-DSA, or using ML-DSA-44. And SLH-DSA for signing keys
 too, to fall back on: its signatures are 7,856 bytes, and what's allowed gets used.
 
-### Keys for apps
+### Keys can be limited
 
 **The root can limit a key with `allow`, a list of filters. Every record the
 key signs must match one of them**
 ([01 §4.1](../spec/01-keys.md#41-limited-keys)).
 
-- Bots and chess apps sign on their own. Relays check the limits against the
-  key record they already fetch, so an app that oversteps is refused
-  everywhere.
+- A key that leaks, or whose holder oversteps, can do only so much. Relays
+  check the limits against the key record they already fetch, so what's beyond
+  them is refused everywhere.
+- Who makes or holds the key makes no difference. A signer can keep one for
+  each of its uses, and a bot or a chess app can sign on its own.
 - The limits are written in the query filter language, so there is no new
   language and the code already exists.
 - The key record's slot is the CID of its author, `allow` and key. Every version
@@ -779,7 +781,7 @@ forgotten takes one record**
 
 The cost: a stolen key can delete everything with one record. It could
 already, 256 at a time, so asking for the root here would stop no one. Signers
-always ask, and keys for apps can be kept from it
+always ask, and `allow` can keep a key from it
 ([01 §4.1](../spec/01-keys.md#41-limited-keys)).
 
 Rejected:

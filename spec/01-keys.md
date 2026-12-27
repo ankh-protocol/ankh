@@ -156,8 +156,8 @@ record, and it can't be deleted, so that is for the owner's signer to remember.
 
 ### 4.1 Limited keys
 
-`allow` lets an app sign with its own key without asking the user's signer
-([13](13-signers.md)).
+`allow` limits what a key can sign. Anything can hold such a key: a device, a
+signer ([13](13-signers.md)), an app, a bot or a server.
 
 - Each filter ≤ 1,024 bytes canonical, in `where` syntax
   ([08 §2](08-queries.md#2-filters)), decided from the record and its
