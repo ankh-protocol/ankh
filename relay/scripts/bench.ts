@@ -29,12 +29,12 @@ const N = Number(process.argv[2] ?? 100_000);
 const path = process.argv[3] ?? '/tmp/opencode/ankh-bench.db';
 for (const suffix of ['', '-wal', '-shm']) rmSync(path + suffix, { force: true });
 
-const statement: Definition = (({ slot: _, ...post }) => ({ ...post, name: 'statement', storage: 'regular' }) as Definition)(POST_DEFINITION);
+const statement: Definition = (({ slot: _, ...post }) => ({ ...post, name: 'statement' }) as Definition)(POST_DEFINITION);
 const KIND = { statement: kindOf(statement), reaction: kindOf(REACTION_DEFINITION), follow: kindOf(FOLLOW_DEFINITION), post: kindOf(POST_DEFINITION) };
 
 const backend = new SqliteBackend(path);
 const store = new Store(() => T0 + 1e12, { backend, maxRead: { page: 5_000, set: 50_000 } });
-// Nothing here has a real key record, by which a store tells what signed a record, so every record passes `accept` (06 §7).
+// Nothing here has a real key record, by which a store tells what signed a record, so every record passes `accept` (08 §7).
 store.accepts = () => true;
 const owner = makeIdentity('bench/owner');
 store.publish(owner.issue(0));
@@ -128,6 +128,10 @@ time('full text, best first, 20', () => store.page({ where: { kind: KIND.stateme
 time('statements without a topic: read in order, checked one by one, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } }, limit: 50 }));
 time('records with more than 600 bytes, 50', () => store.page({ where: { kind: KIND.statement, 'meta.bytes': { $gt: 1_250 } }, limit: 50 }));
 time('statements since halfway, in the order they arrived, 100', () => store.page({ where: { kind: KIND.statement, 'meta.seq': { $gt: (T0 + 1e12) * 1_000 + N / 2 } }, sort: { 'meta.seq': 1 }, limit: 100 }));
+time('everything, split in 16 ranges', () => store.split({ where: {}, split: 16 }), 3);
+time('all statements, split in 16 ranges', () => store.split({ where: { kind: KIND.statement }, split: 16 }), 3);
+time('a sixteenth of the statements, by time, split again', () => store.split({ where: { kind: KIND.statement, updated: { $gte: timestamp(t - (N / 16) * 1_000) } }, split: 16 }), 5);
+time('an author\'s records, split in 16 ranges', () => store.split({ where: { author: authors[1]! }, split: 16 }), 5);
 let after: string | undefined;
 time('the next page of the latest statements, 100 deep', () => {
   const p = store.page({ where: { kind: KIND.statement }, limit: 100 }, after ? { after } : {});

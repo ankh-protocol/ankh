@@ -1,14 +1,14 @@
-// The OpenAPI document of a relay's HTTP API (05 §1.2): its endpoints, over
+// The OpenAPI document of a relay's HTTP API (07 §1.2): its endpoints, over
 // the schemas in schemas.ts, which it carries. scripts/build-schemas.ts writes
 // it to schemas/openapi.json.
 
 import { ERROR_STATUS, type ErrorCode } from './http.ts';
-import { MEDIA_TYPES, SCHEMAS, type Schema } from './schemas.ts';
+import { SCHEMAS, type Schema } from './schemas.ts';
 
 type Json = Record<string, unknown>;
 
 const schema = (name: string): Schema => ({ $ref: `#/$defs/${name}` });
-const json = (name: string, type = 'application/json') => ({ [type]: { schema: schema(name) } });
+const json = (name: string) => ({ 'application/json': { schema: schema(name) } });
 const header = (description: string, s: Schema = { type: 'string' }) => ({ description, schema: s });
 
 /** The errors an endpoint answers with, by status, besides those any may. */
@@ -39,8 +39,9 @@ const Q = {
   description: 'The query, in canonical form, every UTF-8 byte but `A-Za-z0-9-._~` percent-encoded as uppercase `%XX`. No other form is taken, so each query has one URL. Required without `json`.',
   content: json('query'),
 };
-const COUNT_Q = { ...Q, description: `${Q.description} One to count has no \`sort\`, \`limit\`, \`fields\` or \`include\`.` };
+const COUNT_Q = { ...Q, content: json('count-query') };
 const JSON_Q = { name: 'json', in: 'query', description: 'The query in any spacing and order, instead of `q`. Answered with a redirect to the URL that has `q`.', content: json('query') };
+const COUNT_JSON_Q = { ...JSON_Q, content: json('count-query') };
 const AFTER = { name: 'after', in: 'query', description: 'The `next` of the page before. Not with a stream.', schema: { type: 'string', pattern: '^[A-Za-z0-9._~-]+$' } };
 
 const ANSWER = {
@@ -62,10 +63,10 @@ const ANSWER = {
 };
 const COUNTED = { 200: { description: 'How many match.', headers: OFFER, content: json('count') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS) };
 
-/** The answer to a `GET` with its query in `json` (06 §1). */
+/** The answer to a `GET` with its query in `json` (08 §1). */
 const ELSEWHERE = { 308: { description: 'The query was in `json`: the same one, by its one URL.', headers: { Location: header('The URL, with `q`.', { type: 'string', format: 'uri' }) } } };
 
-/** The answer to a `GET` for what the client has already (05 §1.5). */
+/** The answer to a `GET` for what the client has already (07 §1.5). */
 const SAME = { 304: { description: 'The client has it, by its `If-None-Match`.' } };
 
 const PATHS: Json = {
@@ -73,7 +74,7 @@ const PATHS: Json = {
     get: {
       operationId: 'getInfo',
       summary: 'What the relay takes, asks and allows',
-      at: '08 §1',
+      at: '10 §1',
       security: [{}],
       responses: { 200: { description: 'The relay’s information document.', content: json('info') }, ...SAME, ...errors() },
     },
@@ -82,7 +83,7 @@ const PATHS: Json = {
     post: {
       operationId: 'publish',
       summary: 'Publish a record',
-      at: '05 §2',
+      at: '07 §2',
       security: ANYONE,
       requestBody: { required: true, content: json('publish') },
       responses: {
@@ -94,11 +95,11 @@ const PATHS: Json = {
     },
   },
   '/query': {
-    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '06 §1', security: ANYONE, parameters: [Q, JSON_Q, AFTER], responses: { ...ANSWER, ...SAME, ...ELSEWHERE } },
+    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '08 §1', security: ANYONE, parameters: [Q, JSON_Q, AFTER], responses: { ...ANSWER, ...SAME, ...ELSEWHERE } },
     post: {
       operationId: 'queryByBody',
       summary: 'The same, for a query too long for a URL',
-      at: '06 §1',
+      at: '08 §1',
       security: ANYONE,
       parameters: [AFTER],
       requestBody: { required: true, content: json('query') },
@@ -106,13 +107,13 @@ const PATHS: Json = {
     },
   },
   '/count': {
-    get: { operationId: 'count', summary: 'How many records match', at: '06 §11', security: ANYONE, parameters: [COUNT_Q, JSON_Q], responses: { ...COUNTED, ...SAME, ...ELSEWHERE } },
+    get: { operationId: 'count', summary: 'How many records match', at: '08 §11', security: ANYONE, parameters: [COUNT_Q, COUNT_JSON_Q], responses: { ...COUNTED, ...SAME, ...ELSEWHERE } },
     post: {
       operationId: 'countByBody',
       summary: 'The same, for a query too long for a URL',
-      at: '06 §11',
+      at: '08 §11',
       security: ANYONE,
-      requestBody: { required: true, content: json('query') },
+      requestBody: { required: true, content: json('count-query') },
       responses: COUNTED,
     },
   },
@@ -120,18 +121,57 @@ const PATHS: Json = {
     get: {
       operationId: 'getDefinition',
       summary: 'A kind’s definition, in the exact bytes its id is the hash of',
-      at: '05 §4.1',
+      at: '07 §4.1',
       security: [{}],
       parameters: [{ name: 'kind', in: 'path', required: true, description: 'The kind’s id.', schema: schema('kind') }],
       responses: {
         200: {
           description: 'The definition, in canonical form. It never changes.',
           headers: { ETag: header('The kind, in quotes.'), 'Cache-Control': header('`public, max-age=29030400, immutable`') },
-          content: json('definition', MEDIA_TYPES.definition),
+          content: json('definition'),
         },
         ...SAME,
         ...errors('invalid', 'not-found'),
       },
+    },
+  },
+  '/scheduled': {
+    get: {
+      operationId: 'listScheduled',
+      summary: 'The identity’s scheduled records, and those that failed',
+      at: '07 §7.3',
+      security: [{ ankh: [] }],
+      responses: { 200: { description: 'The records, the earliest first.', headers: OFFER, content: json('scheduled') }, ...SAME, ...errors('invalid', ...ACCESS) },
+    },
+    post: {
+      operationId: 'schedule',
+      summary: 'Schedule a record, to be published at its time',
+      at: '07 §7.1',
+      security: [{ ankh: [] }],
+      requestBody: { required: true, content: json('publish') },
+      responses: {
+        200: { description: 'The relay holds it already, or it’s published.', headers: OFFER, content: json('published') },
+        201: { description: 'Scheduled.', headers: { Location: header('Where to get or cancel it.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
+        ...errors('invalid', 'future', 'refused', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
+      },
+    },
+  },
+  '/scheduled/{id}': {
+    get: {
+      operationId: 'getScheduled',
+      summary: 'A scheduled record, as it was sent',
+      at: '07 §7.3',
+      security: [{ ankh: [] }],
+      parameters: [{ name: 'id', in: 'path', required: true, description: 'The record’s id.', schema: schema('cid') }],
+      responses: { 200: { description: 'The record, its definitions, and what it replaces.', headers: OFFER, content: json('publish') }, ...SAME, ...errors('invalid', 'not-found', ...ACCESS) },
+    },
+    delete: {
+      operationId: 'cancelScheduled',
+      summary: 'Cancel a scheduled record, or clear one that failed',
+      at: '07 §7.3',
+      security: [{ ankh: [] }],
+      parameters: [{ name: 'id', in: 'path', required: true, description: 'The record’s id.', schema: schema('cid') }],
+      responses: { 204: { description: 'Canceled.' }, ...errors('invalid', 'not-found', ...ACCESS) },
     },
   },
   '/push': {
@@ -180,7 +220,7 @@ export const OPENAPI: Json = {
       ankh: {
         type: 'http',
         scheme: 'Ankh',
-        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count` or `relay-push`.',
+        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule` or `relay-push`.',
       },
     },
     schemas: SCHEMAS,

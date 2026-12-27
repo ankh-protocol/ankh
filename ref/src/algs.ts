@@ -1,42 +1,42 @@
-// 13 §4–6: algorithms, keys, and signatures; 03 §1: identities, the DIDs that name root keys.
+// 05 §4–6: algorithms, keys, and signatures; 01 §1: identities, the DIDs that name root keys.
 
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
-import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
+import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 import { base58 } from '@scure/base';
-import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts';
+import { b64u, cidBytes, cidOf, concat, fail, H, readVarint, utf8, varint } from './codec.ts';
 
 /**
  * The algorithms, by this implementation's own short names. `falcon512` is
- * Falcon-512 as submitted to NIST's third round (13 §4).
+ * Falcon-512 as submitted to NIST's third round (05 §4).
  */
 export type SigAlg = 'slh128s' | 'falcon512';
-export type KemAlg = 'xwing';
+export type KemAlg = 'mlkem768';
 export type FileAlg = 'chacha20poly1305';
 export type Alg = SigAlg | KemAlg | FileAlg;
 export type Role = 'root' | 'signing' | 'encryption' | 'file';
 
-/** 13 §4: the bytes of each algorithm's keys: public ones, but for a file's, which is secret (11 §3). */
+/** 05 §4: the bytes of each algorithm's keys: public ones, but for a file's, which is secret (06 §3). */
 export const KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
   falcon512: 897,
-  xwing: 1216,
+  mlkem768: 1184,
   chacha20poly1305: 32,
 };
 
-/** 13 §4: each algorithm's multicodec code. */
+/** 05 §4: each algorithm's multicodec code. */
 export const MULTICODEC: Record<Alg, number> = {
   slh128s: 0x1220, // slhdsa-sha2-128s-pub
   falcon512: 0x1230, // falcon-512-pub
-  xwing: 0x120e, // mlkem-768-x25519-pub
+  mlkem768: 0x120c, // mlkem-768-pub
   chacha20poly1305: 0xa000, // chacha20-poly1305
 };
 
-/** 13 §4: each algorithm's multicodec name, as queries give a record's in `meta.alg` (06 §1). */
+/** 05 §4: each algorithm's multicodec name, as queries give a record's in `meta.alg` (08 §1). */
 export const MULTICODEC_NAME: Record<Alg, string> = {
   slh128s: 'slhdsa-sha2-128s-pub',
   falcon512: 'falcon-512-pub',
-  xwing: 'mlkem-768-x25519-pub',
+  mlkem768: 'mlkem-768-pub',
   chacha20poly1305: 'chacha20-poly1305',
 };
 
@@ -45,7 +45,7 @@ export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 
 export const ROLES: Record<Role, readonly Alg[]> = {
   root: ['slh128s'],
   signing: ['falcon512'],
-  encryption: ['xwing'],
+  encryption: ['mlkem768'],
   file: ['chacha20poly1305'],
 };
 
@@ -56,21 +56,21 @@ export type Context = (typeof CONTEXT)[keyof typeof CONTEXT];
 
 export interface TypedKey {
   alg: Alg;
-  /** Its bytes: a public key, but for a file's, which is secret (11 §3). */
+  /** Its bytes: a public key, but for a file's, which is secret (06 §3). */
   publicKey: Uint8Array;
 }
 
 const DID_KEY = 'did:key:';
 
-/** 13 §5: the most bytes of public key a well-formed key of a type this version doesn't support holds. */
+/** 05 §5: the most bytes of public key a well-formed key of a type this version doesn't support holds. */
 export const MAX_KEY_BYTES = 4096;
 
-/** 13 §5: the most bytes, code and key, of a well-formed key in base58btc, which did:key gives only classical keys. */
+/** 05 §5: the most bytes, code and key, of a well-formed key in base58btc, which did:key gives only classical keys. */
 export const MAX_BASE58_KEY_BYTES = 256;
 
 /**
  * A key's multibase, multicodec code and public key, if it is
- * well-formed (13 §5), of a type this version supports or not: `u` and
+ * well-formed (05 §5), of a type this version supports or not: `u` and
  * base64url, or `z` and base58btc, the two did:key allows after its prefix, each the one
  * string of its bytes.
  */
@@ -105,12 +105,32 @@ function decodeKey(k: unknown): { base: 'u' | 'z'; code: number; publicKey: Uint
     code += (b & 0x7f) * 2 ** (7 * i);
     if (b & 0x80) continue;
     // Nine bytes write up to 2^63 - 1, all well-formed; a code past 2^53 is kept
-    // only roughly, which can't make it one the table names (13 §5).
+    // only roughly, which can't make it one the table names (05 §5).
     if (b === 0 && i > 0) return undefined;
     const publicKey = bytes.slice(i + 1);
     return publicKey.length >= 1 && publicKey.length <= MAX_KEY_BYTES ? { base, code, publicKey } : undefined;
   }
   return undefined;
+}
+
+/** 06 §2: the fewest bytes of a ciphertext this version supports, without its type: a box's salt, a tag, and one byte. */
+const MIN_CIPHERTEXT = 24 + 16 + 1;
+
+/** 06 §2: what a ciphertext starts with: its type, the code of its cipher. */
+export const CIPHERTEXT_TYPE = varint(MULTICODEC.chacha20poly1305);
+
+/**
+ * 06 §2: a ciphertext's type and what follows it, if it is well-formed, of a
+ * type this version supports (`alg`) or not: a cipher's code, or one this
+ * version doesn't know, and at least a byte.
+ */
+export function readCiphertext(bytes: Uint8Array): { alg?: FileAlg; rest: Uint8Array } | undefined {
+  const type = readVarint(bytes, 0);
+  if (!type || type.next >= bytes.length) return undefined;
+  const rest = bytes.slice(type.next);
+  const alg = algOf(type.n);
+  if (alg === undefined) return { rest };
+  return alg === 'chacha20poly1305' && rest.length >= MIN_CIPHERTEXT ? { alg, rest } : undefined;
 }
 
 /** This version's algorithm for a multicodec code, if it has one. */
@@ -119,10 +139,10 @@ function algOf(code: number): Alg | undefined {
 }
 
 /**
- * 13 §5: parse a key written as `u<base64url(varint(code) ‖ key)>`,
+ * 05 §5: parse a key written as `u<base64url(varint(code) ‖ key)>`,
  * checking its code, its length, that it is in its one canonical form and,
  * if given, its role. Throws `unsupported:` for a well-formed key of a type
- * this version doesn't have (13 §4), which a later version may add, and
+ * this version doesn't have (05 §4), which a later version may add, and
  * `invalid:` for anything else.
  */
 export function parseKey(k: unknown, role?: Role): TypedKey {
@@ -137,7 +157,7 @@ export function parseKey(k: unknown, role?: Role): TypedKey {
 }
 
 /**
- * 13 §5: is this a well-formed key: one of a type in 13 §4, in its
+ * 05 §5: is this a well-formed key: one of a type in 05 §4, in its
  * role if one is given, or of a type this version doesn't support?
  */
 export function isWellFormedKey(k: unknown, role?: Role): k is string {
@@ -149,8 +169,8 @@ export function isWellFormedKey(k: unknown, role?: Role): k is string {
 }
 
 /**
- * A key's type as its multicodec name (13 §4), as queries give it in
- * `meta.alg` and `meta.root` (06 §1); undefined for a type this version
+ * A key's type as its multicodec name (05 §4), as queries give it in
+ * `meta.alg` and `meta.root` (08 §1); undefined for a type this version
  * doesn't support, whose name it doesn't know, or a value that isn't a key.
  */
 export function keyTypeName(k: string): string | undefined {
@@ -160,30 +180,30 @@ export function keyTypeName(k: string): string | undefined {
 }
 
 /**
- * 03 §1: a well-formed identity, a DID as DID Core writes one, of at most
+ * 01 §1: a well-formed identity, a DID as DID Core writes one, of at most
  * 256 characters: a method of lowercase letters and digits, and a
  * method-specific id of letters, digits, `.`, `-`, `_` and percent-escapes,
  * in segments separated by `:`, the last not empty.
  */
 const DID = /^did:[a-z0-9]+:(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})*(?::(?:[A-Za-z0-9._-]|%[0-9A-Fa-f]{2})*)*$/;
 
-/** 03 §1: is this a well-formed identity, supported or not? A did:key is `did:key:` and a well-formed key, of any type. */
+/** 01 §1: is this a well-formed identity, supported or not? A did:key is `did:key:` and a well-formed key, of any type. */
 export function isWellFormedIdentity(x: unknown): x is string {
   if (typeof x !== 'string' || x.length > 256 || !DID.test(x) || x.endsWith(':')) return false;
   return didMethod(x) !== 'key' || isWellFormedKey(x.slice(DID_KEY.length));
 }
 
-/** 03 §1: the DID method of an identity, as `meta.did` gives it (01 §4): `key` for a did:key. */
+/** 01 §1: the DID method of an identity, as `meta.did` gives it (02 §4): `key` for a did:key. */
 export function didMethod(identity: string): string | undefined {
   return /^did:([a-z0-9]+):/.exec(identity)?.[1];
 }
 
-/** 13 §5: a key as the string a field of type `key` holds. */
+/** 05 §5: a key as the string a field of type `key` holds. */
 export function formatKey(alg: Alg, publicKey: Uint8Array): string {
   return 'u' + b64u.encode(concat(varint(MULTICODEC[alg]), publicKey));
 }
 
-/** 03 §1: is this an identity this version supports, the did:key of an slh128s root key? */
+/** 01 §1: is this an identity this version supports, the did:key of an slh128s root key? */
 export function isIdentity(x: unknown): x is string {
   if (typeof x !== 'string' || !x.startsWith(DID_KEY)) return false;
   try {
@@ -195,13 +215,13 @@ export function isIdentity(x: unknown): x is string {
 }
 
 /**
- * 03 §1.1: nobody, the author of the records of kinds with `author` `null`,
- * whose key and sig are null (01 §6).
+ * 01 §1.1: nobody, the author of the records of kinds with `key` `null`,
+ * whose key and sig are null (02 §6).
  */
 export const NOBODY = 'did:null:null';
 
 /**
- * 03 §1: the root key an identity names, as keys are written (13 §5). This draft
+ * 01 §1: the root key an identity names, as keys are written (05 §5). This draft
  * defines only did:key identities, each `did:key:` and its root; undefined for
  * anything else.
  */
@@ -210,16 +230,16 @@ export function rootOf(identity: string): string | undefined {
 }
 
 /**
- * 03 §4: how records name `author`'s key `k`: D({"author": author, "body":
+ * 01 §4: how records name `author`'s key `k`: D({"author": author, "body":
  * {"publicKey": k}}), or with limits, D({"author": author, "body": {"allow":
  * allow, "publicKey": k}}). It is the slot of the key record that issues a
- * signing key, and of an encryption key's record (11 §1).
+ * signing key, and of an encryption key's record (06 §1).
  */
 export function keySlot(author: string, k: string, allow?: unknown[]): string {
   return cidOf({ author, body: allow === undefined ? { publicKey: k } : { allow, publicKey: k } });
 }
 
-/** 13 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ CID. */
+/** 05 §6: what Falcon signs, since it has no context parameter: context ‖ 0x00 ‖ CID. */
 function falconMessage(cid: string, context: Context): Uint8Array {
   return concat(utf8(context), new Uint8Array([0]), cidBytes(cid));
 }
@@ -246,7 +266,7 @@ export function verify(key: string, sig: unknown, cid: string, context: Context)
   return verifyBytes(alg, publicKey, sig, cid, context);
 }
 
-/** Verify a signature by a root key, as `rootOf` gives it (03 §1). */
+/** Verify a signature by a root key, as `rootOf` gives it (01 §1). */
 export function verifyRoot(root: string, sig: unknown, cid: string, context: Context): boolean {
   let publicKey: Uint8Array;
   try {
@@ -259,9 +279,9 @@ export function verifyRoot(root: string, sig: unknown, cid: string, context: Con
 
 /** A key that can sign. `deterministic` is for test vectors only; real signers use fresh randomness. */
 export interface Signer {
-  /** The public key, as `publicKey` fields hold it (13 §5). */
+  /** The public key, as `publicKey` fields hold it (05 §5). */
   readonly key: string;
-  /** The filters its key record limits it to, if any (03 §4.1). */
+  /** The filters its key record limits it to, if any (01 §4.1). */
   readonly allow?: unknown[];
   sign(cid: string, context: Context): string;
 }
@@ -318,15 +338,16 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
 
 export interface KemKeyPair {
   readonly key: string;
+  /** The decapsulation key, expanded as FIPS 203 has it: 2,400 bytes. */
   readonly secretKey: Uint8Array;
 }
 
-/** An X-Wing key pair (13 §4), from its 32-byte seed if given. */
+/** An ML-KEM-768 key pair (05 §4), from its 64-byte seed, d ‖ z, if given. */
 export function kemKeyPair(seed?: Uint8Array): KemKeyPair {
-  const { publicKey, secretKey } = xwing.keygen(seed);
-  const key = formatKey('xwing', publicKey);
+  const { publicKey, secretKey } = mlkem768.keygen(seed);
+  const key = formatKey('mlkem768', publicKey);
   return { key, secretKey };
 }
 
-/** X-Wing: ML-KEM-768 with X25519 (13 §4). */
-export const xwing = ml_kem768_x25519;
+/** ML-KEM-768 (05 §4). */
+export const mlkem768 = ml_kem768;

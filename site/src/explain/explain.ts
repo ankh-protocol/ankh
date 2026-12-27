@@ -24,6 +24,8 @@ export class Explainer {
   readonly tips: Tips = new Map();
   /** Names it had nothing to say of. */
   readonly unexplained: string[] = [];
+  /** The kind of the last record explained: a request's, when its response says what was opened of it. */
+  private latest: In = {};
   private readonly docs: Docs;
   /** Kinds defined on the same page, by name. */
   private readonly local: ReadonlyMap<string, Definition>;
@@ -141,9 +143,15 @@ export class Explainer {
     if (v.type !== 'object') return this.scalar(v, s, within, key);
 
     if (['record', 'result', 'template'].includes(String(s.ref))) within = this.kindOf(memberOf(v, 'kind'));
-    else if (['query', 'include'].includes(String(s.ref))) within = this.filterKind(memberOf(v, 'where'));
+    else if (['query', 'count-query', 'include'].includes(String(s.ref))) within = this.filterKind(memberOf(v, 'where'));
+    if (s.ref === 'record' || s.ref === 'result') this.latest = within;
     for (const m of v.members) {
       const p = s.properties?.[m.name];
+      if (s.ref === 'opened' && m.name === 'fields') {
+        this.tips.set(m.key, this.schemaTip('fields', p!, true));
+        this.opened(m.value, this.latest);
+        continue;
+      }
       if (m.name === 'body' && s.properties?.author && s.properties.published) {
         this.tips.set(m.key, this.schemaTip('body', p!, true));
         this.value(m.value, within.definition?.body, within, [], this.tips.get(m.key));
@@ -224,9 +232,9 @@ export class Explainer {
     const kind: Kind | undefined = v.type === 'placeholder' ? this.docs.kinds.get(v.name) : this.docs.kindIds.get(String(v.value));
     if (kind?.is) return { name: v.type === 'placeholder' ? v.token.text.replaceAll('"', '') : kind.name, type: 'kind', words: `${kind.is}. ${v.type === 'placeholder' ? 'This stands for the kind’s id: the CID of its definition.' : 'The id is the CID of its definition.'}`, at: kind.at };
     if (v.type !== 'placeholder') return undefined;
-    if (this.local.has(v.name) || /^(article|mute|poll|settings|rating|example-notes)$/.test(v.name)) return { name: `<${v.name}>`, type: 'kind', words: `An example kind, named \`${v.name}\`. This stands for its id: the CID of its definition.`, at: '02 §2' };
+    if (this.local.has(v.name) || /^(article|mute|poll|settings|rating|example-notes)$/.test(v.name)) return { name: `<${v.name}>`, type: 'kind', words: `An example kind, named \`${v.name}\`. This stands for its id: the CID of its definition.`, at: '03 §2' };
     if (/'s$/.test(v.name) && this.docs.kinds.has(v.name.slice(0, -2))) return { name: v.name.slice(0, -2), type: 'definition', words: 'That kind’s whole definition.', at: this.docs.kinds.get(v.name.slice(0, -2))!.at };
-    if (/^(me|identity|author)$|identity$/.test(v.name)) return { name: `<${v.name}>`, type: 'identity', words: `Stands for an identity’s DID: ${v.name === 'me' ? 'that of whoever asks' : v.name === 'identity' ? 'whichever it’s about' : v.name}.`, at: '03 §1' };
+    if (/^(me|identity|author)$|identity$/.test(v.name)) return { name: `<${v.name}>`, type: 'identity', words: `Stands for an identity’s DID: ${v.name === 'me' ? 'that of whoever asks' : v.name === 'identity' ? 'whichever it’s about' : v.name}.`, at: '01 §1' };
     return undefined;
   }
 
@@ -279,30 +287,38 @@ export class Explainer {
       type: [t ? this.words(t) : '', required ? 'required' : ''].filter(Boolean).join(' · ') || undefined,
       words: meaning ? sentence(capital(meaning.words)) : t ? `${within.kind ? `A field of \`${within.kind}\`. ` : ''}${about?.description ?? ''}` : `A field${within.kind ? ` of \`${within.kind}\`` : ''}, as its kind’s definition says.`,
       from: meaning?.from,
-      at: meaning?.at ?? (about ? this.at(about) : '01 §3'),
+      at: meaning?.at ?? (about ? this.at(about) : '02 §3'),
     };
+  }
+
+  /** What a signer opened of a record of a kind, by field. */
+  private opened(v: Value | undefined, within: In): void {
+    if (v?.type !== 'object') return;
+    for (const m of v.members) {
+      const t = within.definition?.body.fields?.[m.name];
+      if (t?.type !== 'encrypted' && t?.type !== 'sealed') {
+        this.unknown(m.name);
+        continue;
+      }
+      const tip: Tip = { name: m.name, type: t.type, words: t.type === 'sealed' ? 'The record that was sealed in this field.' : 'What was encrypted in this field.', at: '13 §3.4' };
+      this.tips.set(m.key, tip);
+      if (t.type === 'sealed') this.schema(m.value, { $ref: '#/$defs/result' }, {});
+      else this.value(m.value, t.of, within, [m.name], tip);
+    }
   }
 
   /** A value in a body. `path` is the names on the way to it, without its places in arrays. */
   private value(v: Value | undefined, given: Type | undefined, within: In, path: string[], key: Tip | undefined): void {
     if (!v) return;
     let t = given && this.deref(given, within.definition);
-    if (v.type === 'object' && v.members[0]?.name === '$encrypted') {
-      const m = v.members[0]!;
-      this.tips.set(m.key, { name: '$encrypted', type: t?.type, words: t?.type === 'sealed' ? 'What was sealed in the field: a whole record, decrypted.' : 'What was encrypted in the field, decrypted.', at: '12 §2.8' });
-      if (t?.type === 'sealed') this.schema(m.value, { $ref: '#/$defs/result' }, {});
-      else this.value(m.value, t?.of, within, path, this.tips.get(m.key));
-      return;
-    }
     if (v.type === 'array') return v.items.forEach((x) => (t?.type === 'filter' || t?.of?.type === 'filter' ? this.filter(x, {}, key) : this.value(x, t?.of, within, path, key)));
     if (t?.type === 'filter') return this.filter(v, {}, key);
     if (v.type === 'object') {
       if (t?.type === 'union') {
-        const tag = t.tag && memberOf(v, t.tag);
-        const { tag: name } = t;
-        const chosen = tag && tag.type === 'scalar' ? t.variants?.[String(tag.value)] : undefined;
-        t = { ...(chosen ? this.deref(chosen, within.definition) : { type: 'object' }), tag: name };
-        t = { ...t, fields: { ...(name ? { [name]: { type: 'string' } } : {}), ...t.fields }, required: [...(name ? [name] : []), ...(t.required ?? [])] };
+        const name = memberOf(v, 'variant');
+        const chosen = name?.type === 'scalar' ? t.variants?.[String(name.value)] : undefined;
+        t = chosen ? this.deref(chosen, within.definition) : { type: 'object' };
+        t = { ...t, fields: { variant: { type: 'string' }, ...t.fields }, required: ['variant', ...(t.required ?? [])] };
       }
       for (const m of v.members) {
         const type = t?.type === 'map' ? t.of : t?.fields?.[m.name];
@@ -373,7 +389,7 @@ export class Explainer {
       else if (m.name === 'to' && m.value?.type === 'scalar') {
         const to = String(m.value.value);
         const type = within.definition?.types?.[to];
-        this.tips.set(m.value.token, /^(slot$|body\.)/.test(to) ? this.path(to, within) : type ? this.fieldTip(to, type, false, { words: 'A type that this definition has in `types`.', from: '', at: '02 §3.5' }, within) : tip);
+        this.tips.set(m.value.token, /^(slot$|body\.)/.test(to) ? this.path(to, within) : type ? this.fieldTip(to, type, false, { words: 'A type that this definition has in `types`.', from: '', at: '03 §3.4' }, within) : tip);
       } else if (m.name === 'required' || m.name === 'requiredAny') this.members(m.value, tip);
       else this.schema(m.value, p, within, tip);
     }
@@ -391,7 +407,7 @@ export class Explainer {
     for (const m of v.members) {
       const t = toJson(m.value) as Type | undefined;
       const isType = key?.name === 'types';
-      const meaning = isType ? { words: 'A type that this definition uses by this name.', from: '', at: '02 §3.5' } : (this.defining(within, [...path, m.name]) ?? this.docs.field(within.kind, [...path, m.name]));
+      const meaning = isType ? { words: 'A type that this definition uses by this name.', from: '', at: '03 §3.4' } : (this.defining(within, [...path, m.name]) ?? this.docs.field(within.kind, [...path, m.name]));
       const known = t && typeof t.type === 'string' ? t : undefined;
       const tip = this.fieldTip(m.name, known, required?.includes(m.name) ?? false, meaning, within);
       this.tips.set(m.key, tip);
@@ -399,21 +415,21 @@ export class Explainer {
     }
   }
 
-  /** What a field means in the definition of definitions (02 §8.2): what the schemas say of it. */
+  /** What a field means in the definition of definitions (03 §8.2): what the schemas say of it. */
   private defining(within: In, path: string[]): Meaning | undefined {
     const d = within.definition;
-    if (d?.name || !d?.types?.type || !d.body?.fields?.storage) return undefined;
+    if (d?.name || !d?.types?.type || !d.body?.fields?.deleters) return undefined;
     const { type, definition } = this.docs.schemas as { type: Schema; definition: Schema };
     let s: Schema | undefined = path[0] === 'type' && path.length > 1 ? type : definition;
     for (const name of s === type ? path.slice(1) : path) s = s && this.resolve(s).properties?.[name];
     s = s && this.resolve(s);
-    return s?.description ? { words: s.description, from: '', at: this.at(s) ?? '02 §3' } : undefined;
+    return s?.description ? { words: s.description, from: '', at: this.at(s) ?? '03 §3' } : undefined;
   }
 
   private variants(m: Member, within: In, path: string[], tip: Tip): void {
     if (m.value?.type !== 'object') return;
     for (const x of m.value.members) {
-      this.tips.set(x.key, { name: x.name, type: 'variant', words: 'One of the types it may be, under the name that the tag gives it.', at: tip.at });
+      this.tips.set(x.key, { name: x.name, type: 'variant', words: 'One of the objects it may be, under the name that its `variant` has.', at: tip.at });
       this.type(x.value, within, path, tip);
     }
   }
@@ -426,7 +442,7 @@ export class Explainer {
     const { record, meta } = this.docs.schemas as { record: Schema; meta: Schema };
     if (name.startsWith('meta.')) {
       const s = meta.properties![name.slice('meta.'.length)];
-      return s ? this.schemaTip(name, s) : { name, words: (meta.additionalProperties as Schema).description, at: '08 §1' };
+      return s ? this.schemaTip(name, s) : { name, words: (meta.additionalProperties as Schema).description, at: '10 §1' };
     }
     if (name.startsWith('body.')) {
       const steps = name.split('.').slice(1);
@@ -452,34 +468,36 @@ export class Explainer {
     return t;
   }
 
-  private filter(v: Value, outer: In, key?: Tip): void {
+  /** `inside` is the path to what a filter in `$elemMatch` is on, whose names are of its elements' members. */
+  private filter(v: Value, outer: In, key?: Tip, inside?: string): void {
     if (v.type !== 'object') {
       if (v.type !== 'array' && key) this.tips.set(v.token, key);
       return;
     }
     const s = this.resolve({ $ref: '#/$defs/filter' });
-    const within = memberOf(v, 'kind') ? this.filterKind(v) : outer;
+    const within = !inside && memberOf(v, 'kind') ? this.filterKind(v) : outer;
     for (const m of v.members) {
       if (m.name.startsWith('$')) {
         const p = s.properties?.[m.name] ?? this.docs.schemas.operators!.properties![m.name];
         if (!p) this.unknown(m.name);
         const tip = p ? this.schemaTip(m.name, this.resolve(p)) : { name: m.name };
         this.tips.set(m.key, tip);
-        if (m.value?.type === 'array') m.value.items.forEach((x) => (x.type === 'object' ? this.filter(x, within, tip) : this.scalar(x as never, {}, within, tip)));
+        if (m.value?.type === 'array') m.value.items.forEach((x) => (x.type === 'object' ? this.filter(x, within, tip, inside) : this.scalar(x as never, {}, within, tip)));
         else if (m.value) this.condition(m.value, undefined, within, tip);
         continue;
       }
-      const tip = this.path(m.name, within);
+      const path = inside ? `${inside}.${m.name}` : m.name;
+      const tip = this.path(path, within);
       this.tips.set(m.key, tip);
-      const about = m.name.startsWith('body.') ? undefined : m.name.startsWith('meta.') ? this.docs.schemas.meta!.properties![m.name.slice(5)] : this.docs.schemas.record!.properties![m.name];
-      this.condition(m.value, about, within, tip);
+      const about = path.startsWith('body.') ? undefined : m.name.startsWith('meta.') ? this.docs.schemas.meta!.properties![m.name.slice(5)] : this.docs.schemas.record!.properties![m.name];
+      this.condition(m.value, about, within, tip, path);
     }
   }
 
   /** What a path must be: a value of the form its schema says, or operators. */
-  private condition(v: Value | undefined, about: Schema | undefined, within: In, key: Tip): void {
+  private condition(v: Value | undefined, about: Schema | undefined, within: In, key: Tip, path?: string): void {
     if (!v) return;
-    if (v.type === 'array') return v.items.forEach((x) => this.condition(x, about, within, key));
+    if (v.type === 'array') return v.items.forEach((x) => this.condition(x, about, within, key, path));
     if (v.type !== 'object') {
       const s = about && this.resolve(about);
       return this.scalar(v, s?.anyOf ? this.resolve(s.anyOf[0]!) : s?.type === 'array' ? {} : (s ?? {}), within, key);
@@ -500,7 +518,8 @@ export class Explainer {
         if (m.value?.type === 'scalar') this.tips.set(m.value.token, this.path(String(m.value.value), from ? this.filterKind(from) : {}));
         else if (m.value?.type === 'placeholder') this.tips.set(m.value.token, tip);
       } else if (m.name === '$exists') this.schema(m.value, p, within, tip);
-      else this.condition(m.value, about, within, tip);
+      else if (m.name === '$elemMatch' && m.value?.type === 'object' && m.value.members.some((x) => !x.name.startsWith('$') || /^\$(and|or|nor)$/.test(x.name))) this.filter(m.value, within, tip, path);
+      else this.condition(m.value, about, within, tip, path);
     }
   }
 

@@ -26,7 +26,7 @@ export interface Tip {
   note?: string;
   /** Its parts, if it's a string that has some. */
   parts?: Part[];
-  /** The section that defines it, as `01 §2.1` or a path of the repository with a heading's anchor. */
+  /** The section that defines it, as `02 §2.1` or a path of the repository with a heading's anchor. */
   at?: string;
 }
 

@@ -10,7 +10,7 @@ const ROOT = new URL('../../', import.meta.url);
 /** The anchor that a heading of Markdown gets. */
 const slug = (heading: string) => heading.toLowerCase().replace(/[^\w\- ]/g, '').replaceAll(' ', '-');
 
-/** The specification's sections, `01 §2.1`, each with where it is in the repository. */
+/** The specification's sections, `02 §2.1`, each with where it is in the repository. */
 function sections(): Map<string, string> {
   const out = new Map<string, string>();
   for (const f of readdirSync(new URL('spec/', ROOT)).filter((f) => f.endsWith('.md'))) {

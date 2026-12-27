@@ -1,0 +1,119 @@
+/* What every moving picture is made of (sim/story.ts): devices, the app, and what
+   goes between them. Blue is the app's in all of them, green the relay's, and gold
+   a key's and the signer's, and nothing else has those.
+   All is in em, so that it's the same picture on a narrow screen, smaller. */
+
+@media (scripting: enabled) { .diagram { display: none; } }
+@media (scripting: none) { .story { display: none; } }
+
+.story { --app: #1c3fb4; --relay: #0f7a68; --signer: #f3b52f; --no: #b3261e; container-type: inline-size; margin: 2rem 0 3rem; }
+.story p { margin: 0; font-size: 1em; }
+.story-stage { position: relative; height: 24em; font: 1rem/1.4 system-ui, 'Segoe UI', sans-serif; transition: opacity 0.4s; }
+.story[data-scene='gone'] :is(.story-stage, .story-says) { opacity: 0; }
+
+/* What was there stays while it all goes, and is put back once nothing shows. */
+.story[data-scene='gone'] .story-stage * { transition-delay: 9s !important; }
+.story [hidden] { display: none !important; }
+[data-when] { transition: opacity 0.5s, visibility 0.5s; }
+.story [data-when]:not(.there) { opacity: 0; visibility: hidden; }
+
+/* Something at a place of its own, by its middle, from the middle of it all: --x
+   and --y, and on a narrow screen --nx and --ny. */
+.story-at.story-at { position: absolute; left: calc(50% + var(--x, 0em)); top: calc(50% + var(--y, 0em)); translate: -50% -50%; transition: left 0.9s cubic-bezier(0.5, 0, 0.3, 1), top 0.9s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.5s, visibility 0.5s, scale 0.5s; }
+/* What comes waits for what's there to make room. */
+.story-at[data-when].there { transition-delay: 0s, 0s, 0.4s, 0.4s, 0.4s; }
+/* Where things come from, to a relay beside it. */
+.story-from { --x: -12.5em; --nx: 0em; --ny: 8.5em; width: 1em; height: 1em; }
+/* A phone on each side of a relay, or both under it, and all a little smaller. */
+.story-left, .story-mid, .story-right, .story-small { font-size: 0.85em; }
+.story-left { --x: -17.2em; --nx: -7.8em; --ny: 7.6em; }
+.story-right { --x: 17.2em; --nx: 7.8em; --ny: 7.6em; }
+.story-mid { --nx: 0em; --ny: -10.2em; }
+.story-phone:is(.story-left, .story-right) .story-screen { height: 20em; }
+
+/* The devices: each is in the middle while it's alone. */
+.story-laptop, .story-phone { position: absolute; left: 50%; top: 50%; translate: -50% -50%; transition: translate 0.9s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.5s; }
+.story-screen { position: relative; overflow: hidden; box-sizing: border-box; border: 0.55em solid light-dark(#23262f, #7b8194); background: #fff; color: #1a1f38; }
+.story-laptop .story-screen { width: 24em; height: 17em; margin: 0 1.25em; border-radius: 0.9em 0.9em 0 0; }
+.story-base { width: 26.5em; height: 0.8em; border-radius: 0.1em 0.1em 0.8em 0.8em; background: linear-gradient(#d5dae3, #8b92a1); }
+.story-phone .story-screen { width: 13em; height: 22.5em; border-radius: 2em; }
+
+.story-bar { display: flex; align-items: center; gap: 0.35em; height: 2.2em; padding: 0 0.6em; background: #e4e7ee; }
+.story-bar i { width: 0.6em; height: 0.6em; border-radius: 50%; background: #b3b9c7; }
+.story-bar b { flex: 1; height: 1.2em; margin: 0 0.5em; border-radius: 1em; background: #fff; }
+.story-bar svg { width: 1.1em; }
+
+/* The app, the same wherever it is: on a phone, it's the whole screen. */
+.story-app { display: flex; flex-direction: column; align-items: center; gap: 0.9em; box-sizing: border-box; background: #fff; }
+.story-phone .story-app { position: absolute; inset: 0; gap: 1.5em; }
+.story .story-top { display: flex; align-items: center; align-self: stretch; gap: 0.5em; padding: 0.4em 0.8em; color: #fff; background: var(--app); font-size: 1.15em; font-weight: 700; }
+.story-top svg { width: 1.3em; }
+.story-place { flex: none; width: 10.4em; height: 5em; }
+.story-button { padding: 0.35em 1.5em; border-radius: 2em; background: var(--app); color: #fff; font-weight: 650; transition: opacity 0.3s; }
+.story-phone .story-top { padding-top: 1.1em; }
+
+.story-paper { position: relative; box-sizing: border-box; width: 10.4em; height: 5em; padding: 0.5em 0.7em; border-radius: 0.25em; background: #fff; box-shadow: 0 0 0 1px #c9cedb, 0 0.35em 0.8em -0.2em rgba(30, 14, 58, 0.4); color: #1a1f38; }
+/* What goes from place to place. */
+.story-rider { position: absolute; left: 0; top: 0; z-index: 2; }
+.story-finger { position: absolute; left: 0; top: 0; z-index: 3; width: 2.4em; height: 2.4em; border-radius: 50%; background: rgba(90, 96, 112, 0.4); box-shadow: 0 0 0 2px #5a6070; opacity: 0; pointer-events: none; }
+
+.story-top span { margin-left: auto; }
+.story-swap { display: inline-grid; }
+.story-swap > span { grid-area: 1 / 1; }
+.story-swap mark { border-radius: 0.2em; background: #ffdcd6; color: var(--no); }
+
+/* A relay, or any server: a box with lights. */
+.story-relay { display: flex; flex-direction: column; align-items: center; gap: 0.7em; box-sizing: border-box; width: 12em; border: 0.4em solid light-dark(#23262f, #7b8194); border-radius: 0.5em; background: #dff1ec; color: #1a1f38; }
+.story-relay .story-top { background: var(--relay); }
+.story-vents { display: flex; align-items: center; justify-content: flex-end; gap: 0.4em; align-self: stretch; height: 1.5em; padding: 0 0.6em; background: radial-gradient(circle, #0c0d11 0.09em, transparent 0.12em) 0 0 / 0.4em 0.4em #454b59; }
+.story-vents i { width: 0.5em; height: 0.5em; border-radius: 50%; background: #4be38a; }
+
+/* People, by their first letters. */
+.story-who { display: flex; align-items: center; gap: 0.4em; margin-bottom: 0.2em; font-weight: 700; }
+.story-face { display: inline-grid; flex: none; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #a3398a; color: #fff; font-size: 0.85em; font-style: normal; font-weight: 700; }
+.story-face[data-name='Ivy'] { background: #c2501f; }
+.story-face[data-name='Judy'] { background: #6b4a33; }
+
+.signature { position: absolute; right: 0.5em; bottom: 0.35em; width: 7em; fill: none; stroke: #b06f00; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Small enough to go under two lines. */
+.story-small .signature { bottom: 0.15em; width: 5em; }
+
+/* A key, and a hash, as a pattern of its own. */
+.story-key { display: grid; place-items: center; width: 2.9em; height: 2.9em; border-radius: 50%; background: var(--signer); color: #3d2800; box-shadow: 0 0 0 0.15em #fff, 0 0.3em 0.7em rgba(30, 14, 58, 0.35); }
+.story-key svg { width: 1.9em; }
+.story-print { display: grid; grid-template-columns: repeat(5, 1.25em); gap: 0.12em; padding: 0.45em; border-radius: 0.5em; background: #f4f0fa; box-shadow: 0 0 0 1px #c9cedb; }
+.story-print i { height: 1.25em; border-radius: 0.2em; background: #5b2a9e; }
+
+.story-envelope { display: grid; place-items: center; width: 7em; height: 4.6em; border-radius: 0.3em; background: linear-gradient(to top right, transparent 49.2%, #b9a988 49.5% 50.5%, transparent 50.8%) 0 0 / 50% 62% no-repeat, linear-gradient(to top left, transparent 49.2%, #b9a988 49.5% 50.5%, transparent 50.8%) 100% 0 / 50% 62% no-repeat, #f6ecd6; box-shadow: 0 0 0 1px #b9a988, 0 0.35em 0.8em -0.2em rgba(30, 14, 58, 0.5); transition: opacity 0.4s, scale 0.5s; }
+.story-envelope svg { width: 1.5em; padding: 0.35em; border-radius: 50%; background: var(--relay); color: #fff; }
+
+/* What's found of something: that it's right, or isn't. */
+.story-mark { position: absolute; z-index: 3; right: -0.7em; top: -0.7em; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: var(--relay); color: #fff; box-shadow: 0 0 0 0.15em #fff; }
+.story-mark svg { width: 1.3em; }
+.story-mark.no { background: var(--no); }
+
+/* The words are all in one place, so nothing moves when they change. */
+.story-says { display: grid; margin-top: 1rem; text-align: center; transition: opacity 0.4s; }
+.story .story-says p { grid-area: 1 / 1; color: var(--fg); font-size: 1.25rem; line-height: 1.45; }
+.story-says p.there { transition: opacity 0.5s 0.5s; }
+
+.story-foot { position: relative; display: flex; align-items: center; justify-content: center; min-height: 2rem; margin-top: 0.6rem; }
+.story-dot { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.story-dot::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--muted); opacity: 0.45; }
+.story-dot[aria-current]::before { background: var(--fg); opacity: 1; }
+.story-pause { position: absolute; right: 0; min-width: 4.6rem; padding: 0.25rem 0.7rem; border: 1px solid var(--line); border-radius: 2rem; background: none; color: var(--muted); font: 600 0.9rem/1.5 var(--sans); cursor: pointer; }
+.story-pause:hover { color: var(--fg); }
+
+.story.at-once * { transition: none !important; }
+
+@container (max-width: 42rem) {
+  .story-stage { height: 28em; font-size: min(3.7cqi, 1rem); }
+  .story-at.story-at { left: calc(50% + var(--nx, var(--x, 0em))); top: calc(50% + var(--ny, var(--y, 0em))); }
+  .story-phone:is(.story-left, .story-right) .story-screen { height: 16.5em; }
+  .story .story-says p { font-size: 1.12rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story * { transition: none !important; animation: none !important; }
+  .story-pause { display: none; }
+}

@@ -1,0 +1,22 @@
+/* The picture of what a relay may choose (sim/policy.ts), on what's in story.css:
+   a relay with a sign on it, and papers that come to it. */
+
+.policy-relay.story-relay { --x: 9em; --nx: 0em; --ny: -6.8em; width: 16em; }
+[data-sim='policy']:is([data-scene='relay'], [data-scene='gone']) .policy-relay.story-relay { --x: 0em; --ny: 0em; }
+.story .policy-sign { padding: 0.15em 1.1em; border: 0.16em solid #1a1f38; border-radius: 0.3em; background: #fff; font-size: 1.15em; font-weight: 700; }
+.policy-relay .story-place { width: 12em; height: 6.6em; }
+[data-sim='policy'] .story-from { --ny: 7.4em; }
+.policy-small, .policy-post { width: 12em; height: 6.4em; }
+.policy-size { position: absolute; right: 0.6em; bottom: 0.4em; padding: 0 0.6em; border-radius: 1em; background: #e4e7ee; font-weight: 650; }
+.policy-large { width: 15em; height: 14em; }
+.policy-large i:not(.story-face) { display: block; height: 0.45em; margin-top: 0.6em; border-radius: 1em; background: #d4d8e2; }
+.policy-large > i:nth-of-type(3n) { width: 70%; }
+.policy-post code { display: grid; margin-top: 0.35em; padding: 0; border: 0; background: none; color: #5a6070; font: 600 1.02em/1.5 var(--mono); }
+.policy-post code span { grid-area: 1 / 1; transition: none; }
+[data-sim='policy']:is([data-scene='found'], [data-scene='take']) .policy-post code { color: var(--relay); }
+
+@container (max-width: 42rem) {
+  [data-sim='policy'] .story-stage { height: 29em; }
+  .policy-large { height: 11em; }
+  .policy-large > i:nth-of-type(n + 7) { display: none; }
+}

@@ -32,7 +32,7 @@ export function key(label: string): Signer {
 }
 
 export function kem(label: string) {
-  return kemKeyPair(seed(`xwing/${label}`, 32));
+  return kemKeyPair(seed(`mlkem768/${label}`, 64));
 }
 
 export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00.000Z, in milliseconds
@@ -55,12 +55,9 @@ export const DEFINITIONS = {
   profile: PROFILE_DEFINITION,
   follow: FOLLOW_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
-  statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
-  /** A regular kind only a space's owner writes (02 §3.10): only the owner removes one. */
-  announcement: { name: 'announcement', storage: 'regular', space: 'required', author: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
+  statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
   article: {
     name: 'article',
-    storage: 'addressable',
     slot: { type: 'string' },
     body: {
       type: 'object',
@@ -83,12 +80,10 @@ export const DEFINITIONS = {
       },
     },
   },
-  /** 02 §5.18's example of an encrypted field. */
+  /** 03 §5.19's example of an encrypted field. */
   notes: {
     name: 'example-notes',
-    storage: 'addressable',
     slot: { type: 'string', max: 0 },
-    space: 'forbidden',
     readers: ['author'],
     body: {
       type: 'object',
@@ -97,7 +92,7 @@ export const DEFINITIONS = {
         notes: {
           type: 'encrypted',
           key: 'body.key',
-          of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], closed: false },
+          of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], open: true },
         },
       },
       required: ['key', 'notes'],
@@ -105,27 +100,23 @@ export const DEFINITIONS = {
   },
   mute: {
     name: 'mute',
-    storage: 'addressable',
     slot: { type: 'identity' },
     body: { type: 'object', fields: {} },
   },
   /** A kind whose slot is an address. */
   bookmark: {
     name: 'bookmark',
-    storage: 'addressable',
     slot: { type: 'address' },
     body: { type: 'object', fields: { note: { type: 'string', max: 200 } } },
   },
   typing: {
     name: 'typing',
-    storage: 'regular',
     expires: 'required',
     maxLifetime: 60,
     body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] } } },
   },
   'zap-goal': {
     name: 'zap-goal',
-    storage: 'regular',
     body: {
       type: 'object',
       fields: {
@@ -138,13 +129,11 @@ export const DEFINITIONS = {
   },
   scores: {
     name: 'scores',
-    storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } } },
   },
-  /** Something for sale, sorted by its price (02 §7). */
+  /** Something for sale, sorted by its price (03 §7). */
   listing: {
     name: 'listing',
-    storage: 'addressable',
     slot: { type: 'string' },
     body: {
       type: 'object',
@@ -157,13 +146,11 @@ export const DEFINITIONS = {
   /** Scores again, unindexed. */
   tally: {
     name: 'tally',
-    storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' } } } },
   },
-  /** A ticket in a tracker: its slot and fields take patterns (02 §5.1). */
+  /** A ticket in a tracker: its slot and fields take patterns (03 §5.1). */
   ticket: {
     name: 'ticket',
-    storage: 'addressable',
     slot: { type: 'string', pattern: '[A-Z]{2,5}-[0-9]{1,6}' },
     body: {
       type: 'object',
@@ -176,12 +163,11 @@ export const DEFINITIONS = {
     },
   },
   /**
-   * A card: unions and members the kind doesn't name (02 §5.13). Its body
-   * isn't closed, nor is `extra`, nor the union `embed`.
+   * A card: unions and members the kind doesn't name (03 §5.13). Its body
+   * is open, and so are `extra` and the union `embed`.
    */
   card: {
     name: 'card',
-    storage: 'regular',
     types: {
       link: { type: 'object', fields: { url: { type: 'url', max: 2048 }, title: { type: 'string', max: 200 } }, required: ['url'] },
     },
@@ -191,7 +177,6 @@ export const DEFINITIONS = {
         content: { type: 'string', max: 10000, index: ['text'] },
         attachment: {
           type: 'union',
-          tag: 'variant',
           index: ['exact'],
           variants: {
             image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, alt: { type: 'string', max: 4000 } }, required: ['url'] },
@@ -200,25 +185,18 @@ export const DEFINITIONS = {
             link: { type: 'ref', to: 'link' },
           },
         },
-        price: {
-          type: 'union',
-          index: ['exact'],
-          variants: { amount: { type: 'integer', min: 0 }, free: { type: 'string', values: ['free'] } },
-        },
         embed: {
           type: 'union',
-          tag: 'variant',
-          closed: false,
+          open: true,
           index: ['exact'],
           variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
         },
-        // A tagged union as an array's elements, its tag indexed (02 §5.12).
+        // A union as an array's elements, its `variant` indexed (03 §5.12).
         media: {
           type: 'array',
           max: 4,
           of: {
             type: 'union',
-            tag: 'variant',
             index: ['exact'],
             variants: {
               image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] } }, required: ['url'] },
@@ -226,39 +204,34 @@ export const DEFINITIONS = {
             },
           },
         },
-        // An array of an untagged union, indexed in a mode each variant allows (02 §7.5).
-        labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
-        extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
+        extra: { type: 'object', open: true, fields: { source: { type: 'url', max: 2048 } } },
       },
-      closed: false,
+      open: true,
     },
   },
-  /** A statement that may take the place of an earlier one, which publishing it deletes (02 §6.3, 04 §5). */
+  /** A statement that may take the place of an earlier one, which publishing it deletes (03 §6.2, 04 §5). */
   correction: {
     name: 'correction',
-    storage: 'regular',
     expires: 'forbidden',
     deleters: [],
     body: {
       type: 'object',
       fields: {
         content: { type: 'string', max: 1000, index: ['text'] },
-        replaces: { type: 'id', target: { space: 'same' }, deletes: true },
+        replaces: { type: 'id', deletes: true },
       },
       required: ['content'],
     },
   },
-  /** A moderator's action on others' records, with a reason from a list, which deletes them (02 §6.3, 10 §4). */
+  /** A moderator's action on others' records, with a reason from a list, which deletes them (03 §6.2, 12 §4). */
   takedown: {
     name: 'takedown',
-    storage: 'regular',
     expires: 'forbidden',
     deleters: [],
-    space: 'required',
     body: {
       type: 'object',
       fields: {
-        records: { type: 'array', of: { type: 'address', target: { space: 'same' }, deletes: true }, min: 1, max: 64, unique: true },
+        records: { type: 'array', of: { type: 'address', deletes: true }, min: 1, max: 64, unique: true },
         reason: { type: 'string', values: ['spam', 'abuse', 'off-topic'], index: ['exact'] },
       },
       required: ['records', 'reason'],
@@ -267,7 +240,6 @@ export const DEFINITIONS = {
   /** A post that indexes nothing. */
   note: {
     name: 'note',
-    storage: 'regular',
     body: { type: 'object', fields: { content: { type: 'string' }, topics: { type: 'array', of: { type: 'string' } } } },
   },
 } satisfies Record<string, Definition>;
@@ -287,19 +259,19 @@ const keyRecords = new Map<string, AnkhRecord>();
 
 /**
  * A test identity: a root with label `<name>/root` and signing keys with labels
- * `<name>/key/<n>` (03 §10). Key records are cached, because SLH-DSA signing is slow.
+ * `<name>/key/<n>` (01 §10). Key records are cached, because SLH-DSA signing is slow.
  */
 export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
-  /** A signing key, with what records it signs name in `key` (03 §4). */
+  /** A signing key, with what records it signs name in `key` (01 §4). */
   const named = (k: Signer) => ({ ...k, id: keySlot(r.identity, k.key, k.allow) });
   const signing = (n: number) => named(key(`${name}/key/${n}`));
   /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
-    o: { at?: number; edits?: AnkhRecord; revoked?: Revocation; until?: number; name?: string; allow?: Filter[] } = {},
+    o: { at?: number; edits?: AnkhRecord; revoked?: Revocation; until?: number; allow?: Filter[] } = {},
   ) => {
-    const cacheKey = JSON.stringify([name, n, o.at, o.edits?.id, o.revoked, o.until, o.name, o.allow]);
+    const cacheKey = JSON.stringify([name, n, o.at, o.edits?.id, o.revoked, o.until, o.allow]);
     if (!keyRecords.has(cacheKey)) {
       keyRecords.set(
         cacheKey,
@@ -310,14 +282,13 @@ export function makeIdentity(name: string) {
           updated: at(o.at),
           revoked: o.revoked,
           until: o.until === undefined ? undefined : at(o.until),
-          name: o.name,
           allow: o.allow,
         }),
       );
     }
     return keyRecords.get(cacheKey)!;
   };
-  /** Signing key n as a key limited by `allow` names itself in records (03 §4.1). */
+  /** Signing key n as a key limited by `allow` names itself in records (01 §4.1). */
   const limited = (n: number, allow: Filter[]) => named(limitedSigner(signing(n), allow));
   return { name, identity: r.identity, root: r, signing, limited, issue };
 }
@@ -330,7 +301,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  * says otherwise; without, it is regular, a `statement` unless `kind` says
  * otherwise. A later version passes the version it `edits`, and keeps its
  * `published`; or it gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
- * that space (10 §2).
+ * that space (12 §2).
  */
 export function record(
   who: TestIdentity,
@@ -353,7 +324,7 @@ export function record(
 }
 
 /** A post's or a statement's body. */
-/** A reference to a record (01 §5.2): its author, kind and id, and its slot if it has one. */
+/** A reference to a record (02 §5.2): its author, kind and id, and its slot if it has one. */
 export const uri = uriOf;
 /** What a record says of one it refers to, in refs (kinds/fields.md#references): its URI, the id seen, and relay hints. */
 export const ref = refOf;
@@ -383,7 +354,7 @@ export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }
 
-/** Give a store a kind's definition, as one fetched from `/kinds/<kind>` (05 §4). */
+/** Give a store a kind's definition, as one fetched from `/kinds/<kind>` (07 §4). */
 export function teach(s: Store, definition: Definition): DefinitionResult {
   return s.addDefinition(kindOf(definition), definitionBytes(definition));
 }

@@ -39,13 +39,13 @@ test('meta.bytes is a record\'s size in canonical form, signature and all', () =
   assert.deepEqual(s.answer({ where: { id: long.id }, fields: { sig: 0, 'body.content': 0, 'meta.bytes': 1 } })[0]!.meta, { bytes: byteLength(long) });
 });
 
-test('a record\'s forms are for accept, not meta: no meta.did, meta.root, meta.alg, meta.cid or meta.hash (01 §4)', () => {
+test('a record\'s forms are for accept, not meta: no meta.did, meta.root, meta.alg, meta.cid or meta.hash (02 §4)', () => {
   for (const name of ['did', 'root', 'alg', 'cid', 'hash']) {
     assert.match(err(() => checkQuery({ where: { ['meta.' + name]: 'x' } })), new RegExp('^unsupported: this relay doesn\'t give meta\\.' + name));
   }
 });
 
-test('accept: what a client can check, the defaults what this version defines (06 §7)', () => {
+test('accept: what a client can check, the defaults what this version defines (08 §7)', () => {
   const { s } = world();
   const e = record(ana, { at: 1, body: text('hi') });
   assert.deepEqual(s.publish(e), { ok: true });
@@ -65,7 +65,7 @@ test('accept: what a client can check, the defaults what this version defines (0
   // Every CID here is raw, of SHA-256: a client that reads only another type checks none of these.
   assert.deepEqual(q({ cid: ['raw/sha3-256'] }), []);
   assert.deepEqual(q({ cid: ['json/sha2-256'] }), [], 'the json codec\'s, which this version doesn\'t support');
-  // What else makes a record unsupported (01 §8) is accept's too: its space's kind
+  // What else makes a record unsupported (02 §8) is accept's too: its space's kind
   // and its space's owner. These records are no store's, only what accept is asked of.
   const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
   const space = (owner: string, kind: string) => `ankh:${owner}/${kind}/qk4ftwz7hd2ne`;
@@ -164,7 +164,7 @@ test('meta.seq is the order the store took records in, whatever their dates, the
   assert.equal(read.length, 17, 'all that had arrived by the last page');
 });
 
-test('a store restored from a backup gives no meta.seq it gave since the backup was made (01 §4.2)', () => {
+test('a store restored from a backup gives no meta.seq it gave since the backup was made (02 §4.2)', () => {
   let now = T0 + 10_000_000;
   const seqs = (s: ReturnType<typeof storeWith>) => s.answer({ where: { kind: K.statement }, sort: { 'meta.seq': 1 }, fields: { id: 1, 'meta.seq': 1 } }).map((e) => e.meta!.seq as number);
   const [lost, restored] = [storeWith(() => now, [ana]), storeWith(() => now, [ana])];

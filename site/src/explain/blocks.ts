@@ -52,36 +52,36 @@ const TOKEN_CLASS: Record<Token['type'], string> = {
   ellipsis: 'hljs-comment',
 };
 
-/** What the names in the notation of 11 and 13 mean. */
+/** What the names in the notation of 05 and 06 mean. */
 const NOTATION: [RegExp, Tip][] = [
   [/HKDF-SHA256/, { name: 'HKDF-SHA256', type: 'function', words: 'Makes a new key from a secret, `ikm`. A different `info` gives a different key ([RFC 5869](https://www.rfc-editor.org/rfc/rfc5869)).' }],
-  [/XChaCha20-Poly1305\.Seal/, { name: 'XChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 24 bytes, and adds a tag of 16 that shows any change.', at: '11 §2' }],
-  [/ChaCha20-Poly1305\.Seal/, { name: 'ChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 12 bytes, and adds a tag of 16 that shows any change.', at: '11 §3' }],
-  [/X-Wing\.\w+/, { name: 'X-Wing', type: 'algorithm', words: 'ML-KEM-768 with X25519, for encryption keys. Opening what’s sealed to one takes breaking both.', at: '13 §4' }],
-  [/SLH-DSA\.\w+/, { name: 'SLH-DSA', type: 'algorithm', words: 'Signatures that rest on hashes alone, for root keys.', at: '13 §4' }],
-  [/Falcon\.\w+/, { name: 'Falcon-512', type: 'algorithm', words: 'Small post-quantum signatures, for signing keys.', at: '13 §4' }],
-  [/SHA-256/, { name: 'SHA-256', type: 'function', words: 'A hash of 32 bytes.', at: '13 §2' }],
+  [/ChaCha20-Poly1305\.Seal/, { name: 'ChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 12 bytes, and adds a tag of 16 that shows any change.', at: '06 §2' }],
+  [/\bencrypt(?=\()/, { name: 'encrypt', type: 'function', words: 'Encrypts one message, with a key made for it alone.', at: '06 §2' }],
+  [/ML-KEM(-768)?\.\w+/, { name: 'ML-KEM-768', type: 'algorithm', words: 'Post-quantum agreement on a secret, for encryption keys.', at: '05 §4' }],
+  [/SLH-DSA\.\w+/, { name: 'SLH-DSA', type: 'algorithm', words: 'Signatures that rest on hashes alone, for root keys.', at: '05 §4' }],
+  [/Falcon\.\w+/, { name: 'Falcon-512', type: 'algorithm', words: 'Small post-quantum signatures, for signing keys.', at: '05 §4' }],
+  [/SHA-256/, { name: 'SHA-256', type: 'function', words: 'A hash of 32 bytes.', at: '05 §2' }],
   [/UTF-8/, { name: 'UTF-8', type: 'function', words: 'The text as bytes.' }],
-  [/base64url(?=[(<])/, { name: 'base64url', type: 'function', words: 'Bytes as text, 6 bits a character, without padding.', at: '13 §3' }],
-  [/base32(?=\()/, { name: 'base32', type: 'function', words: 'Bytes as text, 5 bits a character, in lowercase.', at: '13 §2' }],
-  [/varint(?=\()/, { name: 'varint', type: 'function', words: 'A number in as few bytes as it takes, 7 bits in each.', at: '13 §2' }],
-  [/\bseal(?=\()/, { name: 'seal', type: 'function', words: 'Encrypts to an encryption key, so that only who has its secret half can open it.', at: '11 §2' }],
-  [/\bbox(?=\()/, { name: 'box', type: 'function', words: 'Encrypts with a key that both sides have.', at: '11 §2' }],
-  [/\bD(?=\()/, { name: 'D', type: 'function', words: 'The CID of some JSON in canonical form.', at: '13 §2' }],
-  [/\bC(?=\()/, { name: 'C', type: 'function', words: 'The canonical form of some JSON: the one way to write it, so that its hash is always the same.', at: '13 §1' }],
+  [/base64url(?=[(<])/, { name: 'base64url', type: 'function', words: 'Bytes as text, 6 bits a character, without padding.', at: '05 §3' }],
+  [/base32(?=\()/, { name: 'base32', type: 'function', words: 'Bytes as text, 5 bits a character, in lowercase.', at: '05 §2' }],
+  [/varint(?=\()/, { name: 'varint', type: 'function', words: 'A number in as few bytes as it takes, 7 bits in each.', at: '05 §2' }],
+  [/\bseal(?=\()/, { name: 'seal', type: 'function', words: 'Encrypts to an encryption key, so that only who has its secret half can open it.', at: '06 §2' }],
+  [/\bbox(?=\()/, { name: 'box', type: 'function', words: 'Encrypts with a key that both sides have.', at: '06 §2' }],
+  [/\bD(?=\()/, { name: 'D', type: 'function', words: 'The CID of some JSON in canonical form.', at: '05 §2' }],
+  [/\bC(?=\()/, { name: 'C', type: 'function', words: 'The canonical form of some JSON: the one way to write it, so that its hash is always the same.', at: '05 §1' }],
   [/‖/, { name: '‖', words: 'Joins bytes, one after the other.' }],
-  [/\baad\b/, { name: 'aad', type: 'bytes', words: 'What’s authenticated beside the message, and not sent with it: both sides must have the same, or it doesn’t open.', at: '11 §2' }],
-  [/"ankh\/v1\/[^"]*"/, { name: 'Context', prose: true, type: 'string', words: 'What this use of the key is for, so that no other use gives the same bytes.', at: '13 §6' }],
+  [/\baad\b/, { name: 'aad', type: 'bytes', words: 'What’s authenticated beside the message, and not sent with it: both sides must have the same, or it doesn’t open.', at: '06 §2' }],
+  [/"ankh\/v1\/[^"]*"/, { name: 'Context', prose: true, type: 'string', words: 'What this use of the key is for, so that no other use gives the same bytes.', at: '05 §6' }],
 ];
 
 const HEADERS: Record<string, Tip> = {
-  authorization: { name: 'Authorization', type: 'header', words: 'Who the request is from: a token, after its scheme’s name.', at: '07 §2' },
-  'www-authenticate': { name: 'WWW-Authenticate', type: 'header', words: 'What the service asks for: its `url`, and where to send key records.', at: '07 §5' },
-  'ankh-challenge': { name: 'Ankh-Challenge', type: 'header', words: 'A challenge offered early, by the URL of its page.', at: '08 §2' },
-  location: { name: 'Location', type: 'header', words: 'The query for the stored record, by its id.', at: '05 §2' },
-  etag: { name: 'ETag', type: 'header', words: 'The version of the answer, for `If-None-Match`. A definition’s is its kind.', at: '05 §1.5' },
-  'cache-control': { name: 'Cache-Control', type: 'header', words: 'How long caches may keep the answer.', at: '05 §1.5' },
-  'content-type': { name: 'Content-Type', type: 'header', words: 'What the body is.', at: '13 §1.1' },
+  authorization: { name: 'Authorization', type: 'header', words: 'Who the request is from: a token, after its scheme’s name.', at: '09 §2' },
+  'www-authenticate': { name: 'WWW-Authenticate', type: 'header', words: 'What the service asks for: its `url`, and where to send key records.', at: '09 §5' },
+  'ankh-challenge': { name: 'Ankh-Challenge', type: 'header', words: 'A challenge offered early, by the URL of its page.', at: '10 §2' },
+  location: { name: 'Location', type: 'header', words: 'The query for the stored record, by its id.', at: '07 §2' },
+  etag: { name: 'ETag', type: 'header', words: 'The version of the answer, for `If-None-Match`. A definition’s is its kind.', at: '07 §1.5' },
+  'cache-control': { name: 'Cache-Control', type: 'header', words: 'How long caches may keep the answer.', at: '07 §1.5' },
+  'content-type': { name: 'Content-Type', type: 'header', words: 'What the body is.', at: '07 §1.3' },
   'content-encoding': { name: 'Content-Encoding', type: 'header', words: 'How the body is encoded.' },
   ttl: { name: 'TTL', type: 'header', words: 'How long the push service keeps the push, in seconds: 3 days.', at: '14 §3.2' },
   urgency: { name: 'Urgency', type: 'header', words: 'That the push is worth waking the device for.', at: '14 §3.2' },
@@ -180,13 +180,13 @@ class Page {
     let event = '';
     return source.split(/(?<=\n)/).flatMap((line): ElementContent[] => {
       const [, name, space, value, end] = /^(event|id|data)(: )(.*)(\n?)$/.exec(line) ?? [];
-      if (!name) return [this.piece(line, 'hljs-comment', line.trim() ? { name: 'Comment', prose: true, words: 'A line that means nothing, to show that the stream is still open.', at: '06 §10' } : undefined)];
+      if (!name) return [this.piece(line, 'hljs-comment', line.trim() ? { name: 'Comment', prose: true, words: 'A line that means nothing, to show that the stream is still open.', at: '08 §10' } : undefined)];
       if (name === 'event') event = value!;
       const words = { event: 'What kind of message follows.', id: 'Relays send no `id`, and clients ignore it.', data: 'The message, as one line of JSON.' }[name]!;
       return [
-        this.piece(name, 'hljs-attr', { name, words, at: '06 §10' }),
+        this.piece(name, 'hljs-attr', { name, words, at: '08 §10' }),
         { type: 'text', value: space! },
-        ...(name === 'data' ? this.json(value!, [event === 'closed' ? 'error' : 'result']).children : [this.piece(value!, 'hljs-keyword', EVENTS[value!] ? { name: value!, type: 'event', words: EVENTS[value!], at: '06 §10' } : undefined)]),
+        ...(name === 'data' ? this.json(value!, [event === 'closed' ? 'error' : 'result']).children : [this.piece(value!, 'hljs-keyword', EVENTS[value!] ? { name: value!, type: 'event', words: EVENTS[value!], at: '08 §10' } : undefined)]),
         { type: 'text', value: end! },
       ];
     });

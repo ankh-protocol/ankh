@@ -23,12 +23,12 @@ relay. An identity may have many, each with its own queries.
 | `GET /push` | Lists the identity's registrations (§1.2) |
 | `DELETE /push/<id>` | Removes one (§1.3) |
 
-All need authentication ([07 §7](07-authentication.md#7-relays)), or get
+All need authentication ([09 §7](09-authentication.md#7-relays)), or get
 `auth-required`. Their answers MUST have `Cache-Control: no-store`.
 
 They're for the identity that the request authenticates, by the key that
 signed its `auth` record. **A limited key**
-([03 §4.1](03-keys.md#41-limited-keys)) sees and removes only the
+([01 §4.1](01-keys.md#41-limited-keys)) sees and removes only the
 registrations it made last: to it, others don't exist.
 
 ### 1.1 Registering
@@ -53,13 +53,13 @@ registrations it made last: to it, others don't exist.
 | --- | --- |
 | `name` | What people know the app and device by, 1 to 100 characters |
 | `target` | Where to push, and the keys to do it with (§2) |
-| `queries` | At least one [query](06-queries.md#1-a-query), by names of the app's choice: 1 to 32 of `A`–`Z` `a`–`z` `0`–`9` `-` `_` |
+| `queries` | At least one [query](08-queries.md#1-a-query), by names of the app's choice: 1 to 32 of `A`–`Z` `a`–`z` `0`–`9` `-` `_` |
 
 All are required. Others, in `target` too, are `invalid`.
 
 - A query here has `where`, and may have `accept`. Others of its members are
   `invalid`.
-- A registration's **id** is the CID ([13 §2](13-encoding.md#2-hashing)) of
+- A registration's **id** is the CID ([05 §2](05-encoding.md#2-hashing)) of
   `target.url`'s UTF-8 bytes, so it's the same on every relay.
 - One with the same id, of the same identity, is replaced whole. Nothing else
   of it is kept but `created` (§1.2).
@@ -74,7 +74,7 @@ The relay answers `200`:
 it's opened and less than half of that is left, or when something in its
 registration has changed.
 
-**Limits** ([08 §1.2](08-policy.md#12-limits)): over `maxPushBytes` for the
+**Limits** ([10 §1.2](10-policy.md#12-limits)): over `maxPushBytes` for the
 body, `too-large`; over `maxPushQueries`, or a query over a query's own
 limits, `unsupported`; a new registration over `maxRegistrations`,
 `rate-limited`, without `Retry-After`, as one has to be removed first.
@@ -96,7 +96,7 @@ limits, `unsupported`; a new registration over `maxRegistrations`,
 - `created`: when it was first registered. The latest comes first.
 
 To show someone all their devices, an app asks each relay they may be
-registered with, their homes ([09](09-homes.md)) first, and shows each id
+registered with, their homes ([11](11-homes.md)) first, and shows each id
 once. To remove a device, it removes it from each.
 
 ### 1.3 Removing
@@ -109,7 +109,7 @@ A relay MUST stop pushing to a registration, and drop it:
 
 - at `expires`;
 - once it wouldn't take a new record from the key that registered it
-  ([03 §8](03-keys.md#8-what-relays-and-clients-do)), which is compromised,
+  ([01 §8](01-keys.md#8-what-relays-and-clients-do)), which is compromised,
   past its `until`, or no longer on the relay;
 - when its target is gone (§3.2).
 
@@ -129,7 +129,7 @@ A target is a Web Push subscription, as a browser gives a web app
 | `vapid` | The private key that pushes to it are signed with ([RFC 8292](https://www.rfc-editor.org/rfc/rfc8292)): 32 bytes, a P-256 scalar |
 
 - All but `url` are base64url
-  ([13 §3](13-encoding.md#3-binary-values)). A malformed target is `invalid`.
+  ([05 §3](05-encoding.md#3-binary-values)). A malformed target is `invalid`.
 - **The app makes `vapid`** when it subscribes, gives the push service its
   public key (as `applicationServerKey` in a browser), and gives every relay
   it registers with the same private one. It MUST be a new one for each
@@ -145,12 +145,12 @@ A target is a Web Push subscription, as a browser gives a web app
 ### 3.1 Which records
 
 A registration's queries are as subscriptions
-([06 §10](06-queries.md#10-subscriptions)) that begin after `live`: they match
+([08 §10](08-queries.md#10-subscriptions)) that begin after `live`: they match
 what arrives, joins, spaces and readers included, as the registration's
 identity may read it at that moment. A record is pushed once for each
 registration, however many of its queries match. It isn't pushed:
 
-- if its time ([01 §2.7](01-records.md#27-updated)) is over 3 days ago: old
+- if its time ([02 §2.7](02-records.md#27-updated)) is over 3 days ago: old
   records arrive when someone moves to the relay;
 - by a query that the address's previous version, if the relay has it, matches
   too: an edit isn't news.
@@ -158,11 +158,11 @@ registration, however many of its queries match. It isn't pushed:
 A query that has come to be over the relay's limits, by what its subqueries
 find, matches nothing until it isn't.
 
-**Bursts.** A relay MAY hold back once it has sent a registration
-`maxPushes` pushes ([08 §1.2](08-policy.md#12-limits)) within 10 minutes. The
-last of them MUST then be a **catch-up**, with neither `record` nor `id`
-(§3.3): there may be more than it says. If more matches after that, the relay
-MUST send another once the 10 minutes are over.
+**Bursts.** A relay MAY hold back once it has sent a registration a number of
+pushes within 10 minutes, which MUST be at least 30. The last of them MUST then
+be a **catch-up**, with neither `record` nor `id` (§3.3): there may be more than
+it says. If more matches after that, the relay MUST send another once the 10
+minutes are over.
 
 ### 3.2 The request
 
@@ -170,7 +170,7 @@ One `POST` to `url`, as
 [RFC 8030 §5](https://www.rfc-editor.org/rfc/rfc8030#section-5) says:
 
 ```http
-POST /push/kq3v… HTTP/1.1
+POST /push/kq3v… HTTP/2
 Host: push.example.com
 Authorization: vapid t=eyJ0eXAi…, k=BP4z9KsN…
 Content-Encoding: aes128gcm
@@ -187,7 +187,7 @@ Urgency: high
 - **`Authorization`:** a token signed with `vapid`
   ([RFC 8292](https://www.rfc-editor.org/rfc/rfc8292)). `aud` is `url`'s
   origin, `exp` at most 24 hours away, and `sub` the relay's `contact`
-  ([08 §1](08-policy.md#1-relay-information)) if it has one, otherwise its
+  ([10 §1](10-policy.md#1-relay-information)) if it has one, otherwise its
   base URL.
 - **`TTL`:** 3 days, in seconds.
 - No `Topic`, which would tell the push service what goes together.
@@ -217,7 +217,7 @@ JSON, in UTF-8:
 
 To get it by its `id`, an app adds that to the `where` of a query that matched:
 a record of a kind with `readers`, or an unlisted one, isn't found by `id`
-alone ([06 §12](06-queries.md#12-readers)).
+alone ([08 §12](08-queries.md#12-readers)).
 
 It fits if it's at most **2,697 bytes**, which is what 2,800 leave after Web
 Push's own 103. A post usually does. A wrap doesn't. A catch-up (§3.1) has
@@ -228,7 +228,7 @@ only the first three.
 - **Decrypts** the push, and discards one that doesn't open: whoever has the
   target's `url` and `vapid` can send it anything, but without `auth` nothing
   that opens.
-- **Checks the record** as any other ([01 §8](01-records.md#8-validation)),
+- **Checks the record** as any other ([02 §8](02-records.md#8-validation)),
   and gets one it has only the `id` of. If it can't do either in the time the
   system gives it, it says only that there's something new.
 - **Shows each record once.** The same one comes from each relay the app
@@ -236,18 +236,18 @@ only the first three.
 - **On a catch-up**, queries the relay for what's new.
 - **When it's opened**, queries as if no push had come.
 - **Registers with each of the user's homes**
-  ([09 §4](09-homes.md#4-reading)), as what others send them may reach only
+  ([11 §4](11-homes.md#4-reading)), as what others send them may reach only
   one, and with any other relay it wants to hear of, such as a space's. When
   the homes change, so do these.
 - **Keeps apart what relays shouldn't tie to the user**, as unlisted records
-  ([02 §3.9](02-definitions.md#39-unlisted)) are for. It registers for those as
+  ([03 §3.8](03-definitions.md#38-unlisted)) are for. It registers for those as
   an identity made for the relay
-  ([08 §3](08-policy.md#3-identities-for-one-relay)), with a target of their
+  ([10 §3](10-policy.md#3-identities-for-one-relay)), with a target of their
   own: one `url` in two registrations shows that they're of one device. Other
   devices can't list these.
 - **Leaves out what it wouldn't show**, by its queries: the user's own
   records, and those they have muted
-  ([06 §8](06-queries.md#8-joins)). Browsers and Apple require something to be
+  ([08 §8](08-queries.md#8-joins)). Browsers and Apple require something to be
   shown for every push, or most.
 
 ## 5. Gateways

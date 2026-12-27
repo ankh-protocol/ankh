@@ -1,0 +1,23 @@
+/* The picture of what a kind is (sim/kinds.ts), on what's in story.css: a form,
+   blank and filled in, and a relay with a place for each. */
+
+.kinds-form { width: 11em; height: 7.6em; padding: 0; }
+.kinds-form > div { overflow: hidden; height: 100%; border-radius: 0.25em; }
+.story .kinds-name { padding: 0.15em 0.8em; background: #5b4a78; color: #fff; font-weight: 700; }
+.story .kinds-line { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; height: 1.65em; padding: 0 0.8em; }
+.story .kinds-line:nth-child(2) { margin-top: 0.3em; }
+.kinds-line span { color: #5a6070; }
+.kinds-line b { color: #1a1f38; font-weight: 650; }
+.kinds-line i { width: 5em; height: 1.3em; border: 2px dashed #b3b9c7; border-radius: 0.25em; color: #8a90a0; font-style: normal; font-size: 0.95em; line-height: 0.95; text-align: center; box-sizing: border-box; }
+.kinds-line .kinds-stars { color: #7a5f9e; letter-spacing: 0.02em; }
+.kinds-stars s { color: #ccd0da; text-decoration: none; }
+.kinds-form .story-who { margin: 0.1em 0.8em 0; font-size: 0.9em; }
+.kinds-blank { height: 7.6em; background: #f4f0fa; }
+
+.kinds-start { width: 1em; height: 1em; }
+.kinds-from { --x: -14.8em; --nx: 0em; --ny: 8.5em; width: 11em; height: 7.6em; }
+.kinds-relay.story-relay { --x: 7.5em; --nx: 0em; --ny: -5.5em; width: 25.5em; }
+.kinds-both { display: flex; gap: 1.1em; padding: 0.5em 0; }
+.kinds-both > div { width: 11em; height: 7.6em; }
+[data-sim='kinds'][data-scene='blank'] .kinds-blank { scale: 1.4; }
+.kinds-blank { transition: scale 0.9s; }

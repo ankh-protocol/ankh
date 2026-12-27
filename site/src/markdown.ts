@@ -55,7 +55,7 @@ export function remarkLinks({ root }: { root: string }) {
   };
 }
 
-/** A section, with the number of its chapter if it has one: `§2.1`, or `01 §2.1`. */
+/** A section, with the number of its chapter if it has one: `§2.1`, or `02 §2.1`. */
 const SECTION = /((?:\b\d\d )?§\d+(?:\.\d+)*)/;
 
 /**
@@ -175,7 +175,7 @@ export function rehypeProse() {
   };
 }
 
-/** The README's tables of documents as lists, each with its page's hieroglyph. */
+/** The overview's table of chapters as a list, each with its page's hieroglyph. */
 function chapterCards(tree: Root) {
   visit(tree, 'element', (node, index, parent) => {
     if (node.tagName !== 'table' || !parent || index === undefined) return;
@@ -203,7 +203,7 @@ function chapterCards(tree: Root) {
   });
 }
 
-/** How many paragraphs go in the title at most: the overview's has two. */
+/** How many paragraphs go in the title at most. */
 const LEDE = 2;
 
 /** Puts a page's title, with the part of the site it's in, what it's about and its hieroglyph, in a header. */
@@ -249,7 +249,7 @@ export function rehypeChapters({ root }: { root: string }) {
     const src = srcOf(file, root);
     const page = pages.find((p) => p.src === src);
     if (!page) return;
-    if (src === 'README.md') chapterCards(tree);
+    if (src === 'spec/README.md') chapterCards(tree);
     title(tree, page);
     if (page.adds === 'stone') rosettaStone(tree);
   };

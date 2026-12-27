@@ -66,8 +66,8 @@ export function currentRoom(rooms: Iterable<AnkhRecord>): AnkhRecord | undefined
 
 const aadOf = ({ ciphertext: _, ...rest }: Record<string, unknown>) => utf8(canonical(rest));
 
-/** kinds/room-record.md: a signed record for a room, whose `locator` names it, as relays keep it. `nonce` is for test vectors only. */
-export function createRoomRecord(inner: AnkhRecord, room: AnkhRecord, o: { deleter?: string; nonce?: Uint8Array } = {}): AnkhRecord {
+/** kinds/room-record.md: a signed record for a room, whose `locator` names it, as relays keep it. `salt` is for test vectors only. */
+export function createRoomRecord(inner: AnkhRecord, room: AnkhRecord, o: { deleter?: string; salt?: Uint8Array } = {}): AnkhRecord {
   const secret = room.body.secret as string;
   const rest = { locator: roomLocator(secret), ...(o.deleter === undefined ? {} : { deleter: o.deleter }) };
   if (inner.body.locator !== rest.locator) fail('invalid', 'body.locator: the record is for another room, or another version of it');
@@ -75,13 +75,13 @@ export function createRoomRecord(inner: AnkhRecord, room: AnkhRecord, o: { delet
     kind: ROOM_RECORD_KIND,
     published: timeOf(inner),
     ...(inner.expires === undefined ? {} : { expires: inner.expires }),
-    body: { ...rest, ciphertext: b64u.encode(box(roomKey(secret), aadOf(rest), padded(inner), o.nonce)) },
+    body: { ...rest, ciphertext: b64u.encode(box(roomKey(secret), aadOf(rest), padded(inner), o.salt)) },
   });
 }
 
 /**
  * kinds/room-record.md: the signed record in one from a room, checked but for
- * its signature: whoever uses it validates it as any record (01 §8). Throws
+ * its signature: whoever uses it validates it as any record (02 §8). Throws
  * `unsupported:` without the definition of its kind.
  */
 export function openRoomRecord(e: AnkhRecord, room: AnkhRecord, lookup: KindLookup): AnkhRecord {

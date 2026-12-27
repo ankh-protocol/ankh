@@ -37,432 +37,6 @@ secp256k1 falls, every account falls with it. Ankh keeps "the identity is a
 public key, nothing to register", but that key only issues other keys, and
 it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
 
-## Records
-
-### Records, not events
-
-**"Record", because records can be edited and versioned.**
-
-- An event happens once. A post or a profile doesn't.
-- "Object" and "document" clash with JSON objects and DID documents.
-
-### A body object instead of tags and content
-
-**One JSON object, typed by the kind**
-([01 §3](../spec/01-records.md#3-the-body)).
-
-- Positional string tags push structure into JSON inside `content`, where
-  relays can't see it.
-- One dotted path names a field in the record, the query and the index.
-- No `null`, no floats and no JSON-LD. Values compare across records.
-
-Rejected: tags, and ActivityPub's free-for-all.
-
-### Twelve members, seven of them in a public regular record
-
-**Nostr's hidden protocol fields become members**
-([01 §2](../spec/01-records.md#2-the-envelope)).
-
-| Nostr | Ankh | Why |
-| --- | --- | --- |
-| `pubkey` | `author`, `key` | The identity outlives its keys |
-| `created_at` | `published`, `updated` | Addressable records are edited |
-| `d` tag | `slot` | Addressable records have an address |
-| `expiration` tag | `expires` | Relays enforce it |
-| `nonce` tag | `nonce` | Work without reading tags |
-| `h` tag | `space` | Access control |
-| `tags`, `content` | `body` | A structured, queryable body |
-
-- `id` stays: everything names records by it.
-- `key` saves trying every key the author has.
-- `published` stays in every version, because feeds sort by it and
-  deletions go by it.
-- A record by nobody has the same seven, its `key` and `sig` `null`
-  ([01 §6](../spec/01-records.md#6-records-by-nobody)).
-
-### A closed envelope
-
-**Members belong to the protocol. Everything a kind adds goes in the body.**
-
-- Kind fields at the top level would take names the protocol may need later.
-- Relays refuse unknown members rather than store what they can't enforce.
-
-Rejected: top-level common fields, in the style of ActivityStreams.
-
-### camelCase names
-
-**Multi-word member names are camelCase, by grammar.**
-
-- Clients are mostly JavaScript, and Ankh borrows from camelCase sources
-  (ActivityStreams, Lexicon, DID, MongoDB).
-- As a grammar rule, it makes fields match across kinds. Values stay
-  kebab-case.
-
-### Regular and addressable records
-
-**Two storage rules, chosen by the kind.**
-
-- Regular records are named by id and never change. Auth records and
-  deletions have to be final.
-- Addressable records live at (author, kind, slot) and can be edited. That
-  covers replaceable records (slot `""`) and ephemeral ones (a short
-  `expires`).
-- Addressable is the default. Posts get random slots, so authors can fix
-  them ([Storage and slots](../kinds/design.md#storage-and-slots)).
-
-Rejected: everything addressable (finality is lost), Nostr's four ranges,
-and a `ulid` slot type (nothing sorts by slot).
-
-### What relays know goes in `meta`
-
-**One reserved path, `meta.*`, for values a relay computes:** URI, work,
-score, bytes, order and time of arrival.
-
-- It replaces one-off pseudo-members (`address`, `score`, `$work`).
-- Filters and joins work on it unchanged, and it can't collide with a member.
-- It is sent only when `fields` asks for it.
-- `meta.bytes` lets a client cap record size, and every relay must apply it.
-
-Rejected:
-
-- A `{record, info}` wrapper, which would change every answer's shape.
-- `meta.address`, the URI of an addressable record alone. It would be
-  `meta.uri` again, and a second way to ask the same thing. An address never
-  equals a regular record's URI, so joins need no path of their own for it, and
-  `slot` tells which records are addressable.
-
-### Relays put what they store in order
-
-**Every relay numbers what it stores, and `meta.seq` only ever goes up**
-([01 §4.2](../spec/01-records.md#42-metaseq)).
-
-- `published` is the author's claim. It can be backdated, and a record made
-  long ago can arrive now, so "what's new since" can't be asked by it.
-- With one order that never changes behind a reader, a client reads on from
-  where it stopped, and whoever copies a relay does too.
-- It settles races without the relay knowing what they're about. An encrypted
-  group whose members change it at once must agree on which change came
-  first: in MLS, one Commit ends each epoch
-  ([RFC 9750 §5.2](https://www.rfc-editor.org/rfc/rfc9750#section-5.2)). They
-  take the first valid one in one relay's order, and the relay can read none.
-- The relay is trusted for that order, not for the content: it could still
-  leave records out, or show people different ones.
-- Numbers may skip, so a relay can take them from its clock. One that counted
-  1, 2, 3 and was restored from a backup would hand out numbers again that
-  clients have read past, and they'd miss those records. It would also show how
-  many records it holds that a client can't read.
-- `meta.received` is apart from it, and says when. Every relay knows it, so
-  clients needn't do without.
-
-The cost: a relay of many servers has to agree on the numbers it gives, for
-all it stores ([to do](todo.md#requests)).
-
-Rejected:
-
-- One field for both, a time that only goes up. Two records can arrive in one
-  millisecond, and clocks are set back, so it would have to give times that
-  aren't true.
-- A [ULID](https://github.com/ulid/spec). Many servers can make them without
-  asking each other, but then two of one millisecond are in random order, and
-  a slow clock puts records in the past. With the rule that prevents it, it's
-  a number in a longer form.
-- Sorting by `meta.received`. It's `meta.seq`'s order, but for ties and clocks
-  set back, and would cost an index.
-- The first record to claim a name winning, with the rest refused. A relay
-  can't tell a broken or malicious claim from a good one if it's encrypted, so
-  one could block a group for good. In an order, readers skip it.
-- A rule for ties by `published` and `id` alone. It needs no relay, but the
-  winner may arrive last, so everyone has to be ready to undo, and backdating
-  wins.
-
-### Addresses are `ankh:` URIs
-
-**`ankh:<did>/<kind>/<slot>`, in one fixed encoding**
-([01 §5.1](../spec/01-records.md#51-a-records-uri)).
-
-- `did:key` contains colons, so addresses split on `/`.
-- No `//`: `at://<did>` is an invalid URI that many parsers reject.
-- One form means equal addresses are equal strings.
-- Ids stay bare hashes.
-
-Rejected: `<author>:<kind>:<slot>`.
-
-### References are URIs
-
-**A field that refers to something holds its URI; `refs` holds the version
-seen and relay hints** ([References](../kinds/fields.md#references)).
-
-- One string, so one condition finds it, and a join compares it with
-  `meta.uri` as it is: `{"body.parent": {"$in": {…, "$select": "meta.uri"}}}`.
-- Records and the rest of the web are named the same way, so a field takes
-  either without a union.
-- A record's author isn't a value of its own, so replies notify by
-  `mentions`, as Nostr's `p` tags do.
-- A URI names an address, not a version: edits keep it. `id` in `refs` says
-  what was seen, unindexed, since no query asks for it.
-- `relays` gives hints, for someone who has nothing else of the author's and so
-  can't look up their homes.
-
-### Proof of work on the id
-
-**NIP-13's leading zero bits, with `nonce` as a member**
-([01 §7](../spec/01-records.md#7-proof-of-work)).
-
-- No committed target. Spam is about averages, and lucky ids average out.
-- The client does the work, since the id covers the author, key and time.
-- The work is bound to the record, not to a relay. Records dated in the
-  future are refused, so work can't be stockpiled.
-- Relays publish their minimums, and a `work` challenge names the number. A
-  query filters on work with `meta.work`.
-- Requests carry work in their `auth` record, so work on requests needs
-  nothing new.
-
-The cost: `nonce` sorts last, so each try rehashes about 120 bytes. In
-JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s
-(`npm run measure:work`).
-
-### Unsupported, not invalid
-
-**A form a verifier doesn't know is "unsupported", not invalid**
-([01 §8](../spec/01-records.md#8-validation)).
-
-- Otherwise every new form would make later records malformed to older
-  software.
-- Only the forms that must be checked count: the record's own id, kind, key,
-  author and space. Anywhere else a value need only be well-formed.
-- Well-formed values are bounded in size, so unknown ones stay cheap.
-
-## Kind definitions
-
-### Kinds are definitions, named by their hash
-
-**A kind is the CID of a definition: a schema plus storage, slot, expiry and
-index rules** ([02](../spec/02-definitions.md)).
-
-- No registry and no collisions. Numbers need a registry. Domains tie a kind
-  to whoever owns the domain.
-- Relays check and index kinds written after the relays were.
-- A kind never changes under its records. A fix is a new kind, and
-  `kind-info` says what replaced what
-  ([Kind info](../kinds/kind-info.md)).
-- Definitions are unsigned, so no revoked key can take a kind down, and
-  the kinds defined here need no author.
-
-The cost: 59 characters per kind (they compress well), and a definition sent
-with every record
-([below](#definitions-travel-with-every-record)). Rejected: Nostr's numbers, and
-AT Protocol's NSIDs, which resolve through DNS and so can change.
-
-### What's in the protocol, and what's only a kind
-
-**If someone else could have published it as a kind, and every relay and
-signer would work the same, it isn't part of the protocol.** That leaves seven
-kinds in it ([02 §9](../spec/02-definitions.md#9-the-protocols-own-kinds)).
-
-- A post passes the test: relays store it, index it and delete it by its
-  definition, and by nothing else. So do wraps, sites and the messages of
-  channels, though they look like machinery.
-- `key`, `space`, `member`, `auth` and `encryption-key` don't: rules name
-  them. Nor does `homes`, which relays take from anyone whose keys they hold.
-  `deletion` does what any kind with `deletes` can, but relays ask less of it.
-- The test goes both ways. A rule in the protocol that named a standard kind
-  would make that kind part of it, and no one could replace it. So what's
-  said of `mentions`, or of who gets a comment, is said of kinds, not of
-  relays.
-- The specification says it by where things are: `spec/` has what every
-  implementation needs, and `kinds/` what an app picks from.
-
-Turned down: one numbered list of documents for both. Social posts were
-chapter 13 of the protocol, which made them look like part of it, and anyone
-else's kinds like guests.
-
-### Kind definitions decide the rest
-
-**Definitions set storage, slot and expiry. Clients and `kind-info` decide
-pinning and merging.** The protocol defines only the means, plus seven
-kinds of its own.
-
-### Definitions state their kinds' own rules
-
-**A slot can be the CID of what's in the record (`from`), a key field can need a
-role (`role`), an address can only move forward along a field (`ratchet`), an
-object can need one of several members (`requiredAny`), an id or address can
-say what it names (`target`), and a kind can say what relays do with its records
-published (`publish`), how they relate to spaces (`space`), that only the
-space's owner writes them or nobody does (`author`), and who may read them
-(`readers`) and delete them (`deleters`)**
-([02 §3.7](../spec/02-definitions.md#37-deleters),
-[02 §5](../spec/02-definitions.md#5-types)).
-
-- A rule a definition can't state is code every relay writes for one kind.
-  Key records needed three: slot matches key, key is a signing key, revoked
-  stays revoked. Now their definition says all three.
-- `from` also makes a version's key and limits fixed: other ones hash to
-  another address.
-- Deletions needed three more: at least one of `ids` and `addresses`
-  (`requiredAny`), that what they name is in their space (`target`), and that
-  naming it deletes it (`deletes`,
-  [below](#any-kind-may-delete)). Who may delete is said once, in the kind
-  deleted, not in the deletion.
-- `deleters` replaced the boolean `deletable`: no one, the author, or people
-  the record names is one list. The author counts only if listed, there and
-  in `readers`, so each list says all who may.
-- `deleters` takes the slot in any kind, but a body field only in a regular one.
-  Versions of an address may name different people in their bodies, so whoever
-  deleted one could bring back another. All have the same slot, so whom an
-  invitation is to, say, can delete it.
-- `auth` needed two: never in a space (`space` `forbidden`, which `key`
-  shares), and never published (`publish` `refuse`). It's a bearer token, so
-  a relay that stored one would hand it to anyone who asked. `publish`
-  replaced the boolean `store`: kept, passed on, or refused is one choice,
-  not two flags.
-- That an auth record names this service stays with what `auth` does: only the
-  service it's sent to can tell, when it's used.
-- Spaces and members needed three: in a space (`space` `required`), in
-  itself (`space` `self`), and the owner's alone (`author` `owner`). One
-  member says how a kind's records relate to spaces, as `expires` does for
-  time. `author` `owner` also says what moderators can't remove, so space
-  settings or pinned posts can be kinds of their own, safe from moderators,
-  with nothing in the relay naming them.
-- A member record naming the owner isn't invalid, only meaningless: the
-  owner has every role anyway, so a rule against it would guard nothing.
-- Wraps needed three: by nobody (`author` `null`), and read and deleted only
-  by whom they're for (`readers`, `deleters`). `null` brings regular and no
-  space with it, since such a record has no author to edit or place it, and
-  makes the kind say who deletes it, since the default is the author.
-- What stays in [02 §9](../spec/02-definitions.md#9-the-protocols-own-kinds)
-  is what a kind does to other records or requests (revocation, authentication,
-  access), not what makes one valid.
-
-Rejected: a name of its own for unlimited keys. Theirs is made by the same rule
-as a limited key's, with `allow` absent.
-
-### Definitions name things by their path in the record
-
-**Whatever in a definition points at something in a record gives its path from
-the top, `author`, `slot` or `body.to`, as queries do**
-([02 §4](../spec/02-definitions.md#4-paths)).
-
-- One way to name a field, in definitions, queries, `allow` and what relays
-  answer. Names from the body alone could never reach the author or the slot,
-  and a field named `author` would look like the record's.
-- `from` needs them: a slot can have its author in it, as
-  [a key's name](#key-records-no-identity-document) does. It is `D` of the
-  record itself, cut down to those paths, so there is no second form to define.
-- **The body is a type like any other** (`body`), not a list of fields with
-  `required` and `closed` of its own beside the record's rules. What an object
-  can say, a body can, and the other way round, so `requiredAny` works in an
-  object inside one.
-- `required`, `requiredAny` and `tag` are names, not paths. They belong to an
-  object type, which may be in an array or used in several places, and so has no
-  one path.
-- **What may ever be several is a list**, since a kind can't change and a later
-  form would be another way to say the same: the roles a key may have, those a
-  target may be by, groups of which one member is needed, what to show of an
-  unknown kind. Whom a `sealed` field is to, its key and its kind stay single:
-  a ciphertext has one of each.
-
-### Slots are required
-
-**Addressable records always carry `slot`.** If a missing slot meant `""`, a
-forgotten slot would overwrite the default address.
-
-### Kind definitions say how records are indexed
-
-**Each field may declare `exact`, `text` or `prefix`, and kinds declare
-`sort`** ([02 §7](../spec/02-definitions.md#7-indexes)).
-
-- If relays chose, queries wouldn't work everywhere. Indexing everything
-  costs too much.
-- Relays never scan for unindexed paths.
-- A sort must be declared, because only a kept order can be paged.
-
-Rejected: an `index` member on each record, and naming conventions.
-
-### Patterns, but only safe ones
-
-**I-Regexp ([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), bounded,
-matched in linear time.**
-
-- Relays run strangers' patterns against strangers' strings, and
-  backtracking can take exponential time.
-- With both bounds no pattern is costly, so none is a reason to refuse a kind.
-
-Rejected: JSON Schema, whose combinators search and whose `format` goes
-unchecked, and JTD ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927)),
-which has no lengths, ranges or patterns.
-
-### Unions, and kinds that aren't closed
-
-**Tagged and untagged unions where the value names its variant, and
-`closed: false` as an opt-in** ([02 §5.13](../spec/02-definitions.md#513-object)).
-
-- Checking costs what checking one variant costs, with no search.
-- A path is indexed one way across all variants. Untyped values aren't
-  indexed.
-- Open kinds still follow the body's rules. A member that catches on belongs
-  in the next version of the kind
-  ([Kinds over time](../kinds/design.md#kinds-over-time)).
-- Definitions themselves stay closed, so relays fail safe.
-
-Rejected: `anyOf`/`oneOf`, and untagged unions of the same JSON type.
-
-### Kinds say when the root signs
-
-**`key` `root` in a definition has the author's root sign its records, and no
-other record can name the root**
-([02 §3.14](../spec/02-definitions.md#314-key)). `key` and `encryption-key`
-have it.
-
-- A stolen device could otherwise publish an encryption key of the thief's, and
-  what people send from then on would be sealed to them. It could revoke the
-  real one too.
-- It's one rule for both, which every relay reads in the definition. Before, that
-  the root signs key records, and nothing else, was a rule about one kind's id.
-- It's named for the member it's about, as `author`, `space` and `expires` are.
-- `deleters` must be `[]`. A signing key can delete everything its author may, so
-  otherwise it could remove what it can't make.
-- `sign` never uses the root, whoever's kind it is. An app could ask for an
-  encryption key of its own to be signed, and a person can't tell it from
-  theirs.
-- An encryption key can be checked with nothing fetched, as the root is in its
-  author.
-
-The costs: an encryption key's record is about 13 KB, not 3, and changing the key
-takes the root. That is rare, as they're [kept](#encryption-keys-are-kept). Each
-side of a [channel](../kinds/channel-message.md#connection-identities) makes two
-root signatures, not one.
-
-`homes` stays with signing keys. Another key puts right what a thief did to it,
-and nothing sent meanwhile can be read for it. Moving to another relay shouldn't
-take the root.
-
-Rejected:
-
-- One kind for both sorts of key. They have little in common but who signs
-  them: one has limits and an end, and people use the latest of the other.
-- A mark for kinds that signers must ask about every time, whatever the user
-  allowed. It would stop apps, not thieves, nor an app with a key of its own. A
-  kind that needs guarding needs it from all three, which the root does. For
-  the rest, such as `homes`, the user decides what to allow, and another key or
-  app puts right what one did. Kinds that overused it would teach people to
-  click yes.
-
-### The schema of definitions is final
-
-**A definition that breaks the schema is invalid, not unsupported, and no later
-version adds to the schema**
-([02 §8.2](../spec/02-definitions.md#82-a-definition)).
-
-- A definition says what relays must enforce, such as who may read a record. A
-  relay that took one it understood in part would break its promises.
-- Every relay reads every definition, so any kind works on all of them. A second
-  schema would split them in two.
-- What will change has its own way to: types of key and hash, which are
-  unsupported where they're not known, and index modes, which are skipped.
-
-The cost: what's missing at release stays missing.
-
 ## Identities and keys
 
 ### The root rests on SHA-256
@@ -478,7 +52,7 @@ The cost: what's missing at release stays missing.
 - A break of the signing algorithm allows forgeries until the root revokes
   those keys. It can't take the identity.
 - Encryption is the exception: hashes can't agree on a key, so it uses
-  X-Wing ([below](#encryption-is-a-hybrid)).
+  ML-KEM-768, a lattice ([below](#encryption-is-ml-kem-768-alone)).
 
 Rejected: a lattice or curve root.
 [NIPs #2566](https://github.com/nostr-protocol/nips/pull/2566) arrived at a
@@ -498,9 +72,9 @@ similar split.
 key.**
 
 - The key and the root's signature over it are in a key record
-  ([03](../spec/03-keys.md)). It is fetched once per key and cached.
+  ([01](../spec/01-keys.md)). It is fetched once per key and cached.
 - **The name has whose key it is**, not only the key: `D` of the author and the
-  key ([03 §4](../spec/03-keys.md#4-key-records)). Without the author, two
+  key ([01 §4](../spec/01-keys.md#4-key-records)). Without the author, two
   identities could have key records at one slot, for one key, and whoever looks
   up a slot could be answered with a stranger's. With it, the slot alone finds
   the one key record, and those for a page of records by many authors take one
@@ -510,7 +84,13 @@ key.**
   author's, so nothing is fetched.
 - There is no log, directory or witness to fetch.
 
-Rejected: an identity document or key log, as in did:plc and KERI.
+Rejected:
+
+- An identity document or key log, as in did:plc and KERI.
+- A label, such as "Phone", in key records and those of encryption keys. Only the
+  owner needs it, to know which key to revoke, but everyone could read which
+  devices and apps someone has, and which of them wrote each record. It could
+  never be deleted, and no rule used it.
 
 ### Identities are DIDs
 
@@ -563,7 +143,7 @@ Rejected: recovery schemes. Nostr already accepts this trade.
 - FIPS 206 (FN-DSA) isn't published yet. Round 3 Falcon is deployed
   (Tidecoin, liboqs, PQClean, `@noble/post-quantum`).
 - FN-DSA can be added later as another key type with its own code.
-  Falcon-512 stays in [13 §4](../spec/13-encoding.md#4-algorithms).
+  Falcon-512 stays in [05 §4](../spec/05-encoding.md#4-algorithms).
 - Its floating-point signing can leak through timing. That risk falls on the
   revocable signing key and on a few signers, not on verifiers.
 
@@ -573,15 +153,17 @@ can sign safely until relays and clients take another type of key.
 Rejected: waiting for FN-DSA, or using ML-DSA-44. And SLH-DSA for signing keys
 too, to fall back on: its signatures are 7,856 bytes, and what's allowed gets used.
 
-### Keys for apps
+### Keys can be limited
 
 **The root can limit a key with `allow`, a list of filters. Every record the
 key signs must match one of them**
-([03 §4.1](../spec/03-keys.md#41-limited-keys)).
+([01 §4.1](../spec/01-keys.md#41-limited-keys)).
 
-- Bots and chess apps sign on their own. Relays check the limits against the
-  key record they already fetch, so an app that oversteps is refused
-  everywhere.
+- A key that leaks, or whose holder oversteps, can do only so much. Relays
+  check the limits against the key record they already fetch, so what's beyond
+  them is refused everywhere.
+- Who makes or holds the key makes no difference. A signer can keep one for
+  each of its uses, and a bot or a chess app can sign on its own.
 - The limits are written in the query filter language, so there is no new
   language and the code already exists.
 - The key record's slot is the CID of its author, `allow` and key. Every version
@@ -595,7 +177,7 @@ public.
 ### A compromised key is frozen
 
 **Once a key is marked compromised, relays keep what they have from it and take
-nothing more** ([03 §8](../spec/03-keys.md#8-what-relays-and-clients-do)).
+nothing more** ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)).
 Nothing is undone.
 
 - A thief can backdate posts, so no date can be trusted. Only when a record
@@ -628,7 +210,7 @@ Rejected:
 ### One key record says it all
 
 **A key's state is its current version's**
-([03 §6](../spec/03-keys.md#6-a-keys-state)), and a version that revokes is
+([01 §6](../spec/01-keys.md#6-a-keys-state)), and a version that revokes is
 current before any that doesn't.
 
 - Checking a post takes one key record of 12 KB, however often the key was
@@ -641,6 +223,446 @@ current before any that doesn't.
 Rejected: working the state out from every version, revoked if any said so.
 Every lookup had to ask for them all, and one that forgot would miss
 a revocation only in the rarest case.
+
+## Records
+
+### Records, not events
+
+**"Record", because records can be edited and versioned.**
+
+- An event happens once. A post or a profile doesn't.
+- "Object" and "document" clash with JSON objects and DID documents.
+
+### A body object instead of tags and content
+
+**One JSON object, typed by the kind**
+([02 §3](../spec/02-records.md#3-the-body)).
+
+- Positional string tags push structure into JSON inside `content`, where
+  relays can't see it.
+- One dotted path names a field in the record, the query and the index.
+- No `null`, no floats and no JSON-LD. Values compare across records.
+
+Rejected: tags, and ActivityPub's free-for-all.
+
+### Twelve members, seven of them in a public regular record
+
+**Nostr's hidden protocol fields become members**
+([02 §2](../spec/02-records.md#2-the-envelope)).
+
+| Nostr | Ankh | Why |
+| --- | --- | --- |
+| `pubkey` | `author`, `key` | The identity outlives its keys |
+| `created_at` | `published`, `updated` | Addressable records are edited |
+| `d` tag | `slot` | Addressable records have an address |
+| `expiration` tag | `expires` | Relays enforce it |
+| `nonce` tag | `nonce` | Work without reading tags |
+| `h` tag | `space` | Access control |
+| `tags`, `content` | `body` | A structured, queryable body |
+
+- `id` stays: everything names records by it.
+- `key` saves trying every key the author has.
+- `published` stays in every version, because feeds sort by it and
+  deletions go by it.
+- A record by nobody has the same seven, its `key` and `sig` `null`
+  ([02 §6](../spec/02-records.md#6-records-by-nobody)).
+
+### A closed envelope
+
+**Members belong to the protocol. Everything a kind adds goes in the body.**
+
+- Kind fields at the top level would take names the protocol may need later.
+- Relays refuse unknown members rather than store what they can't enforce.
+
+Rejected: top-level common fields, in the style of ActivityStreams.
+
+### camelCase names
+
+**Multi-word member names are camelCase, by grammar.**
+
+- Clients are mostly JavaScript, and Ankh borrows from camelCase sources
+  (ActivityStreams, Lexicon, DID, MongoDB).
+- As a grammar rule, it makes fields match across kinds. Values stay
+  kebab-case.
+
+### Regular and addressable records
+
+**Two sorts of record, chosen by the kind: with a slot, or without.**
+
+- Regular records are named by id and never change. Auth records and
+  deletions have to be final.
+- Addressable records live at (author, kind, slot) and can be edited. That
+  covers replaceable records (slot `""`) and ephemeral ones (a short
+  `expires`).
+- **Having a `slot` is what makes a kind addressable**
+  ([03 §3.2](../spec/03-definitions.md#32-slot)). A member that said so as well
+  could only repeat it, or contradict it.
+- Most kinds should be addressable. Posts get random slots, so authors can fix
+  them ([Storage and slots](../kinds/design.md#storage-and-slots)).
+
+Rejected: everything addressable (finality is lost), Nostr's four ranges,
+and a `ulid` slot type (nothing sorts by slot).
+
+### What relays know goes in `meta`
+
+**One reserved path, `meta.*`, for values a relay computes:** URI, work,
+score, bytes, order and time of arrival.
+
+- It replaces one-off pseudo-members (`address`, `score`, `$work`).
+- Filters and joins work on it unchanged, and it can't collide with a member.
+- It is sent only when `fields` asks for it.
+- `meta.bytes` lets a client cap record size, and every relay must apply it.
+
+Rejected:
+
+- A `{record, info}` wrapper, which would change every answer's shape.
+- `meta.address`, the URI of an addressable record alone. It would be
+  `meta.uri` again, and a second way to ask the same thing. An address never
+  equals a regular record's URI, so joins need no path of their own for it, and
+  `slot` tells which records are addressable.
+
+### Relays put what they store in order
+
+**Every relay numbers what it stores, and `meta.seq` only ever goes up**
+([02 §4.2](../spec/02-records.md#42-metaseq)).
+
+- `published` is the author's claim. It can be backdated, and a record made
+  long ago can arrive now, so "what's new since" can't be asked by it.
+- With one order that never changes behind a reader, a client reads on from
+  where it stopped, and whoever copies a relay does too.
+- It settles races without the relay knowing what they're about. An encrypted
+  group whose members change it at once must agree on which change came
+  first: in MLS, one Commit ends each epoch
+  ([RFC 9750 §5.2](https://www.rfc-editor.org/rfc/rfc9750#section-5.2)). They
+  take the first valid one in one relay's order, and the relay can read none.
+- The relay is trusted for that order, not for the content: it could still
+  leave records out, or show people different ones.
+- Numbers may skip, so a relay can take them from its clock. One that counted
+  1, 2, 3 and was restored from a backup would hand out numbers again that
+  clients have read past, and they'd miss those records. It would also show how
+  many records it holds that a client can't read.
+- `meta.received` is apart from it, and says when. Every relay knows it, so
+  clients needn't do without.
+
+The cost: a relay of many servers has to agree on the numbers it gives, for
+all it stores ([to do](todo.md#requests)).
+
+Rejected:
+
+- One field for both, a time that only goes up. Two records can arrive in one
+  millisecond, and clocks are set back, so it would have to give times that
+  aren't true.
+- A [ULID](https://github.com/ulid/spec). Many servers can make them without
+  asking each other, but then two of one millisecond are in random order, and
+  a slow clock puts records in the past. With the rule that prevents it, it's
+  a number in a longer form.
+- Sorting by `meta.received`. It's `meta.seq`'s order, but for ties and clocks
+  set back, and would cost an index.
+- The first record to claim a name winning, with the rest refused. A relay
+  can't tell a broken or malicious claim from a good one if it's encrypted, so
+  one could block a group for good. In an order, readers skip it.
+- A rule for ties by `published` and `id` alone. It needs no relay, but the
+  winner may arrive last, so everyone has to be ready to undo, and backdating
+  wins.
+
+### Addresses are `ankh:` URIs
+
+**`ankh:<did>/<kind>/<slot>`, in one fixed encoding**
+([02 §5.1](../spec/02-records.md#51-a-records-uri)).
+
+- `did:key` contains colons, so addresses split on `/`.
+- No `//`: `at://<did>` is an invalid URI that many parsers reject.
+- One form means equal addresses are equal strings.
+- Ids stay bare hashes.
+
+Rejected: `<author>:<kind>:<slot>`.
+
+### References are URIs
+
+**A field that refers to something holds its URI; `refs` holds the version
+seen and relay hints** ([References](../kinds/fields.md#references)).
+
+- One string, so one condition finds it, and a join compares it with
+  `meta.uri` as it is: `{"body.parent": {"$in": {…, "$select": "meta.uri"}}}`.
+- Records and the rest of the web are named the same way, so a field takes
+  either without a union.
+- A record's author isn't a value of its own, so replies notify by
+  `mentions`, as Nostr's `p` tags do.
+- A URI names an address, not a version: edits keep it. `id` in `refs` says
+  what was seen, unindexed, since no query asks for it.
+- `relays` gives hints, for someone who has nothing else of the author's and so
+  can't look up their homes.
+
+### Proof of work on the id
+
+**NIP-13's leading zero bits, with `nonce` as a member**
+([02 §7](../spec/02-records.md#7-proof-of-work)).
+
+- No committed target. Spam is about averages, and lucky ids average out.
+- The client does the work, since the id covers the author, key and time.
+- The work is bound to the record, not to a relay. Records dated in the
+  future are refused, so work can't be stockpiled, but for the few that an
+  identity may schedule.
+- Relays publish their minimums, and a `work` challenge names the number. A
+  query filters on work with `meta.work`.
+- Requests carry work in their `auth` record, so work on requests needs
+  nothing new.
+
+The cost: `nonce` sorts last, so each try rehashes about 120 bytes. In
+JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s
+(`npm run measure:work`).
+
+### Unsupported, not invalid
+
+**A form a verifier doesn't know is "unsupported", not invalid**
+([02 §8](../spec/02-records.md#8-validation)).
+
+- Otherwise every new form would make later records malformed to older
+  software.
+- Only the forms that must be checked count: the record's own id, kind, key,
+  author and space. Anywhere else a value need only be well-formed.
+- Well-formed values are bounded in size, so unknown ones stay cheap.
+
+## Kind definitions
+
+### Kinds are definitions, named by their hash
+
+**A kind is the CID of a definition: a schema plus slot, expiry and
+index rules** ([03](../spec/03-definitions.md)).
+
+- No registry and no collisions. Numbers need a registry. Domains tie a kind
+  to whoever owns the domain.
+- Relays check and index kinds written after the relays were.
+- A kind never changes under its records. A fix is a new kind, and
+  `kind-info` says what replaced what
+  ([Kind info](../kinds/kind-info.md)).
+- Definitions are unsigned, so no revoked key can take a kind down, and
+  the kinds defined here need no author.
+
+The cost: 59 characters per kind (they compress well), and a definition sent
+with every record
+([below](#definitions-travel-with-every-record)). Rejected: Nostr's numbers, and
+AT Protocol's NSIDs, which resolve through DNS and so can change.
+
+### What's in the protocol, and what's only a kind
+
+**If someone else could have published it as a kind, and every relay and
+signer would work the same, it isn't part of the protocol.** That leaves seven
+kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
+
+- A post passes the test: relays store it, index it and delete it by its
+  definition, and by nothing else. So do wraps, sites and the messages of
+  channels, though they look like machinery.
+- `key`, `space`, `member`, `auth` and `encryption-key` don't: rules name
+  them. Nor does `homes`, which relays take from anyone whose keys they hold.
+  `deletion` does what any kind with `deletes` can, but relays ask less of it.
+- The test goes both ways. A rule in the protocol that named a standard kind
+  would make that kind part of it, and no one could replace it. So what's
+  said of `mentions`, or of who gets a comment, is said of kinds, not of
+  relays.
+- The specification says it by where things are: `spec/` has what every
+  implementation needs, and `kinds/` what an app picks from.
+- Its chapters go from what the rest is built on to what can be done without.
+  Identities are first, as every record is by one. Spaces are the last that
+  records and relays are built around, and signers and push build on both.
+
+Turned down: one numbered list of documents for both. Social posts were
+chapter 13 of the protocol, which made them look like part of it, and anyone
+else's kinds like guests.
+
+### Kind definitions decide the rest
+
+**Definitions set slots and expiry. Clients and `kind-info` decide
+pinning and merging.** The protocol defines only the means, plus seven
+kinds of its own.
+
+### Definitions state their kinds' own rules
+
+**A slot can be the CID of what's in the record (`from`), a key field can need a
+role (`role`), an address can only move forward along a field (`ratchet`), an
+object can need one of several members (`requiredAny`), a field can delete what
+it names (`deletes`), and a kind can say what relays do with its records
+published (`publish`), what signs them, if anything (`key`), and who may read
+them (`readers`) and delete them (`deleters`)**
+([03 §3.6](../spec/03-definitions.md#36-deleters),
+[03 §5](../spec/03-definitions.md#5-types)).
+
+- A rule a definition can't state is code every relay writes for one kind.
+  Key records needed three: slot matches key, key is a signing key, revoked
+  stays revoked. Now their definition says all three.
+- `from` also makes a version's key and limits fixed: other ones hash to
+  another address.
+- Deletions needed two more: at least one of `ids` and `addresses`
+  (`requiredAny`), and that naming a record deletes it (`deletes`,
+  [below](#any-kind-may-delete)). What's named is always in the deletion's own
+  space, as roles in one mean nothing in another, so no member says so. Who may delete is said once, in the kind
+  deleted, not in the deletion.
+- `deleters` replaced the boolean `deletable`: no one, the author, or people
+  the record names is one list. The author counts only if listed, there and
+  in `readers`, so each list says all who may.
+- `deleters` takes the slot in any kind, but a body field only in a regular one.
+  Versions of an address may name different people in their bodies, so whoever
+  deleted one could bring back another. All have the same slot, so whom an
+  invitation is to, say, can delete it.
+- `auth` needed one: never published (`publish` `refuse`). It's a bearer token,
+  so a relay that stored one would hand it to anyone who asked. `publish`
+  replaced the boolean `store`: kept, passed on, or refused is one choice,
+  not two flags.
+- That an auth record names this service stays with what `auth` does: only the
+  service it's sent to can tell, when it's used.
+- A member record naming the owner isn't invalid, only meaningless: the
+  owner has every role anyway, so a rule against it would guard nothing.
+- Wraps needed three: by nobody (`key` `null`), and read and deleted only
+  by whom they're for (`readers`, `deleters`). `null` brings regular with it,
+  since such a record has no author to edit it, and makes the kind say who
+  deletes it, since the default is the author.
+- No member says who the author is. Only one kind of author was worth a rule,
+  nobody, and it's about the key, which is `null` in such a record. As a value
+  of `key`, a root of nobody's can't be written.
+- What stays in [03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)
+  is what a kind does to other records or requests (revocation, authentication,
+  access), and what [spaces](#any-kind-may-be-in-a-space) are made of.
+
+Rejected: a rule on whose records an id or address may name, such as only the
+author's own. No kind needed one, a relay can't check it of an id whose record it
+hasn't got, and whoever may delete is said by the kind deleted. And a name of its
+own for unlimited keys: theirs is made by the same rule as a limited key's, with
+`allow` absent.
+
+### Definitions name things by their path in the record
+
+**Whatever in a definition points at something in a record gives its path from
+the top, `author`, `slot` or `body.to`, as queries do**
+([03 §4](../spec/03-definitions.md#4-paths)).
+
+- One way to name a field, in definitions, queries, `allow` and what relays
+  answer. Names from the body alone could never reach the author or the slot,
+  and a field named `author` would look like the record's.
+- `from` needs them: a slot can have its author in it, as
+  [a key's name](#key-records-no-identity-document) does. It is `D` of the
+  record itself, cut down to those paths, so there is no second form to define.
+- **The body is a type like any other** (`body`), not a list of fields with
+  `required` and `open` of its own beside the record's rules. What an object
+  can say, a body can, and the other way round, so `requiredAny` works in an
+  object inside one.
+- `required` and `requiredAny` are names, not paths. They belong to an
+  object type, which may be in an array or used in several places, and so has no
+  one path.
+- **What may ever be several is a list**, since a kind can't change and a later
+  form would be another way to say the same: the roles a key may have,
+  groups of which one member is needed, what to show of an unknown kind. Whom a `sealed` field is to, its key and its kind stay single:
+  a ciphertext has one of each.
+
+### Slots are required
+
+**Addressable records always carry `slot`.** If a missing slot meant `""`, a
+forgotten slot would overwrite the default address.
+
+### Kind definitions say how records are indexed
+
+**Each field may declare `exact`, `text` or `prefix`, and kinds declare
+`sort`** ([03 §7](../spec/03-definitions.md#7-indexes)).
+
+- If relays chose, queries wouldn't work everywhere. Indexing everything
+  costs too much.
+- Relays never scan for unindexed paths.
+- A sort must be declared, because only a kept order can be paged.
+
+Rejected: an `index` member on each record, and naming conventions.
+
+### Patterns, but only safe ones
+
+**I-Regexp ([RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), bounded,
+matched in linear time.**
+
+- Relays run strangers' patterns against strangers' strings, and
+  backtracking can take exponential time.
+- With both bounds no pattern is costly, so none is a reason to refuse a kind.
+
+Rejected: JSON Schema, whose combinators search and whose `format` goes
+unchecked, and JTD ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927)),
+which has no lengths, ranges or patterns.
+
+### Unions, and open kinds
+
+**A union's value names its variant, always in `variant`, and `open` lets a kind
+take what it doesn't name**
+([03 §5.13](../spec/03-definitions.md#513-object),
+[03 §5.16](../spec/03-definitions.md#516-union)).
+
+- Checking costs what checking one variant costs, with no search.
+- A path is indexed one way across all variants. Untyped values aren't
+  indexed.
+- Open kinds still follow the body's rules. A member that catches on belongs
+  in the next version of the kind
+  ([Kinds over time](../kinds/design.md#kinds-over-time)).
+- One name for the member means that software can read a union in a kind it has
+  never seen, and that a definition has one less thing to say.
+- What isn't open is closed. The member says only what's unusual, so there's no
+  `false` that opens something.
+- Definitions themselves stay closed, so relays fail safe.
+
+Rejected: `anyOf`/`oneOf`, and unions without `variant`, told apart by the JSON
+type of their value, so that a price can be `450` or `"free"`. They need rules of
+their own for which types go together, and for indexes. Two optional fields say
+the same, or a union of two objects.
+
+### Kinds say when the root signs
+
+**`key` `root` in a definition has the author's root sign its records, and no
+other record can name the root**
+([03 §3.11](../spec/03-definitions.md#311-key)). `key` and `encryption-key`
+have it.
+
+- A stolen device could otherwise publish an encryption key of the thief's, and
+  what people send from then on would be sealed to them. It could revoke the
+  real one too.
+- It's one rule for both, which every relay reads in the definition. Before, that
+  the root signs key records, and nothing else, was a rule about one kind's id.
+- It's named for the member it's about, as `slot`, `space` and `expires` are.
+  With `null`, for records by nobody, it says all that a record's `key` can be.
+- `deleters` must be `[]`. A signing key can delete everything its author may, so
+  otherwise it could remove what it can't make.
+- `sign` never uses the root, whoever's kind it is. An app could ask for an
+  encryption key of its own to be signed, and a person can't tell it from
+  theirs.
+- An encryption key can be checked with nothing fetched, as the root is in its
+  author.
+
+The costs: an encryption key's record is about 13 KB, not 3, and changing the key
+takes the root. That is rare, as they're [kept](#encryption-keys-are-kept). Each
+side of a [channel](../kinds/channel-message.md#connection-identities) makes two
+root signatures, not one.
+
+`homes` stays with signing keys. Another key puts right what a thief did to it,
+and nothing sent meanwhile can be read for it. Moving to another relay shouldn't
+take the root.
+
+Rejected:
+
+- One kind for both sorts of key. They have little in common but who signs
+  them: one has limits and an end, and people use the latest of the other.
+- A mark for kinds that signers must ask about every time, whatever the user
+  allowed. It would stop apps, not thieves, nor an app with a key of its own. A
+  kind that needs guarding needs it from all three, which the root does. For
+  the rest, such as `homes`, the user decides what to allow, and another key or
+  app puts right what one did. Kinds that overused it would teach people to
+  click yes.
+
+### The schema of definitions is final
+
+**A definition that breaks the schema is invalid, not unsupported, and no later
+version adds to the schema**
+([03 §8.2](../spec/03-definitions.md#82-a-definition)).
+
+- A definition says what relays must enforce, such as who may read a record. A
+  relay that took one it understood in part would break its promises.
+- Every relay reads every definition, so any kind works on all of them. A second
+  schema would split them in two.
+- What will change has its own way to: types of key and hash, which are
+  unsupported where they're not known, and index modes, which are skipped.
+
+The cost: what's missing at release stays missing.
 
 ## Versions and deletion
 
@@ -669,7 +691,7 @@ CouchDB and Riak).
 
 **A request to publish may name the version its record replaces, and a relay
 where another is current refuses it**
-([05 §2.1](../spec/05-relays.md#21-replacing-a-version)).
+([07 §2.1](../spec/07-relays.md#21-replacing-a-version)).
 
 - What granularity leaves is an edit to a profile, an article or a group, from
   two devices at once. The second is stopped before it undoes the first, while
@@ -681,7 +703,7 @@ where another is current refuses it**
   same record. A signature may take a person's approval.
 - It's what HTTP has `If-Match` for. A member of the body needs no header that
   browsers must be allowed to send, and is part of what an `auth` record for
-  one request covers ([07 §4](../spec/07-authentication.md#4-one-request)).
+  one request covers ([09 §4](../spec/09-authentication.md#4-one-request)).
 - It's optional: a revocation must land whatever is there, and some records are
   only ever written blind.
 
@@ -704,7 +726,7 @@ Rejected:
 ### Any kind may delete
 
 **A field with `deletes` deletes what it names, in a kind of any definition**
-([02 §6.3](../spec/02-definitions.md#63-deletes),
+([03 §6.2](../spec/03-definitions.md#62-deletes),
 [04 §5](../spec/04-versions.md#5-deletion)).
 
 - Before, relays knew the kind `deletion` by its id. A better one would have
@@ -759,8 +781,8 @@ forgotten takes one record**
 
 The cost: a stolen key can delete everything with one record. It could
 already, 256 at a time, so asking for the root here would stop no one. Signers
-always ask, and keys for apps can be kept from it
-([03 §4.1](../spec/03-keys.md#41-limited-keys)).
+always ask, and `allow` can keep a key from it
+([01 §4.1](../spec/01-keys.md#41-limited-keys)).
 
 Rejected:
 
@@ -770,6 +792,379 @@ Rejected:
   deletes.
 - NIP-62's `relay` tag, to vanish from one relay. A deletion means the same
   everywhere, and relays pass them on.
+
+## Encoding
+
+### JCS for canonical form
+
+**RFC 8785.** Records have optional members and a free-form body, and JCS
+has implementations in most languages.
+
+### CIDs name their hash function
+
+**Ids and slots of key records are CIDs around a multihash**
+([05 §2](../spec/05-encoding.md#2-hashing)).
+
+- Every signature covers an id. If SHA-256 broke, content could be swapped
+  under existing signatures.
+- Naming the function lets a later version replace SHA-256 without changing
+  the form of ids. It costs 2 bytes.
+
+Rejected: bare SHA-256 digests.
+
+### CIDs, not digests
+
+**"CID", in one form only: lowercase base32 CIDv1, `raw`, SHA-256.**
+
+- "Digest" and "hash" read as hex, as Blossom writes them. People would fill
+  them in that way.
+- A CID says what it hashes and how, and IPFS tools read it.
+- Other forms of the same bytes (`zb2rh…`, `Qm…`) are refused.
+
+Rejected: a name of Ankh's own.
+
+### `raw`, not `json`
+
+**Every CID uses the `raw` codec.**
+
+- Ankh's objects have no links, so the codec only decides which CID the
+  bytes get. `raw` is the one `ipfs add`, AT Protocol blobs and Blossom give.
+- Gateways serve JSON as `application/json` anyway.
+
+Rejected: the `json` codec, which tools make only when asked.
+
+### Full-length hashes
+
+**256-bit SHA-256 everywhere, and full public keys as identities.**
+
+- did:plc's 120 bits fall to 60 under Grover.
+- SHA-256 is everywhere, and Nostr and Blossom already use it.
+
+Rejected: truncation, SHA-3, BLAKE3.
+
+### Base32 for CIDs, base64url for payloads
+
+**CIDs are base32 (`b…`). Signatures and ciphertexts are base64url, with no
+prefix.**
+
+- Base32 is what IPFS prints. It survives lost case and selects whole on a
+  double click.
+- Compressed, every encoding comes within 2% of the raw bytes.
+- base58btc is quadratic: 280 ms for an SLH-DSA signature.
+- CIDv1 `raw` (`bafkrei…`) rather than a bare multihash, which IPFS reads as
+  dag-pb.
+
+Rejected: base58btc, Ankh's first choice.
+
+### Base32 is permanent
+
+**The multibase never changes** ([05 §2](../spec/05-encoding.md#2-hashing)).
+
+- An encoding can't be broken, so only taste would change it.
+- Another base gives another string, which breaks joins, `$in`, sorting and
+  cache keys. Signed bytes can't be rewritten.
+
+### Keys are multibase strings
+
+**A key is its multicodec code and bytes in base64url, multibase `u`, with no
+`did:key:`** ([05 §5](../spec/05-encoding.md#5-keys)).
+
+- A DID names a subject. Signing and encryption keys belong to an identity
+  and aren't one, so writing them as DIDs would make a person and their
+  phone's key look alike. Bare, neither passes where the other belongs.
+- An identity is still `did:key:` and its root, with nothing to convert.
+  `did:key` writes post-quantum keys in `u`, so its resolvers take them.
+- Signing and encryption keys need only multicodec's codes, not a place in
+  the `did:key` specification, which lists neither Falcon nor ML-KEM.
+- Unsupported keys may be in either of `did:key`'s multibases, and
+  base58btc is capped at 256 bytes.
+
+**`publicKey` is a key, and `key` the CID that names one.** One name for both
+would make a key record's two `key`s different things. Not `pubkey`, which in
+Nostr is the author.
+
+Rejected: JWK, the web's JSON form for keys. It has no settled names for these
+algorithms. Its optional members give a key many forms, where slots need one.
+And an identity needs a string anyway.
+
+### Timestamps: `published` and `updated`, in ISO 8601
+
+**Two timestamps in ISO 8601 with milliseconds**
+([05 §7](../spec/05-encoding.md#7-timestamps)).
+
+- Seconds put quick replies before their parents and break paging.
+- With one date, an edit either keeps the old one or jumps to the top of
+  feeds.
+- One fixed form compares as plain strings.
+
+## Encryption
+
+### Encryption is ML-KEM-768 alone
+
+**Encryption keys are ML-KEM-768, with no elliptic curve beside it**
+([05 §4](../spec/05-encoding.md#4-algorithms)).
+
+- Opening has to be fast. A new device opens every wrap and encrypted field
+  its owner has, each with a decapsulation of its own.
+- In the reference implementation, on a laptop, one takes 0.6 ms with the key
+  already expanded. With X25519 as well, as in X-Wing, it takes 3.4 ms.
+- A curve would be a backup that may not hold. Quantum computers break it, and
+  [ordinary ones may](#elliptic-curves-are-on-their-way-out).
+- It's a finished standard, in wide use.
+- ChaCha20-Poly1305 does the encrypting ([below](#one-cipher)), under a key
+  ML-KEM agrees on. Quantum computers at best halve its 256 bits.
+
+The cost: nothing stands behind ML-KEM. Ciphertext, once copied, can't be
+sealed again, so a break years from now, or a flaw in an implementation, opens
+what was sealed. For what's sealed after, a new algorithm is a new type of key.
+
+Rejected:
+
+- **X-Wing**, ML-KEM-768 with X25519, so both must break. It adds only 32 bytes
+  to a key and 32 to a ciphertext, but takes over five times as long to open,
+  for a backup worth less each year.
+- **ML-KEM-1024**, for a wider margin. It adds 480 bytes to every ciphertext and
+  384 to a key, and takes 1.0 ms to open. No known attack makes 768 practical
+  to break.
+
+### One cipher
+
+**ChaCha20-Poly1305 encrypts everything but pushes, each message under a key of
+its own, which HKDF makes** ([06 §2](../spec/06-encryption.md#2-sealing)). Web
+Push has its own cipher for those ([14 §3.3](../spec/14-push.md#33-the-message)).
+
+- A nonce used twice under one key breaks the cipher. With a key for each
+  message, the nonce is always zero, and there's none to get wrong.
+- Many devices share a room's key and can't count together. So each box has 24
+  random bytes, enough never to repeat, from which HKDF makes its key.
+- What's sealed has a new secret from ML-KEM already, so it needs no random
+  bytes beside it.
+- Files, room records and sealed fields need one cipher, a finished standard,
+  which more platforms have built in, Apple's among them.
+
+The cost: an HKDF for each box, little beside checking a signature, and a step
+of our own where a library has a function.
+
+Rejected:
+
+- **XChaCha20-Poly1305** for all but files. It makes a key from a long nonce as
+  this does, but with a function of its own, HChaCha20, and never got past a
+  draft.
+- **XChaCha20-Poly1305 for everything.** As safe, and with no step of our own,
+  but fewer platforms have it.
+- **ChaCha20-Poly1305 with random nonces.** Of 12 bytes, two are the same with
+  a chance of one in a billion after 13 billion messages under a key: plenty
+  for a room, but a small margin where a large one is cheap.
+
+### Ciphertexts say their type
+
+**Every ciphertext starts with the code of what encrypted it, as keys and CIDs
+do** ([06 §2](../spec/06-encryption.md#2-sealing)).
+
+- Whoever opens one knows how, from it alone. So a new cipher can come later
+  beside this one, and old records still open as they did.
+- One it can't open for its type isn't mistaken for a corrupt one, so an app can
+  say that it needs an update.
+- **One code for the whole of it**, cipher, nonce and derivation, so there are no
+  parts to combine wrongly, and nothing to negotiate.
+- **The code goes into the key**, so changing it only makes opening fail. Nobody
+  can have a reader take one cipher's output for another's.
+- `ciphertext` is a type of field, so relays refuse one without it, and no kind
+  can forget.
+
+The cost: 3 bytes each.
+
+Rejected:
+
+- **The cipher in the encryption key's type.** A key says how to agree on a
+  secret, which is another matter. A new cipher would take a new key from
+  everyone, and rooms and channels have ciphertexts with no such key.
+- **A field beside the ciphertext.** It can be lost or disagree, and what isn't in
+  a record has nowhere to put it.
+- **It in a file's bytes.** The file's secret says it already
+  ([below](#encrypted-files-have-a-secret-each)), and its server would learn whose
+  format it is.
+
+### One way to encrypt
+
+**What people keep for themselves is sealed to their own encryption key, as
+what others send them is**
+([06 §2.2](../spec/06-encryption.md#22-encrypted-fields)).
+
+- One scheme, one kind of key, and one rule: whatever is encrypted names its
+  key. So if a key leaks, its owner moves to another.
+- It takes only a public key. Clients encrypt, signers only decrypt.
+
+The costs: 1,088 bytes more than a symmetric box, and it's as safe as ML-KEM,
+not as a symmetric cipher alone.
+
+Rejected: a symmetric box, under one key from the derivation key. Nothing named
+the key, so it could never be changed, and whoever stole it opened everything,
+new as well as old. Only signers could make one, so `sign` had to encrypt.
+
+### Encryption keys are kept
+
+**An encryption key is changed only if it leaks, and old ones are never thrown
+away** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+
+- People expect to open their old messages and notes. An old key thrown away
+  takes with it all that was sealed to it.
+- Everyone who sends seals to the latest key, and all the owner's devices need
+  it. Each change is a chance for one of them to miss it.
+
+The cost: a leaked key opens everything ever sealed to it.
+
+Rejected: a new key each month, the old ones deleted, so a stolen key opens
+little. It protects only what's truly deleted, on every device, with the seed
+the keys come from, and the messages have to be kept some other way.
+
+### Encryption keys each have a record
+
+**An encryption key's slot is its CID, as a signing key's is, and people
+encrypt to the latest** ([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+
+- So the `key` of a wrap, or anything sealed, is an address, even once the key
+  is replaced. With one record per identity, each new key hid the last.
+- Two devices that change the key at once make two keys, both known, rather
+  than one overwriting the other.
+- The latest by `published`, which edits keep, so an old key can be revoked
+  without becoming current.
+- None is deleted or expires, since the one before would become current again,
+  perhaps a stolen one. `revoked` on the latest says to encrypt to none.
+
+The cost: about 13 KB stays per change, and one query per recipient, where one
+query could fetch many people's only key.
+
+### What is sealed names its key
+
+**A record with something sealed names the key it's sealed to**
+([06 §2](../spec/06-encryption.md#2-sealing)).
+
+- Keys may change, and a KEM doesn't say when it has the wrong one. Unnamed, a
+  reader would try every old key, and couldn't tell a missing key from a
+  corrupt payload.
+- The same CID form as the `key` that signed a record, so keys are named one
+  way everywhere.
+- A field, not a prefix of the ciphertext: it can be seen, and queried, so an
+  owner can find what a leaked key still opens.
+- It tells relays which of a reader's keys was used, which is public anyway.
+
+### Sealed fields are typed
+
+**A kind says which field holds a sealed record, whom it's to and which key
+opens it** ([03 §5.20](../spec/03-definitions.md#520-sealed),
+[06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
+
+- Otherwise signers would know wraps by their kind's id, and nobody could make
+  a wrap a little different, one that hides the kind inside, say, without
+  every signer learning it.
+- Permission is for the kind inside. For the wrap's, it would be for
+  everything anyone sends: Nostr's "always decrypt" again.
+- Signers open wraps but don't make them. Making one takes only a public key,
+  and nobody signs it.
+- It's bound to the kind and field it's in, as `encrypted` fields are.
+
+Rejected: private messages as one record by nobody, with an `encrypted` field
+its reader opens and the sender's signature inside. It needs no wrap, but what
+hides the sender must then hold an author, key, time, readers and signature
+beside the message: a record in all but name, which signers would have to
+learn to sign. A signed record in an unsigned envelope says the same in one
+sentence.
+
+### Encrypted fields have a schema
+
+**A kind says which fields are encrypted and what's in them, and permission to
+decrypt is for one kind** ([03 §5.19](../spec/03-definitions.md#519-encrypted),
+[13 §3.4](../spec/13-signers.md#34-decrypt)).
+
+- On Nostr, "always decrypt" covers everything. A wallet's seed that one app
+  encrypted is open to any other app its user lets read their settings, and
+  signers can only guess from the plaintext what they give away.
+- What's encrypted is data like any other, so it gets what other data gets: a
+  schema, checked by whoever writes and reads it.
+- Kinds are free to make, so each app has its own, and the kind is what a user
+  needs to be told: this app wants your `example-notes`. Its name is hashed into
+  its id, so nobody can show another.
+- **The author, kind and field are authenticated with the ciphertext.** An app
+  could otherwise put a stolen ciphertext in a record of a kind it may decrypt.
+  Comparing the inside with the outside would catch that, but everyone would
+  have to remember to, as ActivityPub's implementers do with embedded objects.
+  Here a ciphertext in the wrong place doesn't open.
+- Not the whole record: the signature covers it, and binding it would mean
+  decrypting to edit a title, or even `updated`. Moving one among one's own
+  records of a kind takes a key that may replace them anyway.
+- A whole record in, so several fields take one call and one question, and a
+  client can't pass the wrong place for a ciphertext.
+- **Only what was opened out**, by field. The client has the rest already, and
+  the signer hasn't checked it.
+- There's no `encrypt`: it takes only a public key, so clients do it.
+- Plaintext is never in a record, only beside it. One put in the field by mistake
+  is refused, unless it's a string that could be a ciphertext: base64url, with a
+  type, and as long as one.
+
+The costs: relays see the kind, so they know who has `example-notes`; `readers`
+hides it from the rest. And a changed schema is a new kind, to be allowed
+again, unless it was left open.
+
+Rejected:
+
+- One kind for all apps' data, with a label inside the ciphertext to ask about
+  and allow by. It hides more from relays, but nothing says what's in the data,
+  two apps may choose one label, and what apps share needs a label they agree
+  on, which is what a kind is.
+- NIP-44 v3's `kind` and `scope`, authenticated beside the ciphertext. It binds
+  them as here, but clients pass them by hand, and nothing says what's inside.
+- Doing without the type: a sealed record to oneself, in one kind for all apps'
+  data. It hides the kind from relays. But it's a record in a record, each
+  signed, and an app allowed to save its notes could replace another's, as the
+  outer kind is the same.
+- Encrypting inside arrays and objects: a field is enough, and its name says
+  where it is.
+- `decrypt` giving back the record with its fields opened in place. Each would
+  need a mark to tell what's opened from what isn't, and it would look like a
+  record without being a valid one.
+
+### Encrypted files have a secret each
+
+**A file is encrypted under a key of its own, which the record naming it holds
+beside its URL** ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
+
+- Files are too big for records, and one copy serves every reader: each has
+  the record, and so the secret.
+- **The secret says how it's used**, as every key here names its type. NIP-17
+  has the algorithm, key and nonce in three tags, which can disagree. A later
+  type needs no new kinds, and software without it still shows the rest of
+  the record.
+- **In chunks**, as [age](https://c2sp.org/age) does, with its nonces, a
+  published construction (STREAM). A video plays and seeks before it has all
+  arrived, and no byte is used unchecked. NIP-17's AES-GCM over the whole file
+  allows neither.
+- **ChaCha20-Poly1305**, as [everywhere](#one-cipher). Chunks count their nonces,
+  under a key for that file alone. AES-256-GCM in
+  WebCrypto is faster, about 1,400 MB/s against 200 in JS on a laptop, but
+  200 is far more than video needs, and without hardware AES is slow or leaks
+  its key through timing.
+- **`cid` is of what the server has, `size` of the file.** A hash of the plain
+  file would let nobody but readers check a copy. The limit on images
+  ([below](#heavy-media-is-invalid)) is on what they are, and the encrypted
+  length follows from `size`.
+- **Padded by [Padmé](https://lbarman.ch/blog/padme/)**, since an exact length
+  is enough to recognize a known file. It adds at most 6.3%, and less the
+  larger the file; a power of two, as for sealed fields, would add up to 100%.
+
+**A kind says whether its files are encrypted.** Messages require it, so an app
+that forgets can't send one. Posts allow it, because one kind serves public
+posts and spaces: in a space it keeps the file from its server and from
+anyone with the URL. In public it hides little. Profiles allow it for the same reason.
+
+The costs: an app can forget to encrypt in a space, and nothing refuses the
+post, since types can't compare fields. A web client needs script to show an
+encrypted file. Someone removed from a space can still open what they read.
+
+Rejected: `secret` as plain bytes, with the algorithm fixed for good or in a
+field beside it; one secret for all of a message's files, which would need a
+nonce for each; and deriving it from the file's hash, so that equal files are
+stored once, which tells the server who has a file it knows.
 
 ## Relays
 
@@ -789,7 +1184,7 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 
 ### HTTP instead of WebSockets
 
-**Relays speak plain HTTP** ([05](../spec/05-relays.md)).
+**Relays speak plain HTTP** ([07](../spec/07-relays.md)).
 
 - `GET` queries can be cached by browsers and CDNs, with one canonical URL
   per query. Proxies and logs see requests.
@@ -809,7 +1204,7 @@ auth, and push people to build gateways.
 
 **A request to publish carries every definition its record is checked against,
 and is refused without them, even by a relay that has them**
-([05 §2](../spec/05-relays.md#2-publishing-records)).
+([07 §2](../spec/07-relays.md#2-publishing-records)).
 
 - Publishing is one request that depends on nothing the relay already knows.
   Clients don't track which relay has which kind, ask first, or retry.
@@ -841,7 +1236,7 @@ Rejected:
 ### Definitions at `/kinds/`, not in records
 
 **Relays serve a definition at `GET /kinds/<kind>`**
-([05 §4](../spec/05-relays.md#4-kinds)).
+([07 §4](../spec/07-relays.md#4-kinds)).
 
 - Signing a definition did nothing, since its hash proves it. Signed `def`
   records tied kinds to keys and needed special rules.
@@ -860,7 +1255,7 @@ serve it anyway.
 ### Relays ship with seven kinds
 
 **A relay has only the protocol's own kinds until records teach it others**
-([05 §4](../spec/05-relays.md#4-kinds)).
+([07 §4](../spec/07-relays.md#4-kinds)).
 
 - Every request carries the definitions it needs, so a relay loses nothing by
   not having them beforehand.
@@ -868,12 +1263,12 @@ serve it anyway.
   it, and new kinds would work less well than old ones.
 - A relay can't say that a kind it doesn't know has readers. So a stream asked
   for before the first wrap arrives is ended when it does
-  ([06 §12](../spec/06-queries.md#12-readers)), rather than left silent.
+  ([08 §12](../spec/08-queries.md#12-readers)), rather than left silent.
 
 ### A high floor
 
-**A relay speaking v1 supports everything in 05**
-([05 §5](../spec/05-relays.md#5-what-every-relay-supports)).
+**A relay speaking v1 supports everything in 07**
+([07 §5](../spec/07-relays.md#5-what-every-relay-supports)).
 
 - Apps build for what the weakest relay does. On Nostr, NIP-50, NIP-45 and
   NIP-29 are extras.
@@ -893,12 +1288,50 @@ serve it anyway.
 The cost: a relay is harder to write. Libraries and a conformance suite pay
 it once. Rejected: optional features.
 
+### Relays hold what is scheduled
+
+**A scheduled record is an ordinary one with a later time, which a relay keeps
+to itself until then** ([07 §7](../spec/07-relays.md#7-scheduled-records)).
+
+- Something has to be running when the time comes, and a phone may not be. The
+  relay is, and the record goes there anyway.
+- The record says when it's from already. So there's no other time to sign or
+  compare, and once it's published nothing shows that it was scheduled.
+- It has a time of its own, so a relay that leaks it can't have others take it
+  early.
+- It's checked twice: when it's scheduled, so the user hears of what's wrong
+  while they're there, and when it's published, as keys, roles and versions
+  change.
+- One that fails stays in the list. The user isn't there to be told.
+- Every relay does it, as anyone's home may be any relay. On some alone, a post
+  would come out at one home and not another.
+- It has an endpoint of its own, so a device whose clock is wrong is still told
+  `future`, rather than have its posts wait for days unseen.
+
+The cost: the relay reads it early, and a canceled record is one that the relay
+has, signed.
+
+Rejected:
+
+- A kind that holds a record to be published. Relays would act on it by its
+  name, others could see that it's there, and canceling it would be a public
+  deletion.
+- A service with a limited key, or one that is given the record. It's one more
+  thing to trust and to run, and does what the relay does.
+- Signers publishing it. They never publish what clients ask them to sign, and
+  one on a phone is off as often as the app.
+- Encrypting it to the relay's future self, or to a service that gives out keys
+  by the hour. The first hides nothing from the relay, and the second is another
+  party that everyone has to rely on.
+- Canceling by a deletion. It's public, and one dated now doesn't reach an
+  address first published later.
+
 ## Queries
 
 ### Queries modeled on MongoDB's
 
 **MongoDB-style filters over members and body paths**
-([06 §2](../spec/06-queries.md#2-filters)).
+([08 §2](../spec/08-queries.md#2-filters)).
 
 - Developers already know them. Nostr filters can't say "and", ranges or
   "not".
@@ -913,7 +1346,7 @@ cost is unbounded and it can't be kept live.
 ### Clients say what they can check
 
 **Each query's `accept` lists the DID methods, root and signing key types,
-and CID types the client supports** ([06 §7](../spec/06-queries.md#7-accept)).
+and CID types the client supports** ([08 §7](../spec/08-queries.md#7-accept)).
 
 - Defaults are fixed forever, so old clients get only what they can check.
 - It reaches everything a query reads, subqueries and counts included.
@@ -932,7 +1365,7 @@ record.
 ### Joins
 
 **A query can depend on records**, such as "authors my follows name"
-([06 §8](../spec/06-queries.md#8-joins)).
+([08 §8](../spec/08-queries.md#8-joins)).
 
 - Feeds, mutes and moderation work without sending thousands of authors.
 - A subquery that is too large is refused, never truncated.
@@ -940,7 +1373,7 @@ record.
 ### Includes
 
 **A query can ask for the records its page leads to**, such as quotes,
-profiles and keys ([06 §9](../spec/06-queries.md#9-includes)).
+profiles and keys ([08 §9](../spec/08-queries.md#9-includes)).
 
 - Otherwise a client can't ask for the profiles until it has the posts. Each
   such step is a round trip, perhaps 100 to 300 ms on a poor mobile network.
@@ -980,7 +1413,7 @@ Rejected:
 ### Subscriptions are queries
 
 **A subscription is `/query` with `Accept: text/event-stream`**
-([06 §10](../spec/06-queries.md#10-subscriptions)). It sends stored records,
+([08 §10](../spec/08-queries.md#10-subscriptions)). It sends stored records,
 then `live`, then new ones.
 
 - There is no gap between the stored answer and the stream, as with Nostr's
@@ -999,7 +1432,7 @@ relay to know what a client was sent, and can't work with `include`.
 
 **Relays send HyperLogLog registers with their counts, and a client keeps the
 merged estimate between the largest count and their sum**
-([06 §11.1](../spec/06-queries.md#111-merging-counts-across-relays)).
+([08 §11.1](../spec/08-queries.md#111-merging-counts-across-relays)).
 
 - People expect one number for followers or replies, whichever relays they
   use. Counts can't be added, as relays hold the same records, and the largest
@@ -1021,10 +1454,63 @@ show.
 Rejected: a secret salt for each relay, whose registers wouldn't merge, and a
 shared one, which attackers would know too.
 
+### Relays compare by ranges of time
+
+**A count can be split into ranges of time, each with a fingerprint, and a relay
+finds what it lacks where they differ**
+([08 §11.2](../spec/08-queries.md#112-splitting-by-time),
+[07 §6](../spec/07-relays.md#6-syncing)). It does what
+[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) does for
+Nostr.
+
+What one relay sends and gets to find what it lacks, when each has 10,000
+records that the other has too, 1,000 of them since the last time, and as many
+of its own as it lacks. Queries, and answers compressed, without headers:
+
+| Missing | Following by `meta.seq` | 16 buckets by hash | Ranges of time |
+| --- | --- | --- | --- |
+| Nothing | 45 KB | 0.9 KB | 1.0 KB |
+| 10, since the last time | 47 KB | 264 KB | 24 KB |
+| 100, since the last time | 50 KB | 353 KB | 44 KB |
+| 10, from before it | not found | 222 KB | 41 KB |
+| 100, from before it | not found | 353 KB | 226 KB |
+
+- Following can't find what was missed before the last `meta.seq` read, so
+  something has to compare.
+- What relays lack is mostly recent, and by time it's in one place.
+- Each step is a query of its own, so a relay keeps nothing for whoever asks.
+  It works over any connection, however often that breaks.
+- It takes any query, so a phone can compare one day, or one author.
+- It's a member of counts, not an endpoint, since what it answers is a count.
+- Every relay has it. A relay can't be compared with one that doesn't, and two
+  that can't compare never know what they lack.
+- Ids are hashed in the order of the ranges, by time and then id, so a relay
+  hashes as it reads its index, and sorts nothing.
+
+The cost: the first split reads the id of every match. The reference relay
+takes 2.4 s for a million records, and 0.08 s for the latest sixteenth of its
+posts. So relays compare all they have seldom.
+
+`npm run measure:sync` in `ref/` measures following and ranges, and
+`npm run bench` in `relay/` the time.
+
+Rejected:
+
+- **Buckets by hash**, such as by an id's first digit. New records land in all of
+  them, so between two live relays most differ, and are listed whole.
+- **Negentropy itself.** It's the same idea, in a binary message of its own. Here
+  the ranges are JSON, asked for by the queries relays have.
+- **A filter of all that one has**, as bitchat sends. It's smaller for a few hundred
+  records, but grows with all of them, and by chance leaves some out.
+- **A sum of the ids' hashes**, which an index could keep, so that nothing is
+  read. Whoever chooses ids can make other records with the same sum, and
+  so hide that some are missing. One made to withstand that is
+  [open](todo.md#comparing-relays).
+
 ### Readers, for records to a few
 
 **A kind can name a field of identities who alone may read its records**
-([06 §12](../spec/06-queries.md#12-readers)).
+([08 §12](../spec/08-queries.md#12-readers)).
 
 - Without it, anyone could ask a relay for everyone's wraps, and learn who
   receives how many and when.
@@ -1049,7 +1535,7 @@ authenticates one. Without `readers`, one subscription would cover them all
 ### Unlisted records, for those who share a secret
 
 **A kind can name a field whose value one must know to find its records**
-([06 §12.1](../spec/06-queries.md#121-unlisted-records)).
+([08 §12.1](../spec/08-queries.md#121-unlisted-records)).
 
 - `readers` needs readers named in the record, and a request signed by one, so
   the relay knows who talks with whom. People who already share a secret can
@@ -1061,7 +1547,7 @@ authenticates one. Without `readers`, one subscription would cover them all
 - It's in the protocol, as relays enforce it. What the value is made from isn't.
 
 **A relay that keeps such a place takes records there from anyone who knows it**
-([08 §1.1](../spec/08-policy.md#11-which-records-it-takes)). Otherwise each
+([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)). Otherwise each
 member would have to be let in by each relay, or authenticate as an identity
 made for it: 12 KB and a slow signature a head. The relay limits the place
 instead, or whoever opened it.
@@ -1075,7 +1561,7 @@ and a key record, and a subscription to each, as a request authenticates one.
 ### One way to sign in, anywhere
 
 **An `auth` record names a service by its URL, and relays are one such
-service** ([07](../spec/07-authentication.md)). Nostr has two: NIP-42 for relays
+service** ([09](../spec/09-authentication.md)). Nostr has two: NIP-42 for relays
 and NIP-98 for the rest.
 
 - It names the service, not the request, so one signature does for 10 minutes
@@ -1093,7 +1579,7 @@ and NIP-98 for the rest.
   leave to sign in everywhere.
 
 **A token can be for some operations only**
-([07 §8](../spec/07-authentication.md#8-operations)).
+([09 §8](../spec/09-authentication.md#8-operations)).
 
 - A token is a bearer's. An app that only reads shouldn't have to hold one
   that can publish, nor one that uploads an album one that can delete it.
@@ -1120,7 +1606,7 @@ Rejected:
   what they allow.
 
 **A service can take key records itself, and never ask a relay**
-([07 §3.1](../spec/07-authentication.md#31-key-records)).
+([09 §3.1](../spec/09-authentication.md#31-key-records)).
 
 - A key record proves itself, as the root that signed it is in the identity. So
   it doesn't matter who brings it, and a website needs no more than one
@@ -1129,15 +1615,21 @@ Rejected:
   can name that instead, and clients do the same either way.
 - **A revocation is a version of the key record,** so it's sent the same way.
   The client brings it, as a user whose key was stolen signs in with another.
-- Signers give key records, or a website's page would have to ask a relay for
-  its user's.
+- **`connect` gives the key's record** ([13 §3.1](../spec/13-signers.md#31-connect)),
+  or a website's page would have to ask a relay for its user's. A new user's may
+  be on no relay that the app knows, so its first post would fail too.
 
 The cost: a stolen key works at a service until the user next signs in there, or
 its `until`. Passwords, passkeys and SSH keys are no better, and most have no
-`until`.
+`until`. An app that talks to no relay never learns of a revocation, so it brings
+none.
 
 Rejected:
 
+- A signer's method for the records of the key and all revoked ones. The first is
+  needed by every app, so it comes with `connect`. The others are on the
+  identity's homes, and at 12 KB each, three were more than a remote signer's
+  message holds.
 - Every service looking on a relay it chose. It would depend on one, which may
   be down or refuse the user, and would hear only of what reached that one.
 - Every service asking the user's homes. It would have to fetch URLs that users
@@ -1169,20 +1661,41 @@ Rejected:
 ### `/info` says only what differs
 
 **A relay's document has what it adds and what it asks. What every relay does
-isn't in it** ([08 §1](../spec/08-policy.md#1-relay-information)).
+isn't in it** ([10 §1](../spec/10-policy.md#1-relay-information)).
 
 - A list of what's supported invites leaving things out of it. NIP-11's
   `supported_nips` is the menu that made Nostr's extras optional.
-- With defaults for everything, `{"ankh": 1}` is a whole document, and a
-  client has one case, not one for "absent" too.
-- `features` is for what comes after: later documents' by name, others' by
-  URL, so two can't take one name. Their settings go with them, so new ones
-  need no change to `/info`.
+- With defaults for everything, `{}` is a whole document, and a client has one
+  case, not one for "absent" too.
+- What comes after is a member of its own: later documents' by name, others' by
+  URL, so two can't take one name. Its settings go with it.
+- `accept` lists the forms a relay takes, in the names records use for them. So
+  a client that passes on others' records can look one up, without knowing the
+  document that added it.
 - Every limit a relay refuses by is listed, with a floor. A limit that isn't
   can't be told from a relay that's broken.
 
+Rejected:
+
+- A version of the specification. There's only one, so it says nothing. If
+  another ever has to be told apart, it can add a member, and a relay without it
+  is of the first.
+- A list of features, apart from the other members. Clients ignore members they
+  don't know anyway, so it adds a level and nothing else.
+- The types of challenge a relay may ask. A client can do work before it's asked,
+  but not finish a page it has no URL of, and the refusal lists what will do.
+- The software it runs. No client should act on it, and HTTP has `Server` for it.
+- A default page size of each relay's own. The same query would send different
+  records on each, and whoever cares gives a `limit`.
+- A limit on the size of records beside the rules' `maxBytes`. Every record goes
+  by a rule, so there would be two for one thing.
+- A limit on how deep subqueries nest. How many there are bounds that too, and
+  how many values they find bounds what they cost.
+- How many pushes a relay sends before it holds back. It refuses nothing, and
+  the last push says that there may be more.
+
 **Rules for records are filters**
-([08 §1.1](../spec/08-policy.md#11-which-records-it-takes)).
+([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)).
 
 - What a relay asks depends on the record: its kind, its author, its topic,
   whether it's in a space. A member for each, as `kinds`, or work by kind,
@@ -1207,7 +1720,7 @@ strictest or the sum of several rules apply, which no one could read.
 
 **A relay can refuse any request with challenges, any one of which lets it
 through, and what it grants goes to an identity**
-([08 §2](../spec/08-policy.md#2-challenges)).
+([10 §2](../spec/10-policy.md#2-challenges)).
 
 - One mechanism for every gate: work, a captcha, a payment, an invite, the
   relay's rules. A page at a URL covers all but work, so relays add gates
@@ -1246,7 +1759,7 @@ own beside an `auth` record, and a second kind of credential everywhere.
 
 **What a relay asks may rise with load, a bit a minute at most, and work
 meeting what it asked an identity in the last 10 minutes is still taken**
-([08 §4](../spec/08-policy.md#4-work-under-load)).
+([10 §4](../spec/10-policy.md#4-work-under-load)).
 
 - Clients learn the price from the refusal, not a header. The price differs
   by identity and address, so no number for the whole relay would be right.
@@ -1262,10 +1775,27 @@ Rejected: a header giving the surcharge on every response, so clients mine to
 the price first time. It saves a few percent of the work, at the cost of a
 number that is wrong for anyone priced on their own.
 
+### The user signs in only where it matters
+
+**Clients don't authenticate as the user unless what they ask for depends on
+it** ([09 §7.1](../spec/09-authentication.md#71-as-whom)).
+
+- Authentication is access control, not privacy. It keeps a relay's other users
+  from reading or listing what isn't theirs, and hides nothing from the relay.
+- It costs privacy. A relay sees a network address anyway. A token adds a
+  lasting identity to it, with a signature that the relay can show others.
+- So a relay that anyone may read shouldn't ask it of every reader
+  ([10 §1](../spec/10-policy.md#1-relay-information)).
+
+Rejected: no authentication at all. Anyone could then list who gets wraps, and
+keep the ciphertexts until the encryption is broken. Unlisted records avoid that
+only for those who already share a secret, and a stranger's first message can't.
+Spaces would need a new secret for everyone left each time a member is removed.
+
 ### Readers make identities
 
-**A reader with no identity makes one for the relay**
-([08 §3](../spec/08-policy.md#3-identities-for-one-relay)), as each side of a
+**A reader who needn't be known makes an identity for the relay**
+([10 §3](../spec/10-policy.md#3-identities-for-one-relay)), as each side of a
 channel does
 ([Connection identities](../kinds/channel-message.md#connection-identities)).
 
@@ -1282,7 +1812,7 @@ channel does
 ### Homes, not a relay list
 
 **An identity names at most three relays, each of which holds everything it
-publishes** ([09](../spec/09-homes.md)).
+publishes** ([11](../spec/11-homes.md)).
 
 Nostr's relay list answered three questions at once: where someone's events are,
 where to reach them, and what their app reads from. The last is an app's
@@ -1325,10 +1855,10 @@ Rejected:
 ### Spaces are records
 
 **A space is records signed by its owner: the space and its members**
-([10](../spec/10-spaces.md)).
+([12](../spec/12-spaces.md)).
 
 - Moderators remove records with deletions that name others' records
-  ([10 §4](../spec/10-spaces.md#4-removal)), not a kind of their own: the
+  ([12 §4](../spec/12-spaces.md#4-removal)), not a kind of their own: the
   schema and what relays do are a deletion's, and only who may name what
   differs, which comparing authors tells.
 
@@ -1348,11 +1878,32 @@ change none of them. For a record to a few, that is what `readers` is
 ### The space is part of the address
 
 **A record's address in a space starts with the space's address**
-([01 §5.1](../spec/01-records.md#51-a-records-uri)).
+([02 §5.1](../spec/02-records.md#51-a-records-uri)).
 
 - Otherwise a follow inside a space would collide with the public one.
-- Every kind works in a space unchanged.
 - The number of segments tells the forms apart, so there is no `at:space/`.
+
+### Any kind may be in a space
+
+**A definition doesn't say whether its records may be in a space, as any may**
+([12 §2](../spec/12-spaces.md#2-records-in-a-space)).
+
+- Whoever writes a record decides who it's for, and whoever made its kind can't
+  know. A record where nobody looks for it does no harm.
+- `readers` and `unlisted` work there too: each only narrows who may read.
+- **The exceptions are the protocol's own**, and relays know those kinds
+  already: keys, homes and `auth` records, which are for everyone, and what a
+  space is made of. A key revoked in a space would look revoked to its owner,
+  and to nobody else.
+- The schema of definitions is final
+  ([above](#the-schema-of-definitions-is-final)), so what's in it must be right
+  for good. This way spaces can change without it.
+
+The cost: nobody can define a kind that only a space's owner writes, such as
+pinned posts that moderators can't remove. Apps can show only the owner's, but a
+moderator can still delete them. Rejected: a member, `space`, that said whether a
+kind's records are in a space, and by its owner alone. Nearly every kind that
+had it said `forbidden`, to prevent nothing.
 
 ### Filters name their spaces
 
@@ -1377,227 +1928,50 @@ encryption, private member lists.
 | Records live | each member's PDS | the space's relays |
 | Who decides reads | short-lived credentials | relays, from member records |
 | Writes | anyone; the authority filters | non-writers refused |
-| Deniability | MAC, unsigned | signed; leaks are provable ([10 §8](../spec/10-spaces.md#8-what-spaces-dont-protect)) |
+| Deniability | MAC, unsigned | signed; leaks are provable ([12 §8](../spec/12-spaces.md#8-what-spaces-dont-protect)) |
 | Apps | by space type | limited keys, signer permissions |
-
-## Encryption
-
-### Encryption is a hybrid
-
-**X-Wing: ML-KEM-768 and X25519 together, so both must break**
-([13 §4](../spec/13-encoding.md#4-algorithms)).
-
-- Quantum computers break X25519. ML-KEM is meant to withstand them, but is
-  young, as are its implementations. With both, a flaw in ML-KEM leaves what
-  was sealed as safe as X25519 makes it.
-- Signatures don't need this. A broken signing algorithm is replaced, and the
-  root revokes its keys. Ciphertext, once copied, can't be sealed again: a
-  break years from now opens it.
-- It costs 32 bytes a key and 32 a ciphertext.
-- XChaCha20-Poly1305 does the encrypting, under a key X-Wing agrees on.
-  Quantum computers at best halve its 256 bits.
-
-Rejected: ML-KEM alone, as before, for want of a curve. What the rule guards
-against is resting on curves, and this doesn't.
-
-### One way to encrypt
-
-**What people keep for themselves is sealed to their own encryption key, as
-what others send them is**
-([11 §2.2](../spec/11-encryption.md#22-encrypted-fields)).
-
-- One scheme, one kind of key, and one rule: whatever is encrypted names its
-  key. So if a key leaks, its owner moves to another.
-- It takes only a public key. Clients encrypt, signers only decrypt.
-
-The costs: 1,120 bytes more than a symmetric box, and it's as safe as X-Wing,
-not as a symmetric cipher alone.
-
-Rejected: a symmetric box, under one key from the derivation key. Nothing named
-the key, so it could never be changed, and whoever stole it opened everything,
-new as well as old. Only signers could make one, so `sign` had to encrypt.
-
-### Encryption keys are kept
-
-**An encryption key is changed only if it leaks, and old ones are never thrown
-away** ([11 §1](../spec/11-encryption.md#1-encryption-keys)).
-
-- People expect to open their old messages and notes. An old key thrown away
-  takes with it all that was sealed to it.
-- Everyone who sends seals to the latest key, and all the owner's devices need
-  it. Each change is a chance for one of them to miss it.
-
-The cost: a leaked key opens everything ever sealed to it.
-
-Rejected: a new key each month, the old ones deleted, so a stolen key opens
-little. It protects only what's truly deleted, on every device, with the seed
-the keys come from, and the messages have to be kept some other way.
-
-### Encryption keys each have a record
-
-**An encryption key's slot is its CID, as a signing key's is, and people
-encrypt to the latest** ([11 §1](../spec/11-encryption.md#1-encryption-keys)).
-
-- So the `key` of a wrap, or anything sealed, is an address, even once the key
-  is replaced. With one record per identity, each new key hid the last.
-- Two devices that change the key at once make two keys, both known, rather
-  than one overwriting the other.
-- The latest by `published`, which edits keep, so an old key can be named or
-  revoked without becoming current.
-- None is deleted or expires, since the one before would become current again,
-  perhaps a stolen one. `revoked` on the latest says to encrypt to none.
-
-The cost: about 13 KB stays per change, and one query per recipient, where one
-query could fetch many people's only key.
-
-### What is sealed names its key
-
-**A record with something sealed names the key it's sealed to**
-([11 §2](../spec/11-encryption.md#2-sealing)).
-
-- Keys may change, and a KEM doesn't say when it has the wrong one. Unnamed, a
-  reader would try every old key, and couldn't tell a missing key from a
-  corrupt payload.
-- The same CID form as the `key` that signed a record, so keys are named one
-  way everywhere.
-- A field, not a prefix of the ciphertext: it can be seen, and queried, so an
-  owner can find what a leaked key still opens.
-- It tells relays which of a reader's keys was used, which is public anyway.
-
-### Sealed fields are typed
-
-**A kind says which field holds a sealed record, whom it's to and which key
-opens it** ([02 §5.19](../spec/02-definitions.md#519-sealed),
-[11 §2.1](../spec/11-encryption.md#21-sealed-fields)).
-
-- Otherwise signers would know wraps by their kind's id, and nobody could make
-  a wrap a little different, one that hides the kind inside, say, without
-  every signer learning it.
-- Permission is for the kind inside. For the wrap's, it would be for
-  everything anyone sends: Nostr's "always decrypt" again.
-- Signers open wraps but don't make them. Making one takes only a public key,
-  and nobody signs it.
-- It's bound to the kind and field it's in, as `encrypted` fields are.
-
-Rejected: private messages as one record by nobody, with an `encrypted` field
-its reader opens and the sender's signature inside. It needs no wrap, but what
-hides the sender must then hold an author, key, time, readers and signature
-beside the message: a record in all but name, which signers would have to
-learn to sign. A signed record in an unsigned envelope says the same in one
-sentence.
-
-### Encrypted fields have a schema
-
-**A kind says which fields are encrypted and what's in them, and permission to
-decrypt is for one kind** ([02 §5.18](../spec/02-definitions.md#518-encrypted),
-[12 §2.8](../spec/12-signers.md#28-decrypt)).
-
-- On Nostr, "always decrypt" covers everything. A wallet's seed that one app
-  encrypted is open to any other app its user lets read their settings, and
-  signers can only guess from the plaintext what they give away.
-- What's encrypted is data like any other, so it gets what other data gets: a
-  schema, checked by whoever writes and reads it.
-- Kinds are free to make, so each app has its own, and the kind is what a user
-  needs to be told: this app wants your `example-notes`. Its name is hashed into
-  its id, so nobody can show another.
-- **The author, kind and field are authenticated with the ciphertext.** An app
-  could otherwise put a stolen ciphertext in a record of a kind it may decrypt.
-  Comparing the inside with the outside would catch that, but everyone would
-  have to remember to, as ActivityPub's implementers do with embedded objects.
-  Here a ciphertext in the wrong place doesn't open.
-- Not the whole record: the signature covers it, and binding it would mean
-  decrypting to edit a title, or even `updated`. Moving one among one's own
-  records of a kind takes a key that may replace them anyway.
-- Whole records in and out, so several fields take one call and one question,
-  and a client can't pass the wrong place for a ciphertext.
-- There's no `encrypt`: it takes only a public key, so clients do it.
-- `$encrypted` isn't a member name, so a decrypted record is invalid, and can't
-  be published by mistake.
-
-The costs: relays see the kind, so they know who has `example-notes`; `readers`
-hides it from the rest. And a changed schema is a new kind, to be allowed
-again, unless it was left open.
-
-Rejected:
-
-- One kind for all apps' data, with a label inside the ciphertext to ask about
-  and allow by. It hides more from relays, but nothing says what's in the data,
-  two apps may choose one label, and what apps share needs a label they agree
-  on, which is what a kind is.
-- NIP-44 v3's `kind` and `scope`, authenticated beside the ciphertext. It binds
-  them as here, but clients pass them by hand, and nothing says what's inside.
-- Doing without the type: a sealed record to oneself, in one kind for all apps'
-  data. It hides the kind from relays. But it's a record in a record, each
-  signed, and an app allowed to save its notes could replace another's, as the
-  outer kind is the same.
-- Encrypting inside arrays and objects: a field is enough, and its name says
-  where it is.
-
-### Encrypted files have a secret each
-
-**A file is encrypted under a key of its own, which the record naming it holds
-beside its URL** ([11 §3](../spec/11-encryption.md#3-encrypted-files)).
-
-- Files are too big for records, and one copy serves every reader: each has
-  the record, and so the secret.
-- **The secret says how it's used**, as every key here names its type. NIP-17
-  has the algorithm, key and nonce in three tags, which can disagree. A later
-  type needs no new kinds, and software without it still shows the rest of
-  the record.
-- **In chunks**, as [age](https://c2sp.org/age) does, with its nonces, a
-  published construction (STREAM). A video plays and seeks before it has all
-  arrived, and no byte is used unchecked. NIP-17's AES-GCM over the whole file
-  allows neither.
-- **ChaCha20-Poly1305, not XChaCha20**, which boxes use for its long random
-  nonces. Here nonces are counted, under a key used once. AES-256-GCM in
-  WebCrypto is faster, about 1,400 MB/s against 200 in JS on a laptop, but
-  200 is far more than video needs, and without hardware AES is slow or leaks
-  its key through timing.
-- **`cid` is of what the server has, `size` of the file.** A hash of the plain
-  file would let nobody but readers check a copy. The limit on images
-  ([above](#heavy-media-is-invalid)) is on what they are, and the encrypted
-  length follows from `size`.
-- **Padded by [Padmé](https://lbarman.ch/blog/padme/)**, since an exact length
-  is enough to recognize a known file. It adds at most 6.3%, and less the
-  larger the file; a power of two, as for sealed fields, would add up to 100%.
-
-**A kind says whether its files are encrypted.** Messages require it, so an app
-that forgets can't send one. Posts allow it, because one kind serves public
-posts and spaces: in a space it keeps the file from its server and from
-anyone with the URL. In public it hides little. Profiles allow it for the same reason.
-
-The costs: an app can forget to encrypt in a space, and nothing refuses the
-post, since types can't compare fields. A web client needs script to show an
-encrypted file. Someone removed from a space can still open what they read.
-
-Rejected: `secret` as plain bytes, with the algorithm fixed for good or in a
-field beside it; one secret for all of a message's files, which would need a
-nonce for each; and deriving it from the file's hash, so that equal files are
-stored once, which tells the server who has a file it knows.
 
 ## Signers
 
 ### One interface for signers
 
-**One set of methods, permissions and errors, over every transport**
-([12](../spec/12-signers.md)).
+**One set of requests, permissions and errors, which every transport carries as
+they are** ([13](../spec/13-signers.md)).
 
 - Nostr has four signer interfaces (NIP-07, 46, 55, 5F), each different.
+- A transport only carries messages, so there's one API to learn, and a library
+  written for one transport works over all.
+- What a transport needs of its own, such as a pairing's secret, is beside the
+  `params` or `result`, so no method changes with what carries it.
+- **In browsers it's one function**, `window.ankh.signer`, which takes the same
+  `method` and `params`. `window.ankh` is a provider, of which the signer is one
+  part, so other things can be added beside it.
+- It rejects with the same `code`s, on a plain `Error`: an extension can't always
+  hand a page an error of a class of its own.
 - There is no current account: every call names an identity.
 - Permissions are requested at `connect`. Scope fields come from the kind
   definition.
-- The client writes the record. Relays stop future-dating for everyone.
+- The client writes the record. Relays stop future-dating for everyone, and
+  hold what is meant for later.
 - `derive` gives apps secrets.
 - Remote signers run over channels ([Channel message](../kinds/channel-message.md)), one
   envelope for signers, wallets and services, with one identity per side.
 
-Rejected: per-transport APIs, and the signer filling in time and slot.
+The cost: a page writes `signer({ method: 'sign', params })`, not `sign(…)`, unless
+it uses a library.
+
+Rejected:
+
+- An API for each transport. In browsers that was an object with a function for
+  each method: a second design to keep like the first, which it soon wasn't. It
+  had no way to say `key-changed`, for one.
+- The signer filling in time and slot.
 
 ### Requests to signers carry definitions
 
 **A request carries every definition the signer needs, and is refused without
 them, even by a signer that has them**
-([12 §2.2](../spec/12-signers.md#22-definitions)).
+([13 §2.3](../spec/13-signers.md#23-definitions)).
 
 - It's as [publishing](#definitions-travel-with-every-record) is, for the same
   reason: a client that left one out would work with a signer that knows the
@@ -1651,7 +2025,7 @@ Rejected:
 ### Signers say which methods they have
 
 **`connect` answers with the optional methods**
-([12 §2.3](../spec/12-signers.md#23-connect)).
+([13 §3.1](../spec/13-signers.md#31-connect)).
 
 - Most are required, so an app can count on them. `issue` and `revoke` can't
   be: they take the root, which is best kept off the phone that signs posts.
@@ -1663,7 +2037,7 @@ Rejected:
 ### Signers may have a Nostr key
 
 **A signer may give each identity one Nostr key, and sign Nostr events with
-it** ([12 §2.9](../spec/12-signers.md#29-nostr)).
+it** ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)).
 
 - Much that takes a Nostr signature is useful now, Blossom servers first.
 - People on Nostr can bring their key, and one app can post to both.
@@ -1675,7 +2049,9 @@ it** ([12 §2.9](../spec/12-signers.md#29-nostr)).
   signer look the same to apps.
 - Changing the key clears what apps were allowed. Leave to decrypt with an empty
   new account isn't leave to read ten years of messages.
-- In browsers it has NIP-07's form, so Nostr libraries work with it as they are.
+- Its methods are like the others, over every transport. NIP-07's form, in
+  browsers alone, would let Nostr libraries use it as it is, but be a second
+  API; to give them one from these methods takes a few lines.
 - It's kept apart from the identity. No record is signed with it, and Ankh is as
   safe as before when its curve falls.
 
@@ -1691,123 +2067,6 @@ Rejected:
 - Apps asking a Nostr signer beside the Ankh one: two to install, connect and
   pair, with nothing to say which account goes with which identity.
 - A permission to sign every kind, and NIP-04, which Nostr has replaced.
-
-## Encoding
-
-### JCS for canonical form
-
-**RFC 8785.** Records have optional members and a free-form body, and JCS
-has implementations in most languages.
-
-### CIDs name their hash function
-
-**Ids and slots of key records are CIDs around a multihash**
-([13 §2](../spec/13-encoding.md#2-hashing)).
-
-- Every signature covers an id. If SHA-256 broke, content could be swapped
-  under existing signatures.
-- Naming the function lets a later version replace SHA-256 without changing
-  the form of ids. It costs 2 bytes.
-
-Rejected: bare SHA-256 digests.
-
-### CIDs, not digests
-
-**"CID", in one form only: lowercase base32 CIDv1, `raw`, SHA-256.**
-
-- "Digest" and "hash" read as hex, as Blossom writes them. People would fill
-  them in that way.
-- A CID says what it hashes and how, and IPFS tools read it.
-- Other forms of the same bytes (`zb2rh…`, `Qm…`) are refused.
-
-Rejected: a name of Ankh's own.
-
-### `raw`, not `json`
-
-**Every CID uses the `raw` codec.**
-
-- Ankh's objects have no links, so the codec only decides which CID the
-  bytes get. `raw` is the one `ipfs add`, AT Protocol blobs and Blossom give.
-- Gateways serve JSON as `application/json` anyway.
-
-Rejected: the `json` codec, which tools make only when asked.
-
-### Two media types, for what stands alone
-
-**A record and a definition each have a media type**, since each is kept and
-passed on by itself: a file or a response then says what it is before anyone
-reads it. The rest of the protocol's JSON goes only between two that know
-what they're sending, so it's `application/json`.
-
-- `+json` lets browsers and tools show them as JSON
-  ([RFC 6839](https://www.rfc-editor.org/rfc/rfc6839#section-3.1)).
-- Nothing depends on them: gateways and static hosts don't know them, and
-  what a record or definition is shows in the thing itself.
-
-Rejected: one type with a parameter, which many servers and tools drop.
-
-### Full-length hashes
-
-**256-bit SHA-256 everywhere, and full public keys as identities.**
-
-- did:plc's 120 bits fall to 60 under Grover.
-- SHA-256 is everywhere, and Nostr and Blossom already use it.
-
-Rejected: truncation, SHA-3, BLAKE3.
-
-### Base32 for CIDs, base64url for payloads
-
-**CIDs are base32 (`b…`). Signatures and ciphertexts are bare base64url.**
-
-- Base32 is what IPFS prints. It survives lost case and selects whole on a
-  double click.
-- Compressed, every encoding comes within 2% of the raw bytes.
-- base58btc is quadratic: 280 ms for an SLH-DSA signature.
-- CIDv1 `raw` (`bafkrei…`) rather than a bare multihash, which IPFS reads as
-  dag-pb.
-
-Rejected: base58btc, Ankh's first choice.
-
-### Base32 is permanent
-
-**The multibase never changes** ([13 §2](../spec/13-encoding.md#2-hashing)).
-
-- An encoding can't be broken, so only taste would change it.
-- Another base gives another string, which breaks joins, `$in`, sorting and
-  cache keys. Signed bytes can't be rewritten.
-
-### Keys are multibase strings
-
-**A key is its multicodec code and bytes in base64url, multibase `u`, with no
-`did:key:`** ([13 §5](../spec/13-encoding.md#5-keys)).
-
-- A DID names a subject. Signing and encryption keys belong to an identity
-  and aren't one, so writing them as DIDs would make a person and their
-  phone's key look alike. Bare, neither passes where the other belongs.
-- An identity is still `did:key:` and its root, with nothing to convert.
-  `did:key` writes post-quantum keys in `u`, so its resolvers take them.
-- Signing and encryption keys need only multicodec's codes, not a place in
-  the `did:key` specification, which lists neither Falcon nor X-Wing.
-- Unsupported keys may be in either of `did:key`'s multibases, and
-  base58btc is capped at 256 bytes.
-
-**`publicKey` is a key, and `key` the CID that names one.** One name for both
-would make a key record's two `key`s different things. Not `pubkey`, which in
-Nostr is the author.
-
-Rejected: JWK, the web's JSON form for keys. It has no settled names for these
-algorithms. Its optional members give a key many forms, where slots need one.
-And an identity needs a string anyway.
-
-### Timestamps: `published` and `updated`, in ISO 8601
-
-**Two timestamps in ISO 8601 with milliseconds**
-([13 §7](../spec/13-encoding.md#7-timestamps)).
-
-- Seconds put quick replies before their parents and break paging.
-- With one date, an edit either keeps the old one or jumps to the top of
-  feeds.
-- One fixed form compares as plain strings.
 
 ## Push notifications
 
@@ -1858,7 +2117,7 @@ are P-256.
   exchange has to be post-quantum, as for all that isn't public.
 - Forging `vapid`'s signatures lets someone send pushes that don't open.
 
-Rejected: sealing the message with X-Wing inside as well. It adds 1,120 bytes
+Rejected: sealing the message with ML-KEM inside as well. It adds 1,088 bytes
 to a message of at most 2,697, so few records would fit, to protect against
 someone who has `auth`.
 
@@ -2158,7 +2417,7 @@ that; one reaction record holds all of its author's to that subject**
   counts someone with five of them five times, and to ask which of a page's
   posts you reacted to has no bounded answer, so no `include` could.
 - **Merged counts stay honest**
-  ([below](#merged-counts-stay-within-what-was-counted)). If the reaction were
+  ([above](#merged-counts-stay-within-what-was-counted)). If the reaction were
   in the slot, one author could try strings until their hashes were lucky.
 - How many reactions to allow is a question for apps. One with a single heart
   and one with a row of emoji write and read the same kind.
@@ -2186,7 +2445,7 @@ on; and separate kinds for records, people and everything else.
 - Every feed joins them, so they are small, and one kind that never needs a
   successor. More about someone followed can be a kind of its own, with the same
   slot.
-- No relay hints: they go stale, and [homes](../spec/09-homes.md) say where
+- No relay hints: they go stale, and [homes](../spec/11-homes.md) say where
   someone is, in one record that they keep current.
 - No name of one's own for them, nor what to show of theirs: these are settings,
   and would be public.
@@ -2232,18 +2491,18 @@ web standard names an identity ([to do](todo.md#names)).
 ### Wraps are by nobody
 
 **A wrap's author is `did:null:null`, and its key and signature are `null`**
-([01 §6](../spec/01-records.md#6-records-by-nobody),
+([02 §6](../spec/02-records.md#6-records-by-nobody),
 [Wrap](../kinds/wrap.md)).
 
 - A NIP-59 gift wrap is signed by a key made for it and thrown away. The
   signature proves nothing, and here it would cost a new identity: an SLH-DSA
   root, a 12 KB key record and a slow root signature per recipient, where
   relays challenge hardest
-  ([08 §3](../spec/08-policy.md#3-identities-for-one-relay)).
+  ([10 §3](../spec/10-policy.md#3-identities-for-one-relay)).
 - An author that is nobody, rather than none: `author` stays in every
   record, so queries, indexes and stores need no case for its absence. What
   needs care is what treats an author as a person (limits, grants, deletion,
-  key records), and [03 §1.1](../spec/03-keys.md#11-nobody) says nobody is
+  key records), and [01 §1.1](../spec/01-keys.md#11-nobody) says nobody is
   none of those.
 - `key` and `sig` are `null`, not left out, so every record has the same
   members and a reader can't mistake one by nobody for a record cut short.
@@ -2368,8 +2627,8 @@ record, and tells the relay which records are one person's.
 rest, lists the site's files** ([Site](../kinds/site.md)). Nostr's NIP-5A
 lists them in the event.
 
-- A file takes about 140 bytes to list, so a 64 KiB record, the most every
-  relay takes, holds fewer than 500. Documentation and games have more. A
+- A file takes about 140 bytes to list, so a 64 KiB record, the most relays
+  take by default, holds fewer than 500. Documentation and games have more. A
   manifest can list 100,000, and the record stays under 2 KB.
 - Relays keep and send only the record. Listing someone's sites, or searching
   them, fetches no file lists.
@@ -2420,6 +2679,71 @@ takes a fetch per directory; an archive of the whole site, which can't be
 fetched or reused in part; and naming the first of a line of copies as well as
 the last, as NIP-5A's `A` does, since following `copiedFrom` finds it.
 
+### An app is described once
+
+**One `app` record says what an app is, what it runs on and which kinds it
+opens** ([App](../kinds/app.md)). Nostr has two kinds for it: NIP-89's, of apps
+that open events, and NIP-82's, of apps to install. An app that is both is
+described twice, by records that don't know of each other.
+
+- **`opens` is a prefix**, to which the URI is added, not a template. Every
+  thing on Ankh has one URI, so there's no form to choose, as between `nevent`
+  and `nprofile`, and nothing to replace.
+- The kinds an app opens say what it supports better than a list of documents.
+- Recommending an app is a reaction to it. NIP-89's recommendation is one record
+  for each kind, that lists apps, so liking an app takes many, and two
+  devices that change one undo each other.
+- **`builds` repeats what the releases have**, on purpose. A store for one
+  sort of package would otherwise read every release of every app to find those
+  it can offer. If the two disagree, a store lists an app that it has nothing
+  of, and no more harm is done.
+- The system and the processor are two members, each with one name for a thing.
+  NIP-82 has one for both, so what runs on every Linux lists them all, and one
+  processor is `aarch64`, `arm64` or `arm64-v8a`.
+
+### A release has its files in it
+
+**One `release` record has the notes and every file of a version**
+([Release](../kinds/release.md)). NIP-82 has a record for each file, which the
+release names by id.
+
+- Nobody asks for one file without its release, and a file means nothing
+  without one. Apart, a reader makes two requests and checks a signature for
+  each, and a relay can hold some of a version and not the rest.
+- A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
+  relays take by default.
+- What's to be trusted of a file, such as that someone built the same one, can
+  be said of its `cid`, which stays as it is wherever the file is listed.
+
+**A release can be edited, but its files can't.** Notes have mistakes, and a
+build for one system is often ready after the others. NIP-82's can be edited
+too, but there an edit changes the only date, so nothing tells an old release
+corrected from a new one. Here `published` stays, and orders them.
+
+**The latest is by date, in a channel, not by version.** Versions are written in
+too many ways to compare: is `1.0-hotfix` before `1.0` or after? A rule for it
+would have to be the same in every client, and a relay couldn't sort by it. The
+cost: fixes to an old version need a channel of their own.
+
+**The slot is made from the app and version**, so a version can't be released
+twice, or at an address that says another.
+
+**Only the app's author releases it.** The app's address then says whom to
+trust, and an updater needs nothing else. People who work on an app together,
+and the machines that build it, have keys limited to its releases, so there's no
+list of maintainers to look up, or to get wrong.
+
+**A bad release is `withdrawn`**, each by itself, not all before some version,
+since versions aren't compared.
+
+The cost: relays can't check that a release is by its app's author, as a
+definition relates no field to another, so readers do.
+
+Rejected: a regular record, which can't be corrected; a release of a repository,
+not of an app, as many apps have none that is public, and some repositories have
+several; and only packages that need nothing else, as NIP-82 has it, since a
+`.deb` is what people want on Debian.
+
 ## Sizes
 
 | Object | Approximate size (JSON) |
@@ -2440,6 +2764,6 @@ Measured from the [test vectors](../ref/vectors/).
 | Identity | public key | truncated hash of genesis | hash of inception | SHA-256 hash | SLH-DSA root key, as a `did:key` |
 | Changing keys | impossible | rotation keys, recovery window | pre-rotation | pre-rotation of an SLH-DSA root | the root issues and revokes signing keys |
 | Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | Falcon-512 |
-| Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (X-Wing for encryption) |
+| Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts and encryption |
 | Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state record | none; one key record per signing key |
 | Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |

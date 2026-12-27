@@ -1,0 +1,19 @@
+/* The picture of how a record is edited and deleted (sim/versions.ts), on what's
+   in story.css: papers, one on another at a relay. */
+
+.versions-relay.story-relay { --x: 8em; --nx: 0em; --ny: -5.5em; width: 19em; }
+[data-sim='versions']:is([data-scene='first'], [data-scene='gone']) .versions-relay.story-relay { --x: 0em; --ny: 0em; }
+.versions-stack { position: relative; width: 15.4em; height: 9.4em; margin: 0.3em 0; }
+.versions-stack > div { position: absolute; width: 11.4em; height: 5.4em; }
+.versions-slot { left: 0; bottom: 0; }
+.versions-less { left: 2em; bottom: 2em; }
+.versions-old { left: 4em; bottom: 4em; }
+[data-sim='versions'] .story-paper { width: 11.4em; height: 5.4em; }
+.versions-time { position: absolute; right: 0.7em; top: 0.5em; color: #5a6070; font-size: 0.92em; font-variant-numeric: tabular-nums; }
+.versions-first, .versions-late { transition: background 0.6s, color 0.6s, opacity 0.5s, visibility 0.5s; }
+[data-sim='versions']:is([data-scene='edited'], [data-scene='late'], [data-scene='behind']) .versions-first,
+[data-sim='versions'][data-scene='behind'] .versions-late { background: #dfe2ea; color: #7b8194; }
+.versions-deletion { background: #fdeeeb; }
+.versions-deletion b { display: flex; align-items: center; gap: 0.35em; color: var(--no); }
+.versions-deletion b svg { width: 1.2em; }
+.versions-deletion .signature { width: 4.6em; }

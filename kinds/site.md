@@ -5,7 +5,7 @@ The manifest lists the site's files: the path, CID, size and type of each.
 The record stays small however large the site is, and one signature covers
 all of it.
 
-```diagram
+```diagram site
 site record ──CID──▶ manifest ──CIDs──▶ files
 ```
 
@@ -43,7 +43,7 @@ The record is on relays. The manifest and the files are on blob servers
 | `title`, `summary` | `string` | no | As in [Shared fields](fields.md) |
 | `icon` | `avatar` | no | Its picture, to show without opening it ([Media and emoji](media.md)) |
 | `source` | `url` | no | Where its source code is: a repository or an archive |
-| `copiedFrom` | URI | no | The site this one began as a copy of, by its URI ([01 §5.2](../spec/01-records.md#52-referring-to-things)) |
+| `copiedFrom` | URI | no | The site this one began as a copy of, by its URI ([02 §5.2](../spec/02-records.md#52-referring-to-things)) |
 
 Its slot says which of its author's sites it is:
 
@@ -52,10 +52,10 @@ Its slot says which of its author's sites it is:
 | `""` | The author's main site |
 | Lowercase words joined by hyphens: `blog`, `my-game` | Another of their sites, by name |
 
-- **A key can be limited to one site** ([03 §4.1](../spec/03-keys.md#41-limited-keys)),
+- **A key can be limited to one site** ([01 §4.1](../spec/01-keys.md#41-limited-keys)),
   so what publishes it can do nothing else:
   `{"kind": <site>, "slot": "blog"}`.
-- In a space ([10](../spec/10-spaces.md)), only members read the record. Its manifest
+- In a space ([12](../spec/12-spaces.md)), only members read the record. Its manifest
   and files are open to anyone who has their CIDs.
 
 ## Queries
@@ -69,8 +69,8 @@ Its slot says which of its author's sites it is:
 ## The manifest
 
 A JSON object, in canonical form
-([13 §1](../spec/13-encoding.md#1-json-and-canonical-form)). Its CID is that
-of its bytes ([13 §2](../spec/13-encoding.md#2-hashing)), so the same files at
+([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)). Its CID is that
+of its bytes ([05 §2](../spec/05-encoding.md#2-hashing)), so the same files at
 the same paths always have the same one. Shown here with spaces:
 
 ```json site-manifest
@@ -91,7 +91,7 @@ Each file has all of:
 
 | Member | Meaning |
 | --- | --- |
-| `cid` | The CID of its bytes, well-formed ([13 §2](../spec/13-encoding.md#2-hashing)) |
+| `cid` | The CID of its bytes, well-formed ([05 §2](../spec/05-encoding.md#2-hashing)) |
 | `size` | Bytes, exactly; may be `0` |
 | `type` | Media type, lowercase, without parameters, ≤ 255 characters, as a `file`'s ([Media and emoji](media.md)). Text (`text/…`) is UTF-8 |
 
@@ -187,7 +187,7 @@ percent-decoded, ignoring one `/` at the end of either.
 **`to`** is a path in the site, if it starts with `/`, or an `http:`, `https:`,
 `ipfs:` or `ipns:` URL. In it, `:name` and `:splat` stand for what `from`
 matched, each segment percent-encoded as in
-[06 §1](../spec/06-queries.md#1-a-query). Names `from` doesn't have are left as they
+[08 §1](../spec/08-queries.md#1-a-query). Names `from` doesn't have are left as they
 are. A path in the site stays in it: once `.` and `..` are resolved, several
 `/` at its start are written as one.
 
@@ -223,7 +223,7 @@ A site is someone else's code.
   cookies and permissions apart from every other site's, its author's others
   included, and from their own. A new version of a site keeps them.
 - A site gets nothing of the reader's identity unless they allow it, as for
-  any app ([12](../spec/12-signers.md)).
+  any app ([13](../spec/13-signers.md)).
 - Clients SHOULD load a page and all it needs from one manifest, even if a new
   version arrives meanwhile, so old and new files don't mix.
 
@@ -249,12 +249,11 @@ In that order, no reader finds a site whose files aren't there yet.
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {
   "name": "site",
-  "storage": "addressable",
   "slot": { "type": "string", "pattern": "([a-z0-9]+(-[a-z0-9]+)*)?" },
   "types": {
     "avatar": {

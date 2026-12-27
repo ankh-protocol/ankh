@@ -77,7 +77,7 @@ test('a query has one URL: its canonical form, percent-encoded byte by byte', ()
   assert.deepEqual(parseQueryString(queryTarget('/count', query, 'x.1').slice('/count?'.length)), { query, after: 'x.1' });
 });
 
-test('a query in json, in any form, is redirected to its one URL (06 §1)', () => {
+test('a query in json, in any form, is redirected to its one URL (08 §1)', () => {
   const query = { where: { $text: 'a+b café' }, limit: 20 };
   const target = queryTarget('/query', query);
   assert.equal(redirectTarget('/query', `json=${encodeURIComponent(JSON.stringify(query))}`), target);
@@ -89,7 +89,7 @@ test('a query in json, in any form, is redirected to its one URL (06 §1)', () =
   }
 });
 
-test('a query in json isn\'t redirected to a URL too long for a relay to have to take (06 §1)', () => {
+test('a query in json isn\'t redirected to a URL too long for a relay to have to take (08 §1)', () => {
   const search = (spaces: number) => `json=${encodeURIComponent('{"where":{"$text":"a')}${'+'.repeat(spaces)}${encodeURIComponent('"}}')}`;
   const most = Math.floor((8_000 - redirectTarget('/query', search(0))!.length) / 3);
   assert.ok(redirectTarget('/query', search(most))!.length <= 8_000);
@@ -97,7 +97,7 @@ test('a query in json isn\'t redirected to a URL too long for a relay to have to
   assert.equal(errorFrom(caught(() => redirectTarget('/ankh/query', search(most)))).status, 413);
 });
 
-test('a query is answered as a stream only when Accept names text/event-stream (06 §10)', () => {
+test('a query is answered as a stream only when Accept names text/event-stream (08 §10)', () => {
   assert.equal(wantsStream('text/event-stream'), true);
   assert.equal(wantsStream('application/json, text/event-stream;q=0.5'), true);
   assert.equal(wantsStream('Text/Event-Stream ; q=1'), true);

@@ -1,0 +1,25 @@
+/* The picture of what Ankh is (sim/overview.ts), on what's in story.css: a key,
+   which stays while the apps come and go. */
+
+/* Where the key is when it isn't signing: alone at first, then beside the phone,
+   and at last beside the laptop. It's never in either. */
+.overview-rest { --x: 0em; --y: 9.4em; --nx: -9.8em; --ny: -8.6em; width: 1em; height: 1em; }
+[data-sim='overview'][data-form='post']:is([data-scene='key'], [data-scene='gone']) .overview-rest { --y: -0.5em; --nx: 0em; --ny: -0.5em; }
+[data-sim='overview']:is([data-scene='write'], [data-scene='sign'], [data-scene='signed']) .overview-rest { --x: -9.6em; --y: 0em; --nx: -9.8em; --ny: 0em; }
+[data-sim='overview']:is([data-scene='write'], [data-scene='sign'], [data-scene='signed']) .story-left { --x: 0em; --nx: 0em; --ny: 0em; }
+
+.overview-key .story-key { position: relative; font-size: 1.25em; transition: font-size 0.9s; }
+[data-sim='overview']:is([data-scene='key'], [data-scene='gone'][data-form='post']) .story-key { font-size: 2.8em; }
+.overview-key .story-face { position: absolute; right: -0.55em; bottom: -0.35em; font-size: 0.72em; box-shadow: 0 0 0 0.15em #fff; }
+/* Under what it signs, so that it can be read. */
+.overview-sign { width: 1em; height: 1em; margin: 6.8em 0 0 7.4em; }
+
+.overview-own .signature { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+[data-sim='overview']:not([data-scene='key'], [data-scene='write'], [data-scene='sign']) .overview-own .signature { stroke-dashoffset: 0; opacity: 1; }
+[data-sim='overview'][data-scene='signed'] .overview-own .signature { transition: stroke-dashoffset 1.2s ease-in-out; }
+
+/* The phone's gone by then, so the relay has its place. */
+[data-sim='overview']:is([data-scene='left'], [data-scene='other'], [data-scene='back']) .story-mid { --x: -13em; --nx: 0em; }
+.overview-laptop { --x: 12.6em; --nx: 0em; --ny: 10.5em; font-size: 0.8em; }
+[data-sim='overview']:is([data-scene='other'], [data-scene='back']) .overview-rest { --x: -3.6em; --y: 7.4em; }
+.overview-laptop .story-app { gap: 2.4em; }

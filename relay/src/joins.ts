@@ -1,4 +1,4 @@
-// What a query's subqueries depend on (06 §8 rule 5), for subscriptions and pushes, which resolve them again when it changes.
+// What a query's subqueries depend on (08 §8 rule 5), for subscriptions and pushes, which resolve them again when it changes.
 
 import { isObject } from '../../ref/src/index.ts';
 
@@ -18,7 +18,7 @@ export function subqueryKinds(query: unknown): Set<string> | undefined {
     }
     Object.values(x).forEach(visit);
   };
-  // Only these hold subqueries, and only their depth is limited: `accept` may have anything in it (06 §7).
+  // Only these hold subqueries, and only their depth is limited: `accept` may have anything in it (08 §7).
   if (isObject(query)) visit([query.where, query.include]);
   return any ? undefined : kinds;
 }

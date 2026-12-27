@@ -48,7 +48,7 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   assert.deepEqual(ids(s.query({ where: { $nor: [{ author: ana.identity }, { kind: KEY_KIND }] } })), ids([b, c]));
   // A regular record has no slot or updated, so conditions on them don't match it.
   assert.deepEqual(ids(s.query({ where: { kind: notCore, slot: { $exists: true } } })), ids([b]));
-  // ...except updated, which in a regular record is its published (06 §1).
+  // ...except updated, which in a regular record is its published (08 §1).
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: { $exists: false } } })), []);
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: c.published } })), ids([c]));
   assert.deepEqual(ids(s.query({ where: { kind: notCore, updated: { $gte: b.published } } })), ids([b, c]));
@@ -125,7 +125,7 @@ test('$elemMatch keeps conditions on the same element', () => {
   put(s, scores);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 3, $lt: 9 } } } }).length, 0);
-  // A range's bounds in one condition are met by the same value, without $elemMatch (06 §2)...
+  // A range's bounds in one condition are met by the same value, without $elemMatch (08 §2)...
   assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 9 } } }).length, 0);
   assert.equal(s.query({ where: { 'body.scores': { $gt: 3, $lt: 10 } } }).length, 1);
   // ...while separate conditions each find their own element.
@@ -281,14 +281,15 @@ test('joins: selecting an author, an id, an address, a body field, and nesting',
   assert.deepEqual(ids(s.query({ where: { kind: K.post, author: wot } })), ids([hello]));
 });
 
-test('subquery limits: depth, count and values, refused rather than truncated', () => {
+test('subquery limits: count, however nested, and values, refused rather than truncated', () => {
   const s = world();
   for (const p of [ben, cat, dan]) put(s, post(ana, { kind: K.follow, slot: p.identity }));
   const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'slot' };
   const small = { ...DEFAULT_LIMITS, maxSubqueryValues: 2 };
   assert.match(err(() => s.query({ where: { author: { $in: follows } } }, small)), /^unsupported: subqueries produce more than 2/);
-  const deep = { $from: { author: { $in: { $from: { author: { $in: follows } }, $select: 'slot' } } }, $select: 'slot' };
-  assert.match(err(() => s.query({ where: { author: { $in: deep } } })), /^unsupported: subqueries nested more than 2/);
+  const nested = (n: number): object => (n === 1 ? follows : { $from: { kind: K.follow, author: { $in: nested(n - 1) } }, $select: 'slot' });
+  assert.doesNotThrow(() => s.query({ where: { author: { $in: nested(4) } } }));
+  assert.match(err(() => s.query({ where: { author: { $in: nested(5) } } })), /^unsupported: more than 4 subqueries/);
   assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^unsupported: more than 4 subqueries/);
 });
 
@@ -358,9 +359,9 @@ test('pages: a cursor goes on where the last page ended, ties included', () => {
   if (short) assert.ok(short.next !== undefined && short.records.length < all.length);
 });
 
-test('the key records of a page\'s records are found by slot alone, whoever wrote them (05 §3)', () => {
+test('the key records of a page\'s records are found by slot alone, whoever wrote them (07 §3)', () => {
   const s = world();
-  const benRenewed = ben.issue(0, { at: 500, edits: ben.issue(0), name: 'Ben\'s phone' });
+  const benRenewed = ben.issue(0, { at: 500, edits: ben.issue(0) });
   const anaSecond = ana.issue(1, { at: 600 });
   put(s, benRenewed, anaSecond);
   put(s, post(ana, { body: text('a') }), post(ben, { body: text('b') }), post(ana, { n: 1, body: text('c') }));
@@ -369,21 +370,21 @@ test('the key records of a page\'s records are found by slot alone, whoever wrot
   assert.deepEqual(new Set(found.map((k) => k.id)), new Set([ana.issue(0), anaSecond, benRenewed].map((k) => k.id)));
 });
 
-/** Each post's quote, the profile of every author, and then the keys of it all (06 §9). */
+/** Each post's quote, the profile of every author, and then the keys of it all (08 §9). */
 const QUOTES = { where: { 'meta.uri': { $in: { $select: 'body.quote' } } } };
 const PROFILES = { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } };
 const KEYS = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
 const profile = (who: TestIdentity, name: string, edits?: AnkhRecord) => post(who, { kind: PROFILE_KIND, slot: '', edits, body: { name } });
 const quoting = (who: TestIdentity, slot: string, quote?: AnkhRecord) => post(who, { kind: POST_KIND, slot, body: { content: slot, ...(quote ? { quote: uri(quote) } : {}) } });
 
-test('include: records found by values in the page, and in what the includes before found, each once (06 §9)', () => {
+test('include: records found by values in the page, and in what the includes before found, each once (08 §9)', () => {
   const s = world();
   const regular = post(cat, { body: text('quoted, and regular') });
   const quoted = quoting(ben, 'quoted');
   const anas = [quoting(ana, 'one', quoted), quoting(ana, 'two', regular), quoting(ana, 'three')];
   const four = quoting(ana, 'four', anas[0]);
   const profiles = [ana, ben, cat, dan].map((p) => profile(p, 'someone'));
-  const renewed = ben.issue(0, { at: 500, edits: ben.issue(0), name: 'Phone' });
+  const renewed = ben.issue(0, { at: 500, edits: ben.issue(0) });
   put(s, regular, quoted, ...anas, four, ...profiles, renewed);
   const where = { kind: POST_KIND, author: ana.identity };
   const page = s.page({ where, include: [QUOTES, PROFILES, KEYS] });
@@ -415,7 +416,7 @@ test('include: records found by values in the page, and in what the includes bef
   assert.deepEqual(s.page({ where: { kind: KEY_KIND }, include: [KEYS] }).included, []);
 });
 
-test('an include is a lookup: each value finds one address or record (06 §9)', () => {
+test('an include is a lookup: each value finds one address or record (08 §9)', () => {
   const s = world();
   const bad = (x: unknown, why: RegExp) => assert.match(err(() => s.page({ where: {}, include: [x] })), why, JSON.stringify(x));
   const page = { $in: { $select: 'author' } };
@@ -447,7 +448,7 @@ test('an include is a lookup: each value finds one address or record (06 §9)', 
   assert.deepEqual(s.page({ where: {}, include: [unknown] }).included, []);
 });
 
-test('an include that finds too much makes the page shorter, or for one record, incomplete (06 §9)', () => {
+test('an include that finds too much makes the page shorter, or for one record, incomplete (08 §9)', () => {
   const s = world();
   const quotes = [1, 2, 3, 4].map((n) => post(ben, { body: text(String(n)) }));
   const posts = quotes.map((q, n) => quoting(ana, 'p' + n, q));
@@ -465,7 +466,7 @@ test('an include that finds too much makes the page shorter, or for one record, 
   assert.ok(one.next !== undefined);
 });
 
-test('live queries send what is included before the record it is for, once, and what comes later (06 §10)', () => {
+test('live queries send what is included before the record it is for, once, and what comes later (08 §10)', () => {
   const s = world();
   const quoted = post(cat, { body: text('quoted') });
   const first = quoting(ana, 'first');

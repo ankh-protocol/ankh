@@ -33,7 +33,7 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. |
+| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
 | `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where every member, operator, error and limit is defined |
@@ -73,7 +73,8 @@ A change to the protocol is one commit that leaves everything agreeing:
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
    cover it; `todo.md`, removing what's settled
    and adding what's now open.
-6. **`README.md`**: if its summary or examples changed.
+6. **`spec/README.md`** and **`README.md`**: if the overview, or the
+   repository's summary or examples, changed.
 
 ## Checks
 
@@ -144,6 +145,8 @@ read those.
   WebGL draws and those have to be made again. Try both, and a browser that
   blocks autoplay or any canvas: LibreWolf has no WebGL and plays no video by
   itself.
+- The logo and the site's icon are that ankh, small: an SVG that `site/src/art/logo.ts`
+  draws from the measures in `ankh.ts`, so a change to those changes it too.
 - The homepage is told in scenes, listed at `settle(` in `journey.ts`, each about
   a window and a half from the next. Whoever stops between two is taken on to the
   next by `site/src/scripts/settle.ts`, which must never fight a reader who goes
@@ -157,7 +160,7 @@ read those.
 - Plain, short sentences that say exactly what's required. MUST, SHOULD and
   MAY only as in RFC 2119.
 - State each rule once and link to it elsewhere, as
-  `[06 §2](06-queries.md#2-filters)`, or by name to a page of `kinds/`. A
+  `[08 §2](08-queries.md#2-filters)`, or by name to a page of `kinds/`. A
   section of the same page is only `§2`: the site links it, and its build fails
   if there's none. If you renumber or rename a section, fix the links to it, and
   the section numbers in code comments.
@@ -166,11 +169,16 @@ read those.
   protocol's own are blocks of theirs: `identity`, `uri`, `cid`, `key`. The site
   explains each name and value from it, and its build fails if it can't.
   [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
-- **A diagram is a `diagram` block** of boxes and arrows in text, which the site
-  draws. `site/src/diagram.ts` says how they're written.
-  With a name after `diagram`, the site shows a simulation of it instead, from
-  `site/src/sim/` and `site/src/scripts/<name>.ts`. What it says must agree with
-  the text it's in.
+- **A diagram is a `diagram` block** of boxes and arrows in text, which
+  `site/src/diagram.ts` says how to write, with a name after `diagram`. The site
+  shows a moving picture of that name instead, and its build fails without one: what's
+  drawn is in `site/src/sim/<name>.ts`, how it's told in `scripts/sim/<name>.ts`, and
+  how it looks in `styles/sim/<name>.css`, each listed in the `index` beside it.
+  Every chapter of the specification opens with one, as do its overview and the
+  walkthrough. What it shows must agree with
+  the text it's in, so a change to the one may need a change to the other. It's for someone who knows nothing of it yet, so it shows
+  rather than says: real things, one happening at a time, none there before it's
+  needed, each looking the same wherever it is, and hardly any words.
 - The spec says what the protocol is now, not what it was. Reasons go in the
   rationale, history in git.
 - Commit messages say what changed and why, starting with a verb.

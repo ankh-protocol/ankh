@@ -29,7 +29,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `location` | `string` | | Where a person or thing is, in words: `Lisbon`. |
 | `image` | `image` ([Media and emoji](media.md)) | | The one image that stands for it. |
 | `media` | `array` of `media` ([Media and emoji](media.md)) | | Attached files, in order. |
-| `start`, `end` | `timestamp` | `exact` | When, in UTC ([13 §7](../spec/13-encoding.md#7-timestamps)). |
+| `start`, `end` | `timestamp` | `exact` | When, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
 | `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
 | `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
 | `amount` | `integer` | `exact` | Money, in the smallest unit of `currency`. |
@@ -86,7 +86,7 @@ indexed:
 | --- | --- | --- | --- |
 | `uri` | `url` | yes | A URI the body names |
 | `id` | `id` | no | The version of that record seen |
-| `relays` | `array` of `url` | no | ≤ 4 relays to find it on ([05 §1.1](../spec/05-relays.md#11-relay-urls)). SHOULD be homes of the record's author ([09](../spec/09-homes.md)), or for a URI of another protocol, its relays |
+| `relays` | `array` of `url` | no | ≤ 4 relays to find it on ([07 §1.1](../spec/07-relays.md#11-relay-urls)). SHOULD be homes of the record's author ([11](../spec/11-homes.md)), or for a URI of another protocol, its relays |
 | `protocol` | `string` | no | What an https URI speaks besides the web, so clients fetch it so: `activitypub` |
 | `title`, `summary`, `image` | `string`, `string`, `image` | no | A web page's preview ([below](#previews)) |
 
@@ -131,7 +131,7 @@ identity is. Each account has one form, so equal people are equal strings:
 
 | Account | Its URI |
 | --- | --- |
-| On Ankh | its DID ([03 §1](../spec/03-keys.md#1-the-identity)) |
+| On Ankh | its DID ([01 §1](../spec/01-keys.md#1-the-identity)) |
 | On Nostr | `nostr:npub1…`, with no relays |
 | On ActivityPub | the actor's id |
 | On Bluesky | its DID |
@@ -141,7 +141,7 @@ identity is. Each account has one form, so equal people are equal strings:
   author in `mentions`, so they are told: a URI's author isn't a value of its
   own.
 - **Clients also publish a record to the homes** of the Ankh identities it
-  mentions ([09 §3](../spec/09-homes.md#3-publishing)), so it's found where they're read.
+  mentions ([11 §3](../spec/11-homes.md#3-publishing)), so it's found where they're read.
 - Mentions are their author's claim. See [Notifications](feeds.md#notifications).
 
 ## Facets
@@ -152,9 +152,9 @@ the text as it is.
 
 | Member | Type | Meaning |
 | --- | --- | --- |
-| `start`, `end` | `integer` | Code points of `content`, `start` up to but not `end`: the unit `max` counts ([02 §5.1](../spec/02-definitions.md#51-string)). |
+| `start`, `end` | `integer` | Code points of `content`, `start` up to but not `end`: the unit `max` counts ([03 §5.1](../spec/03-definitions.md#51-string)). |
 | `styles` | `array` of `string`, `unique` | How it looks: `bold`, `italic`, `strikethrough`, `code`. |
-| `feature` | tagged union (`variant`), not closed | What the range is. |
+| `feature` | union, open | What the range is. |
 
 A facet has `styles`, a `feature`, or both:
 

@@ -1,0 +1,29 @@
+/* The picture of how someone signs in to a website (sim/auth.ts), on what's in
+   story.css: a laptop and a website's server, or two servers. */
+
+.auth-laptop { --x: 0em; --ny: 0em; }
+[data-sim='auth']:is([data-scene='pass'], [data-scene='checked'], [data-scene='in']) .auth-laptop { --x: -8.6em; --nx: 0em; }
+.auth-page { position: relative; box-sizing: border-box; height: 13.8em; padding: 1em 1.3em; background: #fbf1e6; }
+.auth-page h3 { margin: 0; color: #6b3d1e; font: 700 1.7em/1.3 system-ui, 'Segoe UI', sans-serif; letter-spacing: 0; }
+.auth-page .story-button { position: absolute; right: 1.3em; top: 1.2em; }
+.auth-page .story-button, [data-sim='auth'] .story-relay .story-top { background: #6b3d1e; }
+.story .auth-hello { position: absolute; left: 1em; top: 3.6em; font-size: 1.4em; }
+.auth-hand { position: absolute; left: 50%; top: 4.8em; width: 13em; height: 7em; margin-left: -6.5em; }
+
+[data-sim='auth'] .story-relay { width: 14.6em; background: #f6ece2; }
+[data-sim='auth'] .story-relay .story-place, .auth-pass.story-paper { width: 12.8em; height: 7.2em; }
+.auth-site { display: block; font-weight: 650; }
+.auth-time { display: flex; align-items: center; gap: 0.3em; color: #5a6070; }
+.auth-time svg { width: 1.15em; }
+.auth-cafe { --x: 14em; --nx: 0em; --ny: -7.8em; }
+[data-form='stolen'] .auth-cafe { --x: 0em; --ny: 0em; }
+[data-form='stolen']:is([data-scene='other'], [data-scene='refused']) .auth-cafe { --x: -11em; --ny: -7em; }
+.auth-bank { --x: 11em; --nx: 0em; --ny: 7em; }
+[data-sim='auth'] .story-relay.auth-bank { background: #e6e8f0; }
+[data-sim='auth'] .auth-bank .story-top { background: #3f4660; }
+
+@container (max-width: 42rem) {
+  [data-sim='auth'] .story-stage { height: 29em; }
+  .auth-laptop { font-size: 0.82em; }
+  [data-sim='auth']:is([data-scene='pass'], [data-scene='checked'], [data-scene='in']) .auth-laptop { --ny: 8.8em; }
+}

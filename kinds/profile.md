@@ -48,7 +48,7 @@ in their [Payment methods](payment-methods.md).
 ## In a space
 
 A member MAY have another profile in a space, at an address of its own
-([10 §2](../spec/10-spaces.md#2-records-in-a-space)).
+([12 §2](../spec/12-spaces.md#2-records-in-a-space)).
 
 - In the space, clients SHOULD show it in place of the public one. For someone
   without one there, such as a `reader`, who can't publish it, they show the
@@ -57,19 +57,18 @@ A member MAY have another profile in a space, at an address of its own
   the public one: it may have been left out on purpose.
 - Clients MUST NOT show it outside the space.
 - Its pictures are encrypted as any file in a space is
-  ([11 §3](../spec/11-encryption.md#3-encrypted-files)).
+  ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
 
 Payment methods ([Payment methods](payment-methods.md)) in a space work the same way.
 
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {
   "name": "profile",
-  "storage": "addressable",
   "slot": { "type": "string", "max": 0 },
   "types": {
     "avatar": {
@@ -137,14 +136,13 @@ The exact definition, whose hash is the kind's id
         "styles": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "min": 1, "max": 8, "unique": true },
         "feature": {
           "type": "union",
-          "tag": "variant",
           "variants": {
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" } }, "required": ["topic"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
           },
-          "closed": false
+          "open": true
         }
       },
       "required": ["start", "end"],

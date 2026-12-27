@@ -47,12 +47,11 @@ Ankh, such as a web page.
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {
   "name": "comment",
-  "storage": "addressable",
   "slot": { "type": "string" },
   "types": {
     "image": {
@@ -85,7 +84,6 @@ The exact definition, whose hash is the kind's id
     },
     "media": {
       "type": "union",
-      "tag": "variant",
       "variants": {
         "image": { "type": "ref", "to": "image" },
         "video": {
@@ -207,14 +205,13 @@ The exact definition, whose hash is the kind's id
         "styles": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "min": 1, "max": 8, "unique": true },
         "feature": {
           "type": "union",
-          "tag": "variant",
           "variants": {
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_]+" } }, "required": ["topic"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
           },
-          "closed": false
+          "open": true
         }
       },
       "required": ["start", "end"],

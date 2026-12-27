@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import { defineConfig } from 'astro/config';
 import bash from 'highlight.js/lib/languages/bash';
+import javascript from 'highlight.js/lib/languages/javascript';
+import kotlin from 'highlight.js/lib/languages/kotlin';
+import typescript from 'highlight.js/lib/languages/typescript';
 import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import checkLinks from './src/check-links.ts';
@@ -23,7 +26,7 @@ import { rehypeChapters, rehypeCode, rehypeProse, rehypeSections, remarkLinks } 
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
 export default defineConfig({
-  // Pages are at paths like /01-records/, built as 01-records/index.html, which
+  // Pages are at paths like /02-records/, built as 02-records/index.html, which
   // every static host serves there; the Markdown's links become those paths.
   build: { format: 'directory' },
   server: { port: 8642 },
@@ -51,9 +54,9 @@ export default defineConfig({
         live('markdown.ts', rehypeSections),
         live('diagram.ts', rehypeDiagrams),
         // Blocks that say what they show are highlighted and explained by this,
-        // and shell commands by the one after. Others, such as ts, stay plain.
+        // and code by the one after.
         [live('explain/blocks.ts', rehypeExamples), { root }],
-        [rehypeHighlight, { languages: { bash }, aliases: { bash: ['sh', 'shell'] }, plainText: ['ts', 'js', 'kotlin'] }],
+        [rehypeHighlight, { languages: { bash, javascript, kotlin, typescript }, aliases: { bash: ['sh', 'shell'] } }],
         live('markdown.ts', rehypeCode),
         [live('markdown.ts', rehypeChapters), { root }],
         // JSON in a line of text, once titles are apart from it.

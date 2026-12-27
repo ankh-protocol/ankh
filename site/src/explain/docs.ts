@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { chapter, pages, resolveLink } from '../site';
 import type { Sections } from './tip';
 
-/** A type of a kind's definition (02 §5). */
+/** A type of a kind's definition (03 §5). */
 export interface Type {
   type: string;
   min?: number;
@@ -20,7 +20,6 @@ export interface Type {
   to?: string;
   pattern?: string;
   variants?: Record<string, Type>;
-  tag?: string;
   [member: string]: unknown;
 }
 
@@ -126,14 +125,13 @@ const OWN: Record<string, Record<string, [string, string]>> = {
     addresses: ['Addresses to delete, with every version at them.', 'spec/04-versions.md#5-deletion'],
     identities: ['Identities to delete everything of: only the author’s own, or in a space, anyone’s.', 'spec/04-versions.md#51-deleting-everything'],
     content: ['Why, for people.', 'spec/04-versions.md#5-deletion'],
-    reason: ['Why, from a list.', 'spec/10-spaces.md#4-removal'],
+    reason: ['Why, from a list.', 'spec/12-spaces.md#4-removal'],
   },
-  homes: { relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/09-homes.md#1-the-homes-record'] },
-  member: { role: ['What the member may do: read, publish too, or remove others’ records as well.', 'spec/10-spaces.md#3-members'] },
+  homes: { relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'] },
+  member: { role: ['What the member may do: read, publish too, or remove others’ records as well.', 'spec/12-spaces.md#3-members'] },
   'encryption-key': {
-    publicKey: ['The X-Wing key to encrypt to.', 'spec/11-encryption.md#1-encryption-keys'],
-    name: ['A label.', 'spec/11-encryption.md#1-encryption-keys'],
-    revoked: ['Don’t encrypt to it any more: someone else may have what opens it.', 'spec/11-encryption.md#1-encryption-keys'],
+    publicKey: ['The ML-KEM-768 key to encrypt to.', 'spec/06-encryption.md#1-encryption-keys'],
+    revoked: ['Don’t encrypt to it any more: someone else may have what opens it.', 'spec/06-encryption.md#1-encryption-keys'],
   },
 };
 
@@ -147,9 +145,9 @@ const FEATURES: Record<string, string> = {
 
 /** Where the fields of the protocol's own kinds are described. */
 const PROTOCOL: Record<string, [string, string]> = {
-  key: ['spec/03-keys.md', '4-key-records'],
-  auth: ['spec/07-authentication.md', '1-the-auth-record'],
-  space: ['spec/10-spaces.md', '1-the-space-record'],
+  key: ['spec/01-keys.md', '4-key-records'],
+  auth: ['spec/09-authentication.md', '1-the-auth-record'],
+  space: ['spec/12-spaces.md', '1-the-space-record'],
 };
 
 function read(root: string): Docs {
@@ -216,13 +214,16 @@ function read(root: string): Docs {
       return (kind && kinds.has(kind) && pages.some((p) => p.src === src) ? table(src, heading)?.get(name) : undefined) ?? shared(name);
     }
     const parent = inside.at(-1)!;
-    if (kind === 'auth' && parent === 'request') return table('spec/07-authentication.md', '4-one-request')?.get(name);
+    if (kind === 'auth' && parent === 'request') return table('spec/09-authentication.md', '4-one-request')?.get(name);
     if (parent === 'refs') return table('kinds/fields.md', 'references')?.get(name);
     if (kind === 'kind-info' && parent === 'fields') return own('What this field of the kind means, for people.', 'kinds/kind-info.md#fields');
     if (parent === 'facets' || parent === 'facet') return table('kinds/fields.md', 'facets')?.get(name);
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
     if (kind === 'site' && parent === 'manifest') return table('kinds/site.md', 'the-manifest')?.get(name);
+    if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);
+    if (parent === 'opens') return table('kinds/app.md', 'opening-records')?.get(name);
+    if (parent === 'files') return table(kind === 'site' ? 'kinds/site.md' : 'kinds/release.md', kind === 'site' ? 'the-manifest' : 'files')?.get(name);
     if (name === 'variant') return own('Which it is: an `image`, a `video`, an `audio` or a `file`.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'language') return own('The language it’s in, as a BCP 47 tag.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'name' && /^emojis?$/.test(parent)) return own('What to call it: letters, digits, `_` and `-`.', 'kinds/media.md#custom-emoji');

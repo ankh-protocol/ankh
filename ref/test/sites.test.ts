@@ -130,7 +130,7 @@ test('IPFS\'s own example file parses and answers as its gateways do (kinds/site
   assert.deepEqual(answer('/catch-all', rules), { status: 200, path: '/index.html' });
 });
 
-test('site vectors verify (11)', () => {
+test('site vectors verify (kinds/site.md)', () => {
   const v = JSON.parse(readFileSync(new URL('../vectors/sites.json', import.meta.url), 'utf8'));
   for (const c of v.manifests) {
     const bytes = utf8(c.text);

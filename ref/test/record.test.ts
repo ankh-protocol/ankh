@@ -14,13 +14,11 @@ const dave = makeIdentity('dave');
 /** Two kinds of these tests' own: a recursive tree, and tags indexed exact. */
 const TREE: Definition = {
   name: 'tree',
-  storage: 'regular',
   types: { node: { type: 'object', fields: { d: { type: 'ref', to: 'node' }, leaf: { type: 'string' } } } },
   body: { type: 'object', fields: { d: { type: 'ref', to: 'node' }, leaf: { type: 'string' } } },
 };
 const TAGS: Definition = {
   name: 'tags',
-  storage: 'regular',
   body: {
     type: 'object',
     fields: {
@@ -117,7 +115,7 @@ test('a post is addressable, at a random slot, and answers nothing; a comment na
   assert.equal(commentOn({ ...on(post), depth: 40 }).valid, true, 'deeper than ancestors can say, once they are cut to 32');
   assert.match(reason(commentOn({ ...on(post), ancestors: [uri(post), uri(post)] })), /body.ancestors: has an element twice/);
   assert.match(reason(commentOn({ ...on(post), ancestors: Array.from({ length: 33 }, (_, i) => `https://example.com/${i}`) })), /body.ancestors: must have at most 32/);
-  // What it answers is a record's URI (01 §5.1), regular records' too, or something outside Ankh: a web page, a book, a Nostr event.
+  // What it answers is a record's URI (02 §5.1), regular records' too, or something outside Ankh: a web page, a book, a Nostr event.
   const statement = record(dave, { kind: K.statement, body: text('x') });
   assert.equal(uri(statement), `ankh:${dave.identity}/${statement.id}`);
   for (const u of [uri(statement), 'https://example.com/article', 'urn:isbn:9780765382030', 'geo:41.88,-87.62', 'nostr:note1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0jqgcm73f']) assert.equal(commentOn(on(u)).valid, true, u);
@@ -429,7 +427,7 @@ test('auth records: a service\'s base URL, and an expires at most ten minutes af
   for (const kinds of [[], [query, query], ['relay-query'], Array.from({ length: 33 }, (_, i) => operationKind(`op-${i}`))]) assert.match(reason(check(auth({ url, kinds }, 60_000))), /body\.kinds/);
 });
 
-test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (01 §8, 02 §5)', () => {
+test('forms a later version adds: values in a body, and a record unsupported, not invalid, in its own members (02 §8, 03 §5)', () => {
   const later = (...prefix: number[]) => 'b' + b32.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
   const sha3 = later(0x01, 0x55, 0x16, 0x20);
   const json = later(0x01, 0x80, 0x04, 0x12, 0x20);
@@ -458,7 +456,7 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*raw\/sha3-256/);
   assert.equal(code(check(record(dave, { space: formatAddress(web, SPACE_KIND, 'club'), body: text('hi') }))), 'unsupported', 'a space a did:web identity owns');
   assert.equal(code(check(record(dave, { space: formatAddress(dave.identity, sha3, 'club'), body: text('hi') }))), 'unsupported', 'a space of a kind a later version may call space');
-  // A key record may issue a key of a type a later version adds (03 §4): valid, and what the key signs unsupported.
+  // A key record may issue a key of a type a later version adds (01 §4): valid, and what the key signs unsupported.
   const issuesMldsa = createKeyRecord({ root: dave.root, key: mldsa, updated: at() });
   assert.deepEqual(validateRecord(issuesMldsa), { valid: true, signer: 'root' });
   const byMldsa = record(dave, { signer: { key: mldsa, sign: () => 'AAAA' }, body: text('hi') });

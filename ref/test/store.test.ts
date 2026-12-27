@@ -69,7 +69,7 @@ test('a request to publish has exactly the definitions its record needs, in any 
   no({ record: post, definitions: [DEFINITIONS.statement, DEFINITIONS.statement] }, /is there twice/);
   no({ record: post, definitions: [{ ...DEFINITIONS.statement, name: 'remark' }] }, /definitions lacks/);
   // An invalid definition is refused, though the kind is its CID.
-  const bad = { name: 'bad', storage: 'regular', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
+  const bad = { name: 'bad', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
   no({ record: ev({ kind: kindOf(bad), body: { n: 1 } }), definitions: [bad] }, /text indexes strings/);
   // A definition with its members in another order is the same definition.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse());
@@ -78,7 +78,7 @@ test('a request to publish has exactly the definitions its record needs, in any 
 
 test('a deletion comes with the definitions of the kinds of the addresses it deletes, which the store keeps too', () => {
   const s = store();
-  const diary: Definition = { name: 'diary', storage: 'addressable', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
+  const diary: Definition = { name: 'diary', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
   const deletion = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, kindOf(diary), 'x'), formatAddress(me, K.article, 'y')] } });
   const known = (kind: string) => (kind === kindOf(diary) ? diary : testKinds(kind));
   const request = publishRequest(deletion, known);
@@ -93,7 +93,7 @@ test('a deletion comes with the definitions of the kinds of the addresses it del
 
 test('a refused record leaves no trace of its kind, even refused as it is stored', () => {
   const s = store();
-  const memo: Definition = { name: 'memo', storage: 'regular', body: { type: 'object', fields: { content: { type: 'string', index: ['exact'] } } } };
+  const memo: Definition = { name: 'memo', body: { type: 'object', fields: { content: { type: 'string', index: ['exact'] } } } };
   const lookup = (kind: string) => (kind === kindOf(memo) ? memo : testKinds(kind));
   const old = ev({ kind: kindOf(memo), at: 1, expires: 2, body: { content: 'gone' } });
   assert.equal(code(s.receive(publishRequest(old, lookup))), 'expired');
@@ -115,7 +115,7 @@ test('a store learns a kind from its definition\'s bytes, given by its kind', ()
   assert.deepEqual(s.publish(post), { ok: true });
   // Given again, it is the same kind.
   assert.deepEqual(teach(s, DEFINITIONS.statement), { ok: true, duplicate: true });
-  // The protocol's own kinds are built in (02 §9). The standard ones are learned like any other.
+  // The protocol's own kinds are built in (03 §9). The standard ones are learned like any other.
   for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.equal(s.definition(kindOf(d))?.name, d.name);
   for (const d of Object.values(STANDARD_DEFINITIONS)) assert.equal(s.definition(kindOf(d)), undefined);
 });
@@ -143,7 +143,7 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   // The same definition, not in canonical form, has other bytes, so another CID.
   const loose = utf8(JSON.stringify(DEFINITIONS.statement, null, 2));
   assert.deepEqual(error(put(K.statement, loose)), ['invalid', 'the bytes don\'t hash to the CID']);
-  assert.deepEqual(error(put('nope', note)), ['invalid', 'not a CID in the form 13 §2 allows']);
+  assert.deepEqual(error(put('nope', note)), ['invalid', 'not a CID in the form 05 §2 allows']);
   // A CID of a codec or hash function it doesn't support is one it can't check the bytes against.
   const json = 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(note)]));
   assert.deepEqual(error(put(json, note)), ['unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
@@ -157,7 +157,7 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   };
   const bad = { ...DEFINITIONS.statement, body: { ...DEFINITIONS.statement.body, fields: { ...DEFINITIONS.statement.body.fields, n: { type: 'integer', index: ['text'] } } } };
   assert.match(String(invalid(bad)[1]), /text indexes strings/);
-  assert.match(String(invalid({ name: 'x', storage: 'regular' })[1]), /missing body/);
+  assert.match(String(invalid({ name: 'x' })[1]), /missing body/);
   assert.equal(s.definition(cidOf(bad)), undefined);
   // JSON that hashes to its CID but isn't an object, or isn't UTF-8, is no definition either.
   const array = utf8('[1]');
@@ -170,7 +170,6 @@ test('modes the store doesn\'t support are left out of a kind\'s indexes, and th
   const s = storeWith(T0 + 1_000_000, [erin], { indexModes: ['exact', 'text'] });
   const place: Definition = {
     name: 'place',
-    storage: 'regular',
     body: { type: 'object', fields: { title: { type: 'string', index: ['prefix', 'text'] }, region: { type: 'string', index: ['exact', 'geo'] } } },
   };
   // geo is a mode no document defines yet: the definition is valid, and the store leaves it out too.
@@ -196,7 +195,7 @@ test('regular records are named by their ids, with no versions', () => {
   assert.equal(s.count({ where: { kind: K.statement } }), 2);
 });
 
-test('a request may say which version it replaces, and is refused if another is current (05 §2.1)', () => {
+test('a request may say which version it replaces, and is refused if another is current (07 §2.1)', () => {
   const s = store();
   const v1 = ev({ kind: K.profile, slot: '', body: { name: 'Erin' } });
   assert.deepEqual(s.publish(v1, undefined, { replaces: null }), { ok: true }, 'there is nothing there, as it says');
@@ -389,10 +388,10 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
-/** Kinds whose definitions set deleters or publish (02 §3.7). */
-const RECEIPT: Definition = { name: 'receipt', storage: 'regular', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
-const BADGE: Definition = { name: 'badge', storage: 'addressable', slot: { type: 'string' }, deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
-const PRESENCE: Definition = { name: 'presence', storage: 'regular', publish: 'pass', body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } };
+/** Kinds whose definitions set deleters or publish (03 §3.6). */
+const RECEIPT: Definition = { name: 'receipt', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
+const BADGE: Definition = { name: 'badge', slot: { type: 'string' }, deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
+const PRESENCE: Definition = { name: 'presence', publish: 'pass', body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } };
 const RECEIPT_KIND = kindOf(RECEIPT);
 const BADGE_KIND = kindOf(BADGE);
 const PRESENCE_KIND = kindOf(PRESENCE);
@@ -498,7 +497,7 @@ test('key records: needed before the records they sign, and revocation stops rec
   const revoked = s.current(formatAddress(me, KEY_KIND, k1.slot!))!.id;
   assert.deepEqual(s.publish(erin.issue(1, { at: 90, edits: compromised })), { ok: true, current: revoked });
   assert.deepEqual(s.publish(erin.issue(1, { at: 91 })), { ok: true, current: revoked }, 'nor with another published');
-  assert.deepEqual(s.publish(erin.issue(1, { at: 60, edits: k1, name: 'Laptop' })), { ok: true, current: revoked });
+  assert.deepEqual(s.publish(erin.issue(1, { at: 60, edits: k1 })), { ok: true, current: revoked });
   assert.deepEqual(s.query({ where: { kind: KEY_KIND, slot: k1.slot } }).map((e) => e.id), [revoked]);
   // Nor can key records be deleted.
   assert.equal(s.keyState(me, k1.slot!)?.revoked, 'compromised');
@@ -537,7 +536,7 @@ test('the version furthest along its kind\'s ratchet is current, whatever its da
   const revoked = erin.issue(3, { at: 9, edits: k, revoked: 'compromised' });
   // Made on a device that hadn't seen the revocation, and whose clock is ahead.
   const renewed = erin.issue(3, { at: 10, edits: k, until: 10_000 });
-  const again = erin.issue(3, { at: 8, edits: k, name: 'Lost', revoked: 'compromised' });
+  const again = erin.issue(3, { at: 8, edits: k, revoked: 'compromised' });
   for (const order of [[k, revoked, renewed, again], [again, renewed, revoked, k], [renewed, again, k, revoked]]) {
     const s = store();
     for (const e of order) assert.equal(s.publish(e).ok, true);
@@ -549,7 +548,7 @@ test('the version furthest along its kind\'s ratchet is current, whatever its da
   assert.deepEqual(s.publish(revoked), { ok: true }, 'though dated before it');
 });
 
-test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2)', () => {
+test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (07 §2)', () => {
   const s = store();
   const web = 'did:web:alice.example';
   const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
@@ -562,7 +561,7 @@ test('a record in forms a later version adds is refused as unsupported, not inva
   assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');
 });
 
-test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (03 §8.1)', () => {
+test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (01 §8.1)', () => {
   const laptop = erin.issue(1);
   const revoked = erin.issue(0, { at: 600, edits: erin.issue(0), revoked: 'compromised' });
   const old = ev({ slot: 'kept', at: 10, body: { title: 'Mine' } });

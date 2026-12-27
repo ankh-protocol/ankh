@@ -46,7 +46,7 @@ does the rest.
 | --- | --- | --- | --- |
 | `secret` | `base64url` | yes | 32 random bytes, which open the room ([below](#the-secret)) |
 | `members` | `array` of `identity` | yes | Everyone in it, its author too |
-| `relays` | `array` of `url` | yes | Base URLs ([05 §1.1](../spec/05-relays.md#11-relay-urls)) of the 1–3 relays that keep it. Each holds all of it |
+| `relays` | `array` of `url` | yes | Base URLs ([07 §1.1](../spec/07-relays.md#11-relay-urls)) of the 1–3 relays that keep it. Each holds all of it |
 | `name` | `string` | no | What a group is called |
 | `avatar` | `avatar` | no | A group's picture, encrypted ([Media and emoji](media.md)) |
 
@@ -75,12 +75,13 @@ key     = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/room/key", 32)
 
 ## Starting
 
-1. Choose the relays: the author's homes will do ([09](../spec/09-homes.md)).
+1. Choose the relays: the author's homes will do ([11](../spec/11-homes.md)).
 2. **Open the room on each**: publish a room record there, authenticated. From
    then on, the relay takes others from anyone who knows the locator
-   ([08 §1.1](../spec/08-policy.md#11-which-records-it-takes)). If there's
-   nothing to say yet, its `ciphertext` is 2,088 random bytes, as long as a
-   short message's. It looks like any other, and readers skip it, as it doesn't
+   ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)). If there's
+   nothing to say yet, its `ciphertext` is a type
+   ([06 §2](../spec/06-encryption.md#2-sealing)) and 2,088 random bytes, as long as
+   a short message's. It looks like any other, and readers skip it, as it doesn't
    open.
 3. Have the signer sign the `room`, and send each member, the author too, a
    wrap of it ([Sending](wrap.md#sending)).
@@ -140,6 +141,9 @@ new one:
   then stop.
 - What is found there by someone who isn't in the current version, dated after
   it, doesn't count. They still have the old secret, and may write.
+- What the user has scheduled ([07 §7](../spec/07-relays.md#7-scheduled-records))
+  would be published under the old secret, where nobody looks by then. Clients
+  SHOULD cancel it, and schedule it again in the new version.
 
 ## Leaving
 
@@ -155,12 +159,12 @@ Ask each relay by locator, for all rooms at once:
 { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } }
 ```
 
-- Send it as a `POST` ([06 §1](../spec/06-queries.md#1-a-query)), so locators
+- Send it as a `POST` ([08 §1](../spec/08-queries.md#1-a-query)), so locators
   aren't in URLs, which servers log.
 - **MUST NOT authenticate as the user**, to read a room or to write in one. It
   would tell the relay who is in it. Reading needs no identity, nor does
   writing once the room is open. To open one, use an identity made for it
-  ([08 §3](../spec/08-policy.md#3-identities-for-one-relay)), unless the relay
+  ([10 §3](../spec/10-policy.md#3-identities-for-one-relay)), unless the relay
   takes records only from people it knows.
 - Asking for several rooms on one connection tells the relay that one person is
   in them.
@@ -176,7 +180,7 @@ An app that isn't running hears of a room by registering its locator
 
 - **MUST NOT be as the user**, nor with a target that is also in one of the
   user's own registrations: either would tell the relay who is in the room. An
-  identity made for the relay ([08 §3](../spec/08-policy.md#3-identities-for-one-relay))
+  identity made for the relay ([10 §3](../spec/10-policy.md#3-identities-for-one-relay))
   with a target of its own will do for all rooms there, which tells it no more
   than asking for them on one connection does.
 - A room record is too long to be in a push, which has its `id`. So the app
@@ -190,7 +194,7 @@ An app that isn't running hears of a room by registering its locator
 
 Anyone can make a kind to be used in rooms, such as a poll. It has:
 
-- `publish` `refuse` ([02 §3.12](../spec/02-definitions.md#312-publish)), so a
+- `publish` `refuse` ([03 §3.9](../spec/03-definitions.md#39-publish)), so a
   member who hands one to relays bare is refused;
 - a required field `locator`, a `string` with the pattern `[A-Za-z0-9_\-]{43}`,
   that says which room, and which version, the record is for. It's signed, so
@@ -203,7 +207,7 @@ What clients do with records applies to those in rooms:
   records of one conversation. It names the locator it's sent to, not that of
   the one it replaces.
 - A record is referred to by its `ankh:` URI
-  ([01 §5.1](../spec/01-records.md#51-a-records-uri)).
+  ([02 §5.1](../spec/02-records.md#51-a-records-uri)).
 - Clients skip kinds they don't know.
 
 ## What a room doesn't protect
@@ -211,7 +215,7 @@ What clients do with records applies to those in rooms:
 - **From a leak.** Whoever has a secret reads all that was said under it. A new
   version protects what follows. Whoever has a member's decapsulation key opens
   their wraps, and so every room they were sent
-  ([11 §1](../spec/11-encryption.md#1-encryption-keys)). What should be gone by
+  ([06 §1](../spec/06-encryption.md#1-encryption-keys)). What should be gone by
   then has `expires`.
 - **From its members.** What they say is signed, so any of them can prove to
   others who said what. Any of them can keep it, pass on the secret, or fill
@@ -222,20 +226,18 @@ What clients do with records applies to those in rooms:
 - **That someone was sent a `room`**: their home sees a wrap of that kind
   arrive, and when.
 - **From servers of files**, as any encrypted file
-  ([11 §3](../spec/11-encryption.md#3-encrypted-files)).
+  ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
 
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {
   "name": "room",
-  "storage": "addressable",
   "slot": { "type": "string", "min": 1, "max": 256 },
   "publish": "refuse",
-  "space": "forbidden",
   "expires": "forbidden",
   "readers": ["body.members"],
   "types": {
@@ -265,7 +267,7 @@ The exact definition, whose hash is the kind's id
       "avatar": { "type": "ref", "to": "avatar" }
     },
     "required": ["secret", "members", "relays"],
-    "closed": false
+    "open": true
   }
 }
 ```

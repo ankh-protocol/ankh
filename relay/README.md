@@ -1,6 +1,6 @@
 # Ankh relay
 
-[05 Relays](../spec/05-relays.md) over HTTP, running
+[07 Relays](../spec/07-relays.md) over HTTP, running
 [`ref/`](../ref/)'s rules on SQLite. Node 24, no extra dependencies, no build
 step.
 
@@ -8,11 +8,11 @@ step.
 cd ../ref && npm ci && cd ../relay
 npm start -- --port 8787 --database relay.db
 curl http://127.0.0.1:8787/info
-curl http://127.0.0.1:8787/kinds/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy   # the key kind
+curl http://127.0.0.1:8787/kinds/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y   # the key kind
 ```
 
 To query by hand, give the query in `json`, in any form. It's redirected to its
-one URL ([06 §1](../spec/06-queries.md#1-a-query)):
+one URL ([08 §1](../spec/08-queries.md#1-a-query)):
 
 ```sh
 curl -LG http://127.0.0.1:8787/query --data-urlencode 'json={"where": {}, "limit": 5}'
@@ -25,19 +25,19 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 
 | Setting | Flag | Default | |
 | --- | --- | --- | --- |
-| `url` | `--url` | `http://<host>:<port>` | Base URL ([05 §1.1](../spec/05-relays.md#11-relay-urls)); auth records must name it. Set it behind a proxy. |
+| `url` | `--url` | `http://<host>:<port>` | Base URL ([07 §1.1](../spec/07-relays.md#11-relay-urls)); auth records must name it. Set it behind a proxy. |
 | `host`, `port` | `--host`, `--port` | `127.0.0.1`, `8787` | |
 | `database` | `--database` | `relay.db` | SQLite file or `:memory:`. Other schema versions are refused. |
-| `name`, `description`, `icon`, `operator`, `contact`, `terms` | | | As in `/info` ([05 §5](../spec/05-relays.md#5-relay-information)). |
-| `limits` | | | As in `/info` ([05 §5.2](../spec/05-relays.md#52-limits)). |
-| `maxRead` | | `{ "page": 5000, "set": 50000 }` | Most records read per page (then a short page with a cursor) and per set (then `unsupported`, [05 §2.4](../spec/05-relays.md#24-what-relays-index)). |
-| `auth` | | `{}` | As in `/info`, but `identities` is an array of those let in, which `/info` doesn't show. |
-| `publish` | | every record | The rules for records ([05 §5.1](../spec/05-relays.md#51-which-records-it-takes)), but `authors` is an array of those let in. Have one that takes `key` records, or nobody can publish. Records kept as long as `keep` says are dropped hourly, which reads all that are older than the shortest one. Old versions stay as long as their address. |
-| `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([05 §4.1](../spec/05-relays.md#41-challenges), [§4.2](../spec/05-relays.md#42-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([§4.3](../spec/05-relays.md#43-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
+| `name`, `description`, `icon`, `operator`, `contact`, `terms` | | | As in `/info` ([10 §1](../spec/10-policy.md#1-relay-information)). |
+| `limits` | | | As in `/info` ([10 §1.2](../spec/10-policy.md#12-limits)). |
+| `maxRead` | | `{ "page": 5000, "set": 50000 }` | Most records read per page (then a short page with a cursor) and per set (then `unsupported`, [08 §13](../spec/08-queries.md#13-what-relays-index)). A count that is only counted or split in SQL reads none. |
+| `auth` | | `{}` | As in `/info`, but `identities`, an array of those let in, is in place of `restricted`, and `/info` doesn't show it. |
+| `publish` | | every record | The rules for records ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), but `authors`, an array of those let in, is in place of `restricted`. Have one that takes `key` records, or nobody can publish. Records kept as long as `keep` says are dropped hourly, which reads all that are older than the shortest one. Old versions stay as long as their address. |
+| `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([10 §2](../spec/10-policy.md#2-challenges), [10 §3](../spec/10-policy.md#3-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([10 §4](../spec/10-policy.md#4-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([14](../spec/14-push.md)) to private addresses, and over `http`, for trying it out. |
 
 It speaks HTTP/1.1. In production, put it behind a proxy that speaks HTTP/2+
-([05 §1.3](../spec/05-relays.md#13-requests-and-responses)), keys its cache on
+([07 §1.3](../spec/07-relays.md#13-requests-and-responses)), keys its cache on
 the whole query string, honors `Vary: Accept`, and doesn't buffer
 `text/event-stream`.
 
@@ -50,16 +50,22 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
 - **Indexes:** one `terms` row per lookup value, by field, value, time, id, and
   by arrival. The rarest value drives the read. Text goes in FTS5, ranked by
   BM25.
-- **Arrival:** `meta.seq` ([05 §2.2](../spec/05-relays.md#22-queries)) is the
+- **Arrival:** `meta.seq` ([02 §4.2](../spec/02-records.md#42-metaseq)) is the
   row number: the clock in microseconds, or one more than the last given,
   which the database keeps.
 - **Pages:** cursor = last sort value + id, so nothing repeats or skips.
 - **Counts:** in SQL when exact, else by reading records. Both give
-  HyperLogLog registers.
-- **Includes** ([05 §2.9](../spec/05-relays.md#29-includes)): each is one
+  HyperLogLog registers. With `split`
+  ([08 §11.2](../spec/08-queries.md#112-splitting-by-time)), SQL lists ids and
+  times, from an index alone if it can.
+- **Includes** ([08 §9](../spec/08-queries.md#9-includes)): each is one
   more query, by the values it selects. A page that finds too much is halved
   until it fits.
 - **Subscriptions:** SSE, checked record by record as they're stored.
+- **Scheduled records** ([07 §7](../spec/07-relays.md#7-scheduled-records),
+  [`src/schedule.ts`](src/schedule.ts)) are in a table of their own, which
+  queries never read. A timer is set for the next one due, and what came due
+  while the relay was off is published as it starts.
 - **Push notifications** ([`src/push.ts`](src/push.ts)): registrations are in
   the database, with their targets' secrets, and in memory, where each record
   that arrives is checked against all of them. What waits to be sent, or sent

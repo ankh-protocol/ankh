@@ -1,0 +1,4 @@
+/* The picture of what a relay does (sim/relays.ts), on what's in story.css. */
+
+/* The app is alone until it sends the post. */
+[data-sim='relays']:is([data-scene='write'], [data-scene='changed'], [data-scene='gone']) .story-left { --x: 0em; --nx: 0em; --ny: 0em; }

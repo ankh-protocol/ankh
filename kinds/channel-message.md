@@ -16,7 +16,7 @@ The **client** opens the channel and asks; the **service** answers.
   "body": {
     "to": "did:key:uoCQ1CJy…dKsw",
     "key": "bafkreid7…",
-    "ciphertext": "…"
+    "ciphertext": "gMAC…"
   },
   …
 }
@@ -28,10 +28,10 @@ The **client** opens the channel and asks; the **service** answers.
 - `expires` SHOULD be `published` + 10 minutes; MUST be ≤ 1 day. Expired
   requests are resent as new messages.
 - Each side publishes to every channel relay
-  ([05 §2](../spec/05-relays.md#2-publishing-records)), and subscribes on each,
-  authenticated ([07 §7](../spec/07-authentication.md#7-relays)) as its connection
+  ([07 §2](../spec/07-relays.md#2-publishing-records)), and subscribes on each,
+  authenticated ([09 §7](../spec/09-authentication.md#7-relays)) as its connection
   identity, since relays serve a message only to `to`
-  ([06 §12](../spec/06-queries.md#12-readers)):
+  ([08 §12](../spec/08-queries.md#12-readers)):
 
 ```json query
 {"where": {"kind": <channel-message>, "body.to": <its connection identity>, "author": <the other side's>}}
@@ -44,11 +44,11 @@ The **client** opens the channel and asks; the **service** answers.
 - Dedupe by record id. Ignore other authors and anything that won't decrypt.
 - On `key-missing`, send the key record; on `auth-required`, an `auth` record
   signed by the connection identity; on `challenge-required`
-  ([08 §2](../spec/08-policy.md#2-challenges)), meet one, showing the user a
+  ([10 §2](../spec/10-policy.md#2-challenges)), meet one, showing the user a
   `url` challenge. Expect one when publishing
   [Connection identities](#connection-identities)'s records: relays challenge
   a new identity's key record hardest
-  ([08 §3](../spec/08-policy.md#3-identities-for-one-relay)), and every
+  ([10 §3](../spec/10-policy.md#3-identities-for-one-relay)), and every
   connection identity is new.
 
 ## Fields
@@ -57,30 +57,30 @@ The **client** opens the channel and asks; the **service** answers.
 | --- | --- | --- | --- |
 | `to` | `identity` | yes | The recipient's connection identity |
 | `key` | `cid` | no | The name of the recipient's encryption key, in each side's first message only |
-| `ciphertext` | `base64url` | yes | The message ([below](#encryption)) |
+| `ciphertext` | `ciphertext` | yes | The message ([below](#encryption)) |
 
 ## Connection identities
 
 Before showing or answering a pairing URI ([Pairing](#pairing)), each side makes, for this
 channel alone:
 
-- a new identity ([03 §1](../spec/03-keys.md#1-the-identity));
-- one signing key, in a key record ([03](../spec/03-keys.md));
+- a new identity ([01 §1](../spec/01-keys.md#1-the-identity));
+- one signing key, in a key record ([01](../spec/01-keys.md));
 - an `encryption-key` record, signed by its root as the key record is
-  ([11 §1](../spec/11-encryption.md#1-encryption-keys)),
+  ([06 §1](../spec/06-encryption.md#1-encryption-keys)),
 
 and publishes both records to every channel relay.
 
 - A side MUST NOT publish another `encryption-key` record during the channel.
 - **Never the user's identity**, and never reused for another channel.
 - When the channel ends, a side SHOULD retire its signing key
-  ([03 §7](../spec/03-keys.md#7-changing-and-revoking-keys)); relays then refuse its
+  ([01 §7](../spec/01-keys.md#7-changing-and-revoking-keys)); relays then refuse its
   messages.
 
 ## Messages
 
 Requests and responses are as signers' are
-([12 §2.1](../spec/12-signers.md#21-messages)): the client asks and the
+([13 §2.1](../spec/13-signers.md#21-messages)): the client asks and the
 service answers. A protocol may let the service ask too.
 
 Channels also carry **notifications**, which have no `id` and are never
@@ -105,11 +105,11 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
                                    length = 64)
 ```
 
-- Each side's first message is sealed ([11 §2](../spec/11-encryption.md#2-sealing));
+- Each side's first message is sealed ([06 §2](../spec/06-encryption.md#2-sealing));
   later ones are boxed with the sender's half of the **session key**.
 - `ss_client`, `ss_service`: the shared secrets of each side's first message.
 - A message with `key` is sealed, to that key; one without is boxed.
-- `message` is [12 §2.1](../spec/12-signers.md#21-messages)'s JSON in UTF-8.
+- `message` is [13 §2.1](../spec/13-signers.md#21-messages)'s JSON in UTF-8.
   Associated data is the body without `ciphertext`.
 - **Send nothing after your first message until you receive the other's.**
   Hold boxes that arrive before the sealed message they need.
@@ -131,27 +131,29 @@ ankh+connect:<the client's connection identity>?protocol=<protocol>&relay=<relay
 
 | Parameter | Means |
 | --- | --- |
-| `relay` | A relay base URL ([05 §1.1](../spec/05-relays.md#11-relay-urls)). One or more: the channel's relays. |
+| `relay` | A relay base URL ([07 §1.1](../spec/07-relays.md#11-relay-urls)). One or more: the channel's relays. |
 | `secret` | 32 random bytes, base64url. Single use. |
 | `protocol` | `ankh+connect:` only: the protocol's name. |
 
 - Parameters are in any order, and others are ignored. They're
   percent-encoded as slots are in
-  `ankh:` URIs ([01 §5.1](../spec/01-records.md#51-a-records-uri)).
+  `ankh:` URIs ([02 §5.1](../spec/02-records.md#51-a-records-uri)).
 - Protocol names: `a`–`z`, `0`–`9`, `-` (e.g. `signer`). `connect` is reserved.
 - **What the client asks for isn't in the URI**, so it always fits in a QR
   code. It's in a [Channel request](channel-request.md). Nor is the encryption
   key, which is fetched from the relays.
 - Apps MAY register `ankh+<protocol>:` and `ankh+connect:` as URI schemes.
 
-Each protocol names an **opening request**; its result is a JSON object.
+Each protocol names an **opening request**. The `secret` goes beside its
+`params` or its `result`, never inside, so a method is the same over a channel as
+elsewhere.
 
 From **`ankh+<protocol>:`**:
 
 1. Client makes its identity
    ([Connection identities](#connection-identities)), fetches the service's
-   `encryption-key`, and sends the opening request (sealed) with `secret` in
-   its params.
+   `encryption-key`, and sends the opening request (sealed) with the
+   URI's `secret` beside its `params`.
 2. Service checks the secret is the URI's and unused, else answers nothing;
    it answers (sealed).
 
@@ -162,7 +164,7 @@ From **`ankh+connect:`**:
    URI's `secret`. Then it shows the URI.
 2. Service fetches the request from any of them
    ([Finding it](channel-request.md#finding-it)), makes its identity, and
-   answers with the URI's `secret` added to the result as `secret` (sealed).
+   answers with the URI's `secret` beside the `result` (sealed).
 3. Client ignores it unless the secret matches. Its next request is sealed
    and completes the session.
 
@@ -170,7 +172,7 @@ A wrong secret gets no answer, so a guess looks like an unused URI.
 
 ## Remote signers
 
-A signer ([12](../spec/12-signers.md)) on another device or a server is
+A signer ([13](../spec/13-signers.md)) on another device or a server is
 reached over a channel with protocol `signer`, of which it is the service.
 Only the client sends requests; no notifications. One channel serves every
 identity the client holds. Connection identities are never the user's.
@@ -182,17 +184,37 @@ ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
 ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>
 ```
 
-The opening request is `connect` ([12 §2.3](../spec/12-signers.md#23-connect)).
+The opening request is `connect` ([13 §3.1](../spec/13-signers.md#31-connect)).
 
-- **`ankh+signer:`**: the client sends `connect` with the URI's `secret`.
+- **`ankh+signer:`**: the client sends `connect` with the URI's `secret` beside
+  its `params`.
   The signer asks, unless the user made the URI for one identity with
   permissions set.
 - **`ankh+connect:`**: the client's `connect`, with its `client`,
   `permissions` and `definitions`, is in the [Channel request](channel-request.md).
-  The signer asks, then answers
-  `{ "identity": …, "key": …, "methods": […], "secret": … }`.
+  The signer asks, then answers with the URI's `secret` beside the `result`:
 
-Later `connect`s on the channel need no secret.
+```json signer-request signer-response
+{
+  "id": "1",
+  "method": "connect",
+  "params": { "client": { "name": "Example" } },
+  "secret": "m5Kq…"
+}
+
+{
+  "id": "1",
+  "result": {
+    "identity": "did:key:uoCQ1CJy…dKsw",
+    "keyRecord": { "slot": "bafkreig3y…3ekm", … },
+    "methods": []
+  },
+  "secret": "m5Kq…"
+}
+```
+
+Later `connect`s on the channel need no secret. Messages are at most 32,768
+bytes ([13 §2.1](../spec/13-signers.md#21-messages)).
 
 ## Security considerations
 
@@ -209,13 +231,11 @@ Later `connect`s on the channel need no secret.
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {
   "name": "channel-message",
-  "storage": "regular",
-  "space": "forbidden",
   "expires": "required",
   "maxLifetime": 86400,
   "readers": ["body.to"],
@@ -224,7 +244,7 @@ The exact definition, whose hash is the kind's id
     "fields": {
       "to": { "type": "identity", "index": ["exact"] },
       "key": { "type": "cid" },
-      "ciphertext": { "type": "base64url" }
+      "ciphertext": { "type": "ciphertext" }
     },
     "required": ["to", "ciphertext"]
   }

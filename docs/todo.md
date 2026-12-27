@@ -2,7 +2,7 @@
 
 What has to be settled before release, since it can't be changed
 after; what's missing that apps need; and what has to be tried. What's
-decided is in the [specification](../README.md#the-specification) and the
+decided is in the [specification](../spec/README.md) and the
 [rationale](rationale.md), and leaves this list. What a new kind or key type
 can add later isn't on it.
 
@@ -21,7 +21,7 @@ can add later isn't on it.
   [Fluhrer and Dang](https://eprint.iacr.org/2024/018),
   [Kölbl and Philipoom](https://eprint.iacr.org/2022/1725).
 - **Longer identities?** At most 256 characters are well-formed
-  ([03 §1](../spec/03-keys.md#1-the-identity)), so a later root of
+  ([01 §1](../spec/01-keys.md#1-the-identity)), so a later root of
   Falcon-512 (1,208) or ML-DSA-44 (1,761) would be invalid to older software,
   not unsupported. Slots hold identities and addresses, so their 512 would
   have to grow too, and maybe the 2,048 of URIs.
@@ -29,24 +29,28 @@ can add later isn't on it.
 ### Where the root lives
 
 The root is meant to be offline
-([03 §10](../spec/03-keys.md#10-managing-keys-non-normative)), yet a key's
+([01 §10](../spec/01-keys.md#10-managing-keys-non-normative)), yet a key's
 `until` is suggested to be 90 days away
-([03 §7](../spec/03-keys.md#7-changing-and-revoking-keys)), and only the root
+([01 §7](../spec/01-keys.md#7-changing-and-revoking-keys)), and only the root
 renews it. If that is a chore, people will keep the seed on their phone. Work
 out the whole of it: making an identity, adding a device, renewing its key,
 changing the encryption key, and what to do after a theft. How long should
 `until` be?
 
+Key records don't say which device or app a key is for, so only the signer that
+issued it knows. Another signer of the same identity needs that too, to revoke
+the right one: perhaps a kind with an `encrypted` list of the keys' labels.
+
 ### Stolen keys
 
 - **The derivation key** gives every app's secrets
-  ([12 §2.6](../spec/12-signers.md#26-derive)) and the default Nostr key
-  ([12 §2.9](../spec/12-signers.md#29-nostr)), and nothing replaces it.
+  ([13 §3.5](../spec/13-signers.md#35-derive)) and the default Nostr key
+  ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)), and nothing replaces it.
 
 ### Kinds
 
 - **The schema of definitions is final at release**
-  ([02 §8.2](../spec/02-definitions.md#82-a-definition),
+  ([03 §8.2](../spec/03-definitions.md#82-a-definition),
   [rationale](rationale.md#the-schema-of-definitions-is-final)), so go over
   every member and type of it until none is missing, wrong or unneeded.
 - **A last look at the definitions** of
@@ -56,28 +60,31 @@ changing the encryption key, and what to do after a theft. How long should
   ([Media and emoji](../kinds/media.md)): try screenshots, artwork,
   comics and animations. A custom emoji has an avatar's, 128 KiB, and a post
   up to 32: try sets people use.
+- **Which app wrote a record?** Nostr's `client` tag says. It could be a field of
+  posts and comments that names an [App](../kinds/app.md), or a member of every
+  record, or nothing. It's anyone's claim, and tells everyone what someone uses.
 
 ### Requests
 
-- **Is `include` worth it?** ([06 §9](../spec/06-queries.md#9-includes))
+- **Is `include` worth it?** ([08 §9](../spec/08-queries.md#9-includes))
   It saves round trips, and costs every relay a good deal of work, most of it
   in streams. Try a client with and without it, on slow networks, cold and
   warm, and against single requests that a CDN caches. If it isn't clearly
   faster, remove it, or only its part in streams.
 - **Several identities at once?** A request authenticates one
-  ([07 §7](../spec/07-authentication.md#7-relays)), so a service with many
+  ([09 §7](../spec/09-authentication.md#7-relays)), so a service with many
   channels, each with its own, holds a subscription for each on every relay
   ([Channel message](../kinds/channel-message.md)). If a request
   could carry several `auth` records, and read as any of them, one would do.
   Which would then be challenged, limited, or taken as who publishes?
 - **Queries that read too much.** A relay may refuse only what's over a limit it
-  lists ([08 §1.2](../spec/08-policy.md#12-limits)), but a subquery or a count
+  lists ([10 §1.2](../spec/10-policy.md#12-limits)), but a subquery or a count
   within them can match millions of records, and neither can be cut short. The
   reference relay refuses those that read over 50,000, which nothing allows. A
   limit on records read means little to a client. Estimates would do for
   counts, but not for subqueries.
 - **One order for the whole relay?** `meta.seq` only goes up, across all a
-  relay stores ([01 §4.2](../spec/01-records.md#42-metaseq)). That's simple on
+  relay stores ([02 §4.2](../spec/02-records.md#42-metaseq)). That's simple on
   one server. On many, each write waits for all to agree on a number. An order
   only among records of one kind, or with one value, would be easier to
   spread, but not enough to copy a relay by.
@@ -89,15 +96,16 @@ changing the encryption key, and what to do after a theft. How long should
   back? Stores that kept it and stores that dropped it must agree.
 - **Spaces that move** lose what former members wrote, as relays judge
   records by the roles held when they arrive
-  ([10 §6.1](../spec/10-spaces.md#61-publishing)).
+  ([12 §6.1](../spec/12-spaces.md#61-publishing)).
 
 ## Missing
 
 ### Links to share
 
 A link to a record or an identity, with its author's
-[homes](../spec/09-homes.md) as relay hints, as `nevent` has, and to a page in a
-[site](../kinds/site.md). Someone with nothing but an identity can only ask
+[homes](../spec/11-homes.md) as relay hints, as `nevent` has, and to a page in a
+[site](../kinds/site.md), which an [App](../kinds/app.md#opening-records) that is one
+needs to open records. Someone with nothing but an identity can only ask
 the relays they know for its homes: is there a way to look it up that no one
 runs, such as a hash table shared by relays?
 
@@ -109,7 +117,7 @@ runs, such as a hash table shared by relays?
   ([Uploading](../kinds/media.md#uploading)). None does yet, and a key can be
   limited to uploads, but not to one site's files. Blossom's own takes a Nostr
   key's signature, which signers may offer
-  ([12 §2.9](../spec/12-signers.md#29-nostr)), but it isn't post-quantum, and
+  ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)), but it isn't post-quantum, and
   limited keys can't make it.
 - A list of the servers someone uses.
 
@@ -123,7 +131,7 @@ the profile, that has to be settled before release, as a new field is a new kind
 ### Messages
 
 - How a new device gets the identity's decapsulation keys, old and new
-  ([11 §1](../spec/11-encryption.md#1-encryption-keys)). Until it does, it has
+  ([06 §1](../spec/06-encryption.md#1-encryption-keys)). Until it does, it has
   none of the user's [Room](../kinds/room.md)s.
 - **Read markers, typing, and settings all share**, such as how long messages
   last: kinds for rooms, and for what only the user's own devices should know, an
@@ -145,30 +153,38 @@ who aren't always the owner. It would be kinds of its own, on what
   records by nobody that any member could write: one of them could bury it in
   junk. It would be in a kind that is `unlisted` too, but signed by an
   identity made for the community, so relays refuse everyone else's. Staff
-  hold limited keys of it ([03 §4.1](../spec/03-keys.md#41-limited-keys)), which
+  hold limited keys of it ([01 §4.1](../spec/01-keys.md#41-limited-keys)), which
   the owner can revoke, and what they sign inside says who did what.
 - **Members don't get a wrap for every change.** New secrets go out in one
   record that has them for each remaining member, or for each role.
 - Open: how a ban takes effect in channels of thousands, how often secrets then
   change, invitations by link, whether staff's order of changes needs one
-  relay's `meta.seq` ([01 §4.2](../spec/01-records.md#42-metaseq)), and what
+  relay's `meta.seq` ([02 §4.2](../spec/02-records.md#42-metaseq)), and what
   [Concord](https://github.com/concord-protocol/concord) has learned of each.
 
 A community that trusts its relays is a space already
-([10](../spec/10-spaces.md)).
+([12](../spec/12-spaces.md)).
 
-### Syncing relays
+### Comparing relays
 
-What a relay stored since some time is a query, by `meta.seq`
-([06 §10](../spec/06-queries.md#10-subscriptions)), but it leaves out records
-with readers and in spaces, and versions the relay no longer keeps. Is that
-enough, or is a way to compare two sets needed too, as
-[NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md) has?
+What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 
-### Media types
+- **Fingerprints from an index.** The first split of all a relay has reads every
+  id, 2.4 s for a million records in the reference relay, which answers nothing
+  else meanwhile. A sum that withstands forgery, such as
+  [LtHash](https://eprint.iacr.org/2019/227), could be kept for each stretch of
+  time and added up, for about 2 KB each. Is it worth another hash in the
+  protocol?
+- **Backdated records.** `updated` is the author's to choose, so someone can
+  spread records over old ranges, and each makes a relay list a page of ids.
+- **Slow links between phones**, such as Bluetooth, with a few hundred records:
+  how many rounds does it take there, and how much?
+- **Records with readers, and in spaces**, take someone who may read them. A
+  relay can't ask another for all of them.
 
-Those of [13 §1.1](../spec/13-encoding.md#11-media-types) aren't registered
-with IANA, and nor is `ankh:` as a URI scheme.
+### The URI scheme
+
+`ankh:` isn't registered with IANA.
 
 ### Standard kinds
 
@@ -177,6 +193,10 @@ problems fixed: reports; mutes; sets of custom emoji to pick
 from ([Custom emoji](../kinds/media.md#custom-emoji)); and approvals for
 moderation. And what other networks have that Nostr's common kinds don't:
 
+- Lists of [App](../kinds/app.md)s, as a store or a friend would make, and of
+  anything else with a URI.
+- An app's name and description in several languages.
+- That whoever holds an Android certificate is who publishes the app.
 - Polls: one that can't change once people vote, which a post quotes, and votes.
 - Pinned posts, kept out of the profile.
 - Who may comment on or quote a post, and comments its author hides.
@@ -188,13 +208,15 @@ Porting them also tests the schema and its limits.
 
 ## Try
 
-- **Homes** ([09](../spec/09-homes.md)), with several relays and apps: how
+- **Homes** ([11](../spec/11-homes.md)), with several relays and apps: how
   often a feed lacks what only its author's homes have, what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
 - **A client**, against the relay behind a CDN. It shows whether feeds,
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
-  they say a limited key's `allow` in words?
+  they say a limited key's `allow` in words? The reference implementation has the
+  methods every signer has, in a browser and over a Unix socket, but not
+  `issue`, `revoke`, Nostr's, Android or channels.
 - **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering
@@ -206,5 +228,5 @@ Porting them also tests the schema and its limits.
   ([Encryption](../kinds/channel-message.md#encryption)), and the vectors have
   stand-in bytes for a message.
 - **A conformance suite** that checks any relay over HTTP against
-  [05 §5](../spec/05-relays.md#5-what-every-relay-supports), whose limits
+  [07 §5](../spec/07-relays.md#5-what-every-relay-supports), whose limits
   should then be tuned on real feeds.

@@ -49,7 +49,7 @@ export function canonical(x: unknown): string {
 }
 
 /**
- * JSON as 13 §1 allows it. Unlike `JSON.parse`, it refuses a member given
+ * JSON as 05 §1 allows it. Unlike `JSON.parse`, it refuses a member given
  * twice, which parsers read differently, and bytes that aren't UTF-8.
  */
 export function parseJson(input: string | Uint8Array): unknown {
@@ -96,7 +96,7 @@ export function hex(bytes: Uint8Array): string {
 }
 
 /**
- * 13 §2: a CID is a CIDv1 in lowercase base32 with the multibase prefix `b`:
+ * 05 §2: a CID is a CIDv1 in lowercase base32 with the multibase prefix `b`:
  * `b` ‖ base32(0x01 ‖ varint(codec) ‖ multihash), of the `raw` codec
  * (0x55), whatever the bytes are, canonical JSON or not: the CID IPFS's own
  * tools give the same bytes, as they write it. SHA-256 (`sha2-256`, 0x12, 32
@@ -134,7 +134,7 @@ function base32Bytes(x: string): Uint8Array | undefined {
   }
 }
 
-/** A CID's hash, or undefined if it isn't a CID this version supports (13 §2). */
+/** A CID's hash, or undefined if it isn't a CID this version supports (05 §2). */
 function parseCid(x: unknown): Uint8Array | undefined {
   if (typeof x !== 'string' || x.length !== LENGTH || !BASE32.test(x)) return undefined;
   const bytes = base32Bytes(x);
@@ -142,12 +142,12 @@ function parseCid(x: unknown): Uint8Array | undefined {
   return bytes.subarray(PREFIX.length);
 }
 
-/** Is this a CID this version supports (13 §2): `raw`, of SHA-256? */
+/** Is this a CID this version supports (05 §2): `raw`, of SHA-256? */
 export function isCid(x: unknown): x is string {
   return parseCid(x) !== undefined;
 }
 
-/** The multicodec names of the codecs and hash functions 13 §2 names, and each function's full length. */
+/** The multicodec names of the codecs and hash functions 05 §2 names, and each function's full length. */
 const CODEC_NAMES: ReadonlyMap<number, string> = new Map([
   [0x55, 'raw'],
   [0x0200, 'json'],
@@ -157,11 +157,11 @@ const HASH_NAMES: ReadonlyMap<number, { name: string; length: number }> = new Ma
   [0x16, { name: 'sha3-256', length: 32 }],
 ]);
 
-/** The types of CID this version supports (13 §2), as a query's `accept` names them (06 §7). */
+/** The types of CID this version supports (05 §2), as a query's `accept` names them (08 §7). */
 export const CID_TYPES: readonly string[] = ['raw/sha2-256'];
 
-/** Read an unsigned varint at `at`: the shortest that writes its number, at most 9 bytes (13 §2). */
-function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } | undefined {
+/** Read an unsigned varint at `at`: the shortest that writes its number, at most 9 bytes (05 §2). */
+export function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } | undefined {
   let n = 0;
   for (let i = 0; i < 9 && at + i < bytes.length; i++) {
     const b = bytes[at + i]!;
@@ -178,7 +178,7 @@ function readVarint(bytes: Uint8Array, at: number): { n: number; next: number } 
 }
 
 /**
- * 13 §2: a well-formed CID's codec, hash function and length, or undefined if
+ * 05 §2: a well-formed CID's codec, hash function and length, or undefined if
  * it isn't one: `b` and base32 of CIDv1, a codec, a hash function and a
  * length of 1 to 64, each the shortest varint, then exactly that many bytes
  * of hash. Later versions may add codecs and functions, so this reads any.
@@ -195,13 +195,13 @@ export function parseWellFormedCid(x: unknown): { codec: number; hash: number; l
   return { codec: codec.n, hash: fn.n, length: length.n };
 }
 
-/** Is this a well-formed CID (13 §2), supported or not? */
+/** Is this a well-formed CID (05 §2), supported or not? */
 export function isWellFormedCid(x: unknown): x is string {
   return parseWellFormedCid(x) !== undefined;
 }
 
 /**
- * 13 §2: a well-formed CID's type, as `accept` and `meta.cid` name it (06
+ * 05 §2: a well-formed CID's type, as `accept` and `meta.cid` name it (08
  * §7): its codec's and hash function's multicodec names, `raw/sha2-256`,
  * and `/` and the length after them for a hash shorter than the function
  * gives. Undefined where this implementation doesn't know a name.
@@ -274,7 +274,7 @@ export const b64u = {
   },
 };
 
-/** 13 §5: an unsigned varint (multiformats unsigned-varint, LEB128). */
+/** 05 §5: an unsigned varint (multiformats unsigned-varint, LEB128). */
 export function varint(n: number): Uint8Array {
   const out: number[] = [];
   do {
@@ -289,7 +289,7 @@ export function varint(n: number): Uint8Array {
 const UNRESERVED = /^[A-Za-z0-9._~:-]$/;
 
 /**
- * 01 §5.1: percent-encode a slot for an `ankh:` URI. Every UTF-8 byte except
+ * 02 §5.1: percent-encode a slot for an `ankh:` URI. Every UTF-8 byte except
  * `A–Z a–z 0–9 - . _ ~ :` becomes `%XX` with uppercase hex, so each slot has
  * exactly one encoding.
  */
@@ -356,11 +356,11 @@ export function expectDistinct(xs: string[], what: string): void {
   if (new Set(xs).size !== xs.length) fail('invalid', `${what}: duplicates`);
 }
 
-// 13 §7: timestamps.
+// 05 §7: timestamps.
 
 const TIMESTAMP = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$/;
 
-/** Is this a timestamp in the one profile 13 §7 allows? */
+/** Is this a timestamp in the one profile 05 §7 allows? */
 export function isTimestamp(x: unknown): x is string {
   if (typeof x !== 'string' || !TIMESTAMP.test(x)) return false;
   const ms = Date.parse(x);
@@ -380,7 +380,7 @@ export function timestamp(ms: number): string {
   return s;
 }
 
-/** Size of an object's canonical form, for a relay's maxRecordBytes (08 §1.2). */
+/** Size of an object's canonical form, as a relay's limits measure it (10 §1.1, §1.2). */
 export function byteLength(obj: unknown): number {
   return utf8(canonical(obj)).length;
 }

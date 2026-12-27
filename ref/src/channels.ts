@@ -9,7 +9,7 @@ import { CHANNEL_REQUEST_KIND } from './kinds.ts';
 import { createRecord, type AnkhRecord } from './record.ts';
 import { box, padded, unbox, unpadded } from './sealed.ts';
 
-/** 12 §2.1: a request, as signers' and channels' messages have it. */
+/** 13 §2.1: a request, as signers' and channels' messages have it. */
 export interface ChannelRequest {
   id: string;
   method: string;
@@ -29,8 +29,8 @@ export function channelRequestLocator(secret: string): string {
 
 const aadOf = (author: string, locator: string) => utf8(canonical({ author, locator }));
 
-/** kinds/channel-request.md: a client's opening request, for whoever has its pairing URI. `nonce` is for test vectors only. */
-export function createChannelRequest(request: ChannelRequest, o: { author: string; signer: Signer; secret: string; published: string; expires: string; nonce?: Uint8Array }): AnkhRecord {
+/** kinds/channel-request.md: a client's opening request, for whoever has its pairing URI. `salt` is for test vectors only. */
+export function createChannelRequest(request: ChannelRequest, o: { author: string; signer: Signer; secret: string; published: string; expires: string; salt?: Uint8Array }): AnkhRecord {
   const locator = channelRequestLocator(o.secret);
   return createRecord({
     author: o.author,
@@ -38,14 +38,14 @@ export function createChannelRequest(request: ChannelRequest, o: { author: strin
     kind: CHANNEL_REQUEST_KIND,
     published: o.published,
     expires: o.expires,
-    body: { locator, ciphertext: b64u.encode(box(derived(o.secret, 'key'), aadOf(o.author, locator), padded(request), o.nonce)) },
+    body: { locator, ciphertext: b64u.encode(box(derived(o.secret, 'key'), aadOf(o.author, locator), padded(request), o.salt)) },
   });
 }
 
 /**
  * kinds/channel-request.md: the request in a record found by a pairing URI,
  * whose identity and secret these are. The record is validated as any other
- * (01 §8), and its `expires` checked, by whoever calls this.
+ * (02 §8), and its `expires` checked, by whoever calls this.
  */
 export function openChannelRequest(e: AnkhRecord, identity: string, secret: string): ChannelRequest {
   if (e.kind !== CHANNEL_REQUEST_KIND) fail('invalid', 'not a channel request');

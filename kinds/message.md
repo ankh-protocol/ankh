@@ -25,7 +25,7 @@ never published by itself, only in a [Room record](room-record.md).
 | `locator` | `string` | yes | The room's ([Kinds for rooms](room.md#kinds-for-rooms)) |
 | `content` | `string` | yes | The text |
 | `state` | `string` | no | `deleted`: this is the last version ([below](#editing-and-deleting)) |
-| `parent` | URI | no | The message it answers, by its address ([01 §5.1](../spec/01-records.md#51-a-records-uri)) |
+| `parent` | URI | no | The message it answers, by its address ([02 §5.1](../spec/02-records.md#51-a-records-uri)) |
 | `mentions` | `array` of URIs | no | People it names ([Mentions](fields.md#mentions)) |
 | `facets` | `array` of facets | no | Mentions, links, custom emoji and styles in the text ([Facets](fields.md#facets)) |
 | `media` | `array` of `media` | no | Files, as in a post, each encrypted ([Media and emoji](media.md)) |
@@ -33,13 +33,13 @@ never published by itself, only in a [Room record](room-record.md).
 | `refs` | `array` of refs | no | Previews of its links, each `image` encrypted, so a reader's client needn't tell a page's server of it ([Previews](fields.md#previews)) |
 
 - **Every file is encrypted**
-  ([11 §3](../spec/11-encryption.md#3-encrypted-files)): one without a
+  ([06 §3](../spec/06-encryption.md#3-encrypted-files)): one without a
   `secret` makes the message invalid. So a custom emoji's server doesn't see
   which one was sent.
 - An app that shows only `content` shows the message. All else is optional to
   support.
-- Relays take room records of up to 64 KiB
-  ([08 §1.2](../spec/08-policy.md#12-limits)), so a message is at most 32 KiB
+- Relays take records of up to 64 KiB by default
+  ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), so a message is at most 32 KiB
   with its padding. Longer text goes in a file.
 
 ## Editing and deleting
@@ -58,15 +58,13 @@ never published by itself, only in a [Room record](room-record.md).
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {
   "name": "message",
-  "storage": "addressable",
   "slot": { "type": "string", "min": 1 },
   "publish": "refuse",
-  "space": "forbidden",
   "types": {
     "image": {
       "type": "object",
@@ -98,7 +96,6 @@ The exact definition, whose hash is the kind's id
     },
     "media": {
       "type": "union",
-      "tag": "variant",
       "variants": {
         "image": { "type": "ref", "to": "image" },
         "video": {
@@ -220,13 +217,12 @@ The exact definition, whose hash is the kind's id
         "styles": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "min": 1, "max": 8, "unique": true },
         "feature": {
           "type": "union",
-          "tag": "variant",
           "variants": {
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
           },
-          "closed": false
+          "open": true
         }
       },
       "required": ["start", "end"],

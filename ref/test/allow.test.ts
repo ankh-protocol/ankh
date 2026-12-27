@@ -1,4 +1,4 @@
-// 03 §4.1: keys limited by `allow`, filters one of which every record they sign must match.
+// 01 §4.1: keys limited by `allow`, filters one of which every record they sign must match.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -24,7 +24,7 @@ const allow: Filter[] = [
   { kind: K.article, slot: 'chess' },
   { kind: DELETION_KIND, 'body.ids': { $exists: false }, 'body.addresses': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
 ];
-const grant = app.issue(1, { name: 'Chess', allow });
+const grant = app.issue(1, { allow });
 const chess = app.limited(1, allow);
 const note = (topics: string[], ms = 1) => record(app, { kind: K.note, at: ms, body: { content: 'e4', topics }, signer: chess });
 const code = (e: unknown, keyRecords: unknown[] = [grant]) => {
@@ -67,7 +67,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
 });
 
-test('a key limited to signing in for queries can\'t add operations, or leave them out (03 §4.1, 07 §8)', () => {
+test('a key limited to signing in for queries can\'t add operations, or leave them out (01 §4.1, 09 §8)', () => {
   const url = 'https://relay.example.com';
   const { query, publish } = RELAY_OPERATIONS;
   const allow = [{ kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $all: [query], $not: { $elemMatch: { $nin: [query] } } } }];
@@ -130,12 +130,12 @@ test('names in a filter are exempt from the rule on member names, and nowhere el
 });
 
 test('a definition can give a field the type filter, with max, but not index it exact', () => {
-  assert.doesNotThrow(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', max: 512 } } } }));
-  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', min: 1 } } } }), /takes no min/);
-  assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', index: ['exact'] } } } }), /exact indexes/);
+  assert.doesNotThrow(() => checkDefinition({ name: 'x', body: { type: 'object', fields: { rule: { type: 'filter', max: 512 } } } }));
+  assert.throws(() => checkDefinition({ name: 'x', body: { type: 'object', fields: { rule: { type: 'filter', min: 1 } } } }), /takes no min/);
+  assert.throws(() => checkDefinition({ name: 'x', body: { type: 'object', fields: { rule: { type: 'filter', index: ['exact'] } } } }), /exact indexes/);
 });
 
-test('meta.deletes limits what a key deletes, whichever kind it deletes by (03 §4.1)', () => {
+test('meta.deletes limits what a key deletes, whichever kind it deletes by (01 §4.1)', () => {
   const statement = record(app, { body: { content: 'e4' } });
   const other = record(app, { at: 1, body: { content: 'e5' } });
   /** The record's validity, signed by a key with this allow. */

@@ -25,7 +25,7 @@ export function assertSchema(name: string, x: unknown, what = name): void {
 
 /** Fails unless the document has this answer to this request, and its body matches. Methods and paths the document leaves out are let by. */
 export function assertAnswer(method: string, path: string, status: number, type: string | null, body: unknown): void {
-  const at = path.split('?')[0]!.replace(/^\/(kinds)\/[^/]+$/, '/$1/{kind}').replace(/^\/(push)\/[^/]+$/, '/$1/{id}');
+  const at = path.split('?')[0]!.replace(/^\/(kinds)\/[^/]+$/, '/$1/{kind}').replace(/^\/(push|scheduled)\/[^/]+$/, '/$1/{id}');
   const operation = doc.paths[at]?.[method.toLowerCase()];
   if (!operation || status === 415) return;
   const what = `${method} ${at} ${status}`;

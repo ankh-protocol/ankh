@@ -13,12 +13,15 @@ import {
   indexedBody,
   indexOf,
   isDeletable,
-  isOwnerOnly,
+  isOfSpace,
+  isPublicOnly,
   isRootSigned,
   KEY_KIND,
   MAX_INDEXED_VALUES,
+  MEMBER_KIND,
   slotFrom,
-  targetsOf,
+  SPACE_KIND,
+  namedToDelete,
   type Definition,
   type KindLookup,
   type Named,
@@ -26,26 +29,26 @@ import {
 import type { Filter } from './query.ts';
 import { isNonce, mine } from './work.ts';
 
-/** A body value (01 §3): no null, no floats. */
+/** A body value (02 §3): no null, no floats. */
 export type Value = string | number | boolean | Value[] | Body;
 export interface Body {
   [field: string]: Value;
 }
 
 /**
- * A record (01 §2). A regular record has no `updated` or `slot`; an
+ * A record (02 §2). A regular record has no `updated` or `slot`; an
  * addressable record has both.
  */
 export interface AnkhRecord {
   id: string;
   author: string;
   /**
-   * The key that made `sig`, as the CID that names it (01 §2.3, 03 §4): the slot of the key
+   * The key that made `sig`, as the CID that names it (02 §2.3, 01 §4): the slot of the key
    * record issuing a signing key, or in a record of a kind with `key` `root`, D of the author's root.
-   * `null` in a record by nobody, which isn't signed (01 §6).
+   * `null` in a record by nobody, which isn't signed (02 §6).
    */
   key: string | null;
-  /** The CID of the kind's definition (02 §2). */
+  /** The CID of the kind's definition (03 §2). */
   kind: string;
   /** When the record was made; for an addressable record, when its address was first published. */
   published: string;
@@ -53,56 +56,56 @@ export interface AnkhRecord {
   updated?: string;
   /** Which instance of the kind. Addressable records only. */
   slot?: string;
-  /** The space the record is in, as its space record's address (10 §2). Absent on a public record. */
+  /** The space the record is in, as its space record's address (12 §2). Absent on a public record. */
   space?: string;
   /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §1). */
   expires?: string;
-  /** Varied to give the id work (01 §7). */
+  /** Varied to give the id work (02 §7). */
   nonce?: number;
   body: Body;
-  /** `null` in a record by nobody (01 §6). */
+  /** `null` in a record by nobody (02 §6). */
   sig: string | null;
 }
 
 /** An addressable record (04 §1). */
 export type AddressableRecord = AnkhRecord & { updated: string; slot: string };
 
-/** A signed record: one by anybody but nobody (01 §6). */
+/** A signed record: one by anybody but nobody (02 §6). */
 export type SignedRecord = AnkhRecord & { key: string; sig: string };
 
-/** Is this record signed, by anybody but nobody (01 §6)? */
+/** Is this record signed, by anybody but nobody (02 §6)? */
 export function isSigned<T extends Pick<AnkhRecord, 'author'>>(e: T): e is T & { key: string; sig: string } {
   return e.author !== NOBODY;
 }
 
 export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'nonce', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
-/** The members of a record other than its body, which queries name directly (06 §2). */
+/** The members of a record other than its body, which queries name directly (08 §2). */
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
 
 export const MAX_BODY_DEPTH = 8;
 
-/** Why a key is revoked (03 §7). One no longer used isn't: its `until` has passed. */
+/** Why a key is revoked (01 §7). One no longer used isn't: its `until` has passed. */
 export type Revocation = 'compromised';
 
-/** Is this record addressable: does it have a slot (01 §2)? */
+/** Is this record addressable: does it have a slot (02 §2)? */
 export function isAddressable(e: Pick<AnkhRecord, 'slot'>): e is AddressableRecord {
   return e.slot !== undefined;
 }
 
-/** 01 §2.7: a record's time, `updated` in an addressable record and `published` in a regular one. */
+/** 02 §2.7: a record's time, `updated` in an addressable record and `published` in a regular one. */
 export function timeOf(e: Pick<AnkhRecord, 'published' | 'updated'>): string {
   return e.updated ?? e.published;
 }
 
-/** The address of an addressable record (04 §1): in its space, if it's in one (10 §2). */
+/** The address of an addressable record (04 §1): in its space, if it's in one (12 §2). */
 export function addressOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space'>): string {
   if (e.slot === undefined) fail('invalid', 'a regular record has no address');
   return formatAddress(e.author, e.kind, e.slot, e.space);
 }
 
 /**
- * 01 §5.1, 01 §5.2: a record's URI, by which other records refer to it: its
+ * 02 §5.1, 02 §5.2: a record's URI, by which other records refer to it: its
  * address if it's addressable, else `ankh:<author>/<id>`, in its space if
  * it's in one.
  */
@@ -121,14 +124,14 @@ export function refOf(e: Pick<AnkhRecord, 'author' | 'kind' | 'slot' | 'space' |
 }
 
 /**
- * 01 §3: check a body's values and depth. Its member names and types are
- * its definition's to check (02 §8.1): every name a definition gives is a
+ * 02 §3: check a body's values and depth. Its member names and types are
+ * its definition's to check (03 §8.1): every name a definition gives is a
  * member name, and only a `filter` holds others, its operators and paths.
  */
 export function checkBody(x: unknown, path: string, depth: number): void {
   if (depth > MAX_BODY_DEPTH) fail('invalid', `${path}: more than ${MAX_BODY_DEPTH} levels of nesting`);
   if (typeof x === 'string' || typeof x === 'boolean') return;
-  if (typeof x === 'number') return; // integers only, checked by the canonical form (13 §1)
+  if (typeof x === 'number') return; // integers only, checked by the canonical form (05 §1)
   if (x === null) fail('invalid', `${path}: null is not allowed in a body`);
   if (Array.isArray(x)) {
     x.forEach((v, i) => checkBody(v, `${path}[${i}]`, depth + 1));
@@ -156,7 +159,7 @@ export function valuesAt(body: unknown, path: string): unknown[] {
   return current;
 }
 
-/** 02 §7.6: the distinct values a record indexes `exact` or `prefix`, at most 256. */
+/** 03 §7.6: the distinct values a record indexes `exact` or `prefix`, at most 256. */
 function checkIndexedValues(e: AnkhRecord, d: Definition): void {
   const counted = new Set<string>();
   // What the kind's types name, as relays index it (§5.4).
@@ -168,25 +171,21 @@ function checkIndexedValues(e: AnkhRecord, d: Definition): void {
   if (counted.size > MAX_INDEXED_VALUES) fail('invalid', `body: more than ${MAX_INDEXED_VALUES} values indexed exact or prefix`);
 }
 
-/** 02 §8.1: does a record follow its kind's definition? Throws `invalid:` if not. */
+/** 03 §8.1: does a record follow its kind's definition? Throws `invalid:` if not. */
 export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const addressable = isAddressable(e);
-  if (d.storage === 'addressable' && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
-  if (d.storage === 'regular' && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot or updated`);
-  const space = d.space ?? 'optional';
-  if (space === 'forbidden' && e.space !== undefined) fail('invalid', `records of kind ${d.name} are never in a space`);
-  if ((space === 'required' || space === 'self') && e.space === undefined) fail('invalid', `records of kind ${d.name} are in a space`);
-  if (space === 'self' && addressable && e.space !== formatAddress(e.author, e.kind, e.slot)) fail('invalid', `a record of kind ${d.name} is in itself: its space is its own address`);
-  // A record is by nobody exactly when its kind says so (01 §6).
-  if (d.author === 'null' && e.author !== NOBODY) fail('invalid', `records of kind ${d.name} are by nobody: their author is ${NOBODY}`);
-  if (d.author !== 'null' && e.author === NOBODY) fail('invalid', `only records of kinds with author null are by ${NOBODY}`);
-  if (d.author === 'owner' && e.space !== undefined && e.author !== parseSpace(e.space)?.owner) fail('invalid', `records of kind ${d.name} are authored by their space's owner`);
-  // A record names its author's root exactly when its kind says so (02 §3.14).
+  if (d.slot !== undefined && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
+  if (d.slot === undefined && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot or updated`);
+  // A record is by nobody exactly when its kind says so (02 §6).
+  if (d.key === 'null' && e.author !== NOBODY) fail('invalid', `records of kind ${d.name} are by nobody: their author is ${NOBODY}`);
+  if (d.key !== 'null' && e.author === NOBODY) fail('invalid', `only records of kinds with key null are by ${NOBODY}`);
+  // A record names its author's root exactly when its kind says so (03 §3.11).
   if (isSigned(e)) {
     const byRoot = namesRoot(e);
-    if (isRootSigned(d) && !byRoot) fail('invalid', `records of kind  are signed by the author's root, so their key is the CID that names it`);
-    if (!isRootSigned(d) && byRoot) fail('invalid', `records of kind  are signed by a signing key, not the root`);
+    if (isRootSigned(d) && !byRoot) fail('invalid', `records of kind ${d.name} are signed by the author's root, so their key is the CID that names it`);
+    if (!isRootSigned(d) && byRoot) fail('invalid', `records of kind ${d.name} are signed by a signing key, not the root`);
   }
+  checkSpaceOf(e, d);
   if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
   const expires = d.expires ?? 'optional';
   if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `records of kind ${d.name} cannot expire`);
@@ -201,7 +200,20 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   checkIndexedValues(e, d);
 }
 
-/** Does a record name its author's root as the key that signed it (02 §3.14)? Assumes its envelope has been checked. */
+/** 12 §2: the rules for a record's space that its kind decides. */
+function checkSpaceOf(e: AnkhRecord, d: Definition): void {
+  if (e.space !== undefined) {
+    // Nobody has a role in a space.
+    if (!isSigned(e)) fail('invalid', `a record by ${NOBODY} is never in a space`);
+    if (isPublicOnly(e.kind)) fail('invalid', `records of kind ${d.name} are never in a space`);
+  } else if (isOfSpace(e.kind)) {
+    fail('invalid', `records of kind ${d.name} are in a space`);
+  }
+  if (e.kind === SPACE_KIND && e.space !== formatAddress(e.author, e.kind, e.slot!)) fail('invalid', 'a space record is in itself: its space is its own address');
+  if (e.kind === MEMBER_KIND && e.author !== parseSpace(e.space)?.owner) fail('invalid', 'member records are authored by their space\'s owner');
+}
+
+/** Does a record name its author's root as the key that signed it (03 §3.11)? Assumes its envelope has been checked. */
 export function namesRoot(e: Pick<AnkhRecord, 'author' | 'key'>): boolean {
   return e.author !== NOBODY && e.key === keySlot(e.author, rootOf(e.author)!);
 }
@@ -215,35 +227,33 @@ export interface Deleted {
 
 /** What a record deletes: what its kind's fields with `deletes` name (04 §5). Assumes it passed checkRecord. */
 export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): Deleted {
-  const named = targetsOf(d, e.body).filter((t) => t.deletes);
+  const named = namedToDelete(d, e.body);
   const of = (type: Named['type']) => [...new Set(named.filter((t) => t.type === type).map((t) => t.value))];
   return { ids: of('id'), addresses: of('address'), identities: of('identity') };
 }
 
 /**
- * 02 §6.2: the addresses in fields with `target` name what it allows, and
- * outside spaces a record deletes no identity's records but its author's. An id's
- * target is checked once its record is known, by whoever acts on it. Whether
+ * 03 §6.2: the addresses a record deletes are in its space, and outside spaces
+ * it deletes no identity's records but its author's. An id's space is checked
+ * once its record is known, by whoever acts on it. Whether
  * the author may name others' records in a space is the store's to decide,
  * from the roles it holds. What an address's kind allows takes its
  * definition, so naming an address of a kind the verifier doesn't know is
  * unresolved (`kind-missing`).
  */
-function checkTargets(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
-  for (const { value, type, target, deletes } of targetsOf(d, x.body)) {
+function checkDeletes(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
+  for (const { value, type } of namedToDelete(d, x.body)) {
     if (type === 'identity' && x.space === undefined && value !== x.author) fail('invalid', `${value}: outside spaces, a record deletes only its author's records`);
     if (type !== 'address') continue;
     const a = parseAddress(value)!;
-    if (target.space === 'same' && a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
-    if (target.author !== undefined && !identitiesAt(target.author, x).includes(a.author)) fail('invalid', `${value}: must be by one of the record's ${target.author.join(', ')}`);
-    if (!deletes) continue;
+    if (a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);
     const t = lookupAddressed(a.kind, lookup);
     if (!isDeletable(t)) fail('invalid', `${value}: records of kind ${t.name} can't be deleted`);
     // An address is for those its kind's `deleters` name to delete, or in a space, its owner and moderators (04 §5).
     if (mayDeleteAddress(x.author, a, t)) continue;
     if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be one its author may delete`);
-    // A moderator's reach in a space never covers what only the owner writes (10 §4).
-    if (isOwnerOnly(t) && a.author !== x.author) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
+    // A moderator's reach in a space never covers what only the owner writes (12 §4).
+    if (isOfSpace(a.kind) && a.author !== x.author) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
   }
 }
 
@@ -253,12 +263,12 @@ function mayDeleteAddress(who: string, a: { author: string; slot: string }, d: D
 }
 
 /**
- * 10 §4: does a record delete others' addresses or all their records, so that its author must be
+ * 12 §4: does a record delete others' addresses or all their records, so that its author must be
  * the space's owner or a moderator?
  */
 export function namesOthers(x: AnkhRecord, d: Definition, lookup: KindLookup): boolean {
-  return targetsOf(d, x.body).some(({ value, type, deletes }) => {
-    if (!deletes || type === 'id') return false;
+  return namedToDelete(d, x.body).some(({ value, type }) => {
+    if (type === 'id') return false;
     if (type === 'identity') return value !== x.author;
     const a = parseAddress(value)!;
     return !mayDeleteAddress(x.author, a, lookupAddressed(a.kind, lookup));
@@ -269,7 +279,7 @@ export function namesOthers(x: AnkhRecord, d: Definition, lookup: KindLookup): b
  * The definition of the kind of an address a deletion names, which
  * says whether it is deletable (04 §5): `kind-missing` if the verifier lacks
  * it, and `unsupported` for a kind of a CID this version doesn't support
- * (01 §8), whose definition it couldn't check.
+ * (02 §8), whose definition it couldn't check.
  */
 function lookupAddressed(kind: string, lookup: KindLookup): Definition {
   if (!isCid(kind)) fail('unsupported', 'an address of a kind whose CID this version doesn\'t support: ' + kind);
@@ -278,13 +288,13 @@ function lookupAddressed(kind: string, lookup: KindLookup): Definition {
   return d;
 }
 
-/** 10 §2: the rules for `space` that need no definition. */
+/** 12 §2: the rules for `space` that need no definition. */
 function checkSpace(x: Record<string, unknown>): void {
   if ('space' in x) {
     const space = parseSpace(x.space);
     if (!space) {
       const a = parseAddress(x.space);
-      // A space whose kind may be a later version's `space` (01 §5.1).
+      // A space whose kind may be a later version's `space` (02 §5.1).
       if (a && a.space === undefined && !isCid(a.kind)) fail('unsupported', `space: this version doesn't support CIDs of ${describeCid(a.kind)}`);
       fail('invalid', 'space must be the address of a space record');
     }
@@ -308,7 +318,7 @@ export function untilOf(e: Pick<AnkhRecord, 'body'>): string | undefined {
   return e.body.until as string | undefined;
 }
 
-/** The filters a key record's `allow` limits its key to (03 §4.1), if any. Assumes the record passed checkRecord. */
+/** The filters a key record's `allow` limits its key to (01 §4.1), if any. Assumes the record passed checkRecord. */
 export function allowOf(e: Pick<AnkhRecord, 'body'>): Filter[] | undefined {
   return e.body.allow as Filter[] | undefined;
 }
@@ -316,7 +326,7 @@ export function allowOf(e: Pick<AnkhRecord, 'body'>): Filter[] | undefined {
 export { keySlot };
 
 /**
- * A signing key limited by `allow` (03 §4.1): the same key, named in records
+ * A signing key limited by `allow` (01 §4.1): the same key, named in records
  * by the slot of the key record that limits it.
  */
 export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
@@ -324,17 +334,17 @@ export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
 }
 
 /**
- * Check a record's envelope and id (01 §2): its members, their forms, regular
+ * Check a record's envelope and id (02 §2): its members, their forms, regular
  * or addressable, and the body's names and depth. Does not need its kind.
  */
 export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x)) fail('invalid', 'record must be an object');
   expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'record');
-  // A record by nobody has no key or signature, so both are null, and nothing else's are (01 §2, §6).
+  // A record by nobody has no key or signature, so both are null, and nothing else's are (02 §2, §6).
   const nobody = x.author === NOBODY;
   if (nobody && (x.key !== null || x.sig !== null)) fail('invalid', `a record by ${NOBODY} has null key and sig`);
   if (!nobody && (x.key === null || x.sig === null)) fail('invalid', `only a record by ${NOBODY} has a null key or sig`);
-  // Forms a later version may add are unsupported, not invalid (01 §8): the record may be valid, but this version can't check it.
+  // Forms a later version may add are unsupported, not invalid (02 §8): the record may be valid, but this version can't check it.
   if (!nobody && !isIdentity(x.author)) {
     if (isWellFormedIdentity(x.author)) fail('unsupported', `this version doesn't support the identity ${x.author}: it supports did:key identities of SLH-DSA-SHA2-128s keys`);
     fail('invalid', 'author must be an identity: the did:key of an SLH-DSA-SHA2-128s key');
@@ -368,9 +378,9 @@ export function checkEnvelope(x: unknown): AnkhRecord {
 }
 
 /**
- * One of a record's own CIDs (01 §8): one this version supports, or else
+ * One of a record's own CIDs (02 §8): one this version supports, or else
  * `unsupported:` for a well-formed CID, of another codec or hash function
- * (13 §2), and `invalid:` for anything else.
+ * (05 §2), and `invalid:` for anything else.
  */
 function checkSupportedCid(v: unknown, member: string, what: string): void {
   if (isCid(v)) return;
@@ -379,8 +389,8 @@ function checkSupportedCid(v: unknown, member: string, what: string): void {
 }
 
 /**
- * Check a record's structure and id (01 §2), that it follows its kind's
- * definition (02 §8.1), and the rules of the kinds relays act on (02 §9). Does not
+ * Check a record's structure and id (02 §2), that it follows its kind's
+ * definition (03 §8.1), and the rules of the kinds relays act on (03 §9). Does not
  * check signatures. Throws `kind-missing:` if `lookup` has no definition for
  * its kind, and `invalid:` if the record is invalid.
  */
@@ -389,11 +399,11 @@ export function checkRecord(x: unknown, lookup: KindLookup = standardKinds): Ank
   const d = lookup(e.kind);
   if (!d) throw new KindMissing(e.kind);
   checkAgainstKind(e, d);
-  checkTargets(e, d, lookup);
+  checkDeletes(e, d, lookup);
   return e;
 }
 
-/** Thrown when the verifier has no definition for a record's kind (01 §8). */
+/** Thrown when the verifier has no definition for a record's kind (02 §8). */
 export class KindMissing extends AnkhError {
   readonly kind: string;
   constructor(kind: string) {
@@ -410,9 +420,9 @@ function build(fields: Record<string, unknown>, signer: Signer | undefined, work
 }
 
 /**
- * A record by nobody (01 §6), of a kind with `author` `null`: regular,
+ * A record by nobody (02 §6), of a kind with `key` `null`: regular,
  * made at `published`, its key and sig null. With `work`, it finds a
- * `nonce` that gives the id at least that many bits of work (01 §7).
+ * `nonce` that gives the id at least that many bits of work (02 §7).
  */
 export function createNobodyRecord(o: { kind: string; published: string; expires?: string; nonce?: number; work?: number; body?: Body }): AnkhRecord {
   return build({ author: NOBODY, key: null, kind: o.kind, published: o.published, expires: o.expires, nonce: o.nonce, body: o.body ?? {} }, undefined, o.work);
@@ -420,11 +430,11 @@ export function createNobodyRecord(o: { kind: string; published: string; expires
 
 /**
  * A record signed by a signing key the author issued, or for a kind with
- * `key` `root` (02 §3.14), its root (01 §2). With `slot`
+ * `key` `root` (03 §3.11), its root (02 §2). With `slot`
  * it is addressable: `updated` is when this version is made, and
  * `published` defaults to it, as on an address's first version. Without, it is regular,
  * made at `published`. With `work`, it finds a `nonce` that gives the id at
- * least that many bits of work before signing (01 §7); or `nonce` gives one.
+ * least that many bits of work before signing (02 §7); or `nonce` gives one.
  */
 export function createRecord(o: {
   author: string;
@@ -462,28 +472,24 @@ export function createRecord(o: {
   );
 }
 
-/** A key record (03 §4), signed by the root. */
+/** A key record (01 §4), signed by the root. */
 export function createKeyRecord(o: {
   root: RootSigner;
-  /** The signing key it issues, as its `publicKey` holds it (13 §5). */
+  /** The signing key it issues, as its `publicKey` holds it (05 §5). */
   key: string;
   published?: string;
   updated: string;
   revoked?: Revocation;
   until?: string;
-  name?: string;
-  content?: string;
-  /** What the key may sign (03 §4.1); every version of its key record has the same. */
+  /** What the key may sign (01 §4.1); every version of its key record has the same. */
   allow?: Filter[];
-  /** Bits of work to give it, as a relay may ask of a new identity's (08 §3). */
+  /** Bits of work to give it, as a relay may ask of a new identity's (10 §3). */
   work?: number;
 }): AnkhRecord {
   const body: Body = { publicKey: o.key };
   if (o.allow !== undefined) body.allow = o.allow as Body[];
-  if (o.name !== undefined) body.name = o.name;
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
-  if (o.content !== undefined) body.content = o.content;
   return build(
     {
       author: o.root.identity,

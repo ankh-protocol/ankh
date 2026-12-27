@@ -1,7 +1,4 @@
-// Drawn inline, so the site depends on no icon font or a font having U+2625.
-
-/** The ankh. */
-export const ANKH = `<svg class="ankh" viewBox="0 0 32 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21C8.5 15.5 8 3 16 3s7.5 12.5 0 18Z"/><path d="M4.5 23h23M16 22v23"/></svg>`;
+// Drawn inline, so the site depends on no icon font.
 
 export const ICONS = {
   sun: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',

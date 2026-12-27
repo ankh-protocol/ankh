@@ -1,10 +1,10 @@
-// 05 §1.6, §2, 06 §1, 06 §10 and 08 §2: what a relay answers over HTTP, the one URL of each query, and whether it is asked for as a stream or a challenge's status.
+// 07 §1.6, §2, 08 §1, 08 §10 and 10 §2: what a relay answers over HTTP, the one URL of each query, and whether it is asked for as a stream or a challenge's status.
 
 import { AnkhError, canonical, fail, parseJson, utf8 } from './codec.ts';
 import type { PutResult, Unindexed } from './store.ts';
 import type { Challenge } from './challenge.ts';
 
-/** Each error code's HTTP status (05 §1.6). */
+/** Each error code's HTTP status (07 §1.6). */
 export const ERROR_STATUS = {
   invalid: 400,
   'auth-required': 401,
@@ -29,27 +29,27 @@ export const ERROR_STATUS = {
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
-/** The body of an error response (05 §1.6). */
+/** The body of an error response (07 §1.6). */
 export interface ErrorBody {
   error: ErrorCode;
   message?: string;
   /** With `key-missing`: the slot of the key record the relay doesn't have. */
   key?: string;
-  /** With `challenge-required`: what would let the request through, any one of them (08 §2). */
+  /** With `challenge-required`: what would let the request through, any one of them (10 §2). */
   challenges?: Challenge[];
-  /** With `space-missing`: the space the relay doesn't have, or won't say it has (10 §6.1). */
+  /** With `space-missing`: the space the relay doesn't have, or won't say it has (12 §6.1). */
   space?: string;
-  /** With `conflict`: the address's current version, which isn't the one the request replaces (05 §2.1). */
+  /** With `conflict`: the address's current version, which isn't the one the request replaces (07 §2.1). */
   current?: string;
 }
 
-/** The body of a successful publish (05 §2). */
+/** The body of a successful publish (07 §2). */
 export interface PublishBody {
   id: string;
   duplicate?: true;
   /** The address's current version, when the record isn't it. */
   current?: string;
-  /** The body paths and modes the relay leaves out of the kind's indexes (06 §13). */
+  /** The body paths and modes the relay leaves out of the kind's indexes (08 §13). */
   unindexed?: Unindexed;
 }
 
@@ -59,7 +59,7 @@ export interface Response<T> {
 }
 
 /**
- * 06 §1: percent-encode for a query URL. Every UTF-8 byte except RFC 3986's
+ * 08 §1: percent-encode for a query URL. Every UTF-8 byte except RFC 3986's
  * unreserved characters, `A–Z a–z 0–9 - . _ ~`, becomes `%XX` with uppercase
  * hex, as Python's `quote(s, safe='')` does. (`encodeURIComponent` leaves
  * `!'()*` as they are, and `curl --data-urlencode` writes a space as `+`.)
@@ -75,11 +75,11 @@ export function percentEncode(s: string): string {
 
 const UNRESERVED = /^[A-Za-z0-9._~-]$/;
 const CURSOR = /^[A-Za-z0-9._~-]+$/;
-/** The longest request target that every relay takes (05 §1.3). */
+/** The longest request target that every relay takes (07 §1.3). */
 const MAX_TARGET_BYTES = 8_000;
 
 /**
- * The one request target for a query (06 §1): its canonical form,
+ * The one request target for a query (08 §1): its canonical form,
  * percent-encoded, in `q`, and the cursor of the page wanted, if any, in
  * `after`. `path` is the endpoint's, as `/query` or `/count`, after the
  * relay's base URL.
@@ -117,14 +117,14 @@ export function parseQueryString(search: string): { query: unknown; after?: stri
     fail('invalid', 'q is a percent-encoded JSON query');
   }
   if (percentEncode(canonical(query)) !== encoded) {
-    fail('invalid', 'q must be the query\'s canonical form, percent-encoded as 06 §1 says');
+    fail('invalid', 'q must be the query\'s canonical form, percent-encoded as 08 §1 says');
   }
   return after === undefined ? { query } : { query, after };
 }
 
 /**
  * The target that a request with its query as `json` is redirected to
- * (06 §1): in any spacing and order, and percent-encoded as a form is, so a
+ * (08 §1): in any spacing and order, and percent-encoded as a form is, so a
  * space may be `+`. Undefined for a request without it, and `too-large` for
  * a target that not every relay takes.
  */
@@ -155,9 +155,9 @@ export function errorFrom(err: unknown): Response<ErrorBody> {
   return errorResponse('error', err instanceof Error ? err.message : undefined);
 }
 
-/** The relay's answer to `POST /records` (05 §2). */
+/** The relay's answer to `POST /records` (07 §2). */
 export function publishResponse(id: string, r: PutResult): Response<PublishBody | ErrorBody> {
-  // A kind that isn't stored: accepted, with no Location, since no query would find it (05 §2).
+  // A kind that isn't stored: accepted, with no Location, since no query would find it (07 §2).
   if (r.ok && 'stored' in r) return { status: 202, body: { id, ...(r.unindexed ? { unindexed: r.unindexed } : {}) } };
   if (r.ok) {
     const body: PublishBody = { id };
@@ -187,7 +187,7 @@ function accepted(accept: string): Map<string, number> {
 
 /**
  * Does a request to a `url` challenge with this `Accept` ask for its status
- * as JSON, not the page (08 §2)? When it names `application/json`, and
+ * as JSON, not the page (10 §2)? When it names `application/json`, and
  * `text/html` not above it: a browser, naming `text/html` and anything else
  * with a wildcard, gets the page.
  */
@@ -200,7 +200,7 @@ export function wantsStatus(accept: string | undefined): boolean {
 
 /**
  * Does a request with this `Accept` ask for its query's answer as a stream
- * (06 §10)? Only when it names `text/event-stream` with a `q` other than 0:
+ * (08 §10)? Only when it names `text/event-stream` with a `q` other than 0:
  * wildcards, such as `text/*` and the one that matches anything, and no
  * header at all get JSON, so the client decides, not the relay.
  */

@@ -1,14 +1,14 @@
-// 05 §2: the body of a request to publish, a record with the definitions it is checked against.
+// 07 §2: the body of a request to publish, a record with the definitions it is checked against.
 
 import { fail, isObject, isWellFormedCid } from './codec.ts';
 import { checkDefinition, kindOf, type Definition, type KindLookup } from './kinds.ts';
 import { checkEnvelope, checkRecord, isAddressable, KindMissing, type AnkhRecord } from './record.ts';
 
-/** The body of `POST /records` (05 §2). */
+/** The body of `POST /records` (07 §2). */
 export interface PublishRequest {
   record: AnkhRecord;
   definitions: Definition[];
-  /** The version it replaces, by id, or null if there should be none (05 §2.1). Absent: whatever is there. */
+  /** The version it replaces, by id, or null if there should be none (07 §2.1). Absent: whatever is there. */
   replaces?: string | null;
 }
 
@@ -26,6 +26,19 @@ export function publishRequest(record: AnkhRecord, lookup: KindLookup, replaces?
     return d;
   });
   return { record, definitions: [...needed.values()], ...(replaces === undefined ? {} : { replaces }) };
+}
+
+/** The definitions a request comes with, by kind: each valid, and there once. `isKnown` says which needn't be checked again. */
+export function readDefinitions(given: unknown[], isKnown: (kind: string) => boolean = () => false): Map<string, Definition> {
+  const definitions = new Map<string, Definition>();
+  for (const d of given) {
+    if (!isObject(d)) fail('invalid', 'definitions: each must be an object');
+    const kind = kindOf(d as unknown as Definition);
+    if (definitions.has(kind)) fail('invalid', `definitions: that of ${kind} is there twice`);
+    if (!isKnown(kind)) checkDefinition(d);
+    definitions.set(kind, d as unknown as Definition);
+  }
+  return definitions;
 }
 
 /**
@@ -46,14 +59,7 @@ export function readPublishRequest(body: unknown, isKnown: (kind: string) => boo
     if (replaces !== null && !isWellFormedCid(replaces)) fail('invalid', 'replaces must be the id of a version, or null');
     if (!isAddressable(record)) fail('invalid', 'a regular record replaces nothing');
   }
-  const definitions = new Map<string, Definition>();
-  for (const d of body.definitions as unknown[]) {
-    if (!isObject(d)) fail('invalid', 'definitions: each must be an object');
-    const kind = kindOf(d as unknown as Definition);
-    if (definitions.has(kind)) fail('invalid', `definitions: that of ${kind} is there twice`);
-    if (!isKnown(kind)) checkDefinition(d);
-    definitions.set(kind, d as unknown as Definition);
-  }
+  const definitions = readDefinitions(body.definitions, isKnown);
   const unused = new Set(definitions.keys());
   try {
     checkRecord(record, (kind) => {

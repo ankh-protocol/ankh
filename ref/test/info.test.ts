@@ -1,11 +1,12 @@
-// 08 §1: a relay's information document, its rules for records, and its limits.
+// 10 §1: a relay's information document, its rules for records, and its limits.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
+import { byteLength } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { DEFAULT_RULES, LIMIT_FLOORS, readInfo, ruleFor } from '../src/info.ts';
+import { DEFAULT_RULES, LIMIT_FLOORS, MAX_RECORD_BYTES, readInfo, ruleFor } from '../src/info.ts';
 import { DELETION_KIND, HOMES_KIND, KEY_KIND, kindOf, SPACE_KIND, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
@@ -18,10 +19,10 @@ const ben = makeIdentity('info/ben');
 const NOW = T0 + 1_000_000;
 const DAY = 24 * 60 * 60 * 1000;
 const code = (r: PutResult) => (r.ok ? 'ok' : r.code);
-const SPEC = readFileSync(new URL('../../spec/08-policy.md', import.meta.url), 'utf8');
+const SPEC = readFileSync(new URL('../../spec/10-policy.md', import.meta.url), 'utf8');
 
-test('a document that says only its version is a relay that takes everything, with the limits at their floors', () => {
-  const info = readInfo({ ankh: 1 });
+test('an empty document is a relay that takes everything, with the limits at their floors', () => {
+  const info = readInfo({});
   assert.deepEqual(info.limits, LIMIT_FLOORS);
   assert.deepEqual(info.publish, DEFAULT_RULES);
   assert.deepEqual(info.auth, {});
@@ -30,17 +31,17 @@ test('a document that says only its version is a relay that takes everything, wi
 });
 
 test('what a document doesn\'t define is ignored, at any depth; what it defines has its type, and limits their floors', () => {
-  assert.doesNotThrow(() => readInfo({ ankh: 2, motd: 'hi', limits: { maxWishes: 3 }, auth: { mood: 1 }, publish: [{ where: {}, tea: true }], features: { 'https://example.com/push': { maxTargets: 5 } } }));
+  assert.doesNotThrow(() => readInfo({ motd: 'hi', limits: { maxWishes: 3 }, auth: { mood: 1 }, publish: [{ where: {}, tea: true }], accept: { alg: ['x'], hue: 1 }, 'https://example.com/push': { maxTargets: 5 } }));
   const bad: unknown[] = [
-    null, {}, { ankh: 0 }, { ankh: '1' }, { ankh: 1, limits: [] }, { ankh: 1, limits: { maxLimit: 99 } }, { ankh: 1, limits: { maxQueryValues: 1e3 + 0.5 } },
-    { ankh: 1, auth: { read: 'yes' } }, { ankh: 1, auth: { identities: [ann.identity] } }, { ankh: 1, auth: { work: -1 } },
-    { ankh: 1, publish: {} }, { ankh: 1, publish: [{}] }, { ankh: 1, publish: [{ where: { 'meta.bytes': 1 } }] }, { ankh: 1, publish: [{ where: { $text: 'x' } }] },
-    { ankh: 1, publish: [{ where: {}, authors: [ann.identity] }] }, { ankh: 1, publish: [{ where: {}, keep: 0 }] }, { ankh: 1, publish: [{ where: {}, history: 'always' }] }, { ankh: 1, publish: [{ where: {}, challenges: 'work' }] },
+    null, [], { limits: [] }, { limits: { maxLimit: 99 } }, { limits: { maxQueryValues: 1e3 + 0.5 } },
+    { auth: { read: 'yes' } }, { auth: { restricted: [ann.identity] } }, { auth: { work: -1 } },
+    { publish: {} }, { publish: [{}] }, { publish: [{ where: { 'meta.bytes': 1 } }] }, { publish: [{ where: { $text: 'x' } }] },
+    { publish: [{ where: {}, restricted: 'yes' }] }, { publish: [{ where: {}, keep: 0 }] }, { publish: [{ where: {}, history: 'always' }] }, { accept: [] }, { accept: { alg: 'x' } },
   ];
   for (const x of bad) assert.throws(() => readInfo(x), { code: 'invalid' }, JSON.stringify(x));
 });
 
-test('the spec\'s example is a document, and its table has these limits and floors (08 §1, §1.2)', () => {
+test('the spec\'s example is a document, and its table has these limits and floors (10 §1, §1.2)', () => {
   const example = /^## 1\. Relay information[\s\S]*?```json info\n([\s\S]*?)```/m.exec(SPEC)![1]!;
   const info = readInfo(JSON.parse(example));
   assert.ok(info.publish.length >= 3);
@@ -70,6 +71,19 @@ test('a record goes by the first rule that matches it, and is refused if none do
   assert.equal(code(all.publish(space, ann.identity)), 'refused');
 });
 
+test('a record is at most 65,536 bytes, unless its rule says more or less, or it is taken whatever the rules say (10 §1.1)', () => {
+  const s = storeWith(NOW, [ann], { rules: [{ where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 100_000 }, { where: { kind: { $in: [KEY_KIND, K.statement] } } }, { where: { kind: DELETION_KIND }, maxBytes: 100 }] });
+  const sized = (at: number, bytes: number, topics?: string[]) => {
+    const make = (n: number) => record(ann, { at, body: text('x'.repeat(n), topics ? { topics } : {}) });
+    return make(1_000 + bytes - byteLength(make(1_000)));
+  };
+  assert.equal(code(s.publish(sized(1, MAX_RECORD_BYTES))), 'ok');
+  assert.equal(code(s.publish(sized(2, MAX_RECORD_BYTES + 1))), 'too-large');
+  assert.equal(code(s.publish(sized(3, 100_000, ['long']))), 'ok');
+  assert.equal(code(s.publish(sized(4, 100_001, ['long']))), 'too-large');
+  assert.equal(code(s.publish(record(ann, { kind: DELETION_KIND, at: 5, body: { ids: [sized(1, MAX_RECORD_BYTES).id] } }))), 'ok', 'whatever its rule says');
+});
+
 test('deletions, and revocations, are taken whatever the rules say, from identities the relay knows', () => {
   const s = storeWith(NOW, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement } }], auth: {} });
   assert.equal(code(s.publish(ann.issue(0))), 'ok');
@@ -82,7 +96,7 @@ test('deletions, and revocations, are taken whatever the rules say, from identit
   assert.equal(code(s.publish(ben.issue(0, { at: 3, edits: ben.issue(0), revoked: 'compromised' }))), 'refused', 'it has no key of ben\'s to revoke');
 });
 
-test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (09 §2)', () => {
+test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (11 §2)', () => {
   let now = NOW;
   const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
   const s = storeWith(() => now, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });
@@ -96,7 +110,7 @@ test('homes are taken whatever the rules say, from identities the relay knows, a
 });
 
 test('a definition isn\'t learned with a record the rules refuse', () => {
-  const widget: Definition = { name: 'widget', storage: 'regular', body: { type: 'object', fields: { content: { type: 'string' } } } };
+  const widget: Definition = { name: 'widget', body: { type: 'object', fields: { content: { type: 'string' } } } };
   const s = storeWith(NOW, [ann], { rules: [{ where: { kind: { $in: [KEY_KIND, K.statement] } } }] });
   assert.equal(code(s.receive({ record: record(ann, { kind: kindOf(widget), body: { content: 'x' } }), definitions: [widget] })), 'refused');
   assert.equal(s.definition(kindOf(widget)), undefined);
@@ -130,7 +144,7 @@ test('a relay drops what it has kept as long as its rule says: an address with a
   put(old);
 });
 
-test('a query\'s conditions are counted, one for each operator, wherever they are (08 §1.2)', () => {
+test('a query\'s conditions are counted, one for each operator, wherever they are (10 §1.2)', () => {
   const limits = { ...DEFAULT_LIMITS, maxConditions: 5 };
   const check = (q: unknown) => checkQuery(q, limits);
   assert.doesNotThrow(() => check({ where: { kind: 'a', 'body.n': { $gt: 1, $lt: 5 }, $or: [{ author: 'x' }, {}] } }));

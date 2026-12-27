@@ -1,0 +1,15 @@
+/* The picture of what a record is (sim/records.ts), on what's in story.css: one
+   piece of paper, near enough to read. */
+
+.records-paper { width: 25em; height: 14em; padding: 1.2em 1.4em; border-radius: 0.5em; }
+.records-line { display: flex; align-items: center; gap: 0.9em; height: 2em; }
+.records-line .story-who { margin: 0; font-size: 1.15em; }
+.records-kind { padding: 0.05em 0.8em; border-radius: 1em; background: #e4e7ee; font-weight: 650; }
+.records-time { margin-left: auto; color: #5a6070; }
+.story .records-text { margin-top: 0.55em; font-size: 2em; font-weight: 650; }
+.records-text mark { background: #ffdcd6; color: var(--no); }
+.records-sign { position: absolute; right: 1.6em; bottom: 1em; width: 11em; height: 3.2em; transition: opacity 0.2s, visibility 0.2s; }
+.records-sign .signature { inset: 0; width: 100%; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke 0.4s; }
+.records-sign.there .signature { stroke-dashoffset: 0; }
+[data-sim='records'][data-scene='sign'] .signature { transition: stroke-dashoffset 1.2s ease-in-out 0.2s; }
+[data-sim='records'][data-scene='broken'] .signature { stroke: #a9aebb; }

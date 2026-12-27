@@ -20,7 +20,7 @@ const PAGES_CODE = join(REPO, 'site/src/site.ts');
 const SCHEMAS = join(REPO, 'ref/schemas/ankh.schema.json');
 
 /** The pipeline's own steps, and what they're made with (live.ts). */
-const PIPELINE = ['markdown.ts', 'diagram.ts', 'sim/push.ts', 'glyphs.ts', 'ink.ts', 'facts.ts', 'sign.ts', 'stone.ts', ...readdirSync(join(REPO, 'site/src/explain')).map((f) => `explain/${f}`)].map((f) => join(REPO, 'site/src', f));
+const PIPELINE = ['markdown.ts', 'diagram.ts', 'glyphs.ts', 'ink.ts', 'facts.ts', 'sign.ts', 'stone.ts', ...['explain', 'sim'].flatMap((dir) => readdirSync(join(REPO, 'site/src', dir)).map((f) => `${dir}/${f}`))].map((f) => join(REPO, 'site/src', f));
 
 /** kinds.ts as it is now: a fresh import after it changes, since the one before stays cached. */
 let kindsVersion = 0;
@@ -68,7 +68,6 @@ export const collections = {
       src: z.string(),
       path: z.string(),
       sign: z.custom<Page['sign']>(),
-      nav: z.string().optional(),
       adds: z.enum(['examples', 'stone']).optional(),
       title: z.string(),
     }),

@@ -1,0 +1,34 @@
+/* The picture of what a query does (sim/queries.ts), on what's in story.css: a
+   phone, and a relay full of small cards. */
+
+.queries-phone { --x: -14.5em; --nx: 0em; --ny: 7em; }
+.queries-phone .story-screen { height: 21em; }
+[data-sim='queries']:is([data-scene='app'], [data-scene='gone']) .queries-phone { --x: 0em; --ny: 0em; }
+.queries-phone .story-app { gap: 0.7em; }
+/* Where the query was, what it finds comes. */
+.queries-ask { position: absolute; top: 4.2em; width: 8em; height: 2.2em; }
+.queries-list { display: grid; gap: 0.6em; margin-top: 0.4em; }
+.queries-list > div { width: 6.4em; height: 2.4em; }
+
+.queries-relay.story-relay { --x: 7.7em; --nx: 0em; --ny: -8.8em; width: 27em; }
+.queries-slot { position: absolute; top: 0.05em; right: 0.4em; width: 7em; height: 2.2em; }
+.queries-all { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0.5em; height: 10em; }
+.queries-card { display: flex; align-items: center; gap: 0.35em; box-sizing: border-box; width: 6em; height: 2.4em; padding: 0 0.4em; border-radius: 0.25em; background: #fff; box-shadow: 0 0 0 1px #c9cedb, 0 0.25em 0.5em -0.2em rgba(30, 14, 58, 0.4); color: #1a1f38; font-size: 0.98em; }
+.queries-all .queries-card { transition: opacity 0.5s, visibility 0.5s, scale 0.4s; }
+[data-form='by']:is([data-scene='match'], [data-scene='answer'], [data-scene='live'], [data-scene='more']) .queries-all .queries-card:not([data-hit~='by']),
+[data-form='about']:is([data-scene='match'], [data-scene='answer'], [data-scene='live'], [data-scene='more']) .queries-all .queries-card:not([data-hit~='about']) { opacity: 0.3; }
+[data-form='by'][data-scene='match'] .queries-card[data-hit~='by'], [data-form='about'][data-scene='match'] .queries-card[data-hit~='about'] { scale: 1.08; }
+
+.queries-query { display: flex; align-items: center; gap: 0.4em; padding: 0.2em 0.8em 0.2em 0.6em; border-radius: 2em; background: var(--app); color: #fff; font-weight: 650; box-shadow: 0 0 0 0.13em #fff; }
+.queries-query > svg { width: 1.2em; }
+.queries-query .story-face { margin-right: 0.3em; }
+
+@container (max-width: 42rem) {
+  [data-sim='queries'] .story-stage { height: 29em; }
+  .queries-phone .story-screen { height: 15em; }
+  .queries-phone .story-top { padding-top: 0.6em; }
+  .queries-phone .story-app { gap: 0.3em; }
+  .queries-list { gap: 0.25em; margin: 0; }
+  .queries-relay { font-size: 0.9em; }
+  .queries-all { height: 8.6em; }
+}

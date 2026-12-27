@@ -50,7 +50,7 @@ test('an auth record is refused when it is malformed, dated in the future, or it
   assert.equal(no(authHeader(long)).code, 'auth-required');
 });
 
-test('an auth record is a bearer token, so a relay refuses it published, and serves it to no one (02 §3.12)', () => {
+test('an auth record is a bearer token, so a relay refuses it published, and serves it to no one (03 §3.9)', () => {
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [gus]);
   const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url: RELAY, now });
@@ -60,7 +60,7 @@ test('an auth record is a bearer token, so a relay refuses it published, and ser
   assert.ok(checkAuth(authHeader(auth), s, RELAY, LINE, QUERY)!.ok, 'and it still authenticates');
 });
 
-test('a token is the whole record, and only of the kind auth (07 §2, §3)', () => {
+test('a token is the whole record, and only of the kind auth (09 §2, §3)', () => {
   const now = T0 + 1_000_000;
   const o = { author: gus.identity, signer: gus.signing(0) };
   const auth = createAuth({ ...o, url: RELAY, now });
@@ -79,7 +79,7 @@ test('a token is the whole record, and only of the kind auth (07 §2, §3)', () 
   assert.match(refused(unnamed as AnkhRecord), /not an auth token/);
 });
 
-test('any service checks a token with the key records it finds, and one bound to a request for that alone (07 §3, §4)', () => {
+test('any service checks a token with the key records it finds, and one bound to a request for that alone (09 §3, §4)', () => {
   const now = T0 + 1_000_000;
   const url = 'https://api.example.com/v1';
   const body = new TextEncoder().encode('{"amount":5}');
@@ -96,7 +96,7 @@ test('any service checks a token with the key records it finds, and one bound to
   assert.ok(!missing.ok && missing.code === 'key-missing' && missing.key === auth.key);
 });
 
-test('a token that lists operations is for those alone, and for none a service doesn\'t name (07 §8)', () => {
+test('a token that lists operations is for those alone, and for none a service doesn\'t name (09 §8)', () => {
   const now = T0 + 1_000_000;
   const url = 'https://cdn.example.com';
   const upload = operationKind('blossom-upload');
@@ -116,7 +116,7 @@ test('a token that lists operations is for those alone, and for none a service d
   assert.equal(check(remove, [upload], now + 600_000), 'auth-required', 'expired first: signing in again is what helps');
 });
 
-test('a service takes key records itself, revocations among them, and goes by the current version (07 §3.1, §3.2)', () => {
+test('a service takes key records itself, revocations among them, and goes by the current version (09 §3.1, §3.2)', () => {
   const now = T0 + 1_000_000;
   const url = 'https://api.example.com';
   const keys = new ServiceKeys(() => now);
@@ -150,7 +150,7 @@ test('a service takes key records itself, revocations among them, and goes by th
   assert.ok(!other.ok && other.code === 'refused');
 });
 
-test('what a refusal says, and which URLs a client may send a token to (07 §2, §5)', () => {
+test('what a refusal says, and which URLs a client may send a token to (09 §2, §5)', () => {
   assert.equal(authenticateHeader({ url: 'https://api.example.com', keys: 'https://api.example.com/ankh', bind: 'request' }), 'Ankh url="https://api.example.com", keys="https://api.example.com/ankh", bind="request"');
   const url = 'https://example.com/api';
   for (const u of [url, `${url}/x`, `${url}?x`]) assert.ok(isUnder(u, url), u);

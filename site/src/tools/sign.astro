@@ -60,7 +60,7 @@
 
     make.addEventListener('click', () =>
       during(make, 'Making the root’s signature…', async () => {
-        const id = await ref('identity', 'Phone');
+        const id = await ref('identity');
         keyRecord = id.keyRecord;
         identity.textContent = id.identity;
         keyJson.textContent = JSON.stringify(id.keyRecord, null, 2);

@@ -29,6 +29,7 @@ import {
   type Arrival,
   type Backend,
   type Definition,
+  type Entry,
   type Filter,
   type IndexMap,
   type Position,
@@ -37,6 +38,7 @@ import {
   type ScanOptions,
 } from '../../ref/src/index.ts';
 import type { StoredRegistration } from './push.ts';
+import type { StoredScheduled } from './schedule.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS records (
@@ -61,7 +63,7 @@ CREATE INDEX IF NOT EXISTS records_address ON records (address) WHERE address IS
 CREATE INDEX IF NOT EXISTS records_space ON records (space) WHERE space IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
-CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie);
+CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, space, expires);
 CREATE TABLE IF NOT EXISTS terms (
   field TEXT NOT NULL,
   value NOT NULL,
@@ -82,6 +84,10 @@ CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY 
 CREATE TABLE IF NOT EXISTS removed (id TEXT NOT NULL, space TEXT NOT NULL, PRIMARY KEY (id, space)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS scheduled (identity TEXT NOT NULL, id TEXT NOT NULL, time TEXT NOT NULL, failed TEXT, json TEXT NOT NULL, PRIMARY KEY (identity, id));
+CREATE INDEX IF NOT EXISTS scheduled_time ON scheduled (time, id) WHERE failed IS NULL;
+CREATE INDEX IF NOT EXISTS scheduled_id ON scheduled (id);
+CREATE INDEX IF NOT EXISTS scheduled_failed ON scheduled (failed) WHERE failed IS NOT NULL;
 `;
 
 /** Members kept as terms, looked up by value. */
@@ -91,12 +97,12 @@ const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
-/** What a record deletes, its `meta.deletes` (01 §4.6). */
+/** What a record deletes, its `meta.deletes` (02 §4.6). */
 const DELETES = 'deletes';
-/** Who may delete a record besides its author (02 §3.7). */
+/** Who may delete a record besides its author (03 §3.6). */
 const DELETER = 'deleter';
 const PREFIX = '^';
-/** After a body path, the terms of a path indexed `sort`, read in value order (02 §7.4). */
+/** After a body path, the terms of a path indexed `sort`, read in value order (03 §7.4). */
 const SORTED = '~';
 /** The most values one condition may look up as separate ordered runs, merged. */
 const MAX_RUNS = 1_000;
@@ -107,7 +113,7 @@ type Value = string | number | Uint8Array;
 
 /**
  * Ties between records with the same sort value are broken by their ids,
- * compared as strings (06 §5). Ids are ASCII, so SQLite's comparison of
+ * compared as strings (08 §5). Ids are ASCII, so SQLite's comparison of
  * text, byte by byte, is the same as comparing them as strings anywhere.
  * `LEAST` and `GREATEST` are before every tie and after every one.
  */
@@ -117,7 +123,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 17;
+const SCHEMA_VERSION = 19;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -211,7 +217,7 @@ class Where {
   }
 }
 
-/** The URI of a row of `records` (as `r`), its `meta.uri` (01 §5.1). No index has it: `byUri` finds the rows. */
+/** The URI of a row of `records` (as `r`), its `meta.uri` (02 §5.1). No index has it: `byUri` finds the rows. */
 const URI = "coalesce(r.address, coalesce(r.space || '/', 'ankh:') || r.author || '/' || r.id)";
 
 /** The URIs that a condition every matching record meets names, if there is one. */
@@ -415,7 +421,7 @@ export class SqliteBackend implements Backend {
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];
-        // A null member, a record by nobody's key, is absent (06 §2.2).
+        // A null member, a record by nobody's key, is absent (08 §2.2).
         for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
       for (const x of deletes) terms.push([DELETES, x]);
@@ -503,6 +509,41 @@ export class SqliteBackend implements Backend {
 
   dropRegistration(identity: string, id: string): void {
     this.st('DELETE FROM registrations WHERE identity = ? AND id = ?').run(identity, id);
+  }
+
+  /** An identity's scheduled records (07 §7), failed ones too, the earliest first. */
+  scheduledOf(identity: string): StoredScheduled[] {
+    return (this.st('SELECT json FROM scheduled WHERE identity = ? ORDER BY time, id').all(identity) as { json: string }[]).map((r) => JSON.parse(r.json) as StoredScheduled);
+  }
+
+  scheduled(identity: string, id: string): StoredScheduled | undefined {
+    const r = this.st('SELECT json FROM scheduled WHERE identity = ? AND id = ?').get(identity, id) as { json: string } | undefined;
+    return r && (JSON.parse(r.json) as StoredScheduled);
+  }
+
+  /** The next to be published, of all that wait. */
+  nextScheduled(): StoredScheduled | undefined {
+    const r = this.st('SELECT json FROM scheduled WHERE failed IS NULL ORDER BY time, id LIMIT 1').get() as { json: string } | undefined;
+    return r && (JSON.parse(r.json) as StoredScheduled);
+  }
+
+  /** Keep a scheduled record, in place of the identity's of the same id. */
+  putScheduled(s: StoredScheduled): void {
+    this.st('INSERT OR REPLACE INTO scheduled (identity, id, time, failed, json) VALUES (?, ?, ?, ?, ?)').run(s.identity, s.id, s.time, s.failed ?? null, JSON.stringify(s));
+  }
+
+  dropScheduled(identity: string, id: string): void {
+    this.st('DELETE FROM scheduled WHERE identity = ? AND id = ?').run(identity, id);
+  }
+
+  /** Drop a record that is published now, whoever scheduled it. */
+  dropPublished(id: string): void {
+    this.st('DELETE FROM scheduled WHERE id = ?').run(id);
+  }
+
+  /** Drop those that failed before a time. */
+  dropFailed(before: string): void {
+    this.st('DELETE FROM scheduled WHERE failed IS NOT NULL AND failed <= ?').run(before);
   }
 
   /** Read a batch at a time, in the order of `terms_published`, so that the Store may delete what it's given. */
@@ -653,7 +694,7 @@ export class SqliteBackend implements Backend {
     return out.sort((a, b) => a.estimate - b.estimate || selectivity(a.field) - selectivity(b.field));
   }
 
-  /** The FTS5 query for a `$text` search: what it must find (06 §3). What it excludes, the Store checks. */
+  /** The FTS5 query for a `$text` search: what it must find (08 §3). What it excludes, the Store checks. */
   private static match(search: string): string {
     return parseSearch(search)
       .filter((t) => !t.exclude)
@@ -686,7 +727,7 @@ export class SqliteBackend implements Backend {
       const field = termField(c.field);
       if (field === undefined || !(field.startsWith('body.') || field === DELETES)) continue;
       if ('range' in c) {
-        // Every bound, since one value meets them all (06 §1).
+        // Every bound, since one value meets them all (08 §1).
         const cond = c.range.map((r) => `t.value ${SQL_OP[r.op]} ?`).join(' AND ');
         plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }
@@ -728,7 +769,7 @@ export class SqliteBackend implements Backend {
    * Count in SQL alone, when SQL decides the filter exactly (see `exactly`)
    * and one of its values can be looked up: for `versions: "current"`, the
    * distinct addresses and regular records' ids, which a count counts
-   * (06 §11); for `"all"`, how many records. Undefined otherwise, and the
+   * (08 §11); for `"all"`, how many records. Undefined otherwise, and the
    * Store reads the records.
    */
   count(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined {
@@ -754,6 +795,36 @@ export class SqliteBackend implements Backend {
     if (o.versions === 'all') return { count: Number((this.st(`SELECT count(DISTINCT r.seq) AS n FROM ${from}`).get(...params) as { n: number }).n) };
     const items = (this.st(`SELECT DISTINCT coalesce(r.address, r.id) AS item FROM ${from}`).all(...params) as { item: string }[]).map((r) => r.item);
     return { count: items.length, items };
+  }
+
+  /**
+   * What a filter matches, by `updated` and then id, when SQL decides it
+   * exactly, for a count with `split` (08 §11.2). `records_updated` has all
+   * that takes, so no record is read, unless a condition finds few enough, or
+   * is on what that index doesn't have.
+   */
+  entries(o: { where: Filter; versions: 'current' | 'all'; now: string }): (Entry & { kind: string })[] | undefined {
+    const exact = new Where();
+    if (!exactly(o.where, exact)) return undefined;
+    const { conds } = conditions(o.where);
+    const w = this.filters(o, []);
+    const rest = `${w.sql}${exact.sql} ORDER BY r.updated, r.tie`;
+    const params = [...w.params, ...exact.params];
+    const select = 'r.tie AS id, r.updated, r.kind';
+    const uris = urisIn(conds);
+    if (uris) {
+      const found = byUri(uris);
+      return this.st(`SELECT ${select} FROM records r WHERE ${found.sql}${rest}`).all(...found.params, ...params) as unknown as (Entry & { kind: string })[];
+    }
+    const lookup = this.lookups(conds)[0];
+    if (lookup && (lookup.field !== 'kind' || lookup.estimate < ESTIMATE_CAP)) {
+      // The range of time is on `terms` too, so that a part of what's there is found by its index.
+      const times = conds.flatMap((c) => ('range' in c && c.field === 'updated' ? c.range : []));
+      const bounds = times.map((r) => ` AND t.updated ${SQL_OP[r.op]} ?`).join('');
+      const sql = `SELECT DISTINCT ${select} FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${lookup.values.map(() => '?').join(', ')})${bounds}${rest}`;
+      return this.st(sql).all(lookup.field, ...lookup.values, ...times.map((r) => r.v), ...params) as unknown as (Entry & { kind: string })[];
+    }
+    return this.st(`SELECT ${select} FROM records r INDEXED BY records_updated WHERE 1${rest}`).all(...params) as unknown as (Entry & { kind: string })[];
   }
 
   /** A plan that reads the rows of `terms` for a field that meet a condition, in any order. */
@@ -840,7 +911,7 @@ export class SqliteBackend implements Backend {
     for (const r of rows) yield this.row(r as { seq: number; json: string })!;
   }
 
-  /** Records with a value at a path indexed `sort`, in order of the value and then the id (02 §7.4). */
+  /** Records with a value at a path indexed `sort`, in order of the value and then the id (03 §7.4). */
   private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
@@ -882,7 +953,7 @@ export class SqliteBackend implements Backend {
 
   /**
    * Records matching a search, best first, as FTS5's BM25 ranks them: its
-   * score, as an integer, is the record's `meta.score` (01 §4.7 leaves how
+   * score, as an integer, is the record's `meta.score` (02 §4.7 leaves how
    * well a record matches to each relay).
    */
   private *ranked(match: string, o: ScanOptions, w: Where): Generator<Row> {

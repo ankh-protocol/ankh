@@ -26,7 +26,7 @@ count of them counts people.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `subject` | URI | yes | What it's to, in its one form ([01 §5.2](../spec/01-records.md#52-referring-to-things)). An identity's is its DID |
+| `subject` | URI | yes | What it's to, in its one form ([02 §5.2](../spec/02-records.md#52-referring-to-things)). An identity's is its DID |
 | `reactions` | `array` of `string` | yes | 1 to 16 different ones, as below |
 | `emojis` | `array` of `emoji` | no | The custom emoji among them ([Custom emoji](media.md#custom-emoji)) |
 | `mentions` | `array` of URI | no | SHOULD have the subject's author, or the subject if it's an identity, so they are told ([Mentions](fields.md#mentions)) |
@@ -45,7 +45,7 @@ Each of `reactions` is either:
 - An app with one button to like something writes `❤️`.
 - To add or take back one of several, publish the record again with the rest,
   saying which version it replaces, or `null` for the first
-  ([05 §2.1](../spec/05-relays.md#21-replacing-a-version)), so that one from
+  ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)), so that one from
   another device isn't lost. To take back the last, delete it.
 - To react as others have with a custom emoji, copy their entry of `emojis`
   whole. The same picture from elsewhere has the same `cid` only if its bytes
@@ -67,17 +67,16 @@ per person shows the first.
 | Reactions to something | `{"kind": <reaction>, "body.subject": <uri>}`; counted, the people who reacted |
 | One reaction to it | the same with `"body.reactions": "❤️"`, or a custom emoji's `cid`; counted, the people who chose it |
 | What someone reacted to | `{"kind": <reaction>, "author": …}` |
-| One's own, to a page of posts | an include by `body.subject` ([06 §9](../spec/06-queries.md#9-includes)) |
+| One's own, to a page of posts | an include by `body.subject` ([08 §9](../spec/08-queries.md#9-includes)) |
 
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {
   "name": "reaction",
-  "storage": "addressable",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "types": {
     "image": {

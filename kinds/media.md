@@ -8,7 +8,7 @@ Every file a record points to is one of four variants: `image`, `video`,
 `audio`, or `file`, for a file of any type, offered to open or save rather
 than shown. A record says what each costs to load, and an image is small
 enough to load unasked. One that isn't makes its record invalid
-([02 §8.1](../spec/02-definitions.md#81-a-record-against-its-kind)).
+([03 §8.1](../spec/03-definitions.md#81-a-record-against-its-kind)).
 
 ## What a record says of a file
 
@@ -16,9 +16,9 @@ enough to load unasked. One that isn't makes its record invalid
 | --- | --- | --- | --- | --- |
 | `url` | `url` | all | yes | Where to fetch it. |
 | `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
-| `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([13 §2](../spec/13-encoding.md#2-hashing)); the hash Blossom writes in hex. |
+| `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([05 §2](../spec/05-encoding.md#2-hashing)); the hash Blossom writes in hex. |
 | `size` | `integer` | all | yes | Bytes, exactly. At most 524,288 (512 KiB) for an image or captions, and 131,072 (128 KiB) for an avatar. |
-| `secret` | `key` | all | by kind | Opens the file, which is encrypted if this is there ([11 §3](../spec/11-encryption.md#3-encrypted-files)). `size` is then of the file before that. |
+| `secret` | `key` | all | by kind | Opens the file, which is encrypted if this is there ([06 §3](../spec/06-encryption.md#3-encrypted-files)). `size` is then of the file before that. |
 | `width`, `height` | `integer` | image, video | yes | Pixels. |
 | `durationMs` | `integer` | video, audio | yes | Length. |
 | `name` | `string` | file | yes | File name, to show and to save it as: `minutes.pdf`. |
@@ -66,9 +66,9 @@ What a record says of a file is only its author's claim.
 ## Uploading
 
 A [Blossom](https://github.com/hzrd149/blossom) server that takes Ankh's
-tokens ([07](../spec/07-authentication.md)) does so in place of Nostr events,
+tokens ([09](../spec/09-authentication.md)) does so in place of Nostr events,
 in the same header, and names these operations
-([07 §8](../spec/07-authentication.md#8-operations)), for the actions of
+([09 §8](../spec/09-authentication.md#8-operations)), for the actions of
 [BUD-11](https://github.com/hzrd149/blossom/blob/master/buds/11.md):
 
 | Operation | Action |
@@ -81,7 +81,7 @@ in the same header, and names these operations
 
 - **One token does for many files**, for up to 10 minutes: an album is one
   signature. To limit one to a single file, as BUD-11's `x` tags do, bind it to
-  its request ([07 §4](../spec/07-authentication.md#4-one-request)), which has
+  its request ([09 §4](../spec/09-authentication.md#4-one-request)), which has
   the file's hash in its path, or as its body's `cid`. `PUT /mirror` has it in
   neither, so mirror with `POST /<sha256>`
   ([BUD-13](https://github.com/hzrd149/blossom/blob/master/buds/13.md)).
@@ -166,7 +166,6 @@ everyone, like a site's icon.
     },
     "media": {
       "type": "union",
-      "tag": "variant",
       "variants": {
         "image": { "type": "ref", "to": "image" },
         "video": {
@@ -324,5 +323,5 @@ A **custom emoji** is a small picture in the place of a character. It has a
 - Clients show it as tall as the text around it, and MAY show a post of
   nothing else larger. They SHOULD let readers turn off those that move.
 - Encrypted ones, in a space or a message, each have a `cid` of their own, as
-  their `secret` differs ([11 §3](../spec/11-encryption.md#3-encrypted-files)). To use
+  their `secret` differs ([06 §3](../spec/06-encryption.md#3-encrypted-files)). To use
   one again, copy the entry whole.

@@ -43,7 +43,6 @@ const svg = (body: string, className: string, box = 24) =>
 const ICONS = {
   lock: '<path d="M5 11h14v9H5z"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/>',
-  phone: '<path d="M7 3h10v18H7z"/><path d="M11 18h2"/>',
   server: '<path d="M4 4h16v6H4zM4 14h16v6H4z"/><path d="M8 7h.01M8 17h.01"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
   pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -53,6 +52,7 @@ const ICONS = {
   bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
   tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8 8h.01"/>',
+  download: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
   program: '<path d="M3 5h18v14H3zM3 9h18"/><path d="M6 7h.01"/>',
   leave: '<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>',
 } as const;
@@ -81,6 +81,7 @@ const PICTURES = {
   whiteboard: [480, 270, '<path fill="#b9b3a6" d="M0 0h480v270H0z"/><path fill="#8d95a3" d="M52 24h376v210H52z"/><path fill="#fbfcfd" d="M60 32h360v194H60z"/><path fill="#6f7785" d="M150 234h180v9H150z"/><path fill="#1c3fb4" d="M172 228h34v7h-34z"/><path fill="#cf3a1c" d="M216 228h34v7h-34z"/><path fill="none" stroke="#1c3fb4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M240 121c-27-20-29-67 1-68 29 0 26 48-1 68zM197 129c28-3 58-2 86 0M240 124c2 28-1 52 1 80"/><path fill="none" stroke="#cf3a1c" stroke-width="4" stroke-linecap="round" d="M330 78c-14-3-30 1-44 10M286 88l11-10M286 88l14 4M340 70h44M340 84h30M92 180h54M92 194h38M92 166h46"/>'],
   books: [64, 64, '<path fill="#f0ac24" d="M0 0h64v64H0z"/><path fill="#cf3a1c" d="M12 42h40v10H12z"/><path fill="#1c3fb4" d="M16 30h36v10H16z"/><path fill="#0a665b" d="M11 18h36v10H11z"/><path fill="#fff" d="M44 44h8v6h-8zM16 32h7v6h-7zM39 20h8v6h-8z"/>'],
   pen: [64, 64, '<path fill="#132a86" d="M0 0h64v64H0z"/><path fill="#f6b73c" d="m32 8 13 25-8 14H27l-8-14z"/><path fill="none" stroke="#132a86" stroke-width="2.500" d="M32 8v24"/><circle cx="32" cy="34" r="3.500" fill="#132a86"/><path fill="#fff" d="M26 49h12v7H26z"/>'],
+  lantern: [64, 64, '<path fill="#1d2140" d="M0 0h64v64H0z"/><circle cx="32" cy="36" r="22" fill="#f0ac24" opacity=".25"/><path fill="none" stroke="#e8e2d0" stroke-width="3" d="M24 18a8 8 0 0 1 16 0"/><path fill="#e8e2d0" d="M22 18h20l3 6H19zM19 50h26v5H19z"/><path fill="#ffe3a0" d="M22 24h20v26H22z"/><path fill="#ea7a1c" d="M32 29c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z"/><path fill="#fff1c9" d="M32 38c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 1-3 3-6z"/>'],
   star: [64, 64, '<path fill="#10163a" d="M0 0h64v64H0z"/><path fill="#f0ac24" d="m32 10 7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 27l16-2z"/>'],
 } as const satisfies Record<string, readonly [number, number, string]>;
 
@@ -238,6 +239,22 @@ class View {
 // ---------------------------------------------------------------------------
 // The kinds
 
+/** What the types of the examples' builds are called (kinds/app.md#builds). */
+const PACKAGES: Record<string, string> = {
+  'text/html': 'Web',
+  'application/vnd.android.package-archive': 'APK',
+  'application/vnd.flatpak': 'Flatpak',
+};
+const SYSTEMS: Record<string, string> = { android: 'Android', linux: 'Linux' };
+
+/** What a build of an app is for, in words: its system, if it says one, and what sort of package it is. */
+function buildName(v: View, path: string): string {
+  const type = v.text(`${path}/type`);
+  const name = PACKAGES[type];
+  if (!name) throw new Error(`explain/preview.ts has no name for ${type}`);
+  return v.has(`${path}/os`) ? `${SYSTEMS[v.text(`${path}/os`)]} ${name}` : name;
+}
+
 interface Drawing {
   /** What it's a drawing of, for those who can't see it. */
   caption: string;
@@ -385,6 +402,40 @@ const DRAWINGS: Record<string, Drawing> = {
       ),
     ],
   },
+  app: {
+    caption: 'As a store might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/icon', picture('lantern', 'pv-picture'), { className: 'pv-square' }), v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.each('body/topics').map((p) => v.part(p, v.text(p), { className: 'pv-badge' }))),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div(
+        'pv-facts',
+        fact('By', v.person('author')),
+        fact('For', v.each('body/builds').map((p) => v.part(p, buildName(v, p), { className: 'pv-badge' }))),
+        fact('Opens', v.each('body/opens/0/kinds').map((p) => v.part(p, `${v.text(p)}s`, { note: 'Another app can send its user here to see one.' }))),
+        fact('License', v.plain('body/license')),
+      ),
+      line(v.part('body/url', [icon('link'), host(v.text('body/url'))], { className: 'pv-tagged pv-link' }), v.part('body/source', [icon('code'), 'Source'], { className: 'pv-tagged pv-link' })),
+    ],
+  },
+  release: {
+    caption: 'As a store might show it',
+    draw: (v) => [
+      div(
+        'pv-head',
+        v.part('body/app', [h('span', { className: ['pv-square'] }, [picture('lantern', 'pv-picture')]), h('strong', { className: ['pv-title'] }, 'Lantern')], { className: 'pv-tagged', note: 'The record has only the address. The name and icon are from the [App](kinds/app.md) there.' }),
+        v.part('body/version', v.text('body/version'), { className: 'pv-title' }),
+        v.when('published', day),
+      ),
+      v.part('body/content', h('ul', v.text('body/content').split('\n').map((l) => h('li', l.replace(/^- /, '')))), { as: 'div' }),
+      div(
+        'pv-rows',
+        v.each('body/files').map((p) =>
+          v.part(p, [icon('download'), h('strong', buildName(v, p)), h('span', { className: ['pv-name'] }, v.each(`${p}/arches`).map((a) => v.text(a)).join(', ')), h('span', { className: ['pv-name'] }, `${(Number(v.text(`${p}/size`)) / 1024 ** 2).toFixed(1)} MiB`)], { as: 'div', className: 'pv-row' }),
+        ),
+      ),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), h('span', ['Channel: ', v.part('body/channel', v.text('body/channel'))]), h('span', ['Built from ', v.part('body/commit', mono(v.text('body/commit').slice(0, 7)))])),
+    ],
+  },
   'channel-message': {
     caption: 'As a relay sees it: one program writes to another',
     draw: (v) => [
@@ -425,14 +476,14 @@ const DRAWINGS: Record<string, Drawing> = {
   key: {
     caption: 'As a signer might show it',
     draw: (v) => [
-      div('pv-head', v.part('body/name', [icon('phone'), h('strong', v.text('body/name'))], { className: 'pv-tagged pv-title' }), v.when('body/until', day, 'Signs until ')),
+      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('key'), h('strong', 'Signing key')]), v.when('body/until', day, 'Signs until ')),
       div('pv-facts', fact('Signs for', v.person('author')), fact('Public key', v.plain('body/publicKey')), fact('Added', v.when('published', day))),
     ],
   },
   'encryption-key': {
     caption: 'As a signer might show it',
     draw: (v) => [
-      div('pv-head', v.part('body/name', [icon('lock'), h('strong', v.text('body/name'))], { className: 'pv-tagged pv-title' })),
+      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('lock'), h('strong', 'Encryption key')])),
       div('pv-facts', fact('Encrypt to', v.plain('body/publicKey')), fact('For', v.person('author')), fact('Since', v.when('published', day))),
     ],
   },
@@ -461,7 +512,7 @@ const DRAWINGS: Record<string, Drawing> = {
   member: {
     caption: 'As an app might show it, to the space’s members',
     draw: (v) => [
-      div('pv-head', 'Members of', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/10-spaces.md#1-the-space-record).' })),
+      div('pv-head', 'Members of', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/12-spaces.md#1-the-space-record).' })),
       div('pv-rows', div('pv-row', v.person('slot', { note: 'Who the member is.' }), v.part('body/role', v.text('body/role'), { className: 'pv-badge' }))),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['Added by ', v.person('author', { note: 'The space’s owner.' })]), v.when('published', day)),
     ],

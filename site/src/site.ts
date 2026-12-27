@@ -19,8 +19,6 @@ export interface Page {
   path: string;
   /** The hieroglyph it's under (glyphs.ts). */
   sign: SignName;
-  /** Its name in the sidebar and pager, if not its title. */
-  nav?: string;
   /** What the site adds to what's in `src`: examples at its end (kinds.ts), or the Rosetta Stone (stone.ts). */
   adds?: 'examples' | 'stone';
 }
@@ -60,21 +58,23 @@ export const SECTIONS: Section[] = [
     realm: 'desert',
     about: 'The protocol itself: what every client, relay and signer has in common.',
     contents: [
-      { src: 'README.md', path: '/spec/', sign: 'S34', nav: 'Overview' },
-      { part: 'Chapters' },
-      spec('01-records', 'Y1'),
-      spec('02-definitions', 'Y3'),
-      spec('03-keys', 'S34'),
+      { src: 'spec/README.md', path: '/spec/', sign: 'S34' },
+      { part: 'What a record is' },
+      spec('01-keys', 'S34'),
+      spec('02-records', 'Y1'),
+      spec('03-definitions', 'Y3'),
       spec('04-versions', 'L1'),
-      spec('05-relays', 'P2'),
-      spec('06-queries', 'D4'),
-      spec('07-authentication', 'S19'),
-      spec('08-policy', 'U38'),
-      spec('09-homes', 'O1'),
-      spec('10-spaces', 'O49'),
-      spec('11-encryption', 'Q5'),
-      spec('12-signers', 'D46'),
-      spec('13-encoding', 'V1'),
+      spec('05-encoding', 'V1'),
+      spec('06-encryption', 'Q5'),
+      { part: 'Relays' },
+      spec('07-relays', 'P2'),
+      spec('08-queries', 'D4'),
+      spec('09-authentication', 'S19'),
+      spec('10-policy', 'U38'),
+      spec('11-homes', 'O1'),
+      spec('12-spaces', 'O49'),
+      { part: 'Built on top' },
+      spec('13-signers', 'D46'),
       spec('14-push', 'Y8'),
       { part: 'Reference', realm: 'north' },
       { src: 'docs/index.md', path: '/spec/names/', sign: 'V10' },
@@ -114,6 +114,8 @@ export const SECTIONS: Section[] = [
       kind('room-leave', 'D54'),
       { part: 'Other' },
       kind('site', 'O49'),
+      kind('app', 'D4'),
+      kind('release', 'P2'),
       kind('channel-message', 'N36'),
       kind('channel-request', 'D46'),
       kind('kind-info', 'V10'),

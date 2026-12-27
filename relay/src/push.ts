@@ -16,6 +16,7 @@ import {
   encryptPush,
   fail,
   KEY_KIND,
+  PUSH_BURST,
   PUSH_MAX_AGE_MS,
   PUSH_TTL,
   PUSH_WINDOW_MS,
@@ -156,7 +157,7 @@ export class Pusher {
     return this.store.keyState(identity, key)?.allow === undefined ? mine : mine.filter((e) => e.key === key);
   }
 
-  /** Does an identity have registrations? Then it uses the relay (08 §3). */
+  /** Does an identity have registrations? Then it uses the relay (10 §3). */
   has(identity: string): boolean {
     return this.entries.has(identity);
   }
@@ -226,16 +227,16 @@ export class Pusher {
   private offer(e: Entry, names: string[], record?: AnkhRecord): void {
     const now = this.now();
     e.sent = e.sent.filter((t) => t > now - PUSH_WINDOW_MS);
-    if (e.sent.length >= this.limits.maxPushes) {
+    if (e.sent.length >= PUSH_BURST) {
       for (const n of names) e.held.add(n);
       return;
     }
     // The last before it holds back says that there may be more.
-    const last = e.sent.length === this.limits.maxPushes - 1;
+    const last = e.sent.length === PUSH_BURST - 1;
     e.sent.push(now);
     e.queue.push({ queries: names, ...(record && !last ? { record } : {}), since: now });
     // What its push service hasn't taken for long becomes one catch-up.
-    if (e.queue.length > this.limits.maxPushes) e.queue = [{ queries: [...new Set(e.queue.flatMap((j) => j.queries))], since: now }];
+    if (e.queue.length > PUSH_BURST) e.queue = [{ queries: [...new Set(e.queue.flatMap((j) => j.queries))], since: now }];
     void this.run(e);
   }
 
@@ -300,7 +301,7 @@ export class Pusher {
           this.drop(e);
           continue;
         }
-        if (e.held.size > 0 && e.sent.filter((t) => t > now - PUSH_WINDOW_MS).length < this.limits.maxPushes) {
+        if (e.held.size > 0 && e.sent.filter((t) => t > now - PUSH_WINDOW_MS).length < PUSH_BURST) {
           const names = [...e.held];
           e.held.clear();
           this.offer(e, names);

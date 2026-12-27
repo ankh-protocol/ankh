@@ -19,7 +19,7 @@ test('the identity is the root public key, as a did:key', () => {
 });
 
 test('a record checks out against the key record that issued its key', () => {
-  const k0 = alice.issue(0, { name: 'Phone' });
+  const k0 = alice.issue(0);
   const post = record(alice, { body: text('a') });
   assert.deepEqual(validate(post, [k0]), { valid: true, signer: alice.signing(0).id });
 
@@ -33,7 +33,7 @@ test('a record checks out against the key record that issued its key', () => {
   const stolen = { ...record(mallory, { body: text('a') }), author: alice.identity };
   assert.equal(code(validate(stolen, [mallory.issue(0)])), 'invalid', 'the id covers the author');
 
-  assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0])?.name, 'Phone');
+  assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0])?.key, alice.signing(0).key);
 });
 
 test('a key record signed by another root is ignored', () => {
@@ -45,8 +45,8 @@ test('a key record signed by another root is ignored', () => {
 });
 
 test('an identity can issue several keys, one per device', () => {
-  const phone = alice.issue(0, { name: 'Phone' });
-  const laptop = alice.issue(1, { name: 'Laptop' });
+  const phone = alice.issue(0);
+  const laptop = alice.issue(1);
   assert.notEqual(phone.slot, laptop.slot);
   assert.equal(validate(record(alice, { body: text('p'), n: 0 }), [phone, laptop]).valid, true);
   assert.equal(validate(record(alice, { body: text('l'), n: 1 }), [phone, laptop]).valid, true);
@@ -61,13 +61,13 @@ test('records of retired and compromised keys stay valid, and say if the key was
   assert.deepEqual(validate(post, [compromised]), { valid: true, signer: alice.signing(0).id, revoked: 'compromised' });
 });
 
-test('a key\'s state is its current version\'s, and revocations are permanent (03 §6, §7)', () => {
+test('a key\'s state is its current version\'s, and revocations are permanent (01 §6, §7)', () => {
   const k0 = alice.issue(0);
-  const compromised = alice.issue(0, { at: 200, edits: k0, revoked: 'compromised', name: 'Lost' });
-  const later = alice.issue(0, { at: 300, edits: compromised, name: 'Found', until: 9_000 });
+  const compromised = alice.issue(0, { at: 200, edits: k0, revoked: 'compromised' });
+  const later = alice.issue(0, { at: 300, edits: compromised, until: 9_000 });
   const state = (...versions: AnkhRecord[]) => resolveKey(alice.identity, alice.signing(0).id, versions);
   // A version without the revocation is never current once there is one with it, whatever its date.
-  const expected = { key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised', name: 'Lost' };
+  const expected = { key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised' };
   assert.deepEqual(state(k0, compromised, later), expected);
   assert.deepEqual(state(later, compromised, k0), expected);
   // The current version alone says as much as all of them.
@@ -103,8 +103,8 @@ test('a record\'s key is the slot of its key record', () => {
   assert.equal(ev.key, alice.issue(1).slot);
 });
 
-test('a kind with key root is signed by the root alone, whoever\'s kind it is, and no other is (02 §3.14)', () => {
-  const pledge: Definition = { name: 'pledge', storage: 'regular', key: 'root', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
+test('a kind with key root is signed by the root alone, whoever\'s kind it is, and no other is (03 §3.11)', () => {
+  const pledge: Definition = { name: 'pledge', key: 'root', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
   const lookup = (kind: string) => (kind === kindOf(pledge) ? pledge : testKinds(kind));
   const why = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.reason);
   const kem0 = kem('alice/0').key;
@@ -123,7 +123,7 @@ test('a kind with key root is signed by the root alone, whoever\'s kind it is, a
   assert.match(why(validate(limited)), /are signed by the author's root/);
 });
 
-test('a stolen signing key can neither replace, revoke nor delete an encryption key (02 §3.14, 11 §1)', () => {
+test('a stolen signing key can neither replace, revoke nor delete an encryption key (03 §3.11, 06 §1)', () => {
   const s = storeWith(T0 + 1_000, [alice]);
   const own = kem('alice/0').key;
   const mine = record(alice, { kind: ENCRYPTION_KEY_KIND, slot: keySlot(alice.identity, own), body: { publicKey: own }, signer: alice.root });
@@ -137,7 +137,7 @@ test('a stolen signing key can neither replace, revoke nor delete an encryption 
   assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, edits: mine, slot: mine.slot, body: { publicKey: own, revoked: 'compromised' } })), 'invalid');
   assert.equal(code(record(alice, { kind: DELETION_KIND, at: 10, body: { identities: [alice.identity] } })), 'ok');
   assert.deepEqual(s.query({ where: { author: alice.identity, kind: ENCRYPTION_KEY_KIND } }).map((e) => e.id), [mine.id]);
-  // Its root signed it, so a client that knows no type of signing key can still check it (06 §7).
+  // Its root signed it, so a client that knows no type of signing key can still check it (08 §7).
   const found = s.query({ where: { author: alice.identity }, accept: { alg: [] } });
   assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([KEY_KIND, ENCRYPTION_KEY_KIND]));
 });

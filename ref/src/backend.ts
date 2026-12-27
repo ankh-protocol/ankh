@@ -1,28 +1,29 @@
 // Where a Store keeps what it holds. The rules for storing, deleting and
-// reading records (04, 06, 10 §6) are the Store's; a backend only
+// reading records (04, 08, 12 §6) are the Store's; a backend only
 // keeps records and the few facts the rules need, and finds candidates for a
 // query, which the Store checks one by one. `MemoryBackend` keeps everything
 // in maps; a relay keeps it in a database (see relay/).
 
 import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
+import type { Entry } from './sync.ts';
 import { stepOf, type Definition, type IndexMap } from './kinds.ts';
 
-/** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (01 §4.2). */
+/** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (02 §4.2). */
 export interface Row {
   record: AnkhRecord;
   seq: number;
-  /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (01 §4.7). */
+  /** How well it matches a `$text` search, as the backend's own search ranks it, if it does: its `meta.score` (02 §4.7). */
   score?: number;
 }
 
-/** What a store gives a record when it takes it (06 §1): its `meta.seq` and `meta.received`. */
+/** What a store gives a record when it takes it (08 §1): its `meta.seq` and `meta.received`. */
 export interface Arrival {
   seq: number;
   received: string;
 }
 
-/** Where a page ends: the last record's sort value, and its id, which breaks ties (06 §5). */
+/** Where a page ends: the last record's sort value, and its id, which breaks ties (08 §5). */
 export interface Position {
   value: Scalar | undefined;
   id: string;
@@ -32,7 +33,7 @@ export interface ScanOptions {
   /** The filter, its subqueries already replaced by the sets they produce. */
   where: Filter;
   versions: 'current' | 'all';
-  /** A field to sort by, and its direction. Ties go by id, in the same direction (06 §5). */
+  /** A field to sort by, and its direction. Ties go by id, in the same direction (08 §5). */
   sort: string;
   dir: 1 | -1;
   /** Start after this position, in a sorted scan. */
@@ -61,17 +62,17 @@ export interface Backend {
   versions(address: string): AnkhRecord[];
   /**
    * Keep a record. Its `seq` is higher than every one before it. `index` is
-   * what its kind indexes, as far as the store supports its modes (06 §13),
-   * and `indexed` the part of its body that its kind's types name (02 §7),
+   * what its kind indexes, as far as the store supports its modes (08 §13),
+   * and `indexed` the part of its body that its kind's types name (03 §7),
    * where the values to index are. `deletes` is
-   * what it deletes: its `meta.deletes` (01 §4.6). `deleters` is who may
-   * delete it besides its author (02 §3.7), by whom `involving` finds it.
+   * what it deletes: its `meta.deletes` (02 §4.6). `deleters` is who may
+   * delete it besides its author (03 §3.6), by whom `involving` finds it.
    * `step` is how far its kind's ratchet is (04 §1), which decides which
    * version is current before `updated` does.
    */
   insert(e: AnkhRecord, arrival: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
   delete(id: string): void;
-  /** Delete everything in a space but the records that delete others (10 §5). */
+  /** Delete everything in a space but the records that delete others (12 §5). */
   deleteSpace(space: string): void;
   /**
    * Every version of the records an identity wrote, or may delete as one of
@@ -85,10 +86,10 @@ export interface Backend {
   /** Whether a deletion by `by` (its author and space) named this id (04 §5). */
   isDeleted(id: string, by: string): boolean;
   addDeleted(id: string, by: string): void;
-  /** Whether a deletion by this space's owner or a moderator named this id (10 §4). */
+  /** Whether a deletion by this space's owner or a moderator named this id (12 §4). */
   isRemoved(id: string, space: string): boolean;
   addRemoved(id: string, space: string): void;
-  /** Kinds learned from their definitions (05 §2, §4). */
+  /** Kinds learned from their definitions (07 §2, §4). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
   scan(o: ScanOptions): Scan;
@@ -96,11 +97,18 @@ export interface Backend {
    * Optionally, count what a filter (its subqueries resolved) matches without
    * the Store reading the records, when the backend can decide the filter
    * exactly: with `versions: "current"`, the distinct items a count counts,
-   * addresses and regular records' ids (06 §11); with `"all"`, the count
+   * addresses and regular records' ids (08 §11); with `"all"`, the count
    * alone. Undefined when it can't, and the Store reads the records.
    */
   count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined;
-  /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (01 §4.2). The Store may delete them as they come. */
+  /**
+   * Optionally, the id, `updated` and kind of all that a filter (its
+   * subqueries resolved) matches, by `updated` and then id, without the Store
+   * reading the records, for a count with `split` (08 §11.2). As for `count`,
+   * undefined when the backend can't decide the filter exactly.
+   */
+  entries?(o: { where: Filter; versions: 'current' | 'all'; now: string }): (Entry & { kind: string })[] | undefined;
+  /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (02 §4.2). The Store may delete them as they come. */
   arrivedBy(time: number): Iterable<Row>;
   /** The highest `seq` it was ever given, even if that record is gone, or 0. */
   lastSeq(): number;
@@ -118,7 +126,7 @@ export function compareSort(a: Scalar | undefined, b: Scalar | undefined): numbe
   return a < b ? -1 : 1;
 }
 
-/** Order two positions in a query's direction: by value, then by id (06 §1). */
+/** Order two positions in a query's direction: by value, then by id (08 §1). */
 export function comparePositions(a: Position, b: Position, dir: 1 | -1): number {
   return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
 }
@@ -143,7 +151,7 @@ export function isAhead(a: Version, b: Version, d: Definition | undefined): bool
 }
 
 /**
- * Does a version fail to replace the one its request says (05 §2.1)? When
+ * Does a version fail to replace the one its request says (07 §2.1)? When
  * another is current, or it wouldn't become current itself. Never without `replaces`.
  */
 export function conflicts(before: AnkhRecord, e: AnkhRecord, d: Definition | undefined, replaces: string | null | undefined): boolean {

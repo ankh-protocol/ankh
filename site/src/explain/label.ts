@@ -22,12 +22,14 @@ const TONES: Record<string, Tone> = {
   definition: 'definition',
   type: 'definition',
   query: 'query',
+  'count-query': 'query',
   filter: 'query',
   subquery: 'query',
   'push-queries': 'query',
   page: 'answer',
   count: 'answer',
   published: 'answer',
+  scheduled: 'answer',
   registered: 'answer',
   registrations: 'answer',
   error: 'answer',
@@ -47,8 +49,8 @@ export const FORMS: Record<string, { name: string; tone: Tone; schema?: string; 
     words: 'What one program shows another, as a link or a QR code, to open a private channel between them.',
     at: 'kinds/channel-message.md#pairing',
   },
-  notation: { name: 'Formula', tone: 'notation', words: 'How something is computed, in the notation of these pages. It’s not code to run.', at: '13 §2' },
-  stream: { name: 'Event stream', tone: 'answer', words: 'What a relay sends to a subscription: records as they come, each as an event, over a response that stays open.', at: '06 §10' },
+  notation: { name: 'Formula', tone: 'notation', words: 'How something is computed, in the notation of these pages. It’s not code to run.', at: '05 §2' },
+  stream: { name: 'Event stream', tone: 'answer', words: 'What a relay sends to a subscription: records as they come, each as an event, over a response that stays open.', at: '08 §10' },
 };
 
 function about(docs: Docs, schema: string): Pick<Tip, 'words' | 'at'> {
@@ -69,23 +71,23 @@ export function httpLabel(source: string): Label {
   const asks = /^(GET|POST|DELETE) /m.test(source);
   const answers = /^HTTP\//m.test(source);
   const name = asks && answers ? 'HTTP request and response' : asks ? 'HTTP request' : answers ? 'HTTP response' : 'HTTP headers';
-  return label('message', name, { words: 'What goes between a client and a relay, or another service, as it’s sent.', at: '05 §1' });
+  return label('message', name, { words: 'What goes between a client and a relay, or another service, as it’s sent.', at: '07 §1' });
 }
 
 /** The label of a block of JSON, by the types it names and the values in it. */
 export function jsonLabel(docs: Docs, types: string[], values: Value[]): Label {
   const [first, ...path] = types[0]!.split('.') as [string, ...string[]];
-  if (types.length > 1) return label('message', 'Request and response', { words: 'What a client asks a signer, and then what the signer answers.', at: '12 §2.1' });
+  if (types.length > 1) return label('message', 'Request and response', { words: 'What a client asks a signer, and then what the signer answers. It’s the same however the signer is reached.', at: '13 §2.1' });
 
   const kindTip = (name: string): Tip | undefined => {
     const kind = docs.kinds.get(name);
     return kind?.is ? { name, type: 'kind', words: `${kind.is}.`, at: kind.at } : undefined;
   };
   if (path[0] === 'body') {
-    return label('record', 'Part of a record', { words: `Some of the fields in the body of a \`${first}\` record.`, at: '01 §3' }, { name: first, tip: kindTip(first) });
+    return label('record', 'Part of a record', { words: `Some of the fields in the body of a \`${first}\` record.`, at: '02 §3' }, { name: first, tip: kindTip(first) });
   }
   const tone = TONES[first] ?? 'message';
-  if (first === 'type') return label(tone, path.length ? 'Part of a kind definition' : 'Type, in a kind definition', { words: path.length ? 'Fields, as a kind’s definition gives them: each name, and the type of what it holds.' : docs.schemas.type!.description, at: '02 §5' });
+  if (first === 'type') return label(tone, path.length ? 'Part of a kind definition' : 'Type, in a kind definition', { words: path.length ? 'Fields, as a kind’s definition gives them: each name, and the type of what it holds.' : docs.schemas.type!.description, at: '03 §5' });
 
   const json = values.length === 1 ? (toJson(values[0]) as { name?: unknown; kind?: unknown; body?: unknown } | undefined) : undefined;
   const whole = values.length > 1 || (values[0]?.type === 'object' && values[0].members.length > 1);
