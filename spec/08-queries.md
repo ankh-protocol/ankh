@@ -38,7 +38,7 @@ Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 | `limit` | no | Capped at `maxLimit` ([10 §1.2](10-policy.md#12-limits)). Default 20 |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (§6) |
-| `accept` | no | Forms the client can check (§7) |
+| `accept` | no | Forms the client can use (§7) |
 | `include` | no | Records to send with the page's (§9) |
 
 Other members, or other `sort` fields, are `invalid`.
@@ -184,14 +184,15 @@ record.
 
 ## 7. Accept
 
-Records the client can't check aren't sent
-([02 §8](02-records.md#8-validation)):
+Records the client can't check ([02 §8](02-records.md#8-validation)), and keys it
+can't encrypt to, aren't sent:
 
 | Member | Lists | Record sent only if | Default |
 | --- | --- | --- | --- |
 | `did` | DID methods | `author`'s and `space` owner's method listed | `["key"]` |
 | `root` | Root key types ([05 §4](05-encoding.md#4-algorithms)) | `author`'s and `space` owner's root listed | `["slhdsa-sha2-128s-pub"]` |
 | `alg` | Signing key types | Signing key listed; records signed by a root ([03 §3.11](03-definitions.md#311-key)) exempt | `["falcon-512-pub"]` |
+| `encryption` | Encryption key types | It isn't an `encryption-key` record ([06 §1](06-encryption.md#1-encryption-keys)), or its `publicKey`'s type is listed | `["mlkem-768-pub"]` |
 | `cid` | CID codec/hash ([05 §2](05-encoding.md#2-hashing)) | `id`, `kind`, `key`, `space`'s kind listed | `["raw/sha2-256"]` |
 
 - **Defaults never change** in later versions.

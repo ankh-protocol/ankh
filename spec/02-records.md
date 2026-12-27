@@ -498,5 +498,6 @@ A record is **valid** when:
 | **unsupported** | `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 
-Body values never make a record unsupported. Records signed by a revoked key
+Body values never make a record unsupported, though relays refuse encryption keys
+of types they don't support ([07 §2](07-relays.md#2-publishing-records)). Records signed by a revoked key
 stay valid ([01 §8](01-keys.md#8-what-relays-and-clients-do)).

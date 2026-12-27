@@ -1709,6 +1709,17 @@
             "url": "../../spec/08-queries.md#7-accept"
           }
         },
+        "encryption": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Types of encryption key.",
+          "externalDocs": {
+            "description": "08 §7",
+            "url": "../../spec/08-queries.md#7-accept"
+          }
+        },
         "cid": {
           "type": "array",
           "items": {
@@ -1721,7 +1732,7 @@
           }
         }
       },
-      "description": "The forms the client can check. Records in others aren’t sent.",
+      "description": "The forms the client can use. Records in others aren’t sent.",
       "externalDocs": {
         "description": "08 §7",
         "url": "../../spec/08-queries.md#7-accept"
@@ -2766,6 +2777,17 @@
                 "type": "string"
               },
               "description": "Types of signing key.",
+              "externalDocs": {
+                "description": "08 §7",
+                "url": "../../spec/08-queries.md#7-accept"
+              }
+            },
+            "encryption": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Types of encryption key.",
               "externalDocs": {
                 "description": "08 §7",
                 "url": "../../spec/08-queries.md#7-accept"

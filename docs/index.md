@@ -149,7 +149,7 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `accept` | The forms the client can check | [08 §7](../spec/08-queries.md#7-accept) |
+| `accept` | The forms the client can use | [08 §7](../spec/08-queries.md#7-accept) |
 | `fields` | Which parts to send, and which `meta` | [08 §6](../spec/08-queries.md#6-fields) |
 | `include` | Records the page's lead to | [08 §9](../spec/08-queries.md#9-includes) |
 | `limit` | How many to send | [08 §1](../spec/08-queries.md#1-a-query) |

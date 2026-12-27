@@ -159,6 +159,7 @@ storing or relaying it, copies from other relays included.
 | Situation | Answer |
 | --- | --- |
 | Unsupported forms (hash, DID method, key algorithm) | `unsupported`, not `invalid` |
+| An `encryption-key` record whose `publicKey` is of an unsupported type, which it couldn't tell clients' `accept` applies to ([08 §7](08-queries.md#7-accept)) | `unsupported` |
 | Definitions missing or not needed (checked first) | `invalid` |
 | No key record (records signed by a root, or by `did:null:null`, need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §4](04-versions.md#4-expiration)) | `invalid` |

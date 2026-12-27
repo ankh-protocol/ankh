@@ -61,25 +61,35 @@ to (§2), as a key record's is for signing keys.
 - All the identity's devices share the decapsulation keys
   ([to do](../docs/todo.md#messages)).
 
-**Which to use:** an identity's **current** key is the one with the latest
-`published`, the default order:
+**Which to use:** an identity may have keys of several types
+([05 §4](05-encoding.md#4-algorithms)) at once, so that who knows only an older
+one can still encrypt to it. Of each type, its **current** key is the one with
+the latest `published`, the default order:
 
 ```json query
-{"where": {"author": <identity>, "kind": <encryption-key>}, "limit": 1}
+{"where": {"author": <identity>, "kind": <encryption-key>}, "limit": 1, "accept": {"encryption": ["mlkem-768-pub"]}}
 ```
 
+- `accept` ([08 §7](08-queries.md#7-accept)) leaves out keys of types the sender
+  doesn't support, so a newer one never hides the one it can use. This is its
+  default.
+- A sender that supports several types asks for each by itself, and uses the
+  current key of the type it trusts most, whichever was published last.
 - Not the latest `updated`: revoking an old key doesn't make it current.
 - Of several relays' answers, the latest. Senders SHOULD ask a home of theirs
   ([11](11-homes.md)), as another relay may not have it.
-- If it's `revoked`, or of an unsupported algorithm, there is none: MUST NOT
-  encrypt to an older one. That's also why these records can't be deleted or
-  expire.
+- If it's `revoked`, there is none of that type: MUST NOT encrypt to an older
+  one. That's also why these records can't be deleted or expire.
 
-**Changing it.** Only when a decapsulation key may have leaked, or to move to
-another algorithm. Publish a record for a new key, and revoke the old one, as
-`compromised` if it may have leaked.
+**Changing it.** Only when its decapsulation key may have leaked: publish a
+record for a new key of the type, and revoke the old one as `compromised`.
 
-- **Senders** seal to the current key, fetched within the last day, never to
+**Moving to another algorithm.** Publish a key of the new type, and leave the old
+one as it is: senders that support the new type use it, and the rest go on as
+before. Revoke the old one, as `retired`, when nobody should use its algorithm
+any more, such as when it's broken.
+
+- **Senders** seal to a current key, fetched within the last day, never to
   one they know isn't current.
 - **Owners** MUST keep every old decapsulation key: it still opens what was
   sealed to it, and nothing else does. Records name their key (§2), so there's
@@ -209,8 +219,8 @@ any record.
 ### 2.2 Encrypted fields
 
 An `encrypted` field ([03 §5.19](03-definitions.md#519-encrypted)) holds a value its
-record's author keeps for themselves, sealed to their own current encryption
-key (§1):
+record's author keeps for themselves, sealed to a current encryption key
+of their own (§1):
 
 ```notation
 seal(ek of author, "ankh/v1/encrypted", aad, UTF-8(C(value)) ‖ padding)
@@ -225,7 +235,7 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
 
 **Encrypting.** It takes only a public key, so clients do it themselves:
 
-1. Get the author's current encryption key (§1). If there is none, stop.
+1. Get a current encryption key of the author's (§1). If there is none, stop.
 2. Check the value ([03 §5.19](03-definitions.md#519-encrypted)), and seal it.
 3. Put the ciphertext in the field, and the key's name where the type's `key`
    says.
@@ -237,9 +247,9 @@ names (§2), then strip trailing spaces, and parse the rest, which MUST be
 canonical JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)).
 
 **Editing.** Encrypt a changed value as above, and leave the ciphertext of any
-other field as it is, without opening it. But **if the current key is no longer
-the one the record names, open and encrypt again every field that shares the
-name**, since it can name only one key.
+other field as it is, without opening it. But **if it's sealed to another key
+than the one the record names, as when that is no longer current, open and
+encrypt again every field that shares the name**, since it can name only one key.
 
 - **It opens only in a field of that name, in a record of that kind, by that
   author.** Moved anywhere else, or said to be from elsewhere, it doesn't

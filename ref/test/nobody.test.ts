@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { CIPHERTEXT_TYPE, keySlot, NOBODY } from '../src/algs.ts';
-import { concat, b64u } from '../src/codec.ts';
+import { concat, b64u, varint } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
 import { CHANNEL_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { acceptOf } from '../src/query.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { createRoomSecret } from '../src/rooms.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -357,4 +358,30 @@ test('the encryption key to use is the one published last, whatever is done to o
   // A wrap's key is the slot of the record of the key it's sealed to.
   const w = wrap(ivy.identity, 'e1', { key: keyOf('old') });
   assert.equal(s.query({ where: { author: ivy.identity, kind: ENCRYPTION_KEY_KIND, slot: w.body.key as string } })[0]!.id, edited.id);
+});
+
+test('accept\'s encryption leaves out keys of types a sender can\'t encrypt to, and nothing else; relays refuse those of types they don\'t know (06 §1, 07 §2, 08 §7)', () => {
+  const s = storeWith(NOW, [ivy]);
+  const publicKeyRecord = (publicKey: string, at: number) => record(ivy, { signer: ivy.root, kind: ENCRYPTION_KEY_KIND, slot: keySlot(ivy.identity, publicKey), at, body: { publicKey } });
+  const mine = publicKeyRecord(kem('ivy').key, 1);
+  assert.deepEqual(s.publish(mine), { ok: true });
+  const where = { author: ivy.identity, kind: ENCRYPTION_KEY_KIND };
+  const found = (accept?: Record<string, string[]>) => s.query({ where, limit: 1, ...(accept && { accept }) }).map((e) => e.id);
+  assert.deepEqual(found(), [mine.id]);
+  assert.deepEqual(found({ encryption: ['mlkem-1024-pub', 'mlkem-768-pub'] }), [mine.id]);
+  assert.deepEqual(found({ encryption: ['mlkem-1024-pub'] }), []);
+  assert.deepEqual(found({ encryption: [] }), []);
+  assert.equal(s.count({ where, accept: { encryption: [] } }), 0);
+  assert.equal(s.live({ where, accept: { encryption: [] } }).matches(mine), false);
+  // Her key records aren't encryption keys, so it's nothing to them.
+  const keys = { author: ivy.identity, kind: KEY_KIND };
+  assert.ok(s.count({ where: keys }) > 0);
+  assert.equal(s.count({ where: keys, accept: { encryption: [] } }), s.count({ where: keys }));
+  // ML-KEM-1024's, mlkem-1024-pub: valid, but a relay that doesn't know its name can't tell who asks for it.
+  const later = publicKeyRecord('u' + b64u.encode(concat(varint(0x120d), new Uint8Array(1568).fill(1))), 2);
+  assert.deepEqual(validateRecord(later), { valid: true, signer: 'root' });
+  const refused = s.publish(later);
+  assert.ok(!refused.ok && refused.code === 'unsupported', JSON.stringify(refused));
+  assert.equal(s.accepts(later, acceptOf({})), false);
+  assert.deepEqual(found(), [mine.id]);
 });

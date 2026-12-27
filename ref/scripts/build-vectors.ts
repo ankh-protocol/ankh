@@ -1303,12 +1303,14 @@ function keyVectors() {
     { name: 'cards with a video in media: the variants of an array of a union', query: { where: { kind: K.card, 'body.media.variant': 'video' } } },
     { name: 'cards by a URL in media: a path through an array of a union', query: { where: { kind: K.card, 'body.media.url': 'https://example.com/b.jpg' } } },
     // What a client can check (08 §7).
-    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['raw/sha2-256'] } } },
+    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], encryption: ['mlkem-768-pub'], cid: ['raw/sha2-256'] } } },
     {
       name: 'accept with values and a member the relay doesn\'t know: ignored, so the same again',
       query: { where: { kind: K.post }, accept: { alg: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['raw/sha2-256', 'raw/sha3-256'], enc: ['mlkem-1024-pub'] } },
     },
     { name: 'accept naming only a type of signing key the relay doesn\'t know: of Heidi\'s, only her key records and encryption key, which her root signs', query: { where: { author: id }, accept: { alg: ['mldsa-44-pub'] } } },
+    { name: 'Heidi\'s encryption key, asked with a type the relay doesn\'t know beside its own: hers', query: { where: { author: id, kind: K['encryption-key'] }, accept: { encryption: ['mlkem-1024-pub', 'mlkem-768-pub'] }, limit: 1 } },
+    { name: 'accept naming only a type of encryption key the relay doesn\'t know: of Heidi\'s key records and encryption key, only the key records', query: { where: { author: id, kind: { $in: [KEY_KIND, K['encryption-key']] } }, accept: { encryption: ['mlkem-1024-pub'] } } },
     { name: 'accept naming only did:web: nothing', query: { where: { kind: K.post }, accept: { did: ['web'] } } },
     { name: 'accept naming only raw CIDs of SHA3-256: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'a home feed asked with an accept that lets no record a signing key signed through: nothing', query: { where: { kind: K.post, author: { $in: follows } }, accept: { alg: [] } } },

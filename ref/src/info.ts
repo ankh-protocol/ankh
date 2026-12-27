@@ -70,7 +70,7 @@ export const LIMIT_FLOORS: Readonly<RelayLimits> = {
 export const DEFAULT_RULES: readonly PublishRule[] = [{ where: {} }, { where: { space: { $exists: true } } }];
 
 /** The forms a relay takes, if more than every relay does (10 §1). */
-const ACCEPTS = ['did', 'root', 'alg', 'cid', 'members', 'indexModes'] as const;
+const ACCEPTS = ['did', 'root', 'alg', 'encryption', 'cid', 'members', 'indexModes'] as const;
 
 /** An information document (10 §1). Whatever else it does is a member too, by its name. */
 export interface RelayInfo {

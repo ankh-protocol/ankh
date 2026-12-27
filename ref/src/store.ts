@@ -29,6 +29,7 @@ import {
   stepOf,
   deletersOf,
   identitiesAt,
+  ENCRYPTION_KEY_KIND,
   HOMES_KIND,
   isRootSigned,
   KEY_KIND,
@@ -557,6 +558,10 @@ export class Store {
       const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
       return { ok: false, code, message };
     }
+    // Valid, but nobody's `accept` could be told to let it through (07 §2).
+    if (e.kind === ENCRYPTION_KEY_KIND && keyTypeName(e.body.publicKey as string) === undefined) {
+      return { ok: false, code: 'unsupported', message: 'the encryption key is of a type this relay doesn\'t support' };
+    }
     const kind = this.definition(e.kind)!;
     // A kind used only where the protocol carries it, as auth records are in requests, is never published (03 §3.9).
     if (publishOf(kind) === 'refuse') return { ok: false, code: 'invalid', message: `records of kind ${kind.name} are never published` };
@@ -946,7 +951,8 @@ export class Store {
    * record unsupported (02 §8) must each be named: the DID method and type of
    * root of its author and of its space's owner, the type of key that signed
    * it unless its root signed it (03 §3.11), and the types of CID
-   * of its id, its kind, its key, and its space's kind. A record by nobody has only its id and
+   * of its id, its kind, its key, and its space's kind. So must the type of the
+   * key in an encryption key's record (06 §1). A record by nobody has only its id and
    * kind to check.
    */
   accepts(e: AnkhRecord, accept: Accept): boolean {
@@ -959,6 +965,7 @@ export class Store {
       if (!has('did', method) || !has('root', root === undefined ? undefined : keyTypeName(root))) return false;
     }
     if (!isRootSigned(this.definition(e.kind)) && !has('alg', this.signingType(e))) return false;
+    if (e.kind === ENCRYPTION_KEY_KIND && !has('encryption', keyTypeName(e.body.publicKey as string))) return false;
     const cids = [e.id, e.kind, e.key, ...(space ? [space.kind] : [])];
     return cids.every((cid) => has('cid', cidType(cid)));
   }
