@@ -138,7 +138,8 @@ A target is a Web Push subscription, as a browser gives a web app
   quantum computers is `auth`
   ([rationale](../docs/rationale.md#push-is-web-push)). So the app MUST make
   it of 16 new random bytes, unless its browser does, and send it to nobody but
-  relays.
+  relays. It's as safe as the connection it's sent over
+  ([07 §1.1](07-relays.md#11-relay-urls)).
 
 ## 3. What a relay sends
 

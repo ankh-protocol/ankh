@@ -37,7 +37,8 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([14](../spec/14-push.md)) to private addresses, and over `http`, for trying it out. |
 
 It speaks HTTP/1.1. In production, put it behind a proxy that speaks HTTP/2+
-([07 §1.3](../spec/07-relays.md#13-requests-and-responses)), keys its cache on
+([07 §1.3](../spec/07-relays.md#13-requests-and-responses)) and TLS with a
+post-quantum key exchange ([07 §1.1](../spec/07-relays.md#11-relay-urls)), keys its cache on
 the whole query string, honors `Vary: Accept`, and doesn't buffer
 `text/event-stream`.
 

@@ -1197,6 +1197,11 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
   per query. Proxies and logs see requests.
 - A query typed by hand, for `curl` say, is redirected to that URL. So it
   needn't be in canonical form, and still shares the cache.
+- Always over TLS, though records are signed: a signature doesn't hide tokens,
+  spaces, push secrets or what someone reads, nor show that a revocation was
+  left out. Its key exchange must be post-quantum at the relay, whose operator
+  chooses it, and only should be at the client, as a web app can't choose or see
+  its browser's.
 - HTTP/2 makes many small requests cheap, so there are no batches.
 - Errors are status plus code. Paging uses cursors. Live queries use SSE.
 - Auth is a signed record in `Authorization`
@@ -2135,7 +2140,7 @@ are P-256.
   HMAC over the other. Whoever breaks P-256 still lacks 128 random bits, which
   only the app and its relays have.
 - That goes as far as how `auth` reaches the relay: over TLS, whose key
-  exchange has to be post-quantum, as for all that isn't public.
+  exchange is post-quantum ([07 §1.1](../spec/07-relays.md#11-relay-urls)).
 - Forging `vapid`'s signatures lets someone send pushes that don't open.
 
 Rejected: sealing the message with ML-KEM inside as well. It adds 1,088 bytes

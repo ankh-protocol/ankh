@@ -18,6 +18,11 @@ URLs compare as strings: lowercase scheme and host, no default port, path
 normalized per [RFC 3986 §6.2.2](https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2).
 Relays MUST use HTTPS; clients MAY use `http` on loopback.
 
+**The key exchange is post-quantum:** relays MUST support TLS 1.3 with
+`X25519MLKEM768` ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024)), or a
+proxy in front of them does, and clients SHOULD use it. Otherwise what's private
+could be recorded now and read later.
+
 ### 1.2 Endpoints
 
 Paths append to the base URL. Relays MUST serve all of them; other paths are
