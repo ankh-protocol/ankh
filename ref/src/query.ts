@@ -144,17 +144,18 @@ export interface QueryLimits {
   /** Operators in all of a query's filters, a value compared by itself counting as one (10 §1.2). */
   maxConditions: number;
   maxQueryValues: number;
-  maxSubqueryDepth: number;
   maxSubqueries: number;
   maxSubqueryValues: number;
   maxIncludes: number;
   maxIncluded: number;
 }
 
+/** The records a relay sends for a query without `limit` (08 §1). */
+export const DEFAULT_LIMIT = 20;
+
 export const DEFAULT_LIMITS: QueryLimits = {
   maxConditions: 100,
   maxQueryValues: 1_000,
-  maxSubqueryDepth: 2,
   maxSubqueries: 4,
   maxSubqueryValues: 10_000,
   maxIncludes: 8,
@@ -218,7 +219,6 @@ function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'st
 interface Check {
   limits: QueryLimits;
   meta: MetaFields;
-  depth: number;
   subqueries: { count: number };
   conditions: { count: number };
   /** A filter on one record by itself (03 §5.17): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
@@ -331,10 +331,9 @@ function checkSubquery(s: Subquery, c: Check): void {
   }
   c.subqueries.count++;
   if (c.subqueries.count > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
-  if (c.depth + 1 > c.limits.maxSubqueryDepth) fail('unsupported', `subqueries nested more than ${c.limits.maxSubqueryDepth} deep`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false, c);
-  checkFilter(s.$from, { ...c, depth: c.depth + 1 });
+  checkFilter(s.$from, c);
 }
 
 /** The values of a record at a path that a subquery or an include selects, arrays by their elements (08 §8). */
@@ -462,7 +461,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
     if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
-  const c: Check = { limits, meta, depth: 0, subqueries: { count: 0 }, conditions: { count: 0 } };
+  const c: Check = { limits, meta, subqueries: { count: 0 }, conditions: { count: 0 } };
   checkFilter(q.where, c, false, true);
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
@@ -497,7 +496,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
  * record and its kind's definition. Throws `invalid:`.
  */
 export function checkRecordFilter(f: unknown): Filter {
-  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, depth: 0, subqueries: { count: 0 }, conditions: { count: 0 }, standalone: true }, false, true);
+  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, subqueries: { count: 0 }, conditions: { count: 0 }, standalone: true }, false, true);
   return f as Filter;
 }
 

@@ -35,7 +35,7 @@ Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 | --- | --- | --- |
 | `where` | yes | Filter (§2); `{}` matches all |
 | `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([03 §7.4](03-definitions.md#74-sort)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
-| `limit` | no | Capped at `maxLimit`; default `defaultLimit` ([10 §1.2](10-policy.md#12-limits)) |
+| `limit` | no | Capped at `maxLimit` ([10 §1.2](10-policy.md#12-limits)). Default 20 |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (§6) |
 | `accept` | no | Forms the client can check (§7) |

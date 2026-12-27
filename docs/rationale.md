@@ -1601,13 +1601,34 @@ isn't in it** ([10 §1](../spec/10-policy.md#1-relay-information)).
 
 - A list of what's supported invites leaving things out of it. NIP-11's
   `supported_nips` is the menu that made Nostr's extras optional.
-- With defaults for everything, `{"ankh": 1}` is a whole document, and a
-  client has one case, not one for "absent" too.
-- `features` is for what comes after: later documents' by name, others' by
-  URL, so two can't take one name. Their settings go with them, so new ones
-  need no change to `/info`.
+- With defaults for everything, `{}` is a whole document, and a client has one
+  case, not one for "absent" too.
+- What comes after is a member of its own: later documents' by name, others' by
+  URL, so two can't take one name. Its settings go with it.
+- `accept` lists the forms a relay takes, in the names records use for them. So
+  a client that passes on others' records can look one up, without knowing the
+  document that added it.
 - Every limit a relay refuses by is listed, with a floor. A limit that isn't
   can't be told from a relay that's broken.
+
+Rejected:
+
+- A version of the specification. There's only one, so it says nothing. If
+  another ever has to be told apart, it can add a member, and a relay without it
+  is of the first.
+- A list of features, apart from the other members. Clients ignore members they
+  don't know anyway, so it adds a level and nothing else.
+- The types of challenge a relay may ask. A client can do work before it's asked,
+  but not finish a page it has no URL of, and the refusal lists what will do.
+- The software it runs. No client should act on it, and HTTP has `Server` for it.
+- A default page size of each relay's own. The same query would send different
+  records on each, and whoever cares gives a `limit`.
+- A limit on the size of records beside the rules' `maxBytes`. Every record goes
+  by a rule, so there would be two for one thing.
+- A limit on how deep subqueries nest. How many there are bounds that too, and
+  how many values they find bounds what they cost.
+- How many pushes a relay sends before it holds back. It refuses nothing, and
+  the last push says that there may be more.
 
 **Rules for records are filters**
 ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)).
@@ -2521,8 +2542,8 @@ record, and tells the relay which records are one person's.
 rest, lists the site's files** ([Site](../kinds/site.md)). Nostr's NIP-5A
 lists them in the event.
 
-- A file takes about 140 bytes to list, so a 64 KiB record, the most every
-  relay takes, holds fewer than 500. Documentation and games have more. A
+- A file takes about 140 bytes to list, so a 64 KiB record, the most relays
+  take by default, holds fewer than 500. Documentation and games have more. A
   manifest can list 100,000, and the record stays under 2 KB.
 - Relays keep and send only the record. Listing someone's sites, or searching
   them, fetches no file lists.

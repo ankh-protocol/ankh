@@ -158,4 +158,4 @@ Exactly `YYYY-MM-DDTHH:MM:SS.sssZ` (`toISOString()`, years 0000–9999):
 | Kind definition | 32 indexed paths ([03 §7.6](03-definitions.md#76-limits)) |
 
 MUST reject objects over these. Record size: per relay
-([10 §1.2](10-policy.md#12-limits)).
+([10 §1.1](10-policy.md#11-which-records-it-takes)).

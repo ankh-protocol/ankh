@@ -78,7 +78,7 @@ import {
 import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
-import { DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, ruleFor, type Days, type PublishRule } from './info.ts';
+import { DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
 import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
 
 export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
@@ -595,14 +595,15 @@ export class Store {
   private againstRules(e: AnkhRecord, viewer: string | undefined): PutResult | undefined {
     const d = this.definition(e.kind);
     // Without its definition it can't be checked, so it's refused for that.
-    if (d === undefined || (isAlwaysTaken(e) && this.knows(e.author))) return undefined;
+    if (d === undefined) return undefined;
+    const tooLarge = (max: number): PutResult | undefined => (byteLength(e) > max ? { ok: false, code: 'too-large', message: `such records are at most ${max} bytes in canonical form` } : undefined);
+    if (isAlwaysTaken(e) && this.knows(e.author)) return tooLarge(MAX_RECORD_BYTES);
     const rule = ruleFor(this.rules, e, d);
     if (rule === undefined) return { ok: false, code: 'refused', message: 'none of this relay\'s rules takes this record' };
     // A record by nobody goes by who sends it, once that is known (07 §2).
     const who = isSigned(e) ? e.author : viewer;
     if (rule.authors && who !== undefined && !rule.authors.includes(who) && !this.isOpen(e)) return { ok: false, code: 'restricted', message: 'this relay takes such records only from some authors' };
-    if (rule.maxBytes !== undefined && byteLength(e) > rule.maxBytes) return { ok: false, code: 'too-large', message: `such records are at most ${rule.maxBytes} bytes in canonical form` };
-    return undefined;
+    return tooLarge(rule.maxBytes ?? MAX_RECORD_BYTES);
   }
 
   /** 10 §1.1: is this a record by nobody of an unlisted kind, with a value that one the store holds has too? */

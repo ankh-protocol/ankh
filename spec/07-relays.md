@@ -112,7 +112,7 @@ Clients act on `error`. `message` is optional.
 | `space-missing` | `409` | Space unknown or hidden ([12 §6.1](12-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
-| `too-large` | `413` | Over limits ([10 §1.2](10-policy.md#12-limits)), or a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
+| `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
 | `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4) |
 | `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations; see `Retry-After` |
 | `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
@@ -345,7 +345,7 @@ that are only sealed in others: a `kind-info` record may hold their definitions
 
 ## 5. What every relay supports
 
-A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
+Every relay MUST support all of this
 ([rationale](../docs/rationale.md#a-high-floor)):
 
 - **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
@@ -376,7 +376,9 @@ query ([08 §13](08-queries.md#13-what-relays-index)).
 Not refusals: short pages, `rate-limited`, requiring auth, challenges, and
 records its rules don't take
 ([10 §1.1](10-policy.md#11-which-records-it-takes)). Optional: own `meta`
-fields, features, more encodings, higher limits, keeping old versions longer.
+fields, more forms, whatever else `/info` names
+([10 §1](10-policy.md#1-relay-information)), more encodings, higher limits,
+keeping old versions longer.
 
 ## 6. Syncing
 

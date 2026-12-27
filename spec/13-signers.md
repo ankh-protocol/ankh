@@ -967,8 +967,8 @@ The two sides pair by a link or a QR code, whose `secret` goes beside the
 `params` or `result` of `connect`. [Remote signers](../kinds/channel-message.md#remote-signers)
 has how.
 
-Messages are at most 32,768 bytes, so that each fits in a record that every relay
-takes ([10 §1.2](10-policy.md#12-limits)).
+Messages are at most 32,768 bytes, so that each fits in the 65,536 that relays
+take of a record by default ([10 §1.1](10-policy.md#11-which-records-it-takes)).
 
 ## 6. What signers do
 

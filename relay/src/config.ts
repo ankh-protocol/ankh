@@ -81,7 +81,6 @@ export const DEFAULTS: Config = {
   limits: {
     ...LIMIT_FLOORS,
     ...DEFAULT_LIMITS,
-    defaultLimit: 100,
     maxLimit: 500,
     maxSubscriptions: 50,
   },
@@ -129,6 +128,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
   if (url) c.url = url;
   else if (!fromFile.url) c.url = `http://${c.host === '0.0.0.0' ? '127.0.0.1' : c.host}:${c.port}`;
   c.url = baseUrl(c.url);
+  for (const r of [c.auth, ...c.publish]) if ('restricted' in r) throw new Error('restricted is for /info: list who is let in, as identities in auth, and authors in publish');
   for (const r of c.publish) if (r.authors !== undefined && !Array.isArray(r.authors)) throw new Error('publish: authors is an array of the identities let in');
   checkRules(c.publish.map(({ authors: _, ...r }) => r));
   return c;

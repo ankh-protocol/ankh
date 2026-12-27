@@ -233,7 +233,7 @@ addressable comment's, answering a post:
 3. Only what the definition allows
    ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)).
 4. ≤ 8 levels deep, counting the body ([05 §8](05-encoding.md#8-limits)). Size
-   limits are per relay ([10 §1.2](10-policy.md#12-limits)).
+   limits are per relay ([10 §1.1](10-policy.md#11-which-records-it-takes)).
 
 ## 4. Meta
 

@@ -158,11 +158,11 @@ registration, however many of its queries match. It isn't pushed:
 A query that has come to be over the relay's limits, by what its subqueries
 find, matches nothing until it isn't.
 
-**Bursts.** A relay MAY hold back once it has sent a registration
-`maxPushes` pushes ([10 §1.2](10-policy.md#12-limits)) within 10 minutes. The
-last of them MUST then be a **catch-up**, with neither `record` nor `id`
-(§3.3): there may be more than it says. If more matches after that, the relay
-MUST send another once the 10 minutes are over.
+**Bursts.** A relay MAY hold back once it has sent a registration a number of
+pushes within 10 minutes, which MUST be at least 30. The last of them MUST then
+be a **catch-up**, with neither `record` nor `id` (§3.3): there may be more than
+it says. If more matches after that, the relay MUST send another once the 10
+minutes are over.
 
 ### 3.2 The request
 

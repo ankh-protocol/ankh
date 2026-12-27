@@ -8,7 +8,7 @@
 // writes them to schemas/, with the OpenAPI document in openapi.ts.
 
 import { ERROR_STATUS } from './http.ts';
-import { LIMIT_FLOORS } from './info.ts';
+import { LIMIT_FLOORS, MAX_RECORD_BYTES } from './info.ts';
 import { DEFINITION_SCHEMA, type Type } from './kinds.ts';
 import { MAX_SPLIT } from './sync.ts';
 
@@ -507,15 +507,12 @@ const ERROR_WORDS: Record<keyof typeof ERROR_STATUS, [string, string]> = {
 };
 
 const LIMIT_WORDS: Record<keyof typeof LIMIT_FLOORS, [string, string]> = {
-  maxRecordBytes: ['Bytes of a record.', '10 §1.2'],
   maxDefinitionBytes: ['Bytes of a request’s definitions together.', '07 §2'],
-  defaultLimit: ['Records sent without `limit`.', '08 §1'],
   maxLimit: ['Records sent, whatever `limit`.', '08 §1'],
   maxSubscriptions: ['Open subscriptions of one client.', '08 §10'],
   maxQueryBytes: ['Bytes of a query’s body.', '10 §1.2'],
   maxConditions: ['Conditions in a query.', '10 §1.2'],
   maxQueryValues: ['Values in one `$in`, `$nin`, `$all` or include.', '10 §1.2'],
-  maxSubqueryDepth: ['Subqueries in one another.', '08 §8'],
   maxSubqueries: ['Subqueries in a query.', '08 §8'],
   maxSubqueryValues: ['Values of all of a query’s subqueries.', '08 §8'],
   maxIncludes: ['Includes in a query.', '08 §9'],
@@ -525,11 +522,9 @@ const LIMIT_WORDS: Record<keyof typeof LIMIT_FLOORS, [string, string]> = {
   maxRegistrations: ['An identity’s registrations for push notifications.', '14 §1.1'],
   maxPushQueries: ['Queries in one registration.', '14 §1.1'],
   maxPushBytes: ['Bytes of a registration.', '14 §1.1'],
-  maxPushes: ['Pushes to one registration in 10 minutes.', '14 §3.1'],
 };
 
 const WORK = (what: string) => say(int, `The least proof of work ${what} needs, in bits.`, '10 §4');
-const CHALLENGES = say(strings(), 'The types of challenge the relay may ask.', '10 §2');
 const days = { anyOf: [{ type: 'integer', minimum: 1 }, { const: 'forever' }] };
 
 const RELAYS: Record<string, Schema> = {
@@ -636,18 +631,12 @@ const RELAYS: Record<string, Schema> = {
     title: 'Relay information',
     ...obj(
       {
-        ankh: say({ type: 'integer', minimum: 1 }, 'The version of the specification it supports, whole.', '10 §1'),
         'name?': say(str, 'Its name, for people.', '10 §1'),
         'description?': say(str, 'What it’s for, for people.', '10 §1'),
         'icon?': say(str, 'The URL of an image.', '10 §1'),
         'operator?': say(ref('identity'), 'Who runs it.', '10 §1'),
         'contact?': say(str, 'How to reach them, as a URL.', '10 §1'),
         'terms?': say(str, 'The URL of its rules, in words.', '10 §1'),
-        'software?': say(
-          obj({ 'url?': say(str, 'Where the software is from.', '10 §1'), 'version?': say(str, 'Which version it runs.', '10 §1') }, { open: true }),
-          'What it runs.',
-          '10 §1',
-        ),
         'limits?': say(
           obj(
             Object.fromEntries(Object.entries(LIMIT_FLOORS).map(([n, floor]) => {
@@ -663,9 +652,8 @@ const RELAYS: Record<string, Schema> = {
           obj(
             {
               'read?': say(bool, 'Whether queries, streams and counts need authentication.', '10 §1'),
-              'identities?': say(oneOf({ restricted: 'Only those the relay lets in.' }), 'Who may authenticate.', '10 §1'),
+              'restricted?': say(bool, 'Whether only those the relay lets in may authenticate.', '10 §1'),
               'work?': WORK('an `auth` record'),
-              'challenges?': CHALLENGES,
             },
             { open: true },
           ),
@@ -686,10 +674,23 @@ const RELAYS: Record<string, Schema> = {
           'The `meta` fields of its own, by name.',
           '10 §1',
         ),
-        'accept?': say(map(strings()), 'The forms it takes, if more than version 1’s.', '10 §1'),
-        'features?': say(map({ type: 'object', description: 'A feature, by its name, with settings of its own.', at: '10 §1' }), 'What it does beyond the specification, by name.', '10 §1'),
+        'accept?': say(
+          obj(
+            {
+              'did?': say(strings(), 'DID methods.', '08 §7'),
+              'root?': say(strings(), 'Types of root key.', '08 §7'),
+              'alg?': say(strings(), 'Types of signing key.', '08 §7'),
+              'cid?': say(strings(), 'Types of CID.', '08 §7'),
+              'members?': say(strings(), 'The members a record may have.', '02 §2'),
+              'indexModes?': say(strings(), 'The ways it can index a field.', '03 §7'),
+            },
+            { open: true },
+          ),
+          'The forms it takes, if more than every relay does.',
+          '10 §1',
+        ),
       },
-      { open: true },
+      { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },
     ),
     description: 'What a relay does beyond what every relay does, and what it asks.',
     at: '10 §1',
@@ -699,10 +700,9 @@ const RELAYS: Record<string, Schema> = {
     ...obj(
       {
         where: say(ref('filter'), 'The records it’s for.', '10 §1.1'),
-        'authors?': say(oneOf({ restricted: 'Only those the relay lets in.' }), 'Whose it takes.', '10 §1.1'),
+        'restricted?': say(bool, 'Whether it takes them only from authors it lets in.', '10 §1.1'),
         'work?': WORK('a record'),
-        'challenges?': CHALLENGES,
-        'maxBytes?': say(int, 'The largest it takes, in bytes.', '10 §1.1'),
+        'maxBytes?': say({ ...int, default: MAX_RECORD_BYTES }, 'The largest it takes, in bytes. 65,536 if absent.', '10 §1.1'),
         'keep?': say(days, 'Days it keeps them at least, or `"forever"`.', '10 §1.1'),
         'history?': say(days, 'Days it keeps old versions at least, or `"forever"`.', '10 §1.1'),
       },

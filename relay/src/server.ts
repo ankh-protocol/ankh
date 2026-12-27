@@ -11,6 +11,7 @@ import {
   checkAuth,
   checkBoundBody,
   covers,
+  DEFAULT_LIMIT,
   errorFrom,
   errorResponse,
   Gatekeeper,
@@ -19,7 +20,7 @@ import {
   isWellFormedCid,
   isIdentity,
   isObject,
-  isRootSigned,
+  MAX_RECORD_BYTES,
   namesRoot,
   NOBODY,
   parseQueryString,
@@ -195,28 +196,20 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const bound = new WeakMap<IncomingMessage, BoundRequest>();
   const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
 
-  /** The types of challenge the relay may ask of what is asked this much work; `making`, if it may make an identity (10 §3). */
-  const mayAsk = (work = 0, making = false): { challenges?: string[] } => {
-    const asks = work > 0 || c.challenges.busy > 0 || (making && (c.challenges.newIdentity > 0 || c.challenges.perAddress));
-    return asks ? { challenges: ['work', ...(c.challenges.url ? ['url'] : [])] } : {};
-  };
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
-    ankh: 1,
     name: c.name,
     description: c.description,
     ...(c.icon ? { icon: c.icon } : {}),
     ...(c.operator ? { operator: c.operator } : {}),
     ...(c.contact ? { contact: c.contact } : {}),
     ...(c.terms ? { terms: c.terms } : {}),
-    software: { url: 'https://github.com/ankh-protocol/ankh/tree/main/relay', version: '0.0.0' },
     limits: c.limits,
-    auth: { ...auth, ...(identities ? { identities: 'restricted' } : {}), ...mayAsk(auth.work) },
+    auth: { ...auth, ...(identities ? { restricted: true } : {}) },
     // It drops no version but with its address, so it keeps them as long as it keeps that.
     publish: c.publish.map(({ authors, ...rule }) => ({
       ...rule,
-      ...(authors ? { authors: 'restricted' as const } : {}),
-      ...mayAsk(rule.work, typeof rule.where.kind !== 'string' || isRootSigned(store.definition(rule.where.kind))),
+      ...(authors ? { restricted: true } : {}),
       history: 'forever',
     })),
   };
@@ -363,12 +356,14 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     broadcast(e, stored);
   }
 
+  /** The largest record any of its rules takes, or that it takes whatever they say (10 §1.1). */
+  const maxRecordBytes = Math.max(MAX_RECORD_BYTES, ...c.publish.map((r) => r.maxBytes ?? 0));
+
   /** The body of a request to publish or schedule a record, within the relay's limits. */
   async function readPublish(req: IncomingMessage): Promise<{ body: unknown; input: unknown }> {
-    const body = await readBody(req, (c.limits.maxRecordBytes + c.limits.maxDefinitionBytes) * 2 + 4_096);
+    const body = await readBody(req, (maxRecordBytes + c.limits.maxDefinitionBytes) * 2 + 4_096);
     // What else is wrong with the request is the store's to say.
     const { record: input, definitions } = isObject(body) ? body : {};
-    if (isObject(input) && byteLength(input) > c.limits.maxRecordBytes) throw refuse('too-large', `records are at most ${c.limits.maxRecordBytes} bytes in canonical form`);
     if (Array.isArray(definitions) && definitions.reduce((n: number, d) => n + byteLength(d), 0) > c.limits.maxDefinitionBytes) {
       throw refuse('too-large', `a request's definitions are at most ${c.limits.maxDefinitionBytes} bytes together in canonical form`);
     }
@@ -402,7 +397,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   async function query(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.query);
     const { query, after } = await readQuery(req, url);
-    const page = store.page(query, { limits: c.limits, viewer, after, limit: c.limits.defaultLimit, maxLimit: c.limits.maxLimit });
+    const page = store.page(query, { limits: c.limits, viewer, after, limit: DEFAULT_LIMIT, maxLimit: c.limits.maxLimit });
     const where = isObject(query) ? (query.where as Record<string, unknown>) : {};
     let maxAge = 2;
     // A record by id changes only when it expires or is deleted (07 §1.5).
@@ -438,7 +433,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     for (const s of subscriptions) if (s.client === client) open++;
     if (open >= c.limits.maxSubscriptions) throw new Refusal(errorResponse('rate-limited', `at most ${c.limits.maxSubscriptions} subscriptions at once`), { 'Retry-After': '30' });
     const live = store.live(query, c.limits, viewer);
-    const stored = live.stored(Math.min(live.query.limit ?? c.limits.defaultLimit, c.limits.maxLimit));
+    const stored = live.stored(Math.min(live.query.limit ?? DEFAULT_LIMIT, c.limits.maxLimit));
 
     const encoding = acceptedEncoding(req.headers['accept-encoding']);
     res.writeHead(200, {

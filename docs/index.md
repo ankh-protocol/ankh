@@ -248,7 +248,7 @@ A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [13 §
 | `refused` | None of the relay's rules takes it | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
 | `restricted` | The identity is not allowed, or its token is for other operations | [10 §1](../spec/10-policy.md#1-relay-information), [12 §6.1](../spec/12-spaces.md#61-publishing), [09 §8](../spec/09-authentication.md#8-operations) |
 | `space-missing` | Publish the space first, or it is hidden | [12 §6.1](../spec/12-spaces.md#61-publishing) |
-| `too-large` | Over a limit | [10 §1.2](../spec/10-policy.md#12-limits) |
+| `too-large` | Over a limit | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [10 §1.2](../spec/10-policy.md#12-limits) |
 | `unsupported` | A form or query the relay can't do | [08 §13](../spec/08-queries.md#13-what-relays-index) |
 
 ## A relay's limits
@@ -257,23 +257,19 @@ In `/info` ([10 §1.2](../spec/10-policy.md#12-limits)), at least these.
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `defaultLimit` | 20 records sent without `limit` | [08 §1](../spec/08-queries.md#1-a-query) |
 | `maxConditions` | 100 conditions in a query | [10 §1.2](../spec/10-policy.md#12-limits) |
 | `maxDefinitionBytes` | 65,536 bytes of definitions in a request | [07 §2](../spec/07-relays.md#2-publishing-records) |
 | `maxIncluded` | 1,000 records included with a page | [08 §9](../spec/08-queries.md#9-includes) |
 | `maxIncludes` | 8 includes in a query | [08 §9](../spec/08-queries.md#9-includes) |
 | `maxLimit` | 100 records sent | [08 §1](../spec/08-queries.md#1-a-query) |
 | `maxPushBytes` | 65,536 bytes of a registration | [14 §1.1](../spec/14-push.md#11-registering) |
-| `maxPushes` | 30 pushes to one in 10 minutes | [14 §3.1](../spec/14-push.md#31-which-records) |
 | `maxPushQueries` | 10 queries in one | [14 §1.1](../spec/14-push.md#11-registering) |
 | `maxQueryBytes` | 4,194,304 bytes of a query's body | [10 §1.2](../spec/10-policy.md#12-limits) |
 | `maxQueryValues` | 1,000 values in one `$in` | [10 §1.2](../spec/10-policy.md#12-limits) |
-| `maxRecordBytes` | 65,536 bytes of a record | [10 §1.2](../spec/10-policy.md#12-limits) |
 | `maxRegistrations` | 20 for push notifications, of an identity | [14 §1.1](../spec/14-push.md#11-registering) |
 | `maxScheduled` | 100 records scheduled, of an identity | [07 §7.1](../spec/07-relays.md#71-scheduling) |
 | `maxScheduleDays` | 90 days ahead that one can be | [07 §7.1](../spec/07-relays.md#71-scheduling) |
 | `maxSubqueries` | 4 subqueries in a query | [08 §8](../spec/08-queries.md#8-joins) |
-| `maxSubqueryDepth` | 2 subqueries in one another | [08 §8](../spec/08-queries.md#8-joins) |
 | `maxSubqueryValues` | 10,000 values of a query's subqueries | [08 §8](../spec/08-queries.md#8-joins) |
 | `maxSubscriptions` | 20 open at once | [08 §10](../spec/08-queries.md#10-subscriptions) |
 

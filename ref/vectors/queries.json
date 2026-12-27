@@ -208,7 +208,8 @@
             ]
           }
         },
-        "versions": "all"
+        "versions": "all",
+        "limit": 100
       },
       "expected": [
         "bafkreib5jkufaqrjcz4d5qsqj5bcuxk2n2b3hhlbssvgmbmgqic42f7xqa",
@@ -566,7 +567,8 @@
           "meta.bytes": {
             "$lte": 2000
           }
-        }
+        },
+        "limit": 100
       },
       "expected": [
         "bafkreib5jkufaqrjcz4d5qsqj5bcuxk2n2b3hhlbssvgmbmgqic42f7xqa",
@@ -5379,7 +5381,6 @@
   ],
   "relay": "https://relay.example.com",
   "relayInfo": {
-    "ankh": 1,
     "auth": {
       "work": 8
     },

@@ -50,8 +50,8 @@ aad = UTF-8(C({"author": author, "locator": locator}))
 - `padding`: as a sealed field's ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
 - `author`: the record's, so nobody can pass the request off as another's.
 
-It has to fit in a record, which every relay takes up to 65,536 bytes of
-([10 §1.2](../spec/10-policy.md#12-limits)): a request of up to 32,768 bytes,
+It has to fit in a record, which relays take up to 65,536 bytes of by default
+([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)): a request of up to 32,768 bytes,
 padded, does. A client with a longer one asks for less, and for the rest later.
 
 ## Finding it

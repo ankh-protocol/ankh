@@ -20,7 +20,8 @@ export const REGISTRATION_MS = 30 * DAY_MS;
 export const PUSH_MAX_AGE_MS = 3 * DAY_MS;
 /** How long a push service keeps a push for a device it can't reach, in seconds (14 §3.2). */
 export const PUSH_TTL = 259_200;
-/** The span `maxPushes` is of (14 §3.1). */
+/** The least pushes a relay sends to one registration before it may hold back (14 §3.1), within `PUSH_WINDOW_MS`. */
+export const PUSH_BURST = 30;
 export const PUSH_WINDOW_MS = 10 * 60 * 1000;
 /** The length of every push's body (14 §3.2). */
 export const PUSH_BODY_BYTES = 2_800;

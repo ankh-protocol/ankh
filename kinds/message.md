@@ -38,8 +38,8 @@ never published by itself, only in a [Room record](room-record.md).
   which one was sent.
 - An app that shows only `content` shows the message. All else is optional to
   support.
-- Relays take room records of up to 64 KiB
-  ([10 §1.2](../spec/10-policy.md#12-limits)), so a message is at most 32 KiB
+- Relays take records of up to 64 KiB by default
+  ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), so a message is at most 32 KiB
   with its padding. Longer text goes in a file.
 
 ## Editing and deleting

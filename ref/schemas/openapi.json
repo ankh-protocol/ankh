@@ -4371,15 +4371,6 @@
         "title": "Relay information",
         "type": "object",
         "properties": {
-          "ankh": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "The version of the specification it supports, whole.",
-            "externalDocs": {
-              "description": "10 §1",
-              "url": "../../spec/10-policy.md#1-relay-information"
-            }
-          },
           "name": {
             "type": "string",
             "description": "Its name, for people.",
@@ -4428,45 +4419,9 @@
               "url": "../../spec/10-policy.md#1-relay-information"
             }
           },
-          "software": {
-            "type": "object",
-            "properties": {
-              "url": {
-                "type": "string",
-                "description": "Where the software is from.",
-                "externalDocs": {
-                  "description": "10 §1",
-                  "url": "../../spec/10-policy.md#1-relay-information"
-                }
-              },
-              "version": {
-                "type": "string",
-                "description": "Which version it runs.",
-                "externalDocs": {
-                  "description": "10 §1",
-                  "url": "../../spec/10-policy.md#1-relay-information"
-                }
-              }
-            },
-            "description": "What it runs.",
-            "externalDocs": {
-              "description": "10 §1",
-              "url": "../../spec/10-policy.md#1-relay-information"
-            }
-          },
           "limits": {
             "type": "object",
             "properties": {
-              "maxRecordBytes": {
-                "type": "integer",
-                "minimum": 65536,
-                "default": 65536,
-                "description": "Bytes of a record. At least 65,536, which it is if absent.",
-                "externalDocs": {
-                  "description": "10 §1.2",
-                  "url": "../../spec/10-policy.md#12-limits"
-                }
-              },
               "maxDefinitionBytes": {
                 "type": "integer",
                 "minimum": 65536,
@@ -4475,16 +4430,6 @@
                 "externalDocs": {
                   "description": "07 §2",
                   "url": "../../spec/07-relays.md#2-publishing-records"
-                }
-              },
-              "defaultLimit": {
-                "type": "integer",
-                "minimum": 20,
-                "default": 20,
-                "description": "Records sent without `limit`. At least 20, which it is if absent.",
-                "externalDocs": {
-                  "description": "08 §1",
-                  "url": "../../spec/08-queries.md#1-a-query"
                 }
               },
               "maxLimit": {
@@ -4535,16 +4480,6 @@
                 "externalDocs": {
                   "description": "10 §1.2",
                   "url": "../../spec/10-policy.md#12-limits"
-                }
-              },
-              "maxSubqueryDepth": {
-                "type": "integer",
-                "minimum": 2,
-                "default": 2,
-                "description": "Subqueries in one another. At least 2, which it is if absent.",
-                "externalDocs": {
-                  "description": "08 §8",
-                  "url": "../../spec/08-queries.md#8-joins"
                 }
               },
               "maxSubqueries": {
@@ -4636,16 +4571,6 @@
                   "description": "14 §1.1",
                   "url": "../../spec/14-push.md#11-registering"
                 }
-              },
-              "maxPushes": {
-                "type": "integer",
-                "minimum": 30,
-                "default": 30,
-                "description": "Pushes to one registration in 10 minutes. At least 30, which it is if absent.",
-                "externalDocs": {
-                  "description": "14 §3.1",
-                  "url": "../../spec/14-push.md#31-which-records"
-                }
               }
             },
             "description": "Its limits, where they’re over the least a relay may have.",
@@ -4665,15 +4590,9 @@
                   "url": "../../spec/10-policy.md#1-relay-information"
                 }
               },
-              "identities": {
-                "type": "string",
-                "oneOf": [
-                  {
-                    "const": "restricted",
-                    "description": "Only those the relay lets in."
-                  }
-                ],
-                "description": "Who may authenticate.",
+              "restricted": {
+                "type": "boolean",
+                "description": "Whether only those the relay lets in may authenticate.",
                 "externalDocs": {
                   "description": "10 §1",
                   "url": "../../spec/10-policy.md#1-relay-information"
@@ -4687,17 +4606,6 @@
                 "externalDocs": {
                   "description": "10 §4",
                   "url": "../../spec/10-policy.md#4-work-under-load"
-                }
-              },
-              "challenges": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "The types of challenge the relay may ask.",
-                "externalDocs": {
-                  "description": "10 §2",
-                  "url": "../../spec/10-policy.md#2-challenges"
                 }
               }
             },
@@ -4763,38 +4671,89 @@
           },
           "accept": {
             "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
+            "properties": {
+              "did": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "DID methods.",
+                "externalDocs": {
+                  "description": "08 §7",
+                  "url": "../../spec/08-queries.md#7-accept"
+                }
+              },
+              "root": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types of root key.",
+                "externalDocs": {
+                  "description": "08 §7",
+                  "url": "../../spec/08-queries.md#7-accept"
+                }
+              },
+              "alg": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types of signing key.",
+                "externalDocs": {
+                  "description": "08 §7",
+                  "url": "../../spec/08-queries.md#7-accept"
+                }
+              },
+              "cid": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Types of CID.",
+                "externalDocs": {
+                  "description": "08 §7",
+                  "url": "../../spec/08-queries.md#7-accept"
+                }
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The members a record may have.",
+                "externalDocs": {
+                  "description": "02 §2",
+                  "url": "../../spec/02-records.md#2-the-envelope"
+                }
+              },
+              "indexModes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The ways it can index a field.",
+                "externalDocs": {
+                  "description": "03 §7",
+                  "url": "../../spec/03-definitions.md#7-indexes"
+                }
               }
             },
-            "description": "The forms it takes, if more than version 1’s.",
-            "externalDocs": {
-              "description": "10 §1",
-              "url": "../../spec/10-policy.md#1-relay-information"
-            }
-          },
-          "features": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object",
-              "description": "A feature, by its name, with settings of its own.",
-              "externalDocs": {
-                "description": "10 §1",
-                "url": "../../spec/10-policy.md#1-relay-information"
-              }
-            },
-            "description": "What it does beyond the specification, by name.",
+            "description": "The forms it takes, if more than every relay does.",
             "externalDocs": {
               "description": "10 §1",
               "url": "../../spec/10-policy.md#1-relay-information"
             }
           }
         },
-        "required": [
-          "ankh"
-        ],
+        "additionalProperties": {
+          "type": "object",
+          "description": "Something else the relay does, by its name, with settings of its own.",
+          "externalDocs": {
+            "description": "10 §1",
+            "url": "../../spec/10-policy.md#1-relay-information"
+          }
+        },
         "description": "What a relay does beyond what every relay does, and what it asks.",
         "externalDocs": {
           "description": "10 §1",
@@ -4813,15 +4772,9 @@
               "url": "../../spec/10-policy.md#11-which-records-it-takes"
             }
           },
-          "authors": {
-            "type": "string",
-            "oneOf": [
-              {
-                "const": "restricted",
-                "description": "Only those the relay lets in."
-              }
-            ],
-            "description": "Whose it takes.",
+          "restricted": {
+            "type": "boolean",
+            "description": "Whether it takes them only from authors it lets in.",
             "externalDocs": {
               "description": "10 §1.1",
               "url": "../../spec/10-policy.md#11-which-records-it-takes"
@@ -4837,22 +4790,12 @@
               "url": "../../spec/10-policy.md#4-work-under-load"
             }
           },
-          "challenges": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The types of challenge the relay may ask.",
-            "externalDocs": {
-              "description": "10 §2",
-              "url": "../../spec/10-policy.md#2-challenges"
-            }
-          },
           "maxBytes": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The largest it takes, in bytes.",
+            "default": 65536,
+            "description": "The largest it takes, in bytes. 65,536 if absent.",
             "externalDocs": {
               "description": "10 §1.1",
               "url": "../../spec/10-policy.md#11-which-records-it-takes"
