@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "A push gateway for the Ankh protocol (draft 0): Web Push from relays, passed on to Apple and Google",
   "private": true,
+  "license": "Unlicense",
   "type": "module",
   "engines": {
     "node": ">=24"

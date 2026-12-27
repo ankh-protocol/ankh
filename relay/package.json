@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "A relay for the Ankh protocol (draft 0), on the reference implementation's rules, in SQLite",
   "private": true,
+  "license": "Unlicense",
   "type": "module",
   "engines": {
     "node": ">=24"

@@ -176,3 +176,8 @@ others import from it:
 
 Ankh is still being designed, and the best time to change it is now. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Everything here is in the public domain, under the [Unlicense](LICENSE): the
+specification, the code and the art. Use it for anything, without asking.
