@@ -9,273 +9,273 @@ file in [Media and emoji](../kinds/media.md).
 | Word | Is | Defined in |
 | --- | --- | --- |
 | Address | Where an addressable record's versions are | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
-| Addressable | Of a record: can be edited | [01 §2](../spec/01-records.md#2-the-envelope) |
-| Challenge | What a relay asks before it takes a request | [08 §2](../spec/08-policy.md#2-challenges) |
+| Addressable | Of a record: can be edited | [02 §2](../spec/02-records.md#2-the-envelope) |
+| Challenge | What a relay asks before it takes a request | [10 §2](../spec/10-policy.md#2-challenges) |
 | Current version | Which of an address's versions counts | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
-| Definition | What a kind says of its records | [02](../spec/02-definitions.md) |
+| Definition | What a kind says of its records | [03](../spec/03-definitions.md) |
 | Facet | A range of text that is a link, a mention or styled | [Facets](../kinds/fields.md#facets) |
 | Gateway | What passes relays' pushes on to Apple and Google | [14 §5](../spec/14-push.md#5-gateways) |
-| Home | A relay that holds all someone publishes | [09](../spec/09-homes.md) |
-| Identity | A DID with a root key in it | [03 §1](../spec/03-keys.md#1-the-identity) |
-| Key record | What issues, changes and revokes a signing key | [03 §4](../spec/03-keys.md#4-key-records) |
-| Limited key | One that may sign only some records | [03 §4.1](../spec/03-keys.md#41-limited-keys) |
+| Home | A relay that holds all someone publishes | [11](../spec/11-homes.md) |
+| Identity | A DID with a root key in it | [01 §1](../spec/01-keys.md#1-the-identity) |
+| Key record | What issues, changes and revokes a signing key | [01 §4](../spec/01-keys.md#4-key-records) |
+| Limited key | One that may sign only some records | [01 §4.1](../spec/01-keys.md#41-limited-keys) |
 | Locator | Where relays keep what is said in a room | [The secret](../kinds/room.md#the-secret) |
-| Name of a key | The CID by which records name it | [03 §4](../spec/03-keys.md#4-key-records) |
-| Nobody | `did:null:null`, the author of unsigned records | [03 §1.1](../spec/03-keys.md#11-nobody) |
-| Operation | Something a service does, which a token can be limited to | [07 §8](../spec/07-authentication.md#8-operations) |
-| Readers | The only ones relays serve a record to | [06 §12](../spec/06-queries.md#12-readers) |
+| Name of a key | The CID by which records name it | [01 §4](../spec/01-keys.md#4-key-records) |
+| Nobody | `did:null:null`, the author of unsigned records | [01 §1.1](../spec/01-keys.md#11-nobody) |
+| Operation | Something a service does, which a token can be limited to | [09 §8](../spec/09-authentication.md#8-operations) |
+| Readers | The only ones relays serve a record to | [08 §12](../spec/08-queries.md#12-readers) |
 | Registration | What an app is pushed, and where | [14 §1](../spec/14-push.md#1-registrations) |
-| Regular | Of a record: never changes | [01 §2](../spec/01-records.md#2-the-envelope) |
+| Regular | Of a record: never changes | [02 §2](../spec/02-records.md#2-the-envelope) |
 | Room | A private conversation of up to 64 people | [Room](../kinds/room.md) |
-| Root key | What signs the identity's other keys, and is the identity | [03 §2](../spec/03-keys.md#2-keys) |
-| Rule | Which records a relay takes, and on what terms | [08 §1.1](../spec/08-policy.md#11-which-records-it-takes) |
-| Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
-| Space | Records that aren't public | [10](../spec/10-spaces.md) |
-| Subscription | A query that stays open | [06 §10](../spec/06-queries.md#10-subscriptions) |
+| Root key | What signs the identity's other keys, and is the identity | [01 §2](../spec/01-keys.md#2-keys) |
+| Rule | Which records a relay takes, and on what terms | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
+| Signer | What holds someone's keys and signs for apps | [13](../spec/13-signers.md) |
+| Space | Records that aren't public | [12](../spec/12-spaces.md) |
+| Subscription | A query that stays open | [08 §10](../spec/08-queries.md#10-subscriptions) |
 | Target | Where to push, and the keys for it | [14 §2](../spec/14-push.md#2-targets) |
-| Unresolved, unsupported, invalid | Why a record can't be accepted | [01 §8](../spec/01-records.md#8-validation) |
-| Unlisted | Of a record: found only by who knows a value in it | [06 §12.1](../spec/06-queries.md#121-unlisted-records) |
-| Work | The leading zero bits of a record's id | [01 §7](../spec/01-records.md#7-proof-of-work) |
+| Unresolved, unsupported, invalid | Why a record can't be accepted | [02 §8](../spec/02-records.md#8-validation) |
+| Unlisted | Of a record: found only by who knows a value in it | [08 §12.1](../spec/08-queries.md#121-unlisted-records) |
+| Work | The leading zero bits of a record's id | [02 §7](../spec/02-records.md#7-proof-of-work) |
 
 ## In a record
 
-The envelope, the same for every kind ([01 §2](../spec/01-records.md#2-the-envelope)).
+The envelope, the same for every kind ([02 §2](../spec/02-records.md#2-the-envelope)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `author` | Whose record it is | [01 §2.2](../spec/01-records.md#22-author) |
-| `body` | What it says, as its kind defines | [01 §3](../spec/01-records.md#3-the-body) |
-| `expires` | When it ends | [01 §2.9](../spec/01-records.md#29-expires) |
-| `id` | Its hash | [01 §2.1](../spec/01-records.md#21-id) |
-| `key` | The name of the key that signed it | [01 §2.3](../spec/01-records.md#23-key) |
-| `kind` | The hash of its definition | [01 §2.4](../spec/01-records.md#24-kind) |
-| `nonce` | What was tried for proof of work | [01 §2.10](../spec/01-records.md#210-nonce) |
-| `published` | When it was first published | [01 §2.6](../spec/01-records.md#26-published) |
-| `sig` | The signature of its id | [01 §2.11](../spec/01-records.md#211-sig) |
-| `slot` | Which of its author's records of the kind it is | [01 §2.5](../spec/01-records.md#25-slot) |
-| `space` | The space it is in | [01 §2.8](../spec/01-records.md#28-space) |
-| `updated` | When this version was made | [01 §2.7](../spec/01-records.md#27-updated) |
+| `author` | Whose record it is | [02 §2.2](../spec/02-records.md#22-author) |
+| `body` | What it says, as its kind defines | [02 §3](../spec/02-records.md#3-the-body) |
+| `expires` | When it ends | [02 §2.9](../spec/02-records.md#29-expires) |
+| `id` | Its hash | [02 §2.1](../spec/02-records.md#21-id) |
+| `key` | The name of the key that signed it | [02 §2.3](../spec/02-records.md#23-key) |
+| `kind` | The hash of its definition | [02 §2.4](../spec/02-records.md#24-kind) |
+| `nonce` | What was tried for proof of work | [02 §2.10](../spec/02-records.md#210-nonce) |
+| `published` | When it was first published | [02 §2.6](../spec/02-records.md#26-published) |
+| `sig` | The signature of its id | [02 §2.11](../spec/02-records.md#211-sig) |
+| `slot` | Which of its author's records of the kind it is | [02 §2.5](../spec/02-records.md#25-slot) |
+| `space` | The space it is in | [02 §2.8](../spec/02-records.md#28-space) |
+| `updated` | When this version was made | [02 §2.7](../spec/02-records.md#27-updated) |
 
 ## In `meta`
 
-What a relay knows about a record ([01 §4](../spec/01-records.md#4-meta)).
+What a relay knows about a record ([02 §4](../spec/02-records.md#4-meta)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `meta.bytes` | Its size | [01 §4.4](../spec/01-records.md#44-metabytes) |
-| `meta.deletes` | What it deletes | [01 §4.6](../spec/01-records.md#46-metadeletes) |
-| `meta.received` | When the relay stored it | [01 §4.3](../spec/01-records.md#43-metareceived) |
-| `meta.score` | How well it matches a text search | [01 §4.7](../spec/01-records.md#47-metascore) |
-| `meta.seq` | Its place in the order the relay stored records | [01 §4.2](../spec/01-records.md#42-metaseq) |
-| `meta.uri` | The record's one URI | [01 §4.1](../spec/01-records.md#41-metauri) |
-| `meta.work` | Its proof of work, in bits | [01 §4.5](../spec/01-records.md#45-metawork) |
+| `meta.bytes` | Its size | [02 §4.4](../spec/02-records.md#44-metabytes) |
+| `meta.deletes` | What it deletes | [02 §4.6](../spec/02-records.md#46-metadeletes) |
+| `meta.received` | When the relay stored it | [02 §4.3](../spec/02-records.md#43-metareceived) |
+| `meta.score` | How well it matches a text search | [02 §4.7](../spec/02-records.md#47-metascore) |
+| `meta.seq` | Its place in the order the relay stored records | [02 §4.2](../spec/02-records.md#42-metaseq) |
+| `meta.uri` | The record's one URI | [02 §4.1](../spec/02-records.md#41-metauri) |
+| `meta.work` | Its proof of work, in bits | [02 §4.5](../spec/02-records.md#45-metawork) |
 
 ## In a definition
 
-What a kind says of its records ([02 §3](../spec/02-definitions.md#3-members)).
+What a kind says of its records ([03 §3](../spec/03-definitions.md#3-members)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `author` | Who writes them: anyone, a space's owner, or nobody | [02 §3.10](../spec/02-definitions.md#310-author) |
-| `body` | Their fields | [02 §3.4](../spec/02-definitions.md#34-body) |
-| `deleters` | Who may delete them | [02 §3.7](../spec/02-definitions.md#37-deleters) |
-| `expires` | Whether they expire | [02 §3.6](../spec/02-definitions.md#36-expires-and-maxlifetime) |
-| `key` | Which key signs them: a signing key, or the root | [02 §3.14](../spec/02-definitions.md#314-key) |
-| `maxLifetime` | How long they last at most | [02 §3.6](../spec/02-definitions.md#36-expires-and-maxlifetime) |
-| `name` | The kind's name, for people | [02 §3.1](../spec/02-definitions.md#31-name) |
-| `publish` | What relays do with one: keep it, pass it on or refuse it | [02 §3.12](../spec/02-definitions.md#312-publish) |
-| `readers` | Who may read them | [02 §3.8](../spec/02-definitions.md#38-readers) |
-| `scope` | What signers ask about | [02 §3.13](../spec/02-definitions.md#313-scope) |
-| `slot` | What there can be only one of | [02 §3.3](../spec/02-definitions.md#33-slot) |
-| `space` | Whether they are in a space | [02 §3.11](../spec/02-definitions.md#311-space) |
-| `storage` | Whether they can be edited | [02 §3.2](../spec/02-definitions.md#32-storage) |
-| `types` | Types used more than once | [02 §3.5](../spec/02-definitions.md#35-types) |
-| `unlisted` | What one must know to find them | [02 §3.9](../spec/02-definitions.md#39-unlisted) |
+| `author` | Who writes them: anyone, a space's owner, or nobody | [03 §3.10](../spec/03-definitions.md#310-author) |
+| `body` | Their fields | [03 §3.4](../spec/03-definitions.md#34-body) |
+| `deleters` | Who may delete them | [03 §3.7](../spec/03-definitions.md#37-deleters) |
+| `expires` | Whether they expire | [03 §3.6](../spec/03-definitions.md#36-expires-and-maxlifetime) |
+| `key` | Which key signs them: a signing key, or the root | [03 §3.14](../spec/03-definitions.md#314-key) |
+| `maxLifetime` | How long they last at most | [03 §3.6](../spec/03-definitions.md#36-expires-and-maxlifetime) |
+| `name` | The kind's name, for people | [03 §3.1](../spec/03-definitions.md#31-name) |
+| `publish` | What relays do with one: keep it, pass it on or refuse it | [03 §3.12](../spec/03-definitions.md#312-publish) |
+| `readers` | Who may read them | [03 §3.8](../spec/03-definitions.md#38-readers) |
+| `scope` | What signers ask about | [03 §3.13](../spec/03-definitions.md#313-scope) |
+| `slot` | What there can be only one of | [03 §3.3](../spec/03-definitions.md#33-slot) |
+| `space` | Whether they are in a space | [03 §3.11](../spec/03-definitions.md#311-space) |
+| `storage` | Whether they can be edited | [03 §3.2](../spec/03-definitions.md#32-storage) |
+| `types` | Types used more than once | [03 §3.5](../spec/03-definitions.md#35-types) |
+| `unlisted` | What one must know to find them | [03 §3.9](../spec/03-definitions.md#39-unlisted) |
 
 ## Types
 
-What a field may hold ([02 §5](../spec/02-definitions.md#5-types)).
+What a field may hold ([03 §5](../spec/03-definitions.md#5-types)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `address` | The `ankh:` URI of an addressable record | [02 §5.7](../spec/02-definitions.md#57-address) |
-| `array` | Elements of one type | [02 §5.12](../spec/02-definitions.md#512-array) |
-| `base64url` | Bytes | [02 §5.11](../spec/02-definitions.md#511-base64url) |
-| `boolean` | `true` or `false` | [02 §5.3](../spec/02-definitions.md#53-boolean) |
-| `cid` | Any CID | [02 §5.8](../spec/02-definitions.md#58-cid) |
-| `encrypted` | A value only the record's author can open | [02 §5.18](../spec/02-definitions.md#518-encrypted) |
-| `filter` | A query's `where` | [02 §5.17](../spec/02-definitions.md#517-filter) |
-| `id` | A record's id | [02 §5.6](../spec/02-definitions.md#56-id) |
-| `identity` | A DID | [02 §5.5](../spec/02-definitions.md#55-identity) |
-| `integer` | A whole number from 0 | [02 §5.2](../spec/02-definitions.md#52-integer) |
-| `key` | A key, its type in it | [02 §5.9](../spec/02-definitions.md#59-key) |
-| `map` | Any members, of one type | [02 §5.14](../spec/02-definitions.md#514-map) |
-| `object` | Members it names | [02 §5.13](../spec/02-definitions.md#513-object) |
-| `ref` | A type from `types` | [02 §5.15](../spec/02-definitions.md#515-ref) |
-| `sealed` | A signed record only one identity can open | [02 §5.19](../spec/02-definitions.md#519-sealed) |
-| `string` | Text | [02 §5.1](../spec/02-definitions.md#51-string) |
-| `timestamp` | A time, in UTC | [02 §5.4](../spec/02-definitions.md#54-timestamp) |
-| `union` | One of several types | [02 §5.16](../spec/02-definitions.md#516-union) |
-| `url` | An absolute URL or URI | [02 §5.10](../spec/02-definitions.md#510-url) |
+| `address` | The `ankh:` URI of an addressable record | [03 §5.7](../spec/03-definitions.md#57-address) |
+| `array` | Elements of one type | [03 §5.12](../spec/03-definitions.md#512-array) |
+| `base64url` | Bytes | [03 §5.11](../spec/03-definitions.md#511-base64url) |
+| `boolean` | `true` or `false` | [03 §5.3](../spec/03-definitions.md#53-boolean) |
+| `cid` | Any CID | [03 §5.8](../spec/03-definitions.md#58-cid) |
+| `encrypted` | A value only the record's author can open | [03 §5.18](../spec/03-definitions.md#518-encrypted) |
+| `filter` | A query's `where` | [03 §5.17](../spec/03-definitions.md#517-filter) |
+| `id` | A record's id | [03 §5.6](../spec/03-definitions.md#56-id) |
+| `identity` | A DID | [03 §5.5](../spec/03-definitions.md#55-identity) |
+| `integer` | A whole number from 0 | [03 §5.2](../spec/03-definitions.md#52-integer) |
+| `key` | A key, its type in it | [03 §5.9](../spec/03-definitions.md#59-key) |
+| `map` | Any members, of one type | [03 §5.14](../spec/03-definitions.md#514-map) |
+| `object` | Members it names | [03 §5.13](../spec/03-definitions.md#513-object) |
+| `ref` | A type from `types` | [03 §5.15](../spec/03-definitions.md#515-ref) |
+| `sealed` | A signed record only one identity can open | [03 §5.19](../spec/03-definitions.md#519-sealed) |
+| `string` | Text | [03 §5.1](../spec/03-definitions.md#51-string) |
+| `timestamp` | A time, in UTC | [03 §5.4](../spec/03-definitions.md#54-timestamp) |
+| `union` | One of several types | [03 §5.16](../spec/03-definitions.md#516-union) |
+| `url` | An absolute URL or URI | [03 §5.10](../spec/03-definitions.md#510-url) |
 
 ## On a type
 
-What a type takes besides `type` ([02 §5](../spec/02-definitions.md#5-types)).
+What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `closed` | `false`: members it does not name are allowed | [02 §5.13](../spec/02-definitions.md#513-object) |
-| `deletes` | Publishing the record deletes what this names | [02 §6.3](../spec/02-definitions.md#63-deletes) |
-| `fields` | An object's members | [02 §5.13](../spec/02-definitions.md#513-object) |
-| `from` | What a slot is made from | [02 §3.3](../spec/02-definitions.md#33-slot) |
-| `index` | How relays index it: `exact`, `text`, `prefix`, `sort` | [02 §7](../spec/02-definitions.md#7-indexes) |
-| `key` | Where the name of the key that opens it is | [02 §5.18](../spec/02-definitions.md#518-encrypted) |
-| `kind` | Where the kind of the sealed record is | [02 §5.19](../spec/02-definitions.md#519-sealed) |
-| `max` | The most, or the longest | [02 §5](../spec/02-definitions.md#5-types) |
-| `min` | The least, or the shortest | [02 §5](../spec/02-definitions.md#5-types) |
-| `of` | The type of what is in it | [02 §5.12](../spec/02-definitions.md#512-array) |
-| `pattern` | What the whole string must match | [02 §5.1](../spec/02-definitions.md#51-string) |
-| `ratchet` | Values that only move forward | [02 §6.1](../spec/02-definitions.md#61-ratchet) |
-| `required` | The members an object must have | [02 §5.13](../spec/02-definitions.md#513-object) |
-| `requiredAny` | Groups of which it must have one | [02 §5.13](../spec/02-definitions.md#513-object) |
-| `role` | What a key is for | [02 §5.9](../spec/02-definitions.md#59-key) |
-| `tag` | The member that names the variant | [02 §5.16](../spec/02-definitions.md#516-union) |
-| `target` | What the record named must be | [02 §6.2](../spec/02-definitions.md#62-target) |
-| `to` | The type a `ref` is, or whom a field is sealed to | [02 §5.15](../spec/02-definitions.md#515-ref), [02 §5.19](../spec/02-definitions.md#519-sealed) |
-| `unique` | No two elements are the same | [02 §5.12](../spec/02-definitions.md#512-array) |
-| `values` | The only values allowed | [02 §5.1](../spec/02-definitions.md#51-string) |
-| `variants` | The types a union may be | [02 §5.16](../spec/02-definitions.md#516-union) |
+| `closed` | `false`: members it does not name are allowed | [03 §5.13](../spec/03-definitions.md#513-object) |
+| `deletes` | Publishing the record deletes what this names | [03 §6.3](../spec/03-definitions.md#63-deletes) |
+| `fields` | An object's members | [03 §5.13](../spec/03-definitions.md#513-object) |
+| `from` | What a slot is made from | [03 §3.3](../spec/03-definitions.md#33-slot) |
+| `index` | How relays index it: `exact`, `text`, `prefix`, `sort` | [03 §7](../spec/03-definitions.md#7-indexes) |
+| `key` | Where the name of the key that opens it is | [03 §5.18](../spec/03-definitions.md#518-encrypted) |
+| `kind` | Where the kind of the sealed record is | [03 §5.19](../spec/03-definitions.md#519-sealed) |
+| `max` | The most, or the longest | [03 §5](../spec/03-definitions.md#5-types) |
+| `min` | The least, or the shortest | [03 §5](../spec/03-definitions.md#5-types) |
+| `of` | The type of what is in it | [03 §5.12](../spec/03-definitions.md#512-array) |
+| `pattern` | What the whole string must match | [03 §5.1](../spec/03-definitions.md#51-string) |
+| `ratchet` | Values that only move forward | [03 §6.1](../spec/03-definitions.md#61-ratchet) |
+| `required` | The members an object must have | [03 §5.13](../spec/03-definitions.md#513-object) |
+| `requiredAny` | Groups of which it must have one | [03 §5.13](../spec/03-definitions.md#513-object) |
+| `role` | What a key is for | [03 §5.9](../spec/03-definitions.md#59-key) |
+| `tag` | The member that names the variant | [03 §5.16](../spec/03-definitions.md#516-union) |
+| `target` | What the record named must be | [03 §6.2](../spec/03-definitions.md#62-target) |
+| `to` | The type a `ref` is, or whom a field is sealed to | [03 §5.15](../spec/03-definitions.md#515-ref), [03 §5.19](../spec/03-definitions.md#519-sealed) |
+| `unique` | No two elements are the same | [03 §5.12](../spec/03-definitions.md#512-array) |
+| `values` | The only values allowed | [03 §5.1](../spec/03-definitions.md#51-string) |
+| `variants` | The types a union may be | [03 §5.16](../spec/03-definitions.md#516-union) |
 
 ## In a query
 
-[06 §1](../spec/06-queries.md#1-a-query).
+[08 §1](../spec/08-queries.md#1-a-query).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `accept` | The forms the client can check | [06 §7](../spec/06-queries.md#7-accept) |
-| `fields` | Which parts to send, and which `meta` | [06 §6](../spec/06-queries.md#6-fields) |
-| `include` | Records the page's lead to | [06 §9](../spec/06-queries.md#9-includes) |
-| `limit` | How many to send | [06 §1](../spec/06-queries.md#1-a-query) |
-| `sort` | In what order | [06 §1](../spec/06-queries.md#1-a-query) |
-| `versions` | Current ones, or all | [06 §4](../spec/06-queries.md#4-versions) |
-| `where` | The filter | [06 §2](../spec/06-queries.md#2-filters) |
+| `accept` | The forms the client can check | [08 §7](../spec/08-queries.md#7-accept) |
+| `fields` | Which parts to send, and which `meta` | [08 §6](../spec/08-queries.md#6-fields) |
+| `include` | Records the page's lead to | [08 §9](../spec/08-queries.md#9-includes) |
+| `limit` | How many to send | [08 §1](../spec/08-queries.md#1-a-query) |
+| `sort` | In what order | [08 §1](../spec/08-queries.md#1-a-query) |
+| `versions` | Current ones, or all | [08 §4](../spec/08-queries.md#4-versions) |
+| `where` | The filter | [08 §2](../spec/08-queries.md#2-filters) |
 
 ## Operators
 
-In filters ([06 §2](../spec/06-queries.md#2-filters)).
+In filters ([08 §2](../spec/08-queries.md#2-filters)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `$all` | Has every value | [06 §2](../spec/06-queries.md#2-filters) |
-| `$and` | Matches every filter | [06 §2](../spec/06-queries.md#2-filters) |
-| `$elemMatch` | One element matches the filter | [06 §2](../spec/06-queries.md#2-filters) |
-| `$eq` | Equals | [06 §2](../spec/06-queries.md#2-filters) |
-| `$exists` | Is there, or isn't | [06 §2](../spec/06-queries.md#2-filters) |
-| `$from` | The filter of a subquery | [06 §8](../spec/06-queries.md#8-joins) |
-| `$gt` | Is greater | [06 §2](../spec/06-queries.md#2-filters) |
-| `$gte` | Is greater, or equal | [06 §2](../spec/06-queries.md#2-filters) |
-| `$in` | Equals one of several | [06 §2](../spec/06-queries.md#2-filters) |
-| `$lt` | Is less | [06 §2](../spec/06-queries.md#2-filters) |
-| `$lte` | Is less, or equal | [06 §2](../spec/06-queries.md#2-filters) |
-| `$ne` | Doesn't equal | [06 §2](../spec/06-queries.md#2-filters) |
-| `$nin` | Equals none of several | [06 §2](../spec/06-queries.md#2-filters) |
-| `$nor` | Matches none of the filters | [06 §2](../spec/06-queries.md#2-filters) |
-| `$not` | Doesn't match the operators | [06 §2](../spec/06-queries.md#2-filters) |
-| `$or` | Matches one of the filters | [06 §2](../spec/06-queries.md#2-filters) |
-| `$prefix` | Has a word that starts so | [06 §2](../spec/06-queries.md#2-filters) |
-| `$select` | Which values a subquery or include takes | [06 §8](../spec/06-queries.md#8-joins), [06 §9](../spec/06-queries.md#9-includes) |
-| `$text` | Full text search | [06 §3](../spec/06-queries.md#3-full-text) |
+| `$all` | Has every value | [08 §2](../spec/08-queries.md#2-filters) |
+| `$and` | Matches every filter | [08 §2](../spec/08-queries.md#2-filters) |
+| `$elemMatch` | One element matches the filter | [08 §2](../spec/08-queries.md#2-filters) |
+| `$eq` | Equals | [08 §2](../spec/08-queries.md#2-filters) |
+| `$exists` | Is there, or isn't | [08 §2](../spec/08-queries.md#2-filters) |
+| `$from` | The filter of a subquery | [08 §8](../spec/08-queries.md#8-joins) |
+| `$gt` | Is greater | [08 §2](../spec/08-queries.md#2-filters) |
+| `$gte` | Is greater, or equal | [08 §2](../spec/08-queries.md#2-filters) |
+| `$in` | Equals one of several | [08 §2](../spec/08-queries.md#2-filters) |
+| `$lt` | Is less | [08 §2](../spec/08-queries.md#2-filters) |
+| `$lte` | Is less, or equal | [08 §2](../spec/08-queries.md#2-filters) |
+| `$ne` | Doesn't equal | [08 §2](../spec/08-queries.md#2-filters) |
+| `$nin` | Equals none of several | [08 §2](../spec/08-queries.md#2-filters) |
+| `$nor` | Matches none of the filters | [08 §2](../spec/08-queries.md#2-filters) |
+| `$not` | Doesn't match the operators | [08 §2](../spec/08-queries.md#2-filters) |
+| `$or` | Matches one of the filters | [08 §2](../spec/08-queries.md#2-filters) |
+| `$prefix` | Has a word that starts so | [08 §2](../spec/08-queries.md#2-filters) |
+| `$select` | Which values a subquery or include takes | [08 §8](../spec/08-queries.md#8-joins), [08 §9](../spec/08-queries.md#9-includes) |
+| `$text` | Full text search | [08 §3](../spec/08-queries.md#3-full-text) |
 
 ## In a request to publish
 
-The body of `POST /records` ([05 §2](../spec/05-relays.md#2-publishing-records)).
+The body of `POST /records` ([07 §2](../spec/07-relays.md#2-publishing-records)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `definitions` | Those the record is checked against | [05 §2](../spec/05-relays.md#2-publishing-records) |
-| `record` | The record | [05 §2](../spec/05-relays.md#2-publishing-records) |
-| `replaces` | The version it takes the place of | [05 §2.1](../spec/05-relays.md#21-replacing-a-version) |
+| `definitions` | Those the record is checked against | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `record` | The record | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `replaces` | The version it takes the place of | [07 §2.1](../spec/07-relays.md#21-replacing-a-version) |
 
 ## In a count
 
-A query to `/count`, and its answer ([06 §11](../spec/06-queries.md#11-counts)).
+A query to `/count`, and its answer ([08 §11](../spec/08-queries.md#11-counts)).
 It has `where`, `versions` and `accept` as any query.
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `approximate` | It's an estimate | [06 §11](../spec/06-queries.md#11-counts) |
-| `count` | How many records match, or are in a range | [06 §11](../spec/06-queries.md#11-counts) |
-| `fingerprint` | A hash of the ids in a range | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
-| `from` | When a range starts | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
-| `hll` | Registers to merge it with others by | [06 §11.1](../spec/06-queries.md#111-merging-counts-across-relays) |
-| `ranges` | The count in ranges of time | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
-| `split` | Into how many ranges | [06 §11.2](../spec/06-queries.md#112-splitting-by-time) |
+| `approximate` | It's an estimate | [08 §11](../spec/08-queries.md#11-counts) |
+| `count` | How many records match, or are in a range | [08 §11](../spec/08-queries.md#11-counts) |
+| `fingerprint` | A hash of the ids in a range | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
+| `from` | When a range starts | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
+| `hll` | Registers to merge it with others by | [08 §11.1](../spec/08-queries.md#111-merging-counts-across-relays) |
+| `ranges` | The count in ranges of time | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
+| `split` | Into how many ranges | [08 §11.2](../spec/08-queries.md#112-splitting-by-time) |
 
 ## Endpoints and headers
 
-Of a relay ([05 §1.2](../spec/05-relays.md#12-endpoints)).
+Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `/count` | How many records match | [06 §11](../spec/06-queries.md#11-counts) |
-| `/info` | What the relay takes, asks and allows | [08 §1](../spec/08-policy.md#1-relay-information) |
-| `/kinds/<kind>` | A definition | [05 §4.1](../spec/05-relays.md#41-serving-definitions) |
+| `/count` | How many records match | [08 §11](../spec/08-queries.md#11-counts) |
+| `/info` | What the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
+| `/kinds/<kind>` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |
 | `/push`, `/push/<id>` | Push notifications | [14 §1](../spec/14-push.md#1-registrations) |
-| `/query` | Records that match, as a page or a stream | [06 §1](../spec/06-queries.md#1-a-query), [06 §10](../spec/06-queries.md#10-subscriptions) |
-| `/records` | Publishing | [05 §2](../spec/05-relays.md#2-publishing-records) |
-| `Ankh-Challenge` | A challenge offered early | [08 §2](../spec/08-policy.md#2-challenges) |
-| `Authorization` | Who a request is from | [07 §2](../spec/07-authentication.md#2-the-token) |
-| `WWW-Authenticate` | What a service asks | [07 §5](../spec/07-authentication.md#5-refusals) |
+| `/query` | Records that match, as a page or a stream | [08 §1](../spec/08-queries.md#1-a-query), [08 §10](../spec/08-queries.md#10-subscriptions) |
+| `/records` | Publishing | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `Ankh-Challenge` | A challenge offered early | [10 §2](../spec/10-policy.md#2-challenges) |
+| `Authorization` | Who a request is from | [09 §2](../spec/09-authentication.md#2-the-token) |
+| `WWW-Authenticate` | What a service asks | [09 §5](../spec/09-authentication.md#5-refusals) |
 
 ## Errors
 
-A relay's ([05 §1.6](../spec/05-relays.md#16-errors)). A signer's are in [12 §2.2](../spec/12-signers.md#22-errors).
+A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [13 §2.2](../spec/13-signers.md#22-errors).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `auth-required` | Say who you are | [07 §7](../spec/07-authentication.md#7-relays) |
-| `blocked` | The author or client is blocked | [05 §1.6](../spec/05-relays.md#16-errors) |
-| `challenge-required` | Meet a challenge first | [08 §2](../spec/08-policy.md#2-challenges) |
-| `conflict` | The version it replaces isn't the current one | [05 §2.1](../spec/05-relays.md#21-replacing-a-version) |
+| `auth-required` | Say who you are | [09 §7](../spec/09-authentication.md#7-relays) |
+| `blocked` | The author or client is blocked | [07 §1.6](../spec/07-relays.md#16-errors) |
+| `challenge-required` | Meet a challenge first | [10 §2](../spec/10-policy.md#2-challenges) |
+| `conflict` | The version it replaces isn't the current one | [07 §2.1](../spec/07-relays.md#21-replacing-a-version) |
 | `deleted` | It was deleted | [04 §5](../spec/04-versions.md#5-deletion) |
-| `error` | The relay failed | [05 §1.6](../spec/05-relays.md#16-errors) |
+| `error` | The relay failed | [07 §1.6](../spec/07-relays.md#16-errors) |
 | `expired` | It has ended | [04 §4](../spec/04-versions.md#4-expiration) |
-| `future` | Its time is too far ahead | [05 §2](../spec/05-relays.md#2-publishing-records) |
-| `invalid` | Malformed, or against a rule | [01 §8](../spec/01-records.md#8-validation) |
-| `key-expired` | Made after the key's `until` | [03 §8](../spec/03-keys.md#8-what-relays-and-clients-do) |
-| `key-missing` | Publish the key record first | [05 §3](../spec/05-relays.md#3-keys) |
-| `key-revoked` | The key may have leaked | [03 §8](../spec/03-keys.md#8-what-relays-and-clients-do) |
-| `not-found` | The relay has no such definition, or registration | [05 §4.1](../spec/05-relays.md#41-serving-definitions), [14 §1.3](../spec/14-push.md#13-removing) |
-| `rate-limited` | Too many requests | [05 §1.6](../spec/05-relays.md#16-errors) |
-| `refused` | None of the relay's rules takes it | [08 §1.1](../spec/08-policy.md#11-which-records-it-takes) |
-| `restricted` | The identity is not allowed, or its token is for other operations | [08 §1](../spec/08-policy.md#1-relay-information), [10 §6.1](../spec/10-spaces.md#61-publishing), [07 §8](../spec/07-authentication.md#8-operations) |
-| `space-missing` | Publish the space first, or it is hidden | [10 §6.1](../spec/10-spaces.md#61-publishing) |
-| `too-large` | Over a limit | [08 §1.2](../spec/08-policy.md#12-limits) |
-| `unsupported` | A form or query the relay can't do | [06 §13](../spec/06-queries.md#13-what-relays-index) |
+| `future` | Its time is too far ahead | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `invalid` | Malformed, or against a rule | [02 §8](../spec/02-records.md#8-validation) |
+| `key-expired` | Made after the key's `until` | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
+| `key-missing` | Publish the key record first | [07 §3](../spec/07-relays.md#3-keys) |
+| `key-revoked` | The key may have leaked | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
+| `not-found` | The relay has no such definition, or registration | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [14 §1.3](../spec/14-push.md#13-removing) |
+| `rate-limited` | Too many requests | [07 §1.6](../spec/07-relays.md#16-errors) |
+| `refused` | None of the relay's rules takes it | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
+| `restricted` | The identity is not allowed, or its token is for other operations | [10 §1](../spec/10-policy.md#1-relay-information), [12 §6.1](../spec/12-spaces.md#61-publishing), [09 §8](../spec/09-authentication.md#8-operations) |
+| `space-missing` | Publish the space first, or it is hidden | [12 §6.1](../spec/12-spaces.md#61-publishing) |
+| `too-large` | Over a limit | [10 §1.2](../spec/10-policy.md#12-limits) |
+| `unsupported` | A form or query the relay can't do | [08 §13](../spec/08-queries.md#13-what-relays-index) |
 
 ## A relay's limits
 
-In `/info` ([08 §1.2](../spec/08-policy.md#12-limits)), at least these.
+In `/info` ([10 §1.2](../spec/10-policy.md#12-limits)), at least these.
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `defaultLimit` | 20 records sent without `limit` | [06 §1](../spec/06-queries.md#1-a-query) |
-| `maxConditions` | 100 conditions in a query | [08 §1.2](../spec/08-policy.md#12-limits) |
-| `maxDefinitionBytes` | 65,536 bytes of definitions in a request | [05 §2](../spec/05-relays.md#2-publishing-records) |
-| `maxIncluded` | 1,000 records included with a page | [06 §9](../spec/06-queries.md#9-includes) |
-| `maxIncludes` | 8 includes in a query | [06 §9](../spec/06-queries.md#9-includes) |
-| `maxLimit` | 100 records sent | [06 §1](../spec/06-queries.md#1-a-query) |
+| `defaultLimit` | 20 records sent without `limit` | [08 §1](../spec/08-queries.md#1-a-query) |
+| `maxConditions` | 100 conditions in a query | [10 §1.2](../spec/10-policy.md#12-limits) |
+| `maxDefinitionBytes` | 65,536 bytes of definitions in a request | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `maxIncluded` | 1,000 records included with a page | [08 §9](../spec/08-queries.md#9-includes) |
+| `maxIncludes` | 8 includes in a query | [08 §9](../spec/08-queries.md#9-includes) |
+| `maxLimit` | 100 records sent | [08 §1](../spec/08-queries.md#1-a-query) |
 | `maxPushBytes` | 65,536 bytes of a registration | [14 §1.1](../spec/14-push.md#11-registering) |
 | `maxPushes` | 30 pushes to one in 10 minutes | [14 §3.1](../spec/14-push.md#31-which-records) |
 | `maxPushQueries` | 10 queries in one | [14 §1.1](../spec/14-push.md#11-registering) |
-| `maxQueryBytes` | 4,194,304 bytes of a query's body | [08 §1.2](../spec/08-policy.md#12-limits) |
-| `maxQueryValues` | 1,000 values in one `$in` | [08 §1.2](../spec/08-policy.md#12-limits) |
-| `maxRecordBytes` | 65,536 bytes of a record | [08 §1.2](../spec/08-policy.md#12-limits) |
+| `maxQueryBytes` | 4,194,304 bytes of a query's body | [10 §1.2](../spec/10-policy.md#12-limits) |
+| `maxQueryValues` | 1,000 values in one `$in` | [10 §1.2](../spec/10-policy.md#12-limits) |
+| `maxRecordBytes` | 65,536 bytes of a record | [10 §1.2](../spec/10-policy.md#12-limits) |
 | `maxRegistrations` | 20 for push notifications, of an identity | [14 §1.1](../spec/14-push.md#11-registering) |
-| `maxSubqueries` | 4 subqueries in a query | [06 §8](../spec/06-queries.md#8-joins) |
-| `maxSubqueryDepth` | 2 subqueries in one another | [06 §8](../spec/06-queries.md#8-joins) |
-| `maxSubqueryValues` | 10,000 values of a query's subqueries | [06 §8](../spec/06-queries.md#8-joins) |
-| `maxSubscriptions` | 20 open at once | [06 §10](../spec/06-queries.md#10-subscriptions) |
+| `maxSubqueries` | 4 subqueries in a query | [08 §8](../spec/08-queries.md#8-joins) |
+| `maxSubqueryDepth` | 2 subqueries in one another | [08 §8](../spec/08-queries.md#8-joins) |
+| `maxSubqueryValues` | 10,000 values of a query's subqueries | [08 §8](../spec/08-queries.md#8-joins) |
+| `maxSubscriptions` | 20 open at once | [08 §10](../spec/08-queries.md#10-subscriptions) |
 
 ## Kinds
 
@@ -283,17 +283,17 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `auth` | Who a request is from | [07 §1](../spec/07-authentication.md#1-the-auth-record) |
+| `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
 | `channel-message` | A request or answer between programs | [Channel message](../kinds/channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | [Channel request](../kinds/channel-request.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
-| `encryption-key` | The key to encrypt to | [11 §1](../spec/11-encryption.md#1-encryption-keys) |
+| `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
 | `follow` | Whom someone follows | [Follow](../kinds/follow.md) |
-| `homes` | The relays that hold all someone publishes | [09 §1](../spec/09-homes.md#1-the-homes-record) |
-| `key` | A signing key | [03 §4](../spec/03-keys.md#4-key-records) |
+| `homes` | The relays that hold all someone publishes | [11 §1](../spec/11-homes.md#1-the-homes-record) |
+| `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `kind-info` | What people should know of a kind | [Kind info](../kinds/kind-info.md) |
-| `member` | A member of a space | [10 §3](../spec/10-spaces.md#3-members) |
+| `member` | A member of a space | [12 §3](../spec/12-spaces.md#3-members) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
 | `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
@@ -305,23 +305,23 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room-leave` | That someone left a room | [Room leave](../kinds/room-leave.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `site` | A website | [Site](../kinds/site.md) |
-| `space` | A space | [10 §1](../spec/10-spaces.md#1-the-space-record) |
+| `space` | A space | [12 §1](../spec/12-spaces.md#1-the-space-record) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |
 
 ## Signers' methods
 
-[12 §3](../spec/12-signers.md#3-methods).
+[13 §3](../spec/13-signers.md#3-methods).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `connect` | Asks for an identity | [12 §3.1](../spec/12-signers.md#31-connect) |
-| `decrypt` | Opens a record's encrypted and sealed fields | [12 §3.4](../spec/12-signers.md#34-decrypt) |
-| `derive` | Gives a secret of the app's own | [12 §3.5](../spec/12-signers.md#35-derive) |
-| `disconnect` | Lets go of an identity | [12 §3.2](../spec/12-signers.md#32-disconnect) |
-| `issue` | Makes a key | [12 §3.6](../spec/12-signers.md#36-issue) |
-| `nostr-decrypt` | Decrypts by NIP-44 | [12 §3.11](../spec/12-signers.md#311-nostr-decrypt) |
-| `nostr-encrypt` | Encrypts by NIP-44 | [12 §3.10](../spec/12-signers.md#310-nostr-encrypt) |
-| `nostr-key` | Gives the identity's Nostr key | [12 §3.8](../spec/12-signers.md#38-nostr-key) |
-| `nostr-sign` | Signs a Nostr event | [12 §3.9](../spec/12-signers.md#39-nostr-sign) |
-| `revoke` | Revokes a key | [12 §3.7](../spec/12-signers.md#37-revoke) |
-| `sign` | Signs a record | [12 §3.3](../spec/12-signers.md#33-sign) |
+| `connect` | Asks for an identity | [13 §3.1](../spec/13-signers.md#31-connect) |
+| `decrypt` | Opens a record's encrypted and sealed fields | [13 §3.4](../spec/13-signers.md#34-decrypt) |
+| `derive` | Gives a secret of the app's own | [13 §3.5](../spec/13-signers.md#35-derive) |
+| `disconnect` | Lets go of an identity | [13 §3.2](../spec/13-signers.md#32-disconnect) |
+| `issue` | Makes a key | [13 §3.6](../spec/13-signers.md#36-issue) |
+| `nostr-decrypt` | Decrypts by NIP-44 | [13 §3.11](../spec/13-signers.md#311-nostr-decrypt) |
+| `nostr-encrypt` | Encrypts by NIP-44 | [13 §3.10](../spec/13-signers.md#310-nostr-encrypt) |
+| `nostr-key` | Gives the identity's Nostr key | [13 §3.8](../spec/13-signers.md#38-nostr-key) |
+| `nostr-sign` | Signs a Nostr event | [13 §3.9](../spec/13-signers.md#39-nostr-sign) |
+| `revoke` | Revokes a key | [13 §3.7](../spec/13-signers.md#37-revoke) |
+| `sign` | Signs a record | [13 §3.3](../spec/13-signers.md#33-sign) |

@@ -1,4 +1,4 @@
-// What keys an identity has (spec/03-keys.md): a root key, kept somewhere safe,
+// What keys an identity has (spec/01-keys.md): a root key, kept somewhere safe,
 // gives a key to each device. One device is stolen, and the root cancels its key,
 // while the other goes on. scripts/sim/keys.ts tells it.
 

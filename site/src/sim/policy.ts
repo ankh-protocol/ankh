@@ -1,4 +1,4 @@
-// What a relay may choose (spec/08-policy.md): it says what it takes, such as how
+// What a relay may choose (spec/10-policy.md): it says what it takes, such as how
 // large, and refuses the rest. And it may ask for work: trying numbers until a
 // record's hash starts with enough zeros. scripts/sim/policy.ts tells it.
 

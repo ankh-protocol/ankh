@@ -17,7 +17,7 @@ const part = (text: string, name: string, words: string, at: string, type?: stri
 });
 const plain = (text: string): Part => ({ text });
 
-/** The start of each type of key that the protocol has (13 §5). */
+/** The start of each type of key that the protocol has (05 §5). */
 const KEY_TYPES: [string, string, string][] = [
   ['oC', 'SLH-DSA-SHA2-128s', 'what root keys are'],
   ['sC', 'Falcon-512', 'what signing keys are'],
@@ -30,18 +30,18 @@ function key(text: string): Part[] | undefined {
   if (!type) return undefined;
   const [start, name, use] = type;
   return [
-    part('u', 'Encoding', 'The rest is base64url.', '13 §5', 'multibase'),
-    part(start, 'Type of key', `The start of the bytes: the code of ${name}, ${use}. A few of its bits are in the next character.`, '13 §5', 'multicodec'),
-    part(text.slice(1 + start.length), 'The key', 'The key’s own bytes.', '13 §5'),
+    part('u', 'Encoding', 'The rest is base64url.', '05 §5', 'multibase'),
+    part(start, 'Type of key', `The start of the bytes: the code of ${name}, ${use}. A few of its bits are in the next character.`, '05 §5', 'multicodec'),
+    part(text.slice(1 + start.length), 'The key', 'The key’s own bytes.', '05 §5'),
   ];
 }
 
 function cid(text: string): Part[] | undefined {
   if (!/^bafkrei[a-z2-7…]+$/.test(text)) return undefined;
   return [
-    part('b', 'Encoding', 'The rest is base32, in lowercase.', '13 §2', 'multibase'),
-    part('afkrei', 'What it is', 'The codes `01 55 12 20`: a CID of version 1, of `raw` bytes, by SHA-256, 32 bytes long. So all of Ankh’s start the same. The last bits of them are in the next character.', '13 §2', 'multicodec'),
-    part(text.slice(7), 'The hash', 'The SHA-256 hash itself, of the canonical form if it’s of JSON.', '13 §2'),
+    part('b', 'Encoding', 'The rest is base32, in lowercase.', '05 §2', 'multibase'),
+    part('afkrei', 'What it is', 'The codes `01 55 12 20`: a CID of version 1, of `raw` bytes, by SHA-256, 32 bytes long. So all of Ankh’s start the same. The last bits of them are in the next character.', '05 §2', 'multicodec'),
+    part(text.slice(7), 'The hash', 'The SHA-256 hash itself, of the canonical form if it’s of JSON.', '05 §2'),
   ];
 }
 
@@ -49,54 +49,54 @@ function identity(text: string): Part[] | undefined {
   const m = /^did:([a-z0-9]+):(.*)$/s.exec(text);
   if (!m) return undefined;
   const [, method, id] = m as unknown as [string, string, string];
-  const parts = [part('did', 'Scheme', 'It’s a DID, a decentralized identifier: a standard form for names that nobody hands out.', '03 §1'), plain(':')];
-  if (method === 'null') return [...parts, part('null', 'Method', 'The method of DIDs that name no one.', '03 §1.1'), plain(':'), part(id, 'Nobody', 'There’s only this one. It has no keys, so its records are unsigned.', '03 §1.1')];
-  if (method !== 'key') return [...parts, part(method, 'Method', 'How to read what follows.', '03 §1'), plain(':'), part(id, 'Id', 'Whom it names, as the method says.', '03 §1')];
+  const parts = [part('did', 'Scheme', 'It’s a DID, a decentralized identifier: a standard form for names that nobody hands out.', '01 §1'), plain(':')];
+  if (method === 'null') return [...parts, part('null', 'Method', 'The method of DIDs that name no one.', '01 §1.1'), plain(':'), part(id, 'Nobody', 'There’s only this one. It has no keys, so its records are unsigned.', '01 §1.1')];
+  if (method !== 'key') return [...parts, part(method, 'Method', 'How to read what follows.', '01 §1'), plain(':'), part(id, 'Id', 'Whom it names, as the method says.', '01 §1')];
   return [
     ...parts,
-    part('key', 'Method', 'How to read what follows: it’s a public key itself, so there’s nothing to look up.', '03 §1'),
+    part('key', 'Method', 'How to read what follows: it’s a public key itself, so there’s nothing to look up.', '01 §1'),
     plain(':'),
-    part(id, 'Root key', 'The identity’s root key, an SLH-DSA-SHA2-128s public key. It signs only the records of the identity’s other keys. `u` says that it’s in base64url, and `oC` which type of key it is.', '13 §5'),
+    part(id, 'Root key', 'The identity’s root key, an SLH-DSA-SHA2-128s public key. It signs only the records of the identity’s other keys. `u` says that it’s in base64url, and `oC` which type of key it is.', '05 §5'),
   ];
 }
 
-/** An `ankh:` URI (01 §5.1): the space's part, if it's in one, and the record's. */
+/** An `ankh:` URI (02 §5.1): the space's part, if it's in one, and the record's. */
 function uri(text: string): Part[] | undefined {
   if (!text.startsWith('ankh:')) return undefined;
   const segments = text.slice('ankh:'.length).split('/');
   const record = (s: string[]): Part[] =>
     s.length === 2
-      ? [part(s[0]!, 'Author', 'Whose record it is.', '01 §2.2', 'identity'), part(s[1]!, 'Id', 'The record’s hash. It’s regular, so it has no slot.', '01 §2.1', 'CID')]
+      ? [part(s[0]!, 'Author', 'Whose record it is.', '02 §2.2', 'identity'), part(s[1]!, 'Id', 'The record’s hash. It’s regular, so it has no slot.', '02 §2.1', 'CID')]
       : [
-          part(s[0]!, 'Author', 'Whose record it is.', '01 §2.2', 'identity'),
-          part(s[1]!, 'Kind', 'What kind of record it is: the hash of its definition.', '01 §2.4', 'CID'),
-          part(s[2]!, 'Slot', 'Which of the author’s records of that kind it is. Percent-encoded, and it may be empty.', '01 §2.5', 'string'),
+          part(s[0]!, 'Author', 'Whose record it is.', '02 §2.2', 'identity'),
+          part(s[1]!, 'Kind', 'What kind of record it is: the hash of its definition.', '02 §2.4', 'CID'),
+          part(s[2]!, 'Slot', 'Which of the author’s records of that kind it is. Percent-encoded, and it may be empty.', '02 §2.5', 'string'),
         ];
   const parts =
     segments.length === 2 || segments.length === 3
       ? record(segments)
       : segments.length === 5 || segments.length === 6
         ? [
-            part(segments[0]!, 'Owner', 'Whose space the record is in.', '10 §1', 'identity'),
-            part(segments[1]!, 'Kind `space`', 'What comes before is an owner, and what follows is their space.', '10 §2', 'CID'),
-            part(segments[2]!, 'The space’s slot', 'Which of the owner’s spaces it is.', '10 §1', 'string'),
+            part(segments[0]!, 'Owner', 'Whose space the record is in.', '12 §1', 'identity'),
+            part(segments[1]!, 'Kind `space`', 'What comes before is an owner, and what follows is their space.', '12 §2', 'CID'),
+            part(segments[2]!, 'The space’s slot', 'Which of the owner’s spaces it is.', '12 §1', 'string'),
             ...record(segments.slice(3)),
           ]
         : undefined;
   if (!parts) return undefined;
-  return [part('ankh', 'Scheme', 'It’s the URI of a record, or of its address.', '01 §5.1'), plain(':'), ...parts.flatMap((p, i) => (i ? [plain('/'), p] : [p]))];
+  return [part('ankh', 'Scheme', 'It’s the URI of a record, or of its address.', '02 §5.1'), plain(':'), ...parts.flatMap((p, i) => (i ? [plain('/'), p] : [p]))];
 }
 
 function timestamp(text: string): Part[] | undefined {
   const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)\.(\d{3})Z$/.exec(text);
   if (!m) return undefined;
   return [
-    part(m[1]!, 'Date', 'Year, month and day.', '13 §7'),
+    part(m[1]!, 'Date', 'Year, month and day.', '05 §7'),
     plain('T'),
-    part(m[2]!, 'Time', 'Hours, minutes and seconds.', '13 §7'),
+    part(m[2]!, 'Time', 'Hours, minutes and seconds.', '05 §7'),
     plain('.'),
-    part(m[3]!, 'Milliseconds', 'Always three digits, even `000`: so each time has one form, and string order is time order.', '13 §7'),
-    part('Z', 'UTC', 'Always `Z`. Other time zones are invalid.', '13 §7'),
+    part(m[3]!, 'Milliseconds', 'Always three digits, even `000`: so each time has one form, and string order is time order.', '05 §7'),
+    part('Z', 'UTC', 'Always `Z`. Other time zones are invalid.', '05 §7'),
   ];
 }
 

@@ -55,7 +55,7 @@ export function remarkLinks({ root }: { root: string }) {
   };
 }
 
-/** A section, with the number of its chapter if it has one: `§2.1`, or `01 §2.1`. */
+/** A section, with the number of its chapter if it has one: `§2.1`, or `02 §2.1`. */
 const SECTION = /((?:\b\d\d )?§\d+(?:\.\d+)*)/;
 
 /**

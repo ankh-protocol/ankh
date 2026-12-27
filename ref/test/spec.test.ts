@@ -62,16 +62,16 @@ test('every definition in the spec is valid, and the ones it defines are this im
   }
 });
 
-test('the schema of definitions 02 §8.2 gives is this implementation\'s', () => {
-  const schemas = blocks('spec/02-definitions.md').filter((b) => b.section.startsWith('### 8.2') && typeof b.json === 'object' && b.json !== null && 'types' in b.json && !('name' in b.json));
+test('the schema of definitions 03 §8.2 gives is this implementation\'s', () => {
+  const schemas = blocks('spec/03-definitions.md').filter((b) => b.section.startsWith('### 8.2') && typeof b.json === 'object' && b.json !== null && 'types' in b.json && !('name' in b.json));
   assert.equal(schemas.length, 1);
   assert.deepEqual(schemas[0]!.json, DEFINITION_SCHEMA);
 });
 
 test('every pattern in the spec is an I-Regexp within the limits', () => {
   const patterns = files.flatMap((f) => blocks(f).flatMap((b) => patternsIn(b.json)));
-  // And the patterns 02 §5.1 and kinds/design.md#storage-and-slots give in their text, as examples of patterns and of errors.
-  const text = read('spec/02-definitions.md') + read('kinds/design.md');
+  // And the patterns 03 §5.1 and kinds/design.md#storage-and-slots give in their text, as examples of patterns and of errors.
+  const text = read('spec/03-definitions.md') + read('kinds/design.md');
   const inText = ['[a-z0-9-]+', '[0-9a-f]{40}', '[a-z]{1,64}', '[0-9a-f]{128}', '[a-z0-9]+(-[a-z0-9]+)*'];
   for (const p of [...inText, '[z-a]', '{3,2}']) assert.ok(text.includes(`\`${p}\``), `the spec no longer says ${p}`);
   patterns.push(...inText);
@@ -122,7 +122,7 @@ test('All kinds lists the kinds there are, and each standard one has a page with
   };
   assert.deepEqual(listed("The protocol's kinds"), Object.keys(PROTOCOL_DEFINITIONS));
   assert.deepEqual(listed('Standard kinds'), Object.keys(STANDARD_DEFINITIONS));
-  const own = read('spec/02-definitions.md');
+  const own = read('spec/03-definitions.md');
   assert.deepEqual([...own.slice(own.indexOf('## 9. ')).matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]), Object.keys(PROTOCOL_DEFINITIONS));
 
   for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
@@ -136,8 +136,8 @@ test('All kinds lists the kinds there are, and each standard one has a page with
   }
 });
 
-test('02 has a heading for every member and type of a definition, and tables that name them all', () => {
-  const text = read('spec/02-definitions.md');
+test('03 has a heading for every member and type of a definition, and tables that name them all', () => {
+  const text = read('spec/03-definitions.md');
   const headings = [...text.matchAll(/^### (\d\.\d+) (.*)$/gm)].map((m) => [m[1]!, m[2]!] as const);
   const members = Object.keys(DEFINITION_SCHEMA.body.fields);
   const named = headings.filter(([n]) => n.startsWith('3.')).flatMap(([, h]) => [...h.matchAll(/`(\w+)`/g)].map((m) => m[1]!));
@@ -147,8 +147,8 @@ test('02 has a heading for every member and type of a definition, and tables tha
   for (const [n, h] of headings.filter(([n]) => n.startsWith('5.'))) assert.ok(text.includes(`| ${h} (§${n}) |`), `${h} in the table of types`);
 });
 
-test('01 has a heading for every member of a record and path of meta, and tables that name them all', () => {
-  const text = read('spec/01-records.md');
+test('02 has a heading for every member of a record and path of meta, and tables that name them all', () => {
+  const text = read('spec/02-records.md');
   const under = (n: string) => [...text.matchAll(/^### (\d\.\d+) `([\w.]+)`$/gm)].filter((m) => m[1]!.startsWith(n)).map((m) => [m[1]!, m[2]!] as const);
   const envelope = under('2.');
   const meta = under('4.');
@@ -177,8 +177,8 @@ test('the index has every member, type, operator, error, limit and kind (docs/in
   same('In a request to publish', ['definitions', 'record', 'replaces']);
   same("A relay's limits", Object.keys(LIMIT_FLOORS));
   same('Kinds', Object.keys(ALL_DEFINITIONS));
-  // Operators and a query's members are in 06's tables.
-  const queries = read('spec/06-queries.md');
+  // Operators and a query's members are in 08's tables.
+  const queries = read('spec/08-queries.md');
   const operators = queries.slice(queries.indexOf('## 2. Filters'), queries.indexOf('## 4. Versions'));
   same('Operators', new Set([...[...operators.matchAll(/`(\$[a-zA-Z]+)`/g)].map((m) => m[1]!).filter((o) => !['$regex', '$where', '$expr', '$size', '$type'].includes(o)), '$from', '$select']));
   const members = queries.slice(queries.indexOf('| Member | Req. |'), queries.indexOf('Other members, or other'));

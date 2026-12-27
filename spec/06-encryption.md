@@ -1,4 +1,4 @@
-# 11 Encryption
+# 06 Encryption
 
 What relays and file servers can't read. An identity publishes an
 **encryption key**, and others seal to it what only that identity can open. A
@@ -12,10 +12,10 @@ sender ── sealed record ──▶ relay ── sealed record ──▶ reade
 ## 1. Encryption keys
 
 One of the protocol's own kinds
-([02 §9](02-definitions.md#9-the-protocols-own-kinds)), `encryption-key`,
+([03 §9](03-definitions.md#9-the-protocols-own-kinds)), `encryption-key`,
 addressable, with one record per key, signed by the root
-([02 §3.14](02-definitions.md#314-key)). Its slot is the key's name
-([03 §4](03-keys.md#4-key-records)), by which records say what they're sealed
+([03 §3.14](03-definitions.md#314-key)). Its slot is the key's name
+([01 §4](01-keys.md#4-key-records)), by which records say what they're sealed
 to (§2), as a key record's is for signing keys.
 
 ```json record
@@ -54,13 +54,13 @@ to (§2), as a key record's is for signing keys.
 }
 ```
 
-- `publicKey`: an X-Wing key ([13 §5](13-encoding.md#5-keys)).
+- `publicKey`: an X-Wing key ([05 §5](05-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
 - `name`: a label.
 - **Only the root signs one.** Whoever could publish one could read whatever is
   encrypted to the identity from then on, so a stolen signing key can neither
   replace it nor revoke it. The signer that holds the root makes it
-  ([12 §6.2](12-signers.md#62-encryption-keys)), never a client.
+  ([13 §6.2](13-signers.md#62-encryption-keys)), never a client.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
   decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys
@@ -76,7 +76,7 @@ to (§2), as a key record's is for signing keys.
 - Not the latest `updated`: naming or revoking an old key doesn't make it
   current.
 - Of several relays' answers, the latest. Senders SHOULD ask a home of theirs
-  ([09](09-homes.md)), as another relay may not have it.
+  ([11](11-homes.md)), as another relay may not have it.
 - If it's `revoked`, or of an unsupported algorithm, there is none: MUST NOT
   encrypt to an older one. That's also why these records can't be deleted or
   expire.
@@ -118,8 +118,8 @@ seal(ek, context, aad, m) = c ‖ box(HKDF-SHA256(ikm = ss, salt = "", info = UT
 - `ek`: an encryption key (§1). `c`: 1,120 bytes.
 - `ss`: 32 bytes; the sealer keeps it for protocols that derive keys from it
   ([Encryption](../kinds/channel-message.md#encryption)).
-- `context` separates uses ([13 §6](13-encoding.md#6-signatures)).
-- Encoded as base64url ([13 §3](13-encoding.md#3-binary-values)).
+- `context` separates uses ([05 §6](05-encoding.md#6-signatures)).
+- Encoded as base64url ([05 §3](05-encoding.md#3-binary-values)).
 
 **In a record:**
 
@@ -150,7 +150,7 @@ derives keys from a secret, as rooms do ([The secret](../kinds/room.md#the-secre
 
 ### 2.1 Sealed fields
 
-A `sealed` field ([02 §5.19](02-definitions.md#519-sealed)) holds a signed record,
+A `sealed` field ([03 §5.19](03-definitions.md#519-sealed)) holds a signed record,
 sealed to one identity:
 
 ```notation
@@ -160,14 +160,14 @@ aad = UTF-8(C({"field": field, "key": key, "kind": kind, "to": to}))
 ```
 
 - `inner`: a record signed by its author, of a kind with `readers` and
-  `publish` `refuse` ([02 §3.12](02-definitions.md#312-publish)), such as a
+  `publish` `refuse` ([03 §3.12](03-definitions.md#312-publish)), such as a
   [Room](../kinds/room.md). So relays refuse it if a reader
   publishes it bare.
 - `field`: the field's name. `kind`: that of the record the field is in, not
   of `inner`.
 - `to`, `key`: what the fields that the type's `to` and `key` name hold: whom
   it's to, and their encryption key it's sealed to.
-- `C`: the canonical form ([13 §1](13-encoding.md#1-json-and-canonical-form)).
+- `C`: the canonical form ([05 §1](05-encoding.md#1-json-and-canonical-form)).
 - `padding`: spaces (`0x20`). SHOULD make the plaintext a power of two bytes,
   at least 1,024, so its length tells little.
 
@@ -175,23 +175,23 @@ Sealing takes only a public key, so clients do it themselves, once a signer
 has signed `inner`.
 
 **Opening**, by the signer of the identity in `to`
-([12 §3.4](12-signers.md#34-decrypt)):
+([13 §3.4](13-signers.md#34-decrypt)):
 
 1. Open it with the decapsulation key that `key` names (§2), strip trailing
    spaces, and parse the rest, which MUST be the canonical form of a record.
 2. Check that record: that it's well formed, its `id` correct, and it follows
    its kind; that its kind has `readers` and `publish` `refuse`; that its
    author isn't `did:null:null`; that `to` is one of its readers
-   ([06 §12](06-queries.md#12-readers)); and if the type has `kind`, that its
+   ([08 §12](08-queries.md#12-readers)); and if the type has `kind`, that its
    kind is the one that field holds.
 
 If any step fails, it's `invalid`. Whoever uses `inner` then validates it
-([01 §8](01-records.md#8-validation)), fetching its author's key record as for
+([02 §8](02-records.md#8-validation)), fetching its author's key record as for
 any record.
 
 ### 2.2 Encrypted fields
 
-An `encrypted` field ([02 §5.18](02-definitions.md#518-encrypted)) holds a value its
+An `encrypted` field ([03 §5.18](03-definitions.md#518-encrypted)) holds a value its
 record's author keeps for themselves, sealed to their own current encryption
 key (§1):
 
@@ -207,10 +207,10 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
 - `value`: of the type's `of`. `padding`: as a sealed field's (§2.1).
 
 Clients seal it before a signer signs the record, as it takes only a public
-key. The author's signer opens it ([12 §3.4](12-signers.md#34-decrypt)): with
+key. The author's signer opens it ([13 §3.4](13-signers.md#34-decrypt)): with
 the decapsulation key that `key` names (§2), then strip trailing spaces, and
 parse the rest, which MUST be canonical JSON
-([13 §1](13-encoding.md#1-json-and-canonical-form)).
+([05 §1](05-encoding.md#1-json-and-canonical-form)).
 
 - **It opens only in a field of that name, in a record of that kind, by that
   author.** Moved anywhere else, or said to be from elsewhere, it doesn't
@@ -235,7 +235,7 @@ beside its URL:
 ```
 
 - `secret`: a ChaCha20-Poly1305 key, with its type
-  ([13 §5](13-encoding.md#5-keys)). MUST be 32 new random bytes for each
+  ([05 §5](05-encoding.md#5-keys)). MUST be 32 new random bytes for each
   file. The type stands for all of this section, so another way to encrypt
   files is another type.
 - `cid`: of the encrypted bytes, those at `url`. So servers keep, find and
@@ -302,7 +302,7 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
 | --- | --- |
 | In a wrap ([Wrap](../kinds/wrap.md)), or an `encrypted` field (§2.2) | its readers, or its author |
 | In a room ([Room](../kinds/room.md)) | its members, and whoever they give its secret |
-| In a space ([10](10-spaces.md)) | its members, those who were when they read it, and its relays |
+| In a space ([12](12-spaces.md)) | its members, those who were when they read it, and its relays |
 | Public | everyone |
 
 - Clients SHOULD encrypt files in spaces, where only the record is kept from

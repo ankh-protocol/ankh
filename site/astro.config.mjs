@@ -26,7 +26,7 @@ import { rehypeChapters, rehypeCode, rehypeProse, rehypeSections, remarkLinks } 
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
 export default defineConfig({
-  // Pages are at paths like /01-records/, built as 01-records/index.html, which
+  // Pages are at paths like /02-records/, built as 02-records/index.html, which
   // every static host serves there; the Markdown's links become those paths.
   build: { format: 'directory' },
   server: { port: 8642 },

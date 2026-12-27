@@ -3,7 +3,7 @@
 What an app asks for when it shows a pairing URI: the first request of a
 channel ([Pairing](channel-message.md#pairing)), left on its relays, encrypted,
 for whoever has the URI
-([06 §12.1](../spec/06-queries.md#121-unlisted-records)). So the URI
+([08 §12.1](../spec/08-queries.md#121-unlisted-records)). So the URI
 stays small enough for a QR code, however much the app asks for.
 
 ```json record
@@ -43,15 +43,15 @@ aad = UTF-8(C({"author": author, "locator": locator}))
 ```
 
 - `secret`: the 32 bytes in the URI. `locator` is in base64url in the record.
-- `box`: [11 §2](../spec/11-encryption.md#2-sealing). `C`: the canonical form
-  ([13 §1](../spec/13-encoding.md#1-json-and-canonical-form)).
+- `box`: [06 §2](../spec/06-encryption.md#2-sealing). `C`: the canonical form
+  ([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)).
 - `request`: the protocol's opening request, in the form of
-  [12 §2.1](../spec/12-signers.md#21-messages), with its `id`.
-- `padding`: as a sealed field's ([11 §2.1](../spec/11-encryption.md#21-sealed-fields)).
+  [13 §2.1](../spec/13-signers.md#21-messages), with its `id`.
+- `padding`: as a sealed field's ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
 - `author`: the record's, so nobody can pass the request off as another's.
 
 It has to fit in a record, which every relay takes up to 65,536 bytes of
-([08 §1.2](../spec/08-policy.md#12-limits)): a request of up to 32,768 bytes,
+([10 §1.2](../spec/10-policy.md#12-limits)): a request of up to 32,768 bytes,
 padded, does. A client with a longer one asks for less, and for the rest later.
 
 ## Finding it
@@ -62,7 +62,7 @@ By what the URI has, on each of its relays:
 { "where": { "kind": "<channel-request>", "author": "<the client's connection identity>", "body.locator": "Zk1x…" } }
 ```
 
-The service MUST check that it's valid ([01 §8](../spec/01-records.md#8-validation)),
+The service MUST check that it's valid ([02 §8](../spec/02-records.md#8-validation)),
 by the identity in the URI, and not expired, then open it, strip trailing spaces,
 and parse the rest, which MUST be a request in canonical form. If there is none
 that passes, the URI is no longer good: the service answers nothing, and SHOULD
@@ -71,7 +71,7 @@ tell the user to make a new one.
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {

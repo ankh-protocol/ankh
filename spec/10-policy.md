@@ -1,4 +1,4 @@
-# 08 Relay policy
+# 10 Relay policy
 
 What a relay may choose: whom it lets in, which records it takes,
 what it asks for them, how long it keeps them, and its limits. `/info` says
@@ -12,7 +12,7 @@ record ──▶ relay’s rules ── taken ──▶ kept
 
 ## 1. Relay information
 
-Every relay does all of [05 §5](05-relays.md#5-what-every-relay-supports).
+Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
 `GET /info` says what else it does, and what it asks. All but `ankh` is
 optional: `{"ankh": 1}` is a relay that takes every record, from anyone, for
 free.
@@ -44,7 +44,7 @@ free.
 
 | Member | Meaning | Absent |
 | --- | --- | --- |
-| `ankh` | The version of this specification it supports, and so every earlier one: all of [05 §5](05-relays.md#5-what-every-relay-supports). Now `1` | required |
+| `ankh` | The version of this specification it supports, and so every earlier one: all of [07 §5](07-relays.md#5-what-every-relay-supports). Now `1` | required |
 | `name`, `description`, `icon` | For people. `icon` is an image's URL | |
 | `operator` | The identity of who runs it | |
 | `contact`, `terms` | URLs: how to reach them, and the relay's rules in words | |
@@ -52,8 +52,8 @@ free.
 | `limits` | §1.2 | the least §1.2 allows |
 | `auth` | What it asks of requests: see below | nothing |
 | `publish` | Which records it takes, and on what terms (§1.1) | every record |
-| `meta` | The relay's own `meta` fields ([01 §4](01-records.md#4-meta)): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description` | none |
-| `accept` | The forms it takes: `did`, `root`, `alg` and `cid` as in [06 §7](06-queries.md#7-accept), `members` of a record ([01 §2](01-records.md#2-the-envelope)) and `indexModes` ([02 §7](02-definitions.md#7-indexes)). Each lists all of version 1's, and later ones. Others are `unsupported` | version 1's |
+| `meta` | The relay's own `meta` fields ([02 §4](02-records.md#4-meta)): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description` | none |
+| `accept` | The forms it takes: `did`, `root`, `alg` and `cid` as in [08 §7](08-queries.md#7-accept), `members` of a record ([02 §2](02-records.md#2-the-envelope)) and `indexModes` ([03 §7](03-definitions.md#7-indexes)). Each lists all of version 1's, and later ones. Others are `unsupported` | version 1's |
 | `features` | What it does beyond its version, by name, each with an object of its own settings, which may be `{}` | none |
 
 `auth` has:
@@ -67,16 +67,16 @@ free.
 
 - **A relay that anyone may read SHOULD NOT set `read`.** It has readers sign
   for what's public, ties all they read there to one identity, rooms too
-  ([06 §12.1](06-queries.md#121-unlisted-records)), and keeps answers from
-  shared caches ([05 §1.5](05-relays.md#15-caching)). Under load, it can ask
+  ([08 §12.1](08-queries.md#121-unlisted-records)), and keeps answers from
+  shared caches ([07 §1.5](07-relays.md#15-caching)). Under load, it can ask
   only those who ask too much of it.
 - Clients MUST ignore members they don't know, at any depth.
 - **A feature** is named by a later document with a name like a body field's
-  ([01 §3](01-records.md#3-the-body)), or by anyone else with a URL that
-  describes it. Nothing in [05 §5](05-relays.md#5-what-every-relay-supports)
+  ([02 §3](02-records.md#3-the-body)), or by anyone else with a URL that
+  describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
   is one, so clients never check for that.
 - It's the same for everyone who asks, and MUST NOT give away what a relay
-  hides, such as a space ([10 §6.3](10-spaces.md#63-hiding)).
+  hides, such as a space ([12 §6.3](12-spaces.md#63-hiding)).
 - It's for clients to know beforehand. The answer to a request is what
   counts: a relay may ask more or less of some (§4). A client that gets a
   refusal it didn't expect SHOULD fetch `/info` again.
@@ -88,23 +88,23 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 
 | Member | Meaning | Absent |
 | --- | --- | --- |
-| `where` | A filter on one record ([02 §5.17](02-definitions.md#517-filter)) | required |
-| `authors` | `"restricted"`: only from those it lets in, others get `restricted`. Of a record by nobody, who sends it ([05 §2](05-relays.md#2-publishing-records)) | anyone |
+| `where` | A filter on one record ([03 §5.17](03-definitions.md#517-filter)) | required |
+| `authors` | `"restricted"`: only from those it lets in, others get `restricted`. Of a record by nobody, who sends it ([07 §2](07-relays.md#2-publishing-records)) | anyone |
 | `work`, `challenges` | As in `auth`, of the record | none |
 | `maxBytes` | The largest, as `meta.bytes`; over it, `too-large` | `maxRecordBytes` |
 | `keep` | Days it keeps them after they arrive, at least, or `"forever"` | `"forever"` |
 | `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | it doesn't say |
 
 - As anywhere, a filter that names no space matches only public records
-  ([06 §2.3](06-queries.md#23-spaces-readers-and-unlisted-records)). A relay that takes records
+  ([08 §2.3](08-queries.md#23-spaces-readers-and-unlisted-records)). A relay that takes records
   in spaces has rules that name them.
 - **Whatever its rules say**, a relay takes these from an identity whose key
   records it holds: records of kinds `deletion` and `homes`
-  ([09 §2](09-homes.md#2-finding-them)), and key records that revoke a key.
+  ([11 §2](11-homes.md#2-finding-them)), and key records that revoke a key.
 - A relay that takes an author's records MUST take their key records.
 - **A place it keeps, it keeps for all who know it.** Once a relay holds a
   record by nobody of an unlisted kind
-  ([02 §3.9](02-definitions.md#39-unlisted)), it SHOULD take others of that kind
+  ([03 §3.9](03-definitions.md#39-unlisted)), it SHOULD take others of that kind
   with the same value without authentication, challenge or `authors`. So people
   in one conversation needn't say who they are, or all be let in. The rule's
   other members still apply. To bound it, a relay counts them against whoever
@@ -114,7 +114,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
   again if someone publishes it. An address goes with all its versions, by the
   rule of its current one, counting from when the last of them arrived.
 - `keep` never drops records that delete others, key records and `homes`
-  ([05 §3.1](05-relays.md#31-what-relays-do-with-key-records)), or space and
+  ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records)), or space and
   member records of a space it holds.
 - Without `keep`, a relay drops no record for its age.
 
@@ -125,18 +125,18 @@ out:
 
 | Limit | Of | At least |
 | --- | --- | --- |
-| `maxRecordBytes` | A record, as `meta.bytes`; key records are ~12 KB ([03 §4](03-keys.md#4-key-records)) | 65,536 |
-| `maxDefinitionBytes` | A request's definitions together ([05 §2](05-relays.md#2-publishing-records)) | 65,536 |
+| `maxRecordBytes` | A record, as `meta.bytes`; key records are ~12 KB ([01 §4](01-keys.md#4-key-records)) | 65,536 |
+| `maxDefinitionBytes` | A request's definitions together ([07 §2](07-relays.md#2-publishing-records)) | 65,536 |
 | `defaultLimit` | Records sent without `limit` | 20 |
 | `maxLimit` | Records sent, whatever `limit` | 100 |
 | `maxSubscriptions` | Open subscriptions per client | 20 |
 | `maxQueryBytes` | A query's body, before any `Content-Encoding`; over it, `too-large` | 4,194,304 |
 | `maxConditions` | Operators in all of a query's filters: each that starts with `$`, but `$from` and `$select`, and each value compared by itself | 100 |
 | `maxQueryValues` | Values per `$in`, `$nin`, `$all`, include | 1,000 |
-| `maxSubqueryDepth` | Subqueries in one another ([06 §8](06-queries.md#8-joins)) | 2 |
+| `maxSubqueryDepth` | Subqueries in one another ([08 §8](08-queries.md#8-joins)) | 2 |
 | `maxSubqueries` | Subqueries per query | 4 |
 | `maxSubqueryValues` | Values of all of a query's subqueries | 10,000 |
-| `maxIncludes` | Includes per query ([06 §9](06-queries.md#9-includes)) | 8 |
+| `maxIncludes` | Includes per query ([08 §9](08-queries.md#9-includes)) | 8 |
 | `maxIncluded` | Records they find for a page | 1,000 |
 | `maxRegistrations` | An identity's registrations for push notifications ([14 §1](14-push.md#1-registrations)) | 20 |
 | `maxPushQueries` | Queries in one | 10 |
@@ -168,7 +168,7 @@ know.
 
 | Type | Members | Met by |
 | --- | --- | --- |
-| `work` | `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again with that record remade to `bits` of work ([01 §7](01-records.md#7-proof-of-work)) |
+| `work` | `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again with that record remade to `bits` of work ([02 §7](02-records.md#7-proof-of-work)) |
 | `url` | `url`; `expires`; optional `description`, what meeting it gives, for people | Doing whatever the page asks (a captcha, an invite code, the relay's rules, a payment in Monero), then sending again |
 
 A `url` challenge:
@@ -178,7 +178,7 @@ A `url` challenge:
 - Is a page for `Accept: text/html`. For `application/json` it answers
   `{"status": "pending"}`, `"done"` or `"expired"`, with no auth,
   `Cache-Control: no-store`, `Vary: Accept` and CORS
-  ([05 §1.4](05-relays.md#14-cors)). While `pending` it has the challenge's
+  ([07 §1.4](07-relays.md#14-cors)). While `pending` it has the challenge's
   `expires`, and its `description` if it has one.
 - Is polled by the client while the page is open: every 2 s, or as
   `Retry-After` says. On `done`, send again; on `expired` or after
@@ -191,7 +191,7 @@ it challenges again.
   and `challenge-required` when what let it through ends.
 - Relays MUST NOT challenge these from an identity whose key records they
   hold: a key record that revokes a key
-  ([03 §7](03-keys.md#7-changing-and-revoking-keys)), and records of kinds
+  ([01 §7](01-keys.md#7-changing-and-revoking-keys)), and records of kinds
   `deletion` and `homes`. Other kinds that delete
   ([04 §5](04-versions.md#5-deletion)) may carry anything, so they are
   challenged as any record is.
@@ -206,7 +206,7 @@ Ankh-Challenge: https://relay.example.com/challenges/9f3kq2…
 
 - It's for the identity a challenge to that request would be asked of, and
   only on answers to publishing and to requests with auth. It MUST NOT be on
-  one that shared caches may keep ([05 §1.5](05-relays.md#15-caching)).
+  one that shared caches may keep ([07 §1.5](07-relays.md#15-caching)).
 - The request went through, and clients MAY ignore the header. One that
   doesn't gets the URL as JSON for what to tell the user, and opens the page
   only if they choose to.
@@ -217,8 +217,8 @@ Ankh-Challenge: https://relay.example.com/challenges/9f3kq2…
 ## 3. Identities for one relay
 
 When a relay wants a request authenticated, and it needn't be as the user
-([07 §7.1](07-authentication.md#71-as-whom)), a client makes an identity for the
-relay ([03 §1](03-keys.md#1-the-identity)) with one signing key, publishes
+([09 §7.1](09-authentication.md#71-as-whom)), a client makes an identity for the
+relay ([01 §1](01-keys.md#1-the-identity)) with one signing key, publishes
 its key record and authenticates with it. It does so by itself, without asking
 the user, whether or not they have an identity.
 

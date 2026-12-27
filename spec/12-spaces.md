@@ -1,8 +1,8 @@
-# 10 Spaces
+# 12 Spaces
 
 A **space** holds records that aren't public. Its owner lists the members, and
 the relays it names serve it only to them. Those relays can read everything in
-it (§8): what they shouldn't is encrypted ([11](11-encryption.md)).
+it (§8): what they shouldn't is encrypted ([06](06-encryption.md)).
 
 ```diagram spaces
 space ── records ──▶ its members
@@ -12,7 +12,7 @@ space ── records ──▶ its members
 ## 1. The space record
 
 An addressable record of kind `space`, authored by the owner. Its address
-names the space ([01 §5.1](01-records.md#51-a-records-uri)):
+names the space ([02 §5.1](02-records.md#51-a-records-uri)):
 
 ```uri
 ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
@@ -43,7 +43,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 
 | Field | Meaning |
 | --- | --- |
-| `relays` | Base URLs ([05 §1.1](05-relays.md#11-relay-urls)) of the relays holding the space. Required, at least one. |
+| `relays` | Base URLs ([07 §1.1](07-relays.md#11-relay-urls)) of the relays holding the space. Required, at least one. |
 | `visibility` | `"hidden"` (default): only members see it. `"listed"`: anyone may read the space record, members the rest (§6.3). `"public"`: anyone may read it all (§6.2). |
 | `name` | Display name. |
 | `avatar` | Its picture, always shown small ([Media and emoji](../kinds/media.md)). Whoever may read the space record can open it, encrypted or not: anyone, if `listed` or `public`. |
@@ -89,7 +89,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 ```
 
 - **It is in itself** (`space` `self`,
-  [02 §3.11](02-definitions.md#311-space)): its `space` is its own address,
+  [03 §3.11](03-definitions.md#311-space)): its `space` is its own address,
   written in the short form above.
 - A hidden space SHOULD have a random slot, so a link doesn't hint at its
   topic.
@@ -106,13 +106,13 @@ part of every address in the space.
   `moderator` member; handing on the community means handing on its root.
 - A **personal space** has the owner as its only member (bookmarks, drafts,
   mutes, settings). Have one per purpose; limit an app to one with a limited
-  key ([03 §4.1](03-keys.md#41-limited-keys)) or a signer permission
-  ([12 §4](12-signers.md#4-permissions)).
+  key ([01 §4.1](01-keys.md#41-limited-keys)) or a signer permission
+  ([13 §4](13-signers.md#4-permissions)).
 
 ## 2. Records in a space
 
 A record is in a space when its envelope has `space`
-([01 §2.8](01-records.md#28-space)). Without it, the record is public.
+([02 §2.8](02-records.md#28-space)). Without it, the record is public.
 
 The space is part of an addressable record's **address**: (space, author,
 kind, slot) ([04 §1](04-versions.md#1-addresses-and-versions)). So every kind works in a
@@ -123,13 +123,13 @@ ankh:<alice>/<follow>/<bob>
 ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/<alice>/<follow>/<bob>
 ```
 
-Besides [01 §8](01-records.md#8-validation), a record with `space` is valid
+Besides [02 §8](02-records.md#8-validation), a record with `space` is valid
 only if:
 
 1. `space` is the short-form address of a record of kind `space`.
 2. Its kind doesn't say `space` `forbidden`, as `key` and `auth` do
-   ([02 §3.11](02-definitions.md#311-space)). (Definitions are never in a
-   space: [05 §4](05-relays.md#4-kinds).)
+   ([03 §3.11](03-definitions.md#311-space)). (Definitions are never in a
+   space: [07 §4](07-relays.md#4-kinds).)
 
 A kind's definition also says if its records must be in a space (`required`,
 as `member`'s does, or `self`, as `space`'s does), and if they're the owner's
@@ -138,7 +138,7 @@ alone (`author` `owner`).
 - Every version at an address has the same `space`. Records can't move
   between spaces; a copy is a new record.
 - A record in a space has a URI in it
-  ([01 §5.2](01-records.md#52-referring-to-things)), which names the space.
+  ([02 §5.2](02-records.md#52-referring-to-things)), which names the space.
   A reference from outside reveals that the space exists; clients SHOULD warn
   first.
 - A **deletion**, of any kind ([04 §5](04-versions.md#5-deletion)), is in the
@@ -198,7 +198,7 @@ space. Slot = the member's identity.
 - Removing a member = deleting their member record. What they wrote stays
   unless a moderator removes it.
 - The owner signs with a signing key, which may be limited to the space
-  ([03 §4.1](03-keys.md#41-limited-keys)), so the root can stay offline.
+  ([01 §4.1](01-keys.md#41-limited-keys)), so the root can stay offline.
 
 ## 4. Removal
 
@@ -222,7 +222,7 @@ reason from a list:
 ```
 
 - What it names may be anyone's in its space, but never of a kind with
-  `deleters` `[]` ([02 §3.7](02-definitions.md#37-deleters)), nor, from a
+  `deleters` `[]` ([03 §3.7](03-definitions.md#37-deleters)), nor, from a
   moderator, of a kind only the owner writes (`author` `owner` or `space`
   `self`): the space record, member records, and any other.
 - It may name an identity, to remove everything they wrote in the space
@@ -248,9 +248,9 @@ deletions. A space record published later restarts it empty.
 
 ## 6. What relays do
 
-Every relay supports spaces ([05 §5](05-relays.md#5-what-every-relay-supports)),
+Every relay supports spaces ([07 §5](07-relays.md#5-what-every-relay-supports)),
 though its rules may take few records in them, or none
-([08 §1.1](08-policy.md#11-which-records-it-takes)). It decides access from the space
+([10 §1.1](10-policy.md#11-which-records-it-takes)). It decides access from the space
 record, member records and deletions it holds, at each request, asking no
 other relay.
 
@@ -259,12 +259,12 @@ other relay.
 | **may read** | owner, any member, or anyone if `public` |
 | **may see** | able to read, or anyone if `listed` |
 
-Identity comes from authentication ([07 §7](07-authentication.md#7-relays)).
+Identity comes from authentication ([09 §7](09-authentication.md#7-relays)).
 Anonymous requests count as "anyone".
 
 ### 6.1 Publishing
 
-After validation ([05 §2](05-relays.md#2-publishing-records)) and before
+After validation ([07 §2](07-relays.md#2-publishing-records)) and before
 anything depending on stored state (`duplicate`, `conflict`, `current`,
 `deleted`), a relay checks:
 
@@ -298,18 +298,18 @@ arrive.
 
 To anyone who may not read a space, its records don't exist:
 
-- **Queries, subscriptions, counts** ([06](06-queries.md)),
-  subqueries ([06 §8](06-queries.md#8-joins) rule 2) and HyperLogLog
+- **Queries, subscriptions, counts** ([08](08-queries.md)),
+  subqueries ([08 §8](08-queries.md#8-joins) rule 2) and HyperLogLog
   registers match only what the asker may read. Records of kinds with `publish` `pass`
   ([04 §4](04-versions.md#4-expiration)) go only to subscriptions that may
   read their space.
 - **Publish answers** omit `current`
-  ([05 §2](05-relays.md#2-publishing-records)) unless the request may read
+  ([07 §2](07-relays.md#2-publishing-records)) unless the request may read
   the space, and `replaces` is refused
-  ([05 §2.1](05-relays.md#21-replacing-a-version)).
+  ([07 §2.1](07-relays.md#21-replacing-a-version)).
 
 **A filter matches records in a space only if it names spaces** with a
-top-level condition on `space` ([06 §2.3](06-queries.md#23-spaces-readers-and-unlisted-records)): an
+top-level condition on `space` ([08 §2.3](08-queries.md#23-spaces-readers-and-unlisted-records)): an
 address, `$eq`/`$in` with addresses, or `$exists: true` (every space the
 asker may read). Any other filter matches only public records.
 
@@ -330,7 +330,7 @@ In a `listed` or `public` space, the space record is public; the rest of a
 ### 6.4 Caching
 
 Answers that depend on who asked MUST NOT be cached by shared caches
-([05 §1.5](05-relays.md#15-caching)); any authenticated query reaching into a
+([07 §1.5](07-relays.md#15-caching)); any authenticated query reaching into a
 space is one. Anonymous answers are the same for everyone, so `public`
 spaces cache normally.
 
@@ -354,7 +354,7 @@ removed member can still read there.
 - **Relays** read everything in the spaces they hold. One dishonest relay can
   leak it all. Encrypt what they shouldn't read.
 - **Files** that records name are on other servers, open to anyone with their
-  URLs, unless encrypted ([11 §3](11-encryption.md#3-encrypted-files)).
+  URLs, unless encrypted ([06 §3](06-encryption.md#3-encrypted-files)).
 - **Signatures:** a leaked record still proves who wrote it.
 - **Traffic:** observers see which relays a client talks to; relays see who
   reads what.

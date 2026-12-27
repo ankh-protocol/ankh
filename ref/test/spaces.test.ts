@@ -12,7 +12,7 @@ import type { PutResult, Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, K, makeIdentity, record, storeWith, T0, testKinds, text, type TestIdentity } from './helpers.ts';
 
-// The Book Club: an identity of its own, which owns the space (10 §1.1).
+// The Book Club: an identity of its own, which owns the space (12 §1.1).
 const club = makeIdentity('club');
 const alice = makeIdentity('alice');
 const bob = makeIdentity('bob');
@@ -85,7 +85,7 @@ test('an address in a space is the space\'s address and the record\'s; a space r
   }
 });
 
-test('the space record, members and deletions in a space are checked as their definitions and 11 say', () => {
+test('the space record, members and deletions in a space are checked as their definitions and 12 say', () => {
   const keys = [club, alice, bob].map((w) => w.issue(0));
   const reason = (e: AnkhRecord) => {
     const v = validateRecord(e, keys, testKinds);
@@ -277,7 +277,7 @@ test('moderators remove records from a space, by address and by id, and members 
   assert.deepEqual(s.publish(deletion, alice.identity), { ok: true });
 });
 
-test('only the owner removes what only the owner writes, by id or by address (02 §3.10, 10 §4)', () => {
+test('only the owner removes what only the owner writes, by id or by address (03 §3.10, 12 §4)', () => {
   const s = clubStore();
   assert.deepEqual(s.publish(member(club, 'reader'), club.identity), { ok: true });
   assert.equal(s.roleIn(SPACE, club.identity), 'owner', 'a member record naming the owner changes nothing');

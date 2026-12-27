@@ -56,7 +56,7 @@ export const DEFINITIONS = {
   follow: FOLLOW_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
   statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', storage: 'regular', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
-  /** A regular kind only a space's owner writes (02 §3.10): only the owner removes one. */
+  /** A regular kind only a space's owner writes (03 §3.10): only the owner removes one. */
   announcement: { name: 'announcement', storage: 'regular', space: 'required', author: 'owner', body: { type: 'object', fields: { content: { type: 'string', max: 1000 } }, required: ['content'] } },
   article: {
     name: 'article',
@@ -83,7 +83,7 @@ export const DEFINITIONS = {
       },
     },
   },
-  /** 02 §5.18's example of an encrypted field. */
+  /** 03 §5.18's example of an encrypted field. */
   notes: {
     name: 'example-notes',
     storage: 'addressable',
@@ -141,7 +141,7 @@ export const DEFINITIONS = {
     storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } } },
   },
-  /** Something for sale, sorted by its price (02 §7). */
+  /** Something for sale, sorted by its price (03 §7). */
   listing: {
     name: 'listing',
     storage: 'addressable',
@@ -160,7 +160,7 @@ export const DEFINITIONS = {
     storage: 'regular',
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' } } } },
   },
-  /** A ticket in a tracker: its slot and fields take patterns (02 §5.1). */
+  /** A ticket in a tracker: its slot and fields take patterns (03 §5.1). */
   ticket: {
     name: 'ticket',
     storage: 'addressable',
@@ -176,7 +176,7 @@ export const DEFINITIONS = {
     },
   },
   /**
-   * A card: unions and members the kind doesn't name (02 §5.13). Its body
+   * A card: unions and members the kind doesn't name (03 §5.13). Its body
    * isn't closed, nor is `extra`, nor the union `embed`.
    */
   card: {
@@ -212,7 +212,7 @@ export const DEFINITIONS = {
           index: ['exact'],
           variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
         },
-        // A tagged union as an array's elements, its tag indexed (02 §5.12).
+        // A tagged union as an array's elements, its tag indexed (03 §5.12).
         media: {
           type: 'array',
           max: 4,
@@ -226,14 +226,14 @@ export const DEFINITIONS = {
             },
           },
         },
-        // An array of an untagged union, indexed in a mode each variant allows (02 §7.5).
+        // An array of an untagged union, indexed in a mode each variant allows (03 §7.5).
         labels: { type: 'array', max: 8, index: ['exact'], of: { type: 'union', variants: { word: { type: 'string', max: 64 }, number: { type: 'integer' } } } },
         extra: { type: 'object', closed: false, fields: { source: { type: 'url', max: 2048 } } },
       },
       closed: false,
     },
   },
-  /** A statement that may take the place of an earlier one, which publishing it deletes (02 §6.3, 04 §5). */
+  /** A statement that may take the place of an earlier one, which publishing it deletes (03 §6.3, 04 §5). */
   correction: {
     name: 'correction',
     storage: 'regular',
@@ -248,7 +248,7 @@ export const DEFINITIONS = {
       required: ['content'],
     },
   },
-  /** A moderator's action on others' records, with a reason from a list, which deletes them (02 §6.3, 10 §4). */
+  /** A moderator's action on others' records, with a reason from a list, which deletes them (03 §6.3, 12 §4). */
   takedown: {
     name: 'takedown',
     storage: 'regular',
@@ -287,11 +287,11 @@ const keyRecords = new Map<string, AnkhRecord>();
 
 /**
  * A test identity: a root with label `<name>/root` and signing keys with labels
- * `<name>/key/<n>` (03 §10). Key records are cached, because SLH-DSA signing is slow.
+ * `<name>/key/<n>` (01 §10). Key records are cached, because SLH-DSA signing is slow.
  */
 export function makeIdentity(name: string) {
   const r = root(`${name}/root`);
-  /** A signing key, with what records it signs name in `key` (03 §4). */
+  /** A signing key, with what records it signs name in `key` (01 §4). */
   const named = (k: Signer) => ({ ...k, id: keySlot(r.identity, k.key, k.allow) });
   const signing = (n: number) => named(key(`${name}/key/${n}`));
   /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
@@ -317,7 +317,7 @@ export function makeIdentity(name: string) {
     }
     return keyRecords.get(cacheKey)!;
   };
-  /** Signing key n as a key limited by `allow` names itself in records (03 §4.1). */
+  /** Signing key n as a key limited by `allow` names itself in records (01 §4.1). */
   const limited = (n: number, allow: Filter[]) => named(limitedSigner(signing(n), allow));
   return { name, identity: r.identity, root: r, signing, limited, issue };
 }
@@ -330,7 +330,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  * says otherwise; without, it is regular, a `statement` unless `kind` says
  * otherwise. A later version passes the version it `edits`, and keeps its
  * `published`; or it gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
- * that space (10 §2).
+ * that space (12 §2).
  */
 export function record(
   who: TestIdentity,
@@ -353,7 +353,7 @@ export function record(
 }
 
 /** A post's or a statement's body. */
-/** A reference to a record (01 §5.2): its author, kind and id, and its slot if it has one. */
+/** A reference to a record (02 §5.2): its author, kind and id, and its slot if it has one. */
 export const uri = uriOf;
 /** What a record says of one it refers to, in refs (kinds/fields.md#references): its URI, the id seen, and relay hints. */
 export const ref = refOf;
@@ -383,7 +383,7 @@ export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }
 
-/** Give a store a kind's definition, as one fetched from `/kinds/<kind>` (05 §4). */
+/** Give a store a kind's definition, as one fetched from `/kinds/<kind>` (07 §4). */
 export function teach(s: Store, definition: Definition): DefinitionResult {
   return s.addDefinition(kindOf(definition), definitionBytes(definition));
 }

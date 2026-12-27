@@ -1,4 +1,4 @@
-# 13 Encoding and cryptography
+# 05 Encoding and cryptography
 
 The bytes under everything else: JSON's one form, hashes and
 CIDs, algorithms, keys, signatures and timestamps.
@@ -49,7 +49,7 @@ exactly `length` bytes, canonical base32 (no padding, no stray low bits).
 **Supported:** well-formed and `raw/sha2-256`.
 
 - A record's `id`, `kind`, `key` and `space` kind
-  ([01 §2](01-records.md#2-the-envelope)) MUST be supported.
+  ([02 §2](02-records.md#2-the-envelope)) MUST be supported.
 - Elsewhere a CID need only be well-formed; compare as strings.
 - MUST reject the rest: base58btc, uppercase, CIDv0 `Qm…`, bare multihashes.
   `json` (`0x0200`) CIDs are well-formed, unsupported.
@@ -66,7 +66,7 @@ D(x; m...) = the CID of UTF-8(C(x without members m...))
 | --- | --- |
 | CIDs | base32, prefix `b` (§2); sort as strings |
 | keys | base64url, prefix `u` (§5) |
-| identities | DIDs ([03 §1](03-keys.md#1-the-identity)) |
+| identities | DIDs ([01 §1](01-keys.md#1-the-identity)) |
 | signatures, ciphertexts | base64url ([RFC 4648 §5](https://www.rfc-editor.org/rfc/rfc4648#section-5)), no prefix |
 
 base64url: MUST reject padding, foreign characters, nonzero unused low bits.
@@ -78,13 +78,13 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | `slhdsa-sha2-128s-pub`, `0x1220` | 32 B | 7,856 B signature | root keys |
 | Falcon-512, round 3 ([specification v1.2](https://falcon-sign.info/falcon.pdf)), padded signatures | `falcon-512-pub`, `0x1230` | 897 B | 666 B signature | signing keys |
 | X-Wing ([draft-connolly-cfrg-xwing-kem](https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem-11)): ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) with X25519 ([RFC 7748](https://www.rfc-editor.org/rfc/rfc7748)) | `mlkem-768-x25519-pub`, `0x120e` | 1,216 B | 1,120 B ciphertext | encryption keys |
-| ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)), in chunks as [11 §3](11-encryption.md#3-encrypted-files) says | `chacha20-poly1305`, `0xa000` | 32 B, secret | 16 B more a chunk | files' secrets |
+| ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)), in chunks as [06 §3](06-encryption.md#3-encrypted-files) says | `chacha20-poly1305`, `0xa000` | 32 B, secret | 16 B more a chunk | files' secrets |
 
 - MUST support all of them; MUST reject one in a role it isn't allowed.
 - **Round 3 Falcon**, not FN-DSA, which may come later as its own type
   ([rationale](../docs/rationale.md#falcon-512-for-signing-keys)).
 - Unlisted types are **unsupported**: well-formed per §5, but what they sign
-  can't be validated ([01 §8](01-records.md#8-validation)), and files
+  can't be validated ([02 §8](02-records.md#8-validation)), and files
   encrypted under them can't be opened.
 
 ## 5. Keys
@@ -113,12 +113,12 @@ uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 - Unsupported types: well-formed if 1–4,096 key bytes in `u`, or ≤ 256 bytes
   in `z` (base58btc, e.g. `z6Mk…`).
 - A key isn't an identity, and MUST NOT have the `did:key:` that
-  identities have ([03 §1](03-keys.md#1-the-identity)).
+  identities have ([01 §1](01-keys.md#1-the-identity)).
 - **Names:** `publicKey` holds a public key. `secret` holds a file's key, the
   only secret one of these a record holds
-  ([11 §3](11-encryption.md#3-encrypted-files)). `key` holds a CID that names
-  one ([03 §4](03-keys.md#4-key-records),
-  [11 §1](11-encryption.md#1-encryption-keys)).
+  ([06 §3](06-encryption.md#3-encrypted-files)). `key` holds a CID that names
+  one ([01 §4](01-keys.md#4-key-records),
+  [06 §1](06-encryption.md#1-encryption-keys)).
 
 ## 6. Signatures
 
@@ -133,7 +133,7 @@ Later algorithms with a context parameter use it as SLH-DSA does.
 
 | Context (ASCII) | Signed object | Signed by |
 | --- | --- | --- |
-| `ankh/v1/record` | the id of a record | the key its `key` member names ([01 §8](01-records.md#8-validation)): a signing key, or the root, if the kind has `key` `root` ([02 §3.14](02-definitions.md#314-key)) |
+| `ankh/v1/record` | the id of a record | the key its `key` member names ([02 §8](02-records.md#8-validation)): a signing key, or the root, if the kind has `key` `root` ([03 §3.14](03-definitions.md#314-key)) |
 
 ## 7. Timestamps
 
@@ -153,9 +153,9 @@ Exactly `YYYY-MM-DDTHH:MM:SS.sssZ` (`toISOString()`, years 0000–9999):
 
 | Object | Maximum |
 | --- | --- |
-| Record body | 8 levels of nesting, counting the body itself ([01 §3](01-records.md#3-the-body)) |
-| Indexed values in a record | 256 values indexed `exact` or `prefix` ([02 §7.6](02-definitions.md#76-limits)) |
-| Kind definition | 32 indexed paths ([02 §7.6](02-definitions.md#76-limits)) |
+| Record body | 8 levels of nesting, counting the body itself ([02 §3](02-records.md#3-the-body)) |
+| Indexed values in a record | 256 values indexed `exact` or `prefix` ([03 §7.6](03-definitions.md#76-limits)) |
+| Kind definition | 32 indexed paths ([03 §7.6](03-definitions.md#76-limits)) |
 
 MUST reject objects over these. Record size: per relay
-([08 §1.2](08-policy.md#12-limits)).
+([10 §1.2](10-policy.md#12-limits)).

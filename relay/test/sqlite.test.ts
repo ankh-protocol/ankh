@@ -146,7 +146,7 @@ test('every query: the same records in the same order, and the same pages', () =
         if (!page.next) break;
         after = page.next;
       }
-      // How well a record matches a search is each relay's judgment (06 §3): SQLite ranks by BM25, so best-first orders may differ.
+      // How well a record matches a search is each relay's judgment (08 §3): SQLite ranks by BM25, so best-first orders may differ.
       const ranked = name.includes('meta.score');
       assert.deepEqual(ranked ? [...seen].sort() : seen, ranked ? [...expected].sort() : expected, `${name}, pages of ${limit ?? 'any size'}`);
     }
@@ -186,7 +186,7 @@ test('a big log is read in order of arrival from any point, past what a small se
   }
 });
 
-test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (01 §4.2)', () => {
+test('a database keeps the last meta.seq it gave, though its record is gone and the clock is behind (02 §4.2)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ankh-sqlite-'));
   try {
     const path = join(dir, 'relay.db');
@@ -205,7 +205,7 @@ test('a database keeps the last meta.seq it gave, though its record is gone and 
   }
 });
 
-test('includes find the same records, in the same order (06 §9)', () => {
+test('includes find the same records, in the same order (08 §9)', () => {
   const { mem, sql } = world();
   const include = [
     { where: { 'meta.uri': { $in: { $select: 'body.subject' } } } },

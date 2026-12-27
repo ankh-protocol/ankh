@@ -1,4 +1,4 @@
-# 06 Queries
+# 08 Queries
 
 A query is a JSON object with a filter, `where`, modelled on
 MongoDB's. The same query is answered once, as a page, or streamed as records
@@ -13,7 +13,7 @@ app ── query ──▶ relay ── matching records ──▶ app
 
 `GET /query?q=<query>`. **One URL per query.** Any other form is `400 invalid`:
 
-- `q` is the canonical form ([13 §1](13-encoding.md#1-json-and-canonical-form)).
+- `q` is the canonical form ([05 §1](05-encoding.md#1-json-and-canonical-form)).
 - Percent-encode every UTF-8 byte except `A`–`Z` `a`–`z` `0`–`9` `-` `.` `_`
   `~` as uppercase `%XX` (Python's `quote(s, safe="")`). Space is `%20`.
   `encodeURIComponent` and `curl` need fixing up.
@@ -21,11 +21,11 @@ app ── query ──▶ relay ── matching records ──▶ app
 
 The [test vectors](../ref/vectors/) have valid and invalid URLs.
 
-Over 8,000 bytes ([05 §1.3](05-relays.md#13-requests-and-responses)): `POST`
+Over 8,000 bytes ([07 §1.3](07-relays.md#13-requests-and-responses)): `POST`
 the query as the body, any JSON form. A relay MUST take shorter ones too, but
 no cache answers them.
 
-Answer, or an error ([05 §1.6](05-relays.md#16-errors)):
+Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 
 ```json page
 { "records": [{ "id": "bafkreiccc3…", … }, { "id": "bafkreibbb2…44", … }], "next": "c2FtcGxl" }
@@ -34,8 +34,8 @@ Answer, or an error ([05 §1.6](05-relays.md#16-errors)):
 | Member | Req. | Meaning |
 | --- | --- | --- |
 | `where` | yes | Filter (§2); `{}` matches all |
-| `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([02 §7.4](02-definitions.md#74-sort)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
-| `limit` | no | Capped at `maxLimit`; default `defaultLimit` ([08 §1.2](08-policy.md#12-limits)) |
+| `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([03 §7.4](03-definitions.md#74-sort)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
+| `limit` | no | Capped at `maxLimit`; default `defaultLimit` ([10 §1.2](10-policy.md#12-limits)) |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `fields` | no | Projection (§6) |
 | `accept` | no | Forms the client can check (§7) |
@@ -46,7 +46,7 @@ Other members, or other `sort` fields, are `invalid`.
 ## 2. Filters
 
 **Paths** name what a condition is on: `author`, `body.a.b`, `meta.x`
-([01 §4](01-records.md#4-meta)). Paths through arrays of objects reach each
+([02 §4](02-records.md#4-meta)). Paths through arrays of objects reach each
 element. `<post>` means the kind named `post`.
 
 Members are ANDed. A scalar means equality; an object applies
@@ -81,7 +81,7 @@ Example, follows at any work and strangers with 20 bits:
 
 A body-path condition is decided only where the kind
 indexes the path (`prefix` for `$prefix`, `exact` otherwise,
-[02 §7](02-definitions.md#7-indexes)); elsewhere it's **unknown**, like SQL
+[03 §7](03-definitions.md#7-indexes)); elsewhere it's **unknown**, like SQL
 `NULL` (three-valued `$and`, `$or`, `$not`, `$nor`). A record matches only
 when the filter is true, so neither `{"body.topics": "x"}` nor its `$ne`
 matches unindexed kinds. In `$elemMatch` the joined path must be indexed.
@@ -92,21 +92,21 @@ strings.
 
 - Operands are strings, integers, booleans; never arrays or objects.
 - Ranges compare same types only: integers by value, strings by code point.
-  Timestamps ([13 §7](13-encoding.md#7-timestamps)) are strings.
+  Timestamps ([05 §7](05-encoding.md#7-timestamps)) are strings.
 - `published`, `updated`, `expires` against non-timestamps: `invalid`.
 - A regular record's `updated` is its `published`.
 - A `null` member is absent: `{"key": {"$exists": false}}` finds records by
-  `did:null:null` ([01 §6](01-records.md#6-records-by-nobody)).
+  `did:null:null` ([02 §6](02-records.md#6-records-by-nobody)).
 - `$all` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
 - Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
 
 ### 2.3 Spaces, readers and unlisted records
 
-Records in a space ([10](10-spaces.md)) match only a filter with
+Records in a space ([12](12-spaces.md)) match only a filter with
 a top-level `space` condition: an address, `$eq`/`$in` of addresses, or
 `$exists: true`. Otherwise only public records match, in `where`, `$from`
-and a key's `allow` ([03 §4.1](03-keys.md#41-limited-keys)). Results are
-limited to readable spaces ([10 §6.2](10-spaces.md#62-reading)).
+and a key's `allow` ([01 §4.1](01-keys.md#41-limited-keys)). Results are
+limited to readable spaces ([12 §6.2](12-spaces.md#62-reading)).
 
 **Readers.** Records of a kind with `readers` match only a filter with a
 top-level `kind` condition naming it, and only for their readers (§12).
@@ -185,14 +185,14 @@ record.
 ## 7. Accept
 
 Records the client can't check aren't sent
-([01 §8](01-records.md#8-validation)):
+([02 §8](02-records.md#8-validation)):
 
 | Member | Lists | Record sent only if | Default |
 | --- | --- | --- | --- |
 | `did` | DID methods | `author`'s and `space` owner's method listed | `["key"]` |
-| `root` | Root key types ([13 §4](13-encoding.md#4-algorithms)) | `author`'s and `space` owner's root listed | `["slhdsa-sha2-128s-pub"]` |
-| `alg` | Signing key types | Signing key listed; records signed by a root ([02 §3.14](02-definitions.md#314-key)) exempt | `["falcon-512-pub"]` |
-| `cid` | CID codec/hash ([13 §2](13-encoding.md#2-hashing)) | `id`, `kind`, `key`, `space`'s kind listed | `["raw/sha2-256"]` |
+| `root` | Root key types ([05 §4](05-encoding.md#4-algorithms)) | `author`'s and `space` owner's root listed | `["slhdsa-sha2-128s-pub"]` |
+| `alg` | Signing key types | Signing key listed; records signed by a root ([03 §3.14](03-definitions.md#314-key)) exempt | `["falcon-512-pub"]` |
+| `cid` | CID codec/hash ([05 §2](05-encoding.md#2-hashing)) | `id`, `kind`, `key`, `space`'s kind listed | `["raw/sha2-256"]` |
 
 - **Defaults never change** in later versions.
 - Unknown values and members are ignored; a member left empty passes nothing
@@ -221,12 +221,12 @@ current versions matching `$from` form the set. Home feed minus mutes:
 
 Slots and fields that name an identity compare with `author`; those that name a
 record or an address, with `meta.uri`
-([01 §5.2](01-records.md#52-referring-to-things)).
+([02 §5.2](02-records.md#52-referring-to-things)).
 
 1. No `sort`, `limit` or `versions`. Matches current, undeleted, unexpired
    versions.
 2. Sees only what this client could, with the query's `accept`.
-3. May nest, within the limits in [08 §1.2](08-policy.md#12-limits).
+3. May nest, within the limits in [10 §1.2](10-policy.md#12-limits).
 4. Too many values: `unsupported`. **Never truncate.**
 5. In a subscription, sets track arrivals, replacements and deletions; new
    values apply to later records only.
@@ -277,12 +277,12 @@ record. Any other is `invalid`:
 | `author` | one `kind` and one `slot` | authors' profiles |
 | `slot` | one `kind` and one `author` | whom of the page's authors someone follows |
 | `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([Reaction](../kinds/reaction.md)) |
-| `slot` | one `kind`, whose slot is made `from` its `author` ([02 §3.3](02-definitions.md#33-slot)) | key records |
+| `slot` | one `kind`, whose slot is made `from` its `author` ([03 §3.3](03-definitions.md#33-slot)) | key records |
 
 "One" is the value, or `$eq` with it. With `author`, `slot` or a body field,
 `space` is one address, or absent. The body field holds one value, not an array,
 and the kind's slot is made `from` it, and from nothing else but `author` or
-`space` ([02 §3.3](02-definitions.md#33-slot)). A kind the relay doesn't know
+`space` ([03 §3.3](03-definitions.md#33-slot)). A kind the relay doesn't know
 finds nothing.
 
 **The answer** has `included`, which may be `[]`:
@@ -295,7 +295,7 @@ finds nothing.
   see.
 
 **Limits:** an include selects at most `maxQueryValues` values, and all of
-them find at most `maxIncluded` records ([08 §1.2](08-policy.md#12-limits)).
+them find at most `maxIncluded` records ([10 §1.2](10-policy.md#12-limits)).
 For more, the relay sends a shorter page, with `next`. If a page of one record
 is still too much, it sends what fits, with `"incomplete": true`.
 
@@ -315,7 +315,7 @@ is still too much, it sends what fits, with `"incomplete": true`.
 A **subscription** is a query with `Accept: text/event-stream` (any method):
 stored matches, `live`, then new matches. `Accept` decides (a stream only if
 it names `text/event-stream` with `q` not `0`; `*/*` gets JSON). Errors are
-JSON ([05 §1.6](05-relays.md#16-errors)). Otherwise `200`,
+JSON ([07 §1.6](07-relays.md#16-errors)). Otherwise `200`,
 `text/event-stream`, `Cache-Control: no-store`, `Vary: Accept`, and
 [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
 
@@ -363,7 +363,7 @@ the last `meta.seq` read, with `meta.seq` in `fields`:
 ```
 
 - If it sends `limit` records before `live`, or as many as `maxLimit`
-  ([08 §1.2](08-policy.md#12-limits)), there may be more: open it again from
+  ([10 §1.2](10-policy.md#12-limits)), there may be more: open it again from
   the last.
 - Otherwise nothing is missing, and it goes on with what arrives. Once it ends,
   open it again from the last.
@@ -380,7 +380,7 @@ way. It answers `{"count": 42}`.
 - Counts what `accept` allows; never deleted or expired records.
 - `"current"`: regular records plus addresses whose current version matches.
   `"all"`: every version. Follows and reactions are one address per author
-  and target ([02 §3.3](02-definitions.md#33-slot)), so they count people.
+  and target ([03 §3.3](03-definitions.md#33-slot)), so they count people.
 - A relay MAY estimate, with `"approximate": true`.
 - Don't add counts across relays: merge them (§11.1), or show the largest.
 
@@ -400,13 +400,13 @@ h = SHA-256(C(query) ‖ item)
 ```
 
 - `C(query)`: the count query's canonical form
-  ([13 §1](13-encoding.md#1-json-and-canonical-form)). `item`: the address's
-  `ankh:` URI ([01 §5.1](01-records.md#51-a-records-uri)), or a regular record's id.
+  ([05 §1](05-encoding.md#1-json-and-canonical-form)). `item`: the address's
+  `ankh:` URI ([02 §5.1](02-records.md#51-a-records-uri)), or a regular record's id.
   Both UTF-8.
 - `h[0]` picks the register; the value is the leading zero bits of `h[1..31]`
   plus one. Keep the max.
 - `hll` is the registers in order, base64url
-  ([13 §3](13-encoding.md#3-binary-values)), 342 characters.
+  ([05 §3](05-encoding.md#3-binary-values)), 342 characters.
 - **Merge** by taking each register's max across relays. Records fetched
   elsewhere are one more count, with registers of their own.
 - No registers with `"all"`.
@@ -442,7 +442,7 @@ See the [test vectors](../ref/vectors/).
 With `split`, a count comes in ranges of time, each with a **fingerprint** of the
 records in it. Whoever has the same records gets the same fingerprints, so two
 relays can find where they differ without listing what they have
-([05 §6](05-relays.md#6-syncing)):
+([07 §6](07-relays.md#6-syncing)):
 
 ```json count-query
 { "where": { "kind": "<post>" }, "split": 4 }
@@ -473,7 +473,7 @@ Only counts have it. The relay:
 | --- | --- |
 | `from` | The `updated` of its first record. It ends before the next one's `from` |
 | `count` | How many records it has, at least 1 |
-| `fingerprint` | The CID ([13 §2](13-encoding.md#2-hashing)) of the canonical form of an array of their ids, in that order |
+| `fingerprint` | The CID ([05 §2](05-encoding.md#2-hashing)) of the canonical form of an array of their ids, in that order |
 
 - Nothing counted: `"ranges": []`.
 - It MUST be exact: no `approximate`. There is no `hll`.
@@ -484,7 +484,7 @@ Only counts have it. The relay:
 
 ## 12. Readers
 
-A kind's `readers` ([02 §3.8](02-definitions.md#38-readers)) list who may
+A kind's `readers` ([03 §3.8](03-definitions.md#38-readers)) list who may
 read its records: everyone a record holds at the paths listed. Only a
 record's **readers** may read it:
 
@@ -492,20 +492,20 @@ record's **readers** may read it:
 { "where": { "kind": "<wrap>", "body.to": "did:key:uoCQ1CJy…dKsw" } }
 ```
 
-authenticated ([07 §7](07-authentication.md#7-relays)) as
+authenticated ([09 §7](09-authentication.md#7-relays)) as
 `did:key:uoCQ1CJy…dKsw`, finds the wraps sent to them
 ([Wrap](../kinds/wrap.md)).
 
 - To anyone else they don't exist: queries, subscriptions, counts, HyperLogLog
   registers, subqueries (§8 rule 2), and publish answers' `current`
-  ([05 §2](05-relays.md#2-publishing-records)) leave them out.
+  ([07 §2](07-relays.md#2-publishing-records)) leave them out.
   Records of kinds with `publish` `pass` go only to subscriptions
   authenticated as a reader.
 - **A filter matches them only if it names their kind**, with a top-level
   `kind` condition: the kind, or `$eq` or `$in` with it. So no other
   filter's answer depends on who asked.
 - Answers to filters that name such a kind depend on who asked
-  ([05 §1.5](05-relays.md#15-caching)).
+  ([07 §1.5](07-relays.md#15-caching)).
 - If a query isn't authenticated, and any filter in it names a kind that the
   relay knows to have readers, the relay MUST answer `auth-required`. An empty
   answer would look like there was nothing to read. If the relay learns such a
@@ -517,7 +517,7 @@ authenticated ([07 §7](07-authentication.md#7-relays)) as
 
 ### 12.1 Unlisted records
 
-A kind with `unlisted` ([02 §3.9](02-definitions.md#39-unlisted)) names a field
+A kind with `unlisted` ([03 §3.9](03-definitions.md#39-unlisted)) names a field
 by which alone its records are found. A filter matches one only if it has, both
 at its top level:
 
@@ -537,24 +537,24 @@ at its top level:
 - **It isn't an error.** What else a filter matches, it still matches, and what
   it leaves out isn't told, as that would show there is something.
 - Reading them needs no authentication for its own sake. A relay that asks for
-  it of every request (`auth.read`, [08 §1](08-policy.md#1-relay-information))
+  it of every request (`auth.read`, [10 §1](10-policy.md#1-relay-information))
   asks for it here too.
 - Relays SHOULD NOT log these values, and MUST NOT give them to anyone.
 
 ## 13. What relays index
 
-What each kind's definition says ([02 §7](02-definitions.md#7-indexes)), every
+What each kind's definition says ([03 §7](03-definitions.md#7-indexes)), every
 envelope member but `sig` and `nonce`, `meta.uri` and `meta.deletes`. A
 relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
 record's definition has a mode it doesn't know, it takes the record, and its
-answer ([05 §2](05-relays.md#2-publishing-records)) lists what it skips, by path:
+answer ([07 §2](07-relays.md#2-publishing-records)) lists what it skips, by path:
 
 ```json published
 { "id": "bafkreiccc3…", "unindexed": { "body.title": ["prefix"] } }
 ```
 
 A relay MAY refuse (`422 unsupported`, with a `message`) only queries beyond
-[05 §5](05-relays.md#5-what-every-relay-supports) or over its limits
-([08 §1.2](08-policy.md#12-limits)). It may return short pages with `next`
+[07 §5](07-relays.md#5-what-every-relay-supports) or over its limits
+([10 §1.2](10-policy.md#12-limits)). It may return short pages with `next`
 instead. It MUST always apply `accept`, top-level `meta.bytes` ranges and
 `fields`.

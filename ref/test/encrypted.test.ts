@@ -1,4 +1,4 @@
-// Encrypted fields (02 §5, 11 §2.2), as clients make them and signers open them (12 §3.4).
+// Encrypted fields (03 §5, 06 §2.2), as clients make them and signers open them (13 §3.4).
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ const id = alice.identity;
 const bob = makeIdentity('bob').identity;
 const OLD = kem('encrypted/old');
 const NOW = kem('encrypted/now');
-/** Every key Alice has had: old ones are kept (11 §1). */
+/** Every key Alice has had: old ones are kept (06 §1). */
 const secrets = (k: string) => [OLD, NOW].find((x) => keySlot(id, x.key) === k)?.secretKey;
 type Template = { kind: string; published: string; updated: string; slot: string; body: Record<string, unknown> };
 const template = (d: Definition, body: Record<string, unknown>): Template => ({ kind: kindOf(d), published: at(1), updated: at(1), slot: '', body });
@@ -109,7 +109,7 @@ test('after a key is changed, the old one still opens what names it, and a recor
   assert.deepEqual(decrypt(moved, PAIR).body.b, { [ENCRYPTED]: 'y' });
 });
 
-test('encrypted is only a field\'s type, names its key, and what\'s in it takes nothing relays act on (02 §5.19)', () => {
+test('encrypted is only a field\'s type, names its key, and what\'s in it takes nothing relays act on (03 §5.19)', () => {
   const def = (t: unknown, { required = ['key'], ...more }: Record<string, unknown> = {}) => () => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { key: { type: 'cid' }, x: t }, required }, ...more });
   const encrypted = (of: unknown) => ({ type: 'encrypted', key: 'body.key', of });
   const string = { type: 'string' };
@@ -147,7 +147,7 @@ test('a key may be named in the slot: one record for each key, encrypted to it',
 test('encryption vectors open, or don\'t, as they say', () => {
   const v = JSON.parse(readFileSync(new URL('../vectors/encryption.json', import.meta.url), 'utf8'));
   const has = (k: string) => (k in v.decapsulationKeysHex ? Uint8Array.from(Buffer.from(v.decapsulationKeysHex[k], 'hex')) : undefined);
-  // Only the definitions given, as a request to a signer has them (12 §2.3), none built in.
+  // Only the definitions given, as a request to a signer has them (13 §2.3), none built in.
   const lookupIn = (definitions: Definition[]) => { const map = new Map(definitions.map((d) => [kindOf(d), d])); return (kind: string) => map.get(kind); };
   assert.ok(v.cases.length > 0);
   for (const c of v.cases) {

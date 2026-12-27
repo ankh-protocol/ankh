@@ -1,4 +1,4 @@
-// How someone signs in to a website (spec/07-authentication.md): with a pass that
+// How someone signs in to a website (spec/09-authentication.md): with a pass that
 // they sign, for that website and ten minutes, and no password. If the website
 // passes it on to another, that one refuses it. scripts/sim/auth.ts tells it.
 

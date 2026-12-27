@@ -1,5 +1,5 @@
 {
-  "description": "Kind definitions (02): each valid definition with its id, the CID of its canonical form (02 §2), and the paths it indexes with their modes (02 §7); definitions that are invalid (02 §8.2), each with the reason this implementation gives; and patterns (02 §5.1), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
+  "description": "Kind definitions (03): each valid definition with its id, the CID of its canonical form (03 §2), and the paths it indexes with their modes (03 §7); definitions that are invalid (03 §8.2), each with the reason this implementation gives; and patterns (03 §5.1), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
   "valid": [
     {
       "name": "key (the spec's)",
@@ -4273,7 +4273,7 @@
       }
     },
     {
-      "name": "route (the spec's example, 02 §7)",
+      "name": "route (the spec's example, 03 §7)",
       "definition": {
         "name": "route",
         "storage": "addressable",

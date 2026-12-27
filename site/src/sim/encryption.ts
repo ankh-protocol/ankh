@@ -1,4 +1,4 @@
-// What encryption does (spec/11-encryption.md): Heidi's message is locked with a
+// What encryption does (spec/06-encryption.md): Heidi's message is locked with a
 // lock that only Ivy's key opens. A relay carries it, and can't read it.
 // scripts/sim/encryption.ts tells it.
 

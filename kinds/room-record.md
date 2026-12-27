@@ -2,9 +2,9 @@
 
 What relays see of anything said in a [Room](room.md): a signed record,
 encrypted under the room's key, in a record by nobody
-([01 §6](../spec/01-records.md#6-records-by-nobody)). It says where it belongs
+([02 §6](../spec/02-records.md#6-records-by-nobody)). It says where it belongs
 only to those who know the room's locator
-([06 §12.1](../spec/06-queries.md#121-unlisted-records)).
+([08 §12.1](../spec/08-queries.md#121-unlisted-records)).
 
 ```json record
 {
@@ -41,12 +41,12 @@ ciphertext = box(key, aad, UTF-8(C(inner)) ‖ padding)
 aad = UTF-8(C(the body without ciphertext))
 ```
 
-- `box`: [11 §2](../spec/11-encryption.md#2-sealing). `key`: the room's
+- `box`: [06 §2](../spec/06-encryption.md#2-sealing). `key`: the room's
   ([The secret](room.md#the-secret)). `C`: the canonical form
-  ([13 §1](../spec/13-encoding.md#1-json-and-canonical-form)).
+  ([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)).
 - `inner`: a signed record of a [kind for rooms](room.md#kinds-for-rooms), whose
   `locator` is this one's.
-- `padding`: as a sealed field's ([11 §2.1](../spec/11-encryption.md#21-sealed-fields)).
+- `padding`: as a sealed field's ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
 
 The room's secret is all it takes, so clients do it, not signers.
 
@@ -59,7 +59,7 @@ record. Ignore it unless that record:
 2. has this `locator`;
 3. is by a member of that version of the room;
 4. has the same `expires`, or neither has one;
-5. is valid ([01 §8](../spec/01-records.md#8-validation)), its author's key
+5. is valid ([02 §8](../spec/02-records.md#8-validation)), its author's key
    record fetched as for any record; and
 6. counts now ([Changing it](room.md#changing-it)).
 
@@ -82,7 +82,7 @@ Deleting a message in a room ([Message](message.md#editing-and-deleting)) has
 every client hide it. Relays still hold what it said, encrypted. To have them
 drop that too, its sender must have named a `deleter`:
 
-- It's a new identity, made for this room alone ([03 §1](../spec/03-keys.md#1-the-identity)),
+- It's a new identity, made for this room alone ([01 §1](../spec/01-keys.md#1-the-identity)),
   whose key record is on the room's relays. MUST NOT be the user's own, or that
   of another room.
 - It deletes as any `deleters` do ([04 §5](../spec/04-versions.md#5-deletion)):
@@ -97,7 +97,7 @@ drop that too, its sender must have named a `deleter`:
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {

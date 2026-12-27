@@ -1,4 +1,4 @@
-// Sealed fields (02 §5, 11 §2.1), in wraps (kinds/wrap.md) and in kinds like them, as a signer opens them (12 §3.4).
+// Sealed fields (03 §5, 06 §2.1), in wraps (kinds/wrap.md) and in kinds like them, as a signer opens them (13 §3.4).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -121,7 +121,7 @@ test('what\'s inside must be a record of a kind for sealing, known to the signer
   assert.deepEqual(open(holding(invoice, invoice.kind), INVOICE).kinds, [invoice.kind]);
 });
 
-test('sealed is only a field\'s type, and names the slot or required fields of the body (02 §5)', () => {
+test('sealed is only a field\'s type, and names the slot or required fields of the body (03 §5)', () => {
   const base = { to: { type: 'identity' }, key: { type: 'cid' }, kind: { type: 'cid' }, text: { type: 'string' } };
   const def = (t: unknown, required = ['to', 'key', 'kind']) => () => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { ...base, x: t }, required } });
   const sealed = { type: 'sealed', to: 'body.to', key: 'body.key' };

@@ -61,7 +61,7 @@ test('records of retired and compromised keys stay valid, and say if the key was
   assert.deepEqual(validate(post, [compromised]), { valid: true, signer: alice.signing(0).id, revoked: 'compromised' });
 });
 
-test('a key\'s state is its current version\'s, and revocations are permanent (03 §6, §7)', () => {
+test('a key\'s state is its current version\'s, and revocations are permanent (01 §6, §7)', () => {
   const k0 = alice.issue(0);
   const compromised = alice.issue(0, { at: 200, edits: k0, revoked: 'compromised', name: 'Lost' });
   const later = alice.issue(0, { at: 300, edits: compromised, name: 'Found', until: 9_000 });
@@ -103,7 +103,7 @@ test('a record\'s key is the slot of its key record', () => {
   assert.equal(ev.key, alice.issue(1).slot);
 });
 
-test('a kind with key root is signed by the root alone, whoever\'s kind it is, and no other is (02 §3.14)', () => {
+test('a kind with key root is signed by the root alone, whoever\'s kind it is, and no other is (03 §3.14)', () => {
   const pledge: Definition = { name: 'pledge', storage: 'regular', key: 'root', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
   const lookup = (kind: string) => (kind === kindOf(pledge) ? pledge : testKinds(kind));
   const why = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.reason);
@@ -123,7 +123,7 @@ test('a kind with key root is signed by the root alone, whoever\'s kind it is, a
   assert.match(why(validate(limited)), /are signed by the author's root/);
 });
 
-test('a stolen signing key can neither replace, revoke nor delete an encryption key (02 §3.14, 11 §1)', () => {
+test('a stolen signing key can neither replace, revoke nor delete an encryption key (03 §3.14, 06 §1)', () => {
   const s = storeWith(T0 + 1_000, [alice]);
   const own = kem('alice/0').key;
   const mine = record(alice, { kind: ENCRYPTION_KEY_KIND, slot: keySlot(alice.identity, own), body: { publicKey: own }, signer: alice.root });
@@ -137,7 +137,7 @@ test('a stolen signing key can neither replace, revoke nor delete an encryption 
   assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, edits: mine, slot: mine.slot, body: { publicKey: own, revoked: 'compromised' } })), 'invalid');
   assert.equal(code(record(alice, { kind: DELETION_KIND, at: 10, body: { identities: [alice.identity] } })), 'ok');
   assert.deepEqual(s.query({ where: { author: alice.identity, kind: ENCRYPTION_KEY_KIND } }).map((e) => e.id), [mine.id]);
-  // Its root signed it, so a client that knows no type of signing key can still check it (06 §7).
+  // Its root signed it, so a client that knows no type of signing key can still check it (08 §7).
   const found = s.query({ where: { author: alice.identity }, accept: { alg: [] } });
   assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([KEY_KIND, ENCRYPTION_KEY_KIND]));
 });

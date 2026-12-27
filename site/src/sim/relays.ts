@@ -1,4 +1,4 @@
-// What a relay does (spec/05-relays.md): a post goes from an app to a relay, which
+// What a relay does (spec/07-relays.md): a post goes from an app to a relay, which
 // checks it, keeps it, and gives it to whoever asks. Then someone changes a post
 // and sends it, and the relay refuses it. scripts/sim/relays.ts tells it.
 

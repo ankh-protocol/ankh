@@ -1,4 +1,4 @@
-// What a kind is (spec/02-definitions.md): a blank form that anyone can make, and
+// What a kind is (spec/03-definitions.md): a blank form that anyone can make, and
 // a relay is given. The relay takes a record that fits it, and refuses one that
 // doesn't, of kinds it had never seen. scripts/sim/kinds.ts tells it.
 

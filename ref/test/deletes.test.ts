@@ -1,4 +1,4 @@
-// 02 §6.3, 04 §5: fields with `deletes`, by which a kind of any definition deletes what its records name.
+// 03 §6.3, 04 §5: fields with `deletes`, by which a kind of any definition deletes what its records name.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -22,7 +22,7 @@ const ids = (rs: { id: string }[]) => rs.map((r) => r.id).sort();
 const correction = (who: typeof gina, ms: number, replaces?: string, more: { space?: string } = {}) =>
   record(who, { kind: K.correction, at: ms, body: { content: 'Friday.', ...(replaces === undefined ? {} : { replaces }) }, ...more });
 
-test('deletes goes on an id or address with a target in the same space, or an identity, in a kind whose records last (02 §5, §8.2)', () => {
+test('deletes goes on an id or address with a target in the same space, or an identity, in a kind whose records last (03 §5, §8.2)', () => {
   const field = { type: 'id', target: { space: 'same' }, deletes: true };
   const kind = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { gone: field }) => {
     const d = { name: 'x', storage: 'regular', expires: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more } as Record<string, unknown>;
@@ -99,7 +99,7 @@ test('addresses named by a field with deletes follow a deletion\'s rules', () =>
   assert.equal(code(s.publish(own)), 'invalid');
 });
 
-test('meta.deletes is what a record deletes, by whichever kind, and finds it (06 §1)', () => {
+test('meta.deletes is what a record deletes, by whichever kind, and finds it (08 §1)', () => {
   const s = store();
   const mine = record(gina, { body: text('Thursday.') });
   const article = formatAddress(gina.identity, K.article, 'a');
@@ -118,7 +118,7 @@ test('meta.deletes is what a record deletes, by whichever kind, and finds it (06
   assert.throws(() => checkQuery({ where: {}, sort: { 'meta.deletes': 1 } }), /sort is by/);
 });
 
-test('only the kind deletion goes unchallenged: another that deletes may carry anything (08 §2)', () => {
+test('only the kind deletion goes unchallenged: another that deletes may carry anything (10 §2)', () => {
   const s = store();
   const target = record(gina, { body: text('x') });
   const asks = storeWith(NOW, [], { gate: { challenge: ({ record: e }: { record: AnkhRecord }) => [{ type: 'work', id: e.id, bits: 20 }] } as never });
@@ -128,7 +128,7 @@ test('only the kind deletion goes unchallenged: another that deletes may carry a
   assert.equal(s.isDeletion(correction(gina, 1, target.id)), true);
 });
 
-test('in a space: moderators delete by any kind that does; others need a role to publish one; and all of them outlast the space (10 §4–6)', () => {
+test('in a space: moderators delete by any kind that does; others need a role to publish one; and all of them outlast the space (12 §4–6)', () => {
   const s = store();
   const mod = makeIdentity('deletes-hugo');
   const SPACE = formatAddress(gina.identity, SPACE_KIND, 'club');
@@ -224,7 +224,7 @@ test('outside spaces, no one deletes another\'s records by naming them, whatever
   assert.ok(!r.ok && r.code === 'invalid' && /only its author's records/.test(r.message));
 });
 
-test('in a space, naming an identity reaches only that space; others\' takes a moderator, and spares what only the owner writes (10 §4)', () => {
+test('in a space, naming an identity reaches only that space; others\' takes a moderator, and spares what only the owner writes (12 §4)', () => {
   const s = store();
   const ivo = makeIdentity('deletes-ivo');
   s.put(ivo.issue(0));
@@ -267,7 +267,7 @@ test('in a space, naming an identity reaches only that space; others\' takes a m
   assert.equal(s.current(SPACE), undefined);
 });
 
-test('a key\'s limits on meta.deletes cover identities (03 §4.1)', () => {
+test('a key\'s limits on meta.deletes cover identities (01 §4.1)', () => {
   const e = record(gina, { kind: DELETION_KIND, body: { identities: [gina.identity] } });
   const one = record(gina, { kind: DELETION_KIND, body: { ids: [cidOf({})] } });
   const but: Filter = { 'meta.deletes': { $ne: gina.identity } };
@@ -276,7 +276,7 @@ test('a key\'s limits on meta.deletes cover identities (03 §4.1)', () => {
   assert.equal(matchesRecord(e, { 'meta.deletes': { $exists: false } }, DELETION_DEFINITION), false);
 });
 
-test('whom an address\'s slot names may delete it, if its kind\'s deleters say slot, in a space or out of one (02 §3.7, 04 §5)', () => {
+test('whom an address\'s slot names may delete it, if its kind\'s deleters say slot, in a space or out of one (03 §3.7, 04 §5)', () => {
   const INVITE: Definition = { name: 'invite', storage: 'addressable', slot: { type: 'identity' }, deleters: ['author', 'slot'], body: { type: 'object', fields: {} } };
   const kind = kindOf(INVITE);
   const lookup = (k: string) => (k === kind ? INVITE : standardKinds(k));
@@ -309,7 +309,7 @@ test('whom an address\'s slot names may delete it, if its kind\'s deleters say s
   assert.equal(s.get(invite(20).id), undefined);
 });
 
-test('a target\'s author is any of those its paths name (02 §6.2)', () => {
+test('a target\'s author is any of those its paths name (03 §6.2)', () => {
   const REPLY: Definition = {
     name: 'answer',
     storage: 'regular',

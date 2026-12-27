@@ -42,8 +42,8 @@ signs everything else, such as this one for her phone:
 `slot` is the new key's name, and `key` the root's. If the phone is stolen, the
 root revokes its key, and she is still the same identity.
 
-*Rules: [03 §1](../spec/03-keys.md#1-the-identity),
-[03 §4](../spec/03-keys.md#4-key-records).*
+*Rules: [01 §1](../spec/01-keys.md#1-the-identity),
+[01 §4](../spec/01-keys.md#4-key-records).*
 
 ## 2. A definition says what a post is
 
@@ -75,8 +75,8 @@ topic, and by the words in them. The definition's hash is the **kind**:
 
 Nobody registers it, and nobody can change what it means.
 
-*Rules: [02 §1](../spec/02-definitions.md#1-from-definition-to-query),
-[02 §2](../spec/02-definitions.md#2-kind-ids). All the kinds there are:
+*Rules: [03 §1](../spec/03-definitions.md#1-from-definition-to-query),
+[03 §2](../spec/03-definitions.md#2-kind-ids). All the kinds there are:
 [All kinds](../kinds/README.md).*
 
 ## 3. She writes a record
@@ -107,15 +107,15 @@ Her **signer** gets that, with the kind's definition, so it can check the post,
 and say what it is if it has to ask her. It adds `id`, the hash of all that, and
 `sig`, her phone key's signature of the id. The app never sees the key.
 
-*Rules: [01 §2](../spec/01-records.md#2-the-envelope),
-[01 §7](../spec/01-records.md#7-proof-of-work),
-[12 §2.3](../spec/12-signers.md#23-definitions),
-[12 §3.3](../spec/12-signers.md#33-sign).*
+*Rules: [02 §2](../spec/02-records.md#2-the-envelope),
+[02 §7](../spec/02-records.md#7-proof-of-work),
+[13 §2.3](../spec/13-signers.md#23-definitions),
+[13 §3.3](../spec/13-signers.md#33-sign).*
 
 ## 4. The app publishes it
 
 To each of her **homes**, the relays that hold everything she publishes
-([09 §1](../spec/09-homes.md#1-the-homes-record)):
+([11 §1](../spec/11-homes.md#1-the-homes-record)):
 
 ```http publish
 POST /records HTTP/1.1
@@ -142,9 +142,9 @@ HTTP/1.1 201 Created
 { "id": "bafkreiaaab7…q4" }
 ```
 
-*Rules: [05 §2](../spec/05-relays.md#2-publishing-records),
-[01 §8](../spec/01-records.md#8-validation),
-[08 §1.1](../spec/08-policy.md#11-which-records-it-takes).*
+*Rules: [07 §2](../spec/07-relays.md#2-publishing-records),
+[02 §8](../spec/02-records.md#8-validation),
+[10 §1.1](../spec/10-policy.md#11-which-records-it-takes).*
 
 ## 5. The relay knows more than the record says
 
@@ -162,8 +162,8 @@ apart, in **`meta`**:
 }
 ```
 
-*Rules: [01 §4](../spec/01-records.md#4-meta),
-[02 §7](../spec/02-definitions.md#7-indexes).*
+*Rules: [02 §4](../spec/02-records.md#4-meta),
+[03 §7](../spec/03-definitions.md#7-indexes).*
 
 ## 6. Ivy finds it
 
@@ -197,10 +197,10 @@ She needn't trust the relay for what a post says: her app checks its id and
 signature, with Heidi's key record, which it gets once and keeps. The relay
 could only leave something out, which is why there are other relays.
 
-*Rules: [06 §1](../spec/06-queries.md#1-a-query),
-[06 §8](../spec/06-queries.md#8-joins),
-[06 §9](../spec/06-queries.md#9-includes),
-[06 §10](../spec/06-queries.md#10-subscriptions). More such queries:
+*Rules: [08 §1](../spec/08-queries.md#1-a-query),
+[08 §8](../spec/08-queries.md#8-joins),
+[08 §9](../spec/08-queries.md#9-includes),
+[08 §10](../spec/08-queries.md#10-subscriptions). More such queries:
 [Feeds and notifications](../kinds/feeds.md).*
 
 ## 7. She answers
@@ -234,8 +234,8 @@ this open:
 That finds anything that mentions her, of any kind, those made next year
 included.
 
-*Rules: [01 §5](../spec/01-records.md#5-uris-and-references),
-[09 §3](../spec/09-homes.md#3-publishing),
+*Rules: [02 §5](../spec/02-records.md#5-uris-and-references),
+[11 §3](../spec/11-homes.md#3-publishing),
 [Mentions](../kinds/fields.md#mentions).*
 
 ## 8. Heidi changes it, or takes it back
@@ -245,7 +245,7 @@ included.
 relay, whatever order they arrive in, agrees that it's the current one. Ivy's
 comment still points at it. The app tells each relay which version hers
 replaces, so an edit from her other phone isn't lost
-([05 §2.1](../spec/05-relays.md#21-replacing-a-version)).
+([07 §2.1](../spec/07-relays.md#21-replacing-a-version)).
 
 **To delete it**, she publishes a record that names it:
 
@@ -267,9 +267,9 @@ Relays remove it, and refuse it if someone publishes it again.
 
 | To | Read |
 | --- | --- |
-| Write a client | [01](../spec/01-records.md), [06](../spec/06-queries.md), then [All kinds](../kinds/README.md) |
-| Write a relay | [05](../spec/05-relays.md), and [05 §5](../spec/05-relays.md#5-what-every-relay-supports) for all it must do |
-| Make a new kind | [02](../spec/02-definitions.md), then [Designing a kind](../kinds/design.md) |
-| Keep something from others | [10](../spec/10-spaces.md) for groups, [11](../spec/11-encryption.md) for what relays shouldn't read |
-| Sign people in to a website | [07](../spec/07-authentication.md) |
+| Write a client | [02](../spec/02-records.md), [08](../spec/08-queries.md), then [All kinds](../kinds/README.md) |
+| Write a relay | [07](../spec/07-relays.md), and [07 §5](../spec/07-relays.md#5-what-every-relay-supports) for all it must do |
+| Make a new kind | [03](../spec/03-definitions.md), then [Designing a kind](../kinds/design.md) |
+| Keep something from others | [12](../spec/12-spaces.md) for groups, [06](../spec/06-encryption.md) for what relays shouldn't read |
+| Sign people in to a website | [09](../spec/09-authentication.md) |
 | Look up a field, operator or error | [Index](index.md) |

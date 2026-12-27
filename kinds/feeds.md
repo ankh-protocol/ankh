@@ -5,9 +5,9 @@ Each feed is one query over the social kinds.
 ## A home feed
 
 Posts and reposts by those someone follows
-([06 §8](../spec/06-queries.md#8-joins)), with what was reposted or quoted,
+([08 §8](../spec/08-queries.md#8-joins)), with what was reposted or quoted,
 the profiles of everyone who wrote any of it, and the reader's own reactions
-to it ([06 §9](../spec/06-queries.md#9-includes)):
+to it ([08 §9](../spec/08-queries.md#9-includes)):
 
 ```json query
 { "where": {
@@ -34,7 +34,7 @@ to it ([06 §9](../spec/06-queries.md#9-includes)):
 ## Notifications
 
 What mentions the reader, whatever its kind, and follows of them, on each of
-the reader's homes ([09 §4](../spec/09-homes.md#4-reading)):
+the reader's homes ([11 §4](../spec/11-homes.md#4-reading)):
 
 ```json query
 { "where": { "$or": [{ "body.mentions": "<me>" }, { "kind": "<follow>", "slot": "<me>" }] } }

@@ -115,7 +115,7 @@ test('a store learns a kind from its definition\'s bytes, given by its kind', ()
   assert.deepEqual(s.publish(post), { ok: true });
   // Given again, it is the same kind.
   assert.deepEqual(teach(s, DEFINITIONS.statement), { ok: true, duplicate: true });
-  // The protocol's own kinds are built in (02 §9). The standard ones are learned like any other.
+  // The protocol's own kinds are built in (03 §9). The standard ones are learned like any other.
   for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.equal(s.definition(kindOf(d))?.name, d.name);
   for (const d of Object.values(STANDARD_DEFINITIONS)) assert.equal(s.definition(kindOf(d)), undefined);
 });
@@ -143,7 +143,7 @@ test('a definition is refused unless its bytes hash to the kind and are a valid 
   // The same definition, not in canonical form, has other bytes, so another CID.
   const loose = utf8(JSON.stringify(DEFINITIONS.statement, null, 2));
   assert.deepEqual(error(put(K.statement, loose)), ['invalid', 'the bytes don\'t hash to the CID']);
-  assert.deepEqual(error(put('nope', note)), ['invalid', 'not a CID in the form 13 §2 allows']);
+  assert.deepEqual(error(put('nope', note)), ['invalid', 'not a CID in the form 05 §2 allows']);
   // A CID of a codec or hash function it doesn't support is one it can't check the bytes against.
   const json = 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(note)]));
   assert.deepEqual(error(put(json, note)), ['unsupported', 'this relay supports only raw CIDs of SHA-256, which it can check the bytes against']);
@@ -196,7 +196,7 @@ test('regular records are named by their ids, with no versions', () => {
   assert.equal(s.count({ where: { kind: K.statement } }), 2);
 });
 
-test('a request may say which version it replaces, and is refused if another is current (05 §2.1)', () => {
+test('a request may say which version it replaces, and is refused if another is current (07 §2.1)', () => {
   const s = store();
   const v1 = ev({ kind: K.profile, slot: '', body: { name: 'Erin' } });
   assert.deepEqual(s.publish(v1, undefined, { replaces: null }), { ok: true }, 'there is nothing there, as it says');
@@ -389,7 +389,7 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
 });
 
-/** Kinds whose definitions set deleters or publish (02 §3.7). */
+/** Kinds whose definitions set deleters or publish (03 §3.7). */
 const RECEIPT: Definition = { name: 'receipt', storage: 'regular', deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
 const BADGE: Definition = { name: 'badge', storage: 'addressable', slot: { type: 'string' }, deleters: [], body: { type: 'object', fields: { content: { type: 'string' } } } };
 const PRESENCE: Definition = { name: 'presence', storage: 'regular', publish: 'pass', body: { type: 'object', fields: { status: { type: 'string', values: ['online', 'away'] } } } };
@@ -549,7 +549,7 @@ test('the version furthest along its kind\'s ratchet is current, whatever its da
   assert.deepEqual(s.publish(revoked), { ok: true }, 'though dated before it');
 });
 
-test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (05 §2)', () => {
+test('a record in forms a later version adds is refused as unsupported, not invalid; one that only names them is taken (07 §2)', () => {
   const s = store();
   const web = 'did:web:alice.example';
   const sha3 = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Array(32).fill(7)]));
@@ -562,7 +562,7 @@ test('a record in forms a later version adds is refused as unsupported, not inva
   assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');
 });
 
-test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (03 §8.1)', () => {
+test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (01 §8.1)', () => {
   const laptop = erin.issue(1);
   const revoked = erin.issue(0, { at: 600, edits: erin.issue(0), revoked: 'compromised' });
   const old = ev({ slot: 'kept', at: 10, body: { title: 'Mine' } });

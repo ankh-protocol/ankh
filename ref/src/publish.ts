@@ -1,14 +1,14 @@
-// 05 §2: the body of a request to publish, a record with the definitions it is checked against.
+// 07 §2: the body of a request to publish, a record with the definitions it is checked against.
 
 import { fail, isObject, isWellFormedCid } from './codec.ts';
 import { checkDefinition, kindOf, type Definition, type KindLookup } from './kinds.ts';
 import { checkEnvelope, checkRecord, isAddressable, KindMissing, type AnkhRecord } from './record.ts';
 
-/** The body of `POST /records` (05 §2). */
+/** The body of `POST /records` (07 §2). */
 export interface PublishRequest {
   record: AnkhRecord;
   definitions: Definition[];
-  /** The version it replaces, by id, or null if there should be none (05 §2.1). Absent: whatever is there. */
+  /** The version it replaces, by id, or null if there should be none (07 §2.1). Absent: whatever is there. */
   replaces?: string | null;
 }
 

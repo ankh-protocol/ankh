@@ -1,5 +1,5 @@
 // 12: authenticating a request to any HTTP service with an `auth` record in its
-// Authorization header, and 07 §7: to a relay.
+// Authorization header, and 09 §7: to a relay.
 
 import type { Signer } from './algs.ts';
 import { b64u, canonical, rawCid, timestamp, utf8 } from './codec.ts';
@@ -13,15 +13,15 @@ import { conflict, conflicts, isAhead } from './backend.ts';
 import { MAX_FUTURE_MS, type PutResult, type Store } from './store.ts';
 import type { Challenge } from './challenge.ts';
 
-/** How long an auth record lasts unless asked otherwise: the most its kind allows, ten minutes (07 §1). */
+/** How long an auth record lasts unless asked otherwise: the most its kind allows, ten minutes (09 §1). */
 export const AUTH_WINDOW_MS = 10 * 60 * 1000;
 
-/** The kind of a service's operation with this name (07 §8), which auth records list in `kinds`. */
+/** The kind of a service's operation with this name (09 §8), which auth records list in `kinds`. */
 export function operationKind(name: string): string {
   return kindOf({ name, storage: 'regular', body: { type: 'object', fields: {} } });
 }
 
-/** The operations of a relay (07 §8.1). */
+/** The operations of a relay (09 §8.1). */
 export const RELAY_OPERATIONS = {
   publish: operationKind('relay-publish'),
   query: operationKind('relay-query'),
@@ -29,28 +29,28 @@ export const RELAY_OPERATIONS = {
   push: operationKind('relay-push'),
 } as const;
 
-/** Do an auth record's `kinds` cover this operation (07 §8)? Without any, they cover all; with some, never one the service doesn't name. */
+/** Do an auth record's `kinds` cover this operation (09 §8)? Without any, they cover all; with some, never one the service doesn't name. */
 export function covers(kinds: readonly string[] | undefined, operation: string | undefined): boolean {
   return kinds === undefined || (operation !== undefined && kinds.includes(operation));
 }
 
-/** The one request an auth record is for (07 §4): `target` is what follows the service's URL, `cid` that of the body, if any. */
+/** The one request an auth record is for (09 §4): `target` is what follows the service's URL, `cid` that of the body, if any. */
 export interface BoundRequest {
   method: string;
   target: string;
   cid?: string;
 }
 
-/** What binds an auth record to a request (07 §4). `body` is its bytes before any Content-Encoding. */
+/** What binds an auth record to a request (09 §4). `body` is its bytes before any Content-Encoding. */
 export function bindRequest(method: string, target: string, body?: Uint8Array): BoundRequest {
   return { method, target, ...(body !== undefined && body.length > 0 ? { cid: rawCid(body) } : {}) };
 }
 
 /**
  * An auth record for the service at `url`, good for `lifetime` milliseconds,
- * at most ten minutes (07 §1), for some operations if `kinds` is given (07 §8)
- * and one request if `request` is (07 §4), with `work` bits of work if asked
- * (01 §7, 08 §2).
+ * at most ten minutes (09 §1), for some operations if `kinds` is given (09 §8)
+ * and one request if `request` is (09 §4), with `work` bits of work if asked
+ * (02 §7, 10 §2).
  */
 export function createAuth(o: { author: string; signer: Signer; url: string; kinds?: string[]; request?: BoundRequest; now: number; lifetime?: number; work?: number; nonce?: number }): AnkhRecord {
   return createRecord({
@@ -65,17 +65,17 @@ export function createAuth(o: { author: string; signer: Signer; url: string; kin
   });
 }
 
-/** An auth record as a token (07 §2): its JSON in base64url. */
+/** An auth record as a token (09 §2): its JSON in base64url. */
 export function authToken(e: AnkhRecord): string {
   return b64u.encode(utf8(canonical({ ...e })));
 }
 
-/** The Authorization header that carries an auth record (07 §2). */
+/** The Authorization header that carries an auth record (09 §2). */
 export function authHeader(e: AnkhRecord): string {
   return `Ankh ${authToken(e)}`;
 }
 
-/** The record a token is, its form checked but not its kind or signature (07 §2). Throws if it isn't one. */
+/** The record a token is, its form checked but not its kind or signature (09 §2). Throws if it isn't one. */
 export function parseAuthToken(token: string): AnkhRecord {
   return checkEnvelope(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b64u.decode(token))));
 }
@@ -90,7 +90,7 @@ export type TokenResult = { ok: true; author: string; record: AnkhRecord; reques
 
 export type AuthResult = TokenResult | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string };
 
-/** A request's method, and what follows the service's URL in its own, as sent (07 §4). */
+/** A request's method, and what follows the service's URL in its own, as sent (09 §4). */
 export interface RequestLine {
   method: string;
   target: string;
@@ -98,9 +98,9 @@ export interface RequestLine {
 
 /**
  * Check the Authorization header of a request to the service at `url`, its
- * base URL (07 §3): undefined for a request without the header. `keyRecords`
+ * base URL (09 §3): undefined for a request without the header. `keyRecords`
  * are those the service has for the key an author names, as `ServiceKeys` does.
- * `operation` is the kind of what the request does (07 §8), if the service
+ * `operation` is the kind of what the request does (09 §8), if the service
  * names its operations. If the result has a `request`, the caller must check
  * the body too, with `checkBoundBody`, before acting on it.
  */
@@ -139,18 +139,18 @@ export function checkToken(
   return { ok: true, author: e.author, record: e, ...(request ? { request } : {}) };
 }
 
-/** Is this the request an auth record is for, but for its body (07 §4)? */
+/** Is this the request an auth record is for, but for its body (09 §4)? */
 export function isBoundTo(bound: BoundRequest, r: RequestLine): boolean {
   return bound.method === r.method && bound.target === r.target;
 }
 
-/** Is this the body of the request an auth record is for (07 §4)? Its bytes before any Content-Encoding, empty if it has none. */
+/** Is this the body of the request an auth record is for (09 §4)? Its bytes before any Content-Encoding, empty if it has none. */
 export function checkBoundBody(bound: BoundRequest, body: Uint8Array): boolean {
   return bound.cid === (body.length > 0 ? rawCid(body) : undefined);
 }
 
 /**
- * The key records of a service that takes them itself (07 §3.1), which asks no
+ * The key records of a service that takes them itself (09 §3.1), which asks no
  * relay: the current version of each it was sent, so a revocation stays. This
  * one drops nothing.
  */
@@ -190,8 +190,8 @@ export class ServiceKeys {
 
 /**
  * Check the Authorization header of a request to the relay at `url`, against
- * the key records `store` holds (07 §7), as `checkToken` does, for one of
- * `RELAY_OPERATIONS`. Then the store's gate may challenge its author (08 §2),
+ * the key records `store` holds (09 §7), as `checkToken` does, for one of
+ * `RELAY_OPERATIONS`. Then the store's gate may challenge its author (10 §2),
  * from `address`.
  */
 export function checkAuth(header: string | undefined, store: Store, url: string, request: RequestLine, operation: string, o: { address?: string } = {}): AuthResult | undefined {
@@ -201,23 +201,23 @@ export function checkAuth(header: string | undefined, store: Store, url: string,
   return store.challenge(r.record, 'auth', o.address) ?? r;
 }
 
-/** What a service says in `WWW-Authenticate` when it refuses a request (07 §5). */
+/** What a service says in `WWW-Authenticate` when it refuses a request (09 §5). */
 export interface AuthChallenge {
   url: string;
-  /** Where to send key records (07 §3.1), a base URL. */
+  /** Where to send key records (09 §3.1), a base URL. */
   keys: string;
   bind?: 'request';
   error?: 'key-missing' | 'key-revoked' | 'key-expired';
   key?: string;
 }
 
-/** The `WWW-Authenticate` header of a service's refusal (07 §5). */
+/** The `WWW-Authenticate` header of a service's refusal (09 §5). */
 export function authenticateHeader(c: AuthChallenge): string {
   const params = (['url', 'keys', 'bind', 'error', 'key'] as const).filter((k) => c[k] !== undefined);
   return `Ankh ${params.map((k) => `${k}="${c[k]}"`).join(', ')}`;
 }
 
-/** Is a URL under a service's base URL, so that a client may send it a token for that (07 §2)? */
+/** Is a URL under a service's base URL, so that a client may send it a token for that (09 §2)? */
 export function isUnder(requested: string, url: string): boolean {
   return requested === url || requested.startsWith(`${url}/`) || requested.startsWith(`${url}?`);
 }

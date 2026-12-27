@@ -1,4 +1,4 @@
-# 02 Kind definitions
+# 03 Kind definitions
 
 A record's **kind** is the hash of a **definition**: a JSON
 document saying what the kind's records hold, how they're stored, who may read
@@ -60,8 +60,8 @@ It says nothing of deleting or reading, so the defaults hold: the author may
 delete it, and anyone may read it.
 
 Definitions are sent with every record published
-([05 §2](05-relays.md#2-publishing-records)), and relays serve them at
-`/kinds/<kind>` ([05 §4](05-relays.md#4-kinds)).
+([07 §2](07-relays.md#2-publishing-records)), and relays serve them at
+`/kinds/<kind>` ([07 §4](07-relays.md#4-kinds)).
 [Designing a kind](../kinds/design.md) has how to write a good one, and
 [All kinds](../kinds/README.md) those that already exist.
 
@@ -71,7 +71,7 @@ Definitions are sent with every record published
 kind = D(definition)
 ```
 
-`D` is the CID of the canonical form ([13 §2](13-encoding.md#2-hashing)). **A
+`D` is the CID of the canonical form ([05 §2](05-encoding.md#2-hashing)). **A
 kind never changes**; a change is a new kind. Definitions aren't signed and
 belong to nobody. What people need to know of one goes in
 [Kind info](../kinds/kind-info.md).
@@ -143,7 +143,7 @@ so is `body` if nothing in it is named:
 
 makes the slot `D({"author": …, "body": {"allow": …, "publicKey": …}})`, or
 `D({"author": …, "body": {"publicKey": …}})` in a record without `allow`: a key
-record's ([03 §4](03-keys.md#4-key-records)).
+record's ([01 §4](01-keys.md#4-key-records)).
 
 ### 3.4 `body`
 
@@ -191,7 +191,7 @@ record holds at these paths (§4), of which there are at most 8.
 "readers": ["body.to"]
 ```
 
-Who relays serve its records to ([06 §12](06-queries.md#12-readers)): everyone
+Who relays serve its records to ([08 §12](08-queries.md#12-readers)): everyone
 a record holds at these paths (§4), 1 to 8 of them. Absent: anyone.
 
 - The author counts only if listed.
@@ -200,7 +200,7 @@ a record holds at these paths (§4), 1 to 8 of them. Absent: anyone.
 - Only with `space` `forbidden`. A space has members instead.
 
 It keeps records from a relay's other users, not from the relay. What relays
-shouldn't read either is encrypted ([11](11-encryption.md)).
+shouldn't read either is encrypted ([06](06-encryption.md)).
 
 ### 3.9 `unlisted`
 
@@ -209,7 +209,7 @@ shouldn't read either is encrypted ([11](11-encryption.md)).
 ```
 
 Its records are found only by a filter that names the value they have at this
-path (§4), as well as their kind ([06 §12.1](06-queries.md#121-unlisted-records)).
+path (§4), as well as their kind ([08 §12.1](08-queries.md#121-unlisted-records)).
 Whoever knows the value may read them, without saying who they are, and relays
 don't tell anyone else that they exist.
 
@@ -228,8 +228,8 @@ as in a [Room](../kinds/room.md).
 | Value | Its records are by |
 | --- | --- |
 | absent (default) | any identity |
-| `owner` | the owner of the space they're in ([10 §3](10-spaces.md#3-members)). Only with `space` `required` or `self`. |
-| `null` | `did:null:null`, unsigned ([01 §6](01-records.md#6-records-by-nobody)) |
+| `owner` | the owner of the space they're in ([12 §3](12-spaces.md#3-members)). Only with `space` `required` or `self`. |
+| `null` | `did:null:null`, unsigned ([02 §6](02-records.md#6-records-by-nobody)) |
 
 `null` goes only with `storage` `regular`, `space` `forbidden` and `deleters`
 given, as a record without an author has nobody to edit, place or delete it. It
@@ -240,7 +240,7 @@ fields, fields with `deletes`, and the path `author`.
 
 | Value | Its records are |
 | --- | --- |
-| `optional` (default) | public, or in a space ([10 §2](10-spaces.md#2-records-in-a-space)) |
+| `optional` (default) | public, or in a space ([12 §2](12-spaces.md#2-records-in-a-space)) |
 | `forbidden` | public |
 | `required` | in a space |
 | `self` | each the space it's in: its `space` is its own address. Only in an addressable kind. |
@@ -257,7 +257,7 @@ What a relay does with one that is published to it:
 
 ### 3.13 `scope`
 
-For signers ([12 §6.1](12-signers.md#61-asking-the-user)), who ask people before they sign:
+For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
 `slot`, a field of type `string` or `url`, or one that is an array of `cid`.
 `auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
@@ -268,27 +268,27 @@ service, not to all, and for some of what it does.
 | Value | Its records are signed by |
 | --- | --- |
 | absent (default) | one of the author's signing keys |
-| `root` | the author's root ([03 §2](03-keys.md#2-keys)) |
+| `root` | the author's root ([01 §2](01-keys.md#2-keys)) |
 
 **A record's `key` names the root exactly when its kind says so.** Any other
 record that names it is invalid, and so is one of a `root` kind that a signing
 key signed, whatever the key's `allow` says.
 
 `root` is for what a stolen signing key must not be able to do, such as issue
-another ([Key records](03-keys.md#4-key-records)). A root is often offline, so
+another ([Key records](01-keys.md#4-key-records)). A root is often offline, so
 few kinds should have it. It goes:
 
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
 - not with `author` `null`, as nobody has no root;
 - not with `scope`: signers never sign one because a client asks
-  ([12 §6.1](12-signers.md#61-asking-the-user)).
+  ([13 §6.1](13-signers.md#61-asking-the-user)).
 
 Checking such a record takes no key record, as the root is in its `author`.
 
 ## 4. Paths
 
 Wherever a definition names something its records hold, it gives its path from
-the top of the record, as queries do ([06 §2](06-queries.md#2-filters)):
+the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 
 | Path | What is there |
 | --- | --- |
@@ -370,7 +370,7 @@ matching the whole string; `.` excludes LF and CR. Examples: `[a-z0-9-]+`,
 "stars": { "type": "integer", "min": 1, "max": 5 }
 ```
 
-`0` to `2^53 - 1` ([13 §1](13-encoding.md#1-json-and-canonical-form)), within
+`0` to `2^53 - 1` ([05 §1](05-encoding.md#1-json-and-canonical-form)), within
 `min` and `max`. There are no fractions: use a smaller unit
 ([Names](../kinds/design.md#names)).
 
@@ -380,12 +380,12 @@ matching the whole string; `.` excludes LF and CR. Examples: `[a-z0-9-]+`,
 
 ### 5.4 `timestamp`
 
-A string in the one form of [13 §7](13-encoding.md#7-timestamps), such as
+A string in the one form of [05 §7](05-encoding.md#7-timestamps), such as
 `2026-12-11T21:13:20.123Z`.
 
 ### 5.5 `identity`
 
-A DID ([03 §1](03-keys.md#1-the-identity)), such as `did:key:uoCQ1CJy…dKsw`.
+A DID ([01 §1](01-keys.md#1-the-identity)), such as `did:key:uoCQ1CJy…dKsw`.
 For a record's own people: whom it's to, or who may read it. The people a text
 mentions may not be on Ankh, so they are `url`s
 ([Mentions](../kinds/fields.md#mentions)). With `deletes`, it deletes all of
@@ -399,12 +399,12 @@ it must be of (§6.2).
 ### 5.7 `address`
 
 The `ankh:` URI of an addressable record
-([01 §5.1](01-records.md#51-a-records-uri)), whatever its current version. For
+([02 §5.1](02-records.md#51-a-records-uri)), whatever its current version. For
 something that may be of any kind, or not on Ankh, use a `url`.
 
 ### 5.8 `cid`
 
-Any CID ([13 §2](13-encoding.md#2-hashing)): a kind, a file, a key's name.
+Any CID ([05 §2](05-encoding.md#2-hashing)): a kind, a file, a key's name.
 
 ### 5.9 `key`
 
@@ -412,20 +412,20 @@ Any CID ([13 §2](13-encoding.md#2-hashing)): a kind, a file, a key's name.
 "publicKey": { "type": "key", "role": ["signing"] }
 ```
 
-A key, its type inside it ([13 §5](13-encoding.md#5-keys)). `role` lists one
+A key, its type inside it ([05 §5](05-encoding.md#5-keys)). `role` lists one
 or more of `root`, `signing`, `encryption` and `file`. A key of a type
-[13 §4](13-encoding.md#4-algorithms) lists MUST be allowed in one of them; a
+[05 §4](05-encoding.md#4-algorithms) lists MUST be allowed in one of them; a
 key of an unsupported type passes.
 
 ### 5.10 `url`
 
 An absolute [WHATWG](https://url.spec.whatwg.org/) URL, as that standard
 serializes it, of any scheme: also `ankh:`, `did:` and `nostr:` URIs
-([01 §5.2](01-records.md#52-referring-to-things)). `max` is its length, in code points.
+([02 §5.2](02-records.md#52-referring-to-things)). `max` is its length, in code points.
 
 ### 5.11 `base64url`
 
-Bytes, as unpadded base64url ([13 §3](13-encoding.md#3-binary-values)). `min`
+Bytes, as unpadded base64url ([05 §3](05-encoding.md#3-binary-values)). `min`
 and `max` count characters, not bytes.
 
 ### 5.12 `array`
@@ -451,7 +451,7 @@ The members `fields` names, of which there may be 64, each optional unless
 MUST have at least one of each group: here, a title or a summary.
 
 **`closed`** `false` lets it hold members `fields` doesn't name, which only
-follow [01 §3](01-records.md#3-the-body) and are never indexed. Otherwise it
+follow [02 §3](02-records.md#3-the-body) and are never indexed. Otherwise it
 MUST NOT have any.
 
 ### 5.14 `map`
@@ -460,7 +460,7 @@ MUST NOT have any.
 "names": { "type": "map", "of": { "type": "string", "max": 100 }, "max": 50 }
 ```
 
-Any member names ([01 §3](01-records.md#3-the-body)), each with a value of the
+Any member names ([02 §3](02-records.md#3-the-body)), each with a value of the
 type `of`; at most `max` of them. Nothing in a map can be indexed.
 
 ### 5.15 `ref`
@@ -493,7 +493,7 @@ naming the tag; the tag member names the variant:
 
 holds `{ "variant": "poll", "options": ["tea", "coffee"] }`. An unknown tag
 is invalid unless `closed` is `false`; then only the tag is indexed.
-Variant names and tags are member names ([01 §3](01-records.md#3-the-body)).
+Variant names and tags are member names ([02 §3](02-records.md#3-the-body)).
 
 **Untagged**: the variant is picked by JSON type, so variants have distinct
 ones: one string type (`string`, `timestamp`, `identity`, `id`, `address`,
@@ -513,23 +513,23 @@ holds `450`, or `"free"`.
 "allow": { "type": "array", "of": { "type": "filter", "max": 1024 } }
 ```
 
-A query's `where` ([06 §2](06-queries.md#2-filters)) on one record by itself,
+A query's `where` ([08 §2](08-queries.md#2-filters)) on one record by itself,
 so without `$text`, `$prefix`, subqueries, or `meta` but `meta.deletes`. It's
 decided from the record and its definition alone, indexed or not. `max` is its
 canonical size in bytes. Key records use it to limit keys
-([03 §4.1](03-keys.md#41-limited-keys)), and relays to say what they take
-([08 §1.1](08-policy.md#11-which-records-it-takes)).
+([01 §4.1](01-keys.md#41-limited-keys)), and relays to say what they take
+([10 §1.1](10-policy.md#11-which-records-it-takes)).
 
 ### 5.18 `encrypted`
 
 A value only the record's author can open
-([11 §2.2](11-encryption.md#22-encrypted-fields)), for what an app keeps for
+([06 §2.2](06-encryption.md#22-encrypted-fields)), for what an app keeps for
 its user.
 
 | Member | Value |
 | --- | --- |
 | `of` | The type of what's in it |
-| `key` | The path (§4) to the name of the author's encryption key that opens it ([11 §1](11-encryption.md#1-encryption-keys)), of type `cid` |
+| `key` | The path (§4) to the name of the author's encryption key that opens it ([06 §1](06-encryption.md#1-encryption-keys)), of type `cid` |
 
 ```json definition
 {
@@ -567,16 +567,16 @@ its user.
 - Relays check only that the field is base64url of at least 1,161 bytes. What's
   in it never makes a record invalid, since only its author can tell.
 - Whoever opens it checks the value against `of` and
-  [01 §3](01-records.md#3-the-body), as if it were the field's, and MUST NOT
+  [02 §3](02-records.md#3-the-body), as if it were the field's, and MUST NOT
   use one that fails.
 - Decrypted, or to be encrypted, the field is `{ "$encrypted": <value> }`. No
-  record can hold that ([01 §3](01-records.md#3-the-body)), so one can't be
+  record can hold that ([02 §3](02-records.md#3-the-body)), so one can't be
   published by mistake.
 
 ### 5.19 `sealed`
 
 A signed record that only one identity can open
-([11 §2.1](11-encryption.md#21-sealed-fields)). Its members are paths (§4) to
+([06 §2.1](06-encryption.md#21-sealed-fields)). Its members are paths (§4) to
 what the record it's in tells of it:
 
 | Member | The path to | Its type |
@@ -656,11 +656,11 @@ The protocol's own such kind is `deletion` ([04 §5](04-versions.md#5-deletion))
 
 Relays index every envelope member but `sig` and `nonce`, and in the body
 only what `index` marks. A query on anything else in the body finds nothing
-([06 §2.1](06-queries.md#21-unindexed-paths)).
+([08 §2.1](08-queries.md#21-unindexed-paths)).
 
 | Mode | For | Relays answer |
 | --- | --- | --- |
-| `exact` (§7.1) | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key`, `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists`, joins ([06 §2](06-queries.md#2-filters)) |
+| `exact` (§7.1) | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key`, `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists`, joins ([08 §2](08-queries.md#2-filters)) |
 | `text` (§7.2) | strings, and arrays of them | `$text` |
 | `prefix` (§7.3) | strings, and arrays of them | `$prefix` |
 | `sort` (§7.4) | one `exact` type but `boolean`, on a path through no array | `sort` |
@@ -688,17 +688,17 @@ A kind with all four:
 
 `index` goes on the type of a field or of an object's member, or on a tagged
 union that is an array's `of`. A mode a relay doesn't know is allowed, and
-skipped ([06 §13](06-queries.md#13-what-relays-index)).
+skipped ([08 §13](08-queries.md#13-what-relays-index)).
 
 ### 7.1 `exact`
 
 `{ "body.region": "Alps" }`, or `{ "body.distanceM": { "$lt": 20000 } }`. An
-array matches if any of its elements does ([06 §2](06-queries.md#2-filters)).
+array matches if any of its elements does ([08 §2](08-queries.md#2-filters)).
 
 ### 7.2 `text`
 
 `{ "$text": "ridge -glacier" }` searches all of a record's `text` fields at once
-([06 §3](06-queries.md#3-full-text)).
+([08 §3](08-queries.md#3-full-text)).
 
 ### 7.3 `prefix`
 
@@ -708,7 +708,7 @@ starts so. For finding things as someone types.
 ### 7.4 `sort`
 
 `"sort": { "body.distanceM": 1 }`. Only records that have a value there come
-back ([06 §2.1](06-queries.md#21-unindexed-paths)).
+back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 
 ### 7.5 Paths in the body
 
@@ -814,15 +814,15 @@ and signers do the same.
 
 | Kind | What the protocol does with it | Chapter |
 | --- | --- | --- |
-| `key` | Says which keys sign for an identity, and what they may still sign | [03 §4](03-keys.md#4-key-records) |
-| `encryption-key` | Says which key to encrypt to for an identity | [11 §1](11-encryption.md#1-encryption-keys) |
+| `key` | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
+| `encryption-key` | Says which key to encrypt to for an identity | [06 §1](06-encryption.md#1-encryption-keys) |
 | `deletion` | Deletes, as any kind can with `deletes` (§6.3), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
-| `auth` | Says who a request is from | [07 §1](07-authentication.md#1-the-auth-record) |
-| `space` | Keeps records to its members | [10 §1](10-spaces.md#1-the-space-record) |
-| `member` | Lets someone into a space | [10 §3](10-spaces.md#3-members) |
-| `homes` | Says which relays hold all an identity publishes | [09 §1](09-homes.md#1-the-homes-record) |
+| `auth` | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
+| `space` | Keeps records to its members | [12 §1](12-spaces.md#1-the-space-record) |
+| `member` | Lets someone into a space | [12 §3](12-spaces.md#3-members) |
+| `homes` | Says which relays hold all an identity publishes | [11 §1](11-homes.md#1-the-homes-record) |
 
-Relays MUST ship with them ([05 §4](05-relays.md#4-kinds)). **All other kinds
+Relays MUST ship with them ([07 §4](07-relays.md#4-kinds)). **All other kinds
 are outside the protocol**, even those these documents define: nothing in it
 depends on them, and relays and signers treat them as they do anyone's.
 [All kinds](../kinds/README.md) lists both.

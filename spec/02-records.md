@@ -1,4 +1,4 @@
-# 01 Records
+# 02 Records
 
 Everything on Ankh is a **record**: a signed JSON object, by an
 identity, of some kind. It has an **envelope**, the same for every kind, and
@@ -43,11 +43,11 @@ A post, as a relay sends it to someone who asked for all of its `meta`:
 | Part | Members | Defined by | Signed |
 | --- | --- | --- | --- |
 | Envelope (§2) | all but `body` and `meta` | this chapter | yes |
-| Body (§3) | `body` | the record's kind ([02](02-definitions.md)) | yes |
+| Body (§3) | `body` | the record's kind ([03](03-definitions.md)) | yes |
 | Meta (§4) | `meta` | this chapter, and the relay that sends it | **no** |
 
 Without `meta`, it's the signed record. `<post>` stands for a kind's id, here
-and everywhere: the CID of its definition ([02 §2](02-definitions.md#2-kind-ids)).
+and everywhere: the CID of its definition ([03 §2](03-definitions.md#2-kind-ids)).
 
 ## 2. The envelope
 
@@ -57,9 +57,9 @@ whose it is, what it is, when it was made, and who signed it.
 - **Regular** records never change. **Addressable** ones can be edited: each
   edit is another version at the same address
   ([04 §1](04-versions.md#1-addresses-and-versions)). A record's kind says
-  which it is ([02 §3.2](02-definitions.md#32-storage)).
+  which it is ([03 §3.2](03-definitions.md#32-storage)).
 - **Members are closed.** Relays refuse unknown ones
-  ([08 §1](08-policy.md#1-relay-information)). `meta` is never part of a
+  ([10 §1](10-policy.md#1-relay-information)). `meta` is never part of a
   record: one signed or published with it is invalid.
 - **`null` is only for records by nobody** (§6), and only as their `key` and
   `sig`.
@@ -88,7 +88,7 @@ other member, and always required (§3).
 ```
 
 `D(record; id, sig)`: the CID of the record without its `id` and `sig`
-([13 §2](13-encoding.md#2-hashing)). Everything else is hashed, so a record
+([05 §2](05-encoding.md#2-hashing)). Everything else is hashed, so a record
 with anything changed is another record, with another id. In an addressable
 record it names one version; the address names whichever is current.
 
@@ -99,7 +99,7 @@ record it names one version; the address names whichever is current.
 ```
 
 The identity whose record it is, as a DID
-([03 §1](03-keys.md#1-the-identity)), or `did:null:null` in a record by nobody
+([01 §1](01-keys.md#1-the-identity)), or `did:null:null` in a record by nobody
 (§6).
 
 Everything points at `author`, never at keys: any unlimited key can edit or
@@ -112,11 +112,11 @@ delete anything its identity published.
 ```
 
 The name of the key that signed it, which is a CID and not the key itself
-([03 §4](03-keys.md#4-key-records)). It's one of the author's signing keys, or
+([01 §4](01-keys.md#4-key-records)). It's one of the author's signing keys, or
 the author's root if the kind says so, as `key`'s does
-([02 §3.14](02-definitions.md#314-key)). A signing key's name is also the slot of
+([03 §3.14](03-definitions.md#314-key)). A signing key's name is also the slot of
 the key record that issued it, so it says what to fetch to check `sig`
-([05 §3](05-relays.md#3-keys)). `null` in a record by nobody (§6).
+([07 §3](07-relays.md#3-keys)). `null` in a record by nobody (§6).
 
 ### 2.4 `kind`
 
@@ -124,7 +124,7 @@ the key record that issued it, so it says what to fetch to check `sig`
 "kind": "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
 ```
 
-The CID of the kind's definition ([02 §2](02-definitions.md#2-kind-ids)), which
+The CID of the kind's definition ([03 §2](03-definitions.md#2-kind-ids)), which
 says what the body holds and which of these members the record has. Examples
 write it as `<post>`.
 
@@ -141,7 +141,7 @@ of a kind at each slot, and publishing there again replaces it: with `author`,
 
 At most 512 characters, and may be `""`. The kind says what it holds: a random
 string for a post, the identity followed for a follow, `""` for what there's
-only one of ([02 §3.3](02-definitions.md#33-slot)).
+only one of ([03 §3.3](03-definitions.md#33-slot)).
 
 ### 2.6 `published`
 
@@ -150,7 +150,7 @@ only one of ([02 §3.3](02-definitions.md#33-slot)).
 ```
 
 When the record was first published, as a timestamp
-([13 §7](13-encoding.md#7-timestamps)). Edits keep it
+([05 §7](05-encoding.md#7-timestamps)). Edits keep it
 ([04 §2](04-versions.md#2-storing-versions)), so sorting by it doesn't bring
 edited records back to the top ([04 §3](04-versions.md#3-order)). It's its
 signer's claim: when a relay got the record is `meta.received` (§4.3).
@@ -174,7 +174,7 @@ A record's **time** is `updated` if it's addressable, else `published`.
 "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk"
 ```
 
-The address of the space it's in ([10 §2](10-spaces.md#2-records-in-a-space)).
+The address of the space it's in ([12 §2](12-spaces.md#2-records-in-a-space)).
 Without it, the record is public. It's part of an addressable record's
 address, so every version has the same one.
 
@@ -187,7 +187,7 @@ address, so every version has the same one.
 When the record stops being valid, and relays stop serving it
 ([04 §4](04-versions.md#4-expiration)). Later than the record's time (§2.7). A
 kind may require it, forbid it or limit how late it is
-([02 §3.6](02-definitions.md#36-expires-and-maxlifetime)).
+([03 §3.6](03-definitions.md#36-expires-and-maxlifetime)).
 
 ### 2.10 `nonce`
 
@@ -205,8 +205,8 @@ after another until the `id` has the proof of work a relay asks for (§7).
 ```
 
 The signature of `id` by the key that `key` names, in base64url
-([13 §3](13-encoding.md#3-binary-values)), with the context `ankh/v1/record`
-([13 §6](13-encoding.md#6-signatures)). Its length depends on the key's
+([05 §3](05-encoding.md#3-binary-values)), with the context `ankh/v1/record`
+([05 §6](05-encoding.md#6-signatures)). Its length depends on the key's
 algorithm. `null` in a record by nobody (§6).
 
 ## 3. The body
@@ -226,14 +226,14 @@ addressable comment's, answering a post:
 ```
 
 1. Values: strings, integers, booleans, objects, arrays. No `null` or floats
-   ([13 §1](13-encoding.md#1-json-and-canonical-form)).
+   ([05 §1](05-encoding.md#1-json-and-canonical-form)).
 2. **Member names are camelCase:** 1–64 chars, a lowercase letter then letters
    and digits. Except inside a `filter`
-   ([02 §5.17](02-definitions.md#517-filter)).
+   ([03 §5.17](03-definitions.md#517-filter)).
 3. Only what the definition allows
-   ([02 §8.1](02-definitions.md#81-a-record-against-its-kind)).
-4. ≤ 8 levels deep, counting the body ([13 §8](13-encoding.md#8-limits)). Size
-   limits are per relay ([08 §1.2](08-policy.md#12-limits)).
+   ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)).
+4. ≤ 8 levels deep, counting the body ([05 §8](05-encoding.md#8-limits)). Size
+   limits are per relay ([10 §1.2](10-policy.md#12-limits)).
 
 ## 4. Meta
 
@@ -242,7 +242,7 @@ when it arrived, how big it is, what its URI is. No record has it, and
 nothing in it is signed.
 
 - **It's sent only when asked for**, by naming its paths in a query's `fields`
-  ([06 §6](06-queries.md#6-fields)):
+  ([08 §6](08-queries.md#6-fields)):
 
   ```json query
   { "where": { "kind": "<post>" }, "fields": { "meta.seq": 1, "meta.received": 1 } }
@@ -250,9 +250,9 @@ nothing in it is signed.
 
   Each record then comes whole, with `"meta": { "seq": …, "received": … }`.
 - **Filters and `$select` reach it** by the same paths, asked for or not:
-  `{ "meta.work": { "$gte": 16 } }` ([06 §2](06-queries.md#2-filters)). Only
+  `{ "meta.work": { "$gte": 16 } }` ([08 §2](08-queries.md#2-filters)). Only
   `published`, `updated`, `meta.seq`, `meta.score` and body paths can be
-  sorted by ([06 §1](06-queries.md#1-a-query)).
+  sorted by ([08 §1](08-queries.md#1-a-query)).
 - Clients MUST take it out before they check, keep or pass on the record.
 
 | Path | Type | What it is | Same on every relay |
@@ -276,7 +276,7 @@ from the record and its definition; the others are the relay's word.
 
 The record's one URI (§5.1): its address if it's addressable, or if regular,
 `ankh:<identity>/<id>`. It's what other records name this one by (§5.2), so
-joins compare them with it ([06 §8](06-queries.md#8-joins)).
+joins compare them with it ([08 §8](08-queries.md#8-joins)).
 
 To find only addressable records, ask for those with a slot:
 `{ "slot": { "$exists": true } }`.
@@ -310,7 +310,7 @@ to look back:
 
 What was stored before can still become readable later: to a new member of a
 space, say. To follow a relay as records arrive, see
-[06 §10](06-queries.md#10-subscriptions).
+[08 §10](08-queries.md#10-subscriptions).
 
 ### 4.3 `meta.received`
 
@@ -319,7 +319,7 @@ space, say. To follow a relay as records arrive, see
 ```
 
 This relay's clock when it stored the record, as a timestamp
-([13 §7](13-encoding.md#7-timestamps)). It's for people to read, and isn't an
+([05 §7](05-encoding.md#7-timestamps)). It's for people to read, and isn't an
 order: clocks are set back. `meta.seq` is the order. It never changes while
 the relay holds the record, and doesn't compare across relays.
 
@@ -330,7 +330,7 @@ the relay holds the record, and doesn't compare across relays.
 ```
 
 The size of its canonical form
-([13 §1](13-encoding.md#1-json-and-canonical-form)), `sig` included and `meta`
+([05 §1](05-encoding.md#1-json-and-canonical-form)), `sig` included and `meta`
 not. The protocol sets no limit on a record's size, so clients bound what
 they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 
@@ -350,13 +350,13 @@ trying.
 ```
 
 What it names in fields with `deletes`
-([02 §6.3](02-definitions.md#63-deletes)): the ids, then the addresses, then
+([03 §6.3](03-definitions.md#63-deletes)): the ids, then the addresses, then
 the identities, each once. Absent if there are none, so
 `{ "meta.deletes": { "$exists": true } }` finds deletions of every kind
 ([04 §5](04-versions.md#5-deletion)).
 
 The record and its definition fix it, so it's the one `meta` path that a key's
-`allow` can use ([03 §4.1](03-keys.md#41-limited-keys)).
+`allow` can use ([01 §4.1](01-keys.md#41-limited-keys)).
 
 ### 4.7 `meta.score`
 
@@ -366,12 +366,12 @@ The record and its definition fix it, so it's the one `meta` path that a key's
 
 How relevant it is to a query's `$text`, on this relay's own scale: higher is
 better, and numbers don't compare across relays. Only in queries with `$text`,
-for `sort` and `fields`, never in a condition ([06 §3](06-queries.md#3-full-text)).
+for `sort` and `fields`, never in a condition ([08 §3](08-queries.md#3-full-text)).
 
 ### 4.8 A relay's own
 
 Relays may add their own, named as body members are (§3) and listed in `/info`
-with their types ([08 §1](08-policy.md#1-relay-information)). A path the relay
+with their types ([10 §1](10-policy.md#1-relay-information)). A path the relay
 doesn't give is `unsupported`.
 
 ## 5. URIs and references
@@ -393,10 +393,10 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiczvkj3dd6loy
 
 - In a space, the space's address comes first (its kind `space`, or
   unsupported), then the record's
-  ([10 §2](10-spaces.md#2-records-in-a-space)). A space's own record uses the
+  ([12 §2](12-spaces.md#2-records-in-a-space)). A space's own record uses the
   short form, of three segments.
 - Identities and kinds verbatim; DIDs never contain `/`
-  ([03 §1](03-keys.md#1-the-identity)).
+  ([01 §1](01-keys.md#1-the-identity)).
 - Well-formed if its identities and kind CIDs are; handle even if
   unsupported.
 - **Slots percent-encoded** per UTF-8 byte: `A-Za-z0-9-._~:` verbatim, else
@@ -421,7 +421,7 @@ A field that refers to something holds its URI, as one string:
 ```
 
 URIs compare as strings, so queries and joins use them as they are
-([06 §8](06-queries.md#8-joins)). Those outside Ankh therefore have one form
+([08 §8](08-queries.md#8-joins)). Those outside Ankh therefore have one form
 each too: URLs as the URL Standard serializes them, without a fragment; Nostr
 events, addresses and people as `nostr:note1…`, `nostr:naddr1…` and
 `nostr:npub1…`, with no relays in them (not `nevent1…` or `nprofile1…`).
@@ -432,8 +432,8 @@ What else a record knows of a URI, such as where to find it, goes beside it, in
 ## 6. Records by nobody
 
 A record of a kind with `author` `null`
-([02 §3.10](02-definitions.md#310-author)) is by **`did:null:null`**
-([03 §1.1](03-keys.md#11-nobody)), and its `key` and `sig` are `null`. Its
+([03 §3.10](03-definitions.md#310-author)) is by **`did:null:null`**
+([01 §1.1](01-keys.md#11-nobody)), and its `key` and `sig` are `null`. Its
 `id` is still `D(record; id, sig)`. Every record by `did:null:null` is of such
 a kind.
 
@@ -452,7 +452,7 @@ a kind.
 - Nothing proves who made it, or that two were made by the same person.
 - So it has no author to edit or delete it: its kind is regular, never in a
   space, and says who else may delete it, if anyone (`deleters`,
-  [02 §3.7](02-definitions.md#37-deleters)).
+  [03 §3.7](03-definitions.md#37-deleters)).
 - It is for what a signature would only give away, such as who sent a
   sealed record ([Wrap](../kinds/wrap.md)), or wrote in a private conversation
   ([Room record](../kinds/room-record.md)).
@@ -460,11 +460,11 @@ a kind.
 ## 7. Proof of work
 
 **Work** is the number of leading zero bits of the id's SHA-256 digest
-([13 §2](13-encoding.md#2-hashing)). Clients vary `nonce` (§2.10) before
+([05 §2](05-encoding.md#2-hashing)). Clients vary `nonce` (§2.10) before
 signing.
 
 - It isn't validity. Relays may demand some, refusing less with a `work`
-  challenge ([08 §2](08-policy.md#2-challenges)). An `auth` record's work
+  challenge ([10 §2](10-policy.md#2-challenges)). An `auth` record's work
   is its request's.
 - Each version needs its own work. Relays refuse future-dated records.
 - `nonce` sorts after `author`, `body`, `expires`, `key` and `kind`, so the
@@ -480,21 +480,21 @@ signing.
 A record is **valid** when:
 
 1. It is well formed (§2, §3) and `id` is correct.
-2. Its definition is valid ([02 §8.2](02-definitions.md#82-a-definition)) and
-   it follows it ([02 §8.1](02-definitions.md#81-a-record-against-its-kind)).
+2. Its definition is valid ([03 §8.2](03-definitions.md#82-a-definition)) and
+   it follows it ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)).
 3. `sig` verifies with the key `key` names
-   ([03 §4](03-keys.md#4-key-records)): the author's root, if the
-   kind has `key` `root` ([02 §3.14](02-definitions.md#314-key)); otherwise the
+   ([01 §4](01-keys.md#4-key-records)): the author's root, if the
+   kind has `key` `root` ([03 §3.14](03-definitions.md#314-key)); otherwise the
    key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
-   ([03 §4.1](03-keys.md#41-limited-keys)). A record by `did:null:null` has no
+   ([01 §4.1](01-keys.md#41-limited-keys)). A record by `did:null:null` has no
    signature, so this step doesn't apply (§6).
-4. A record in a space follows [10 §2](10-spaces.md#2-records-in-a-space).
+4. A record in a space follows [12 §2](12-spaces.md#2-records-in-a-space).
 
 | State | When | Handling |
 | --- | --- | --- |
-| **unresolved** | key record or definition missing | fetch it ([05 §3](05-relays.md#3-keys), [05 §4](05-relays.md#4-kinds)) |
-| **unsupported** | `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([05 §2](05-relays.md#2-publishing-records)) |
+| **unresolved** | key record or definition missing | fetch it ([07 §3](07-relays.md#3-keys), [07 §4](07-relays.md#4-kinds)) |
+| **unsupported** | `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 
 Body values never make a record unsupported. Records signed by a revoked key
-stay valid ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
+stay valid ([01 §8](01-keys.md#8-what-relays-and-clients-do)).

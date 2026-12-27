@@ -1,4 +1,4 @@
-// What a space is (spec/10-spaces.md): a room at a relay, with a list of members.
+// What a space is (spec/12-spaces.md): a room at a relay, with a list of members.
 // A member who asks gets what's in it, and anyone else is told that there's
 // nothing. Then they're put on the list. scripts/sim/spaces.ts tells it.
 

@@ -1,4 +1,4 @@
-// What a query does (spec/06-queries.md): a relay has all sorts of records, and an
+// What a query does (spec/08-queries.md): a relay has all sorts of records, and an
 // app asks for some of them, by who wrote them or what they're about. Those come,
 // and then a new one as soon as it's there. scripts/sim/queries.ts tells it.
 

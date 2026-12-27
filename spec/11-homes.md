@@ -1,4 +1,4 @@
-# 09 Homes
+# 11 Homes
 
 An identity names one to three relays as its **homes**. Each holds
 everything it publishes in public, and takes what's meant for it. So one relay
@@ -13,9 +13,9 @@ author ── publishes ──▶ first home ── answers ──▶ reader
 ## 1. The `homes` record
 
 One of the protocol's own kinds
-([02 §9](02-definitions.md#9-the-protocols-own-kinds)), addressable, with slot
+([03 §9](03-definitions.md#9-the-protocols-own-kinds)), addressable, with slot
 `""`. `relays` lists the homes' base URLs
-([05 §1.1](05-relays.md#11-relay-urls)), the one to try first first.
+([07 §1.1](07-relays.md#11-relay-urls)), the one to try first first.
 
 ```json record
 {
@@ -65,7 +65,7 @@ an author can ask the same relay for their homes:
 - **Clients** that publish a key record to a relay SHOULD publish the current
   `homes` record there too.
 - **Relays** take it from any identity whose key records they hold, whatever
-  their rules say ([08 §1.1](08-policy.md#11-which-records-it-takes)), and MUST
+  their rules say ([10 §1.1](10-policy.md#11-which-records-it-takes)), and MUST
   keep it as long as those.
 - Of several relays' answers, take the current version
   ([04 §1](04-versions.md#1-addresses-and-versions)). An old one still leads on: a home
@@ -87,7 +87,7 @@ Where a record goes depends on what it is:
 | Public | Each of its author's homes, and any relays the app uses |
 | One meant for others too, as its kind says: those it names in `mentions` ([Mentions](../kinds/fields.md#mentions)), or whom it follows ([Follow](../kinds/follow.md)) | Also each of those people's homes |
 | Sealed or by nobody, for a reader ([Wrap](../kinds/wrap.md)) | Each of the reader's homes, instead of its author's |
-| In a space | The space's `relays` ([10 §1](10-spaces.md#1-the-space-record)), and nowhere else |
+| In a space | The space's `relays` ([12 §1](12-spaces.md#1-the-space-record)), and nowhere else |
 | Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
 
 New versions and deletions go wherever the record went, other people's homes
@@ -96,7 +96,7 @@ among them.
 **To the author's homes:**
 
 - An edit says what it replaces to each home
-  ([05 §2.1](05-relays.md#21-replacing-a-version)), one after another until
+  ([07 §2.1](07-relays.md#21-replacing-a-version)), one after another until
   one takes it, then to the rest. If a later one answers `conflict` with an
   edit the first lacks, the client takes that in, and publishes the result to
   all of them.
@@ -109,7 +109,7 @@ among them.
 **To other people's homes:**
 
 - It's a courtesy. A client MAY try once, MAY give up if asked to meet a
-  challenge ([08 §2](08-policy.md#2-challenges)), and MAY limit how many
+  challenge ([10 §2](10-policy.md#2-challenges)), and MAY limit how many
   people it does so for.
 - The home may refuse what its rules don't take, as any relay may.
 - A comment then is found where the thread's author is read, whoever wrote it.
@@ -125,7 +125,7 @@ follows to show a feed. Homes are for what those relays lack:
 
 - A profile or thread the user opens, and records that others refer to.
 - Now and then, in the background, whoever the user follows: what they
-  published, and their key records ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
+  published, and their key records ([01 §8](01-keys.md#8-what-relays-and-clients-do)).
   A relay can leave out both. A client MAY publish what was missing to the
   app's relays, since anyone can.
 
@@ -136,13 +136,13 @@ what comes first. To hear of it while closed, it registers with each for push
 notifications ([14](14-push.md)).
 
 **Relays** MAY do the same for their users, and get from the homes of those
-they follow what they lack, by syncing ([05 §6](05-relays.md#6-syncing)). They check it as if published to
-them ([05 §2](05-relays.md#2-publishing-records)).
+they follow what they lack, by syncing ([07 §6](07-relays.md#6-syncing)). They check it as if published to
+them ([07 §2](07-relays.md#2-publishing-records)).
 
 ## 5. Choosing and changing homes
 
 A relay suits as a home if its rules take the user's records, of any kind, and
-keep them `"forever"` ([08 §1.1](08-policy.md#11-which-records-it-takes)).
+keep them `"forever"` ([10 §1.1](10-policy.md#11-which-records-it-takes)).
 Clients SHOULD check that before they suggest it, and SHOULD suggest a second
 home, run by someone else.
 
@@ -150,7 +150,7 @@ To move:
 
 1. Copy everything to the new home: key records first, then every other record,
    from an old home or from the user's own copy
-   ([03 §8](03-keys.md#8-what-relays-and-clients-do)). It takes nothing signed
+   ([01 §8](01-keys.md#8-what-relays-and-clients-do)). It takes nothing signed
    with a compromised key.
 2. Publish the new `homes` record to the new homes, the old ones, and the
    other relays that have the user's key records.
@@ -170,5 +170,5 @@ has a copy.
   private or loopback addresses.
 - **A stolen signing key** without limits can publish a `homes` record, and so
   can an app allowed to sign them. Another key or app replaces it
-  ([03 §8.1](03-keys.md#81-after-a-compromise-non-normative)).
+  ([01 §8.1](01-keys.md#81-after-a-compromise-non-normative)).
 - Homes are public, and tell others which relays someone relies on.

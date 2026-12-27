@@ -1,4 +1,4 @@
-// What a record is (spec/01-records.md): what someone says, with whose it is, what
+// What a record is (spec/02-records.md): what someone says, with whose it is, what
 // kind it is and when it was made, all of it signed. Then one letter's worth of it
 // is changed, and the signature no longer fits. scripts/sim/records.ts tells it.
 

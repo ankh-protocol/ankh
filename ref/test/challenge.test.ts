@@ -1,4 +1,4 @@
-// 08 §2 and §3: challenges, and identities made for one relay.
+// 10 §2 and §3: challenges, and identities made for one relay.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -58,7 +58,7 @@ test('a new identity\'s key record is asked more than one the store knows, and m
   const kitKey = createKeyRecord({ root: kit.root, key: kit.signing(0).key, updated: at(1), work: 6 });
   const r = s.publish(kitKey, undefined, { address: '192.0.2.1' });
   if (workOf(kitKey.id) < 8) assert.ok(!r.ok && r.code === 'challenge-required' && (r.challenges[0] as { bits?: number }).bits === 8, 'two identities made there already: 2 bits more');
-  // Jon's key record with the 6 asked of it is taken, though 8 are asked from there now (08 §4).
+  // Jon's key record with the 6 asked of it is taken, though 8 are asked from there now (10 §4).
   assert.deepEqual(s.publish(createKeyRecord({ root: jon.root, key: jon.signing(0).key, updated: at(2), work: 6 }), undefined, { address: '192.0.2.1' }), { ok: true });
   // Known now: its next key asks nothing more.
   assert.ok(s.knows(jon.identity));
@@ -103,7 +103,7 @@ test('a url challenge is offered beside work; once its page is done, the identit
   assert.ok(!late.ok && late.code === 'challenge-required');
 });
 
-test('an identity let through is offered another url challenge before that ends, and meeting it adds to what it has left (08 §2)', () => {
+test('an identity let through is offered another url challenge before that ends, and meeting it adds to what it has left (10 §2)', () => {
   let now = T0 + 1_000_000;
   const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, early: 15 * MINUTE } });
   const tokenOf = (url: string) => url.split('/').at(-1)!;
@@ -175,7 +175,7 @@ test('identities with nothing but key records, unused, are dropped, unless a key
   assert.ok(checkAuth(authHeader(createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now })), s, RELAY, LINE, RELAY_OPERATIONS.query)?.ok);
 });
 
-test('under load what is asked rises a bit a minute at most, and work meeting what was asked of the identity for the kind in the last 10 minutes is taken (08 §4)', () => {
+test('under load what is asked rises a bit a minute at most, and work meeting what was asked of the identity for the kind in the last 10 minutes is taken (10 §4)', () => {
   let now = T0 + 1_000_000;
   const gate = new Gatekeeper(() => now, { maxSurcharge: 3 });
   const s = storeWith(() => now, [ida], { gate, auth: { work: 4 }, rules: [{ where: { kind: K.statement }, work: 4 }, { where: {} }] });

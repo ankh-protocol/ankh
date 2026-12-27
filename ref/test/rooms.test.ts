@@ -1,4 +1,4 @@
-// Rooms (kinds/room.md, kinds/room-record.md), and the unlisted records they are kept in (02 §3.9, 06 §12.1, 08 §1.1).
+// Rooms (kinds/room.md, kinds/room-record.md), and the unlisted records they are kept in (03 §3.9, 08 §12.1, 10 §1.1).
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -151,7 +151,7 @@ test('a message is edited, deleted for good, and reacted to (kinds/message.md, k
 
 const junk = (locator: string, n: number, deleter?: string) => createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(n), body: { locator, ...(deleter ? { deleter } : {}), ciphertext: b64u.encode(seed(`junk/${n}`, 1064)) } });
 
-test('unlisted records are found only by a filter that names their kind and their value, by anyone (06 §12.1)', () => {
+test('unlisted records are found only by a filter that names their kind and their value, by anyone (08 §12.1)', () => {
   const s = storeWith(NOW, [ivy, eve]);
   const [a, b, c] = [1, 2, 3].map((n) => roomLocator(b64u.encode(seed(`room/${n}`, 32)))) as [string, string, string];
   const [inA, inB, inC] = [junk(a, 1), junk(b, 2), junk(c, 3)];
@@ -195,7 +195,7 @@ test('unlisted records are found only by a filter that names their kind and thei
   assert.deepEqual([page.records.length, page.included!.length], [1, 0]);
 });
 
-test('once a relay keeps a room, it takes what comes to it from anyone (08 §1.1)', () => {
+test('once a relay keeps a room, it takes what comes to it from anyone (10 §1.1)', () => {
   const s = storeWith(NOW, [ivy, jon, eve], { rules: [{ where: { kind: ROOM_RECORD_KIND }, authors: [ivy.identity], maxBytes: 3_000 }, { where: {} }] });
   const [mine, other] = [1, 2].map((n) => roomLocator(b64u.encode(seed(`open/${n}`, 32)))) as [string, string];
   const code = (r: ReturnType<typeof s.publish>) => (r.ok ? 'ok' : r.code);
@@ -224,7 +224,7 @@ test('a deleter takes theirs off relays, one or all, and no one else can (kinds/
   assert.deepEqual(left(), [bare.id]);
 });
 
-test('unlisted: a required string or CID of the body, indexed exact, in a kind in no space without readers (02 §3.9)', () => {
+test('unlisted: a required string or CID of the body, indexed exact, in a kind in no space without readers (03 §3.9)', () => {
   const s = storeWith(NOW, [ivy]);
   const base = { name: 'x', storage: 'regular', space: 'forbidden', unlisted: 'body.at' };
   const def = (more: Record<string, unknown> = {}, type: unknown = { type: 'string', index: ['exact'] }, required = ['at']) => ({ ...base, body: { type: 'object', fields: { at: type, to: { type: 'identity', index: ['exact'] } }, required }, ...more }) as unknown as Definition;

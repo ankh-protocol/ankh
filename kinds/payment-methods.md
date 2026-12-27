@@ -37,14 +37,14 @@ LNURL, `bitcoin:`
   [BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
   not an address every payment would reuse.
 - A wallet's key can be limited to this kind
-  ([03 §4.1](../spec/03-keys.md#41-limited-keys)), so it keeps them current
+  ([01 §4.1](../spec/01-keys.md#41-limited-keys)), so it keeps them current
   and can't touch the rest.
 - In a space, they work as profiles do ([In a space](profile.md#in-a-space)).
 
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {

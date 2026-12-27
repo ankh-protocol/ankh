@@ -16,15 +16,15 @@ Records at one address are versions.
 **The current version** is, of all at the address:
 
 1. those furthest along the kind's `ratchet`
-   ([02 §6.1](02-definitions.md#61-ratchet)), if it has one: the field's value
+   ([03 §6.1](03-definitions.md#61-ratchet)), if it has one: the field's value
    is last in `values`, and having none comes before the first;
 2. of these, the one with the latest `updated`;
 3. of any that tie, the one with the lowest `id`.
 
 It doesn't depend on the order they arrive in. Queries return it
-([06 §4](06-queries.md#4-versions)).
+([08 §4](08-queries.md#4-versions)).
 
-Reusing a slot replaces what's there ([02 §3.3](02-definitions.md#33-slot)).
+Reusing a slot replaces what's there ([03 §3.3](03-definitions.md#33-slot)).
 
 ### 1.1 Editing
 
@@ -37,7 +37,7 @@ An edit keeps the address, and:
 **Two devices may edit one version, neither seeing the other's edit.** The
 later would undo the earlier. So a client SHOULD say, when it publishes an
 edit, which version it replaces
-([05 §2.1](05-relays.md#21-replacing-a-version)): a relay where another is
+([07 §2.1](07-relays.md#21-replacing-a-version)): a relay where another is
 current by then refuses it, and the client makes the user's change to that
 one instead.
 
@@ -45,10 +45,10 @@ one instead.
 
 A relay takes any version unless it's deleted (§5), whatever others it has,
 and whatever order they come in. Only a request that says what it replaces is
-refused for what is there ([05 §2.1](05-relays.md#21-replacing-a-version)).
+refused for what is there ([07 §2.1](07-relays.md#21-replacing-a-version)).
 
 It MAY drop versions that aren't current. Its rules say how long it keeps them
-at least, as `history` ([08 §1.1](08-policy.md#11-which-records-it-takes)).
+at least, as `history` ([10 §1.1](10-policy.md#11-which-records-it-takes)).
 
 ## 3. Order
 
@@ -59,22 +59,22 @@ Sort by `published`, so edits don't bump records.
 - After `expires`, the record is invalid and stores MUST NOT serve it.
 - Relays MAY only pass on records expiring within a minute.
 - Kinds with `publish` `pass` are only passed to live subscribers
-  ([06 §10](06-queries.md#10-subscriptions)). Kinds with `publish` `refuse`
+  ([08 §10](08-queries.md#10-subscriptions)). Kinds with `publish` `refuse`
   are used only where the protocol carries them, as `auth` records are in
   requests: relays refuse them published, with `invalid`.
 
 ## 5. Deletion
 
 A **deletion** is a record that names others in a field with `deletes`
-([02 §6.3](02-definitions.md#63-deletes)): regular records by id, or
+([03 §6.3](03-definitions.md#63-deletes)): regular records by id, or
 addresses, in its space or none; or identities, for all of their records
 (§5.1). It deletes those its author may:
 
 | Who | May delete |
 | --- | --- |
-| Whoever the kind's `deleters` name ([02 §3.7](02-definitions.md#37-deleters)), by default the author | a regular record, by id |
+| Whoever the kind's `deleters` name ([03 §3.7](03-definitions.md#37-deleters)), by default the author | a regular record, by id |
 | Whoever they name by `author` or `slot`, by default the author | an address |
-| In a space, its owner and moderators | anyone's of either, by [10 §4](10-spaces.md#4-removal) |
+| In a space, its owner and moderators | anyone's of either, by [12 §4](12-spaces.md#4-removal) |
 
 Whatever its kind, a deletion does the same, and the kinds of what it names
 say who may. The kind `deletion` is for only deleting:
@@ -124,8 +124,8 @@ say who may. The kind `deletion` is for only deleting:
 ```
 
 - Naming an address its author may not delete makes a deletion `invalid`
-  ([02 §8.1](02-definitions.md#81-a-record-against-its-kind)); in a space,
-  [10 §4](10-spaces.md#4-removal) says who may.
+  ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)); in a space,
+  [12 §4](12-spaces.md#4-removal) says who may.
 - An id of an addressable version, or of a record the deletion's author may
   not delete, deletes nothing. A relay that gets the deletion first keeps it,
   and checks when the record arrives.
@@ -137,11 +137,11 @@ say who may. The kind `deletion` is for only deleting:
 - Relays MUST keep every deletion that deleted something they had, or it could
   come back, and SHOULD keep the rest, but those §5.1 removes. They pass them
   on. `meta.deletes` finds them, of every kind
-  ([01 §4.6](01-records.md#46-metadeletes)): `{"meta.deletes": {"$exists": true}}`,
+  ([02 §4.6](02-records.md#46-metadeletes)): `{"meta.deletes": {"$exists": true}}`,
   or with an id, address or identity, what deleted it.
 - Clients SHOULD use the kind `deletion` unless a record says more than that
   something is gone: relays ask less of it
-  ([08 §2](08-policy.md#2-challenges), [10 §6.1](10-spaces.md#61-publishing)).
+  ([10 §2](10-policy.md#2-challenges), [12 §6.1](12-spaces.md#61-publishing)).
 
 ### 5.1 Deleting everything
 
@@ -163,8 +163,8 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 | --- | --- | --- |
 | Its author | no space | every record they may delete, public or in any space, and their public deletions |
 | Its author | a space | every record they may delete in that space |
-| Someone else | a space | every record that identity wrote there that its author may remove, as owner or moderator ([10 §4](10-spaces.md#4-removal)) |
-| Someone else | no space | nothing: it is `invalid` ([02 §8.1](02-definitions.md#81-a-record-against-its-kind)) |
+| Someone else | a space | every record that identity wrote there that its author may remove, as owner or moderator ([12 §4](12-spaces.md#4-removal)) |
+| Someone else | no space | nothing: it is `invalid` ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)) |
 
 - **What they may delete** is every record whose kind's `deleters` name them:
   by default all they wrote, and also what others wrote that names them, such
@@ -181,7 +181,7 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
   others of kinds with `deleters` `[]`; and what others wrote about them.
 - A space's record is its owner's, so an owner who deletes everything, or
   everything in the space, deletes the space
-  ([10 §5](10-spaces.md#5-deleting-a-space)).
+  ([12 §5](12-spaces.md#5-deleting-a-space)).
 - It is for every relay: it can't name some of them. Clients SHOULD send it to
   each relay that may have the identity's records.
 - Relays that don't follow it, and people who kept copies, still have them.

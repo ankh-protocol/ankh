@@ -41,7 +41,7 @@ import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectS
 
 type Who = ReturnType<typeof makeIdentity>;
 
-/** The kinds records.json lists, for verifiers that don't have them built in (05 §4). */
+/** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
 const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
@@ -71,14 +71,14 @@ const clip = {
   variant: 'video', ...mediaFile('cat.mp4', 'video/mp4', 31_457_280), width: 1920, height: 1080, durationMs: 42_000,
   poster: { ...mediaFile('cat.jpg', 'image/jpeg', 96_120), width: 1280, height: 720, thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A' },
 };
-/** A file's secret (11 §3), and one of a type a later version may add, AES-256-GCM's. */
+/** A file's secret (06 §3), and one of a type a later version may add, AES-256-GCM's. */
 const secretOf = (name: string) => formatKey('chacha20poly1305', seed(`vector/file/${name}`, 32));
 const LATER_SECRET = `u${b64u.encode(concat(varint(0x2000), seed('vector/file/later', 32)))}`;
 /** A custom emoji. */
 const blobcat = { name: 'blobcat', ...mediaFile('blobcat.webp', 'image/webp', 8_412), width: 128, height: 128 };
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
 
-// Sites (11).
+// Sites (kinds/site.md).
 const siteFile = (text: string, type = 'text/html') => ({ cid: rawCid(utf8(text)), size: utf8(text).length, type });
 const SITE: Manifest = {
   files: {
@@ -178,7 +178,7 @@ function siteVectors() {
   };
 }
 
-// Forms a later version may add (13 §2, §4, 03 §1), which this one reads as values and can't check.
+// Forms a later version may add (05 §2, §4, 01 §1), which this one reads as values and can't check.
 /** A well-formed CID of these prefix bytes and a hash of 32 bytes of 7. */
 const later = (...prefix: number[]) => 'b' + b32.encode(new Uint8Array([...prefix, ...new Array(32).fill(7)]));
 /** A CID SHA3-256 made: raw, sha3-256 (0x16), 32 bytes. */
@@ -186,7 +186,7 @@ const SHA3_CID = later(0x01, 0x55, 0x16, 0x20);
 /** The CID of the json codec (0x0200) of some bytes, which this version doesn't support. */
 const jsonCidOf = (bytes: Uint8Array) => 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(bytes)]));
 /** A CID of the json codec, SHA-256. */
-/** The relay auth records in the vectors of challenges name (07 §7). */
+/** The relay auth records in the vectors of challenges name (09 §7). */
 const VECTOR_RELAY = 'https://relay.example.com';
 const JSON_CID = later(0x01, 0x80, 0x04, 0x12, 0x20);
 /** A did:web identity, with a port and a path, as DIDs write them: no /. */
@@ -277,14 +277,14 @@ function encodingVectors() {
     invalid('a signing key as the author', `ankh:${f.key}/${K.article}/x`),
     invalid('the old <author>:<kind>:<slot> form', `${r.identity}:${K.article}:x`),
     invalid('the old ankh:// form, with a //', `ankh://${r.identity}/${K.article}/x`),
-    // Well-formed forms a later version may add (01 §5.1): addresses all the same.
+    // Well-formed forms a later version may add (02 §5.1): addresses all the same.
     { name: 'a did:web identity with a port and a path, which DIDs write without a /', valid: true, author: WEB_ALICE, kind: K.post, slot: 'nhtbebcwhozq4', uri: formatAddress(WEB_ALICE, K.post, 'nhtbebcwhozq4') },
     { name: 'a kind SHA3-256 made', valid: true, author: r.identity, kind: SHA3_CID, slot: 'x', uri: formatAddress(r.identity, SHA3_CID, 'x') },
     { name: 'a kind of the json codec, which this version doesn\'t support', valid: true, author: r.identity, kind: JSON_CID, slot: 'x', uri: formatAddress(r.identity, JSON_CID, 'x') },
     invalid('a DID method in uppercase', `ankh:did:Web:alice.example/${K.post}/x`),
   ];
 
-  // Regular records' URIs (01 §5.1): an identity and an id, after a space's address if in one.
+  // Regular records' URIs (02 §5.1): an identity and an id, after a space's address if in one.
   const someId = cidOf({ example: 'statement' });
   const recordUri = (name: string, author: string, id: string, space?: string) => ({ name, valid: true, author, id, ...(space === undefined ? {} : { space }), uri: formatRecordUri(author, id, space) });
   const recordUris = [
@@ -298,7 +298,7 @@ function encodingVectors() {
     invalid('the id alone', `ankh:${someId}`),
   ];
 
-  // CIDs (13 §2): supported, well-formed in forms a later version may add, and malformed.
+  // CIDs (05 §2): supported, well-formed in forms a later version may add, and malformed.
   const cidCase = (name: string, cid: string) => ({ name, cid, wellFormed: isWellFormedCid(cid), supported: isCid(cid), type: cidType(cid) ?? null });
   const someHash = H(utf8('ankh'));
   const cids = [
@@ -317,7 +317,7 @@ function encodingVectors() {
     cidCase('a codec written in a longer varint than it needs: malformed', 'b' + b32.encode(new Uint8Array([0x01, 0xd5, 0x00, 0x12, 0x20, ...someHash]))),
     cidCase('a hash of 65 bytes: malformed', 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x12, 0x41, ...someHash, ...someHash, 0]))),
   ];
-  // Identities (03 §1): supported, well-formed in forms a later version may add, and malformed.
+  // Identities (01 §1): supported, well-formed in forms a later version may add, and malformed.
   const identityCase = (name: string, identity: string) => ({
     name,
     identity,
@@ -338,7 +338,7 @@ function encodingVectors() {
     identityCase('an empty last segment: malformed', 'did:web:alice.example:'),
     identityCase('257 characters: malformed', `did:web:${'a'.repeat(249)}`),
   ];
-  // Keys (13 §4, §5): of the types 13 §4 lists, of types a later version may add, and malformed.
+  // Keys (05 §4, §5): of the types 05 §4 lists, of types a later version may add, and malformed.
   const keyCase = (name: string, k: string) => ({ name, key: k, wellFormed: isWellFormedKey(k), type: keyTypeName(k) ?? null });
   const keys = [
     keyCase('a Falcon-512 key', f.key),
@@ -354,7 +354,7 @@ function encodingVectors() {
     keyCase('an identity, a did:key, where a key goes: malformed', r.identity),
   ];
 
-  // The one URL of each query (06 §1), as the query string after `/query?`.
+  // The one URL of each query (08 §1), as the query string after `/query?`.
   const queryUrl = (name: string, query: unknown, after?: string) => ({ name, valid: true, query, ...(after ? { after } : {}), target: queryTarget('/query', query, after) });
   const badUrl = (name: string, search: string) => ({ name, valid: false, search });
   const topics = { where: { kind: post, 'body.topics': 'ankh' }, limit: 20 };
@@ -375,7 +375,7 @@ function encodingVectors() {
   ];
   return {
     description:
-      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 10 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (13 §2, §4, 13 §5, 03 §1), query URLs (06 §1), and HyperLogLog registers (06 §11.1).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs (08 §1), and HyperLogLog registers (08 §11.1).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -396,7 +396,7 @@ function encodingVectors() {
 }
 
 /**
- * HyperLogLog registers (06 §11.1): item hashes, registers and estimates for
+ * HyperLogLog registers (08 §11.1): item hashes, registers and estimates for
  * counts of made-up addresses, counts merged, and the hashes of regular records' ids.
  */
 function hllVectors(target: string) {
@@ -428,7 +428,7 @@ function hllVectors(target: string) {
   };
 }
 
-/** Definitions and their ids (02), and definitions that aren't valid, with why (02 §8.2). */
+/** Definitions and their ids (03), and definitions that aren't valid, with why (03 §8.2). */
 function kindVectors() {
   const route: Definition = {
     name: 'route',
@@ -457,7 +457,7 @@ function kindVectors() {
   };
   const valid = [
     ...Object.entries(ALL_DEFINITIONS).map(([name, d]) => ({ name: `${name} (the spec's)`, definition: d })),
-    { name: 'route (the spec\'s example, 02 §7)', definition: route },
+    { name: 'route (the spec\'s example, 03 §7)', definition: route },
     { name: 'place: a mode no document defines yet, geo, which stores leave out', definition: place },
     {
       name: 'presence: not stored, only passed to live subscribers (publish pass)',
@@ -567,20 +567,20 @@ function kindVectors() {
       name: 'a path sorted as an integer in one variant and as a string in another',
       definition: regular({ u: { type: 'union', tag: 'variant', variants: { a: { type: 'object', fields: { n: { type: 'integer', index: ['sort'] } } }, b: { type: 'object', fields: { n: { type: 'string', index: ['sort'] } } } } } }),
     },
-    // Encrypted fields (02 §5).
+    // Encrypted fields (03 §5).
     { name: 'encrypted in an array', definition: regular({ key: { type: 'cid' }, x: { type: 'array', of: { type: 'encrypted', key: 'body.key', of: { type: 'string' } } } }, { required: ['key'] }) },
     { name: 'encrypted without key', definition: regular({ x: { type: 'encrypted', of: { type: 'string' } } }) },
     { name: 'encrypted whose key isn\'t required', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key', of: { type: 'string' } } }) },
     { name: 'encrypted without of', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key' } }, { required: ['key'] }) },
     { name: 'an index in what\'s encrypted', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key', of: { type: 'string', index: ['exact'] } } }, { required: ['key'] }) },
     { name: 'encrypted in a kind with author null', definition: regular({ key: { type: 'cid' }, x: { type: 'encrypted', key: 'body.key', of: { type: 'string' } } }, { author: 'null', space: 'forbidden', deleters: [], required: ['key'] }) },
-    // Sealed fields (02 §5).
+    // Sealed fields (03 §5).
     { name: 'sealed without key', definition: regular({ to: { type: 'identity' }, x: { type: 'sealed', to: 'body.to' } }, { required: ['to'] }) },
     { name: 'sealed to a field that isn\'t required', definition: regular({ to: { type: 'identity' }, key: { type: 'cid' }, x: { type: 'sealed', to: 'body.to', key: 'body.key' } }, { required: ['key'] }) },
     { name: 'sealed to a field that isn\'t an identity', definition: regular({ to: { type: 'string' }, key: { type: 'cid' }, x: { type: 'sealed', to: 'body.to', key: 'body.key' } }, { required: ['to', 'key'] }) },
     { name: 'sealed to a field named without body.', definition: regular({ to: { type: 'identity' }, key: { type: 'cid' }, x: { type: 'sealed', to: 'to', key: 'key' } }, { required: ['to', 'key'] }) },
     { name: 'sealed in an array', definition: regular({ to: { type: 'identity' }, key: { type: 'cid' }, x: { type: 'array', of: { type: 'sealed', to: 'body.to', key: 'body.key' } } }, { required: ['to', 'key'] }) },
-    // By nobody (01 §6), readers (06 §12) and deleters (04 §5).
+    // By nobody (02 §6), readers (08 §12) and deleters (04 §5).
     { name: 'author null in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, author: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields: {} } } },
     { name: 'author null without space forbidden', definition: regular({}, { author: 'null', deleters: [] }) },
     { name: 'author null without deleters', definition: regular({}, { author: 'null', space: 'forbidden' }) },
@@ -605,7 +605,7 @@ function kindVectors() {
     { name: 'deleters naming a body field in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, deleters: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'identity' } } } } },
     { name: 'deleters naming a slot that isn\'t an identity', definition: addressable({}, { type: 'string' }, { deleters: ['author', 'slot'] }) },
     { name: 'readers naming a slot that isn\'t an identity', definition: addressable({}, { type: 'address' }, { space: 'forbidden', readers: ['author', 'slot'] }) },
-    // Fields that delete (02 §6.3).
+    // Fields that delete (03 §6.3).
     { name: 'deletes in an addressable kind', definition: { name: 'example', storage: 'addressable', slot: { type: 'string' }, expires: 'forbidden', deleters: [], body: { type: 'object', fields: { id: { type: 'id', target: { space: 'same' }, deletes: true } } } } },
     { name: 'deletes without deleters []', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { expires: 'forbidden' }) },
     { name: 'deletes without expires forbidden', definition: regular({ id: { type: 'id', target: { space: 'same' }, deletes: true } }, { deleters: [] }) },
@@ -625,7 +625,7 @@ function kindVectors() {
     }
     throw new Error(`${c.name}: valid`);
   });
-  // Patterns (02 §5.1): I-Regexps (RFC 9485) that match whole strings, within Ankh's limits.
+  // Patterns (03 §5.1): I-Regexps (RFC 9485) that match whole strings, within Ankh's limits.
   const pattern = (source: string, strings: string[]) => {
     try {
       const p = compilePattern(source);
@@ -677,7 +677,7 @@ function kindVectors() {
   ];
   return {
     description:
-      'Kind definitions (02): each valid definition with its id, the CID of its canonical form (02 §2), and the paths it indexes with their modes (02 §7); definitions that are invalid (02 §8.2), each with the reason this implementation gives; and patterns (02 §5.1), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
+      'Kind definitions (03): each valid definition with its id, the CID of its canonical form (03 §2), and the paths it indexes with their modes (03 §7); definitions that are invalid (03 §8.2), each with the reason this implementation gives; and patterns (03 §5.1), I-Regexps (RFC 9485) that are and aren\'t allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn\'t, each refused one with the reason.',
     valid,
     invalid,
     patterns,
@@ -701,12 +701,12 @@ function keyVectors() {
   const tabletRetired = heidi.issue(2, { at: 300_000, edits: tablet, name: 'Tablet', until: 300_000 });
   const ivy = makeIdentity('vector/ivy');
   const ivyKey = ivy.issue(0, { name: 'Ivy\'s phone' });
-  // Key 4 is a chess app's, limited to notes tagged chess, and go if they like (03 §4.1). Key 3 is never issued.
+  // Key 4 is a chess app's, limited to notes tagged chess, and go if they like (01 §4.1). Key 3 is never issued.
   const chessAllow = [{ kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } }];
   const chessKey = heidi.issue(4, { at: 3_000, name: 'Chess', allow: chessAllow });
   const chess = heidi.limited(4, chessAllow);
   const chessNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
-  // A key of a type this version doesn't support, ML-DSA-44, issued all the same (03 §4): what it signs is unsupported.
+  // A key of a type this version doesn't support, ML-DSA-44, issued all the same (01 §4): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500), name: 'A key of a later version' });
   const mldsa = { key: MLDSA_KEY, sign: () => b64u.encode(new Uint8Array(2420)) };
   // An app and a signer, each with a connection identity of its own for one channel (kinds/channel-message.md#connection-identities).
@@ -731,7 +731,7 @@ function keyVectors() {
       body: o.body,
     });
 
-  /** Teach a store the kinds the vectors use, as a client does with definitions it fetched (05 §4). */
+  /** Teach a store the kinds the vectors use, as a client does with definitions it fetched (07 §4). */
   const teach = (s: Store) => {
     for (const n of VECTOR_KINDS) s.addDefinition(K[n], definitionBytes(VECTOR_DEFINITIONS[n]));
   };
@@ -793,7 +793,7 @@ function keyVectors() {
   ];
   const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: 'dl4h5ttapvxwb', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const ivyPostAddress = formatAddress(ivy.identity, K.post, ivyPost.slot!);
-  // A post with 16 bits of work (01 §7), and a statement whose nonce is a string, signed as it is.
+  // A post with 16 bits of work (02 §7), and a statement whose nonce is a string, signed as it is.
   const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'p6cqveylwlvmb', work: 16, body: { content: 'Worth 16 bits.' } });
   const stringNonce = (() => {
     const { id: _, sig: __, ...fields } = regular(1, { at: 404_500, body: { content: 'A nonce in quotes.' } });
@@ -803,7 +803,7 @@ function keyVectors() {
   })();
   const unknownKind: Definition = { name: 'poll', storage: 'regular', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
-  // A space Heidi owns, with Ivy a writer in it (10).
+  // A space Heidi owns, with Ivy a writer in it (12).
   const clubSlot = '5hh7n7mhubqn6';
   const club = formatAddress(id, SPACE_KIND, clubSlot);
   const inClub = (n: number, o: { at: number; kind: string; slot?: string; body: Body; space?: string; who?: 'heidi' | 'ivy' }): AnkhRecord => {
@@ -834,7 +834,7 @@ function keyVectors() {
   // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption). This
   // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
   // blocks as long as a seal of the request: c (1,120), the nonce (24), the
-  // request and the tag (16) (11 §2).
+  // request and the tag (16) (06 §2).
   const request = utf8(JSON.stringify({ id: '1', method: 'sign', params: { identity: id, record: {} } }));
   const sealedLength = 1_120 + 24 + request.length + 16;
   const sealed = concat(...Array.from({ length: Math.ceil(sealedLength / 32) }, (_, i) => H(utf8(`vector/sealed:${i}`)))).slice(0, sealedLength);
@@ -914,7 +914,7 @@ function keyVectors() {
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
     { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
-    { name: 'notes, encrypted by their author for herself (11 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
+    { name: 'notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
     { name: 'notes not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: { $encrypted: { text: 'x' } } } }) },
     { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(new Uint8Array(1160)) } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
@@ -1128,7 +1128,7 @@ function keyVectors() {
       record: channelMessage,
     },
     { name: 'what the app asks for in its pairing URI, encrypted with the URI\'s secret (encryption.json opens it): valid', record: pairing().record },
-    // Records by nobody (01 §6), the room wraps carry (kinds/wrap.md, kinds/room.md), and what is said in it.
+    // Records by nobody (02 §6), the room wraps carry (kinds/wrap.md, kinds/room.md), and what is said in it.
     { name: `a wrap to Ivy, by nobody, its key and sig null, naming the kind it carries and the key it's sealed to, sealed (encryption.json opens it): valid`, record: wrapToIvy },
     { name: 'a wrap to Heidi of the same room, for her other devices: valid', record: wrapToHeidi },
     { name: 'a wrap to Ivy that doesn\'t name the kind it carries: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, key: wrapToIvy.body.key!, ciphertext: wrapToIvy.body.ciphertext! } }) },
@@ -1164,14 +1164,14 @@ function keyVectors() {
     { name: 'a message with an encrypted video whose poster has no secret: invalid', record: said(711_302, { content: 'Look.', media: [{ ...clip, secret: secretOf('cat.mp4') }] }) },
     { name: 'a message with a web page\'s preview, its image encrypted: valid', record: said(711_305, { content: 'https://example.com/', facets: [{ start: 0, end: 20, feature: { variant: 'link', uri: 'https://example.com/' } }], refs: [{ uri: 'https://example.com/', title: 'Example', image: { ...without(photo, 'variant'), secret: secretOf('cat.webp') } as Body }] }) },
     { name: 'a message that doesn\'t say which room it\'s for: invalid', record: addressable(1, { at: 711_308, kind: K.message, slot: 'm9', body: { content: 'Anyone?' } }) },
-    // Forms a later version may add (01 §8, 02 §5): values in a body; in a record's own members, unsupported.
+    // Forms a later version may add (02 §8, 03 §5): values in a body; in a record's own members, unsupported.
     { name: 'the key record issuing an ML-DSA-44 key, a type this version doesn\'t support: valid, signed by the root', record: mldsaKeyRecord },
     {
       name: 'a reply mentioning a did:web identity, to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
       record: addressable(1, { at: 620_000, kind: K.comment, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], parent: formatRecordUri(WEB_ALICE, SHA3_CID), ancestors: [formatRecordUri(WEB_ALICE, SHA3_CID)], depth: 1, refs: [{ uri: formatRecordUri(WEB_ALICE, SHA3_CID), id: SHA3_CID }] } }),
     },
     { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
-    // Unions, and members a kind doesn't name (02 §5.13).
+    // Unions, and members a kind doesn't name (03 §5.13).
     { name: 'a card with an image, its variant named by its tag: valid', record: regular(1, { at: 640_000, kind: K.card, body: { content: 'A photo.', attachment: { variant: 'image', url: 'https://example.com/a.jpg', alt: 'A dog' } } }) },
     { name: 'a card with a poll: valid', record: regular(1, { at: 641_000, kind: K.card, body: { content: 'Which?', attachment: { variant: 'poll', options: ['tea', 'coffee'] } } }) },
     { name: 'a card with a link, a variant that is a named type: valid', record: regular(1, { at: 642_000, kind: K.card, body: { content: 'Read this.', attachment: { variant: 'link', url: 'https://example.com/', title: 'Example' } } }) },
@@ -1225,7 +1225,7 @@ function keyVectors() {
 
   const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2), chess].map((k) => resolveKey(id, k.id, keyRecords)!);
 
-  // Queries over the valid records above, as a store holds them (06).
+  // Queries over the valid records above, as a store holds them (08).
   const store = new Store(() => T0 + 20_000_000_000);
   teach(store);
   const stored = [...keyRecords, ...checked.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord)];
@@ -1275,7 +1275,7 @@ function keyVectors() {
     { name: 'cards with a video in media: the tags of an array of a tagged union', query: { where: { kind: K.card, 'body.media.variant': 'video' } } },
     { name: 'cards by a URL in media: a path through an array of a tagged union', query: { where: { kind: K.card, 'body.media.url': 'https://example.com/b.jpg' } } },
     { name: 'cards labelled 7 or old: an array of an untagged union', query: { where: { kind: K.card, 'body.labels': { $in: [7, 'old'] } } } },
-    // What a client can check (06 §7).
+    // What a client can check (08 §7).
     { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], cid: ['raw/sha2-256'] } } },
     {
       name: 'accept with values and a member the relay doesn\'t know: ignored, so the same again',
@@ -1308,7 +1308,7 @@ function keyVectors() {
     { name: 'posts mentioning a Nostr account, by its nostr: URI', query: { where: { kind: K.post, 'body.mentions': FIATJAF } } },
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
     { name: 'replies in a space to an address in it: its address in the space as their parent', query: { where: { space: club, 'body.parent': uriOf(ivyInClub) } }, as: ivy.identity },
-    // Readers (06 §12).
+    // Readers (08 §12).
     { name: 'wraps to Ivy, asked by Ivy', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps carrying rooms, asked by Ivy: hers', query: { where: { kind: K.wrap, 'body.kind': K.room } }, as: ivy.identity },
     { name: 'wraps carrying statements, asked by Ivy: none', query: { where: { kind: K.wrap, 'body.kind': K.statement } }, as: ivy.identity },
@@ -1325,16 +1325,16 @@ function keyVectors() {
     { name: 'wraps to Ivy, asked by someone else: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: outsider },
     { name: 'records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named', query: { where: { author: 'did:null:null', 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by Ivy with an accept that names no DID method, root or signing key: hers, as a record by nobody has none of them', query: { where: { kind: K.wrap }, accept: { did: [], root: [], alg: [] } }, as: ivy.identity },
-    { name: 'the key records of the keys that signed the current posts, by slot (05 §3)', query: { where: { kind: KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } } } },
+    { name: 'the key records of the keys that signed the current posts, by slot (07 §3)', query: { where: { kind: KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } } } },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
-  // What a relay sends for queries with fields (06 §6).
+  // What a relay sends for queries with fields (08 §6).
   const answers = [
     { name: 'posts without their signatures', query: { where: { kind: K.post }, fields: { sig: 0 } } },
     { name: 'the titles of articles, with their URIs', query: { where: { kind: K.article }, fields: { published: 1, 'body.title': 1, 'meta.uri': 1 } } },
     { name: 'whole records with meta values: their size and work', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.work': 1 } } },
     { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
-  // Pages with what their includes find (06 §9), as ids: the records', and the included ones', in the order sent.
+  // Pages with what their includes find (08 §9), as ids: the records', and the included ones', in the order sent.
   const profiles = { where: { kind: K.profile, slot: '', author: { $in: { $select: 'author' } } } };
   const keys = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
   const parents = { where: { 'meta.uri': { $in: { $select: 'body.parent' } } } };
@@ -1352,7 +1352,7 @@ function keyVectors() {
     const page = store.page(q.query, { viewer: q.as });
     return { ...q, expected: { records: page.records.map((e) => e.id), included: page.included!.map((e) => e.id) } };
   });
-  // Queries with a sort there isn't (06 §1), or whose includes aren't lookups, or are malformed (06 §9); and anonymous ones that name a kind with readers (06 §12).
+  // Queries with a sort there isn't (08 §1), or whose includes aren't lookups, or are malformed (08 §9); and anonymous ones that name a kind with readers (08 §12).
   const refused = [
     { name: 'an include of the comments on each post: any number of them', query: { where: { kind: K.post }, include: [{ where: { kind: K.comment, 'body.parent': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'an include by author without a slot', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, author: { $in: { $select: 'author' } } } }] } },
@@ -1378,7 +1378,7 @@ function keyVectors() {
     }
     throw new Error('should be refused: ' + q.name);
   });
-  // Counts over the same store (06 §11).
+  // Counts over the same store (08 §11).
   const counts = [
     { name: 'current posts: one per address', query: { where: { kind: K.post } } },
     { name: 'current statements: one per regular record', query: { where: { kind: K.statement } } },
@@ -1401,7 +1401,7 @@ function keyVectors() {
     const hll = store.hll(q.query, undefined, q.as);
     return { ...q, expected, hll: hllEncode(hll), estimate: hllEstimate(hll) };
   });
-  // Counts in ranges of time (06 §11.2), over the same store.
+  // Counts in ranges of time (08 §11.2), over the same store.
   const everyPost = store.query({ where: { kind: K.post }, sort: { updated: 1 } });
   const splits = [
     { name: 'posts, in at most four ranges', query: { where: { kind: K.post }, split: 4 } },
@@ -1412,7 +1412,7 @@ function keyVectors() {
     { name: 'posts in a space, split for a member', query: { where: { space: club, kind: K.post }, split: 2 }, as: ivy.identity },
     { name: 'posts in a space, split anonymously: nothing, so no ranges', query: { where: { space: club, kind: K.post }, split: 2 } },
   ].map((q: { name: string; query: unknown; as?: string }) => ({ ...q, expected: store.split(q.query, undefined, q.as) }));
-  // Publishing into spaces (10 §6.1), step by step, to a store holding the
+  // Publishing into spaces (12 §6.1), step by step, to a store holding the
   // key records above, Judy's, and the vectors' kinds: a hidden space and a
   // listed one, each owned by Heidi, with Ivy a writer in both.
   const judy = makeIdentity('vector/judy');
@@ -1482,7 +1482,7 @@ function keyVectors() {
     step('a public post of Ivy\'s that the relay never had, published before the deletion: deleted', ivyPost),
   ];
 
-  // Requests to publish (05 §2), in order, to a store that knows only the protocol's own kinds.
+  // Requests to publish (07 §2), in order, to a store that knows only the protocol's own kinds.
   const requester = new Store(() => T0 + 20_000_000_000);
   for (const e of [...keyRecords, judyKey]) requester.put(e);
   const byJudy = (ms: number, kind: string, body: Body) => createRecord({ author: judy.identity, signer: judy.signing(0), kind, published: at(ms), body });
@@ -1526,7 +1526,7 @@ function keyVectors() {
     sent('a request with a member no document defines: refused', { record: noted, definitions: [note], relays: [] }),
   ];
 
-  // Challenges (08 §2): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
+  // Challenges (10 §2): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
   const gatedNow = T0 + 20_000_000_000;
   const gatedInfo = { ankh: 1, auth: { work: 8 }, publish: [{ where: { kind: K.post }, work: 16, maxBytes: 4_096 }, { where: { kind: { $in: [KEY_KIND, K.article] } } }] };
   const gated = new Store(() => gatedNow, { auth: gatedInfo.auth, rules: gatedInfo.publish });
@@ -1556,20 +1556,20 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (03 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (03 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/channel-message.md#connection-identities).',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/channel-message.md#connection-identities).',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,
     },
     recordsFile: {
-      description: `Records validated against the key records in keys.json (04), knowing the protocol's own kinds (02 §9) and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.`,
+      description: `Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.`,
       kinds: Object.fromEntries(VECTOR_KINDS.map((n) => [n, K[n]])),
       cases: checked,
       facets: facetCases,
     },
     queriesFile: {
       description:
-        'Queries (06) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (06 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (06 §11) over the same store; and splits, counts in ranges of time (06 §11.2), with what a relay answers; and requests to publish (05 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (02 §9) and the index modes 02 §7 defines, with what the relay answers; and publishing into spaces (10 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (05 §2.1), and as the identity in as (authenticated, 07 §7) or anonymously, with what the relay answers; and challenges (08 §2) and rules (08 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (07 §7), which decides what it may read in spaces (10 §6.2) and of kinds with readers (06 §12); one without is anonymous.',
+        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.2), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing into spaces (12 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal). A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read in spaces (12 §6.2) and of kinds with readers (08 §12); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
@@ -1587,10 +1587,10 @@ function keyVectors() {
   };
 }
 
-/** Randomness for sealing, by label (11 §2). */
+/** Randomness for sealing, by label (06 §2). */
 const randomness = (label: string): Randomness => ({ encapsulation: seed(`vector/sealed/${label}/encapsulation`, 64), nonce: seed(`vector/sealed/${label}/nonce`, 24) });
 
-/** Notes Heidi keeps for herself, their one field sealed to her encryption key (11 §2.2). */
+/** Notes Heidi keeps for herself, their one field sealed to her encryption key (06 §2.2). */
 function heidisNotes(text = 'Buy milk. Call Ivy.') {
   const author = makeIdentity('vector/heidi').identity;
   return { author, ...encryptRecord({ kind: K.notes, body: { notes: { $encrypted: { text, color: 'yellow' } } } }, VECTOR_DEFINITIONS.notes, author, kem('vector/heidi').key, () => randomness('notes')) };
@@ -1717,7 +1717,7 @@ function roomVectors() {
   };
 }
 
-/** 11 §3: encrypted files, and what they open to. Long ones are given by the byte they repeat. */
+/** 06 §3: encrypted files, and what they open to. Long ones are given by the byte they repeat. */
 function fileVectors() {
   const secret = secretOf('vector');
   const opens = (name: string, file: Uint8Array, fill?: number) => {
@@ -1756,7 +1756,7 @@ function fileVectors() {
   ];
 }
 
-/** 11 §2.1, §2.2: records with encrypted and sealed fields, and what they open to. */
+/** 06 §2.1, §2.2: records with encrypted and sealed fields, and what they open to. */
 function encryptionVectors() {
   const notes = VECTOR_DEFINITIONS.notes;
   const encrypted = heidisNotes();
@@ -1766,7 +1766,7 @@ function encryptionVectors() {
   const { kind: _kind, ...fields } = wrap.body.fields;
   const quiet: Definition = { ...wrap, name: 'quiet-wrap', expires: 'required', body: { type: 'object', fields: { ...fields, ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key' } }, required: ['to', 'key', 'ciphertext'] } };
   const definitions = [notes, drafts, wrap, quiet, VECTOR_DEFINITIONS.room, VECTOR_DEFINITIONS.statement];
-  /** Those given and no others, as a signer has them (12 §2.3). */
+  /** Those given and no others, as a signer has them (13 §2.3). */
   const only = (given: Definition[]) => {
     const map = new Map(given.map((d) => [kindOf(d), d]));
     return (kind: string) => map.get(kind);
@@ -1817,7 +1817,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (02 §5.19), and what a signer holding identity decrypts them to (12 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (12 §2.3), but for a case with its own. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (11 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (11 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
+    description: 'Records with encrypted and sealed fields (03 §5.19), and what a signer holding identity decrypts them to (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -1851,7 +1851,7 @@ function encryptionVectors() {
   };
 }
 
-/** Secrets from derivation keys: apps' (12 §3.5) and default Nostr keys (12 §6.3). */
+/** Secrets from derivation keys: apps' (13 §3.5) and default Nostr keys (13 §6.3). */
 function signerVectors() {
   const identity = (name: string) => {
     const s = seed(`vector/signer/${name}`, 32);
@@ -1868,12 +1868,12 @@ function signerVectors() {
     return { name, seedHex: hex(s), derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
   };
   return {
-    description: 'What signers derive from an identity\'s derivation key, itself derived from a seed (03 §10): the secrets derive gives clients, by the namespace the transport gives and the info the client does (12 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (12 §6.3).',
+    description: 'What signers derive from an identity\'s derivation key, itself derived from a seed (01 §10): the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
     identities: [identity('heidi'), identity('ivy')],
   };
 }
 
-/** Tokens, and requests to a service with them (12). */
+/** Tokens, and requests to a service with them (09). */
 function authVectors(keyRecords: AnkhRecord[]) {
   const url = 'https://api.example.com/v1';
   const ivy = makeIdentity('vector/ivy');
@@ -1899,7 +1899,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
     const expected = !r.ok ? { error: r.code } : r.request && !checkBoundBody(r.request, utf8(body ?? '')) ? { error: 'auth-required' } : { author: r.author };
     return { name, method, target, ...(body === undefined ? {} : { body }), ...(operation === undefined ? {} : { operation }), authorization, expected };
   };
-  // A service that takes key records itself (07 §3.1).
+  // A service that takes key records itself (09 §3.1).
   const service = new ServiceKeys(() => now);
   const post = (name: string, record: AnkhRecord) => {
     const { id, result } = service.receive(publishRequest(record, (k) => Object.values(ALL_DEFINITIONS).find((d) => kindOf(d) === k)));
@@ -1929,7 +1929,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
   ];
   return {
     description:
-      'Authentication to any HTTP service (07). In operations, the kinds of the operations named in 07 §8.1 and kinds/media.md#uploading. In tokens, auth records and the token each makes (07 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (07 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (07 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (07 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
+      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and kinds/media.md#uploading. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
     operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-push', 'blossom-get', 'blossom-list', 'blossom-upload', 'blossom-delete', 'blossom-media'].map((name) => ({ name, kind: operationKind(name) })),
@@ -2008,7 +2008,7 @@ function pushVectors(cases: { name: string; record: unknown; expected: { valid?:
   const bySize = [...valid].sort((a, b) => canonical(a).length - canonical(b).length);
   return {
     description:
-      'Push notifications (14). In registrations, what an app sends to POST /push, and the id it gets or the error it is refused with, within the least limits (08 §1.2). In pushes, messages (14 §3.3) of records in records.json, each with the body that carries it to target, made with senderKeyHex, the P-256 private key made for that push, and saltHex, both random in real ones; appKeyHex, the private key of p256dh, opens it. In authorization, the header of a push at the time now, its signature by RFC 6979, which real ones needn\'t use, and the key that a push service is given of vapid.',
+      'Push notifications (14). In registrations, what an app sends to POST /push, and the id it gets or the error it is refused with, within the least limits (10 §1.2). In pushes, messages (14 §3.3) of records in records.json, each with the body that carries it to target, made with senderKeyHex, the P-256 private key made for that push, and saltHex, both random in real ones; appKeyHex, the private key of p256dh, opens it. In authorization, the header of a push at the time now, its signature by RFC 6979, which real ones needn\'t use, and the key that a push service is given of vapid.',
     bodyBytes: PUSH_BODY_BYTES,
     registrations: [
       registration('one query'),

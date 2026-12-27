@@ -97,7 +97,7 @@ npm run schemas   # regenerate ref/schemas/*.json
 
 ## Relay
 
-[`relay/`](relay/): `ref/`'s rules over HTTP ([05](spec/05-relays.md)), in SQLite.
+[`relay/`](relay/): `ref/`'s rules over HTTP ([07](spec/07-relays.md)), in SQLite.
 
 ```sh
 cd relay
@@ -134,4 +134,4 @@ npm run check     # type check
 
 It also serves the definition of each kind [All kinds](kinds/README.md) lists,
 from the vectors, at `/kinds/<kind>`, as relays do
-([05 §4.1](spec/05-relays.md#41-serving-definitions)).
+([07 §4.1](spec/07-relays.md#41-serving-definitions)).

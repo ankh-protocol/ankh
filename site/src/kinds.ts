@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { REPO } from './paths';
 
 /**
- * JSON in canonical form (13 §1, RFC 8785): members sorted by their names'
+ * JSON in canonical form (05 §1, RFC 8785): members sorted by their names'
  * UTF-16 code units, no whitespace. Definitions hold only strings, integers,
  * booleans, arrays and objects, which JSON.stringify writes as JCS does.
  */
@@ -27,7 +27,7 @@ function canonical(x: unknown): string {
 
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 
-/** The bytes of a base32 CID (13 §2), `b` and all. */
+/** The bytes of a base32 CID (05 §2), `b` and all. */
 function cidBytes(cid: string): Buffer {
   if (!/^b[a-z2-7]+$/.test(cid)) throw new Error(`${cid}: not base32`);
   const out: number[] = [];
@@ -64,7 +64,7 @@ export function officialKinds(): Kind[] {
     if (!name) return [];
     const bytes = Buffer.from(canonical(definition), 'utf8');
     const hash = createHash('sha256').update(bytes).digest();
-    // A kind is the raw SHA-256 CID of its definition (13 §2): 0x01 0x55 0x12 0x20, then the hash.
+    // A kind is the raw SHA-256 CID of its definition (05 §2): 0x01 0x55 0x12 0x20, then the hash.
     const expected = Buffer.concat([Buffer.from([0x01, 0x55, 0x12, 0x20]), hash]);
     if (!cidBytes(id).equals(expected)) throw new Error(`${name}: ${id} isn't the raw SHA-256 CID of its definition`);
     const example = cases.find((c) => c.expected.valid && c.record.kind === id);
@@ -96,7 +96,7 @@ ${JSON.stringify(k.example, null, 2)}
 ## Ids and signed examples
 
 Each kind's id leads to its definition: the exact bytes it's the hash of, at
-the path relays serve them ([05 §4.1](../spec/05-relays.md#41-serving-definitions)).
+the path relays serve them ([07 §4.1](../spec/07-relays.md#41-serving-definitions)).
 Whatever headers this site's host sends with them, the bytes hash to the kind.
 It is not a relay. The records are from the [test vectors](../ref/vectors/),
 signed and checked as every one there is.

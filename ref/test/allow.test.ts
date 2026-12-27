@@ -1,4 +1,4 @@
-// 03 §4.1: keys limited by `allow`, filters one of which every record they sign must match.
+// 01 §4.1: keys limited by `allow`, filters one of which every record they sign must match.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -67,7 +67,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
   assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
 });
 
-test('a key limited to signing in for queries can\'t add operations, or leave them out (03 §4.1, 07 §8)', () => {
+test('a key limited to signing in for queries can\'t add operations, or leave them out (01 §4.1, 09 §8)', () => {
   const url = 'https://relay.example.com';
   const { query, publish } = RELAY_OPERATIONS;
   const allow = [{ kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $all: [query], $not: { $elemMatch: { $nin: [query] } } } }];
@@ -135,7 +135,7 @@ test('a definition can give a field the type filter, with max, but not index it 
   assert.throws(() => checkDefinition({ name: 'x', storage: 'regular', body: { type: 'object', fields: { rule: { type: 'filter', index: ['exact'] } } } }), /exact indexes/);
 });
 
-test('meta.deletes limits what a key deletes, whichever kind it deletes by (03 §4.1)', () => {
+test('meta.deletes limits what a key deletes, whichever kind it deletes by (01 §4.1)', () => {
   const statement = record(app, { body: { content: 'e4' } });
   const other = record(app, { at: 1, body: { content: 'e5' } });
   /** The record's validity, signed by a key with this allow. */

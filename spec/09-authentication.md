@@ -1,4 +1,4 @@
-# 07 Authentication
+# 09 Authentication
 
 Any HTTP service can know who a request is from, by a signed
 record in its `Authorization` header. The record names the service, lasts at
@@ -39,7 +39,7 @@ Its `body` has:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `url` | yes | The service's base URL, in the form of [05 §1.1](05-relays.md#11-relay-urls) |
+| `url` | yes | The service's base URL, in the form of [07 §1.1](07-relays.md#11-relay-urls) |
 | `kinds` | no | The operations it's for, up to 32, each by its kind (§8). Absent: all |
 | `request` | no | The one request it's for (§4). Absent: any to the service |
 
@@ -75,12 +75,12 @@ Its definition:
 ```
 
 `expires` is at most 10 minutes after `published`. The record is never
-published: relays refuse it ([02 §3.12](02-definitions.md#312-publish)).
+published: relays refuse it ([03 §3.12](03-definitions.md#312-publish)).
 
 ## 2. The token
 
 A **token** is the whole record, in base64url
-([13 §3](13-encoding.md#3-binary-values)):
+([05 §3](05-encoding.md#3-binary-values)):
 
 ```notation
 token = base64url(UTF-8(JSON(record)))
@@ -109,10 +109,10 @@ The service MUST refuse a token unless:
 
 1. The record's `kind` is `auth`'s. Any other may be signed for something
    else, and published where anyone can take it.
-2. The record is valid ([01 §8](01-records.md#8-validation)), by the key
+2. The record is valid ([02 §8](02-records.md#8-validation)), by the key
    record it has (§3.1).
 3. A relay would take a record of its time from its key
-   ([03 §8](03-keys.md#8-what-relays-and-clients-do)).
+   ([01 §8](01-keys.md#8-what-relays-and-clients-do)).
 4. `url` is the service's own base URL, compared as a string. A service
    goes by the URL it's configured with, not by the `Host` header.
 5. `published` is at most 10 minutes from now, and `expires` is still to
@@ -134,17 +134,17 @@ service's to say.
 A key record is about 12 KB, too large for a header, so a client sends it
 apart, once for each key. When a service refuses a request (§5), it says where
 in `keys`, a base URL. The client publishes the record there as it would to a
-relay ([05 §2](05-relays.md#2-publishing-records)): `POST <keys>/records`, with
+relay ([07 §2](07-relays.md#2-publishing-records)): `POST <keys>/records`, with
 the definition of `key`, and no token. It has the record from its signer
-([12 §3.1](12-signers.md#31-connect)).
+([13 §3.1](13-signers.md#31-connect)).
 
 **A service can take them itself.** It then needs no relay, and makes no
 requests of its own:
 
 - It takes records of kind `key` alone, and answers `refused` to others. It
   checks and answers as a relay does
-  ([03 §5](03-keys.md#5-checking-a-key-record),
-  [05 §2](05-relays.md#2-publishing-records)).
+  ([01 §5](01-keys.md#5-checking-a-key-record),
+  [07 §2](07-relays.md#2-publishing-records)).
 - Of the versions it's sent, it MUST go by the current one
   ([04 §1](04-versions.md#1-addresses-and-versions)). So a revoked key stays
   revoked, whatever it's sent later.
@@ -155,7 +155,7 @@ requests of its own:
   began.
 
 **Or `keys` is a relay's base URL,** and the service asks that relay by the
-record's `key` ([05 §3](05-relays.md#3-keys)):
+record's `key` ([07 §3](07-relays.md#3-keys)):
 
 - It MUST check what it gets itself, and MUST NOT go by what it got more than
   10 minutes ago, unless it's subscribed to the key's slot.
@@ -167,10 +167,10 @@ record's `key` ([05 §3](05-relays.md#3-keys)):
 A service knows that a key is revoked once it's told. So **a client SHOULD send
 each service it signs in to every key record that revokes one of the
 identity's keys**, once, to the same `keys`. It gets them from one of the
-identity's homes ([09](09-homes.md)).
+identity's homes ([11](11-homes.md)).
 
 Until then, whoever has a stolen key can sign in there as the user, up to the
-key's `until` ([03 §7](03-keys.md#7-changing-and-revoking-keys)). A service with
+key's `until` ([01 §7](01-keys.md#7-changing-and-revoking-keys)). A service with
 more to lose MAY also ask relays of its choice for newer versions.
 
 ## 4. One request
@@ -181,7 +181,7 @@ With `request`, a token is good for one request and no other:
 | --- | --- |
 | `method` | The request's method, as sent |
 | `target` | What follows `url` in the request's URL, as sent: path and query, or `""` |
-| `cid` | The CID ([13 §2](13-encoding.md#2-hashing)) of the body's bytes, before any `Content-Encoding`. Absent exactly when there's no body, or an empty one |
+| `cid` | The CID ([05 §2](05-encoding.md#2-hashing)) of the body's bytes, before any `Content-Encoding`. Absent exactly when there's no body, or an empty one |
 
 ```json auth.body
 {
@@ -217,7 +217,7 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
 | `url` | always | What to put in `url` |
 | `keys` | always | Where to send key records (§3.1), a base URL |
 | `bind` | if needed | `"request"`: the token must have `request` (§4) |
-| `error` | when it applies | `key-missing`, `key-revoked` or `key-expired`, as in [05 §1.6](05-relays.md#16-errors) |
+| `error` | when it applies | `key-missing`, `key-revoked` or `key-expired`, as in [07 §1.6](07-relays.md#16-errors) |
 | `key` | with `key-missing` | The record's `key` |
 
 - **A client MUST check that the URL it requested is under `url`** (§2)
@@ -242,16 +242,16 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
 `url`:
 
 - Signers show it when they ask, and allow the kind only by `url`
-  ([12 §4](12-signers.md#4-permissions)).
+  ([13 §4](13-signers.md#4-permissions)).
 - A limited key's filter that takes in `auth` SHOULD have a condition on
-  `body.url` ([03 §4.1](03-keys.md#41-limited-keys)). Without one, the key
+  `body.url` ([01 §4.1](01-keys.md#41-limited-keys)). Without one, the key
   signs in everywhere.
 - Both can be narrowed further, to some of a service's operations (§8).
 
 ## 7. Relays
 
 A request to a relay may carry a token (§2), whose `url` is the relay's base
-URL ([05 §1.1](05-relays.md#11-relay-urls)):
+URL ([07 §1.1](07-relays.md#11-relay-urls)):
 
 ```http
 Authorization: Ankh eyJpZCI6ImJhZmty…
@@ -262,10 +262,10 @@ Authorization: Ankh eyJpZCI6ImJhZmty…
   as from its `author`. It looks for the key among its own records.
 - It MUST NOT ask for tokens bound to one request
   (§4), but checks those that are.
-- It decides space access ([10 §6](10-spaces.md#6-what-relays-do)).
-- Its work ([01 §7](01-records.md#7-proof-of-work)) is the request's.
+- It decides space access ([12 §6](12-spaces.md#6-what-relays-do)).
+- Its work ([02 §7](02-records.md#7-proof-of-work)) is the request's.
 
-Refusals are as in [05 §1.6](05-relays.md#16-errors), with
+Refusals are as in [07 §1.6](07-relays.md#16-errors), with
 `WWW-Authenticate: Ankh` on a `401` and no parameters: a client knows the
 relay's URL, and publishes its key record there.
 
@@ -274,9 +274,9 @@ relay's URL, and publishes its key record there.
 | No `Authorization` | Anonymous |
 | Auth needed, or checks fail | `401 auth-required` |
 | No key record for it | `key-missing` |
-| Identity not let in ([08 §1](08-policy.md#1-relay-information)) | `403 restricted` |
+| Identity not let in ([10 §1](10-policy.md#1-relay-information)) | `403 restricted` |
 | The token is for other operations (§8.1) | `403 restricted` |
-| Identity must meet a challenge | `403 challenge-required` ([08 §2](08-policy.md#2-challenges)) |
+| Identity must meet a challenge | `403 challenge-required` ([10 §2](10-policy.md#2-challenges)) |
 
 Subscriptions are authenticated at opening. A relay MUST end one with
 `closed` and `auth-required` when its token expires.
@@ -288,20 +288,20 @@ A token ties a network address, and all that's asked with it, to an identity.
 depends on who they are:**
 
 - records that only their readers may read
-  ([06 §12](06-queries.md#12-readers)), such as the user's wraps;
+  ([08 §12](08-queries.md#12-readers)), such as the user's wraps;
 - a space that isn't `public`, or taking back what the user wrote in any space,
-  with a record of kind `deletion` ([10 §6.1](10-spaces.md#61-publishing));
+  with a record of kind `deletion` ([12 §6.1](12-spaces.md#61-publishing));
 - the user's registrations for push notifications, but for those
   [14 §4](14-push.md#4-what-an-app-does) keeps apart;
 - a relay that lets in only those it knows
-  ([08 §1](08-policy.md#1-relay-information)), if the user has said that they're
+  ([10 §1](10-policy.md#1-relay-information)), if the user has said that they're
   one of them, or one that has granted them something
-  ([08 §2](08-policy.md#2-challenges)) that they choose to use.
+  ([10 §2](10-policy.md#2-challenges)) that they choose to use.
 
 Even then, only the requests that need it carry the user's token. Others to the
 same relay go without. If the relay refuses one with `auth-required`, the client
 authenticates as an identity made for that relay
-([08 §3](08-policy.md#3-identities-for-one-relay)).
+([10 §3](10-policy.md#3-identities-for-one-relay)).
 
 This doesn't hide the user from a relay that sees both kinds of request come
 from one address. It gives the relay a guess, not a signature.
@@ -346,7 +346,7 @@ A service says in its own documentation which operations it names.
 
 ### 8.1 A relay's
 
-| Operation | Requests ([05 §1.2](05-relays.md#12-endpoints)) |
+| Operation | Requests ([07 §1.2](07-relays.md#12-endpoints)) |
 | --- | --- |
 | `relay-publish` | `POST /records` |
 | `relay-query` | `/query`, streams too |

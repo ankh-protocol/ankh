@@ -1,4 +1,4 @@
-// The relay over HTTP (05), on SQLite.
+// The relay over HTTP (07), on SQLite.
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -66,7 +66,7 @@ function client(relay: Relay, url: string) {
     relay,
     url,
     call,
-    /** Publish a record of a kind the tests use, with the definitions it needs (05 §2). */
+    /** Publish a record of a kind the tests use, with the definitions it needs (07 §2). */
     publish: (e: AnkhRecord, as?: TestIdentity) => send(publishRequest(e, testKinds), as),
     /** Send any request to publish. */
     send,
@@ -96,7 +96,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
     assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST, DELETE');
     assert.equal((await r.call('/nothing')).status, 404);
-    // A subscription is a query asked for as a stream, with no endpoint of its own (06 §10).
+    // A subscription is a query asked for as a stream, with no endpoint of its own (08 §10).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
     const wrong = await r.call('/records');
     assert.equal(wrong.status, 405);
@@ -129,7 +129,7 @@ test('publishing: 201 with the record\'s query in Location, 200 for a duplicate,
   }
 });
 
-test('of two edits of one version sent at once, one is taken, and the other told of it (05 §2.1)', async () => {
+test('of two edits of one version sent at once, one is taken, and the other told of it (07 §2.1)', async () => {
   const r = await start({ people: [kim] });
   try {
     const send = (e: AnkhRecord, replaces: string | null) => r.send(publishRequest(e, testKinds, replaces));
@@ -224,7 +224,7 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     assert.equal(posted.status, 200);
     assert.equal(posted.body.records.length, 3, 'a POSTed query still gets maxLimit');
     assert.equal((await r.call('/query', { method: 'QUERY', body: JSON.stringify(q), headers: { 'Content-Type': 'application/json' } })).status, 405, 'QUERY isn\'t a method relays take');
-    // The same URL answers JSON or a stream by Accept, so caches are told it varies (05 §1.5).
+    // The same URL answers JSON or a stream by Accept, so caches are told it varies (07 §1.5).
     const plain = await r.call(queryTarget('/query', q), { headers: { Accept: '*/*' } });
     assert.match(plain.headers.get('content-type')!, /^application\/json/);
     assert.match(plain.headers.get('vary')!, /\bAccept\b/);
@@ -237,7 +237,7 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
   }
 });
 
-test('one relay finds what it lacks of another\'s by comparing ranges of time, and takes it (05 §6)', async () => {
+test('one relay finds what it lacks of another\'s by comparing ranges of time, and takes it (07 §6)', async () => {
   const [a, b] = [await start(), await start()];
   try {
     const posts = Array.from({ length: 60 }, (_, i) => post(kim, `sync ${i}`));
@@ -326,7 +326,7 @@ test('authentication: spaces read only by members, answers to authenticated requ
   }
 });
 
-test('a relay whose reads need authentication takes key records without it (05 §3.1)', async () => {
+test('a relay whose reads need authentication takes key records without it (07 §3.1)', async () => {
   const r = await start({ people: [], config: { auth: { read: true } } });
   try {
     assert.equal((await r.publish(kim.issue(0))).status, 201);
@@ -338,7 +338,7 @@ test('a relay whose reads need authentication takes key records without it (05 �
   }
 });
 
-test('rules for records, whose lists of who is let in /info keeps to itself; and a query over maxQueryBytes (08 §1)', async () => {
+test('rules for records, whose lists of who is let in /info keeps to itself; and a query over maxQueryBytes (10 §1)', async () => {
   const publish = [{ where: { kind: KEY_KIND } }, { where: { kind: K.statement }, authors: [kim.identity], maxBytes: 4_000, keep: 30 }];
   const r = await start({ people: [kim, lev], config: { publish, auth: { identities: [kim.identity] }, limits: { maxQueryBytes: 1_000 } as never } });
   try {
@@ -364,7 +364,7 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
   }
 });
 
-test('an auth record bound to a request authenticates that one alone, its body included (07 §4)', async () => {
+test('an auth record bound to a request authenticates that one alone, its body included (09 §4)', async () => {
   const r = await start({ people: [kim, lev] });
   try {
     const bound = (...a: Parameters<typeof bindRequest>) => ({ Authorization: authHeader(createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW, request: bindRequest(...a) })) });
@@ -388,7 +388,7 @@ test('an auth record bound to a request authenticates that one alone, its body i
   }
 });
 
-test('an auth record that lists operations is for those endpoints alone, from the cache too (07 §8.1)', async () => {
+test('an auth record that lists operations is for those endpoints alone, from the cache too (09 §8.1)', async () => {
   const r = await start({ people: [kim] });
   try {
     const where = { kind: K.statement };
@@ -421,7 +421,7 @@ test('an auth record that lists operations is for those endpoints alone, from th
   }
 });
 
-test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (05 §2, 06 §12, kinds/wrap.md)', async () => {
+test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (07 §2, 08 §12, kinds/wrap.md)', async () => {
   const r = await start();
   try {
     const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: ROOM_KIND, key: cidOf({ publicKey: 'an encryption key' }), ciphertext: b64u.encode(new Uint8Array(1161)) } });
@@ -430,7 +430,7 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
     assert.equal(anonymous.body.error, 'auth-required');
     assert.equal(anonymous.headers.get('www-authenticate'), 'Ankh');
     const q = { where: { kind: WRAP_KIND, 'body.to': lev.identity } };
-    // The relay doesn't know wraps yet, so it can't tell that they have readers. Once it learns, streams of them that aren't authenticated end (06 §12).
+    // The relay doesn't know wraps yet, so it can't tell that they have readers. Once it learns, streams of them that aren't authenticated end (08 §12).
     const early = events(await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } }), (all) => all.some((e) => e.event === 'closed'));
     assert.equal((await r.publish(wrap, max)).status, 201);
     const seen = await early;
@@ -453,7 +453,7 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
   }
 });
 
-test('challenges: work on auth records, a url challenge polled as JSON and finished on its page, more work of each identity made from one address, and idle identities dropped (08 §2, §3)', async () => {
+test('challenges: work on auth records, a url challenge polled as JSON and finished on its page, more work of each identity made from one address, and idle identities dropped (10 §2, §3)', async () => {
   let now = NOW;
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
@@ -517,7 +517,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   }
 });
 
-test('answers offer another url challenge before what let an identity through ends, to it alone (08 §2)', async () => {
+test('answers offer another url challenge before what let an identity through ends, to it alone (10 §2)', async () => {
   let now = NOW;
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
@@ -554,7 +554,7 @@ test('answers offer another url challenge before what let an identity through en
   }
 });
 
-test('under load every work challenge asks a bit more (08 §4)', async () => {
+test('under load every work challenge asks a bit more (10 §4)', async () => {
   const r = await start({ people: [kim], config: { challenges: { busy: 1, maxSurcharge: 4 } } });
   try {
     assert.deepEqual((await r.call('/info')).body.auth, { challenges: ['work'] });
@@ -636,7 +636,7 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
   }
 });
 
-test('a log is followed in the order it arrived, however its records are dated, by streams alone (06 §10)', async () => {
+test('a log is followed in the order it arrived, however its records are dated, by streams alone (08 §10)', async () => {
   // It reads fewer records for a page than the stream has to skip.
   const r = await start({ config: { maxRead: { page: 2, set: 1_000 } } });
   try {
@@ -674,7 +674,7 @@ test('a log is followed in the order it arrived, however its records are dated, 
   }
 });
 
-test('a subscription to the slots of keys brings their new versions, revocations among them (05 §3)', async () => {
+test('a subscription to the slots of keys brings their new versions, revocations among them (07 §3)', async () => {
   const r = await start();
   try {
     const q = { where: { kind: KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
@@ -691,7 +691,7 @@ test('a subscription to the slots of keys brings their new versions, revocations
   }
 });
 
-test('include: a page and a stream with the profiles and keys of their authors (06 §9, §10)', async () => {
+test('include: a page and a stream with the profiles and keys of their authors (08 §9, §10)', async () => {
   const r = await start({ config: { limits: { maxSubqueryValues: 6 } as never } });
   try {
     const profile = (who: TestIdentity, name: string) => record(who, { kind: PROFILE_KIND, slot: '', at: (clock += 1_000), body: { name } });

@@ -1,8 +1,8 @@
-# 05 Relays
+# 07 Relays
 
 A relay is an HTTPS base URL. `POST` records to it, with the
-definitions of their kinds, and `GET` queries ([06](06-queries.md)). JSON everywhere. What
-a relay asks of clients is its own choice ([08](08-policy.md)); what it does isn't (§5).
+definitions of their kinds, and `GET` queries ([08](08-queries.md)). JSON everywhere. What
+a relay asks of clients is its own choice ([10](10-policy.md)); what it does isn't (§5).
 
 ```diagram relays
 app ── publishes a record ──▶ relay ── answers queries ──▶ other apps
@@ -25,10 +25,10 @@ the operator's.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/info` | Information document ([08 §1](08-policy.md#1-relay-information)) |
+| `GET` | `/info` | Information document ([10 §1](10-policy.md#1-relay-information)) |
 | `POST` | `/records` | Publish (§2) |
-| `GET`, `POST` | `/query` | Query ([06 §1](06-queries.md#1-a-query)), or stream ([06 §10](06-queries.md#10-subscriptions)) |
-| `GET`, `POST` | `/count` | Count ([06 §11](06-queries.md#11-counts)) |
+| `GET`, `POST` | `/query` | Query ([08 §1](08-queries.md#1-a-query)), or stream ([08 §10](08-queries.md#10-subscriptions)) |
+| `GET`, `POST` | `/count` | Count ([08 §11](08-queries.md#11-counts)) |
 | `GET` | `/kinds/<kind>` | Kind definitions (§4) |
 | `GET`, `POST` | `/push` | List and register for push notifications ([14 §1](14-push.md#1-registrations)) |
 | `DELETE` | `/push/<id>` | Stop them ([14 §1.3](14-push.md#13-removing)) |
@@ -38,8 +38,8 @@ or `{"where": {"author": …, "kind": …, "slot": …}}`.
 
 ### 1.3 Requests and responses
 
-Bodies are JSON ([13 §1](13-encoding.md#1-json-and-canonical-form)),
-`application/json`, except streams ([06 §10](06-queries.md#10-subscriptions)).
+Bodies are JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)),
+`application/json`, except streams ([08 §10](08-queries.md#10-subscriptions)).
 
 - **Compression:** relays MUST support `gzip` and `zstd`, and MAY support
   others:
@@ -54,7 +54,7 @@ Bodies are JSON ([13 §1](13-encoding.md#1-json-and-canonical-form)),
   them does. Over HTTP/1.1, browsers open about six connections to a host, so
   few subscriptions.
 - **Size:** relays MUST accept request targets up to 8,000 bytes and headers
-  up to 8 KB. Longer queries use `POST` ([06 §1](06-queries.md#1-a-query)).
+  up to 8 KB. Longer queries use `POST` ([08 §1](08-queries.md#1-a-query)).
 - Clients make one cacheable request per thing; relays SHOULD rate-limit by
   cost.
 
@@ -69,7 +69,7 @@ Relays MUST allow cross-origin requests to every endpoint
   `Access-Control-Allow-Methods: GET, POST, DELETE`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding`,
   `Access-Control-Max-Age: 86400`.
-- No cookies; auth is a header ([07 §7](07-authentication.md#7-relays)). A
+- No cookies; auth is a header ([09 §7](09-authentication.md#7-relays)). A
   `GET` without it needs no preflight.
 
 ### 1.5 Caching
@@ -81,8 +81,8 @@ freshness is the relay's choice.
   Behind a cache that ignores `Vary`, don't let it cache queries.
 - `/kinds/<kind>`: `public, max-age=29030400, immutable`, `ETag` = the kind.
 - Answers that depend on who asked (spaces,
-  [10 §6.4](10-spaces.md#64-caching); readers,
-  [06 §12](06-queries.md#12-readers)) MUST NOT be marked for shared caches: no
+  [12 §6.4](12-spaces.md#64-caching); readers,
+  [08 §12](08-queries.md#12-readers)) MUST NOT be marked for shared caches: no
   `public`, no `s-maxage`.
 
 ### 1.6 Errors
@@ -96,22 +96,22 @@ Clients act on `error`. `message` is optional.
 | Code | Status | Meaning |
 | --- | --- | --- |
 | `invalid` | `400` | Malformed or invalid |
-| `auth-required` | `401` | Authenticate, or auth refused ([07 §7](07-authentication.md#7-relays)); sends `WWW-Authenticate: Ankh` |
+| `auth-required` | `401` | Authenticate, or auth refused ([09 §7](09-authentication.md#7-relays)); sends `WWW-Authenticate: Ankh` |
 | `blocked` | `403` | Author or client blocked |
-| `restricted` | `403` | Identity or author not allowed, or the token is for other operations ([07 §8](07-authentication.md#8-operations)) |
-| `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([03 §8](03-keys.md#8-what-relays-and-clients-do)) |
+| `restricted` | `403` | Identity or author not allowed, or the token is for other operations ([09 §8](09-authentication.md#8-operations)) |
+| `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([01 §8](01-keys.md#8-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2) |
-| `challenge-required` | `403` | Meet one of `challenges` first ([08 §2](08-policy.md#2-challenges)) |
-| `refused` | `403` | None of the relay's rules takes the record ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
+| `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
+| `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
 | `not-found` | `404` | No definition at this path (§4.1), or no such registration ([14 §1.3](14-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
-| `space-missing` | `409` | Space unknown or hidden ([10 §6.1](10-spaces.md#61-publishing)); `space`: its address |
+| `space-missing` | `409` | Space unknown or hidden ([12 §6.1](12-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
-| `too-large` | `413` | Over limits ([08 §1.2](08-policy.md#12-limits)), or a rule's `maxBytes` ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
-| `unsupported` | `422` | Query refused ([06 §13](06-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4) |
+| `too-large` | `413` | Over limits ([10 §1.2](10-policy.md#12-limits)), or a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
+| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4) |
 | `rate-limited` | `429` | Too many requests, subscriptions or registrations; see `Retry-After` |
 | `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
@@ -121,7 +121,7 @@ status.
 ## 2. Publishing records
 
 `POST /records`, body the record, the definitions it's checked against
-([02](02-definitions.md)), and optionally what it `replaces` (§2.1):
+([03](03-definitions.md)), and optionally what it `replaces` (§2.1):
 
 ```json publish
 { "record": { "id": "bafkreiccc3…", "kind": "bafkreianoe5zg5wvqhhcsordonlxlofyphihhmwahjv3tz4wjhrpfsodvy", … },
@@ -135,23 +135,23 @@ status.
   ([04 §5](04-versions.md#5-deletion)).
 
 **Every request carries all of them**, those of the protocol's own kinds
-([02 §9](02-definitions.md#9-the-protocols-own-kinds)) included. If one is
+([03 §9](03-definitions.md#9-the-protocols-own-kinds)) included. If one is
 missing, a relay MUST refuse the request as `invalid`, even if it has that
 definition, or the record. So a request that lacks one fails on every relay,
 not only on those that don't know the kind.
 
 - Also `invalid`: a definition the record doesn't need, one given twice, an
-  invalid one ([02 §8.2](02-definitions.md#82-a-definition)), or any
+  invalid one ([03 §8.2](03-definitions.md#82-a-definition)), or any
   other member.
 - A relay finds which kind each is of by hashing its canonical form
-  ([02 §2](02-definitions.md#2-kind-ids)). They needn't be sent in that form.
+  ([03 §2](03-definitions.md#2-kind-ids)). They needn't be sent in that form.
 - A relay learns the kinds with the record. If it refuses the record, it MUST
   NOT learn them from it.
 - Together they are at most `maxDefinitionBytes` in canonical form
-  ([08 §1.2](08-policy.md#12-limits)), or `too-large`. A deletion that needs
+  ([10 §1.2](10-policy.md#12-limits)), or `too-large`. A deletion that needs
   more is sent as several.
 
-A relay MUST validate the record ([01 §8](01-records.md#8-validation)) before
+A relay MUST validate the record ([02 §8](02-records.md#8-validation)) before
 storing or relaying it, copies from other relays included.
 
 | Situation | Answer |
@@ -160,28 +160,28 @@ storing or relaying it, copies from other relays included.
 | Definitions missing or not needed (checked first) | `invalid` |
 | No key record (records signed by a root, or by `did:null:null`, need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §4](04-versions.md#4-expiration)) | `invalid` |
-| Key's `allow` doesn't match ([03 §4.1](03-keys.md#41-limited-keys)) | `invalid` |
+| Key's `allow` doesn't match ([01 §4.1](01-keys.md#41-limited-keys)) | `invalid` |
 | Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
-| Space checks fail | [10 §6.1](10-spaces.md#61-publishing) |
+| Space checks fail | [12 §6.1](12-spaces.md#61-publishing) |
 | Time >10 min in the future | `future` (taken once its time comes) |
-| None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` ([08 §1.1](08-policy.md#11-which-records-it-takes)) |
-| The author must meet a challenge | `challenge-required` ([08 §2](08-policy.md#2-challenges)) |
+| None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
+| The author must meet a challenge | `challenge-required` ([10 §2](10-policy.md#2-challenges)) |
 
-**Records by nobody** ([01 §6](01-records.md#6-records-by-nobody)) have
+**Records by nobody** ([02 §6](02-records.md#6-records-by-nobody)) have
 no author to limit, so a relay limits the request instead:
 
 - It SHOULD answer `auth-required` unless the request is authenticated
-  ([07 §7](07-authentication.md#7-relays)), and limits and challenges
-  ([08 §2](08-policy.md#2-challenges)) the identity it authenticates as, which
+  ([09 §7](09-authentication.md#7-relays)), and limits and challenges
+  ([10 §2](10-policy.md#2-challenges)) the identity it authenticates as, which
   may be one made for the relay
-  ([08 §3](08-policy.md#3-identities-for-one-relay)).
+  ([10 §3](10-policy.md#3-identities-for-one-relay)).
 - It MUST NOT limit, grant or count `did:null:null` as one author: that
   would let one sender stop everyone's.
 - One for a place it already keeps, it takes from anyone
-  ([08 §1.1](08-policy.md#11-which-records-it-takes)).
+  ([10 §1.1](10-policy.md#11-which-records-it-takes)).
 
 Then [04 §2](04-versions.md#2-storing-versions) applies. Stored:
-`201`, `Location` = the query for its id ([06 §4](06-queries.md#4-versions)):
+`201`, `Location` = the query for its id ([08 §4](08-queries.md#4-versions)):
 
 ```http published
 HTTP/2 201
@@ -195,7 +195,7 @@ Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22w
 | `id` | Always |
 | `duplicate` | `true` if already held (status `200`; no `current`) |
 | `current` | Current version, when this isn't it (kept as an old version) |
-| `unindexed` | Indexes its kind asks for that the relay skips ([06 §13](06-queries.md#13-what-relays-index)) |
+| `unindexed` | Indexes its kind asks for that the relay skips ([08 §13](08-queries.md#13-what-relays-index)) |
 
 Kinds with `publish` `pass` ([04 §4](04-versions.md#4-expiration)): validated,
 sent to subscriptions, `202` with `id` and any `unindexed`, no `Location`.
@@ -231,8 +231,8 @@ is lost to one that was made without seeing it:
   is a `duplicate`, and a deleted one `deleted`, whatever `replaces` says. So
   a request whose answer was lost can be sent again as it was.
 - What is current is told only to those who may read it. If the request may
-  not read the record, for its readers ([06 §12](06-queries.md#12-readers)) or
-  its space ([10 §6](10-spaces.md#6-what-relays-do)), a relay answers one with
+  not read the record, for its readers ([08 §12](08-queries.md#12-readers)) or
+  its space ([12 §6](12-spaces.md#6-what-relays-do)), a relay answers one with
   `replaces` with `auth-required`, or `restricted` if it's authenticated.
 - `invalid` with a regular record, or if it's neither `null` nor a well-formed
   CID.
@@ -258,9 +258,9 @@ to be taken whatever is there, such as a key record that revokes a key.
 ## 3. Keys
 
 A record's `key` is the slot of its key record
-([03 §4](03-keys.md#4-key-records)), which only its author can have a key
+([01 §4](01-keys.md#4-key-records)), which only its author can have a key
 record at. Its current version is all that checking a record takes
-([03 §6](03-keys.md#6-a-keys-state)):
+([01 §6](01-keys.md#6-a-keys-state)):
 
 ```json query
 { "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
@@ -275,15 +275,15 @@ Answers have key records only if asked: a client gets those it lacks.
 
 - Key records are ~12 KB ([Sizes](../docs/rationale.md#sizes)) and seldom
   change, so clients SHOULD keep them.
-- `include` ([06 §9](06-queries.md#9-includes)) gets them with a page. Use it
+- `include` ([08 §9](08-queries.md#9-includes)) gets them with a page. Use it
   when lacking most of a page's keys, as on a first load: it sends those the
   client has too.
 - Asked for one key at a time, answers are shared by everyone's caches. One
   query for several is a single request, but few others ask for the same
   ones.
-- A subscription ([06 §10](06-queries.md#10-subscriptions)) to the slots of
+- A subscription ([08 §10](08-queries.md#10-subscriptions)) to the slots of
   the keys a client keeps brings their new versions, revocations among them.
-- With a feed joined from follows ([06 §8](06-queries.md#8-joins)), the same
+- With a feed joined from follows ([08 §8](08-queries.md#8-joins)), the same
   subquery on `author` gets their key records, or profiles, at the same time
   as the feed.
 
@@ -292,30 +292,30 @@ Answers have key records only if asked: a client gets those it lacks.
 - MUST refuse deletions of key records ([04 §5](04-versions.md#5-deletion)).
 - MUST take key records without authentication: a request can only be
   authenticated once they're there. They may still challenge them
-  ([08 §2](08-policy.md#2-challenges)).
+  ([10 §2](10-policy.md#2-challenges)).
 - MUST keep the key records of every identity whose records they keep;
-  others they MAY drop ([08 §3](08-policy.md#3-identities-for-one-relay)).
+  others they MAY drop ([10 §3](10-policy.md#3-identities-for-one-relay)).
 - MUST keep an identity's `homes` record as long as its key records
-  ([09 §2](09-homes.md#2-finding-them)), and drop them together.
+  ([11 §2](11-homes.md#2-finding-them)), and drop them together.
 - Unknown key: `409 key-missing`; the client publishes the key record and
   retries. A relay MAY fetch it itself.
 
 ## 4. Kinds
 
 A kind is the CID of its definition's canonical form
-([02 §2](02-definitions.md#2-kind-ids)). Relays check records against it
-([02 §8.1](02-definitions.md#81-a-record-against-its-kind)), and learn kinds
+([03 §2](03-definitions.md#2-kind-ids)). Relays check records against it
+([03 §8.1](03-definitions.md#81-a-record-against-its-kind)), and learn kinds
 from the records published to them (§2).
 
 They MUST ship with the protocol's own kinds
-([02 §9](02-definitions.md#9-the-protocols-own-kinds)), whose rules they carry
+([03 §9](03-definitions.md#9-the-protocols-own-kinds)), whose rules they carry
 out. Every other kind they can learn, and MAY ship with. Nothing a relay does
 with one is by its name, so a new kind takes no new relay.
 
 ### 4.1 Serving definitions
 
 A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
-([13 §1](13-encoding.md#1-json-and-canonical-form)):
+([05 §1](05-encoding.md#1-json-and-canonical-form)):
 
 ```http definition
 GET /ankh/kinds/bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy HTTP/1.1
@@ -331,7 +331,7 @@ ETag: "bafkreiczvkj3dd6loyphay3xlkud5otiqhd4xg4zwndcg23juwpwe5dzxy"
 - `If-None-Match` gets `304`.
 - Unknown kind, or a path under one: `404 not-found`. Never fetched elsewhere
   to answer.
-- A query string, or a malformed CID ([13 §2](13-encoding.md#2-hashing)):
+- A query string, or a malformed CID ([05 §2](05-encoding.md#2-hashing)):
   `invalid`.
 - MUST keep the definitions a record came with while it holds the record:
   passing the record on takes them.
@@ -349,30 +349,30 @@ A relay claiming `"ankh": 1` supports all of this, or MUST NOT claim it
 - **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
 - **Records:** publishing (§2), kinds and their definitions (§4), key records
   (§3.1), records by nobody
-  ([01 §6](01-records.md#6-records-by-nobody)), replacing a version (§2.1),
+  ([02 §6](02-records.md#6-records-by-nobody)), replacing a version (§2.1),
   expiration and deletion ([04 §4](04-versions.md#4-expiration), [04 §5](04-versions.md#5-deletion)).
 - **Algorithms:** every DID method, type of key and type of CID that `accept`
-  has by default ([06 §7](06-queries.md#7-accept)).
+  has by default ([08 §7](08-queries.md#7-accept)).
 - **Queries:** every member, operator, index mode and `meta` path in
-  [06 §2](06-queries.md#2-filters) and
-  [06 §13](06-queries.md#13-what-relays-index), joins
-  ([06 §8](06-queries.md#8-joins)), subscriptions
-  ([06 §10](06-queries.md#10-subscriptions)), counts with HyperLogLog
-  ([06 §11](06-queries.md#11-counts),
-  [06 §11.1](06-queries.md#111-merging-counts-across-relays)) and split by time
-  ([06 §11.2](06-queries.md#112-splitting-by-time)), and includes
-  ([06 §9](06-queries.md#9-includes)).
+  [08 §2](08-queries.md#2-filters) and
+  [08 §13](08-queries.md#13-what-relays-index), joins
+  ([08 §8](08-queries.md#8-joins)), subscriptions
+  ([08 §10](08-queries.md#10-subscriptions)), counts with HyperLogLog
+  ([08 §11](08-queries.md#11-counts),
+  [08 §11.1](08-queries.md#111-merging-counts-across-relays)) and split by time
+  ([08 §11.2](08-queries.md#112-splitting-by-time)), and includes
+  ([08 §9](08-queries.md#9-includes)).
 - **Push notifications** ([14](14-push.md)).
-- **Access:** authentication ([07 §7](07-authentication.md#7-relays)), readers
-  and unlisted records ([06 §12](06-queries.md#12-readers)), and spaces
-  ([10 §6](10-spaces.md#6-what-relays-do)).
+- **Access:** authentication ([09 §7](09-authentication.md#7-relays)), readers
+  and unlisted records ([08 §12](08-queries.md#12-readers)), and spaces
+  ([12 §6](12-spaces.md#6-what-relays-do)).
 
-Within its limits ([08 §1.2](08-policy.md#12-limits)) it MUST answer any such
-query ([06 §13](06-queries.md#13-what-relays-index)).
+Within its limits ([10 §1.2](10-policy.md#12-limits)) it MUST answer any such
+query ([08 §13](08-queries.md#13-what-relays-index)).
 
 Not refusals: short pages, `rate-limited`, requiring auth, challenges, and
 records its rules don't take
-([08 §1.1](08-policy.md#11-which-records-it-takes)). Optional: own `meta`
+([10 §1.1](10-policy.md#11-which-records-it-takes)). Optional: own `meta`
 fields, features, more encodings, higher limits, keeping old versions longer.
 
 ## 6. Syncing
@@ -392,14 +392,14 @@ two relays that want the same records each ask the other.
 ### 6.1 Following
 
 Subscribe from the last `meta.seq` read
-([06 §10](06-queries.md#10-subscriptions)). It can't find what was
+([08 §10](08-queries.md#10-subscriptions)). It can't find what was
 missed before then, such as a record that was refused for want of its key, or
 lost with a disk.
 
 ### 6.2 Comparing
 
 1. **Ask for a count of the query, split**
-   ([06 §11.2](06-queries.md#112-splitting-by-time)), such as in 16:
+   ([08 §11.2](08-queries.md#112-splitting-by-time)), such as in 16:
 
    ```json count-query
    { "where": { "kind": "<post>" }, "split": 16 }
@@ -452,7 +452,7 @@ may stop at any of them, or go on with another relay.
   ([04 §2](04-versions.md#2-storing-versions)), so with `"all"` they'd never
   match.
 - What only its readers or a space's members may read is compared by asking as
-  one of them ([06 §12](06-queries.md#12-readers),
-  [10 §6.2](10-spaces.md#62-reading)).
+  one of them ([08 §12](08-queries.md#12-readers),
+  [12 §6.2](12-spaces.md#62-reading)).
 - The other relay may lie, but only to hide what it has: a fingerprint decides
   what to ask for, never what to take.

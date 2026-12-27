@@ -1,5 +1,5 @@
 // Measures what it costs a relay to find which records another has that it
-// lacks (05 §6), between two stores: by following it, and by comparing.
+// lacks (07 §6), between two stores: by following it, and by comparing.
 //
 //   node scripts/measure-sync.ts [records held by both, 10000 by default]
 
@@ -42,7 +42,7 @@ function storeOf(records: AnkhRecord[]): Store {
   let now = T0;
   const s = new Store(() => now);
   teach(s, DEFINITIONS.statement);
-  // A query finds only records whose keys it can tell the algorithm of (06 §7).
+  // A query finds only records whose keys it can tell the algorithm of (08 §7).
   const key = s.publish(who.issue(0));
   if (!key.ok) throw new Error(key.message);
   for (const e of [...records].sort((a, b) => (a.published < b.published ? -1 : 1))) {
@@ -55,7 +55,7 @@ function storeOf(records: AnkhRecord[]): Store {
 
 const scope: Scope = { where: { kind: K.statement } };
 
-/** What a pull asked and got: queries, and answers as relays compress them, those over 1 KB (05 §1.3). No headers. */
+/** What a pull asked and got: queries, and answers as relays compress them, those over 1 KB (07 §1.3). No headers. */
 class Wire {
   ids = 0;
   requests = 0;
@@ -73,7 +73,7 @@ class Wire {
   }
 }
 
-/** What the source stored since the `meta.seq` last read (05 §6.1). */
+/** What the source stored since the `meta.seq` last read (07 §6.1). */
 function byFeed(source: Store, held: readonly Entry[], seq: number, wire: Wire): string[] {
   const have = new Set(held.map((e) => e.id));
   const found: string[] = [];

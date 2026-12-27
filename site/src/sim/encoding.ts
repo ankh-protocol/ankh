@@ -1,4 +1,4 @@
-// What a hash is of (spec/13-encoding.md): one record written in two ways has one
+// What a hash is of (spec/05-encoding.md): one record written in two ways has one
 // hash, and one with anything changed has another. The hashes are the ones that
 // these records have. scripts/sim/encoding.ts tells it.
 

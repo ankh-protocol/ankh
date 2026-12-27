@@ -92,12 +92,12 @@ const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
-/** What a record deletes, its `meta.deletes` (01 §4.6). */
+/** What a record deletes, its `meta.deletes` (02 §4.6). */
 const DELETES = 'deletes';
-/** Who may delete a record besides its author (02 §3.7). */
+/** Who may delete a record besides its author (03 §3.7). */
 const DELETER = 'deleter';
 const PREFIX = '^';
-/** After a body path, the terms of a path indexed `sort`, read in value order (02 §7.4). */
+/** After a body path, the terms of a path indexed `sort`, read in value order (03 §7.4). */
 const SORTED = '~';
 /** The most values one condition may look up as separate ordered runs, merged. */
 const MAX_RUNS = 1_000;
@@ -108,7 +108,7 @@ type Value = string | number | Uint8Array;
 
 /**
  * Ties between records with the same sort value are broken by their ids,
- * compared as strings (06 §5). Ids are ASCII, so SQLite's comparison of
+ * compared as strings (08 §5). Ids are ASCII, so SQLite's comparison of
  * text, byte by byte, is the same as comparing them as strings anywhere.
  * `LEAST` and `GREATEST` are before every tie and after every one.
  */
@@ -212,7 +212,7 @@ class Where {
   }
 }
 
-/** The URI of a row of `records` (as `r`), its `meta.uri` (01 §5.1). No index has it: `byUri` finds the rows. */
+/** The URI of a row of `records` (as `r`), its `meta.uri` (02 §5.1). No index has it: `byUri` finds the rows. */
 const URI = "coalesce(r.address, coalesce(r.space || '/', 'ankh:') || r.author || '/' || r.id)";
 
 /** The URIs that a condition every matching record meets names, if there is one. */
@@ -416,7 +416,7 @@ export class SqliteBackend implements Backend {
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];
-        // A null member, a record by nobody's key, is absent (06 §2.2).
+        // A null member, a record by nobody's key, is absent (08 §2.2).
         for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
       for (const x of deletes) terms.push([DELETES, x]);
@@ -654,7 +654,7 @@ export class SqliteBackend implements Backend {
     return out.sort((a, b) => a.estimate - b.estimate || selectivity(a.field) - selectivity(b.field));
   }
 
-  /** The FTS5 query for a `$text` search: what it must find (06 §3). What it excludes, the Store checks. */
+  /** The FTS5 query for a `$text` search: what it must find (08 §3). What it excludes, the Store checks. */
   private static match(search: string): string {
     return parseSearch(search)
       .filter((t) => !t.exclude)
@@ -687,7 +687,7 @@ export class SqliteBackend implements Backend {
       const field = termField(c.field);
       if (field === undefined || !(field.startsWith('body.') || field === DELETES)) continue;
       if ('range' in c) {
-        // Every bound, since one value meets them all (06 §1).
+        // Every bound, since one value meets them all (08 §1).
         const cond = c.range.map((r) => `t.value ${SQL_OP[r.op]} ?`).join(' AND ');
         plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }
@@ -729,7 +729,7 @@ export class SqliteBackend implements Backend {
    * Count in SQL alone, when SQL decides the filter exactly (see `exactly`)
    * and one of its values can be looked up: for `versions: "current"`, the
    * distinct addresses and regular records' ids, which a count counts
-   * (06 §11); for `"all"`, how many records. Undefined otherwise, and the
+   * (08 §11); for `"all"`, how many records. Undefined otherwise, and the
    * Store reads the records.
    */
   count(o: { where: Filter; versions: 'current' | 'all'; now: string }): { count: number; items?: string[] } | undefined {
@@ -759,7 +759,7 @@ export class SqliteBackend implements Backend {
 
   /**
    * What a filter matches, by `updated` and then id, when SQL decides it
-   * exactly, for a count with `split` (06 §11.2). `records_updated` has all
+   * exactly, for a count with `split` (08 §11.2). `records_updated` has all
    * that takes, so no record is read, unless a condition finds few enough, or
    * is on what that index doesn't have.
    */
@@ -871,7 +871,7 @@ export class SqliteBackend implements Backend {
     for (const r of rows) yield this.row(r as { seq: number; json: string })!;
   }
 
-  /** Records with a value at a path indexed `sort`, in order of the value and then the id (02 §7.4). */
+  /** Records with a value at a path indexed `sort`, in order of the value and then the id (03 §7.4). */
   private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
@@ -913,7 +913,7 @@ export class SqliteBackend implements Backend {
 
   /**
    * Records matching a search, best first, as FTS5's BM25 ranks them: its
-   * score, as an integer, is the record's `meta.score` (01 §4.7 leaves how
+   * score, as an integer, is the record's `meta.score` (02 §4.7 leaves how
    * well a record matches to each relay).
    */
   private *ranked(match: string, o: ScanOptions, w: Where): Generator<Row> {

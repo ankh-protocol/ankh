@@ -1,4 +1,4 @@
-// What a query's subqueries depend on (06 §8 rule 5), for subscriptions and pushes, which resolve them again when it changes.
+// What a query's subqueries depend on (08 §8 rule 5), for subscriptions and pushes, which resolve them again when it changes.
 
 import { isObject } from '../../ref/src/index.ts';
 

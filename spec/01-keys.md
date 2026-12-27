@@ -1,9 +1,10 @@
-# 03 Identities and keys
+# 01 Identities and keys
 
-An identity is a DID naming an SLH-DSA **root key**, which never
-changes and signs only what says which keys are the identity's. A key record
-issues, changes or revokes one signing key, and signing keys sign everything
-else.
+All that anyone publishes on Ankh is **records**, signed JSON objects
+([02](02-records.md)), and each is by an **identity**: a DID naming an SLH-DSA
+**root key**, which never changes and signs only what says which keys are the
+identity's. A **key record** issues, changes or revokes one signing key, and
+signing keys sign everything else.
 
 ```diagram keys
 root key ── issues ──▶ phone’s signing key ── signs ──▶ records
@@ -14,7 +15,7 @@ root key ── issues ──▶ phone’s signing key ── signs ──▶ re
 
 In this draft an identity is a
 [`did:key`](https://w3c-ccg.github.io/did-key-spec/): `did:key:`, then its
-root, an SLH-DSA-SHA2-128s key ([13 §5](13-encoding.md#5-keys)):
+root, an SLH-DSA-SHA2-128s key ([05 §5](05-encoding.md#5-keys)):
 
 ```identity
 did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
@@ -27,11 +28,11 @@ did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 - `id`: `:`-separated segments of letters, digits, `.-_` and `%XX`; last
   non-empty.
 - A `did:key`'s `id` must be a well-formed key
-  ([13 §5](13-encoding.md#5-keys)), of any type.
+  ([05 §5](05-encoding.md#5-keys)), of any type.
 
 **Supported:** a `did:key` of SLH-DSA-SHA2-128s, and `did:null:null`
 (§1.1). Records by unsupported authors can't be validated
-([01 §8](01-records.md#8-validation)); elsewhere identities need only be
+([02 §8](02-records.md#8-validation)); elsewhere identities need only be
 well-formed ([rationale](../docs/rationale.md#identities-are-dids)). MUST
 reject malformed ones. DID documents are unused.
 
@@ -43,22 +44,22 @@ replaced**: lost means no new keys; stolen means the thief controls it.
 `did:null:null`
 ([did:null](https://digitalbazaar.github.io/did-method-null-spec/)) is
 nobody. It authors the records of kinds with `author` `null`, unsigned, and
-nothing else ([01 §6](01-records.md#6-records-by-nobody)).
+nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 
 - It has no root and no keys. Its records of any other kind are invalid,
   so it never issues keys, owns a space, deletes or moderates.
 - Elsewhere it names no one: following, mentioning or sending to it means
   nothing.
 - Nothing about one of its records is anyone's: relays MUST NOT limit,
-  grant or count it as one author ([05 §2](05-relays.md#2-publishing-records)).
+  grant or count it as one author ([07 §2](07-relays.md#2-publishing-records)).
 
 ## 2. Keys
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([02 §3.14](02-definitions.md#314-key)), and nothing else: of the protocol's own, key records and encryption keys |
-| **Signing keys** | Falcon-512 ([13 §4](13-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | X-Wing ([13 §4](13-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([11 §1](11-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
+| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.14](03-definitions.md#314-key)), and nothing else: of the protocol's own, key records and encryption keys |
+| **Signing keys** | Falcon-512 ([05 §4](05-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
+| **Encryption key** | X-Wing ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
 Only the root issues and revokes keys, of either sort. Unrevoked signing keys
 sign for the whole identity unless limited (§4.1).
@@ -73,7 +74,7 @@ sign for the whole identity unless limited (§4.1).
 
 Of the first, check the signature with the root, which is in `author`. Of the
 second, fetch the key record at (`author`, `key`, that slot)
-([05 §3](05-relays.md#3-keys)), check it, check the signature and limits.
+([07 §3](07-relays.md#3-keys)), check it, check the signature and limits.
 Cache it.
 
 ## 4. Key records
@@ -87,12 +88,12 @@ name(author, key) = D({"author": <author>, "body": {"publicKey": <key>}})
 or for a limited key (§4.1),
 `D({"author": <author>, "body": {"allow": <its limits>, "publicKey": <key>}})`.
 Records name keys by it: the one that signed them in `key`
-([01 §2.3](01-records.md#23-key)), and the ones they're encrypted to
-([11 §1](11-encryption.md#1-encryption-keys)).
+([02 §2.3](02-records.md#23-key)), and the ones they're encrypted to
+([06 §1](06-encryption.md#1-encryption-keys)).
 
 A **key record** is an addressable record of kind `key`, which relays act on
-([02 §9](02-definitions.md#9-the-protocols-own-kinds)). It is at its key's name, by
-its definition's `from` ([02 §3.3](02-definitions.md#33-slot)). Its members:
+([03 §9](03-definitions.md#9-the-protocols-own-kinds)). It is at its key's name, by
+its definition's `from` ([03 §3.3](03-definitions.md#33-slot)). Its members:
 
 | Member | Value |
 | --- | --- |
@@ -104,8 +105,8 @@ Body:
 
 | Field | Meaning |
 | --- | --- |
-| `publicKey` | Required. The issued signing key ([13 §5](13-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
-| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([02 §3.14](02-definitions.md#314-key)), which no signing key signs. |
+| `publicKey` | Required. The issued signing key ([05 §5](05-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
+| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.14](03-definitions.md#314-key)), which no signing key signs. |
 | `name` | Label, e.g. the device. |
 | `until` | Timestamp after which the key signs nothing (§8). |
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
@@ -160,10 +161,10 @@ key record there, even for the same key.
 ### 4.1 Limited keys
 
 `allow` lets an app sign with its own key without asking the user's signer
-([12](12-signers.md)).
+([13](13-signers.md)).
 
 - Each filter ≤ 1,024 bytes canonical, in `where` syntax
-  ([06 §2](06-queries.md#2-filters)), decided from the record and its
+  ([08 §2](08-queries.md#2-filters)), decided from the record and its
   definition alone: no `$text`, `$prefix`, subqueries, or `meta` but
   `meta.deletes`.
 - A record signed with the key is **valid only if a filter matches it.**
@@ -189,7 +190,7 @@ settings record:
 | Addressable, with `slot` | That address, overwriting any key's versions. |
 | Addressable, no `slot` | Every matching address of the kind, whoever wrote it. |
 | A kind with `deletes` | Also deleting ([04 §5](04-versions.md#5-deletion)), of whatever its author may, unless `meta.deletes` says less. |
-| Space | Only with a condition on `space`; `{"$exists": true}` means all ([10 §1.1](10-spaces.md#11-owners)). |
+| Space | Only with a condition on `space`; `{"$exists": true}` means all ([12 §1.1](12-spaces.md#11-owners)). |
 
 **Deleting** isn't one kind's, so limit it with `meta.deletes`, not `kind`:
 
@@ -204,9 +205,9 @@ unless the key is meant to delete.
 
 **Signing in** is by `auth` records, to any service. A filter that takes in
 that kind SHOULD have a condition on `body.url`
-([07 §6](07-authentication.md#6-signing-in-anywhere)). One on `body.kinds`
+([09 §6](09-authentication.md#6-signing-in-anywhere)). One on `body.kinds`
 limits it to some of the service's operations
-([07 §8](07-authentication.md#8-operations)), such as queries:
+([09 §8](09-authentication.md#8-operations)), such as queries:
 
 ```json key.body.allow
 [
@@ -226,7 +227,7 @@ to a fresh key pair: **a key issued twice signs whatever either allows.**
 
 ## 5. Checking a key record
 
-**Valid** = a valid record ([01 §8](01-records.md#8-validation)), following
+**Valid** = a valid record ([02 §8](02-records.md#8-validation)), following
 §4, signed by the root in `key`, which MUST be the author's root.
 
 ## 6. A key's state
@@ -250,7 +251,7 @@ Publish a new version, keeping `allow` and whatever else still holds.
 
 **A signing key SHOULD have an `until`,** such as 90 days away, renewed before
 then. Whoever hasn't heard that a key was revoked still goes by it, such as a
-service the user signed in to ([07 §3.2](07-authentication.md#32-revoked-keys)),
+service the user signed in to ([09 §3.2](09-authentication.md#32-revoked-keys)),
 and `until` is what ends that. Without one, nothing does.
 
 **Revocation is permanent:**
@@ -267,7 +268,7 @@ removed. What a key says decides which others are taken.
 
 **Relays** take:
 
-| Key | Relay takes | Else ([05 §1.6](05-relays.md#16-errors)) |
+| Key | Relay takes | Else ([07 §1.6](07-relays.md#16-errors)) |
 | --- | --- | --- |
 | Past `until` | time ≤ `until` | `key-expired` |
 | `compromised`, whatever its `until` | nothing more | `key-revoked` |
@@ -286,9 +287,9 @@ Those that keep others' records freeze keys too:
 - They keep what they have, and take a compromised key's other records only
   from a relay that has the revocation: it took them before it knew.
 - When they see a new key of an author whose records they keep, they SHOULD
-  get all of that author's key records ([05 §3](05-relays.md#3-keys)). A key
+  get all of that author's key records ([07 §3](07-relays.md#3-keys)). A key
   can be revoked with no new one made, so they SHOULD also check now and then,
-  or subscribe. They SHOULD ask one of the author's homes ([09](09-homes.md)),
+  or subscribe. They SHOULD ask one of the author's homes ([11](11-homes.md)),
   as another relay may not have it, or not say.
 - What was sealed in another record, relays couldn't check. A client SHOULD
   show it as unverified if its key is compromised, unless it had it before
@@ -308,7 +309,7 @@ Undoing what a thief did is up to the author, with another key:
   ([04 §5](04-versions.md#5-deletion)).
 - **The encryption key** is safe from a stolen signing key, which can't sign one.
   If the device also held the decapsulation key, change it
-  ([11 §1](11-encryption.md#1-encryption-keys)).
+  ([06 §1](06-encryption.md#1-encryption-keys)).
 - **Regular records** can't be signed again: another key makes another record.
   Deletions are among them, so make again those that new relays should have.
 
@@ -317,7 +318,7 @@ Undoing what a thief did is up to the author, with another key:
 1. To delete what the identity published as well, publish a deletion of all of
    it ([04 §5.1](04-versions.md#51-deleting-everything)) first, while a key can
    still sign it.
-2. Revoke its encryption keys ([11 §1](11-encryption.md#1-encryption-keys)),
+2. Revoke its encryption keys ([06 §1](06-encryption.md#1-encryption-keys)),
    then retire or revoke every signing key (§7).
    Retire the one that signed the deletion: relays yet to get it would refuse
    it from a compromised key (§8).
@@ -337,7 +338,7 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 
 Every signer gets the same derivation key, for apps' secrets
-([12 §3.5](12-signers.md#35-derive)) and the default Nostr key
-([12 §6.3](12-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
-key, old ones too ([11 §1](11-encryption.md#1-encryption-keys)). Keep the seed
+([13 §3.5](13-signers.md#35-derive)) and the default Nostr key
+([13 §6.3](13-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
+key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)). Keep the seed
 offline; each device gets its own signing key.

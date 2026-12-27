@@ -32,16 +32,16 @@ what replaced it. Anyone may publish one, for any kind.
 | `title`, `summary` | `string` | no | What it's called, and what it's for |
 | `content` | `string` | no | Everything else about it |
 | `fields` | `map` of `string` | no | What its fields mean, by name |
-| `definition` | `string` | no | Its definition, in canonical form ([13 §1](../spec/13-encoding.md#1-json-and-canonical-form)) |
+| `definition` | `string` | no | Its definition, in canonical form ([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)) |
 | `status` | `string` | no | `active` or `deprecated` |
 | `replaces`, `replacedBy` | `array` of `cid` | no | The kinds before and after it |
-| `fallback` | `array` of `string` | no | Paths ([02 §4](../spec/02-definitions.md#4-paths)), the first of which that a record has is what to show of it where its kind is unknown |
+| `fallback` | `array` of `string` | no | Paths ([03 §4](../spec/03-definitions.md#4-paths)), the first of which that a record has is what to show of it where its kind is unknown |
 | `icon` | `avatar` | no | A picture for it ([Media and emoji](media.md)) |
 | `links` | `array` of `{url, title}` | no | Web pages about it |
 
 `definition` is how to find those of kinds that relays never hold a record of,
 such as ones only published sealed
-([11 §2.1](../spec/11-encryption.md#21-sealed-fields)), and SHOULD be given
+([06 §2.1](../spec/06-encryption.md#21-sealed-fields)), and SHOULD be given
 for them. Whoever uses it MUST check that its CID is the slot, and otherwise
 ignore it; relays don't check.
 
@@ -55,7 +55,7 @@ ignore it; relays don't check.
 ## Definition
 
 The exact definition, whose hash is the kind's id
-([02 §2](../spec/02-definitions.md#2-kind-ids)):
+([03 §2](../spec/03-definitions.md#2-kind-ids)):
 
 ```json definition
 {

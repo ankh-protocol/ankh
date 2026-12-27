@@ -81,7 +81,7 @@ export function createRoomRecord(inner: AnkhRecord, room: AnkhRecord, o: { delet
 
 /**
  * kinds/room-record.md: the signed record in one from a room, checked but for
- * its signature: whoever uses it validates it as any record (01 §8). Throws
+ * its signature: whoever uses it validates it as any record (02 §8). Throws
  * `unsupported:` without the definition of its kind.
  */
 export function openRoomRecord(e: AnkhRecord, room: AnkhRecord, lookup: KindLookup): AnkhRecord {

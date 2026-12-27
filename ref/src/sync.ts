@@ -1,4 +1,4 @@
-// 05 §6, 06 §11.2: finding which records a relay has that you lack.
+// 07 §6, 08 §11.2: finding which records a relay has that you lack.
 //
 // `splitEntries` is what a relay answers to a count with `split`, and
 // `findMissing` what whoever asks does with the answers.
@@ -6,45 +6,45 @@
 import { canonical, fail, rawCid, utf8 } from './codec.ts';
 import { compareStrings, type Filter, type Query } from './query.ts';
 
-/** What a comparison takes of a record: its id, and its `updated`, which is a regular record's `published` (06 §2.2). */
+/** What a comparison takes of a record: its id, and its `updated`, which is a regular record's `published` (08 §2.2). */
 export interface Entry {
   id: string;
   updated: string;
 }
 
-/** A range of a split count (06 §11.2): up to the next one's `from`, or the end of what was asked. */
+/** A range of a split count (08 §11.2): up to the next one's `from`, or the end of what was asked. */
 export interface SplitRange {
   from: string;
   count: number;
   fingerprint: string;
 }
 
-/** The answer to a count with `split` (06 §11.2). */
+/** The answer to a count with `split` (08 §11.2). */
 export interface SplitCount {
   count: number;
   ranges: SplitRange[];
 }
 
-/** The most ranges a count may ask for (06 §11.2). */
+/** The most ranges a count may ask for (08 §11.2). */
 export const MAX_SPLIT = 256;
 
-/** Validate a count's `split` (06 §11.2). Throws `invalid:`. */
+/** Validate a count's `split` (08 §11.2). Throws `invalid:`. */
 export function checkSplit(n: unknown): number {
   if (!Number.isSafeInteger(n) || (n as number) < 2 || (n as number) > MAX_SPLIT) fail('invalid', `split is a whole number from 2 to ${MAX_SPLIT}`);
   return n as number;
 }
 
-/** By `updated`, then by id, as strings (06 §5). */
+/** By `updated`, then by id, as strings (08 §5). */
 export function compareEntries(a: Entry, b: Entry): number {
   return compareStrings(a.updated, b.updated) || compareStrings(a.id, b.id);
 }
 
-/** One CID for some records in order: of the canonical form of an array of their ids (06 §11.2). */
+/** One CID for some records in order: of the canonical form of an array of their ids (08 §11.2). */
 export function fingerprint(entries: readonly Entry[]): string {
   return rawCid(utf8(canonical(entries.map((e) => e.id))));
 }
 
-/** Split records, in order, into at most `n` ranges of about as many (06 §11.2). Those of one time are all in one. */
+/** Split records, in order, into at most `n` ranges of about as many (08 §11.2). Those of one time are all in one. */
 export function splitEntries(entries: readonly Entry[], n: number): SplitCount {
   const size = Math.ceil(entries.length / n);
   const ranges: SplitRange[] = [];
@@ -79,7 +79,7 @@ interface Span {
   to?: string;
 }
 
-/** A scope's records in a span: its bounds go beside the filter's own members, which count only at the top level (06 §2.3). */
+/** A scope's records in a span: its bounds go beside the filter's own members, which count only at the top level (08 §2.3). */
 function scoped(scope: Scope, { from, to }: Span): Scope {
   if (from === undefined && to === undefined) return scope;
   const updated = { ...(from === undefined ? {} : { $gte: from }), ...(to === undefined ? {} : { $lt: to }) };
@@ -88,7 +88,7 @@ function scoped(scope: Scope, { from, to }: Span): Scope {
 
 /**
  * The ids of the records in a scope that the source has and `held` doesn't
- * (05 §6.2). `held` is all that whoever asks has in that scope, and what they
+ * (07 §6.2). `held` is all that whoever asks has in that scope, and what they
  * once refused or dropped, in any order.
  */
 export async function findMissing(source: Source, held: readonly Entry[], scope: Scope, { split = 16, list = 100 }: FindOptions = {}): Promise<string[]> {

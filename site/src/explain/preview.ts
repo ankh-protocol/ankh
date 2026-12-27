@@ -461,7 +461,7 @@ const DRAWINGS: Record<string, Drawing> = {
   member: {
     caption: 'As an app might show it, to the space’s members',
     draw: (v) => [
-      div('pv-head', 'Members of', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/10-spaces.md#1-the-space-record).' })),
+      div('pv-head', 'Members of', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/12-spaces.md#1-the-space-record).' })),
       div('pv-rows', div('pv-row', v.person('slot', { note: 'Who the member is.' }), v.part('body/role', v.text('body/role'), { className: 'pv-badge' }))),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['Added by ', v.person('author', { note: 'The space’s owner.' })]), v.when('published', day)),
     ],

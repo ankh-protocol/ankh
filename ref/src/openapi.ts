@@ -1,4 +1,4 @@
-// The OpenAPI document of a relay's HTTP API (05 §1.2): its endpoints, over
+// The OpenAPI document of a relay's HTTP API (07 §1.2): its endpoints, over
 // the schemas in schemas.ts, which it carries. scripts/build-schemas.ts writes
 // it to schemas/openapi.json.
 
@@ -62,7 +62,7 @@ const ANSWER = {
 };
 const COUNTED = { 200: { description: 'How many match.', headers: OFFER, content: json('count') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS) };
 
-/** The answer to a `GET` for what the client has already (05 §1.5). */
+/** The answer to a `GET` for what the client has already (07 §1.5). */
 const SAME = { 304: { description: 'The client has it, by its `If-None-Match`.' } };
 
 const PATHS: Json = {
@@ -70,7 +70,7 @@ const PATHS: Json = {
     get: {
       operationId: 'getInfo',
       summary: 'What the relay takes, asks and allows',
-      at: '08 §1',
+      at: '10 §1',
       security: [{}],
       responses: { 200: { description: 'The relay’s information document.', content: json('info') }, ...SAME, ...errors() },
     },
@@ -79,7 +79,7 @@ const PATHS: Json = {
     post: {
       operationId: 'publish',
       summary: 'Publish a record',
-      at: '05 §2',
+      at: '07 §2',
       security: ANYONE,
       requestBody: { required: true, content: json('publish') },
       responses: {
@@ -91,11 +91,11 @@ const PATHS: Json = {
     },
   },
   '/query': {
-    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '06 §1', security: ANYONE, parameters: [Q, AFTER], responses: { ...ANSWER, ...SAME } },
+    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '08 §1', security: ANYONE, parameters: [Q, AFTER], responses: { ...ANSWER, ...SAME } },
     post: {
       operationId: 'queryByBody',
       summary: 'The same, for a query too long for a URL',
-      at: '06 §1',
+      at: '08 §1',
       security: ANYONE,
       parameters: [AFTER],
       requestBody: { required: true, content: json('query') },
@@ -103,11 +103,11 @@ const PATHS: Json = {
     },
   },
   '/count': {
-    get: { operationId: 'count', summary: 'How many records match', at: '06 §11', security: ANYONE, parameters: [COUNT_Q], responses: { ...COUNTED, ...SAME } },
+    get: { operationId: 'count', summary: 'How many records match', at: '08 §11', security: ANYONE, parameters: [COUNT_Q], responses: { ...COUNTED, ...SAME } },
     post: {
       operationId: 'countByBody',
       summary: 'The same, for a query too long for a URL',
-      at: '06 §11',
+      at: '08 §11',
       security: ANYONE,
       requestBody: { required: true, content: json('count-query') },
       responses: COUNTED,
@@ -117,7 +117,7 @@ const PATHS: Json = {
     get: {
       operationId: 'getDefinition',
       summary: 'A kind’s definition, in the exact bytes its id is the hash of',
-      at: '05 §4.1',
+      at: '07 §4.1',
       security: [{}],
       parameters: [{ name: 'kind', in: 'path', required: true, description: 'The kind’s id.', schema: schema('kind') }],
       responses: {

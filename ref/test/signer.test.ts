@@ -1,4 +1,4 @@
-// A signer (12), asked the same things over each transport by the same client,
+// A signer (13), asked the same things over each transport by the same client,
 // and what each transport does of its own.
 
 import assert from 'node:assert/strict';
@@ -185,7 +185,7 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
   });
 }
 
-test('permissions that mean nothing, or too much, are dropped (12 §4)', () => {
+test('permissions that mean nothing, or too much, are dropped (13 §4)', () => {
   const lookup = (kind: string) => [...Object.values(ALL_DEFINITIONS), NOTES].find((d) => kindOf(d) === kind);
   const read = (...p: unknown[]) => readPermissions(p, lookup);
   const sign = { method: 'sign', kind: POST_KIND };
@@ -197,7 +197,7 @@ test('permissions that mean nothing, or too much, are dropped (12 §4)', () => {
   assert.deepEqual(read(...Array.from({ length: 100 }, () => null), sign), []);
 });
 
-test('in a browser, only JSON crosses, and `signer` works alone (12 §5.2)', async () => {
+test('in a browser, only JSON crosses, and `signer` works alone (13 §5.2)', async () => {
   const user = someone();
   const { signer } = browserProvider(signerFor(user), ORIGIN);
   const cycle: Record<string, unknown> = {};
@@ -213,7 +213,7 @@ test('each origin is a client of its own', async () => {
   assert.deepEqual(await failure(browserProvider(signer, 'https://other.example').signer({ method: 'disconnect', params: { identity } })), { code: 'not-found' });
 });
 
-test('on a Unix socket, a client is known by its secret, and only as the user it was given to (12 §5.3)', async () => {
+test('on a Unix socket, a client is known by its secret, and only as the user it was given to (13 §5.3)', async () => {
   const signer = signerFor(someone());
   const { client } = await onSocket(signer, ['heidi', 'heidi', 'ivy', 'heidi']);
   const sign = (c: { signer: CallSigner }) => c.signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
@@ -227,7 +227,7 @@ test('on a Unix socket, a client is known by its secret, and only as the user it
   assert.deepEqual(await failure(sign(await client('m5Kq'))), { code: 'not-found' }, 'an unknown one');
 });
 
-test('on a Unix socket, bad lines are invalid, and too long a one closes it (12 §5.3)', async () => {
+test('on a Unix socket, bad lines are invalid, and too long a one closes it (13 §5.3)', async () => {
   const { raw } = await onSocket(signerFor(someone()));
   const s = await raw();
   let got = '';

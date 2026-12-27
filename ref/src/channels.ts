@@ -9,7 +9,7 @@ import { CHANNEL_REQUEST_KIND } from './kinds.ts';
 import { createRecord, type AnkhRecord } from './record.ts';
 import { box, padded, unbox, unpadded } from './sealed.ts';
 
-/** 12 §2.1: a request, as signers' and channels' messages have it. */
+/** 13 §2.1: a request, as signers' and channels' messages have it. */
 export interface ChannelRequest {
   id: string;
   method: string;
@@ -45,7 +45,7 @@ export function createChannelRequest(request: ChannelRequest, o: { author: strin
 /**
  * kinds/channel-request.md: the request in a record found by a pairing URI,
  * whose identity and secret these are. The record is validated as any other
- * (01 §8), and its `expires` checked, by whoever calls this.
+ * (02 §8), and its `expires` checked, by whoever calls this.
  */
 export function openChannelRequest(e: AnkhRecord, identity: string, secret: string): ChannelRequest {
   if (e.kind !== CHANNEL_REQUEST_KIND) fail('invalid', 'not a channel request');

@@ -1,4 +1,4 @@
-// 06 §11.1: HyperLogLog registers for counts, which clients merge across relays.
+// 08 §11.1: HyperLogLog registers for counts, which clients merge across relays.
 
 import { sha256 } from '@noble/hashes/sha2.js';
 import { b64u, canonical, concat, fail, H, utf8 } from './codec.ts';
@@ -59,7 +59,7 @@ export function hllMerge(...all: Uint8Array[]): Uint8Array {
 }
 
 /**
- * The estimate (06 §11.1): HyperLogLog's raw estimate, or linear counting while
+ * The estimate (08 §11.1): HyperLogLog's raw estimate, or linear counting while
  * it's at most 2.5 times the number of registers and some are still zero,
  * rounded to the nearest integer.
  */
@@ -77,7 +77,7 @@ export function hllEstimate(registers: Uint8Array): number {
 }
 
 /**
- * How many items several relays' counts of one query come to (06 §11.1): the
+ * How many items several relays' counts of one query come to (08 §11.1): the
  * estimate of their merged registers, but no less than the largest count and no
  * more than their sum. Authors can choose addresses and ids whose hashes make
  * registers estimate far more than was counted.

@@ -160,7 +160,7 @@ read those.
 - Plain, short sentences that say exactly what's required. MUST, SHOULD and
   MAY only as in RFC 2119.
 - State each rule once and link to it elsewhere, as
-  `[06 §2](06-queries.md#2-filters)`, or by name to a page of `kinds/`. A
+  `[08 §2](08-queries.md#2-filters)`, or by name to a page of `kinds/`. A
   section of the same page is only `§2`: the site links it, and its build fails
   if there's none. If you renumber or rename a section, fix the links to it, and
   the section numbers in code comments.

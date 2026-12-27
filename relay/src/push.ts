@@ -156,7 +156,7 @@ export class Pusher {
     return this.store.keyState(identity, key)?.allow === undefined ? mine : mine.filter((e) => e.key === key);
   }
 
-  /** Does an identity have registrations? Then it uses the relay (08 §3). */
+  /** Does an identity have registrations? Then it uses the relay (10 §3). */
   has(identity: string): boolean {
     return this.entries.has(identity);
   }

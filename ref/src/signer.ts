@@ -12,20 +12,20 @@ import { readDefinitions } from './publish.ts';
 import { checkRecord, deletedTargets, KindMissing, type AnkhRecord } from './record.ts';
 import { validateRecord } from './validate.ts';
 
-/** 12 §2.1: the longest message every signer and client takes, in bytes. */
+/** 13 §2.1: the longest message every signer and client takes, in bytes. */
 export const MAX_MESSAGE_BYTES = 262_144;
-/** 12 §2.3: the most bytes of definitions in a request. */
+/** 13 §2.3: the most bytes of definitions in a request. */
 const MAX_DEFINITIONS_BYTES = 65_536;
-/** 12 §4: how many permissions count. */
+/** 13 §4: how many permissions count. */
 const MAX_PERMISSIONS = 100;
 
-/** 12 §2.1: a request, without the `id` that a transport tells it from others by. */
+/** 13 §2.1: a request, without the `id` that a transport tells it from others by. */
 export interface SignerRequest {
   method: string;
   params: object;
 }
 
-/** 12 §2.2: an error, the same over every transport. */
+/** 13 §2.2: an error, the same over every transport. */
 export interface SignerFailure {
   code: string;
   message?: string;
@@ -35,11 +35,11 @@ export interface SignerFailure {
 
 export type SignerAnswer = { result: unknown } | { error: SignerFailure };
 
-/** Who a request is from, by the transport alone (12 §5.1). */
+/** Who a request is from, by the transport alone (13 §5.1). */
 export interface SignerClient {
   /** The client name, which its identities and permissions are kept under. */
   name: string;
-  /** What `derive` keeps its secrets under (12 §3.5). Absent: the origin of the `client.url` it gave. */
+  /** What `derive` keeps its secrets under (13 §3.5). Absent: the origin of the `client.url` it gave. */
   namespace?: string;
 }
 
@@ -69,7 +69,7 @@ export interface Question {
   identity: string;
   /** The names of the kinds signed or decrypted. */
   kinds: string[];
-  /** What the kind's `scope` leads to in the record (02 §3.13). */
+  /** What the kind's `scope` leads to in the record (03 §3.13). */
   scope: Record<string, unknown>;
   /** How many records and addresses it deletes, or `everything`. */
   deletes: number | 'everything';
@@ -83,7 +83,7 @@ export interface User {
   allow(question: Question): Promise<boolean>;
 }
 
-/** The key a client expected isn't the one that signs (12 §2.2). */
+/** The key a client expected isn't the one that signs (13 §2.2). */
 class KeyChanged extends AnkhError {
   readonly key: string;
   constructor(key: string) {
@@ -95,7 +95,7 @@ class KeyChanged extends AnkhError {
 const isString = (x: unknown): x is string => typeof x === 'string';
 const same = (a: unknown, b: unknown) => cidOf({ v: a }) === cidOf({ v: b });
 
-/** 12 §4: the permissions among those asked for that count, as they count. */
+/** 13 §4: the permissions among those asked for that count, as they count. */
 export function readPermissions(asked: unknown[], lookup: (kind: string) => Definition | undefined): Permission[] {
   const out: Permission[] = [];
   for (const p of asked.slice(0, MAX_PERMISSIONS)) {
@@ -135,12 +135,12 @@ function readPermission(p: Record<string, unknown>, lookup: (kind: string) => De
     if (!isObject(p.body) || !Object.entries(p.body).every(([f, v]) => scoped(`body.${f}`, v))) return undefined;
     out.body = p.body;
   }
-  // Without a service, it would let the client sign in anywhere (07 §6).
+  // Without a service, it would let the client sign in anywhere (09 §6).
   if (kind === AUTH_KIND && out.body?.url === undefined) return undefined;
   return out;
 }
 
-/** 12 §4: does a permission to sign take in this record? */
+/** 13 §4: does a permission to sign take in this record? */
 function covers(p: Permission, e: AnkhRecord): boolean {
   if (p.method !== 'sign' || p.kind !== e.kind) return false;
   if (p.space !== true && p.space !== e.space) return false;
@@ -148,7 +148,7 @@ function covers(p: Permission, e: AnkhRecord): boolean {
   return Object.entries(p.body ?? {}).every(([f, v]) => Object.hasOwn(e.body, f) && same(v, e.body[f]));
 }
 
-/** 12 §2.3: the definitions a request came with, and the kinds that it took. */
+/** 13 §2.3: the definitions a request came with, and the kinds that it took. */
 function definitionsOf(given: unknown) {
   const list = given ?? [];
   if (!Array.isArray(list)) fail('invalid', 'definitions must be an array');
@@ -206,7 +206,7 @@ export class AnkhSigner {
     return run.call(this, client, held, params);
   }
 
-  /** 12 §3.1 */
+  /** 13 §3.1 */
   private async connect({ name }: SignerClient, params: Record<string, unknown>): Promise<unknown> {
     const { permissions = [], client = {} } = params;
     if (!Array.isArray(permissions)) return fail('invalid', 'permissions must be an array');
@@ -225,13 +225,13 @@ export class AnkhSigner {
     return { identity: held.identity, keyRecord, methods: [] };
   }
 
-  /** 12 §3.2 */
+  /** 13 §3.2 */
   private async disconnect({ name }: SignerClient, held: Held): Promise<unknown> {
     this.clients.get(name)!.delete(held.identity);
     return true;
   }
 
-  /** 12 §3.3 */
+  /** 13 §3.3 */
   private async sign(client: SignerClient, held: Held, params: Record<string, unknown>): Promise<unknown> {
     const { record: template } = params;
     if (!isObject(template)) return fail('invalid', 'record must be an object');
@@ -263,7 +263,7 @@ export class AnkhSigner {
     return valid.valid ? signed : fail('invalid', valid.reason);
   }
 
-  /** 12 §3.4 */
+  /** 13 §3.4 */
   private async decrypt(client: SignerClient, held: Held, params: Record<string, unknown>): Promise<unknown> {
     const { record } = params;
     if (!isObject(record) || !isString(record.author) || !isString(record.kind) || !isObject(record.body)) return fail('invalid', 'record must be an object with author, kind and body');
@@ -275,7 +275,7 @@ export class AnkhSigner {
     return opened.record;
   }
 
-  /** 12 §3.5 */
+  /** 13 §3.5 */
   private async derive(client: SignerClient, held: Held, params: Record<string, unknown>): Promise<unknown> {
     if (!held.derivationKey) return fail('unsupported', 'this signer has no derivation key for the identity');
     const { url } = this.clients.get(client.name)!.get(held.identity)!;

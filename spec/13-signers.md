@@ -1,4 +1,4 @@
-# 12 Signers
+# 13 Signers
 
 A **signer** is a program that keeps your key, so that apps don't have to. When
 an app wants to post as you, it asks your signer, and you approve, much as a
@@ -58,7 +58,7 @@ told not to:
 
 The result is the same record, signed (§3.3).
 
-**Then the app publishes it** ([05 §2](05-relays.md#2-publishing-records)). The
+**Then the app publishes it** ([07 §2](07-relays.md#2-publishing-records)). The
 signer never does.
 
 - An app is a **client** of the signer. It **holds** an identity from `connect`
@@ -97,7 +97,7 @@ UTF-8 JSON:
 
 - Responses come in any order.
 - Unknown `params` members are ignored.
-- Bytes are base64url ([13 §3](13-encoding.md#3-binary-values)), except Nostr's,
+- Bytes are base64url ([05 §3](05-encoding.md#3-binary-values)), except Nostr's,
   which are hex.
 - **What a transport needs of its own goes beside `params` or `result`**, never
   inside: a `secret` (§5.3, §5.5). In a browser there's no `id` (§5.2).
@@ -129,13 +129,13 @@ UTF-8 JSON:
 ### 2.3 Definitions
 
 To check a record, open one, or say what it asks the user, a signer needs the
-definitions of kinds ([02](02-definitions.md)). **Every request carries those it
+definitions of kinds ([03](03-definitions.md)). **Every request carries those it
 needs**, in `definitions`, an array, in any order:
 
 | Method | `definitions` MUST hold those of |
 | --- | --- |
 | `connect` | every kind that is the `kind` of one of `permissions`, by its CID (§4) |
-| `sign` | the kinds that publishing the record takes ([05 §2](05-relays.md#2-publishing-records)): its own, and that of every address it deletes |
+| `sign` | the kinds that publishing the record takes ([07 §2](07-relays.md#2-publishing-records)): its own, and that of every address it deletes |
 | `decrypt` | the record's kind; and what each record the client is ready to find sealed in it takes, as for `sign` |
 | `issue` | every kind that `allow`'s filters name in `kind` |
 
@@ -144,14 +144,14 @@ needs**, in `definitions`, an array, in any order:
   every signer, not only with those that don't know the kind. What is sealed
   in a record is the exception (§3.4).
 - **A signer never fetches a definition**, and uses only those in the request.
-- The kinds of operations ([07 §8](07-authentication.md#8-operations)) need
+- The kinds of operations ([09 §8](09-authentication.md#8-operations)) need
   none, whether in a record, a permission or a filter. A signer knows an
   operation, or says that it doesn't (§6.1).
 - Also `invalid`: one given twice, an invalid one
-  ([02 §8.2](02-definitions.md#82-a-definition)), or, except in `decrypt`, one
+  ([03 §8.2](03-definitions.md#82-a-definition)), or, except in `decrypt`, one
   the request doesn't need.
 - A signer finds which kind each is of by hashing its canonical form
-  ([02 §2](02-definitions.md#2-kind-ids)).
+  ([03 §2](03-definitions.md#2-kind-ids)).
 - Together they are at most 65,536 bytes in canonical form, or `invalid`.
 - `connect` and `issue` may leave `definitions` out if it would be empty.
 
@@ -221,18 +221,18 @@ Asks for an identity to use. The user picks it.
 | Result | |
 | --- | --- |
 | `identity` | The one the user picked, which may be one the client holds already |
-| `keyRecord` | The current [key record](03-keys.md#4-key-records) of the signing key the signer will use. Its `slot` is the key's name |
+| `keyRecord` | The current [key record](01-keys.md#4-key-records) of the signing key the signer will use. Its `slot` is the key's name |
 | `methods` | The optional methods it has for that identity |
 
 - **Offer only what's in `methods`**, rather than try. `issue` and `revoke`
   take the root, say, which not every signer holds. With `nostr-key` there,
   whether the identity has a Nostr key still takes asking (§3.8).
 - **The client keeps `keyRecord`**, and publishes it to a relay or service that
-  lacks it ([05 §3.1](05-relays.md#31-what-relays-do-with-key-records),
-  [07 §3.1](07-authentication.md#31-key-records)), so it needs no relay to find
+  lacks it ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records),
+  [09 §3.1](09-authentication.md#31-key-records)), so it needs no relay to find
   it on. If the signer changes keys (`key-changed`) or the key is renewed, the
   client gets the new record by its slot from the identity's homes
-  ([09](09-homes.md)), or connects again.
+  ([11](11-homes.md)), or connects again.
 - The result doesn't say which permissions the user allowed.
 - Declined: `not-allowed`.
 
@@ -320,7 +320,7 @@ The result is the signed record.
 
 - The client sets time and slot
   ([Storage and slots](../kinds/design.md#storage-and-slots)).
-- For proof of work ([01 §7](01-records.md#7-proof-of-work)) it sets `author`
+- For proof of work ([02 §7](02-records.md#7-proof-of-work)) it sets `author`
   and `key` too, fixing the id. If the signer would use another key, it answers
   `key-changed`, with the right one in `key`.
 
@@ -329,13 +329,13 @@ The result is the signed record.
 1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`.
 2. Picks a signing key for the identity: issued, unrevoked, before `until`,
    and if limited, allowing this record
-   ([03 §4.1](03-keys.md#41-limited-keys)). None: `unavailable`. If the
+   ([01 §4.1](01-keys.md#41-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
 3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
-   result is valid ([01 §8](01-records.md#8-validation)), else `invalid`.
+   result is valid ([02 §8](02-records.md#8-validation)), else `invalid`.
 
 - **Never with the root.** If the kind has `key` `root`
-  ([02 §3.14](02-definitions.md#314-key)), the signer MUST refuse with
+  ([03 §3.14](03-definitions.md#314-key)), the signer MUST refuse with
   `invalid`, without asking. Key records are for `issue` (§3.6). Others the
   signer makes itself, if it knows what they're for.
 - It doesn't check the time.
@@ -348,9 +348,9 @@ Opens what a record holds for the identity:
 
 - **`encrypted` fields**, if the identity is its author: what people keep for
   themselves, such as notes or settings
-  ([11 §2.2](11-encryption.md#22-encrypted-fields)).
+  ([06 §2.2](06-encryption.md#22-encrypted-fields)).
 - **`sealed` fields**, if they're to the identity: records others sent it,
-  such as the room in a wrap ([11 §2.1](11-encryption.md#21-sealed-fields)).
+  such as the room in a wrap ([06 §2.1](06-encryption.md#21-sealed-fields)).
 
 The user's own notes:
 
@@ -444,16 +444,16 @@ The result is `record` with only those fields changed, each to
   kinds it looks for.
 - The signer doesn't check signatures. A client SHOULD validate a record, and
   MUST validate one that was sealed in it, before using what's there
-  ([01 §8](01-records.md#8-validation)).
+  ([02 §8](02-records.md#8-validation)).
 - A decrypted record isn't valid. To edit one with `encrypted` fields, change
   it, encrypt them again, drop `id`, `key` and `sig`, and `sign` it. A field
   left as it was needn't be opened. A record that was sealed is valid as it is.
 - **There's no method to encrypt or seal.** It takes no secret, so clients do it
-  ([11 §2](11-encryption.md#2-sealing)).
+  ([06 §2](06-encryption.md#2-sealing)).
 
 **The signer** finds what to open by the types of the fields, never by the
-kind's id ([02 §5.18](02-definitions.md#518-encrypted),
-[02 §5.19](02-definitions.md#519-sealed)). It:
+kind's id ([03 §5.18](03-definitions.md#518-encrypted),
+[03 §5.19](03-definitions.md#519-sealed)). It:
 
 1. Opens each field that is for the identity, and checks what's in it. If one
    fails, or there is none: `invalid`, without asking. Without the key:
@@ -517,7 +517,7 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
 the one way in which a method's result depends on the transport.
 
 **The signer** uses the identity's derivation key
-([03 §10](03-keys.md#10-managing-keys-non-normative)). None: `unsupported`.
+([01 §10](01-keys.md#10-managing-keys-non-normative)). None: `unsupported`.
 
 - A client reaches only what is under `ankh/v1/derive`. Every other label
   starting `ankh/v1/` is this specification's, such as `ankh/v1/nostr` (§6.3).
@@ -566,17 +566,17 @@ the signer, such as on a server. Optional: it takes the root.
 | Param | |
 | --- | --- |
 | `identity` | Whom the key signs for |
-| `publicKey` | The key ([13 §5](13-encoding.md#5-keys)), which the client made |
-| `allow` | What it may sign ([03 §4.1](03-keys.md#41-limited-keys)). Optional: without it, anything |
+| `publicKey` | The key ([05 §5](05-encoding.md#5-keys)), which the client made |
+| `allow` | What it may sign ([01 §4.1](01-keys.md#41-limited-keys)). Optional: without it, anything |
 | `definitions` | Those of the kinds that `allow` names (§2.3) |
 | `name` | A label. Optional |
 | `until` | When it stops signing. Optional |
 
-The result is the key's record ([03 §4](03-keys.md#4-key-records)), signed by
+The result is the key's record ([01 §4](01-keys.md#4-key-records)), signed by
 the root, for the client to publish.
 
 - If the key was issued before, it's a new version
-  ([03 §7](03-keys.md#7-changing-and-revoking-keys)), which renews it, or with
+  ([01 §7](01-keys.md#7-changing-and-revoking-keys)), which renews it, or with
   `until` now retires it.
 - The client checks the `allow` it gets.
 
@@ -623,11 +623,11 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
 | `allow` | Its limits, if it has any, as they were issued |
 
 The result is a new version of its key record, with `revoked` `compromised`
-([03 §7](03-keys.md#7-changing-and-revoking-keys)), for the client to publish.
+([01 §7](01-keys.md#7-changing-and-revoking-keys)), for the client to publish.
 
 **The signer** MUST ask every time; no permission covers this. It SHOULD say
 that what the key signed stays, but new relays won't take it
-([03 §8](03-keys.md#8-what-relays-and-clients-do)).
+([01 §8](01-keys.md#8-what-relays-and-clients-do)).
 
 ### 3.8 `nostr-key`
 
@@ -778,7 +778,7 @@ What a client may do without the user being asked. It asks for them in
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://cdn.example.com", "kinds": ["<blossom-upload>"] } }` | the same, for uploads alone |
 | `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
-| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([10](10-spaces.md)) |
+| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([12](12-spaces.md)) |
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
@@ -797,16 +797,16 @@ What a client may do without the user being asked. It asks for them in
   value, or none. An array must be the same whole, in order: an entry for
   uploads doesn't allow a record that adds deleting, or has no `kinds`.
 - **`space`**: absent means outside spaces only; a space address
-  ([10 §1](10-spaces.md#1-the-space-record)), that space; `true`, any space;
+  ([12 §1](12-spaces.md#1-the-space-record)), that space; `true`, any space;
   anything else drops the entry.
 - **`sign` for `auth`** needs a `body` with `url`, or the entry is dropped: it
   would let the client sign in anywhere as the user
-  ([07 §6](07-authentication.md#6-signing-in-anywhere)). A signer MUST NOT offer
+  ([09 §6](09-authentication.md#6-signing-in-anywhere)). A signer MUST NOT offer
   that either.
 - Of the rules that match a record, the one with the most scope values
   overrides the others, and of two with as many, the one that refuses.
 - **`decrypt`** needs a `kind` with an `encrypted` field, or one that `sealed`
-  fields hold ([11 §2.1](11-encryption.md#21-sealed-fields)), or the entry is
+  fields hold ([06 §2.1](06-encryption.md#21-sealed-fields)), or the entry is
   dropped. So `room`, not `wrap`: a client that reads conversations doesn't get
   everything wrapped. **No permission covers every kind**, and a signer MUST NOT offer
   one. Permission to `sign` a kind doesn't let a client decrypt it. A client
@@ -821,7 +821,7 @@ What a client may do without the user being asked. It asks for them in
   lists on Nostr.
 - Any `nostr-` permission also allows `nostr-key`.
 - When a permission's kind has a field with `deletes`
-  ([02 §6.3](02-definitions.md#63-deletes)), the signer MUST say that it lets the
+  ([03 §6.3](03-definitions.md#63-deletes)), the signer MUST say that it lets the
   client delete. It never covers deleting all of an identity's records (§6.1).
 
 ## 5. Transports
@@ -978,25 +978,25 @@ The two sides pair by a link or a QR code, whose `secret` goes beside the
 has how.
 
 Messages are at most 32,768 bytes, so that each fits in a record that every relay
-takes ([08 §1.2](08-policy.md#12-limits)).
+takes ([10 §1.2](10-policy.md#12-limits)).
 
 ## 6. What signers do
 
 ### 6.1 Asking the user
 
 A definition's `scope` has the paths to what matters most in its records, body
-fields or the slot ([02 §3.13](02-definitions.md#313-scope)): `auth`'s are
+fields or the slot ([03 §3.13](03-definitions.md#313-scope)): `auth`'s are
 `body.url` and `body.kinds`
-([07 §1](07-authentication.md#1-the-auth-record)). The signer asks in terms of
+([09 §1](09-authentication.md#1-the-auth-record)). The signer asks in terms of
 the values there, and permissions can be narrowed to them (§4).
 
 **Signing in.** For an `auth` record:
 
 - It says which operations it's for
-  ([07 §8](07-authentication.md#8-operations)): "Allow Photos to upload files
+  ([09 §8](09-authentication.md#8-operations)): "Allow Photos to upload files
   to cdn.example.com?" It MUST say so when there's one it doesn't know, and,
   without `kinds`, that it's for everything there.
-- With `request` ([07 §4](07-authentication.md#4-one-request)), it SHOULD show
+- With `request` ([09 §4](09-authentication.md#4-one-request)), it SHOULD show
   that too.
 
 **Deletions.** When a record deletes others
@@ -1023,10 +1023,10 @@ signer MUST ask every time, and say so.
 
 ### 6.2 Encryption keys
 
-Encryption keys ([11 §1](11-encryption.md#1-encryption-keys)) have no
+Encryption keys ([06 §1](06-encryption.md#1-encryption-keys)) have no
 method, as only signers hold what opens them. A signer that holds the root makes
 the identity's first one, changes it when the user says that it may have
-leaked, and publishes the records to the identity's homes ([09](09-homes.md)).
+leaked, and publishes the records to the identity's homes ([11](11-homes.md)).
 It MUST NOT publish one whose decapsulation key it doesn't hold.
 
 ### 6.3 The Nostr key
@@ -1064,7 +1064,7 @@ HKDF-SHA256(ikm = the identity's derivation key, salt = "", info = "ankh/v1/nost
   as another app's notes. Signers SHOULD say so for kinds with `encrypted`
   fields.
 - A client issued a key of its own signs without a signer, so what it can
-  publish is up to the key's `allow` ([03 §4.1](03-keys.md#41-limited-keys)).
+  publish is up to the key's `allow` ([01 §4.1](01-keys.md#41-limited-keys)).
 - **The Nostr key is as weak as Nostr.** Whoever breaks its curve can sign as it
   and open what was encrypted to it. They learn nothing of the identity's keys:
   the default is a hash of the derivation key, which can't be turned back.

@@ -1,4 +1,4 @@
-// 08 §1: a relay's information document, its rules for records, and its limits.
+// 10 §1: a relay's information document, its rules for records, and its limits.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const ben = makeIdentity('info/ben');
 const NOW = T0 + 1_000_000;
 const DAY = 24 * 60 * 60 * 1000;
 const code = (r: PutResult) => (r.ok ? 'ok' : r.code);
-const SPEC = readFileSync(new URL('../../spec/08-policy.md', import.meta.url), 'utf8');
+const SPEC = readFileSync(new URL('../../spec/10-policy.md', import.meta.url), 'utf8');
 
 test('a document that says only its version is a relay that takes everything, with the limits at their floors', () => {
   const info = readInfo({ ankh: 1 });
@@ -40,7 +40,7 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
   for (const x of bad) assert.throws(() => readInfo(x), { code: 'invalid' }, JSON.stringify(x));
 });
 
-test('the spec\'s example is a document, and its table has these limits and floors (08 §1, §1.2)', () => {
+test('the spec\'s example is a document, and its table has these limits and floors (10 §1, §1.2)', () => {
   const example = /^## 1\. Relay information[\s\S]*?```json info\n([\s\S]*?)```/m.exec(SPEC)![1]!;
   const info = readInfo(JSON.parse(example));
   assert.ok(info.publish.length >= 3);
@@ -82,7 +82,7 @@ test('deletions, and revocations, are taken whatever the rules say, from identit
   assert.equal(code(s.publish(ben.issue(0, { at: 3, edits: ben.issue(0), revoked: 'compromised' }))), 'refused', 'it has no key of ben\'s to revoke');
 });
 
-test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (09 §2)', () => {
+test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (11 §2)', () => {
   let now = NOW;
   const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
   const s = storeWith(() => now, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });
@@ -130,7 +130,7 @@ test('a relay drops what it has kept as long as its rule says: an address with a
   put(old);
 });
 
-test('a query\'s conditions are counted, one for each operator, wherever they are (08 §1.2)', () => {
+test('a query\'s conditions are counted, one for each operator, wherever they are (10 §1.2)', () => {
   const limits = { ...DEFAULT_LIMITS, maxConditions: 5 };
   const check = (q: unknown) => checkQuery(q, limits);
   assert.doesNotThrow(() => check({ where: { kind: 'a', 'body.n': { $gt: 1, $lt: 5 }, $or: [{ author: 'x' }, {}] } }));
