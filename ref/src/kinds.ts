@@ -428,6 +428,19 @@ export const ACCOUNT_DEFINITION: Definition = {
   },
 };
 
+/** kinds/standing.md: what someone is in its author's app or community, in a word. */
+export const STANDING_DEFINITION: Definition = {
+  name: 'standing',
+  slot: { type: 'identity' },
+  body: {
+    type: 'object',
+    fields: {
+      standing: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+    },
+    required: ['standing'],
+  },
+};
+
 /** kinds/account-check.md: what its author found when they checked whether an account is an identity's. */
 export const ACCOUNT_CHECK_DEFINITION: Definition = {
   name: 'account-check',
@@ -1068,6 +1081,7 @@ export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
 export const MUTE_KIND = kindOf(MUTE_DEFINITION);
 export const MUTED_WORDS_KIND = kindOf(MUTED_WORDS_DEFINITION);
 export const REPORT_KIND = kindOf(REPORT_DEFINITION);
+export const STANDING_KIND = kindOf(STANDING_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
@@ -1107,6 +1121,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   mute: MUTE_DEFINITION,
   'muted-words': MUTED_WORDS_DEFINITION,
   report: REPORT_DEFINITION,
+  standing: STANDING_DEFINITION,
   post: POST_DEFINITION,
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,

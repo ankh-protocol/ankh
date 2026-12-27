@@ -1101,6 +1101,37 @@
       }
     },
     {
+      "name": "standing (the spec's)",
+      "definition": {
+        "name": "standing",
+        "slot": {
+          "type": "identity"
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "standing": {
+              "type": "string",
+              "max": 64,
+              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "standing"
+          ]
+        }
+      },
+      "id": "bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe",
+      "indexes": {
+        "body.standing": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "post (the spec's)",
       "definition": {
         "name": "post",

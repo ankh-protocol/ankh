@@ -2656,6 +2656,44 @@ Rejected:
 - A member for whether it was dealt with. Only its author can edit it, and it's
   the operator's own business.
 
+### A standing is one author's word, and apps choose whose
+
+**Who is let in to an app is a record for each person, by whoever lets them in, and
+the app's queries join it** ([Standing](../kinds/standing.md),
+[Moderation](moderation.md)).
+
+- **What people write stays theirs.** It's on their homes, and any app can show it.
+  What is one app's own is only whom it shows, so two apps can disagree about
+  someone, and neither has to remove anything.
+- **It needs nothing new of relays.** A subquery joins it on any relay that has the
+  standings, so a community needs no relay of its own, and can use several.
+- How people get in isn't said, as it's what communities differ in most. Whatever it
+  is, it ends in the same record.
+- **A record for each person, not a list.** One can change or expire without writing
+  thousands again, and an include finds those of the people on a page, however many
+  there are in all.
+- The slot is the person, as a member's of a space is. There's nothing to hide in
+  it: relays and readers have to know whom it's of to go by it.
+- `standing` is a word of its author's, not one of a list. A list would have to fit
+  every community, and nothing but the apps that chose the author goes by it.
+- **No reason in it.** It's public, and would be there for all to read of someone who
+  can't answer it.
+
+The costs: everyone can see who uses an app, and whom it suspended. Queries that
+join over 10,000 people need a relay with a higher limit, or an app that hides the
+rest itself. And relays without the standings, such as people's homes, can't go by
+them.
+
+Rejected:
+
+- A space that anyone may read. What people write would be in it, not on their homes,
+  and gone from every other app.
+- A relay that takes only members' records. Someone has to run it, and what it
+  refuses is missing for every app that reads from it.
+- Approving each record, as Nostr's communities do. Everything waits for someone, and
+  relays hold a record for each. What it does better is to judge what was said, not
+  who said it ([to do](todo.md#standard-kinds)).
+
 ### Profiles are small; payment methods are their own kind
 
 **A profile is a name, two pictures, a bio, links and a few words more; how to pay its

@@ -34,6 +34,7 @@ for SHOULD use it, so that apps can read what others write.
 | `mute` | A person or thread someone wants to see no more of, known to them and their relays | random | [Mute](mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of, encrypted | `""` | [Muted words](muted-words.md) |
 | `report` | A request to someone who can act on it to look at a person, a record or anything else, known to them and the relay | random | [Report](report.md) |
+| `standing` | What someone is in an app or a community, in a word, as whoever lets people in says | the identity it's of | [Standing](standing.md) |
 | `post` | Something said, starting a thread | random | [Post](post.md) |
 | `comment` | An answer to anything with a URI | random | [Comment](comment.md) |
 | `reaction` | Someone's reactions to one thing | made from its subject | [Reaction](reaction.md) |
@@ -59,6 +60,10 @@ for SHOULD use it, so that apps can read what others write.
 Profiles, follows, mutes, reports, posts, comments, reactions, reposts and payment
 methods are what a social app is made of. [Feeds and notifications](feeds.md) has the
 queries that make feeds and notifications of them.
+
+A [Standing](standing.md) says who has been let in to an app or a community, so that
+it can show only what they write. [Moderation](../docs/moderation.md) says how to
+build one that does.
 
 An [Account](account.md) links an identity to a name on a domain, or to an
 account on GitHub, the fediverse, Nostr or a blockchain. An

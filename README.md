@@ -134,6 +134,7 @@ What social apps are made of, each defined on a page of its own in
 [reaction](kinds/reaction.md) ·
 [repost](kinds/repost.md) ·
 [mute](kinds/mute.md) ·
+[standing](kinds/standing.md) ·
 [room](kinds/room.md) ·
 [message](kinds/message.md) ·
 [site](kinds/site.md) ·
@@ -147,6 +148,7 @@ What social apps are made of, each defined on a page of its own in
 | --- | --- |
 | [A post, end to end](docs/walkthrough.md) | One post from its definition to its deletion |
 | [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
+| [Moderation](docs/moderation.md) | An app that shows only whom its community has let in |
 | [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |
 | [Index](docs/index.md) | Where each member of a record or definition, operator, error and limit is defined |
 | [To do](docs/todo.md) | What's still open |

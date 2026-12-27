@@ -26,6 +26,7 @@ import {
   REACTION_KIND,
   REPOST_KIND,
   SITE_KIND,
+  STANDING_KIND,
   CHANNEL_MESSAGE_KIND,
   CHANNEL_REQUEST_KIND,
   MESSAGE_KIND,
@@ -85,6 +86,7 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(COMMENT_KIND, 'bafkreie64kkgtpeaffszzg2m3zamkpdlnhnuui6mpxyno7koagubyq6ksm');
   assert.equal(REACTION_KIND, 'bafkreiaas7p4l4gzl2jwpzyt3dh5fg4oi42voxerlqy3skooznple6vrz4');
   assert.equal(REPOST_KIND, 'bafkreiccin5els3oxab3qtfsacmmhz7ddnvil3oru66ohcltspwgytycgi');
+  assert.equal(STANDING_KIND, 'bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe');
   assert.equal(SITE_KIND, 'bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {

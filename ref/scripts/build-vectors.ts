@@ -50,7 +50,7 @@ import { at, DEFINITIONS, kem, key, makeIdentity, following, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -69,6 +69,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'room-leave': ALL_DEFINITIONS['room-leave']!,
   'muted-words': ALL_DEFINITIONS['muted-words']!,
   report: ALL_DEFINITIONS.report!,
+  standing: ALL_DEFINITIONS.standing!,
   site: ALL_DEFINITIONS.site!,
   app: ALL_DEFINITIONS.app!,
   release: ALL_DEFINITIONS.release!,
@@ -1090,6 +1091,9 @@ function keyVectors() {
     { name: 'a check of an account that doesn\'t expire: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }) },
     { name: 'a check of an account that expires after more than 90 days: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_957 + 90 * 86_400_000)) },
     { name: 'the accounts Heidi found to be Ivy\'s, encrypted for herself, in a personal space: valid', record: addressable(1, { at: 401_957, kind: K['known-accounts'], slot: ivy.identity, space: formatAddress(id, SPACE_KIND, 'known-accounts'), body: knownAccounts }) },
+    { name: 'Ivy\'s standing with Heidi: valid', record: addressable(1, { at: 401_958, kind: K.standing, slot: ivy.identity, body: { standing: 'member' } }) },
+    { name: 'a standing written with a capital: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: ivy.identity, body: { standing: 'Member' } }) },
+    { name: 'a standing of someone by a name, not an identity: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: 'ivy', body: { standing: 'member' } }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
     { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },

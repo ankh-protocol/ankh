@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, nickname, mute, muted-words, report, reaction, repost, bookmark, ticket, listing, card, correction, account, account-check, known-accounts, payment-methods, encryption-key, channel-message, channel-request, wrap, room, room-record, message, message-reaction, room-leave, site, app, release, homes, notes. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, article, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, listing, card, correction, account, account-check, known-accounts, payment-methods, encryption-key, channel-message, channel-request, wrap, room, room-record, message, message-reaction, room-leave, site, app, release, homes, notes. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4",
     "comment": "bafkreie64kkgtpeaffszzg2m3zamkpdlnhnuui6mpxyno7koagubyq6ksm",
@@ -12,6 +12,7 @@
     "mute": "bafkreigrarxvgrrlqivd267xjfswsosc4zv4y743d557d6knw3v77wwhje",
     "muted-words": "bafkreie227orvukzsh2xpu52xd4rq7vmmjltrce5ofzlbsyryovdm7x2my",
     "report": "bafkreifhkwqhgfgizylpbzz65i4kvb22yx4r5fy4fytpxr5a4ik72wb5lu",
+    "standing": "bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe",
     "reaction": "bafkreiaas7p4l4gzl2jwpzyt3dh5fg4oi42voxerlqy3skooznple6vrz4",
     "repost": "bafkreiccin5els3oxab3qtfsacmmhz7ddnvil3oru66ohcltspwgytycgi",
     "bookmark": "bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y",
@@ -1487,6 +1488,70 @@
       "expected": {
         "valid": true,
         "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "Ivy's standing with Heidi: valid",
+      "record": {
+        "id": "bafkreieg5dtzynvzizsnywvsg4lwrfgsvbuxj62petzcd7ogvbyk22vsq4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe",
+        "published": "2025-12-07T00:06:41.958Z",
+        "updated": "2025-12-07T00:06:41.958Z",
+        "slot": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+        "body": {
+          "standing": "member"
+        },
+        "sig": "OaVajagHb_fXK5Gbm7zWZ4Bn3mBiZH1_VDP6_sk6De9FMFOc16m7fNuPMk46ra7LOGUFpJbHMw7VO2F88XRt3Cuk79nQ8EbVe-5W7v5bZdtUUebqqBGKqiE4SnsaJ47fo3FIx_43mMhiED_yORWizO6xT7aSLmgttTlhxFzs8wNcxjtpRH4o9zd81IyiU9m2iKphEPWaJKSJ-mUCZXDFXXqMsROIP18H8qXl26n2vLCen-fUmKLLZWsYU_ELBRPJznv4gtfQvMrmTGU9pJJgrPZd_O4wXNUIdAdq36a-uNNSh5JrggfHWz40eMlQlGvROPKdzc6szgn2oeHeuoLQ1sMJu3s71kn0hR6G4MFoP0QllPIRZz_trK_XYZ-Yopk-xdlVwd4yMXbF-1NSJ5oobyLlieffuG5-PmWEZvN4wiKo7WBuzj9r2FH42MKw3vz80S_8GYH0MjP0wkSJoC_uHQW3Gr488UlPmWZbw0uEEURdGM8cR8sqQ7MSHVQq30nPzTDa1KXfQ6JYLHOktzMEg3tk22mMfrFNibAvUxlUsOncRsde8NKzuWUhSUHVSMnuS9jRmIokiRZzFdcwVXeWY1JBq459U7s26e2Joq_QIhwIxjGXkK6kxLFwMu-7jQab22WH6Tna9Ot9ab4FjlcW2b1jfeqQKPcK3otdlymr2mUv9vVuTb62roZAs4qMjQ5IjdDjp5SFd1Cy8MtZrhEshsU-6HHpzTc7ohsYQfshzO4UW_ZR8r1QbZJs5CEnN4QivdZb1qrdANV8EW90r3zms94IRXqBvTAmcaLMM6ShTldgcMtKW4o8c2SqJt5fUTMFyW-kGUYav2NcU7gHUf_-9D5Kj5c2_z0aqrKPZm9QAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "a standing written with a capital: invalid",
+      "record": {
+        "id": "bafkreihg6iw32cex3zqkmhsv7nypkmo6vabhzstigr3tmaevk77fpiqu7m",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe",
+        "published": "2025-12-07T00:06:41.959Z",
+        "updated": "2025-12-07T00:06:41.959Z",
+        "slot": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+        "body": {
+          "standing": "Member"
+        },
+        "sig": "OakvBeAvyXVl0s4eX7DWyaxlkuXKE8eqbXxRQCWxgDb2rBp_4t09QuC4xu7nSAI7kGI37jSvU4z95Z50rZg-dmeE-ThsvpMUkjD4RrXnMnMnQtxH7i_PunyKs2WNn7KxJhp808FZ-Di_4mIbXclohchz6Msg2SDq4kRMrDre0w5bkTd_AldyqrcBarFWZxMc8QOHNUuaZhV69j92amLCEGuxjRsulO0mG2gZ2sXPpn9IirqBQDgSNwUMQrMbVxugrlm0evLcguDe8s7-zn7V5KMi4KunKZ6PogiMG0aBNh_YtnzCTRmUZnR2UWV-zWHcoSwznzh6MkW9DSn6TSexLci1k4MIgGx_PUL46Xf0muww33F-Wqu5ms3s3CghZrbwnl2NeP-nu3_DJikNSqLNH3NfN0moeu-1Pwh4jMIxHnsWjGx1S1fa318ViUOgnmeBlnhyLlPW83Jk63MDmmjZons1Vdae0umpVx1boiqz2WlcxKOGxCcqQ0SmNfcswrnePM2pSoM_zOtJqv7QUQ5HRaPOKsOjfq7AvO4cCVHNYyWYVw-KRCirIYpq-JKPrCJ2wzZuHmmXtKr-dfeflKBE4b1ktrlNfGJsjJMsmlj8UQz0BOqpTDcokj7-l_GUs68T8zJxETQF9sDXolaFF59KeeRK_IUovGbl6zwQUFqF1qkZjX4GpX_ed5B-HSlCrHBqNnzqkmRxyYJnijwZWzSmr3h7r00dw571sZm3ZShGpbx_W2XdP1S8koauvJtiI41rlWI1ON04iWrs8HHhjC_h2ZthvzuaZ0LO67e3GLrrunJrVZ4btKL_6IvaP0yCrha6hECFI8ztg8LlEJwVxr7VqHq4K1DGOpMZex6wSM-sXQFAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.standing: must match the pattern \"[a-z0-9]+(-[a-z0-9]+)*\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a standing of someone by a name, not an identity: invalid",
+      "record": {
+        "id": "bafkreib6cdtasmyq73q6xejnmp32kod3hy4p4yen2pwqlxt2fztc4afbea",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe",
+        "published": "2025-12-07T00:06:41.959Z",
+        "updated": "2025-12-07T00:06:41.959Z",
+        "slot": "ivy",
+        "body": {
+          "standing": "member"
+        },
+        "sig": "OU-Sra8O1YwO7aVh0V_240es1IWMDCznVf_QsYzZ1MG_TWYyqlW-jCcTyCvedx2HU2LmYYJh3cdl5I6xzSkBlPB0k67sFa2i8nutaR_hbPs9CX-jC8uKmhSOkLZi-Mjx88WRHGTaJ4-Hs1XtTt_5lMDDs2kbX41GrZSmnrUhuTLxkjqd2Jdc3lkUKlucTgiX3KcJnFdT0ZZvVlkLLujYpqssAYTtTbNR3LL5_ErbNkSOJXlRITZYKCSYyz_yqjNk8mwRRlDNQdJGv0lq6_oqQtOkTi04ufEQKZg_KbLf_AxLaMML9isukf_QbftbEZ7orxSYliqA2OicPVk5Tjm6xhyeqFII0x2oRL_9a7Xcl816T4whn-mYdTLvXlFXZ9xXHj4qQswxPzVLIRFzY05NjyW3NzAxpZgrqBw5qERU2aJE-vg57SSPb1dQ6hJpm_Wsgc1t9vL5R9twrBFnx1-UQnscWP1f069eZfiZ0bU4onMoGnlCXpcZKTsGmE709W_OgjUDSFC96kKI8NIRSPJBJjbhMELGDwcPoHP9yC77owPzevUXCo7BLD0ZTGtlp2nOqWGw035UecxGOxD-ffYIU7_nS66SGVKxPnEmV5QBidBi_IosRXFi98kJvZq_-H5BZuPMZT8YN1_GljBCr2Mv1zrGwh3_xSczTGOqnl37BC05kqPPlkYTeYzgTBE48nRrcYRZ3kRauK5egsTlRSb1ws8tOP9-8Q5JChN3YbNHs_EsdafV5igl8q09UzOa8u2x2M1Pc9T4U7Zy-HG7mehKzM2FK5xdOSmZdVq-uTQ79wbieV7pkCzl0UPyG_tGvq2gLgmc6jmwibA4zhuIzMEYnQL9fJzgZsHKb32UMgAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: slot: must be an identity, a DID",
+        "unresolved": false
       }
     },
     {

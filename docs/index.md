@@ -311,6 +311,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `site` | A website | [Site](../kinds/site.md) |
 | `space` | A space | [12 §1](../spec/12-spaces.md#1-the-space-record) |
+| `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |
 
 ## Signers' methods

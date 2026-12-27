@@ -148,6 +148,13 @@ export const FACTS: Record<SignName, Facts> = {
       'The peg on top is a tenon, which held the beam above.',
     ],
   },
+  O32: {
+    read: 'Read seba: “gateway”.',
+    facts: [
+      'The words for “star” and “gateway” had the same consonants, so scribes often spelled this one with a star.',
+      'Each morning a priest broke the clay seal on a god’s shrine, opened its doors, and greeted the statue inside.',
+    ],
+  },
   O49: {
     read: 'Read niut: “town”.',
     facts: [
@@ -167,6 +174,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Ra crossed the sky in one boat by day, and the underworld in another by night, where the serpent Apep tried every night to stop him.',
       'Gods traveled by boat even on land. Priests carried a statue in one on their shoulders, and people asked it questions as it passed. It answered by moving forward or back.',
+    ],
+  },
+  P6: {
+    read: 'Read aha: “to stand”.',
+    facts: [
+      'The mast is there for its sound. A pair of walking legs after it often shows that the word is about what legs do.',
+      'Stories went on with a form of this word: “stood up” had come to mean just “then”.',
     ],
   },
   Q5: {

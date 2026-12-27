@@ -283,6 +283,7 @@
         "bafkreia7siwejl6ngo5kyqnmn4olbqcys3xcy6vkycnptpvnm3vup7bzvu",
         "bafkreigvb2g5gupmc7fwu2hak2c3im6bnuhjznx3hsp524xqz5x6g4mbva",
         "bafkreidfe5rkqmppc5koq55zr5dhr3nqlym3btwjewsby2cdrndhhl27ae",
+        "bafkreieg5dtzynvzizsnywvsg4lwrfgsvbuxj62petzcd7ogvbyk22vsq4",
         "bafkreian5ls5ei4uiy4bc6jzg5srg2gh6tmyd42hmmst3hnox7efbvbmai",
         "bafkreicg3ntc3ijazo4rtz2itmmzlb3pz2ooxvn7aydun6essnx533xa64",
         "bafkreicj43hexom25wui3ryr2mn3orpye4gz4hmfljubzpdqeuzuveianm",
@@ -849,6 +850,7 @@
         "bafkreifpd4ondzf62ahleewq74m5bgpcp3tpot73v7vhc3dcnsqtcept6e",
         "bafkreich7cv7r4dujny4cohk4fd26joiw7ff2ncaar4jvhljvfqjlfekcu",
         "bafkreidfe5rkqmppc5koq55zr5dhr3nqlym3btwjewsby2cdrndhhl27ae",
+        "bafkreieg5dtzynvzizsnywvsg4lwrfgsvbuxj62petzcd7ogvbyk22vsq4",
         "bafkreian5ls5ei4uiy4bc6jzg5srg2gh6tmyd42hmmst3hnox7efbvbmai",
         "bafkreicg3ntc3ijazo4rtz2itmmzlb3pz2ooxvn7aydun6essnx533xa64",
         "bafkreicj43hexom25wui3ryr2mn3orpye4gz4hmfljubzpdqeuzuveianm",
@@ -4096,22 +4098,22 @@
         "split": 3
       },
       "expected": {
-        "count": 84,
+        "count": 85,
         "ranges": [
           {
             "from": "2025-12-06T23:59:59.000Z",
-            "count": 28,
-            "fingerprint": "bafkreif2awaj5eu2lgliatyygpawm2aayrjlv4ae7kek3fiw3o5a55b2gi"
+            "count": 29,
+            "fingerprint": "bafkreia5pm5kbd7ytveosetsb7nmplyrxx725fcejeqif457iquzcevb4i"
           },
           {
             "from": "2025-12-07T00:06:43.616Z",
-            "count": 28,
-            "fingerprint": "bafkreifcp3linf2sz5hbn33w5amv3lew2szmaw2raf67wvwbbgixe6yvei"
+            "count": 29,
+            "fingerprint": "bafkreic3hct2tpomgu5lzykewqobw62tx5xh2lcc55bctd6tpbx7vxljra"
           },
           {
-            "from": "2025-12-07T00:06:47.000Z",
-            "count": 28,
-            "fingerprint": "bafkreid46pstyvadllqwyvckjlthoyv4p4jtu2mqqd7ajx3nzbk262plni"
+            "from": "2025-12-07T00:07:20.000Z",
+            "count": 27,
+            "fingerprint": "bafkreiae2p6umstdg5oodkqkttlekd7xz25dyjnql3q7hjknrnmwbvhhgq"
           }
         ]
       }

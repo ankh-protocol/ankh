@@ -325,6 +325,13 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-foot', h('span', { className: ['pv-tagged'] }, ['To ', ...v.each('body/to').map((p) => v.person(p, { note: 'They run the relay, and only they and the author are given this.' }))]), v.when('published')),
     ],
   },
+  standing: {
+    caption: 'As an app that goes by its author might show it',
+    draw: (v) => [
+      div('pv-head', v.person('slot', { note: 'Whose standing it is.' }), v.part('body/standing', v.text('body/standing'), { className: 'pv-badge' })),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Let in by ', v.person('author', { note: 'The turnstile, whose word the app goes by.' })]), v.when('published', day)),
+    ],
+  },
   post: {
     caption: 'As an app might show it',
     draw: (v) => [div('pv-head', v.person('author'), v.when('published')), v.content(), v.each('body/media').map((p) => v.part(p, picture('whiteboard', 'pv-picture'), { as: 'div', className: 'pv-media', note: 'This one is an image. Its `alt` is for those who can’t see it.' }))],

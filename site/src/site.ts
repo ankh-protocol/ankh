@@ -102,6 +102,7 @@ export const SECTIONS: Section[] = [
       kind('mute', 'D35'),
       kind('muted-words', 'Q5'),
       kind('report', 'U38'),
+      kind('standing', 'P6'),
       kind('post', 'Y1'),
       kind('comment', 'D21'),
       kind('reaction', 'F34'),
@@ -132,10 +133,11 @@ export const SECTIONS: Section[] = [
     href: '/guides/walkthrough/',
     sign: 'P3',
     realm: 'sea',
-    about: 'One post followed from definition to deletion, and Ankh in the words of Nostr.',
+    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to moderate an app.',
     contents: [
       { src: 'docs/walkthrough.md', path: '/guides/walkthrough/', sign: 'P3' },
       { src: 'docs/from-nostr.md', path: '/guides/from-nostr/', sign: 'O26', adds: 'stone' },
+      { src: 'docs/moderation.md', path: '/guides/moderation/', sign: 'O32' },
     ],
   },
   {

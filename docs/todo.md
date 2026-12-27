@@ -186,7 +186,8 @@ What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 
 Definitions for what Nostr's common kinds do, with their problems fixed: sets
 of custom emoji to pick from ([Custom emoji](../kinds/media.md#custom-emoji));
-and approvals for moderation. And what other networks have that Nostr's common kinds don't:
+and approvals and removals of single records, where a
+[Standing](../kinds/standing.md) is of a person. And what other networks have that Nostr's common kinds don't:
 
 - Articles: long texts in Markdown, which the documentation's examples call
   `article`.
