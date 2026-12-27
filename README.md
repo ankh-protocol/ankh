@@ -1,138 +1,179 @@
-# Ankh Protocol
+<p align="center">
+  <a href="https://ankh.social"><img src=".github/banner.webp" alt="A golden ankh over the lights of a city at dusk" width="100%"></a>
+</p>
 
-*The protocol formerly known as Nostr.*
+<h1 align="center">Ankh /ɑŋk/ - Key of Life</h1>
 
-Nostr, made post-quantum. **An identity is a key that only issues
-other keys**, so signing keys can be revoked and replaced without the
-identity changing.
+<p align="center"><strong>A sovereign protocol built to last forever.</strong></p>
 
-> **Status: draft 0.** Everything here can change. Wire formats are not yet
-> stable.
+<p align="center">
+  <a href="https://ankh.social"><img alt="Website: ankh.social" src="https://img.shields.io/badge/website-ankh.social-e8a63a?style=flat-square"></a>
+  <a href="spec/README.md"><img alt="Spec: draft 0" src="https://img.shields.io/badge/spec-draft%200-7a5cc4?style=flat-square"></a>
+  <a href="spec/05-encoding.md#4-algorithms"><img alt="Post-quantum: SLH-DSA, Falcon, ML-KEM" src="https://img.shields.io/badge/post--quantum-SLH--DSA%20%C2%B7%20Falcon%20%C2%B7%20ML--KEM-2f6f5e?style=flat-square"></a>
+  <a href="ref/"><img alt="Reference implementation: TypeScript" src="https://img.shields.io/badge/reference-TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white"></a>
+  <a href="relay/"><img alt="Relay: Node 24 and SQLite" src="https://img.shields.io/badge/relay-Node%2024%20%C2%B7%20SQLite-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white"></a>
+</p>
 
-## Why
+<p align="center">
+  <a href="spec/README.md">Specification</a> ·
+  <a href="kinds/README.md">Kinds</a> ·
+  <a href="docs/walkthrough.md">Walkthrough</a> ·
+  <a href="docs/from-nostr.md">Coming from Nostr</a> ·
+  <a href="docs/rationale.md">Rationale</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-On Nostr the key *is* the identity. Once the key can be forged, the account
-is gone. Ankh fixes that:
+---
 
-- **Identity = an SLH-DSA root key** (FIPS 205, hashes only), as a `did:key`.
-  It never changes.
-- **Key records.** They issue, renew and revoke signing keys (one per device, if
-  you like). The root signs only these, and the key people encrypt to.
-- **Small signatures.** Records are signed with Falcon-512. A short post is
-  about 1.3 KB. A new algorithm is just a new key type.
-- **Small media.** A post's images are at most 512 KiB each, with a
-  placeholder and a hash, or the post is invalid. Anything heavier loads only
-  when the reader asks.
-- **Nostr-shaped.** Signed JSON records, over plain HTTP (compressed,
-  CDN-cacheable). A kind is the hash of a published definition. **Relays
-  follow each kind's rules**, so clients don't have to guess how relays
-  validate and index its records. Addressable records can be edited. Queries
-  use a MongoDB-like syntax, with joins, so a relay can serve a home feed
-  without the client sending its follow list.
+```json
+{
+  "id": "bafkreiaaab7…q4",
+  "author": "did:key:uoCQVf6g…tppw",
+  "key": "bafkreig3y…3ekm",
+  "kind": "<post>",
+  "slot": "p6yqcueapkm3x",
+  "body": {
+    "content": "Thanks @ivy, @fiatjaf, @gargron@mastodon.social, @jay.bsky.team and @elonmusk",
+    "mentions": [
+      "did:key:uoCQ1CJy…dKsw",
+      "nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6",
+      "https://mastodon.social/users/Gargron",
+      "did:plc:oky5czdrnfjpqslsw2a5iclo",
+      "https://x.com/elonmusk"
+    ],
+    "facets": [
+      { "start": 7,  "end": 11, "feature": { "variant": "mention", "uri": "did:key:uoCQ1CJy…dKsw" } },
+      { "start": 13, "end": 21, "feature": { "variant": "mention", "uri": "nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6" } },
+      { "start": 23, "end": 47, "feature": { "variant": "mention", "uri": "https://mastodon.social/users/Gargron" } },
+      { "start": 49, "end": 63, "feature": { "variant": "mention", "uri": "did:plc:oky5czdrnfjpqslsw2a5iclo" } },
+      { "start": 68, "end": 77, "feature": { "variant": "mention", "uri": "https://x.com/elonmusk" } }
+    ],
+    "refs": [
+      { "uri": "https://mastodon.social/users/Gargron", "protocol": "activitypub" }
+    ]
+  },
+  "published": "2026-12-14T18:09:58.412Z",
+  "updated": "2026-12-14T18:09:58.412Z",
+  "sig": "…666 bytes…"
+}
+```
 
-## Documents
+Ankh combines the best ideas of social protocols into a timeless design that resists AI attacks. Identities are quantum resistant SPHINCS+ keys. The network supports smooth transitions to upgrade its cryptography.
+
+Ankh exists because we don't think any of the "decentralized" protocols have nailed it yet. [Nostr](https://github.com/nostr-protocol/nostr) has come the closest, and Ankh is inspired heavily by its architecture. But many issues have held Nostr back from achieving breakthrough success: spam, discovery, privacy, bandwidth, and security. Ankh fixes all of these issues with smart clients and smart relays.
+
+> [!NOTE]
+> **Ankh is a draft.** Nothing has been released, and anything in it can still
+> change: wire formats, kind ids and test vectors included.
+
+## How it works
+
+- **Your account is a key that only issues other keys.** The root key
+  ([SLH-DSA](spec/05-encoding.md#4-algorithms), the standard form of SPHINCS+)
+  is kept offline and never changes. Each device gets a signing key of its own,
+  so a stolen phone costs a key, not the account
+  ([01](spec/01-keys.md)).
+- **Records are signed JSON.** A post, a profile, a reaction: each is a record
+  like the one above, signed with Falcon-512 and named by its hash
+  ([02](spec/02-records.md)).
+- **Anyone can make a kind.** A kind is the hash of its definition, which says
+  what its records hold, who may read them, and how they're indexed. Relays
+  follow it, even for kinds they've never seen
+  ([03](spec/03-definitions.md)).
+- **Relays speak plain HTTP.** Publishing is a `POST`, a query is a `GET` that
+  is easy to cache, and a subscription is a stream of server-sent events
+  ([07](spec/07-relays.md)).
+- **Queries can join.** One query asks for the posts of everyone someone
+  follows, so a relay builds the home feed itself
+  ([08](spec/08-queries.md)).
+- **Private things stay private.** Messages are encrypted with ML-KEM-768
+  ([06](spec/06-encryption.md)), and spaces hold records that only their
+  members can read, on any relay ([12](spec/12-spaces.md)).
+
+## Read the specification
+
+Everything is Markdown, and reads well right here. Start with the
+[overview](spec/README.md), or follow [one post, end to end](docs/walkthrough.md).
+
+**What a record is**
 
 | | |
 | --- | --- |
-| [Specification](spec/README.md) | The protocol: an overview, and its 14 chapters |
-| [Kinds](kinds/README.md) | Posts, profiles, comments, private messages, websites, apps and the rest, and [how to design one](kinds/design.md) |
-| [A post, end to end](docs/walkthrough.md) | One post from definition to deletion, for those new to Ankh |
+| [01 Identities and keys](spec/01-keys.md) | The root key, and the records that issue, limit and revoke signing keys |
+| [02 Records](spec/02-records.md) | A whole record, member by member |
+| [03 Kind definitions](spec/03-definitions.md) | How a kind says what its records hold, who may read and delete them, and what relays index |
+| [04 Versions and deletion](spec/04-versions.md) | Editing, which version is current, expiring, deleting |
+| [05 Encoding and cryptography](spec/05-encoding.md) | Canonical JSON, hashes, algorithms, keys, signatures, timestamps |
+| [06 Encryption](spec/06-encryption.md) | Encryption keys, sealed and encrypted fields, encrypted files |
+
+**Relays**
+
+| | |
+| --- | --- |
+| [07 Relays](spec/07-relays.md) | The HTTP API: publishing, keys, definitions, errors |
+| [08 Queries](spec/08-queries.md) | Filters, search, pages, joins, streams and counts |
+| [09 Authentication](spec/09-authentication.md) | Signing in to relays, and to any website or API |
+| [10 Relay policy](spec/10-policy.md) | What a relay may choose: its rules, limits and challenges |
+| [11 Homes](spec/11-homes.md) | The relays that hold all someone publishes |
+| [12 Spaces](spec/12-spaces.md) | Records only members can read, enforced by any relay |
+
+**Built on top**
+
+| | |
+| --- | --- |
+| [13 Signers](spec/13-signers.md) | What apps ask of whatever holds the keys |
+| [14 Push notifications](spec/14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
+
+### Kinds
+
+What social apps are made of, each defined on a page of its own in
+[`kinds/`](kinds/README.md):
+[profile](kinds/profile.md) ·
+[follow](kinds/follow.md) ·
+[post](kinds/post.md) ·
+[comment](kinds/comment.md) ·
+[reaction](kinds/reaction.md) ·
+[repost](kinds/repost.md) ·
+[mute](kinds/mute.md) ·
+[room](kinds/room.md) ·
+[message](kinds/message.md) ·
+[site](kinds/site.md) ·
+[app](kinds/app.md) ·
+[and more](kinds/README.md).
+[Designing a kind](kinds/design.md) says how to make your own.
+
+### Guides
+
+| | |
+| --- | --- |
+| [A post, end to end](docs/walkthrough.md) | One post from its definition to its deletion |
 | [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
-| [Index](docs/index.md) | Every field, operator, error and limit |
-| [Rationale](docs/rationale.md) | Why each choice was made |
-| [To do](docs/todo.md) | What's open |
+| [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |
+| [Index](docs/index.md) | Where every field, operator, error and limit is defined |
+| [To do](docs/todo.md) | What's still open |
 
-## At a glance
+## What's in this repository
 
-```
-identity:   did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw  (SLH-DSA-SHA2-128s root)
+| | |
+| --- | --- |
+| [`spec/`](spec/) | The specification |
+| [`kinds/`](kinds/) | The standard kinds |
+| [`docs/`](docs/) | The guides |
+| [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
+| [`relay/`](relay/) | A relay: `ref/`'s rules over HTTP, in SQLite |
+| [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
+| [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |
 
-kind:       CID of a definition, served at /kinds/<kind>:
-            {"name": "post", "slot": {"type": "string"},
-             "body": {"type": "object",
-                      "fields": {"content": {"type": "string", "index": ["text"]}, ...}, ...}}
-
-key name:   D({"author": <identity>, "body": {"publicKey": <a key>}})
-
-key record: {"author": <identity>, "key": <the root's name>, "kind": <key>,
-             "slot": <the Falcon key's name>,
-             "published": ..., "updated": ...,
-             "body": {"publicKey": <Falcon key, "usCQ…">, "until": ..., "revoked": ...}, ...}
-            signed by the root
-
-record:     {"author": <identity>, "key": <the Falcon key's name>, "kind": <post>,
-             "slot": "p6yqcueapkm3x", "published": "2026-12-11T21:13:20.123Z",
-             "updated": "2026-12-11T21:13:20.123Z",
-             "body": {"content": "Hello", "topics": ["ankh"]}, ...}
-            signed by the signing key
-
-address:    ankh:<identity>/<kind>/<slot>
-            ankh:<owner>/<space>/<space slot>/<identity>/<kind>/<slot>  (in a space)
-
-relay:      POST /records {"record": ..., "definitions": [<its kind's>, ...],
-                           "replaces": <the version it edits>},
-            GET /query?q=<query> or ?json=<query> (JSON, or SSE with Accept: text/event-stream),
-            GET /count?q=<query>, GET /kinds/<kind>, GET /info,
-            POST /scheduled {"record": ..., ...} to publish at the record's time,
-            POST /push {"name": ..., "target": ..., "queries": ...}
-
-query:      {"where": {"kind": <post>, "author": {"$in":
-              {"$from": {"kind": <follow>, "author": <me>}, "$select": "slot"}}}}
-```
-
-## Reference implementation
-
-[`ref/`](ref/): TypeScript, Node 24, no build step. Covers what must agree
-byte for byte, and generates the [test vectors](ref/vectors/) and the
-[schemas](ref/schemas/): JSON Schema for the protocol's JSON, and OpenAPI for
-a relay's HTTP API.
+Everything runs on Node 24 with no build step. Install `ref/` first, as the
+others import from it:
 
 ```sh
-cd ref
-npm ci
-npm test          # unit tests; checks the vectors still reproduce
-npm run check     # type check
-npm run vectors   # regenerate ref/vectors/*.json
-npm run schemas   # regenerate ref/schemas/*.json
+(cd ref && npm ci && npm test)
+(cd relay && npm ci && npm start -- --port 8787 --database relay.db)
+(cd site && npm ci && npm run dev)   # http://localhost:8642
 ```
 
-## Relay
+## Contributing
 
-[`relay/`](relay/): `ref/`'s rules over HTTP ([07](spec/07-relays.md)), in SQLite.
-
-```sh
-cd relay
-npm start -- --port 8787 --database relay.db
-npm test && npm run test:ref   # its tests, and ref's on its backend
-npm run bench                  # timings on 100,000 records
-```
-
-## Push gateway
-
-[`push/`](push/): passes relays' pushes on to Apple and Google, for an app's
-developer to run ([14 §5](spec/14-push.md#5-gateways)).
-
-```sh
-cd push
-npm start -- gateway.json
-npm test
-```
-
-## Website
-
-[`site/`](site/) builds the Markdown into `site/dist` with
-[Astro](https://astro.build): a homepage, the specification, the kinds, the
-guides, and tools that run [`ref/`](ref/)'s code in the browser.
-
-```sh
-(cd ref && npm ci)
-cd site
-npm ci
-npm run build     # fails on broken links or headings
-npm run dev       # http://localhost:8642
-npm run check     # type check
-```
-
-It also serves the definition of each kind [All kinds](kinds/README.md) lists,
-from the vectors, at `/kinds/<kind>`, as relays do
-([07 §4.1](spec/07-relays.md#41-serving-definitions)).
+Ankh is still being designed, and the best time to change it is now. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
