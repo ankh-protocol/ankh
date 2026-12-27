@@ -272,7 +272,7 @@ export class AnkhSigner {
     const allowed = this.permissions(client, held);
     if (!opened.kinds.every((kind) => allowed.some((p) => p.method === 'decrypt' && p.kind === kind)))
       await this.ask({ client: client.name, method: 'decrypt', identity: held.identity, kinds: opened.kinds.map((k) => lookup(k)!.name), scope: {}, deletes: 0 });
-    return opened.record;
+    return { fields: opened.fields };
   }
 
   /** 13 §3.5 */

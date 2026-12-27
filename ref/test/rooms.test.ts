@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { b64u, canonical, utf8 } from '../src/codec.ts';
-import { decryptRecord, ENCRYPTED } from '../src/encrypted.ts';
+import { decryptRecord } from '../src/encrypted.ts';
 import { checkDefinition, DELETION_KIND, kindOf, kinds, MESSAGE_KIND, MESSAGE_REACTION_KIND, ROOM_KIND, ROOM_LEAVE_KIND, ROOM_RECORD_KIND, slotFrom, MESSAGE_REACTION_DEFINITION, type Definition } from '../src/kinds.ts';
 import { createNobodyRecord, createRecord, uriOf, type AnkhRecord, type Body } from '../src/record.ts';
 import { checkRoom, conversationOf, countsNow, createRoomRecord, createRoomSecret, currentRoom, isDirect, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
@@ -35,7 +35,7 @@ test('a room goes to its members in a wrap, and what they say opens with its sec
   checkRoom(r);
   const w = createWrap(r, jon.identity, kem('rooms/jon').key, at(0));
   const opened = decryptRecord(w, lookup, jon.identity, (k) => (k === keySlot(jon.identity, kem('rooms/jon').key) ? kem('rooms/jon').secretKey : undefined));
-  const got = (opened.record.body.ciphertext as unknown as Record<string, AnkhRecord>)[ENCRYPTED]!;
+  const got = opened.fields.ciphertext as AnkhRecord;
   assert.deepEqual(got, r);
   // Ivy didn't wait for Jon.
   const m = say(ivy, r, 'Lunch?');

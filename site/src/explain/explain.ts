@@ -24,6 +24,8 @@ export class Explainer {
   readonly tips: Tips = new Map();
   /** Names it had nothing to say of. */
   readonly unexplained: string[] = [];
+  /** The kind of the last record explained: a request's, when its response says what was opened of it. */
+  private latest: In = {};
   private readonly docs: Docs;
   /** Kinds defined on the same page, by name. */
   private readonly local: ReadonlyMap<string, Definition>;
@@ -142,8 +144,14 @@ export class Explainer {
 
     if (['record', 'result', 'template'].includes(String(s.ref))) within = this.kindOf(memberOf(v, 'kind'));
     else if (['query', 'count-query', 'include'].includes(String(s.ref))) within = this.filterKind(memberOf(v, 'where'));
+    if (s.ref === 'record' || s.ref === 'result') this.latest = within;
     for (const m of v.members) {
       const p = s.properties?.[m.name];
+      if (s.ref === 'opened' && m.name === 'fields') {
+        this.tips.set(m.key, this.schemaTip('fields', p!, true));
+        this.opened(m.value, this.latest);
+        continue;
+      }
       if (m.name === 'body' && s.properties?.author && s.properties.published) {
         this.tips.set(m.key, this.schemaTip('body', p!, true));
         this.value(m.value, within.definition?.body, within, [], this.tips.get(m.key));
@@ -283,17 +291,26 @@ export class Explainer {
     };
   }
 
+  /** What a signer opened of a record of a kind, by field. */
+  private opened(v: Value | undefined, within: In): void {
+    if (v?.type !== 'object') return;
+    for (const m of v.members) {
+      const t = within.definition?.body.fields?.[m.name];
+      if (t?.type !== 'encrypted' && t?.type !== 'sealed') {
+        this.unknown(m.name);
+        continue;
+      }
+      const tip: Tip = { name: m.name, type: t.type, words: t.type === 'sealed' ? 'The record that was sealed in this field.' : 'What was encrypted in this field.', at: '13 §3.4' };
+      this.tips.set(m.key, tip);
+      if (t.type === 'sealed') this.schema(m.value, { $ref: '#/$defs/result' }, {});
+      else this.value(m.value, t.of, within, [m.name], tip);
+    }
+  }
+
   /** A value in a body. `path` is the names on the way to it, without its places in arrays. */
   private value(v: Value | undefined, given: Type | undefined, within: In, path: string[], key: Tip | undefined): void {
     if (!v) return;
     let t = given && this.deref(given, within.definition);
-    if (v.type === 'object' && v.members[0]?.name === '$encrypted') {
-      const m = v.members[0]!;
-      this.tips.set(m.key, { name: '$encrypted', type: t?.type, words: t?.type === 'sealed' ? 'What was sealed in the field: a whole record, decrypted.' : 'What was encrypted in the field, decrypted.', at: '13 §3.4' });
-      if (t?.type === 'sealed') this.schema(m.value, { $ref: '#/$defs/result' }, {});
-      else this.value(m.value, t?.of, within, path, this.tips.get(m.key));
-      return;
-    }
     if (v.type === 'array') return v.items.forEach((x) => (t?.type === 'filter' || t?.of?.type === 'filter' ? this.filter(x, {}, key) : this.value(x, t?.of, within, path, key)));
     if (t?.type === 'filter') return this.filter(v, {}, key);
     if (v.type === 'object') {

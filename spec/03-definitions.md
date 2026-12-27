@@ -569,9 +569,9 @@ its user.
 - Whoever opens it checks the value against `of` and
   [02 §3](02-records.md#3-the-body), as if it were the field's, and MUST NOT
   use one that fails.
-- Decrypted, or to be encrypted, the field is `{ "$encrypted": <value> }`. No
-  record can hold that ([02 §3](02-records.md#3-the-body)), so one can't be
-  published by mistake.
+- The field only ever holds the ciphertext. [06 §2.2](06-encryption.md#22-encrypted-fields)
+  says how to encrypt and edit it, and [13 §3.4](13-signers.md#34-decrypt) how
+  a client gets what's in it.
 
 ### 5.19 `sealed`
 
@@ -592,8 +592,8 @@ what the record it's in tells of it:
 - It goes only on a field's type.
 - Relays check only that the field is base64url of at least 1,161 bytes.
   What's in it never makes a record invalid, since only its reader can tell.
-- Decrypted, the field is `{ "$encrypted": <the record> }`, as an `encrypted`
-  field is.
+- The field only ever holds the ciphertext. A client gets the record in it from
+  its signer ([13 §3.4](13-signers.md#34-decrypt)).
 - What to open, and how, is all in the definition. Software MUST NOT open
   sealed fields only in kinds it knows, such as [Wrap](../kinds/wrap.md): anyone may make
   another.

@@ -5519,6 +5519,30 @@
           "url": "../../spec/13-signers.md#21-messages"
         }
       },
+      "opened": {
+        "title": "Opened fields",
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "object",
+            "minProperties": 1,
+            "description": "What was in each field that the signer opened, by the field’s name.",
+            "externalDocs": {
+              "description": "13 §3.4",
+              "url": "../../spec/13-signers.md#34-decrypt"
+            }
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "additionalProperties": false,
+        "description": "What a signer opened of a record.",
+        "externalDocs": {
+          "description": "13 §3.4",
+          "url": "../../spec/13-signers.md#34-decrypt"
+        }
+      },
       "signer-response": {
         "title": "Response of a signer",
         "type": "object",
@@ -5575,7 +5599,10 @@
                 "additionalProperties": false
               },
               {
-                "$ref": "#/components/schemas/result"
+                "$ref": "#/components/schemas/record"
+              },
+              {
+                "$ref": "#/components/schemas/opened"
               },
               {
                 "$ref": "#/components/schemas/nostr-event"

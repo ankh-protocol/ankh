@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { keySlot } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { checkDefinition, checkValue, kindOf, kinds, MIN_SEALED, ROOM_DEFINITION, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
-import { decryptRecord, ENCRYPTED, encryptRecord } from '../src/encrypted.ts';
+import { decryptRecord, encryptRecord } from '../src/encrypted.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { createRoomSecret } from '../src/rooms.ts';
 import { createWrap, seal, sealRecord, unseal } from '../src/sealed.ts';
@@ -20,7 +20,6 @@ const JON = kem('sealed/jon');
 const secrets = (k: string) => (k === key ? IVY.secretKey : k === keySlot(jon.identity, JON.key) ? JON.secretKey : undefined);
 const roomOf = (members: string[], name = 'Lunch') => createRecord({ author: jon.identity, signer: jon.signing(0), kind: ROOM_KIND, slot: 'q7f2', updated: at(5), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'], name } });
 const room = roomOf([jon.identity, ivy.identity]);
-const inside = (e: { body: Record<string, unknown> }, field = 'ciphertext') => (e.body[field] as Record<string, unknown>)[ENCRYPTED];
 
 test('what is sealed opens with the key it was sealed to, for the same use and associated data, and unchanged', () => {
   const [m, aad] = [seed('m', 40), seed('aad', 8)];
@@ -38,11 +37,10 @@ test('what is sealed opens with the key it was sealed to, for the same use and a
 test('a wrap is valid, and its reader opens the record in it, which is still signed', () => {
   const w = createWrap(room, ivy.identity, IVY.key, at(1));
   checkRecord(w);
-  const { record, kinds: allow } = decryptRecord(w, kinds(), ivy.identity, secrets);
-  assert.deepEqual(inside(record), room);
+  const { fields, kinds: allow } = decryptRecord(w, kinds(), ivy.identity, secrets);
+  assert.deepEqual(fields, { ciphertext: room });
   assert.deepEqual(allow, [ROOM_KIND], 'the client needs the kind inside, not the wrap\'s');
-  assert.equal(validateRecord(inside(record) as AnkhRecord, [jon.issue(0)]).valid, true);
-  assert.throws(() => checkRecord(record), /invalid/, 'opened, it can\'t be published');
+  assert.equal(validateRecord(fields.ciphertext as AnkhRecord, [jon.issue(0)]).valid, true);
   assert.throws(() => decryptRecord(w, kinds(), jon.identity, secrets), /nothing in it is for the identity/);
   assert.throws(() => decryptRecord(w, kinds(), ivy.identity, () => undefined), /unsupported: .*doesn't have/);
   const { expires: _, ...lasting } = ROOM_DEFINITION;
@@ -66,8 +64,7 @@ test('nothing is looked for by the wrap\'s kind id: any kind with a sealed field
   const parcel = createRecord({ author: jon.identity, signer: jon.signing(0), kind: kindOf(PARCEL), published: at(1), body: { for: ivy.identity, lock: key, note: 'Open me', contents }, lookup } as Parameters<typeof createRecord>[0]);
   checkRecord(parcel, lookup);
   const opened = decryptRecord(parcel, lookup, ivy.identity, secrets);
-  assert.deepEqual(inside(opened.record, 'contents'), room);
-  assert.equal(opened.record.body.note, 'Open me');
+  assert.deepEqual(opened.fields, { contents: room }, 'and nothing of its public fields');
   // Without the definition, a signer can't know what to open.
   assert.throws(() => decryptRecord(parcel, kinds(), ivy.identity, secrets), /invalid: definitions lacks/);
   // Moved to a wrap, it doesn't open.
@@ -80,11 +77,11 @@ test('whom it\'s to may be in the slot: one record for each reader', () => {
   const lookup = kinds(LETTER);
   const kind = kindOf(LETTER);
   const e = { author: jon.identity, kind, slot: ivy.identity, body: { key, text: sealRecord(room, IVY.key, { kind, field: 'text', to: ivy.identity }) } };
-  assert.deepEqual(inside(decryptRecord(e, lookup, ivy.identity, secrets).record, 'text'), room);
+  assert.deepEqual(decryptRecord(e, lookup, ivy.identity, secrets).fields, { text: room });
   assert.throws(() => decryptRecord({ ...e, slot: jon.identity }, lookup, ivy.identity, secrets), /nothing in it is for the identity/);
 });
 
-test('one record may have both: each opens for whom it\'s for, and the rest stays as it is', () => {
+test('one record may have both: each opens for whom it\'s for, and no one is given the other', () => {
   const BOTH: Definition = {
     name: 'both',
     storage: 'regular',
@@ -97,11 +94,11 @@ test('one record may have both: each opens for whom it\'s for, and the rest stay
   const lookup = kinds(BOTH);
   const kind = kindOf(BOTH);
   const theirs = sealRecord(room, IVY.key, { kind, field: 'theirs', to: ivy.identity });
-  const e = { author: jon.identity, ...encryptRecord({ kind, body: { to: ivy.identity, key, mine: { [ENCRYPTED]: 'sent her lunch' }, theirs } }, BOTH, jon.identity, JON.key) };
+  const e = { author: jon.identity, ...encryptRecord({ kind, body: { to: ivy.identity, key, theirs } as Record<string, unknown> }, { mine: 'sent her lunch' }, BOTH, jon.identity, JON.key) };
   const forJon = decryptRecord(e, lookup, jon.identity, secrets);
-  assert.deepEqual(forJon, { record: { ...e, body: { ...e.body, mine: { [ENCRYPTED]: 'sent her lunch' } } }, kinds: [kind] });
+  assert.deepEqual(forJon, { fields: { mine: 'sent her lunch' }, kinds: [kind] });
   const forIvy = decryptRecord(e, lookup, ivy.identity, secrets);
-  assert.deepEqual(forIvy, { record: { ...e, body: { ...e.body, theirs: { [ENCRYPTED]: room } } }, kinds: [ROOM_KIND] });
+  assert.deepEqual(forIvy, { fields: { theirs: room }, kinds: [ROOM_KIND] });
 });
 
 test('what\'s inside must be a record of a kind for sealing, known to the signer, whose readers include whom it\'s to', () => {

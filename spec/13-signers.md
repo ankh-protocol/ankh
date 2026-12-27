@@ -165,7 +165,7 @@ with.
 | `connect` (§3.1) | An identity to use | always |
 | `disconnect` (§3.2) | Nothing: lets go of one | never |
 | `sign` (§3.3) | A record, signed | unless allowed (§4) |
-| `decrypt` (§3.4) | A record, with what's encrypted in it opened | unless allowed |
+| `decrypt` (§3.4) | What's in a record's encrypted and sealed fields | unless allowed |
 | `derive` (§3.5) | A secret of the app's own | unless allowed |
 | `issue` (§3.6) | A key of the app's own | always; optional |
 | `revoke` (§3.7) | An end to one | always; optional |
@@ -373,13 +373,9 @@ The user's own notes:
 {
   "id": "12",
   "result": {
-    "author": "did:key:uoCQ1CJy…dKsw",
-    "kind": "<example-notes>",
-    "body": {
-      "key": "bafkreid7…",
-      "notes": { "$encrypted": { "text": "Buy milk" } }
-    },
-    …
+    "fields": {
+      "notes": { "text": "Buy milk" }
+    }
   }
 }
 ```
@@ -409,22 +405,15 @@ A wrap from someone else:
 {
   "id": "13",
   "result": {
-    "author": "did:null:null",
-    "kind": "<wrap>",
-    "body": {
-      "to": "did:key:uoCQ1CJy…dKsw",
+    "fields": {
       "ciphertext": {
-        "$encrypted": {
-          "author": "did:key:uoCQVf6g…tppw",
-          "kind": "<room>",
-          "body": { "secret": "n3Vb…", … },
-          "sig": "…",
-          …
-        }
-      },
-      …
-    },
-    …
+        "author": "did:key:uoCQVf6g…tppw",
+        "kind": "<room>",
+        "body": { "secret": "n3Vb…", … },
+        "sig": "…",
+        …
+      }
+    }
   }
 }
 ```
@@ -435,9 +424,13 @@ A wrap from someone else:
 | `record` | A record, or any object with its `author`, `kind` and `body` |
 | `definitions` | Those of the record's kind, and of the kinds the client looks for in it (§2.3) |
 
-The result is `record` with only those fields changed, each to
-`{ "$encrypted": … }`.
+| Result | |
+| --- | --- |
+| `fields` | What was in each field that the signer opened, by the field's name: the value of an `encrypted` one, the whole record of a `sealed` one |
 
+- **`fields` has every field that is for the identity**, and no others: not
+  those sealed to someone else, nor the record's public ones. If one can't be
+  opened, the whole request fails.
 - **A client gets only records of kinds it says it takes**, and the user isn't
   asked about others. Where the record names the kind inside, as a wrap does,
   the client sends that one's definition. Elsewhere, it sends those of all the
@@ -445,11 +438,9 @@ The result is `record` with only those fields changed, each to
 - The signer doesn't check signatures. A client SHOULD validate a record, and
   MUST validate one that was sealed in it, before using what's there
   ([02 §8](02-records.md#8-validation)).
-- A decrypted record isn't valid. To edit one with `encrypted` fields, change
-  it, encrypt them again, drop `id`, `key` and `sig`, and `sign` it. A field
-  left as it was needn't be opened. A record that was sealed is valid as it is.
 - **There's no method to encrypt or seal.** It takes no secret, so clients do it
-  ([06 §2](06-encryption.md#2-sealing)).
+  ([06 §2](06-encryption.md#2-sealing)), also to edit what they decrypted
+  ([06 §2.2](06-encryption.md#22-encrypted-fields)).
 
 **The signer** finds what to open by the types of the fields, never by the
 kind's id ([03 §5.18](03-definitions.md#518-encrypted),
@@ -1019,7 +1010,8 @@ signer MUST ask every time, and say so.
 - Start a scoped kind without `body` off, and a kind with `deletes`.
 - For `auth` without `kinds`, say that it allows everything there, when
   connecting too.
-- Show the kind's name, body, and any far-off time.
+- Show the kind's name, body, and any far-off time. Open the record's
+  `encrypted` fields, and show what's in them too.
 
 ### 6.2 Encryption keys
 

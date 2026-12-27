@@ -1005,11 +1005,14 @@ decrypt is for one kind** ([03 §5.18](../spec/03-definitions.md#518-encrypted),
 - Not the whole record: the signature covers it, and binding it would mean
   decrypting to edit a title, or even `updated`. Moving one among one's own
   records of a kind takes a key that may replace them anyway.
-- Whole records in and out, so several fields take one call and one question,
-  and a client can't pass the wrong place for a ciphertext.
+- A whole record in, so several fields take one call and one question, and a
+  client can't pass the wrong place for a ciphertext.
+- **Only what was opened out**, by field. The client has the rest already, and
+  the signer hasn't checked it.
 - There's no `encrypt`: it takes only a public key, so clients do it.
-- `$encrypted` isn't a member name, so a decrypted record is invalid, and can't
-  be published by mistake.
+- Plaintext is never in a record, only beside it. One put in the field by mistake
+  is refused, unless it's a string that could be a ciphertext: base64url, and as
+  long as one.
 
 The costs: relays see the kind, so they know who has `example-notes`; `readers`
 hides it from the rest. And a changed schema is a new kind, to be allowed
@@ -1029,6 +1032,9 @@ Rejected:
   outer kind is the same.
 - Encrypting inside arrays and objects: a field is enough, and its name says
   where it is.
+- `decrypt` giving back the record with its fields opened in place. Each would
+  need a mark to tell what's opened from what isn't, and it would look like a
+  record without being a valid one.
 
 ### Encrypted files have a secret each
 

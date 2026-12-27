@@ -11,7 +11,7 @@ import { keySlot } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { createAuth } from '../src/auth.ts';
 import { deriveSecret } from '../src/derive.ts';
-import { ENCRYPTED, encryptRecord } from '../src/encrypted.ts';
+import { encryptRecord } from '../src/encrypted.ts';
 import { ALL_DEFINITIONS, AUTH_DEFINITION, AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, POST_DEFINITION, POST_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { formatAddress } from '../src/address.ts';
 import { AnkhSigner, MAX_MESSAGE_BYTES, readPermissions, type Permission, type Question, type User } from '../src/signer.ts';
@@ -148,10 +148,9 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     const signer = await open(user);
     const NOTES_KIND = kindOf(NOTES);
     await signer({ method: 'connect', params: { client: claims, permissions: [{ method: 'decrypt', kind: NOTES_KIND }, { method: 'derive', info: 'settings' }], definitions: [NOTES] } });
-    const plain = { [ENCRYPTED]: { text: 'Buy milk' } };
-    const record = { author: identity, ...encryptRecord({ kind: NOTES_KIND, published: at(1), updated: at(1), slot: '', body: { notes: plain } }, NOTES, identity, XWING.key) };
-    const opened = (await signer({ method: 'decrypt', params: { identity, record, definitions: [NOTES] } })) as typeof record;
-    assert.deepEqual(opened, { ...record, body: { ...record.body, notes: plain } });
+    const fields = { notes: { text: 'Buy milk' } };
+    const record = { author: identity, ...encryptRecord({ kind: NOTES_KIND, published: at(1), updated: at(1), slot: '', body: {} }, fields, NOTES, identity, XWING.key) };
+    assert.deepEqual(await signer({ method: 'decrypt', params: { identity, record, definitions: [NOTES] } }), { fields });
     // The same app, reached by its origin or claiming it, has the same secrets.
     assert.equal(await signer({ method: 'derive', params: { identity, info: 'settings' } }), b64u.encode(deriveSecret(DERIVATION, ORIGIN, 'settings')));
     assert.equal(user.asked.length, 0);

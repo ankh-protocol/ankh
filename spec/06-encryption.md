@@ -206,11 +206,23 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
   all sealed to that key.
 - `value`: of the type's `of`. `padding`: as a sealed field's (§2.1).
 
-Clients seal it before a signer signs the record, as it takes only a public
-key. The author's signer opens it ([13 §3.4](13-signers.md#34-decrypt)): with
-the decapsulation key that `key` names (§2), then strip trailing spaces, and
-parse the rest, which MUST be canonical JSON
-([05 §1](05-encoding.md#1-json-and-canonical-form)).
+**Encrypting.** It takes only a public key, so clients do it themselves:
+
+1. Get the author's current encryption key (§1). If there is none, stop.
+2. Check the value ([03 §5.18](03-definitions.md#518-encrypted)), and seal it.
+3. Put the ciphertext in the field, and the key's name where the type's `key`
+   says.
+4. Have a signer `sign` the record ([13 §3.3](13-signers.md#33-sign)).
+
+**Opening.** The author's signer does it
+([13 §3.4](13-signers.md#34-decrypt)): with the decapsulation key that `key`
+names (§2), then strip trailing spaces, and parse the rest, which MUST be
+canonical JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)).
+
+**Editing.** Encrypt a changed value as above, and leave the ciphertext of any
+other field as it is, without opening it. But **if the current key is no longer
+the one the record names, open and encrypt again every field that shares the
+name**, since it can name only one key.
 
 - **It opens only in a field of that name, in a record of that kind, by that
   author.** Moved anywhere else, or said to be from elsewhere, it doesn't

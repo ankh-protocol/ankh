@@ -845,6 +845,12 @@ const SIGNERS: Record<string, Schema> = {
     description: 'What a client asks a signer.',
     at: '13 §2.1',
   },
+  opened: {
+    title: 'Opened fields',
+    ...obj({ fields: say({ type: 'object', minProperties: 1 }, 'What was in each field that the signer opened, by the field’s name.', '13 §3.4') }),
+    description: 'What a signer opened of a record.',
+    at: '13 §3.4',
+  },
   'signer-response': {
     title: 'Response of a signer',
     ...obj({
@@ -857,7 +863,8 @@ const SIGNERS: Record<string, Schema> = {
               keyRecord: say(ref('record'), 'The record of the key the signer will use.', '13 §3.1'),
               methods: say(strings(), 'The optional methods it has for the identity.', '13 §3.1'),
             }),
-            ref('result'),
+            ref('record'),
+            ref('opened'),
             ref('nostr-event'),
             str,
             { const: true },
