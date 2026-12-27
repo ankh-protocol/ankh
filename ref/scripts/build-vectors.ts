@@ -50,7 +50,7 @@ import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectS
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'mute', 'muted-words', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'mute', 'muted-words', 'report', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -69,6 +69,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'message-reaction': ALL_DEFINITIONS['message-reaction']!,
   'room-leave': ALL_DEFINITIONS['room-leave']!,
   'muted-words': ALL_DEFINITIONS['muted-words']!,
+  report: ALL_DEFINITIONS.report!,
   site: ALL_DEFINITIONS.site!,
   app: ALL_DEFINITIONS.app!,
   release: ALL_DEFINITIONS.release!,
@@ -1010,6 +1011,8 @@ function keyVectors() {
   const clubReaction = inClub(1, { at: 500_400, ...reacting(uriOf(ivyInClub), '❤️') });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
+  /** Who runs a relay, whom reports are to (kinds/report.md). */
+  const operator = makeIdentity('vector/operator').identity;
   // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption). This
   // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
   // blocks as long as a seal of the request, after its type: c (1,088), the
@@ -1210,6 +1213,11 @@ function keyVectors() {
     { name: 'a mute that doesn\'t say of what: invalid', record: addressable(1, { at: 405_300, kind: K.mute, slot: 'n5hdr3qpt7jcu', body: {} }) },
     { name: 'muted words, encrypted (encryption.json opens them): valid', record: addressable(1, { at: 405_400, kind: K['muted-words'], slot: '', body: heidisMutedWords().body as Body }) },
     { name: 'muted words not encrypted: invalid', record: addressable(1, { at: 405_450, kind: K['muted-words'], slot: '', body: { key: keySlot(id, kem('vector/heidi').key), muted: { words: ['spider'] } } }) },
+    { name: 'a report of Ivy\'s post to a relay\'s operator, at a random slot, as deletions show it: valid', record: addressable(1, { at: 405_460, kind: K.report, slot: 'h3vqy6tkc2wna', body: { to: [operator], subject: ivyPublicPost, reason: 'scam', content: 'Promises to send back twice what it\'s sent.' } }) },
+    { name: 'a report for a reason the kind\'s page doesn\'t list: valid', record: addressable(1, { at: 405_465, kind: K.report, slot: 'c6pwz2ynr4gte', body: { to: [operator], subject: ivy.identity, reason: 'off-topic' } }) },
+    { name: 'a report to nobody: invalid', record: addressable(1, { at: 405_470, kind: K.report, slot: 'k5tjb7xqm3fud', body: { to: [], subject: ivy.identity, reason: 'spam' } }) },
+    { name: 'a report without a reason: invalid', record: addressable(1, { at: 405_475, kind: K.report, slot: 'w2shg4vpa6nrl', body: { to: [operator], subject: ivy.identity } }) },
+    { name: 'a report that mentions whom it\'s of, which would tell them: invalid', record: addressable(1, { at: 405_480, kind: K.report, slot: 'q7ycd3kme5zuj', body: { to: [operator], subject: ivy.identity, reason: 'spam', mentions: [ivy.identity] } }) },
     { name: 'a follow whose slot isn\'t an identity: invalid', record: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
     { name: 'a bookmark of Ivy\'s post: the slot is its address: valid', record: addressable(1, { at: 405_900, kind: K.bookmark, slot: ivyPostAddress, body: {} }) },
     {
@@ -1465,6 +1473,9 @@ function keyVectors() {
     { name: 'the same asked by Ivy, who can\'t read Heidi\'s mutes: every post', query: { where: { kind: K.post, author: { $nin: mutes } } }, as: ivy.identity },
     { name: 'comments not under a thread Heidi mutes, asked by her: the same mutes joined with their ancestors', query: { where: { kind: K.comment, 'body.ancestors': { $nin: mutes } } }, as: id },
     { name: 'Heidi\'s mutes, asked by Ivy: nothing', query: { where: { kind: K.mute } }, as: ivy.identity },
+    { name: 'reports to a relay\'s operator, asked by them', query: { where: { kind: K.report, 'body.to': operator } }, as: operator },
+    { name: 'those of one post, asked by whoever made them', query: { where: { kind: K.report, 'body.subject': ivyPublicPost } }, as: id },
+    { name: 'reports of Ivy, asked by her: nothing', query: { where: { kind: K.report, 'body.subject': ivy.identity } }, as: ivy.identity },
     { name: 'Ivy\'s followers', query: { where: { kind: K.follow, slot: ivy.identity } } },
     { name: 'Ivy\'s notifications: what mentions her, and follows of her', query: { where: { $or: [{ 'body.mentions': ivy.identity }, { kind: K.follow, slot: ivy.identity }] } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },

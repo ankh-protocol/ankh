@@ -676,7 +676,7 @@ a last-writer-wins register, which every store agrees on.
   as a revocation. It's part of the order, not a reason to refuse a version,
   so stores agree whatever order versions arrive in. One field at most, so
   there is one order.
-- Granularity prevents most lost writes: each follow, repost and report is a
+- Granularity prevents most lost writes: each follow, repost and mute is a
   record of its own, and so are one person's reactions to one thing.
 - Deletion goes by `published`, so a late edit from a device that missed the
   deletion can't bring the address back.
@@ -2521,6 +2521,38 @@ Rejected:
   elsewhere. What's public can be read by anyone, so it would promise what it
   can't do. Who may comment is for a kind about the post
   ([to do](todo.md#standard-kinds)).
+
+### Reports are to someone, not to everyone
+
+**A report is a request to those who can act on it, and only they, its author and
+the relay can read it** ([Report](../kinds/report.md)).
+
+- Nostr's are public. So whoever is reported learns who did it, and can hit back;
+  a crowd can use them to shame someone; and anyone can ask a relay for a list of
+  the worst that's on it.
+- **What it asks and what others think are two things.** A report goes to one
+  relay's operator, or a space's moderators, who look and decide. What someone
+  says of a record for all to use, such as friends' apps hiding it, is a label
+  ([to do](todo.md#standard-kinds)).
+- An operator is named in `/info` already, and moderators in their member records,
+  so it needs nothing new of relays: `readers` does it all.
+- It isn't encrypted. Relays read what is reported and act on it, and encrypting
+  would keep them from limiting or sorting reports.
+- `reason` is a word from a list, so that the worst can be looked at first, in any
+  language. As with labels, it's a pattern, so a new one needs no new kind.
+
+**Its slot is random**, as a mute's is and for the same reason: deletions are
+public. The cost: one person can have several reports of one thing, so whoever
+counts them counts authors.
+
+Rejected:
+
+- A slot made from the subject, one for each person and thing. Taking a report
+  back would tell everyone what it was of.
+- Sending it to the homes of whoever is reported, which could act too. Those may
+  be their own.
+- A member for whether it was dealt with. Only its author can edit it, and it's
+  the operator's own business.
 
 ### Profiles are small; payment methods are their own kind
 

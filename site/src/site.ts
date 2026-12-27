@@ -101,6 +101,7 @@ export const SECTIONS: Section[] = [
       kind('follow', 'D54'),
       kind('mute', 'D35'),
       kind('muted-words', 'Q5'),
+      kind('report', 'U38'),
       kind('post', 'Y1'),
       kind('comment', 'D21'),
       kind('reaction', 'F34'),

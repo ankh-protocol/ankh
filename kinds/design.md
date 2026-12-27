@@ -52,7 +52,7 @@ In short:
   - If the target can only be an identity, or only a kind, it's the slot: a
     [follow](follow.md), a space's member, `kind-info`.
   - If it can be anything with a URI, it's in `subject`, and the slot is a
-    `cid` made `from` `["body.subject"]`: reactions, reposts, reports. One kind
+    `cid` made `from` `["body.subject"]`: reactions, reposts. One kind
     is for people, records and the rest of the web alike. The URI itself may
     not fit a slot.
 
@@ -61,7 +61,7 @@ In short:
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists |
 | One per target | the target's identity; or made from `subject` | follows; reactions, reposts |
-| New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes |
+| New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
 (`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits.
@@ -112,7 +112,8 @@ kind of its own, in an `encrypted` field
 - **Its slot MUST NOT tell what's private.** Deletions are public, and show the
   slot of what they delete ([04 §5](../spec/04-versions.md#5-deletion)). So one that
   is about a person or a thing has a random slot, not one made from its target,
-  which anyone could guess and check, as a [Mute](mute.md#writing) does. Only a
+  which anyone could guess and check, as a [Mute](mute.md#writing) and a
+  [Report](report.md#writing) do. Only a
   kind whose records MUST be in a hidden personal space
   ([12 §1.1](../spec/12-spaces.md#11-owners)) may have its target as the slot, as
   nobody else sees deletions there: [Known accounts](known-accounts.md#when-to-write-it).

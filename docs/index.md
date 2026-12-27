@@ -303,6 +303,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
 | `release` | One version of an app | [Release](../kinds/release.md) |
+| `report` | A request to look at something | [Report](../kinds/report.md) |
 | `repost` | Something passed on | [Repost](../kinds/repost.md) |
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-leave` | That someone left a room | [Room leave](../kinds/room-leave.md) |

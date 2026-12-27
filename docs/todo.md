@@ -187,7 +187,7 @@ What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 ### Standard kinds
 
 Definitions for what Nostr's common kinds do, with `kind-info` and their
-problems fixed: reports; sets of custom emoji to pick
+problems fixed: sets of custom emoji to pick
 from ([Custom emoji](../kinds/media.md#custom-emoji)); and approvals for
 moderation. And what other networks have that Nostr's common kinds don't:
 
@@ -198,7 +198,10 @@ moderation. And what other networks have that Nostr's common kinds don't:
 - Polls: one that can't change once people vote, which a post quotes, and votes.
 - Pinned posts, kept out of the profile.
 - Who may comment on or quote a post, and comments its author hides.
-- What others say of someone or something: labels.
+- What others say of someone or something: labels, public where a
+  [Report](../kinds/report.md) isn't.
+- A report of a private message that shows what was said. Messages are signed, so
+  it could be proved, but no type holds a whole signed record that isn't sealed.
 - That someone is live now.
 
 Porting them also tests the schema and its limits.

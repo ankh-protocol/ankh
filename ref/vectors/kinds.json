@@ -962,6 +962,106 @@
       "indexes": {}
     },
     {
+      "name": "report (the spec's)",
+      "definition": {
+        "name": "report",
+        "slot": {
+          "type": "string"
+        },
+        "readers": [
+          "author",
+          "body.to"
+        ],
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "array",
+              "of": {
+                "type": "identity"
+              },
+              "min": 1,
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "max": 64,
+              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "max": 10000
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            }
+          },
+          "required": [
+            "to",
+            "subject",
+            "reason"
+          ]
+        }
+      },
+      "id": "bafkreie475dnlz3tcbgabjxc4aidleuworbyketfxuvtrz2futbh7y4jxa",
+      "indexes": {
+        "body.to": [
+          "exact"
+        ],
+        "body.subject": [
+          "exact"
+        ],
+        "body.reason": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "post (the spec's)",
       "definition": {
         "name": "post",

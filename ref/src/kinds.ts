@@ -800,6 +800,38 @@ export const MUTED_WORDS_DEFINITION: Definition = {
   },
 };
 
+/** kinds/report.md: asks those it's to, whom alone relays serve it to besides its author, to look at something. Its slot is random, as deletions show it. */
+export const REPORT_DEFINITION: Definition = {
+  name: 'report',
+  slot: { type: 'string' },
+  readers: ['author', 'body.to'],
+  body: {
+    type: 'object',
+    fields: {
+      to: { type: 'array', of: { type: 'identity' }, min: 1, max: 16, unique: true, index: ['exact'] },
+      subject: URI,
+      reason: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+      content: { type: 'string', max: 10000 },
+      refs: {
+        type: 'array',
+        of: {
+          type: 'object',
+          // No previews, so what's reported isn't copied into it.
+          fields: {
+            uri: { type: 'url', max: 2048 },
+            id: { type: 'id' },
+            relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
+            protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
+          },
+          required: ['uri'],
+        },
+        max: 64,
+      },
+    },
+    required: ['to', 'subject', 'reason'],
+  },
+};
+
 /** kinds/post.md: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
@@ -1024,6 +1056,7 @@ export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
 export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
 export const MUTE_KIND = kindOf(MUTE_DEFINITION);
 export const MUTED_WORDS_KIND = kindOf(MUTED_WORDS_DEFINITION);
+export const REPORT_KIND = kindOf(REPORT_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
@@ -1062,6 +1095,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   follow: FOLLOW_DEFINITION,
   mute: MUTE_DEFINITION,
   'muted-words': MUTED_WORDS_DEFINITION,
+  report: REPORT_DEFINITION,
   post: POST_DEFINITION,
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,

@@ -55,6 +55,7 @@ const ICONS = {
   download: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
   program: '<path d="M3 5h18v14H3zM3 9h18"/><path d="M6 7h.01"/>',
   mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
+  flag: '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>',
   leave: '<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>',
 } as const;
 
@@ -316,6 +317,15 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('mute'), h('strong', 'Muted words')]), v.person('author'), v.when('updated', day, 'Changed ')),
       v.sealed('body/muted', 'Only its author sees the words and topics here.'),
       div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
+    ],
+  },
+  report: {
+    caption: 'As an app might show it, to whoever it’s to',
+    draw: (v) => [
+      div('pv-event', icon('flag'), v.person('author'), 'reported', v.part('body/reason', v.text('body/reason'), { className: 'pv-title' })),
+      v.fetched('body/subject', 'Send me 1 coin, and I’ll send you 2 back!'),
+      v.content(),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, ['To ', ...v.each('body/to').map((p) => v.person(p, { note: 'They run the relay, and only they and the author are given this.' }))]), v.when('published')),
     ],
   },
   post: {

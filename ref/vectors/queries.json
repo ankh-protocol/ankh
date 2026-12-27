@@ -527,6 +527,44 @@
       "expected": []
     },
     {
+      "name": "reports to a relay's operator, asked by them",
+      "query": {
+        "where": {
+          "kind": "bafkreie475dnlz3tcbgabjxc4aidleuworbyketfxuvtrz2futbh7y4jxa",
+          "body.to": "did:key:uoCTqBk5Yxm5U7xRyNNN9g7fubg9R00EN13wAzgtfarYVrw"
+        }
+      },
+      "as": "did:key:uoCTqBk5Yxm5U7xRyNNN9g7fubg9R00EN13wAzgtfarYVrw",
+      "expected": [
+        "bafkreib3jvz3pcoomzw4rxzlog5mnqn7eolhkepgon4gg4telg6uddiaya",
+        "bafkreieqlgizpddxtdgnzv3wmamg4xlydedusvk5ax5uarmlmmxlaopigu"
+      ]
+    },
+    {
+      "name": "those of one post, asked by whoever made them",
+      "query": {
+        "where": {
+          "kind": "bafkreie475dnlz3tcbgabjxc4aidleuworbyketfxuvtrz2futbh7y4jxa",
+          "body.subject": "ankh:did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg/bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4/dl4h5ttapvxwb"
+        }
+      },
+      "as": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+      "expected": [
+        "bafkreieqlgizpddxtdgnzv3wmamg4xlydedusvk5ax5uarmlmmxlaopigu"
+      ]
+    },
+    {
+      "name": "reports of Ivy, asked by her: nothing",
+      "query": {
+        "where": {
+          "kind": "bafkreie475dnlz3tcbgabjxc4aidleuworbyketfxuvtrz2futbh7y4jxa",
+          "body.subject": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
+        }
+      },
+      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+      "expected": []
+    },
+    {
       "name": "Ivy's followers",
       "query": {
         "where": {
