@@ -29,7 +29,7 @@ for SHOULD use it, so that apps can read what others write.
 | Kind | Is | Slot | Defined in |
 | --- | --- | --- | --- |
 | `profile` | Who an identity is | `""` | [Profile](profile.md) |
-| `follow` | Whom someone follows | the identity followed | [Follow](follow.md) |
+| `follow` | Whom or what someone follows, on Ankh or elsewhere | made from its subject | [Follow](follow.md) |
 | `mute` | A person or thread someone wants to see no more of, known to them and their relays | random | [Mute](mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of, encrypted | `""` | [Muted words](muted-words.md) |
 | `report` | A request to someone who can act on it to look at a person, a record or anything else, known to them and the relay | random | [Report](report.md) |

@@ -129,7 +129,7 @@ Named by their definition's hash: no registry
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
 | `10011`, `i` tags | `account` ([Account](../kinds/account.md)), one for each. The account names the identity in its bio or by a signature, not in a post | made from the account |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
-| `3` | `follow` ([Follow](../kinds/follow.md)), one per identity. Relay hints and petnames are dropped | the identity |
+| `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…`, whose `protocol` is `nostr`, for those not on Ankh. Relay hints and petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
 | `62` | `deletion` of its author's identity ([04 §5.1](../spec/04-versions.md#51-deleting-everything)) | regular |
 | `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([Private data](../kinds/design.md#private-data)) | the app's choice |
@@ -275,7 +275,7 @@ A home feed without sending the follow list
 ```json filter
 { "kind": "<post>",
   "author": {
-    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
+    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" },
     "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } }
 ```
 

@@ -32,7 +32,7 @@ import {
   type PushMessage,
   type Signer,
 } from '../../ref/src/index.ts';
-import { K, makeIdentity, reacting, record, T0, testKinds, text, uri, type TestIdentity } from '../../ref/test/helpers.ts';
+import { following, K, makeIdentity, reacting, record, T0, testKinds, text, uri, type TestIdentity } from '../../ref/test/helpers.ts';
 import { isPublicAddress, post } from '../src/push.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay } from '../src/server.ts';
@@ -193,11 +193,11 @@ test('subqueries follow what is published: those followed meanwhile are heard of
   try {
     for (const p of [ada, bea]) await r.publish(p.issue(0));
     const { target } = createPushTarget(`${service.origin}/x`);
-    await r.call('POST', '/push', r.as(ada), { name: 'x', target, queries: { feed: { where: { kind: K.post, author: { $in: { $from: { kind: K.follow, author: ada.identity }, $select: 'slot' } } } } } });
+    await r.call('POST', '/push', r.as(ada), { name: 'x', target, queries: { feed: { where: { kind: K.post, author: { $in: { $from: { kind: K.follow, author: ada.identity }, $select: 'body.subject' } } } } } });
     await r.publish(r.post(bea));
     await quiet();
     assert.equal(service.got.length, 0);
-    await r.publish(record(ada, { kind: K.follow, slot: bea.identity, at: r.clock.now - T0, body: {} }));
+    await r.publish(record(ada, { ...following(bea.identity), at: r.clock.now - T0 }));
     await r.publish(r.post(bea, { content: 'after' }));
     await until(() => service.got.length === 1);
   } finally {

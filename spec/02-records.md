@@ -140,8 +140,8 @@ of a kind at each slot, and publishing there again replaces it: with `author`,
 ([04 §1](04-versions.md#1-addresses-and-versions)).
 
 At most 512 characters, and may be `""`. The kind says what it holds: a random
-string for a post, the identity followed for a follow, `""` for what there's
-only one of ([03 §3.2](03-definitions.md#32-slot)).
+string for a post, the member's identity for a member of a space, `""` for what
+there's only one of ([03 §3.2](03-definitions.md#32-slot)).
 
 ### 2.6 `published`
 

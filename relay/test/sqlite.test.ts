@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
-import { at, DEFINITIONS, teach, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
+import { at, DEFINITIONS, teach, following, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
 const people = ['a', 'b', 'c', 'd'].map((n) => makeIdentity(`sqlite/${n}`));
@@ -59,7 +59,8 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
     const target = pick(articles, i * 7);
     publish(record(who, { ...reacting(formatAddress(target.author, K.article, target.slot!), pick(['👍', '👎', '🔥'], i)), at: at() }));
   }
-  for (let i = 0; i < 6; i++) publish(record(people[0]!, { kind: K.follow, slot: pick(people, i + 1).identity, at: at(), body: {} }));
+  for (let i = 0; i < 6; i++) publish(record(people[0]!, { ...following(pick(people, i + 1).identity), at: at() }));
+  for (let i = 0; i < 6; i++) publish(record(people[0]!, { kind: K.nickname, slot: pick(people, i + 1).identity, at: at(), body: { name: `n` } }));
   // Delete some statements and an article.
   const own = records.filter((e) => e.kind === K.statement && e.author === people[1]!.identity).slice(0, 3);
   publish(record(people[1]!, { kind: DELETION_KIND, at: at(), body: { ids: own.map((e) => e.id) } }));
@@ -115,7 +116,8 @@ const QUERIES: unknown[] = [
   { where: { kind: K.reaction, 'body.subject': formatAddress(people[0]!.identity, K.article, 'article-0') } },
   { where: { kind: K.reaction, 'body.reactions': '🔥' } },
   { where: { 'meta.uri': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'body.subject' } } } },
-  { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'slot' } } } },
+  { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'body.subject' } } } },
+  { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity, 'body.protocol': 'ankh' }, $select: 'body.subject' } } } },
   { where: { kind: K.statement, $or: [{ author: people[3]!.identity }, { 'body.topics': 'go' }] } },
   { where: { $nor: [{ kind: K.statement }, { kind: K.reaction }] } },
   { where: { kind: K.statement, published: { $gte: new Date(T0 + 10_000).toISOString(), $lt: new Date(T0 + 30_000).toISOString() } } },
@@ -211,7 +213,8 @@ test('includes find the same records, in the same order (08 §9)', () => {
     { where: { 'meta.uri': { $in: { $select: 'body.subject' } } } },
     { where: { 'meta.uri': { $in: { $select: 'body.subject' } } }, versions: 'all' },
     { where: { kind: K.reaction, author: people[2]!.identity, 'body.subject': { $in: { $select: 'body.subject' } } } },
-    { where: { kind: K.follow, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },
+    { where: { kind: K.follow, author: people[0]!.identity, 'body.subject': { $in: { $select: 'author' } } } },
+    { where: { kind: K.nickname, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },
     { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } },
   ];
   for (const x of [include, include.toReversed(), include.slice(1)]) {

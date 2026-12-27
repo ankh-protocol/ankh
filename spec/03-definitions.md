@@ -122,8 +122,8 @@ what there can be only one of:
 | --- | --- | --- |
 | Per author | `{ "type": "string", "max": 0 }` | profiles, settings |
 | Per name | `{ "type": "string" }`, perhaps with a `pattern` | articles, lists |
-| Per person | `{ "type": "identity" }` | follows |
-| Per thing | `{ "type": "cid", "from": ["body.subject"] }` | reactions, reposts |
+| Per person | `{ "type": "identity" }` | members of a space |
+| Per thing | `{ "type": "cid", "from": ["body.subject"] }` | reactions, follows |
 | Each time | `{ "type": "string" }`, chosen at random ([Storage and slots](../kinds/design.md#storage-and-slots)) | posts |
 
 **`from`** makes the slot out of the record. It goes on a `cid` slot, and has

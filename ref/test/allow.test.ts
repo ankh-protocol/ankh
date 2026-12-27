@@ -107,7 +107,7 @@ test('allow is 1 to 8 filters on one record: no $text, $prefix or subqueries, ea
   assert.doesNotThrow(withAllow([{ kind: K.note, expires: { $exists: false } }]));
   assert.throws(withAllow([{ $text: 'chess' }]), /no \$text/);
   assert.throws(withAllow([{ 'body.topics': { $prefix: 'che' } }]), /no \$prefix/);
-  assert.throws(withAllow([{ author: { $in: { $from: { kind: K.follow }, $select: 'slot' } } }]), /no subqueries/);
+  assert.throws(withAllow([{ author: { $in: { $from: { kind: K.follow }, $select: 'body.subject' } } }]), /no subqueries/);
   assert.throws(withAllow([{ 'body.topics': { $regex: 'c' } }]), /unknown operator/);
   assert.throws(withAllow([{ topics: 'chess' }]), /unknown field/);
   assert.throws(withAllow([['chess']]), /must be a filter/);

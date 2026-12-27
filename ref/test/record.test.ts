@@ -133,9 +133,9 @@ test('slot is covered by the id, and holds what the kind says; expires is option
   assert.equal(check(record(dave, { slot: 'é'.repeat(512) })).valid, true, 'a slot of 512 characters');
   assert.match(reason(check(record(dave, { slot: 'x'.repeat(513) }))), /slot must be a string of at most 512/);
   assert.equal(check(record(dave, { slot: 'a', at: 1, edits: ev })).valid, true);
-  // A follow's slot is an identity, a profile's is empty, a bookmark's an address.
-  assert.equal(check(record(dave, { kind: K.follow, slot: makeIdentity('ed').identity })).valid, true);
-  assert.match(reason(check(record(dave, { kind: K.follow, slot: 'ed' }))), /slot: must be an identity/);
+  // A nickname's slot is an identity, a profile's is empty, a bookmark's an address.
+  assert.equal(check(record(dave, { kind: K.nickname, slot: makeIdentity('ed').identity })).valid, true);
+  assert.match(reason(check(record(dave, { kind: K.nickname, slot: 'ed' }))), /slot: must be an identity/);
   assert.equal(check(record(dave, { kind: K.profile, slot: '' })).valid, true);
   assert.match(reason(check(record(dave, { kind: K.profile, slot: 'x' }))), /slot: must be at most 0 characters/);
   assert.match(reason(check(record(dave, { kind: K.bookmark, slot: ev.id }))), /slot: must be an address/, 'a bare id');
@@ -438,10 +438,10 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   // In a body, what a later version adds is a value like any other.
   assert.equal(code(check(record(dave, { body: text('hi', { mentions: [web] }) }))), 'valid', 'a mention of a did:web identity');
   assert.equal(code(check(record(dave, { body: text('hi', { ...on(`ankh:${web}/${sha3}`), refs: [{ uri: `ankh:${web}/${sha3}`, id: sha3 }] }) }))), 'valid', 'a reply to a record SHA3-256 made');
-  assert.equal(code(check(record(dave, { kind: K.follow, slot: web, body: {} }))), 'valid', 'a follow of a did:web identity');
+  assert.equal(code(check(record(dave, { kind: K.nickname, slot: web, body: {} }))), 'valid', 'a nickname for a did:web identity');
   assert.equal(code(check(record(dave, { kind: K.bookmark, slot: formatAddress(web, sha3, 'x') }))), 'valid');
   // What isn't well-formed is still invalid.
-  assert.equal(code(check(record(dave, { kind: K.follow, slot: 'did:Web:alice.example', body: {} }))), 'invalid');
+  assert.equal(code(check(record(dave, { kind: K.nickname, slot: 'did:Web:alice.example', body: {} }))), 'invalid');
   assert.equal(code(check(record(dave, { body: text('hi', { refs: [{ uri: `ankh:${dave.identity}/${json}`, id: json }] }) }))), 'valid', 'a reply to a record whose id is of the json codec');
   assert.equal(code(check(record(dave, { body: text('hi', { refs: [{ uri: `ankh:${dave.identity}/${json}`, id: 'z3v8Aua' }] }) }))), 'invalid', 'an id that isn\'t a CID');
 

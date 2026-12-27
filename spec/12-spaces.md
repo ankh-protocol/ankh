@@ -116,8 +116,8 @@ kind, slot) ([04 §1](04-versions.md#1-addresses-and-versions)). So every kind w
 space, and the same follow in public and in a space are two records:
 
 ```uri
-ankh:<alice>/<follow>/<bob>
-ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/<alice>/<follow>/<bob>
+ankh:<alice>/<follow>/bafkreih2m…5xqe
+ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk/<alice>/<follow>/bafkreih2m…5xqe
 ```
 
 Besides [02 §8](02-records.md#8-validation), a record with `space` is valid

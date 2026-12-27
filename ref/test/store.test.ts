@@ -7,7 +7,7 @@ import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '.
 import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { currentOf, type DefinitionResult, type PutResult } from '../src/store.ts';
-import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text, reacting } from './helpers.ts';
+import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text, following, reacting } from './helpers.ts';
 
 const erin = makeIdentity('erin');
 const fred = makeIdentity('fred');
@@ -295,16 +295,15 @@ test('queries return current versions by default, ordered by published', () => {
   assert.deepEqual(contents(s.query({ where: { kind: K.article }, sort: { published: 1 } })), ['old, edited', 'newer']);
 });
 
-test('follows are slots, so "who follows" and "whom do I follow" need no body', () => {
+test('there is one follow of each subject, however often it is published (kinds/follow.md)', () => {
   const s = store();
-  const follow = ev({ kind: K.follow, slot: fred.identity });
+  const follow = ev(following(fred.identity));
   s.publish(follow);
-  assert.deepEqual(follow.body, {});
-  assert.deepEqual(s.query({ where: { kind: K.follow, slot: fred.identity } }).map((e) => e.id), [follow.id]);
+  assert.deepEqual(s.query({ where: { kind: K.follow, 'body.subject': fred.identity } }).map((e) => e.id), [follow.id]);
   // A second follow from a device that hadn't synced is the same address, so it replaces the first.
-  const again = ev({ kind: K.follow, slot: fred.identity, at: 5 });
+  const again = ev({ ...following(fred.identity), at: 5 });
   assert.deepEqual(s.publish(again), { ok: true });
-  assert.equal(s.count({ where: { kind: K.follow, slot: fred.identity } }), 1);
+  assert.equal(s.count({ where: { kind: K.follow, 'body.subject': fred.identity } }), 1);
 });
 
 test('counts are of regular records and addresses, so an edited address counts once, and of versions with versions: "all"', () => {

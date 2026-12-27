@@ -369,11 +369,18 @@ export const MEMBER_DEFINITION: Definition = {
   },
 };
 
-/** kinds/follow.md: that its author follows an identity, its slot. */
+/** kinds/follow.md: that its author follows something with a URI, and the protocol to get what it publishes by. */
 export const FOLLOW_DEFINITION: Definition = {
   name: 'follow',
-  slot: { type: 'identity' },
-  body: { type: 'object', fields: {} },
+  slot: { type: 'cid', from: ['body.subject'] },
+  body: {
+    type: 'object',
+    fields: {
+      subject: { type: 'url', max: 2048, index: ['exact'] },
+      protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+    },
+    required: ['subject', 'protocol'],
+  },
 };
 
 /** kinds/fields.md: related web pages, each with what to call it. */

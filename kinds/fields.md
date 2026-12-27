@@ -22,6 +22,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
 | `subject` | URI | `exact` | The one thing this is about, from which its slot is made ([Storage and slots](design.md#storage-and-slots)). |
+| `protocol` | `string`, with a pattern | `exact` | What to get `subject` by ([Protocols](#protocols)). |
 | `refs` | `array` of refs ([References](#references)) | | What else is known of the URIs it names: the versions seen, where to find them, previews. |
 | `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR`. |
 | `labels` | `array` of `string`, `unique` | `exact` | What its author says it is, to hide or mark it by ([Labels](#labels)). |
@@ -87,7 +88,7 @@ indexed:
 | `uri` | `url` | yes | A URI the body names |
 | `id` | `id` | no | The version of that record seen |
 | `relays` | `array` of `url` | no | ≤ 4 relays to find it on ([07 §1.1](../spec/07-relays.md#11-relay-urls)). SHOULD be homes of the record's author ([11](../spec/11-homes.md)), or for a URI of another protocol, its relays |
-| `protocol` | `string` | no | What an https URI speaks besides the web, so clients fetch it so: `activitypub` |
+| `protocol` | `string` | no | What to get it by, if its URI doesn't tell ([Protocols](#protocols)): `activitypub` for an https one |
 | `title`, `summary`, `image` | `string`, `string`, `image` | no | A web page's preview ([below](#previews)) |
 
 - An entry describes its URI wherever the body names it, in any field or facet,
@@ -95,6 +96,23 @@ indexed:
 - One whose `uri` the body doesn't name, or whose `id` isn't of that URI's
   record, says nothing.
 - Clients MUST NOT rely on `relays`: they are hints.
+
+## Protocols
+
+`protocol` says what to get a URI's records, posts or page by, since the URI may
+not tell. It's a lowercase word with hyphens, in `refs` and in a
+[Follow](follow.md):
+
+| `protocol` | For |
+| --- | --- |
+| `ankh` | An Ankh identity's DID, and any `ankh:` URI |
+| `nostr` | Any `nostr:` URI |
+| `activitypub` | The `id` of an actor or object on the fediverse |
+| `atproto` | A Bluesky account's DID, and any `at:` URI |
+| `rss` | The URL of a feed, in RSS or Atom |
+| `web` | Any other web page |
+
+Others may be used. A client that doesn't know one shows the URI as a link.
 
 ## Previews
 

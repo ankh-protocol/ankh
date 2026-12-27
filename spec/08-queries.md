@@ -85,7 +85,7 @@ Example, follows at any work and strangers with 20 bits:
 
 ```json query
 { "where": { "kind": "<post>", "$or": [
-    { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } },
+    { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } },
     { "meta.work": { "$gte": 20 } } ] } }
 ```
 
@@ -228,13 +228,14 @@ current versions matching `$from` form the set. Home feed minus mutes:
 ```json filter
 { "kind": "<post>",
   "author": {
-    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
+    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" },
     "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } }
 ```
 
 Slots and fields that name an identity compare with `author`; those that name a
 record or an address, with `meta.uri`
-([02 §5.2](02-records.md#52-referring-to-things)).
+([02 §5.2](02-records.md#52-referring-to-things)). A field may hold other URIs
+too, which match nothing, but count towards the limits.
 
 1. No `sort`, `limit` or `versions`. Matches current, undeleted, unexpired
    versions.
@@ -288,8 +289,8 @@ record. Any other is `invalid`:
 | --- | --- | --- |
 | `id`, `meta.uri` | | what a record refers to |
 | `author` | one `kind` and one `slot` | authors' profiles |
-| `slot` | one `kind` and one `author` | whom of the page's authors someone follows |
-| `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([Reaction](../kinds/reaction.md)) |
+| `slot` | one `kind` and one `author` | the page's authors' roles in a space ([12 §3](12-spaces.md#3-members)) |
+| `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([Reaction](../kinds/reaction.md)), or whom of its authors they follow ([Follow](../kinds/follow.md)) |
 | `slot` | one `kind`, whose slot is made `from` its `author` ([03 §3.2](03-definitions.md#32-slot)) | key records |
 
 "One" is the value, or `$eq` with it. With `author`, `slot` or a body field,

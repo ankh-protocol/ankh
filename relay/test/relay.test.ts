@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
 import { CIPHERTEXT_TYPE, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, hllDecode, hllEstimate, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
-import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
+import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -413,7 +413,7 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
     const long = (n: number) => record(lev, { at: (clock += 1_000), body: text('€'.repeat(n), { topics: ['long'] }) });
     assert.deepEqual(await answer(long(96_000)), [201, undefined]);
     assert.deepEqual(await answer(long(100_000)), [413, 'too-large']);
-    assert.deepEqual(await answer(record(kim, { kind: K.follow, slot: lev.identity, at: 1, body: {} })), [403, 'refused']);
+    assert.deepEqual(await answer(record(kim, { ...following(lev.identity), at: 1 })), [403, 'refused']);
     const q = { where: { kind: K.statement } };
     assert.equal((await r.query(q, { as: kim })).status, 200);
     assert.deepEqual([(await r.query(q, { as: lev })).status, (await r.query(q, { as: lev })).body.error], [403, 'restricted']);
@@ -661,8 +661,8 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
   try {
     const first = post(lev, 'before');
     await r.publish(first);
-    const follow = record(kim, { kind: K.follow, slot: max.identity, at: (clock += 1_000), body: {} });
-    const q = { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: kim.identity }, $select: 'slot' } } } };
+    const follow = record(kim, { ...following(max.identity), at: (clock += 1_000) });
+    const q = { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: kim.identity }, $select: 'body.subject' } } } };
     const qLev = { where: { kind: K.statement, author: lev.identity } };
     const ac = new AbortController();
     const stream = { Accept: 'text/event-stream' };

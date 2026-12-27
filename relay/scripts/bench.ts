@@ -61,6 +61,11 @@ const rand = (n: number) => Math.floor(random() * n);
 // Some authors post far more than others, as people do.
 const author = () => authors[Math.floor(AUTHORS * random() ** 3)]!;
 
+const following = (subject: string) => {
+  const body = { subject, protocol: 'ankh' };
+  return { slot: slotFrom(FOLLOW_DEFINITION, { author: '', body })!, body };
+};
+
 function make(fields: Omit<AnkhRecord, 'id' | 'sig' | 'key'>): AnkhRecord {
   const f = { ...fields, key: KEY } as Record<string, unknown>;
   return { id: cidOf(f), ...f, sig: SIG } as unknown as AnkhRecord;
@@ -85,7 +90,7 @@ backend.transaction(() => {
       const body = { subject: uriOf(target), reactions: ['❤️'] };
       store.put(make({ author: author(), kind: KIND.reaction, published: timestamp(t), updated: timestamp(t), slot: slotFrom(REACTION_DEFINITION, { author: '', body })!, body } as never));
     } else {
-      store.put(make({ author: author(), kind: KIND.follow, published: timestamp(t), updated: timestamp(t), slot: authors[rand(AUTHORS)]!, body: {} } as never));
+      store.put(make({ author: author(), kind: KIND.follow, published: timestamp(t), updated: timestamp(t), ...following(authors[rand(AUTHORS)]!) } as never));
     }
   }
 });
@@ -97,7 +102,7 @@ const me = authors[0]!;
 backend.transaction(() => {
   for (let i = 0; i < 300; i++) {
     t += 1;
-    store.put(make({ author: me, kind: KIND.follow, published: timestamp(t), updated: timestamp(t), slot: authors[(i * 7) % AUTHORS]!, body: {} } as never));
+    store.put(make({ author: me, kind: KIND.follow, published: timestamp(t), updated: timestamp(t), ...following(authors[(i * 7) % AUTHORS]!) } as never));
   }
 });
 const popular = [...reactions].sort((a, b) => b[1] - a[1])[0]![0];
@@ -113,7 +118,7 @@ function time(name: string, f: () => unknown, runs = 20) {
   console.log(`${ms.toFixed(2).padStart(8)} ms  ${name} → ${n}`);
 }
 
-const follows = { $from: { kind: KIND.follow, author: me }, $select: 'slot' };
+const follows = { $from: { kind: KIND.follow, author: me }, $select: 'body.subject' };
 time('a record by id', () => store.page({ where: { id: posts[1234]!.id }, versions: 'all' }));
 time('an author\'s statements, 20', () => store.page({ where: { author: authors[5]!, kind: KIND.statement }, limit: 20 }));
 time('the latest statements, 50', () => store.page({ where: { kind: KIND.statement }, limit: 50 }));

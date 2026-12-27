@@ -1470,7 +1470,7 @@ merged estimate between the largest count and their sum**
   has them.
 - What's counted is an address, not an id, so an edit that only some relays
   have isn't counted twice. For follows, reactions and reposts, whose slot is
-  their target or made from it, it also leaves nothing to choose but the
+  made from their target, it also leaves nothing to choose but the
   identity.
 
 The cost: relays hash every match for each count, and a relay that lies is
@@ -2457,31 +2457,51 @@ can't check that a string is an emoji: a pattern has no emoji class, and a list
 would need a new kind each time Unicode adds some. The slot no longer shows the
 target, so queries go by `body.subject`.
 
-A follow keeps the identity as its slot. It can only be of an identity, and
-feeds join it with `author`.
-
 Rejected: only one reaction each, which settles for everyone what apps differ
 on; and separate kinds for records, people and everything else.
 
-### A follow is only its slot
+### A follow is of any URI, and says its protocol
 
-**A follow's slot is the identity, and its body is empty**
-([Follow](../kinds/follow.md)).
+**A follow has a `subject`, which can be anything with a URI, and the `protocol`
+to get it by** ([Follow](../kinds/follow.md)).
 
-- Every feed joins them, so they are small, and one kind that never needs a
-  successor. More about someone followed can be a kind of its own, with the same
-  slot.
+- **People follow others wherever they are.** One list holds them all, on Nostr,
+  the fediverse, Bluesky or a blog, so it goes with its owner to any app. An
+  app that reads those networks shows them in one feed, and one that doesn't
+  still has the list.
+- A feed on a relay joins the same records with `author`. A URI that is no
+  identity matches none, as a muted thread doesn't.
+- **`protocol` is a field** because the URI doesn't tell: a fediverse account, a
+  blog's feed and a web page are all `https:`, and a `did:web` may be on more
+  than one network. An index of URIs by scheme couldn't tell them apart.
+- **It's required**, even where the URI does tell. Otherwise a query by protocol
+  would miss, without a word, whatever was written without it.
+- It lets a relay's feed leave out what isn't on Ankh, so following thousands
+  elsewhere doesn't use up the values its subqueries may have.
+- **It isn't in the slot**, so there's one follow of each thing, and a count of
+  followers counts people. The slot is a hash of the subject, as a reaction's
+  is, since a URI may not fit in one.
+- One kind that never needs a successor, for whatever protocols come. More about
+  someone followed can be a kind of its own, with the same slot.
 - No relay hints: they go stale, and [homes](../spec/11-homes.md) say where
   someone is, in one record that they keep current.
 - No name of one's own for them, nor what to show of theirs: these are settings,
   and would be public.
-- No `mentions`, which would repeat the slot. Notifications ask for follows by
-  slot.
+- No `mentions`, which would repeat the subject. Notifications ask for follows by
+  `subject`.
 - A private one is the same kind in a personal space.
 
-Rejected: following topics, or accounts elsewhere by URI. A feed finds records
-by `author`, so it would find nothing of theirs. An account that is bridged has
-an identity, and is followed by that.
+The costs: relays can't check that `protocol` fits the URI, so one written wrong
+is missing from its author's feeds. Someone followed on two networks has two
+follows, which only a link between the accounts shows to be of one person.
+
+Rejected:
+
+- The identity as the slot, with an empty body. It's smaller, but only those on
+  Ankh, or with a DID elsewhere, could be followed, and an app for several networks
+  would need another list for the rest.
+- A kind for follows elsewhere. Every app would have to ask for both, and
+  someone's followers would be counted by two queries.
 
 ### Mutes are private, but relays read them
 
@@ -2498,10 +2518,10 @@ relays can read** ([Mute](../kinds/mute.md)).
 - A person and a thread are both a URI, so one subquery selects both, and values
   that don't fit where it's used match nothing.
 
-**Its slot is random**, though a follow's is the identity. Deletions are public,
-and have to be, for relays to pass them on. If the slot were the identity,
-unmuting someone would tell them that they had been muted. A hash of it is no
-better, as anyone can hash the identities they know. The cost: there can be two
+**Its slot is random**, though a follow's is made from its subject. Deletions are
+public, and have to be, for relays to pass them on. If the slot were made so,
+unmuting someone would tell them that they had been muted, as anyone can hash
+the identities they know. The cost: there can be two
 mutes of one person, which do no harm, as a subquery's values are a set.
 
 **Words are encrypted, in a kind of their own**

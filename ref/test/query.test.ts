@@ -5,7 +5,7 @@ import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
 import { DELETION_KIND, KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
-import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity, reacting } from './helpers.ts';
+import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity, following, reacting, subjectSlot } from './helpers.ts';
 
 const ana = makeIdentity('q/ana');
 const ben = makeIdentity('q/ben');
@@ -230,16 +230,16 @@ test('sorting on a body path its kind indexes sort: records without a value ther
   assert.deepEqual(seen, byPrice(1));
 });
 
-test('joins: a home feed from follow slots, minus mutes, which only their author can join (kinds/mute.md)', () => {
+test('joins: a home feed from follows, minus mutes, which only their author can join (kinds/mute.md)', () => {
   const s = world();
   // Ana follows Ben and Cat, and mutes Cat.
-  put(s, post(ana, { kind: K.follow, slot: ben.identity }), post(ana, { kind: K.follow, slot: cat.identity }), ...['m1', 'm2'].map((slot) => post(ana, { kind: K.mute, slot, body: { subject: cat.identity } })));
+  put(s, post(ana, following(ben.identity)), post(ana, following(cat.identity)), ...['m1', 'm2'].map((slot) => post(ana, { kind: K.mute, slot, body: { subject: cat.identity } })));
   const fromBen = post(ben, { body: text('from Ben') });
   const fromCat = post(cat, { body: text('from Cat') });
   const fromDan = post(dan, { body: text('from Dan') });
   put(s, fromBen, fromCat, fromDan);
 
-  const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'slot' };
+  const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'body.subject' };
   const mutes = { $from: { kind: K.mute, author: ana.identity }, $select: 'body.subject' };
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows } } })), ids([fromBen, fromCat]));
   const feed = { where: { kind: K.statement, author: { $in: follows, $nin: mutes } } };
@@ -252,7 +252,7 @@ test('joins: a home feed from follow slots, minus mutes, which only their author
   assert.deepEqual(ids(s.query(feed, undefined, ana.identity)), ids([fromBen, fromCat]));
 
   // Unfollowing (a deletion of the follow's address) takes Ben out of the feed.
-  put(s, post(ana, { kind: DELETION_KIND, body: { addresses: [formatAddress(ana.identity, K.follow, ben.identity)] } }));
+  put(s, post(ana, { kind: DELETION_KIND, body: { addresses: [formatAddress(ana.identity, K.follow, subjectSlot(ben.identity))] } }));
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows } } })), ids([fromCat]));
 });
 
@@ -298,18 +298,18 @@ test('joins: selecting an author, an id, an address, a body field, and nesting',
   assert.deepEqual(ids(s.query({ where: { 'meta.uri': { $in: { $from: { author: dan.identity }, $select: 'body.parent' } } } })), ids([hello]));
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, 'meta.uri': uri(reply) } })), ids([reply]));
   // Web of trust: posts by people followed by people Dan follows.
-  put(s, post(dan, { kind: K.follow, slot: ben.identity }), post(ben, { kind: K.follow, slot: ana.identity }));
-  const wot = { $in: { $from: { kind: K.follow, author: { $in: { $from: { kind: K.follow, author: dan.identity }, $select: 'slot' } } }, $select: 'slot' } };
+  put(s, post(dan, following(ben.identity)), post(ben, following(ana.identity)));
+  const wot = { $in: { $from: { kind: K.follow, author: { $in: { $from: { kind: K.follow, author: dan.identity }, $select: 'body.subject' } } }, $select: 'body.subject' } };
   assert.deepEqual(ids(s.query({ where: { kind: K.post, author: wot } })), ids([hello]));
 });
 
 test('subquery limits: count, however nested, and values, refused rather than truncated', () => {
   const s = world();
-  for (const p of [ben, cat, dan]) put(s, post(ana, { kind: K.follow, slot: p.identity }));
-  const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'slot' };
+  for (const p of [ben, cat, dan]) put(s, post(ana, following(p.identity)));
+  const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'body.subject' };
   const small = { ...DEFAULT_LIMITS, maxSubqueryValues: 2 };
   assert.match(err(() => s.query({ where: { author: { $in: follows } } }, small)), /^unsupported: subqueries produce more than 2/);
-  const nested = (n: number): object => (n === 1 ? follows : { $from: { kind: K.follow, author: { $in: nested(n - 1) } }, $select: 'slot' });
+  const nested = (n: number): object => (n === 1 ? follows : { $from: { kind: K.follow, author: { $in: nested(n - 1) } }, $select: 'body.subject' });
   assert.doesNotThrow(() => s.query({ where: { author: { $in: nested(4) } } }));
   assert.match(err(() => s.query({ where: { author: { $in: nested(5) } } })), /^unsupported: more than 4 subqueries/);
   assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^unsupported: more than 4 subqueries/);
@@ -452,7 +452,7 @@ test('an include is a lookup: each value finds one address or record (08 §9)', 
   bad({ where: { kind: K.reaction, author: ana.identity, 'body.mentions': page } }, /reaction's aren't made so from body.mentions/);
   bad({ where: { kind: KEY_KIND, author: ana.identity, 'body.publicKey': page } }, /key's aren't made so from body.publicKey/);
   bad({ where: { kind: POST_KIND, 'meta.bytes': page } }, /not meta.bytes/);
-  bad({ where: { kind: K.follow, slot: page } }, /names one author/);
+  bad({ where: { kind: K.nickname, slot: page } }, /names one author/);
   bad({ where: { kind: PROFILE_KIND } }, /has one condition/);
   bad({ where: { author: page, slot: page, kind: PROFILE_KIND } }, /has one condition/);
   bad({ where: { $and: [{ id: { $in: { $select: 'body.quote' } } }] } }, /has one condition/);

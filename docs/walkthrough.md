@@ -171,7 +171,7 @@ Her app asks a relay for posts by those she follows, with their profiles:
 ```json query
 { "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQ1CJy…dKsw" }, "$select": "slot" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQ1CJy…dKsw" }, "$select": "body.subject" } } },
   "limit": 20,
   "include": [
     { "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } } ] }

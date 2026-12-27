@@ -861,15 +861,45 @@
       "definition": {
         "name": "follow",
         "slot": {
-          "type": "identity"
+          "type": "cid",
+          "from": [
+            "body.subject"
+          ]
         },
         "body": {
           "type": "object",
-          "fields": {}
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "protocol": {
+              "type": "string",
+              "max": 64,
+              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "subject",
+            "protocol"
+          ]
         }
       },
-      "id": "bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny",
-      "indexes": {}
+      "id": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ],
+        "body.protocol": [
+          "exact"
+        ]
+      }
     },
     {
       "name": "mute (the spec's)",
@@ -6449,6 +6479,26 @@
           "text"
         ]
       }
+    },
+    {
+      "name": "nickname (the vectors')",
+      "definition": {
+        "name": "nickname",
+        "slot": {
+          "type": "identity"
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "name": {
+              "type": "string",
+              "max": 64
+            }
+          }
+        }
+      },
+      "id": "bafkreib3rfjbupi6tcssuozhuyrk4envjmlnzjpti62vfmyppk6xs2aw4e",
+      "indexes": {}
     },
     {
       "name": "bookmark (the vectors')",

@@ -4,7 +4,7 @@ Each feed is one query over the social kinds.
 
 ## A home feed
 
-Posts and reposts by those someone follows
+Posts and reposts by those someone follows on Ankh
 ([08 §8](../spec/08-queries.md#8-joins)), with what was reposted or quoted,
 the profiles of everyone who wrote any of it, and the reader's own reactions
 to it ([08 §9](../spec/08-queries.md#9-includes)):
@@ -12,7 +12,7 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 ```json query
 { "where": {
     "kind": { "$in": ["<post>", "<repost>"] },
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>" }, "$select": "slot" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
   "limit": 20,
   "include": [
     { "where": { "meta.uri": { "$in": { "$select": "body.subject" } } } },
@@ -22,6 +22,9 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
   ] }
 ```
 
+- **What is followed elsewhere** ([Follow](follow.md#reading)) isn't on the relay.
+  Naming the `protocol` leaves it out, so it doesn't count towards the relay's
+  `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
 - Private follows ([Follow](follow.md)) are only in a feed that asks for them: an
   `$or` of two conditions on `author`, the second's subquery naming their
   `space`.
@@ -43,7 +46,7 @@ they have muted ([Mute](mute.md)):
 ```json query
 { "where": {
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
-    "$or": [{ "body.mentions": "<me>" }, { "kind": "<follow>", "slot": "<me>" }] } }
+    "$or": [{ "body.mentions": "<me>" }, { "kind": "<follow>", "body.subject": "<me>" }] } }
 ```
 
 It MUST be authenticated as the reader, as nobody else may read their mutes
@@ -67,7 +70,7 @@ what is said in threads they have muted, or of them:
       { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
       { "kind": { "$in": ["<reaction>", "<repost>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
   "follows": { "where": {
-    "kind": "<follow>", "slot": "<me>",
+    "kind": "<follow>", "body.subject": "<me>",
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },
   "rooms": { "where": { "kind": "<wrap>", "body.to": "<me>", "body.kind": "<room>" } } }
 ```

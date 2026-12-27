@@ -99,6 +99,12 @@ export const DEFINITIONS = {
       required: ['key', 'notes'],
     },
   },
+  /** A kind whose slot is an identity: what its author calls someone. */
+  nickname: {
+    name: 'nickname',
+    slot: { type: 'identity' },
+    body: { type: 'object', fields: { name: { type: 'string', max: 64 } } },
+  },
   /** A kind whose slot is an address. */
   bookmark: {
     name: 'bookmark',
@@ -331,7 +337,7 @@ export function on(to: AnkhRecord | string, above: (AnkhRecord | string)[] = [])
   return { parent: u(to), ancestors: [...above.map(u), u(to)], depth: above.length + 1 };
 }
 
-/** The slot of a reaction to a subject, or a repost of it: made from its URI (kinds/reaction.md, kinds/repost.md). */
+/** The slot of a reaction to a subject, a repost or a follow of it: made from its URI (kinds/reaction.md, kinds/repost.md, kinds/follow.md). */
 export function subjectSlot(subject: string): string {
   return slotFrom(REACTION_DEFINITION, { author: '', body: { subject } })!;
 }
@@ -339,6 +345,11 @@ export function subjectSlot(subject: string): string {
 /** A reaction to a subject, by its URI, as `record` takes one. */
 export function reacting(subject: string, ...reactions: string[]): { kind: string; slot: string; body: Body } {
   return { kind: K.reaction, slot: subjectSlot(subject), body: { subject, reactions } };
+}
+
+/** A follow of a subject, by its URI, as `record` takes one. */
+export function following(subject: string, protocol = 'ankh'): { kind: string; slot: string; body: Body } {
+  return { kind: K.follow, slot: subjectSlot(subject), body: { subject, protocol } };
 }
 
 /** A custom emoji, as `emojis` holds one (kinds/media.md). */

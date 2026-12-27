@@ -25,7 +25,7 @@ import type { Filter } from '../src/query.ts';
 import { addressOf, checkAgainstKind, createRecord, uriOf, type AnkhRecord, type Body } from '../src/record.ts';
 import type { PutResult, Store } from '../src/store.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, K, makeIdentity, record, storeWith, T0, teach, testKinds, text, type TestIdentity } from './helpers.ts';
+import { at, following, K, makeIdentity, record, storeWith, T0, teach, testKinds, text, type TestIdentity } from './helpers.ts';
 
 // The Book Club: an identity of its own, which owns the space (12 §1.1).
 const club = makeIdentity('club');
@@ -76,16 +76,16 @@ const inClub = (where: Filter = {}) => ({ where: { space: SPACE, ...where } });
 const contents = (es: AnkhRecord[]) => es.map((e) => e.body.content).sort();
 
 test('an address in a space is the space\'s address and the record\'s; a space record\'s is its own', () => {
-  const inside = formatAddress(alice.identity, K.follow, bob.identity, SPACE);
-  assert.equal(inside, `${SPACE}/${alice.identity}/${K.follow}/${bob.identity}`);
-  assert.deepEqual(parseAddress(inside), { space: SPACE, author: alice.identity, kind: K.follow, slot: bob.identity });
+  const inside = formatAddress(alice.identity, K.nickname, bob.identity, SPACE);
+  assert.equal(inside, `${SPACE}/${alice.identity}/${K.nickname}/${bob.identity}`);
+  assert.deepEqual(parseAddress(inside), { space: SPACE, author: alice.identity, kind: K.nickname, slot: bob.identity });
   assert.equal(formatAddress(club.identity, SPACE_KIND, SLOT, SPACE), SPACE, 'a space record has the short form');
   assert.deepEqual(parseAddress(SPACE), { space: SPACE, author: club.identity, kind: SPACE_KIND, slot: SLOT });
   assert.deepEqual(parseSpace(SPACE), { owner: club.identity, slot: SLOT });
   assert.equal(parseSpace(formatAddress(club.identity, K.article, SLOT)), undefined, 'only a space record\'s address names a space');
 
   // The same author, kind and slot are a different address in public.
-  assert.notEqual(inside, formatAddress(alice.identity, K.follow, bob.identity));
+  assert.notEqual(inside, formatAddress(alice.identity, K.nickname, bob.identity));
   // A slot holding an address in a space round-trips.
   const bookmark = formatAddress(bob.identity, K.bookmark, inside, SPACE);
   assert.equal(parseAddress(bookmark)?.slot, inside);
@@ -215,14 +215,14 @@ test('a query reaches into a space only when it names it, and only for those who
 
 test('the same author, kind and slot are different addresses in a space and in public', () => {
   const s = clubStore();
-  const publicFollow = record(alice, { kind: K.follow, slot: bob.identity, body: {} });
-  const clubFollow = record(alice, { kind: K.follow, slot: bob.identity, space: SPACE, body: {} });
+  const publicFollow = record(alice, following(bob.identity));
+  const clubFollow = record(alice, { ...following(bob.identity), space: SPACE });
   assert.deepEqual(s.publish(publicFollow), { ok: true });
   assert.deepEqual(s.publish(clubFollow, alice.identity), { ok: true }, 'not another version of the public follow');
   assert.equal(s.query({ where: { kind: K.follow, author: alice.identity } }, undefined, alice.identity).length, 1);
   assert.equal(s.query(inClub({ kind: K.follow }), undefined, alice.identity).length, 1);
   // A version in the space takes the place of the one there, and never of the public one.
-  const moved = record(alice, { kind: K.follow, slot: bob.identity, space: SPACE, at: 5, edits: publicFollow, body: {} });
+  const moved = record(alice, { ...following(bob.identity), space: SPACE, at: 5, edits: publicFollow });
   refused(s.publish(moved, alice.identity, { replaces: publicFollow.id }), 'conflict');
   assert.deepEqual(s.publish(moved, alice.identity, { replaces: clubFollow.id }), { ok: true });
   assert.equal(s.current(addressOf(publicFollow))?.id, publicFollow.id);

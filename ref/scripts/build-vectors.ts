@@ -45,12 +45,12 @@ import { channelRequestLocator, createChannelRequest, openChannelRequest } from 
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
 import { p256 } from '@noble/curves/nist.js';
-import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
+import { at, DEFINITIONS, kem, key, makeIdentity, following, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
 
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'mute', 'muted-words', 'report', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -426,7 +426,7 @@ function encodingVectors() {
     address('an article, its slot a name', K.article, 'why-ankh'),
     address('a profile: the empty slot', K.profile, ''),
     address('a key record: the slot is the CID that names its key', KEY_KIND, keySlot(r.identity, f.key)),
-    address('a follow: an identity in the slot, whose colons stay as they are', K.follow, r.identity),
+    address('a nickname: an identity in the slot, whose colons stay as they are', K.nickname, r.identity),
     address('a bookmark of an article: an address in the slot', K.bookmark, article),
     address('a slot with a space, a slash and non-ASCII', K.article, 'a b/é🦀'),
     address('a space: a space record\'s address, which is its own space, in the short form', SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk', space),
@@ -1194,7 +1194,14 @@ function keyVectors() {
       ['a file without its size: invalid', 'm3diafilenosi', { variant: 'file', ...without(mediaFile('scan.png', 'image/png', 1), 'size'), name: 'scan.png' }],
     ] as const).map(([name, slot, media], i) => ({ name: `a post with ${name}`, record: addressable(1, { at: 403_651 + i, kind: K.post, slot, body: { content: 'x', media: [media] } as unknown as Body }) })),
     { name: 'a post with a facet past its text, overlapping another: valid, as a relay can\'t check facets against content; clients drop them', record: addressable(1, { at: 403_635, kind: K.post, slot: 'pastendfacets', body: droppedBody }) },
-    { name: 'a follow: the slot is the identity followed, and the body is empty: valid', record: addressable(1, { at: 405_000, kind: K.follow, slot: ivy.identity, body: {} }) },
+    { name: 'a follow of Ivy, the slot made from the subject: valid', record: addressable(1, { at: 405_000, ...following(ivy.identity) }) },
+    { name: 'a follow of a thread, by the URI of its first post: valid', record: addressable(1, { at: 405_010, ...following(ivyPublicPost) }) },
+    { name: 'a follow of someone on Nostr: valid', record: addressable(1, { at: 405_020, ...following('nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6', 'nostr') }) },
+    { name: 'a follow of someone on the fediverse, by their actor\'s id: valid', record: addressable(1, { at: 405_030, ...following('https://mastodon.social/users/Gargron', 'activitypub') }) },
+    { name: 'a follow of a blog, by the URL of its feed: valid', record: addressable(1, { at: 405_040, ...following('https://heidi.example/feed.xml', 'rss') }) },
+    { name: 'a follow by a protocol the kind\'s page doesn\'t list: valid', record: addressable(1, { at: 405_050, ...following('gemini://heidi.example/', 'gemini') }) },
+    { name: 'a follow without a protocol: invalid', record: addressable(1, { at: 405_060, kind: K.follow, slot: subjectSlot(id), body: { subject: id } }) },
+    { name: 'a follow at the slot of another subject: invalid', record: addressable(1, { at: 405_070, ...following(ivy.identity), slot: subjectSlot(id) }) },
     {
       name: 'a ticket whose slot and fields match their patterns: valid',
       record: addressable(1, { at: 407_000, kind: K.ticket, slot: 'ANKH-42', body: { title: 'Patterns', commit: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3', labels: ['spec', 'linear-time'] } }),
@@ -1218,7 +1225,8 @@ function keyVectors() {
     { name: 'a report to nobody: invalid', record: addressable(1, { at: 405_470, kind: K.report, slot: 'k5tjb7xqm3fud', body: { to: [], subject: ivy.identity, reason: 'spam' } }) },
     { name: 'a report without a reason: invalid', record: addressable(1, { at: 405_475, kind: K.report, slot: 'w2shg4vpa6nrl', body: { to: [operator], subject: ivy.identity } }) },
     { name: 'a report that mentions whom it\'s of, which would tell them: invalid', record: addressable(1, { at: 405_480, kind: K.report, slot: 'q7ycd3kme5zuj', body: { to: [operator], subject: ivy.identity, reason: 'spam', mentions: [ivy.identity] } }) },
-    { name: 'a follow whose slot isn\'t an identity: invalid', record: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
+    { name: 'a nickname for Ivy, at the slot that is her identity: valid', record: addressable(1, { at: 405_490, kind: K.nickname, slot: ivy.identity, body: { name: 'Ives' } }) },
+    { name: 'a nickname whose slot isn\'t an identity: invalid', record: addressable(1, { at: 405_500, kind: K.nickname, slot: 'ivy', body: { name: 'Ives' } }) },
     { name: 'a bookmark of Ivy\'s post: the slot is its address: valid', record: addressable(1, { at: 405_900, kind: K.bookmark, slot: ivyPostAddress, body: {} }) },
     {
       name: 'a reaction to Ivy\'s post, an emoji and a custom one by its cid, the slot made from the subject: valid',
@@ -1390,7 +1398,7 @@ function keyVectors() {
       name: 'a reply mentioning a did:web identity, to its record, whose kind and id SHA3-256 made: valid, since what a body names is a value',
       record: addressable(1, { at: 620_000, kind: K.comment, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], parent: formatRecordUri(WEB_ALICE, SHA3_CID), ancestors: [formatRecordUri(WEB_ALICE, SHA3_CID)], depth: 1, refs: [{ uri: formatRecordUri(WEB_ALICE, SHA3_CID), id: SHA3_CID }] } }),
     },
-    { name: 'a follow of a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.follow, slot: WEB_ALICE, body: {} }) },
+    { name: 'a nickname for a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.nickname, slot: WEB_ALICE, body: {} }) },
     // Unions, and members a kind doesn't name (03 §5.13).
     { name: 'a card with an image, its variant named: valid', record: regular(1, { at: 640_000, kind: K.card, body: { content: 'A photo.', attachment: { variant: 'image', url: 'https://example.com/a.jpg', alt: 'A dog' } } }) },
     { name: 'a card with a poll: valid', record: regular(1, { at: 641_000, kind: K.card, body: { content: 'Which?', attachment: { variant: 'poll', options: ['tea', 'coffee'] } } }) },
@@ -1416,7 +1424,7 @@ function keyVectors() {
       name: 'a card with an image and a video in media, an array of a union: valid',
       record: regular(1, { at: 658_000, kind: K.card, body: { content: 'Two.', media: [{ variant: 'image', url: 'https://example.com/b.jpg' }, { variant: 'video', url: 'https://example.com/b.mp4', durationMs: 4000 }] } }),
     },
-    { name: 'a follow of a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.follow, slot: 'did:Web:alice.example', body: {} }) },
+    { name: 'a nickname for a DID whose method is in uppercase: invalid, as it isn\'t well-formed', record: addressable(1, { at: 622_000, kind: K.nickname, slot: 'did:Web:alice.example', body: {} }) },
     { name: 'a statement whose author is a did:web identity: unsupported', record: createRecord({ author: WEB_ALICE, signer: heidi.signing(1), kind: K.statement, published: at(623_000), body: { content: 'From the web.' } }) },
     { name: 'a statement of a kind SHA3-256 made: unsupported', record: regular(1, { at: 624_000, kind: SHA3_CID, body: { content: 'A later kind.' } }) },
     {
@@ -1445,7 +1453,7 @@ function keyVectors() {
   teach(store);
   const stored = [...keyRecords, ...checked.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord)];
   for (const e of stored) store.put(e);
-  const follows = { $from: { kind: K.follow, author: id }, $select: 'slot' };
+  const follows = { $from: { kind: K.follow, author: id, 'body.protocol': 'ankh' }, $select: 'body.subject' };
   const mutes = { $from: { kind: K.mute, author: id }, $select: 'body.subject' };
   /** Someone in no space, for queries asked as them. */
   const outsider = makeIdentity('vector/judy').identity;
@@ -1476,8 +1484,11 @@ function keyVectors() {
     { name: 'reports to a relay\'s operator, asked by them', query: { where: { kind: K.report, 'body.to': operator } }, as: operator },
     { name: 'those of one post, asked by whoever made them', query: { where: { kind: K.report, 'body.subject': ivyPublicPost } }, as: id },
     { name: 'reports of Ivy, asked by her: nothing', query: { where: { kind: K.report, 'body.subject': ivy.identity } }, as: ivy.identity },
-    { name: 'Ivy\'s followers', query: { where: { kind: K.follow, slot: ivy.identity } } },
-    { name: 'Ivy\'s notifications: what mentions her, and follows of her', query: { where: { $or: [{ 'body.mentions': ivy.identity }, { kind: K.follow, slot: ivy.identity }] } } },
+    { name: 'the same from all she follows: what isn\'t an identity is no author\'s', query: { where: { kind: K.post, author: { $in: { $from: { kind: K.follow, author: id }, $select: 'body.subject' } } } } },
+    { name: 'all Heidi follows, by any protocol', query: { where: { kind: K.follow, author: id } } },
+    { name: 'whom Heidi follows on Nostr', query: { where: { kind: K.follow, author: id, 'body.protocol': 'nostr' } } },
+    { name: 'Ivy\'s followers', query: { where: { kind: K.follow, 'body.subject': ivy.identity } } },
+    { name: 'Ivy\'s notifications: what mentions her, and follows of her', query: { where: { $or: [{ 'body.mentions': ivy.identity }, { kind: K.follow, 'body.subject': ivy.identity }] } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
     { name: 'full text: a quoted phrase, its words together and in order', query: { where: { $text: '"testing ankh"' } } },
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },

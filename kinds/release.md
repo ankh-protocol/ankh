@@ -193,7 +193,7 @@ New releases by those someone follows, each with its app
   "where": {
     "kind": "<release>",
     "body.channel": "stable",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } }
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } }
   },
   "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.app" } } } }]
 }
