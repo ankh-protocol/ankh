@@ -216,6 +216,8 @@ test('bodies that aren\'t the JSON 05 §1 allows are refused, whatever they\'re 
     await refused('/records', sent.replace(`"id":"${e.id}"`, `"id":"x","id":"${e.id}"`), /twice/);
     for (const path of ['/query', '/count']) await refused(path, '{"where":{"author":"x"},"where":{}}', /twice/);
     await refused('/push', '{"url":"x","url":"y"}', /twice/);
+    for (const path of ['/query', '/count']) await refused(path, '{"where":{},"accept":{"\\ud800":["x"]}}', /surrogate/);
+    await refused('/records', '{"record":null,"definitions":[{"\\ud800":1}]}', /surrogate/);
     await refused('/query', Buffer.from('{"where":{"$text":"\xff"}}', 'latin1'), /not JSON/);
     for (const depth of [1_000, 2_000, 5_000, 8_000, 12_000, 30_000]) {
       const nested = '['.repeat(depth) + ']'.repeat(depth);
@@ -249,6 +251,8 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     }
     const twice = await r.call(`/query?json=${encodeURIComponent('{"where":{},"where":{}}')}`);
     assert.deepEqual([twice.status, twice.body.error], [400, 'invalid']);
+    const surrogate = await r.call(`/query?json=${encodeURIComponent('{"where":{},"accept":{"\\ud800":["x"]}}')}`);
+    assert.deepEqual([surrogate.status, surrogate.body.error], [400, 'invalid']);
     // A descending sort is taken however the query is sent, though -1 is allowed nowhere else.
     for (const sorted of [{ ...q, sort: { published: -1 } }, { where: { ...q.where, $text: 'post' }, sort: { 'meta.score': -1 } }]) {
       const body = JSON.stringify(sorted);

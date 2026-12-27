@@ -24,7 +24,7 @@ test('JSON is read as 05 §1 allows it: no member twice, only integers and UTF-8
   assert.deepEqual(parseJson(utf8('{ "é": "🦀" }')), { é: '🦀' });
   for (const s of ['{"a":1,"a":1}', '{"a":1,"\\u0061":2}', '[{"b":{"a":1,"a":2}}]', '{"__proto__":1,"__proto__":2}']) assert.throws(() => parseJson(s), /twice/, s);
   assert.throws(() => parseJson('{"a":1.5}'), /integers/);
-  assert.throws(() => parseJson('"\\ud800"'), /surrogate/);
+  for (const s of ['"\\ud800"', '{"\\ud800":1}', '[{"a":{"\\udc00":1}}]']) assert.throws(() => parseJson(s), /invalid: .*surrogate/, s);
   for (const s of ['', '{', '\ufeff{}']) assert.throws(() => parseJson(utf8(s)), /not JSON/, s);
   assert.throws(() => parseJson(new Uint8Array([0x22, 0xff, 0x22])), /not JSON/);
 });

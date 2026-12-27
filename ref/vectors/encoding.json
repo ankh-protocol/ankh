@@ -733,6 +733,12 @@
       "reason": "a member is given twice"
     },
     {
+      "name": "a lone surrogate in a member's name",
+      "valid": false,
+      "search": "json=%7B%22where%22%3A%7B%7D%2C%22accept%22%3A%7B%22%5Cud800%22%3A%5B%22x%22%5D%7D%7D",
+      "reason": "$.accept: lone surrogate in a member's name"
+    },
+    {
       "name": "a fraction",
       "valid": false,
       "search": "json=%7B%22where%22%3A%7B%7D%2C%22limit%22%3A1.5%7D",

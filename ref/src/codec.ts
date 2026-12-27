@@ -34,7 +34,10 @@ function checkJson(x: unknown, path: string): void {
     return;
   }
   if (typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype) {
-    for (const [k, v] of Object.entries(x)) checkJson(v, `${path}.${k}`);
+    for (const [k, v] of Object.entries(x)) {
+      if (!k.isWellFormed()) fail('invalid', `${path}: lone surrogate in a member's name`);
+      checkJson(v, `${path}.${k}`);
+    }
     return;
   }
   fail('invalid', `${path}: not JSON`);
