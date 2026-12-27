@@ -1,6 +1,6 @@
 // 07 §1.6, §2, 08 §1, 08 §10 and 10 §2: what a relay answers over HTTP, the one URL of each query, and whether it is asked for as a stream or a challenge's status.
 
-import { AnkhError, canonical, fail, parseJson, utf8 } from './codec.ts';
+import { AnkhError, canonicalQuery, fail, parseQueryJson, utf8 } from './codec.ts';
 import type { PutResult, Unindexed } from './store.ts';
 import type { Challenge } from './challenge.ts';
 
@@ -86,7 +86,7 @@ const MAX_TARGET_BYTES = 8_000;
  */
 export function queryTarget(path: string, query: unknown, after?: string): string {
   if (after !== undefined && !CURSOR.test(after)) fail('invalid', 'a cursor is made of unreserved characters');
-  return `${path}?q=${percentEncode(canonical(query))}${after === undefined ? '' : `&after=${after}`}`;
+  return `${path}?q=${percentEncode(canonicalQuery(query))}${after === undefined ? '' : `&after=${after}`}`;
 }
 
 /** The value of a query string's first member, `name`, and the cursor after it. */
@@ -116,7 +116,7 @@ export function parseQueryString(search: string): { query: unknown; after?: stri
   } catch {
     fail('invalid', 'q is a percent-encoded JSON query');
   }
-  if (percentEncode(canonical(query)) !== encoded) {
+  if (percentEncode(canonicalQuery(query)) !== encoded) {
     fail('invalid', 'q must be the query\'s canonical form, percent-encoded as 08 §1 says');
   }
   return after === undefined ? { query } : { query, after };
@@ -137,7 +137,7 @@ export function redirectTarget(path: string, search: string): string | undefined
   } catch {
     fail('invalid', 'json is not percent-encoded UTF-8');
   }
-  const target = queryTarget(path, parseJson(text), after);
+  const target = queryTarget(path, parseQueryJson(text), after);
   if (target.length > MAX_TARGET_BYTES) fail('too-large', `the query's URL is over ${MAX_TARGET_BYTES} bytes: POST it instead`);
   return target;
 }

@@ -13,7 +13,8 @@ UTF-8 JSON ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)). Canonical
 form `C(x)` is JCS ([RFC 8785](https://www.rfc-editor.org/rfc/rfc8785));
 hashes cover `C(x)`, the wire needn't be canonical. MUST reject:
 
-- numbers other than integers `0`…`2^53 - 1`;
+- numbers other than integers `0`…`2^53 - 1`, except `-1` as a direction in a
+  query's `sort` ([08 §1](08-queries.md#1-a-query));
 - duplicate members, lone surrogates;
 - unknown members, unless the spec allows them.
 

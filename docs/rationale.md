@@ -1343,6 +1343,9 @@ Rejected:
 - Developers already know them. Nostr filters can't say "and", ranges or
   "not".
 - The spec defines every operator, so nobody needs to know MongoDB.
+- `sort` takes `-1` for descending, as MongoDB's does. It's the one negative
+  number allowed ([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)), as
+  a query isn't signed or hashed to an id.
 - One deliberate difference: the bounds within a single range condition must
   be met by the same value, so an index can use both.
 - Relays bound costs with limits, short pages and refusals.

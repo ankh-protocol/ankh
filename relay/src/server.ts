@@ -24,6 +24,7 @@ import {
   namesRoot,
   NOBODY,
   parseJson,
+  parseQueryJson,
   parseQueryString,
   publishResponse,
   queryTarget,
@@ -295,7 +296,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (req.method === 'GET' || req.method === 'HEAD') return parseQueryString(search);
     const after = /^after=([A-Za-z0-9._~-]+)$/.exec(search)?.[1];
     if (search !== '' && after === undefined) throw refuse('invalid', `a query sent with ${req.method} takes only after in its URL`);
-    const query = await readBody(req, c.limits.maxQueryBytes);
+    const query = parseQueryJson(await readBytes(req, c.limits.maxQueryBytes));
     return after === undefined ? { query } : { query, after };
   }
 

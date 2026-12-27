@@ -622,6 +622,21 @@
       "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4%22%7D%7D&after=c2FtcGxl"
     },
     {
+      "name": "a descending sort, whose -1 is the one negative number allowed",
+      "valid": true,
+      "query": {
+        "where": {
+          "kind": "bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4",
+          "body.topics": "ankh"
+        },
+        "limit": 20,
+        "sort": {
+          "published": -1
+        }
+      },
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22sort%22%3A%7B%22published%22%3A-1%7D%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4%22%7D%7D"
+    },
+    {
       "name": "members out of order",
       "valid": false,
       "search": "q=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D"
@@ -688,6 +703,12 @@
       "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4%22%7D%7D&after=c2FtcGxl"
     },
     {
+      "name": "a descending sort",
+      "valid": true,
+      "search": "json=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%2C%22sort%22%3A%7B%22published%22%3A-1%7D%7D",
+      "target": "/query?q=%7B%22limit%22%3A20%2C%22sort%22%3A%7B%22published%22%3A-1%7D%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4%22%7D%7D"
+    },
+    {
       "name": "not JSON",
       "valid": false,
       "search": "json=%7B",
@@ -716,6 +737,18 @@
       "valid": false,
       "search": "json=%7B%22where%22%3A%7B%7D%2C%22limit%22%3A1.5%7D",
       "reason": "$.limit: numbers must be integers from 0 to 2^53-1"
+    },
+    {
+      "name": "a negative number outside sort",
+      "valid": false,
+      "search": "json=%7B%22where%22%3A%7B%7D%2C%22limit%22%3A-1%7D",
+      "reason": "$.limit: numbers must be integers from 0 to 2^53-1"
+    },
+    {
+      "name": "a negative number in sort other than -1",
+      "valid": false,
+      "search": "json=%7B%22where%22%3A%7B%7D%2C%22sort%22%3A%7B%22published%22%3A-2%7D%7D",
+      "reason": "$.sort.published: numbers must be integers from 0 to 2^53-1"
     },
     {
       "name": "q as well",

@@ -249,6 +249,16 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     }
     const twice = await r.call(`/query?json=${encodeURIComponent('{"where":{},"where":{}}')}`);
     assert.deepEqual([twice.status, twice.body.error], [400, 'invalid']);
+    // A descending sort is taken however the query is sent, though -1 is allowed nowhere else.
+    for (const sorted of [{ ...q, sort: { published: -1 } }, { where: { ...q.where, $text: 'post' }, sort: { 'meta.score': -1 } }]) {
+      const body = JSON.stringify(sorted);
+      const answers = [await r.query(sorted), await r.call('/query', { method: 'POST', body }), await r.call(`/query?json=${encodeURIComponent(body)}`)];
+      for (const a of answers) assert.deepEqual([a.status, a.body.records?.length], [200, 3], body);
+    }
+    for (const body of ['{"where":{},"limit":-1}', '{"where":{"meta.work":-1}}', '{"where":{},"sort":{"published":-2}}', '{"where":{},"sort":{"published":-1,"published":-1}}']) {
+      const res = await r.call('/query', { method: 'POST', body });
+      assert.deepEqual([res.status, res.body.error], [400, 'invalid'], body);
+    }
     const seen: string[] = [];
     let after: string | undefined;
     for (let i = 0; i < 5; i++) {

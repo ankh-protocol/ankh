@@ -394,6 +394,7 @@ function encodingVectors() {
     queryUrl('an address: the slot is itself an address, so its colons and slashes are escaped', { where: { author: r.identity, kind: K.bookmark, slot: article } }),
     queryUrl('non-ASCII text and a space', { where: { $text: 'café 🦀' } }),
     queryUrl('the next page', topics, 'c2FtcGxl'),
+    queryUrl('a descending sort, whose -1 is the one negative number allowed', { ...topics, sort: { published: -1 } }),
     badUrl('members out of order', `q=${percentEncode(`{"where":{"kind":"${post}","body.topics":"ankh"},"limit":20}`)}`),
     badUrl('whitespace outside strings', `q=${percentEncode(`{"limit": 20,"where":{"body.topics":"ankh","kind":"${post}"}}`)}`),
     badUrl('a colon left unescaped', `q=${percentEncode(canonical(topics)).replaceAll('%3A', ':')}`),
@@ -416,11 +417,14 @@ function encodingVectors() {
     redirect('the same in another order, with spaces as +, as curl writes them: the same URL', `json=${encodeURIComponent(`{ "limit": 20, "where": { "body.topics": "ankh", "kind": "${post}" } }`).replaceAll('%20', '+')}`),
     redirect('a plus sign, escaped', `json=${percentEncode(JSON.stringify({ where: { $text: 'a+b' } }))}`),
     redirect('the next page', `json=${percentEncode(JSON.stringify(topics))}&after=c2FtcGxl`),
+    redirect('a descending sort', `json=${percentEncode(JSON.stringify({ ...topics, sort: { published: -1 } }))}`),
     redirect('not JSON', 'json=%7B'),
     redirect('escapes that are not UTF-8', 'json=%7B%22where%22%3A%7B%22%24text%22%3A%22%C3%22%7D%7D'),
     redirect('a member twice', `json=${percentEncode('{"where":{},"where":{"author":"x"}}')}`),
     redirect('a member twice, once with an escape', `json=${percentEncode('{"where":{},"\\u0077here":{"author":"x"}}')}`),
     redirect('a fraction', `json=${percentEncode('{"where":{},"limit":1.5}')}`),
+    redirect('a negative number outside sort', `json=${percentEncode('{"where":{},"limit":-1}')}`),
+    redirect('a negative number in sort other than -1', `json=${percentEncode('{"where":{},"sort":{"published":-2}}')}`),
     redirect('q as well', `json=${percentEncode('{"where":{}}')}&q=${percentEncode('{"where":{}}')}`),
   ];
   return {

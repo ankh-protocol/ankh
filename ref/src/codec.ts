@@ -40,9 +40,26 @@ function checkJson(x: unknown, path: string): void {
   fail('invalid', `${path}: not JSON`);
 }
 
+/** `checkJson` for a query, whose `sort` may also have `-1`, the one negative number (05 §1). */
+function checkQueryJson(x: unknown, path: string): void {
+  if (!isObject(x) || !isObject(x.sort)) return checkJson(x, path);
+  const { sort, ...rest } = x;
+  checkJson(rest, path);
+  checkJson(Object.fromEntries(Object.entries(sort).filter(([, dir]) => dir !== -1)), `${path}.sort`);
+}
+
 /** C(x): the RFC 8785 canonical form, after checking Ankh's JSON rules. */
 export function canonical(x: unknown): string {
-  checkJson(x, '$');
+  return canonicalAfter(checkJson, x);
+}
+
+/** C(x) of a query. */
+export function canonicalQuery(x: unknown): string {
+  return canonicalAfter(checkQueryJson, x);
+}
+
+function canonicalAfter(check: typeof checkJson, x: unknown): string {
+  check(x, '$');
   const s = canonicalize(x);
   if (s === undefined) fail('invalid', 'cannot canonicalize');
   return s;
@@ -53,6 +70,15 @@ export function canonical(x: unknown): string {
  * twice, which parsers read differently, and bytes that aren't UTF-8.
  */
 export function parseJson(input: string | Uint8Array): unknown {
+  return parseChecked(checkJson, input);
+}
+
+/** `parseJson` for a query. */
+export function parseQueryJson(input: string | Uint8Array): unknown {
+  return parseChecked(checkQueryJson, input);
+}
+
+function parseChecked(check: typeof checkJson, input: string | Uint8Array): unknown {
   let text: string;
   let x: unknown;
   try {
@@ -61,7 +87,7 @@ export function parseJson(input: string | Uint8Array): unknown {
   } catch {
     fail('invalid', 'not JSON');
   }
-  checkJson(x, '$');
+  check(x, '$');
   if (countColons(text) !== countMembers(x)) fail('invalid', 'a member is given twice');
   return x;
 }
