@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://ankh.social"><img src=".github/banner.webp" alt="A golden ankh over the lights of a city at dusk" width="100%"></a>
+  <img src="docs/art/banner.webp" alt="A golden ankh over the lights of a city at dusk" width="100%">
 </p>
 
 <h1 align="center">Ankh /ɑŋk/ - Key of Life</h1>
@@ -7,11 +7,11 @@
 <p align="center"><strong>A sovereign protocol built to last forever.</strong></p>
 
 <p align="center">
-  <a href="https://ankh.social"><img alt="Website: ankh.social" src="https://img.shields.io/badge/website-ankh.social-e8a63a?style=flat-square"></a>
-  <a href="spec/README.md"><img alt="Spec: draft 0" src="https://img.shields.io/badge/spec-draft%200-7a5cc4?style=flat-square"></a>
-  <a href="spec/05-encoding.md#4-algorithms"><img alt="Post-quantum: SLH-DSA, Falcon, ML-KEM" src="https://img.shields.io/badge/post--quantum-SLH--DSA%20%C2%B7%20Falcon%20%C2%B7%20ML--KEM-2f6f5e?style=flat-square"></a>
-  <a href="ref/"><img alt="Reference implementation: TypeScript" src="https://img.shields.io/badge/reference-TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white"></a>
-  <a href="relay/"><img alt="Relay: Node 24 and SQLite" src="https://img.shields.io/badge/relay-Node%2024%20%C2%B7%20SQLite-5fa04e?style=flat-square&logo=nodedotjs&logoColor=white"></a>
+  <a href="https://ankh.social"><img alt="website: ankh.social" src="docs/art/badges/website.svg"></a>
+  <a href="spec/README.md"><img alt="spec: draft 0" src="docs/art/badges/spec.svg"></a>
+  <a href="spec/05-encoding.md#4-algorithms"><img alt="post-quantum: SLH-DSA, Falcon, ML-KEM" src="docs/art/badges/post-quantum.svg"></a>
+  <a href="ref/"><img alt="reference: TypeScript" src="docs/art/badges/reference.svg"></a>
+  <a href="relay/"><img alt="relay: Node 24 and SQLite" src="docs/art/badges/relay.svg"></a>
 </p>
 
 <p align="center">
@@ -62,7 +62,6 @@ Ankh combines the best ideas of social protocols into a timeless design that res
 
 Ankh exists because we don't think any of the "decentralized" protocols have nailed it yet. [Nostr](https://github.com/nostr-protocol/nostr) has come the closest, and Ankh is inspired heavily by its architecture. But many issues have held Nostr back from achieving breakthrough success: spam, discovery, privacy, bandwidth, and security. Ankh fixes all of these issues with smart clients and smart relays.
 
-> [!NOTE]
 > **Ankh is a draft.** Nothing has been released, and anything in it can still
 > change: wire formats, kind ids and test vectors included.
 
