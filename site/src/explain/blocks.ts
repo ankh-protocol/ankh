@@ -57,7 +57,7 @@ const NOTATION: [RegExp, Tip][] = [
   [/HKDF-SHA256/, { name: 'HKDF-SHA256', type: 'function', words: 'Makes a new key from a secret, `ikm`. A different `info` gives a different key ([RFC 5869](https://www.rfc-editor.org/rfc/rfc5869)).' }],
   [/XChaCha20-Poly1305\.Seal/, { name: 'XChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 24 bytes, and adds a tag of 16 that shows any change.', at: '06 §2' }],
   [/ChaCha20-Poly1305\.Seal/, { name: 'ChaCha20-Poly1305.Seal', type: 'function', words: 'Encrypts with a key and a nonce of 12 bytes, and adds a tag of 16 that shows any change.', at: '06 §3' }],
-  [/X-Wing\.\w+/, { name: 'X-Wing', type: 'algorithm', words: 'ML-KEM-768 with X25519, for encryption keys. Opening what’s sealed to one takes breaking both.', at: '05 §4' }],
+  [/ML-KEM(-768)?\.\w+/, { name: 'ML-KEM-768', type: 'algorithm', words: 'Post-quantum agreement on a secret, for encryption keys.', at: '05 §4' }],
   [/SLH-DSA\.\w+/, { name: 'SLH-DSA', type: 'algorithm', words: 'Signatures that rest on hashes alone, for root keys.', at: '05 §4' }],
   [/Falcon\.\w+/, { name: 'Falcon-512', type: 'algorithm', words: 'Small post-quantum signatures, for signing keys.', at: '05 §4' }],
   [/SHA-256/, { name: 'SHA-256', type: 'function', words: 'A hash of 32 bytes.', at: '05 §2' }],

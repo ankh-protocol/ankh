@@ -1000,8 +1000,8 @@ export function isUrl(x: unknown): x is string {
   return typeof x === 'string' && URL.canParse(x);
 }
 
-/** 06 §2: the fewest bytes of something sealed: an X-Wing ciphertext, a nonce, a tag, and one byte. */
-export const MIN_SEALED = 1120 + 24 + 16 + 1;
+/** 06 §2: the fewest bytes of something sealed: an ML-KEM-768 ciphertext, a nonce, a tag, and one byte. */
+export const MIN_SEALED = 1088 + 24 + 16 + 1;
 
 const chars = (s: string) => [...s].length;
 

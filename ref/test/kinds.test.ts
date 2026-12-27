@@ -523,7 +523,7 @@ test('a slot from the record, a key in a role, and a ratchet (03 §3.2, §6.1, 0
   const role = (r: Role | Role[], v: string) => err(() => checkValue({ type: 'key', role: [r].flat() }, v, 'v'));
   assert.equal(role('signing', ann.signing(0).key), 'no error');
   assert.match(role('signing', ann.root.key), /slhdsa-sha2-128s-pub is not allowed for signing keys/);
-  assert.match(role('signing', kem('kinds').key), /mlkem-768-x25519-pub is not allowed for signing keys/);
+  assert.match(role('signing', kem('kinds').key), /mlkem-768-pub is not allowed for signing keys/);
   assert.equal(role('encryption', kem('kinds').key), 'no error');
   assert.equal(role('root', ann.root.key), 'no error');
   for (const v of [ann.root.key, ann.signing(0).key]) assert.equal(role(['root', 'signing'], v), 'no error');

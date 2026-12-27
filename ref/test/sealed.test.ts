@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keySlot } from '../src/algs.ts';
+import { formatKey, keySlot } from '../src/algs.ts';
 import { b64u } from '../src/codec.ts';
 import { checkDefinition, checkValue, kindOf, kinds, MIN_SEALED, ROOM_DEFINITION, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { decryptRecord, encryptRecord } from '../src/encrypted.ts';
@@ -24,14 +24,18 @@ const room = roomOf([jon.identity, ivy.identity]);
 test('what is sealed opens with the key it was sealed to, for the same use and associated data, and unchanged', () => {
   const [m, aad] = [seed('m', 40), seed('aad', 8)];
   const c = seal(IVY.key, 'a', aad, m);
-  assert.equal(c.length, 1120 + 24 + 40 + 16);
+  assert.equal(c.length, 1088 + 24 + 40 + 16);
   assert.deepEqual(unseal(IVY.secretKey, 'a', aad, c), m);
   assert.notDeepEqual(seal(IVY.key, 'a', aad, m), c, 'fresh randomness');
   assert.equal(unseal(kem('sealed/jon').secretKey, 'a', aad, c), undefined);
   assert.equal(unseal(IVY.secretKey, 'b', aad, c), undefined);
   assert.equal(unseal(IVY.secretKey, 'a', m, c), undefined);
-  for (const i of [0, 1119, 1120, 1199]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.map((b, j) => (i === j ? b ^ 1 : b))), undefined, `byte ${i}`);
-  for (const n of [0, 1119, 1120, 1159]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.slice(0, n)), undefined, `${n} bytes`);
+  for (const i of [0, 1087, 1088, 1167]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.map((b, j) => (i === j ? b ^ 1 : b))), undefined, `byte ${i}`);
+  for (const n of [0, 1087, 1088, 1127]) assert.equal(unseal(IVY.secretKey, 'a', aad, c.slice(0, n)), undefined, `${n} bytes`);
+});
+
+test('nothing is sealed to a key that fails the check of FIPS 203 §7.2', () => {
+  assert.throws(() => seal(formatKey('mlkem768', new Uint8Array(1184).fill(0xff)), 'a', seed('aad', 8), seed('m', 40)), /modulus/);
 });
 
 test('a wrap is valid, and its reader opens the record in it, which is still signed', () => {
@@ -139,5 +143,5 @@ test('sealed is only a field\'s type, and names the slot or required fields of t
   // Relays check only its length.
   const value = (n: number) => () => checkValue(WRAP_DEFINITION.body.fields.ciphertext!, b64u.encode(new Uint8Array(n)), 'x');
   assert.doesNotThrow(value(MIN_SEALED));
-  assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1161 bytes/);
+  assert.throws(value(MIN_SEALED - 1), /must be sealed, at least 1129 bytes/);
 });

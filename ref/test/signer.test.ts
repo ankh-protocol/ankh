@@ -21,7 +21,7 @@ import { at, DEFINITIONS, kem, makeIdentity, seed, T0 } from './helpers.ts';
 
 const heidi = makeIdentity('heidi');
 const NOTES = DEFINITIONS.notes as Definition;
-const XWING = kem('signer/heidi');
+const MLKEM = kem('signer/heidi');
 const DERIVATION = seed('signer/derivation', 32);
 const signerOf = heidi.signing(0);
 const KEY = keySlot(heidi.identity, signerOf.key);
@@ -45,7 +45,7 @@ function someone() {
 
 const signerFor = (user: User) =>
   new AnkhSigner(
-    [{ identity: heidi.identity, signer: signerOf, keyRecords: [heidi.issue(0), REVOKED], derivationKey: DERIVATION, secrets: (k) => (k === keySlot(heidi.identity, XWING.key) ? XWING.secretKey : undefined) }],
+    [{ identity: heidi.identity, signer: signerOf, keyRecords: [heidi.issue(0), REVOKED], derivationKey: DERIVATION, secrets: (k) => (k === keySlot(heidi.identity, MLKEM.key) ? MLKEM.secretKey : undefined) }],
     user,
     () => T0 + 1000,
   );
@@ -149,7 +149,7 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     const NOTES_KIND = kindOf(NOTES);
     await signer({ method: 'connect', params: { client: claims, permissions: [{ method: 'decrypt', kind: NOTES_KIND }, { method: 'derive', info: 'settings' }], definitions: [NOTES] } });
     const fields = { notes: { text: 'Buy milk' } };
-    const record = { author: identity, ...encryptRecord({ kind: NOTES_KIND, published: at(1), updated: at(1), slot: '', body: {} }, fields, NOTES, identity, XWING.key) };
+    const record = { author: identity, ...encryptRecord({ kind: NOTES_KIND, published: at(1), updated: at(1), slot: '', body: {} }, fields, NOTES, identity, MLKEM.key) };
     assert.deepEqual(await signer({ method: 'decrypt', params: { identity, record, definitions: [NOTES] } }), { fields });
     // The same app, reached by its origin or claiming it, has the same secrets.
     assert.equal(await signer({ method: 'derive', params: { identity, info: 'settings' } }), b64u.encode(deriveSecret(DERIVATION, ORIGIN, 'settings')));

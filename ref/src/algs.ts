@@ -1,7 +1,7 @@
 // 05 §4–6: algorithms, keys, and signatures; 01 §1: identities, the DIDs that name root keys.
 
 import { falcon512padded } from '@noble/post-quantum/falcon.js';
-import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
+import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 import { base58 } from '@scure/base';
 import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts';
@@ -11,7 +11,7 @@ import { b64u, cidBytes, cidOf, concat, fail, H, utf8, varint } from './codec.ts
  * Falcon-512 as submitted to NIST's third round (05 §4).
  */
 export type SigAlg = 'slh128s' | 'falcon512';
-export type KemAlg = 'xwing';
+export type KemAlg = 'mlkem768';
 export type FileAlg = 'chacha20poly1305';
 export type Alg = SigAlg | KemAlg | FileAlg;
 export type Role = 'root' | 'signing' | 'encryption' | 'file';
@@ -20,7 +20,7 @@ export type Role = 'root' | 'signing' | 'encryption' | 'file';
 export const KEY_LENGTH: Record<Alg, number> = {
   slh128s: 32,
   falcon512: 897,
-  xwing: 1216,
+  mlkem768: 1184,
   chacha20poly1305: 32,
 };
 
@@ -28,7 +28,7 @@ export const KEY_LENGTH: Record<Alg, number> = {
 export const MULTICODEC: Record<Alg, number> = {
   slh128s: 0x1220, // slhdsa-sha2-128s-pub
   falcon512: 0x1230, // falcon-512-pub
-  xwing: 0x120e, // mlkem-768-x25519-pub
+  mlkem768: 0x120c, // mlkem-768-pub
   chacha20poly1305: 0xa000, // chacha20-poly1305
 };
 
@@ -36,7 +36,7 @@ export const MULTICODEC: Record<Alg, number> = {
 export const MULTICODEC_NAME: Record<Alg, string> = {
   slh128s: 'slhdsa-sha2-128s-pub',
   falcon512: 'falcon-512-pub',
-  xwing: 'mlkem-768-x25519-pub',
+  mlkem768: 'mlkem-768-pub',
   chacha20poly1305: 'chacha20-poly1305',
 };
 
@@ -45,7 +45,7 @@ export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 
 export const ROLES: Record<Role, readonly Alg[]> = {
   root: ['slh128s'],
   signing: ['falcon512'],
-  encryption: ['xwing'],
+  encryption: ['mlkem768'],
   file: ['chacha20poly1305'],
 };
 
@@ -318,15 +318,16 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
 
 export interface KemKeyPair {
   readonly key: string;
+  /** The decapsulation key, expanded as FIPS 203 has it: 2,400 bytes. */
   readonly secretKey: Uint8Array;
 }
 
-/** An X-Wing key pair (05 §4), from its 32-byte seed if given. */
+/** An ML-KEM-768 key pair (05 §4), from its 64-byte seed, d ‖ z, if given. */
 export function kemKeyPair(seed?: Uint8Array): KemKeyPair {
-  const { publicKey, secretKey } = xwing.keygen(seed);
-  const key = formatKey('xwing', publicKey);
+  const { publicKey, secretKey } = mlkem768.keygen(seed);
+  const key = formatKey('mlkem768', publicKey);
   return { key, secretKey };
 }
 
-/** X-Wing: ML-KEM-768 with X25519 (05 §4). */
-export const xwing = ml_kem768_x25519;
+/** ML-KEM-768 (05 §4). */
+export const mlkem768 = ml_kem768;

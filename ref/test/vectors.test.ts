@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
-import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, xwing, type Context } from '../src/algs.ts';
-import { b64u, canonical, cidOf, cidType, concat, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
+import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem768, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, type Context } from '../src/algs.ts';
+import { b64u, canonical, cidOf, cidType, concat, H, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { hllAdd, hllCount, hllDecode, hllEncode, hllEstimate, hllHash, hllNew } from '../src/hll.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
@@ -28,14 +28,15 @@ test('vectors reproduce byte for byte', () => {
   }
 });
 
-test('X-Wing is as its draft says (05 §4): the first test vector of draft-connolly-cfrg-xwing-kem-11', () => {
-  const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
-  const pair = kemKeyPair(bytes('7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26'));
-  const eseed = bytes('3cb1eea988004b93103cfb0aeefd2a686e01fa4a58e8a3639ca8a1e3f9ae57e235b8cc873c23dc62b8d260169afa2f75ab916a58d974918835d25e6a435085b2');
-  const { cipherText, sharedSecret } = xwing.encapsulate(parseKey(pair.key, 'encryption').publicKey, eseed);
-  assert.equal(cipherText.length, 1120);
-  assert.equal(hex(sharedSecret), 'd2df0522128f09dd8e2c92b1e905c793d8f57a54c3da25861f10bf4ca613e384');
-  assert.deepEqual(xwing.decapsulate(cipherText, pair.secretKey), sharedSecret);
+test('ML-KEM-768 is as FIPS 203 says (05 §4): NIST\'s first ACVP key pair, with SHA-256 of its keys, and what is encapsulated to it', () => {
+  const [d, z] = ['662f991d44c84d2580dd89393968ec2ddd33b905195c3596ec5293cd714f78cb', 'c843f5583d31b7593c28859da3a127764d124352b6a7cc5b87d74ffc22894e05'];
+  const pair = kemKeyPair(Uint8Array.from(Buffer.from(d + z, 'hex')));
+  const { publicKey } = parseKey(pair.key, 'encryption');
+  assert.equal(hex(H(publicKey)), '1d36fae0368a910719b0a7f18524d0c4d4bad9f531a6b83d1b61ad2c37e1b165');
+  assert.equal(hex(H(pair.secretKey)), 'c9080ab64d442e821563837d4212f611ee0f7cdeca271e7f9623a4c7dd2c5a6a');
+  const { cipherText, sharedSecret } = mlkem768.encapsulate(publicKey);
+  assert.equal(cipherText.length, 1088);
+  assert.deepEqual(mlkem768.decapsulate(cipherText, pair.secretKey), sharedSecret);
 });
 
 test('encoding vectors verify', () => {

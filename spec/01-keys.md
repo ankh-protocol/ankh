@@ -59,7 +59,7 @@ nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 | --- | --- | --- | --- |
 | **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.12](03-definitions.md#312-key)), and nothing else: of the protocol's own, key records and encryption keys |
 | **Signing keys** | Falcon-512 ([05 §4](05-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | X-Wing ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
+| **Encryption key** | ML-KEM-768 ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
 Only the root issues and revokes keys, of either sort. Unrevoked signing keys
 sign for the whole identity unless limited (§4.1).
@@ -331,7 +331,7 @@ Derive everything from one seed (e.g. BIP-39):
 ```notation
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
 signing n    = Falcon.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
-encryption n = X-Wing.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
+encryption n = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
 derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 

@@ -6,7 +6,7 @@ import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { keySlot, NOBODY, parseKey, xwing } from './algs.ts';
+import { keySlot, mlkem768, NOBODY, parseKey } from './algs.ts';
 import { b64u, canonical, concat, fail, utf8 } from './codec.ts';
 import { identitiesAt, isSealable, valueAt, WRAP_KIND, type KindLookup, type Type } from './kinds.ts';
 import { checkRecord, createNobodyRecord, KindMissing, type AnkhRecord } from './record.ts';
@@ -15,8 +15,8 @@ import { checkRecord, createNobodyRecord, KindMissing, type AnkhRecord } from '.
 const MIN_PADDED = 1024;
 const NONCE_LENGTH = 24;
 const TAG_LENGTH = 16;
-/** 06 §2: the bytes of an X-Wing ciphertext. */
-const KEM_CIPHERTEXT_LENGTH = 1120;
+/** 06 §2: the bytes of an ML-KEM-768 ciphertext. */
+const KEM_CIPHERTEXT_LENGTH = 1088;
 
 /** 06 §2: `box`. `nonce` is for test vectors only. */
 export function box(k: Uint8Array, aad: Uint8Array, m: Uint8Array, nonce: Uint8Array = randomBytes(NONCE_LENGTH)): Uint8Array {
@@ -35,7 +35,7 @@ export function unbox(k: Uint8Array, aad: Uint8Array, bytes: Uint8Array): Uint8A
 
 /** Randomness for sealing, fixed in test vectors only. */
 export interface Randomness {
-  /** X-Wing's, 64 bytes. */
+  /** ML-KEM-768's, 32 bytes. */
   encapsulation: Uint8Array;
   nonce: Uint8Array;
 }
@@ -44,19 +44,15 @@ const keyFor = (ss: Uint8Array, context: string) => hkdf(sha256, ss, undefined, 
 
 /** 06 §2: `seal`, to an encryption key. */
 export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Randomness): Uint8Array {
-  const { cipherText, sharedSecret } = xwing.encapsulate(parseKey(ek, 'encryption').publicKey, random?.encapsulation);
+  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(ek, 'encryption').publicKey, random?.encapsulation);
   return concat(cipherText, box(keyFor(sharedSecret, context), aad, m, random?.nonce));
 }
 
 /** 06 §2: what was sealed, or undefined if it doesn't open. */
 export function unseal(decapsulationKey: Uint8Array, context: string, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
   if (bytes.length < KEM_CIPHERTEXT_LENGTH) return undefined;
-  let ss: Uint8Array;
-  try {
-    ss = xwing.decapsulate(bytes.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
-  } catch {
-    return undefined; // A point X25519 refuses.
-  }
+  // With the wrong key this gives another secret, not an error, and the box doesn't open.
+  const ss = mlkem768.decapsulate(bytes.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
   return unbox(keyFor(ss, context), aad, bytes.slice(KEM_CIPHERTEXT_LENGTH));
 }
 

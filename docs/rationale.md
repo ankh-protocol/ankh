@@ -52,7 +52,7 @@ it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
 - A break of the signing algorithm allows forgeries until the root revokes
   those keys. It can't take the identity.
 - Encryption is the exception: hashes can't agree on a key, so it uses
-  X-Wing ([below](#encryption-is-a-hybrid)).
+  ML-KEM-768, a lattice ([below](#encryption-is-ml-kem-768-alone)).
 
 Rejected: a lattice or curve root.
 [NIPs #2566](https://github.com/nostr-protocol/nips/pull/2566) arrived at a
@@ -881,7 +881,7 @@ Rejected: base58btc, Ankh's first choice.
 - An identity is still `did:key:` and its root, with nothing to convert.
   `did:key` writes post-quantum keys in `u`, so its resolvers take them.
 - Signing and encryption keys need only multicodec's codes, not a place in
-  the `did:key` specification, which lists neither Falcon nor X-Wing.
+  the `did:key` specification, which lists neither Falcon nor ML-KEM.
 - Unsupported keys may be in either of `did:key`'s multibases, and
   base58btc is capped at 256 bytes.
 
@@ -905,23 +905,33 @@ And an identity needs a string anyway.
 
 ## Encryption
 
-### Encryption is a hybrid
+### Encryption is ML-KEM-768 alone
 
-**X-Wing: ML-KEM-768 and X25519 together, so both must break**
+**Encryption keys are ML-KEM-768, with no elliptic curve beside it**
 ([05 §4](../spec/05-encoding.md#4-algorithms)).
 
-- Quantum computers break X25519. ML-KEM is meant to withstand them, but is
-  young, as are its implementations. With both, a flaw in ML-KEM leaves what
-  was sealed as safe as X25519 makes it.
-- Signatures don't need this. A broken signing algorithm is replaced, and the
-  root revokes its keys. Ciphertext, once copied, can't be sealed again: a
-  break years from now opens it.
-- It costs 32 bytes a key and 32 a ciphertext.
-- XChaCha20-Poly1305 does the encrypting, under a key X-Wing agrees on.
+- Opening has to be fast. A new device opens every wrap and encrypted field
+  its owner has, each with a decapsulation of its own.
+- In the reference implementation, on a laptop, one takes 0.6 ms with the key
+  already expanded. With X25519 as well, as in X-Wing, it takes 3.4 ms.
+- A curve would be a backup that may not hold. Quantum computers break it, and
+  [ordinary ones may](#elliptic-curves-are-on-their-way-out).
+- It's a finished standard, in wide use.
+- XChaCha20-Poly1305 does the encrypting, under a key ML-KEM agrees on.
   Quantum computers at best halve its 256 bits.
 
-Rejected: ML-KEM alone, as before, for want of a curve. What the rule guards
-against is resting on curves, and this doesn't.
+The cost: nothing stands behind ML-KEM. Ciphertext, once copied, can't be
+sealed again, so a break years from now, or a flaw in an implementation, opens
+what was sealed. For what's sealed after, a new algorithm is a new type of key.
+
+Rejected:
+
+- **X-Wing**, ML-KEM-768 with X25519, so both must break. It adds only 32 bytes
+  to a key and 32 to a ciphertext, but takes over five times as long to open,
+  for a backup worth less each year.
+- **ML-KEM-1024**, for a wider margin. It adds 480 bytes to every ciphertext and
+  384 to a key, and takes 1.0 ms to open. No known attack
+  makes 768 practical to break.
 
 ### One way to encrypt
 
@@ -933,7 +943,7 @@ what others send them is**
   key. So if a key leaks, its owner moves to another.
 - It takes only a public key. Clients encrypt, signers only decrypt.
 
-The costs: 1,120 bytes more than a symmetric box, and it's as safe as X-Wing,
+The costs: 1,088 bytes more than a symmetric box, and it's as safe as ML-KEM,
 not as a symmetric cipher alone.
 
 Rejected: a symmetric box, under one key from the derivation key. Nothing named
@@ -2032,7 +2042,7 @@ are P-256.
   exchange has to be post-quantum, as for all that isn't public.
 - Forging `vapid`'s signatures lets someone send pushes that don't open.
 
-Rejected: sealing the message with X-Wing inside as well. It adds 1,120 bytes
+Rejected: sealing the message with ML-KEM inside as well. It adds 1,088 bytes
 to a message of at most 2,697, so few records would fit, to protect against
 someone who has `auth`.
 
@@ -2614,6 +2624,6 @@ Measured from the [test vectors](../ref/vectors/).
 | Identity | public key | truncated hash of genesis | hash of inception | SHA-256 hash | SLH-DSA root key, as a `did:key` |
 | Changing keys | impossible | rotation keys, recovery window | pre-rotation | pre-rotation of an SLH-DSA root | the root issues and revokes signing keys |
 | Everyday signatures | Schnorr | P-256, secp256k1 | algorithm-agile | Schnorr or ML-DSA | Falcon-512 |
-| Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts (X-Wing for encryption) |
+| Rests on | elliptic curves | elliptic curves, one server | the chosen algorithms, witnesses | SHA-256 for identity, lattices or curves for posts | SHA-256 for identity, lattices for posts and encryption |
 | Identity document to fetch | none | yes, from the directory | yes, the key log | yes, a key-state record | none; one key record per signing key |
 | Content protocol | yes | separate (AT Protocol) | none | Nostr | Nostr-shaped |

@@ -324,7 +324,7 @@ nothing on Ankh, and nothing yet proves to others that both are you
 | Nostr | Ankh |
 | --- | --- |
 | NIP-04, NIP-44 to yourself | `encrypted` fields, with a schema, bound to their author, kind and field ([03 §5.18](../spec/03-definitions.md#518-encrypted), [06 §2.2](../spec/06-encryption.md#22-encrypted-fields)) |
-| NIP-04, NIP-44 to others | X-Wing (ML-KEM-768 with X25519) sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
+| NIP-04, NIP-44 to others | ML-KEM-768 sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
 | NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([Wrap](../kinds/wrap.md)), or any kind with a `sealed` field ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)) |
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([Wrap](../kinds/wrap.md)) |

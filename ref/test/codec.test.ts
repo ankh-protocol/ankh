@@ -108,7 +108,7 @@ test('keys are written one way, checked for type, length, role and canonical for
   const r = root('codec');
   assert.match(r.key, /^uoC[A-Za-z0-9_-]{44}$/, 'slhdsa-sha2-128s-pub, 0x1220');
   assert.match(d.key, /^usC/);
-  assert.match(kem('codec').key, /^uji/);
+  assert.match(kem('codec').key, /^ujC/);
   assert.equal(parseKey(d.key, 'signing').publicKey.length, 897);
   assert.throws(() => parseKey(d.key, 'root'), /not allowed/);
   assert.equal(parseKey(r.key, 'root').publicKey.length, 32);

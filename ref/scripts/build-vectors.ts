@@ -380,7 +380,7 @@ function encodingVectors() {
     canonical: canonicalCases,
     timestamps,
     signatures,
-    kem: { label: 'vector', multicodecVarintHex: prefix('xwing'), key: k.key },
+    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem768'), key: k.key },
     identity: {
       identity: r.identity,
       publicKeyHex: hex(parseKey(r.key, 'root').publicKey),
@@ -813,10 +813,10 @@ function keyVectors() {
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption). This
   // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
-  // blocks as long as a seal of the request: c (1,120), the nonce (24), the
+  // blocks as long as a seal of the request: c (1,088), the nonce (24), the
   // request and the tag (16) (06 §2).
   const request = utf8(JSON.stringify({ id: '1', method: 'sign', params: { identity: id, record: {} } }));
-  const sealedLength = 1_120 + 24 + request.length + 16;
+  const sealedLength = 1_088 + 24 + request.length + 16;
   const sealed = concat(...Array.from({ length: Math.ceil(sealedLength / 32) }, (_, i) => H(utf8(`vector/sealed:${i}`)))).slice(0, sealedLength);
   const channelMessage = createRecord({
     author: app.identity,
@@ -896,7 +896,7 @@ function keyVectors() {
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
     { name: 'notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
     { name: 'notes not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: { text: 'x' } } }) },
-    { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(new Uint8Array(1160)) } }) },
+    { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(new Uint8Array(1128)) } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
@@ -964,7 +964,7 @@ function keyVectors() {
       ['a video without its poster: invalid', 'm3dianoposter', without(clip, 'poster')],
       ['a video whose poster is of 524,289 bytes: invalid, as a poster is an image', 'm3diabigposte', { ...clip, poster: { ...clip.poster, size: 524_289 } }],
       ['an image whose secret is bytes without a type: invalid', 's3cretnotypex', { ...photo, secret: b64u.encode(seed('vector/file/cat.webp', 32)) }],
-      ['an image whose secret is an X-Wing key: invalid, as that is for encrypting to someone', 's3cretxwingke', { ...photo, secret: kem('vector/ivy').key }],
+      ['an image whose secret is an ML-KEM-768 key: invalid, as that is for encrypting to someone', 's3cretmlkemke', { ...photo, secret: kem('vector/ivy').key }],
       ['a file without its size: invalid', 'm3diafilenosi', { variant: 'file', ...without(mediaFile('scan.png', 'image/png', 1), 'size'), name: 'scan.png' }],
     ] as const).map(([name, slot, media], i) => ({ name: `a post with ${name}`, record: addressable(1, { at: 403_651 + i, kind: K.post, slot, body: { content: 'x', media: [media] } as unknown as Body }) })),
     { name: 'a post with a facet past its text, overlapping another: valid, as a relay can\'t check facets against content; clients drop them', record: addressable(1, { at: 403_635, kind: K.post, slot: 'pastendfacets', body: droppedBody }) },
@@ -1605,7 +1605,7 @@ function keyVectors() {
 }
 
 /** Randomness for sealing, by label (06 §2). */
-const randomness = (label: string): Randomness => ({ encapsulation: seed(`vector/sealed/${label}/encapsulation`, 64), nonce: seed(`vector/sealed/${label}/nonce`, 24) });
+const randomness = (label: string): Randomness => ({ encapsulation: seed(`vector/sealed/${label}/encapsulation`, 32), nonce: seed(`vector/sealed/${label}/nonce`, 24) });
 
 /** Notes Heidi keeps for herself, their one field sealed to her encryption key (06 §2.2). */
 function heidisNotes(text = 'Buy milk. Call Ivy.') {
@@ -1834,7 +1834,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.19), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the X-Wing decapsulation keys, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. X-Wing\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
+    description: 'Records with encrypted and sealed fields (03 §5.19), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and nonces are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
