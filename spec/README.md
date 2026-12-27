@@ -5,7 +5,7 @@ and apps ask the relays for them. An account belongs to whoever holds its
 root key, not to an app or a relay, and its signatures are made to withstand
 quantum computers.
 
-```diagram
+```diagram overview
 identity ── issues ──▶ signing key ── signs ──▶ record ── goes to ──▶ relay ── answers ──▶ app
 ```
 

@@ -10,8 +10,6 @@
 /* The first is alone until there's another. */
 [data-sim='encoding']:is([data-scene='one'], [data-scene='hashed'], [data-scene='gone']) .encoding-first { --y: 0em; }
 [data-sim='encoding']:is([data-scene='one'], [data-scene='gone']) .encoding-text.encoding-first { --x: 0em; --nx: 0em; }
-.encoding-print { display: grid; grid-template-columns: repeat(5, 1.25em); gap: 0.12em; padding: 0.45em; border-radius: 0.5em; background: #f4f0fa; box-shadow: 0 0 0 1px #c9cedb; }
-.encoding-print i { height: 1.25em; border-radius: 0.2em; background: #5b2a9e; }
 .encoding-hash code { padding: 0; border: 0; background: none; color: var(--fg); font: 600 1.05em/1.4 var(--mono); white-space: nowrap; }
 .encoding-hash:not(.there) { translate: calc(-50% - 5em) -50%; }
 .encoding-hash.story-at { transition: left 0.9s, top 0.9s, opacity 0.5s, visibility 0.5s, translate 0.7s cubic-bezier(0.2, 0, 0.2, 1); }

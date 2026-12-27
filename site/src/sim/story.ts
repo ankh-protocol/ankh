@@ -18,10 +18,19 @@ const TICK = icon('<path fill="none" stroke="currentColor" stroke-width="3.4" st
 const CROSS = icon('<path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="m6.500 6.500 11 11m0-11-11 11"/>');
 /** Heidi's. */
 export const SIGNATURE = '<svg class="signature" viewBox="0 0 120 34" aria-hidden="true"><path pathLength="1" d="M8 6c-1 8-2 15-4 22M22 4c-1 8-3 16-4 23M5 17c5-2 10-3 15-3M27 21c6 0 9-8 4-7-5 1-6 11 1 11 5 0 8-5 10-9 0 4-2 9 1 9 4 0 5-9 8-9 2 0-2 8 1 9 6 1 11-19 12-21-2 7-6 20-3 21 4 1 6-9 8-9 1 0-1 8 2 8 3 1 5-3 6-6 6-2 14-1 34-4"/></svg>';
+/** Ivy's. */
+export const IVYS = '<svg class="signature" viewBox="0 0 120 34" aria-hidden="true"><path pathLength="1" d="M14 5c-1 8-3 15-5 22M24 14c1 5 2 9 4 13 4-4 7-8 9-13M45 14c-1 6 0 10 4 10 4 0 7-5 9-10-2 8-4 14-8 17-4 2-7-1-3-4 7-5 15-7 25-8 12-1 22-1 38-4"/></svg>';
 
 type Person = 'Heidi' | 'Ivy' | 'Judy';
 export const face = (name: Person) => `<i class="story-face" data-name="${name}">${name[0]}</i>`;
 export const who = (name: Person) => `<span class="story-who">${face(name)}${name}</span>`;
+
+/** A hash, as a pattern that its CID's characters make. */
+export function print(cid: string): string {
+  // The first 7 are the same in all, and 25 of the rest are a square's.
+  const cells = [...cid.slice(7, 32)].map((c) => `<i style="opacity: ${('abcdefghijklmnopqrstuvwxyz234567'.indexOf(c) / 31).toFixed(2)}"></i>`);
+  return `<div class="story-print">${cells.join('')}</div>`;
+}
 
 /** `data-when`: the scenes that something is in. It's gone from the others. */
 const during = (scenes?: string) => (scenes ? ` data-when="${scenes}"` : '');

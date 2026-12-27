@@ -38,6 +38,5 @@ a path:
 | `json type.fields` | Fields as a definition has them |
 | `http publish` | A request or answer whose body is that |
 | `identity`, `uri`, `cid`, `key`, `timestamp` | One string of that form |
-| `diagram` | Boxes and arrows, which the site draws |
-| `diagram push` and others | The same, with a moving picture of it on the site: the names are in `site/src/sim/index.ts` |
+| `diagram push` and others | Boxes and arrows, which are a moving picture on the site: the names are in `site/src/sim/index.ts` |
 | `notation` | A formula of [05](../../spec/05-encoding.md) or [06](../../spec/06-encryption.md) |

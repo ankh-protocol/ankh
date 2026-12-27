@@ -169,12 +169,13 @@ read those.
   protocol's own are blocks of theirs: `identity`, `uri`, `cid`, `key`. The site
   explains each name and value from it, and its build fails if it can't.
   [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
-- **A diagram is a `diagram` block** of boxes and arrows in text, which the site
-  draws. `site/src/diagram.ts` says how they're written.
-  With a name after `diagram`, the site shows a moving picture of it instead: what's
+- **A diagram is a `diagram` block** of boxes and arrows in text, which
+  `site/src/diagram.ts` says how to write, with a name after `diagram`. The site
+  shows a moving picture of that name instead, and its build fails without one: what's
   drawn is in `site/src/sim/<name>.ts`, how it's told in `scripts/sim/<name>.ts`, and
   how it looks in `styles/sim/<name>.css`, each listed in the `index` beside it.
-  Every chapter of the specification opens with one. What it shows must agree with
+  Every chapter of the specification opens with one, as do its overview and the
+  walkthrough. What it shows must agree with
   the text it's in, so a change to the one may need a change to the other. It's for someone who knows nothing of it yet, so it shows
   rather than says: real things, one happening at a time, none there before it's
   needed, each looking the same wherever it is, and hardly any words.

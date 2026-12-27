@@ -7,7 +7,7 @@ import { tellStory } from './tell';
 onPage('[data-sim=keys]', (sim, signal) =>
   tellStory(sim, signal, (ride) => {
     const $ = (s: string) => sim.querySelector<HTMLElement>(s)!;
-    const from = (el: string, to: string) => ride($(el), () => [$('.keys-door .keys-key'), $(to)]);
+    const from = (el: string, to: string) => ride($(el), () => [$('.keys-door .story-key'), $(to)]);
     const first = from('.keys-first', '.keys-phone .keys-place');
     const second = from('.keys-second', '.keys-laptop .keys-place');
     const cancel = from('.keys-cancel', '.keys-phone .keys-place');

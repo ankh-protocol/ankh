@@ -1,5 +1,6 @@
 // Tells whichever moving picture (sim/) is on the page.
 
+import './overview';
 import './keys';
 import './records';
 import './kinds';
@@ -14,3 +15,5 @@ import './homes';
 import './spaces';
 import './signer';
 import './push';
+import './walkthrough';
+import './site';

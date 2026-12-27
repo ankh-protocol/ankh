@@ -4,7 +4,7 @@ Heidi says something, a relay takes it, and Ivy reads and answers
 it. That passes through most of the protocol once. Each step says where its
 rules are.
 
-```diagram
+```diagram walkthrough
 definition ──hash──▶ kind ─┐
                            ├─make──▶ record ──POST──▶ relay ──GET──▶ reader
 identity ──issues──▶ key ──┘

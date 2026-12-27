@@ -465,7 +465,8 @@ pre code { color: inherit; font-size: 1em; overflow-wrap: normal; }
 .code.one pre { flex: 1; min-width: 0; padding: 1.1rem 1.6rem; }
 @media (hover: none) { .copy { opacity: 1; } .code.one .copy { display: none; } }
 
-/* Diagrams (diagram.ts): boxes and arrows, across, or down on a narrow screen.
+/* Diagrams (diagram.ts), where there are no scripts for the moving pictures (sim/):
+   boxes and arrows, across, or down on a narrow screen.
    Each arrow is the middle of its element, with its label beside it. */
 
 .diagram { --wire: var(--accent); container-type: inline-size; margin: 2.4rem 0 2.8rem; color: var(--fg); font-size: 0.98rem; line-height: 1.3; }

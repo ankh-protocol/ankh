@@ -4,7 +4,7 @@
 
 import { BUBBLE, KEY, laptop, phone, right, SIGNATURE, story, top, wrong } from './story';
 
-const key = (name: string, inside = '') => `<div class="keys-key ${name} story-rider" data-when="issue each stolen cancel on">${KEY}${inside}</div>`;
+const key = (name: string, inside = '') => `<div class="story-key ${name} story-rider" data-when="issue each stolen cancel on">${KEY}${inside}</div>`;
 
 export const keysSim = () =>
   story({
@@ -18,7 +18,7 @@ export const keysSim = () =>
       { when: 'on', words: 'The others go on as before.' },
     ],
     stage: `
-    <div class="keys-safe story-at"><div class="keys-door"><div class="keys-key">${KEY}</div><p>Root key</p></div><i></i></div>
+    <div class="keys-safe story-at"><div class="keys-door"><div class="story-key">${KEY}</div><p>Root key</p></div><i></i></div>
     ${phone(`<div class="story-app">${top(BUBBLE, 'App')}<div class="keys-place"></div></div>`, { at: 'keys-phone', when: 'issue each stolen cancel on' })}
     <p class="keys-stolen story-at" data-when="stolen cancel on">Stolen</p>
     ${laptop(`<div class="story-app">${top(BUBBLE, 'App')}<div class="keys-work"><div class="keys-place"></div><div class="story-paper" data-when="on">Good morning!${SIGNATURE}${right('on')}</div></div></div>`, { at: 'keys-laptop', when: 'issue each stolen cancel on' })}

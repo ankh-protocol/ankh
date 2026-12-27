@@ -1,15 +1,12 @@
 /* The picture of what keys an identity has (sim/keys.ts), on what's in story.css:
    a safe, which is alone until it gives keys to the devices beside it. */
 
-.keys-key { display: grid; place-items: center; width: 2.9em; height: 2.9em; border-radius: 50%; background: var(--signer); color: #3d2800; box-shadow: 0 0 0 0.15em #fff, 0 0.3em 0.7em rgba(30, 14, 58, 0.35); }
-.keys-key svg { width: 1.9em; }
-
 .keys-safe { --y: -0.5em; box-sizing: border-box; width: 13em; height: 13em; padding: 1em; border-radius: 0.9em; background: linear-gradient(#5a6070, #3d4250); }
 .keys-safe::before, .keys-safe::after { content: ''; position: absolute; bottom: -0.8em; width: 2.2em; height: 0.8em; border-radius: 0 0 0.3em 0.3em; background: #2f3340; }
 .keys-safe::before { left: 1.2em; }
 .keys-safe::after { right: 1.2em; }
 .keys-door { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7em; box-sizing: border-box; height: 100%; border: 0.2em solid #8b92a1; border-radius: 0.5em; background: #20232c; color: #fff; }
-.keys-door .keys-key { font-size: 1.35em; box-shadow: 0 0 1.4em rgba(243, 181, 47, 0.55); }
+.keys-door .story-key { font-size: 1.35em; box-shadow: 0 0 1.4em rgba(243, 181, 47, 0.55); }
 .keys-door p { font-weight: 650; }
 .keys-safe > i { position: absolute; right: 0.35em; top: 50%; width: 0.7em; height: 2.6em; margin-top: -1.3em; border-radius: 0.3em; background: #c3c8d3; }
 [data-sim='keys']:not([data-scene='root'], [data-scene='gone']) .keys-safe { --x: -14.6em; --nx: 0em; --ny: -7.3em; }

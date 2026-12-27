@@ -1,5 +1,6 @@
 // The moving pictures, by the name a block gives after `diagram`.
 
+import { overviewSim } from './overview';
 import { keysSim } from './keys';
 import { recordsSim } from './records';
 import { kindsSim } from './kinds';
@@ -14,8 +15,11 @@ import { homesSim } from './homes';
 import { spacesSim } from './spaces';
 import { signerSim } from './signer';
 import { pushSim } from './push';
+import { walkthroughSim } from './walkthrough';
+import { siteSim } from './site';
 
 export const SIMS: Record<string, () => string> = {
+  overview: overviewSim,
   keys: keysSim,
   records: recordsSim,
   kinds: kindsSim,
@@ -30,4 +34,6 @@ export const SIMS: Record<string, () => string> = {
   spaces: spacesSim,
   signer: signerSim,
   push: pushSim,
+  walkthrough: walkthroughSim,
+  site: siteSim,
 };

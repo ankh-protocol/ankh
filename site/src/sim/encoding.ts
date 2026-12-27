@@ -3,7 +3,7 @@
 // these records have. scripts/sim/encoding.ts tells it.
 
 import { cidOf } from '../../../ref/src/codec.ts';
-import { right, story } from './story';
+import { print, right, story } from './story';
 
 type Value = Record<string, string | number>;
 const RATING: Value = { place: 'Café', stars: 4 };
@@ -13,12 +13,10 @@ const OTHERS: Record<string, Value> = { same: { stars: 4, place: 'Café' }, chan
 const written = (value: Value, changed = '') =>
   `<p>{</p>${Object.entries(value).map(([k, v], i) => `<p class="encoding-member${k === changed ? ' encoding-changed' : ''}">"${k}": ${JSON.stringify(v)}${i ? '' : ','}</p>`).join('')}<p>}</p>`;
 
-/** A CID, cut short, and a pattern that its characters make. */
+/** A CID, cut short, and its pattern. */
 function hash(value: Value): string {
   const cid = cidOf(value);
-  // The first 7 are the same in all, and 25 of the rest are a square's.
-  const cells = [...cid.slice(7, 32)].map((c) => `<i style="opacity: ${('abcdefghijklmnopqrstuvwxyz234567'.indexOf(c) / 31).toFixed(2)}"></i>`);
-  return `<div class="encoding-print">${cells.join('')}</div><code>${cid.slice(0, 13)}…${cid.slice(-4)}</code>`;
+  return `${print(cid)}<code>${cid.slice(0, 13)}…${cid.slice(-4)}</code>`;
 }
 
 export const encodingSim = () =>

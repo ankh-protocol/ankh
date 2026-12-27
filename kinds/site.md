@@ -5,7 +5,7 @@ The manifest lists the site's files: the path, CID, size and type of each.
 The record stays small however large the site is, and one signature covers
 all of it.
 
-```diagram
+```diagram site
 site record ──CID──▶ manifest ──CIDs──▶ files
 ```
 
