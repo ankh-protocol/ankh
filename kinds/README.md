@@ -15,6 +15,7 @@ has its rules. Every relay has them
 | `key` | A signing key of an identity's | the key's name | [01 §4](../spec/01-keys.md#4-key-records) |
 | `encryption-key` | The key to encrypt to for an identity | the key's name | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
 | `deletion` | A deletion of records | none: regular | [04 §5](../spec/04-versions.md#5-deletion) |
+| `erasure` | A deletion of all an identity published | none: regular | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `auth` | Who a request is from | none: regular | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
 | `space` | A space, for records only its members read | the owner's choice | [12 §1](../spec/12-spaces.md#1-the-space-record) |
 | `member` | A member of a space, and their role | the member's identity | [12 §3](../spec/12-spaces.md#3-members) |

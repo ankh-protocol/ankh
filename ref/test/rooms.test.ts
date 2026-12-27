@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { concat, b64u, canonical, utf8 } from '../src/codec.ts';
 import { decryptRecord } from '../src/encrypted.ts';
-import { checkDefinition, DELETION_KIND, kindOf, kinds, MESSAGE_KIND, MESSAGE_REACTION_KIND, ROOM_KIND, ROOM_LEAVE_KIND, ROOM_RECORD_KIND, slotFrom, MESSAGE_REACTION_DEFINITION, type Definition } from '../src/kinds.ts';
+import { checkDefinition, DELETION_KIND, ERASURE_KIND, kindOf, kinds, MESSAGE_KIND, MESSAGE_REACTION_KIND, ROOM_KIND, ROOM_LEAVE_KIND, ROOM_RECORD_KIND, slotFrom, MESSAGE_REACTION_DEFINITION, type Definition } from '../src/kinds.ts';
 import { createNobodyRecord, createRecord, uriOf, type AnkhRecord, type Body } from '../src/record.ts';
 import { checkRoom, conversationOf, countsNow, createRoomRecord, createRoomSecret, currentRoom, isDirect, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { box, createWrap, padded } from '../src/sealed.ts';
@@ -223,7 +223,7 @@ test('a deleter takes theirs off relays, one or all, and no one else can (kinds/
   assert.equal(left().length, 3);
   assert.deepEqual(s.publish(record(jon, { kind: DELETION_KIND, at: 6, body: { ids: [one.id] } })), { ok: true });
   assert.deepEqual(left(), [two.id, bare.id].sort());
-  assert.deepEqual(s.publish(record(jon, { kind: DELETION_KIND, at: 7, body: { identities: [jon.identity] } })), { ok: true });
+  assert.deepEqual(s.publish(record(jon, { signer: jon.root, kind: ERASURE_KIND, at: 7, body: { identity: jon.identity } })), { ok: true });
   assert.deepEqual(left(), [bare.id]);
 });
 

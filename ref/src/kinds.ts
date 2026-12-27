@@ -201,6 +201,15 @@ export const DELETION_DEFINITION: Definition = {
   },
 };
 
+/** 04 §5.1: deletes everything its author may, everywhere. The root signs it, so a stolen signing key can't. */
+export const ERASURE_DEFINITION: Definition = {
+  name: 'erasure',
+  key: 'root',
+  expires: 'forbidden',
+  deleters: [],
+  body: { type: 'object', fields: { identity: { type: 'identity', deletes: true } }, required: ['identity'] },
+};
+
 /** 09 §1: authentication, to relays (09 §7) and any other service. */
 export const AUTH_DEFINITION: Definition = {
   name: 'auth',
@@ -1047,6 +1056,7 @@ export function kindOf(definition: Definition): string {
 export const KEY_KIND = kindOf(KEY_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
+export const ERASURE_KIND = kindOf(ERASURE_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
 export const SPACE_KIND = kindOf(SPACE_DEFINITION);
 export const MEMBER_KIND = kindOf(MEMBER_DEFINITION);
@@ -1083,6 +1093,7 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
   key: KEY_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
   deletion: DELETION_DEFINITION,
+  erasure: ERASURE_DEFINITION,
   auth: AUTH_DEFINITION,
   space: SPACE_DEFINITION,
   member: MEMBER_DEFINITION,
@@ -1151,7 +1162,7 @@ export function isOfSpace(kind: string): boolean {
 
 /** Are records of this kind only ever public, as what they say is of an identity, to everyone (12 §2)? */
 export function isPublicOnly(kind: string): boolean {
-  return kind === KEY_KIND || kind === ENCRYPTION_KEY_KIND || kind === AUTH_KIND || kind === HOMES_KIND;
+  return kind === KEY_KIND || kind === ENCRYPTION_KEY_KIND || kind === ERASURE_KIND || kind === AUTH_KIND || kind === HOMES_KIND;
 }
 
 /** Who may delete records of this kind, as its `deleters` names them: the author, unless it says otherwise (03 §3.6, 04 §5). */

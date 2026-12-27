@@ -249,7 +249,8 @@ so.** Any other record with such a `key` is invalid, and so is one of a `root`
 kind that a signing key signed, whatever the key's `allow` says.
 
 `root` is for what a stolen signing key must not be able to do, such as issue
-another ([Key records](01-keys.md#4-key-records)). A root is often offline, so
+another ([Key records](01-keys.md#4-key-records)) or delete everything
+([Erasures](04-versions.md#51-deleting-everything)). A root is often offline, so
 few kinds should have it. It goes:
 
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
@@ -612,18 +613,23 @@ field at most.
 ```
 
 Publishing a record deletes the records it names there, or all of an
-identity's, if its author may ([04 §5](04-versions.md#5-deletion)). A record
+identity's in the space, or everywhere, if its author may ([04 §5](04-versions.md#5-deletion)). A record
 without the field deletes nothing.
 
 - `true` goes on an `id`, an `address` or an `identity`.
 - What an `id` or `address` names MUST be in the record's space, or public with
   it. An address shows its space, so relays check it. An id's is checked once
   its record is known, by whoever acts on it.
+- An `identity` is for records in a space, or for a kind with `key` `root`
+  (§3.11), whose records outside one name their author
+  ([04 §5.1](04-versions.md#51-deleting-everything)).
 - What is deleted stays deleted, so its kind has no `slot`, `expires`
   `forbidden`, `deleters` `[]`, `publish` `store`, no `readers` or
   `unlisted`, and not `key` `null`.
 
-The protocol's own such kind is `deletion` ([04 §5](04-versions.md#5-deletion)).
+The protocol's own such kinds are `deletion`
+([04 §5](04-versions.md#5-deletion)) and `erasure`
+([04 §5.1](04-versions.md#51-deleting-everything)).
 
 ## 7. Indexes
 
@@ -707,8 +713,8 @@ and by `did:null:null` exactly when `null`), `expires`/`maxLifetime`, `body` and
 every type in it, all the way down, and §7.6's limits. An address in a field
 with `deletes` is in the record's space, or public with it, and one its author
 may delete ([04 §5](04-versions.md#5-deletion)), or in a space, one of a kind
-its owner or moderators may. An identity in one is the author, or in a space,
-anyone.
+its owner or moderators may. An identity in one is the author, in a record of
+a kind with `key` `root`, or in a space, anyone.
 
 ### 8.2 A definition
 
@@ -771,7 +777,7 @@ An invalid definition makes every record of its kind invalid.
 
 ## 9. The protocol's own kinds
 
-Seven kinds are part of the protocol. Their definitions are like any other, but
+Eight kinds are part of the protocol. Their definitions are like any other, but
 its rules name them: someone else couldn't have published them, and had relays
 and signers do the same.
 
@@ -780,6 +786,7 @@ and signers do the same.
 | `key` | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
 | `encryption-key` | Says which key to encrypt to for an identity | [06 §1](06-encryption.md#1-encryption-keys) |
 | `deletion` | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
+| `erasure` | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |
 | `auth` | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
 | `space` | Keeps records to its members | [12 §1](12-spaces.md#1-the-space-record) |
 | `member` | Lets someone into a space | [12 §3](12-spaces.md#3-members) |

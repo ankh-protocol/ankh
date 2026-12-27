@@ -587,10 +587,11 @@ takes a deletion ([04 §5](04-versions.md#5-deletion)).
 first. In that order, a failure between the two loses nothing.
 
 **Deleting everything cancels too.** A relay that takes a deletion of all of an
-identity's records ([04 §5.1](04-versions.md#51-deleting-everything)) MUST also
+identity's records, everywhere ([04 §5.1](04-versions.md#51-deleting-everything))
+or in a space ([04 §5.2](04-versions.md#52-everything-in-a-space)), MUST also
 cancel, of those the identity scheduled, each that the deletion would delete if
-it were published already, whatever its time. If the deletion isn't in a space,
-it also cancels those by nobody.
+it were published already, whatever its time. An erasure also cancels those by
+nobody.
 
 ### 7.4 What clients do
 

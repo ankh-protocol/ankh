@@ -3,7 +3,7 @@
 // from whom, for how much work, and how long it keeps them (10 §1.1).
 
 import { fail, isObject } from './codec.ts';
-import { DELETION_KIND, HOMES_KIND, KEY_KIND, type Definition } from './kinds.ts';
+import { DELETION_KIND, ERASURE_KIND, HOMES_KIND, KEY_KIND, type Definition } from './kinds.ts';
 import { checkRecordFilter, matchesRecord, type Filter, type MetaType, type QueryLimits } from './query.ts';
 import { revocationOf, type AnkhRecord } from './record.ts';
 
@@ -141,9 +141,9 @@ export function ruleFor<R extends { where: Filter }>(rules: readonly R[], e: Ank
 
 /**
  * Does a relay take a record whatever its rules say, and without a challenge,
- * from an identity whose key records it holds (10 §1.1, §2)? A deletion, a
- * key record that revokes a key, or a record of its homes (11 §2).
+ * from an identity whose key records it holds (10 §1.1, §2)? A deletion, an
+ * erasure, a key record that revokes a key, or a record of its homes (11 §2).
  */
 export function isAlwaysTaken(e: AnkhRecord): boolean {
-  return e.kind === DELETION_KIND || e.kind === HOMES_KIND || (e.kind === KEY_KIND && revocationOf(e) !== undefined);
+  return e.kind === DELETION_KIND || e.kind === ERASURE_KIND || e.kind === HOMES_KIND || (e.kind === KEY_KIND && revocationOf(e) !== undefined);
 }

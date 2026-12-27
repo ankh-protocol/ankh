@@ -14,6 +14,7 @@ import {
   createAuth,
   createNobodyRecord,
   DELETION_KIND,
+  ERASURE_KIND,
   formatAddress,
   MEMBER_KIND,
   publishRequest,
@@ -255,7 +256,7 @@ test('tokens and limited keys: only for scheduling, and only what the key schedu
   }
 });
 
-test('deleting everything cancels what is scheduled: everywhere, or in a space (04 §5.1)', async () => {
+test('deleting everything cancels what is scheduled: everywhere, or in a space (04 §5.1, §5.2)', async () => {
   const r = await start();
   try {
     for (const p of [ada, bea]) await r.publish(p.issue(0));
@@ -272,10 +273,10 @@ test('deleting everything cancels what is scheduled: everywhere, or in a space (
     assert.equal((await r.schedule(adas, ada)).status, 201);
     assert.equal((await r.call('POST', '/scheduled', r.as(bea), publishRequest(secret, standardKinds))).status, 201);
 
-    const all = (who: TestIdentity, whose: TestIdentity, space?: string) => record(who, { kind: DELETION_KIND, space, at: START, body: { identities: [whose.identity] } });
+    const all = (who: TestIdentity, whose: TestIdentity, space: string) => record(who, { kind: DELETION_KIND, space, at: START, body: { identities: [whose.identity] } });
     assert.equal((await r.publish(all(ada, bea, SPACE), ada)).status, 201);
     assert.deepEqual((await r.list(bea)).map((s) => s.id).sort(), [outside.id, secret.id].sort(), 'only what is in the space');
-    assert.equal((await r.publish(all(bea, bea))).status, 201);
+    assert.equal((await r.publish(record(bea, { signer: bea.root, kind: ERASURE_KIND, at: START, body: { identity: bea.identity } }))).status, 201);
     assert.deepEqual(await r.list(bea), []);
     r.pass(HOUR);
     assert.deepEqual(await r.found(K.post), [adas.id], 'and nobody else\'s');

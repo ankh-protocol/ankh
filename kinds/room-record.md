@@ -86,9 +86,9 @@ drop that too, its sender must have named a `deleter`:
   whose key record is on the room's relays. MUST NOT be the user's own, or that
   of another room.
 - It deletes as any `deleters` do ([04 §5](../spec/04-versions.md#5-deletion)):
-  one record by id, or all that name it at once
+  one record by id, or all that name it at once, by an erasure its root signs
   ([04 §5.1](../spec/04-versions.md#51-deleting-everything)), as when its owner
-  leaves.
+  leaves. So the app keeps its root.
 - It tells the relay which records in the room are by one person, though not
   who. Without it, only `expires` takes a record off relays.
 - Each costs a root and a key record, so an app MAY leave it out, or make it only

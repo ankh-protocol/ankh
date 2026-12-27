@@ -71,7 +71,7 @@ export interface Question {
   kinds: string[];
   /** What the kind's `scope` leads to in the record (03 §3.10). */
   scope: Record<string, unknown>;
-  /** How many records and addresses it deletes, or `everything`. */
+  /** How many records and addresses it deletes, or `everything` of an identity's in a space. */
   deletes: number | 'everything';
   info?: string;
 }

@@ -124,8 +124,8 @@ Besides [02 §8](02-records.md#8-validation), a record with `space` is valid
 only if:
 
 1. `space` is the short-form address of a record of kind `space`.
-2. Its kind isn't `key`, `encryption-key`, `auth` or `homes`. What those say
-   of an identity is for everyone: a key revoked in a space would be revoked
+2. Its kind isn't `key`, `encryption-key`, `erasure`, `auth` or `homes`. What those
+   say of an identity is for everyone: a key revoked in a space would be revoked
    nowhere.
 3. It isn't by nobody ([02 §6](02-records.md#6-records-by-nobody)), who has no
    role in one.
@@ -144,8 +144,9 @@ Definitions aren't records, so they're never in one
 - A **deletion**, of any kind ([04 §5](04-versions.md#5-deletion)), is in the
   same space as what it deletes: each address it names MUST be in its space
   (or public if it has none), and an id it names is removed only if that
-  record is in the same space. One in a space that names an identity reaches
-  only that space; a public one, naming its author, reaches every space
+  record is in the same space. One that names an identity reaches only its space
+  ([04 §5.2](04-versions.md#52-everything-in-a-space)); an erasure, which is
+  public, reaches every space
   ([04 §5.1](04-versions.md#51-deleting-everything)). The owner's and
   moderators' may name anyone's records (§4).
 
@@ -222,7 +223,7 @@ reason from a list:
   `deleters` `[]` ([03 §3.6](03-definitions.md#36-deleters)), nor, from a
   moderator, the space record or a member record.
 - It may name an identity, to remove everything they wrote in the space
-  ([04 §5.1](04-versions.md#51-deleting-everything)), within the same limits.
+  ([04 §5.2](04-versions.md#52-everything-in-a-space)), within the same limits.
   A member stays one, and may write again, until the owner deletes their
   member record.
 - Relays take one naming addresses its author may not delete by
@@ -236,7 +237,8 @@ reason from a list:
 ## 5. Deleting a space
 
 The owner deletes the space record ([04 §5](04-versions.md#5-deletion)), with
-a deletion in the space, or all their records
+a deletion in the space, all their records there
+([04 §5.2](04-versions.md#52-everything-in-a-space)), or everything
 ([04 §5.1](04-versions.md#51-deleting-everything)). Relays then treat the space
 as one they don't hold
 (§6.1): serve nothing, refuse new records, and SHOULD drop all of it except

@@ -479,7 +479,7 @@ AT Protocol's NSIDs, which resolve through DNS and so can change.
 ### What's in the protocol, and what's only a kind
 
 **If someone else could have published it as a kind, and every relay and
-signer would work the same, it isn't part of the protocol.** That leaves seven
+signer would work the same, it isn't part of the protocol.** That leaves eight
 kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 
 - A post passes the test: relays store it, index it and delete it by its
@@ -487,7 +487,8 @@ kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
   channels, though they look like machinery.
 - `key`, `space`, `member`, `auth` and `encryption-key` don't: rules name
   them. Nor does `homes`, which relays take from anyone whose keys they hold.
-  `deletion` does what any kind with `deletes` can, but relays ask less of it.
+  `deletion` does what any kind with `deletes` can, but relays ask less of it, and
+  of `erasure`.
 - The test goes both ways. A rule in the protocol that named a standard kind
   would make that kind part of it, and no one could replace it. So what's
   said of `mentions`, or of who gets a comment, is said of kinds, not of
@@ -505,7 +506,7 @@ else's kinds like guests.
 ### Kind definitions decide the rest
 
 **Definitions set slots and expiry. Clients decide pinning and merging.** The
-protocol defines only the means, plus seven kinds of its own.
+protocol defines only the means, plus eight kinds of its own.
 
 ### Definitions state their kinds' own rules
 
@@ -642,8 +643,8 @@ the same, or a union of two objects.
 
 **`key` `root` in a definition has the author's root sign its records, and no
 other record can name the root**
-([03 §3.11](../spec/03-definitions.md#311-key)). `key` and `encryption-key`
-have it.
+([03 §3.11](../spec/03-definitions.md#311-key)). `key`, `encryption-key`
+and `erasure` have it.
 
 - A stolen device could otherwise publish an encryption key of the thief's, and
   what people send from then on would be sealed to them. It could revoke the
@@ -652,7 +653,7 @@ have it.
   the root signs key records, and nothing else, was a rule about one kind's id.
 - It's named for the member it's about, as `slot`, `space` and `expires` are.
   With `null`, for records by nobody, it says all that a record's `key` can be.
-- `deleters` must be `[]`. A signing key can delete everything its author may, so
+- `deleters` must be `[]`. A signing key can delete any record its author may, so
   otherwise it could remove what it can't make.
 - `sign` never uses the root, whoever's kind it is. An app could ask for an
   encryption key of its own to be signed, and a person can't tell it from
@@ -770,7 +771,7 @@ Rejected:
 - The condition is the field's presence. One on a value, such as
   `"status": "deleted"`, would have to say what happens when it changes back.
   So a kind that deletes is regular, and never expires, or is deleted but
-  [with everything else](#deleting-everything-names-an-identity).
+  [with everything else](#deleting-everything-takes-the-root).
 - `meta.deletes` does what the one kind id did: finds every deletion, to copy
   or explain it, and limits keys. It is the one `meta` path `allow` takes, as
   the record and its definition fix it and every verifier has both.
@@ -784,22 +785,34 @@ The protocol's other kinds have one use each: checking any record needs
 one. `member` could become a field that grants a role, once a second kind
 needs it.
 
-### Deleting everything names an identity
+### Deleting everything takes the root
 
-**`deletes` on an `identity` deletes all that identity's records, so being
-forgotten takes one record**
-([04 §5.1](../spec/04-versions.md#51-deleting-everything)).
+**One record deletes all an identity published, and only the root can sign it**
+([04 §5.1](../spec/04-versions.md#51-deleting-everything)). In a space, signing
+keys can ([04 §5.2](../spec/04-versions.md#52-everything-in-a-space)).
 
 - One by one, people can delete only what they find, a record they missed
   can be published again, and the deletions list all they had.
 - A relay remembers one name and time per identity, as it does per address,
   and refuses even what it never had. That costs a lookup per record.
-- It is no new power: it deletes what the author could one by one. So the
-  kinds deleted still say who may, and wraps, whose `deleters` is their
+- **Being forgotten has to be final, and theft has to be repairable.** A relay
+  can't tell which of the two a record signed with the same key is. The root
+  tells them apart, so nothing needs undoing.
+- It's more than deleting one by one, a few hundred at a time, which a stolen signing key
+  can still do. That takes a list of what there is, and time in which the key can
+  be revoked. An erasure is one record, reaches spaces the thief can't
+  read, and keeps out what a relay never had.
+- It belongs with closing an identity, which takes the root anyway, to revoke its
+  keys.
+- The kinds deleted still say who may, and wraps, whose `deleters` is their
   reader, go too, as NIP-62 asks for gift wraps.
-- It is a field of `deletion`, not a kind of its own, so relays neither
-  challenge it nor ask a role in a space. Someone leaving shouldn't have to
+- It's a kind of its own, as a kind says what signs its records. Relays neither
+  challenge it nor refuse it by their rules: someone leaving shouldn't have to
   pay to.
+- It names its author, though it could be no one else, so that `deletes` and
+  `meta.deletes` mean what they do in any kind.
+- In a space, signing keys do it, by the kind `deletion`: a moderator's root is
+  offline, and what's lost is one space's.
 - A public one reaches into spaces. Otherwise what's left would be what was
   most private, in spaces its author may no longer be able to read. It names
   none of them, so it reveals none.
@@ -807,15 +820,19 @@ forgotten takes one record**
   would list a spammer's records while more arrive.
 - Earlier public deletions go, as they do nothing more. They could carry
   text, and they list what was deleted.
-- Key records stay: without them no one could check the deletion, or that a
-  key was revoked.
+- Key records stay: without them no one could check what's published later, or
+  that a key was revoked.
 
-The cost: a stolen key can delete everything with one record. It could
-already, a few hundred at a time, so asking for the root here would stop no one. Signers
-always ask, and `allow` can keep a key from it
-([01 §4.1](../spec/01-keys.md#41-limited-keys)).
+The cost: whoever has lost their root can delete only what they can name.
 
 Rejected:
+
+- Letting any key do it, with signers that always ask. A thief's signer doesn't.
+- Lifting it if its key is later marked `compromised`. Someone who had meant it
+  could undo it by mistake, years later.
+- A key that deletes only what it signed. Nobody could unfollow on a laptop whom
+  they followed on a phone, and a lost phone's posts would take the root, which
+  people would then keep at hand.
 
 - `deletes` on a `filter`, with `{}` for everything. It could say "my posts
   before 2025", but relays would run every filter anyone ever published on
@@ -1290,7 +1307,7 @@ path can't say the bytes are a definition.
 A kind is still the CID that `ipfs add --cid-version=1` gives, so gateways
 serve it anyway.
 
-### Relays ship with seven kinds
+### Relays ship with eight kinds
 
 **A relay has only the protocol's own kinds until records teach it others**
 ([07 §4](../spec/07-relays.md#4-kinds)).

@@ -12,7 +12,7 @@ import { b64u } from '../src/codec.ts';
 import { createAuth } from '../src/auth.ts';
 import { deriveSecret } from '../src/derive.ts';
 import { encryptRecord } from '../src/encrypted.ts';
-import { ALL_DEFINITIONS, AUTH_DEFINITION, AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, POST_DEFINITION, POST_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, AUTH_DEFINITION, AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, POST_DEFINITION, POST_KIND, SPACE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { formatAddress } from '../src/address.ts';
 import { AnkhSigner, MAX_MESSAGE_BYTES, readPermissions, type Permission, type Question, type User } from '../src/signer.ts';
 import { browserProvider, SignerError, SocketSigner, socketClient, type CallSigner } from '../src/transports.ts';
@@ -159,13 +159,13 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     assert.deepEqual(await failure(signer({ method: 'derive', params: { identity, info: '' } })), { code: 'invalid' });
   });
 
-  test(`${name}, permissions are narrowed by scope, and never cover deleting everything`, async () => {
+  test(`${name}, permissions are narrowed by scope, and never cover deleting everything in a space`, async () => {
     const user = someone();
     const signer = await open(user);
     const url = 'https://relay.example.com';
     await signer({
       method: 'connect',
-      params: { permissions: [{ method: 'sign', kind: POST_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url } }, { method: 'sign', kind: DELETION_KIND }], definitions: [POST_DEFINITION, AUTH_DEFINITION, DELETION_DEFINITION] },
+      params: { permissions: [{ method: 'sign', kind: POST_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url } }, { method: 'sign', kind: DELETION_KIND }, { method: 'sign', kind: DELETION_KIND, space: true }], definitions: [POST_DEFINITION, AUTH_DEFINITION, DELETION_DEFINITION] },
     });
     const auth = (to: string) => {
       const { id: _, sig: __, ...template } = createAuth({ author: identity, signer: signerOf, url: to, now: T0 });
@@ -173,12 +173,15 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     };
     await auth(url);
     await signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
-    const erase = (body: object, definitions: Definition[]) => signer({ method: 'sign', params: { identity, record: { kind: DELETION_KIND, published: at(1), body }, definitions } });
+    const erase = (body: object, definitions: Definition[], space?: string) => signer({ method: 'sign', params: { identity, record: { kind: DELETION_KIND, published: at(1), ...(space ? { space } : {}), body }, definitions } });
     await erase({ addresses: [formatAddress(identity, POST_KIND, 'x')] }, [DELETION_DEFINITION, POST_DEFINITION]);
     assert.equal(user.asked.length, 0);
     await auth('https://other.example');
     assert.deepEqual(user.asked.at(-1)!.scope, { 'body.url': 'https://other.example' });
-    await erase({ identities: [identity] }, [DELETION_DEFINITION]);
+    const club = formatAddress(identity, SPACE_KIND, 'club');
+    await erase({ addresses: [formatAddress(identity, POST_KIND, 'x', club)] }, [DELETION_DEFINITION, POST_DEFINITION], club);
+    assert.equal(user.asked.length, 1);
+    await erase({ identities: [identity] }, [DELETION_DEFINITION], club);
     assert.equal(user.asked.at(-1)!.deletes, 'everything');
     assert.equal(user.asked.length, 2);
   });

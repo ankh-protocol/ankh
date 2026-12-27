@@ -15,6 +15,7 @@ import {
   checkDefinition,
   definitionBytes,
   DELETION_KIND,
+  ERASURE_KIND,
   HOMES_KIND,
   KEY_KIND,
   kindOf,
@@ -853,9 +854,9 @@ function keyVectors() {
   const signerKey = signer.issue(0, { at: 700_000 });
   const keyRecords = [phone, laptop, tablet, phoneLost, phoneRenewed, laptopRenewed, tabletRetired, ivyKey, chessKey, mldsaKeyRecord, appKey, signerKey];
 
-  /** A regular record, by Heidi with signing key n. */
-  const regular = (n: number, o: { at: number; body: Body; kind?: string }): AnkhRecord =>
-    createRecord({ author: id, signer: heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
+  /** A regular record, by Heidi with signing key n, or her root. */
+  const regular = (n: number | 'root', o: { at: number; body: Body; kind?: string }): AnkhRecord =>
+    createRecord({ author: id, signer: n === 'root' ? heidi.root : heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
   /** An addressable record, by Heidi with signing key n, or her root. */
   const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; edits?: AnkhRecord; published?: string; space?: string; expires?: string }): AnkhRecord =>
     createRecord({
@@ -1023,8 +1024,11 @@ function keyVectors() {
     { name: 'a correction, a kind with a field that deletes, naming that statement, which it deletes: valid', record: regular(1, { at: 360_600, kind: K.correction, body: { content: 'It is on Friday.', replaces: mistaken.id } }) },
     { name: 'a correction naming nothing to delete: valid', record: regular(1, { at: 360_700, kind: K.correction, body: { content: 'It is at noon.' } }) },
     { name: 'a deletion naming an identity among its addresses: invalid', record: regular(1, { at: 361_000, kind: DELETION_KIND, body: { addresses: [ivy.identity] } }) },
-    { name: 'a deletion of all its author\'s records, by their identity, dated before any of them: valid', record: regular(1, { at: -1_000, kind: DELETION_KIND, body: { identities: [id] } }) },
-    { name: 'a deletion of all Ivy\'s records, by another author: invalid', record: regular(1, { at: 361_100, kind: DELETION_KIND, body: { identities: [ivy.identity] } }) },
+    { name: 'an erasure of all its author\'s records, signed by the root, dated before any of them: valid', record: regular('root', { at: -1_000, kind: ERASURE_KIND, body: { identity: id } }) },
+    { name: 'an erasure signed by a signing key, not the root: invalid', record: regular(1, { at: 361_050, kind: ERASURE_KIND, body: { identity: id } }) },
+    { name: 'an erasure of all Ivy\'s records, by another author: invalid', record: regular('root', { at: 361_100, kind: ERASURE_KIND, body: { identity: ivy.identity } }) },
+    { name: 'a deletion of all its author\'s records, outside a space: invalid, as a signing key signed it', record: regular(1, { at: 361_200, kind: DELETION_KIND, body: { identities: [id] } }) },
+    { name: 'a deletion signed by the root, which its kind doesn\'t say: invalid', record: regular('root', { at: 361_300, kind: DELETION_KIND, body: { ids: [fromTablet.id] } }) },
     { name: 'a deletion naming an address among its ids: invalid', record: regular(1, { at: 361_500, kind: DELETION_KIND, body: { ids: [formatAddress(id, K.article, slot)] } }) },
     { name: 'a deletion naming nothing: invalid', record: regular(1, { at: 361_600, kind: DELETION_KIND, body: { content: 'Nothing.' } }) },
     { name: 'a deletion naming Ivy\'s post: invalid, since it isn\'t its author\'s', record: regular(1, { at: 361_700, kind: DELETION_KIND, body: { addresses: [ivyPostAddress] } }) },
@@ -1642,7 +1646,7 @@ function keyVectors() {
   const v2d = byIvy(600_650, v1.slot!, lounge, 'First, edited on a slow clock.', v1);
   const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_000), space: den, body: { content: 'Never mind.' } });
   const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_100), space: den, body: { ids: [judyNote.id] } });
-  const everyone = (who: typeof judy, ms: number, whose: string, space?: string, n = 0) =>
+  const everyone = (who: typeof judy, ms: number, whose: string, space: string, n = 0) =>
     createRecord({ author: who.identity, signer: who.signing(n), kind: DELETION_KIND, published: at(ms), space, body: { identities: [whose] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
   for (const e of [...keyRecords, judyKey]) publisher.put(e);
@@ -1682,9 +1686,9 @@ function keyVectors() {
     step('the same by the owner', everyone(heidi, 601_300, ivy.identity, lounge, 1), id),
     step('the latest of Ivy\'s edits again: deleted', v2c, ivy.identity),
     step('a post by Ivy there published after the deletion: taken, as Ivy is still a member', byIvy(601_400, 'b7qnt2rk5wzfa', lounge, 'Sorry.'), ivy.identity),
-    step('a deletion of all Ivy\'s records, everywhere, by Ivy', everyone(ivy, 601_500, ivy.identity)),
-    step('Ivy\'s post in the hidden space again: deleted, though the deletion was public', ivyDen, ivy.identity),
-    step('a public post of Ivy\'s that the relay never had, published before the deletion: deleted', ivyPost),
+    step('an erasure of all Ivy\'s records, everywhere, signed by Ivy\'s root', createRecord({ author: ivy.identity, signer: ivy.root, kind: ERASURE_KIND, published: at(601_500), body: { identity: ivy.identity } })),
+    step('Ivy\'s post in the hidden space again: deleted, though the erasure was public', ivyDen, ivy.identity),
+    step('a public post of Ivy\'s that the relay never had, published before the erasure: deleted', ivyPost),
   ];
 
   // Requests to publish (07 §2), in order, to a store that knows only the protocol's own kinds.

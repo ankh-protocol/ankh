@@ -535,6 +535,12 @@ const DRAWINGS: Record<string, Drawing> = {
       v.part('body/content', `“${v.text('body/content')}”`, { as: 'div' }),
     ],
   },
+  erasure: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-event', icon('bin'), v.person('author'), 'erased', v.part('body/identity', 'everything they had published', { note: 'All records of the identity named, which is always the author’s own.' }), v.when('published')),
+    ],
+  },
   auth: {
     caption: 'As a signer might show it',
     draw: (v) => [

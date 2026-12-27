@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, formatKey, keySlot, parseKey, rootOf } from '../src/algs.ts';
 import { acceptsRecord, resolveKey } from '../src/keys.ts';
-import { DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
+import { DELETION_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import type { AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, kem, record, makeIdentity, storeWith, T0, testKinds, text } from './helpers.ts';
@@ -135,9 +135,12 @@ test('a stolen signing key can neither replace, revoke nor delete an encryption 
   const theirs = kem('mallory/0').key;
   assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, slot: keySlot(alice.identity, theirs), body: { publicKey: theirs } })), 'invalid');
   assert.equal(code(record(alice, { kind: ENCRYPTION_KEY_KIND, at: 10, edits: mine, slot: mine.slot, body: { publicKey: own, revoked: 'compromised' } })), 'invalid');
-  assert.equal(code(record(alice, { kind: DELETION_KIND, at: 10, body: { identities: [alice.identity] } })), 'ok');
+  assert.equal(code(record(alice, { kind: DELETION_KIND, at: 10, body: { identities: [alice.identity] } })), 'invalid');
+  // Nor does the root's own erasure take it along.
+  const erasure = record(alice, { signer: alice.root, kind: ERASURE_KIND, at: 10, body: { identity: alice.identity } });
+  assert.equal(code(erasure), 'ok');
   assert.deepEqual(s.query({ where: { author: alice.identity, kind: ENCRYPTION_KEY_KIND } }).map((e) => e.id), [mine.id]);
   // Its root signed it, so a client that knows no type of signing key can still check it (08 §7).
   const found = s.query({ where: { author: alice.identity }, accept: { alg: [] } });
-  assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([KEY_KIND, ENCRYPTION_KEY_KIND]));
+  assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([KEY_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND]));
 });

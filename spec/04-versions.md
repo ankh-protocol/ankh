@@ -67,8 +67,8 @@ Sort by `published`, so edits don't bump records.
 
 A **deletion** is a record that names others in a field with `deletes`
 ([03 §6.2](03-definitions.md#62-deletes)): regular records by id, or
-addresses, in its space or none; or identities, for all of their records
-(§5.1). It deletes those its author may:
+addresses, in its space or none; or in a space, identities, for all of their
+records there (§5.2). It deletes those its author may:
 
 | Who | May delete |
 | --- | --- |
@@ -134,7 +134,7 @@ say who may. The kind `deletion` is for only deleting:
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
   them again with `deleted`. A later `published` starts the address over.
 - Relays MUST keep every deletion that deleted something they had, or it could
-  come back, and SHOULD keep the rest, but those §5.1 removes. They pass them
+  come back, and SHOULD keep the rest, but those an erasure removes (§5.1). They pass them
   on. `meta.deletes` finds them, of every kind
   ([02 §4.6](02-records.md#46-metadeletes)): `{"meta.deletes": {"$exists": true}}`,
   or with an id, address or identity, what deleted it.
@@ -144,27 +144,43 @@ say who may. The kind `deletion` is for only deleting:
 
 ### 5.1 Deleting everything
 
-Someone who wants to be forgotten names themselves:
+Someone who wants to be forgotten publishes an **erasure**, a deletion that
+their root signs:
 
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<deletion>",
+  "key": "bafkreiacm6…4dxa",
+  "kind": "<erasure>",
   "published": "2026-12-23T12:00:00.000Z",
-  "body": { "identities": ["did:key:uoCQVf6g…tppw"] },
+  "body": { "identity": "did:key:uoCQVf6g…tppw" },
   …
 }
 ```
 
-A deletion that names an identity deletes these, if `published` ≤ its own:
+```json definition
+{
+  "name": "erasure",
+  "key": "root",
+  "expires": "forbidden",
+  "deleters": [],
+  "body": {
+    "type": "object",
+    "fields": {
+      "identity": { "type": "identity", "deletes": true }
+    },
+    "required": ["identity"]
+  }
+}
+```
 
-| It names | In | It deletes |
-| --- | --- | --- |
-| Its author | no space | every record they may delete, public or in any space, and their public deletions |
-| Its author | a space | every record they may delete in that space |
-| Someone else | a space | every record that identity wrote there that its author may remove, as owner or moderator ([12 §4](12-spaces.md#4-removal)) |
-| Someone else | no space | nothing: it is `invalid` ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)) |
+It deletes every record its author may delete, public or in any space, and
+their public deletions, if `published` ≤ its own.
 
+- **Only the root can do it.** Outside a space, a record that names an identity
+  in a field with `deletes` is `invalid` unless its kind has `key` `root` and the
+  identity is its author ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)).
+  So a stolen signing key can't, nor can an app.
 - **What they may delete** is every record whose kind's `deleters` name them:
   by default all they wrote, and also what others wrote that names them, such
   as wraps to them ([Wrap](../kinds/wrap.md)). An owner's or
@@ -179,11 +195,35 @@ A deletion that names an identity deletes these, if `published` ≤ its own:
 - **Public deletions go too**, whatever their kinds say in `deleters`: a
   public deletion reaches only what this one does. In a space they stay, since
   a moderator's may have removed others' records.
-- **What stays:** key records, which verify the deletion itself, and all
-  others of kinds with `deleters` `[]`; and what others wrote about them.
-- A space's record is its owner's, so an owner who deletes everything, or
-  everything in the space, deletes the space
+- **What stays:** key records, and all others of kinds with `deleters` `[]`; and
+  what others wrote about them.
+- Spaces they own go, as the spaces' records are theirs
   ([12 §5](12-spaces.md#5-deleting-a-space)).
 - It is for every relay: it can't name some of them. Clients SHOULD send it to
   each relay that may have the identity's records.
 - Relays that don't follow it, and people who kept copies, still have them.
+
+### 5.2 Everything in a space
+
+In a space, a deletion of any kind may name identities, and signing keys sign
+it:
+
+```json record
+{
+  "author": "did:key:uoCQVf6g…tppw",
+  "kind": "<deletion>",
+  "published": "2026-12-23T12:00:00.000Z",
+  "space": "ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk",
+  "body": { "identities": ["did:key:uoCQVf6g…tppw"] },
+  …
+}
+```
+
+| It names | It deletes, in that space |
+| --- | --- |
+| Its author | every record they may delete, as in §5.1 |
+| Someone else | every record that identity wrote that its author may remove, as owner or moderator ([12 §4](12-spaces.md#4-removal)) |
+
+It goes by `published`, cancels what's scheduled, and is remembered, as an
+erasure is. An owner who names themselves deletes the space
+([12 §5](12-spaces.md#5-deleting-a-space)).

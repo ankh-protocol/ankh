@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { CIPHERTEXT_TYPE, NOBODY } from '../src/algs.ts';
 import { concat, b64u, AnkhError, cidOf } from '../src/codec.ts';
-import { canDelete, checkDefinition, DELETION_DEFINITION, DELETION_KIND, KEY_KIND, kindOf, MEMBER_KIND, SPACE_KIND, standardKinds, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { canDelete, checkDefinition, definitionBytes, DELETION_DEFINITION, DELETION_KIND, ERASURE_DEFINITION, ERASURE_KIND, KEY_KIND, kindOf, MEMBER_KIND, SPACE_KIND, standardKinds, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { publishResponse } from '../src/http.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkQuery, matchesRecord, type Filter } from '../src/query.ts';
@@ -163,7 +163,10 @@ test('in a space: moderators delete by any kind that does; others need a role to
   assert.equal(s.get(dropped.id), undefined, 'one that deleted nothing isn\'t');
 });
 
-test('naming its author, a public deletion deletes all they may, everywhere, and refuses it again (04 §5)', () => {
+/** All of someone's records deleted, everywhere (04 §5.1). */
+const erasure = (who: typeof gina, ms: number) => record(who, { signer: who.root, kind: ERASURE_KIND, at: ms, body: { identity: who.identity } });
+
+test('an erasure deletes all its author may, everywhere, and refuses it again (04 §5.1)', () => {
   const s = store();
   const SPACE = formatAddress(hugo.identity, SPACE_KIND, 'theirs');
   const OWN = formatAddress(gina.identity, SPACE_KIND, 'mine');
@@ -187,7 +190,7 @@ test('naming its author, a public deletion deletes all they may, everywhere, and
   // Never held: it can't come in afterwards either.
   const unseen = record(gina, { at: 9, body: text('elsewhere') });
 
-  const vanish = record(gina, { kind: DELETION_KIND, at: 20, body: { identities: [gina.identity] } });
+  const vanish = erasure(gina, 20);
   assert.deepEqual(s.publish(vanish), { ok: true });
   assert.deepEqual(s.publish(vanish), { ok: true, duplicate: true });
   for (const e of [...gone, unseen]) {
@@ -208,7 +211,7 @@ test('naming its author, a public deletion deletes all they may, everywhere, and
   assert.deepEqual(ids(s.query({ where: { 'meta.deletes': gina.identity } })), [vanish.id]);
 
   // A later one takes the earlier one's place, and an earlier one isn't taken after it.
-  const again = record(gina, { kind: DELETION_KIND, at: 60, body: { identities: [gina.identity] } });
+  const again = erasure(gina, 60);
   assert.equal(code(s.publish(again)), 'ok');
   assert.equal(s.get(vanish.id), undefined);
   assert.equal(code(s.publish(vanish)), 'deleted');
@@ -217,8 +220,43 @@ test('naming its author, a public deletion deletes all they may, everywhere, and
 
 test('outside spaces, no one deletes another\'s records by naming them, whatever the kind', () => {
   const s = store();
-  const r = s.publish(record(gina, { kind: DELETION_KIND, body: { identities: [gina.identity, hugo.identity] } }));
-  assert.ok(!r.ok && r.code === 'invalid' && /only its author's records/.test(r.message));
+  const refused = (e: AnkhRecord, why: RegExp) => {
+    const r = s.publish(e);
+    assert.ok(!r.ok && r.code === 'invalid' && why.test(r.message));
+  };
+  refused(record(gina, { signer: gina.root, kind: ERASURE_KIND, body: { identity: hugo.identity } }), /only its author's records/);
+  refused(record(gina, { kind: DELETION_KIND, body: { identities: [hugo.identity] } }), /only its author's records/);
+});
+
+test('outside spaces, only the root deletes all of its identity\'s records, whatever the kind (04 §5.1)', () => {
+  const s = store();
+  const MINE: Definition = { name: 'mine', expires: 'forbidden', deleters: [], body: { type: 'object', fields: { who: { type: 'identity', deletes: true } } } };
+  const ROOTS: Definition = { ...MINE, key: 'root' };
+  for (const d of [MINE, ROOTS]) s.addDefinition(kindOf(d), definitionBytes(d));
+  const said = record(gina, { at: 1, body: text('Still here.') });
+  assert.equal(code(s.publish(said)), 'ok');
+  const own = { identity: gina.identity };
+  const why = (e: AnkhRecord) => {
+    const r = s.publish(e);
+    return r.ok ? 'ok' : r.message;
+  };
+  assert.match(why(record(gina, { kind: ERASURE_KIND, at: 2, body: own })), /signed by the author's root/);
+  assert.match(why(record(gina, { signer: gina.root, kind: DELETION_KIND, at: 2, body: { identities: [gina.identity] } })), /signed by a signing key/);
+  for (const e of [record(gina, { kind: DELETION_KIND, at: 2, body: { identities: [gina.identity] } }), record(gina, { kind: kindOf(MINE), at: 2, body: { who: gina.identity } })]) {
+    assert.match(why(e), /only a record that the root signs/);
+  }
+  assert.ok(s.get(said.id));
+  assert.equal(why(record(gina, { signer: gina.root, kind: kindOf(ROOTS), at: 2, body: { who: gina.identity } })), 'ok');
+  assert.equal(s.get(said.id), undefined);
+});
+
+test('an erasure is taken though every signing key is compromised, whatever the rules, and never in a space (04 §5.1, 10 §1.1)', () => {
+  const s = storeWith(NOW, [gina], { rules: [{ where: { kind: KEY_KIND } }] });
+  assert.equal(code(s.publish(gina.issue(0, { at: 1, edits: gina.issue(0), revoked: 'compromised' }))), 'ok');
+  assert.equal(code(s.publish(erasure(gina, 2))), 'ok');
+  const inside = record(gina, { signer: gina.root, kind: ERASURE_KIND, space: formatAddress(gina.identity, SPACE_KIND, 'club'), body: { identity: gina.identity } });
+  const r = s.publish(inside, gina.identity);
+  assert.ok(!r.ok && /never in a space/.test(r.message));
 });
 
 test('in a space, naming an identity reaches only that space; others\' takes a moderator, and spares what only the owner writes (12 §4)', () => {
@@ -271,6 +309,7 @@ test('a key\'s limits on meta.deletes cover identities (01 §4.1)', () => {
   assert.equal(matchesRecord(e, but, DELETION_DEFINITION), false);
   assert.equal(matchesRecord(one, but, DELETION_DEFINITION), true);
   assert.equal(matchesRecord(e, { 'meta.deletes': { $exists: false } }, DELETION_DEFINITION), false);
+  assert.equal(matchesRecord(erasure(gina, 0), { 'meta.deletes': gina.identity }, ERASURE_DEFINITION), true);
 });
 
 test('whom an address\'s slot names may delete it, if its kind\'s deleters say slot, in a space or out of one (03 §3.6, 04 §5)', () => {
@@ -302,6 +341,6 @@ test('whom an address\'s slot names may delete it, if its kind\'s deleters say s
 
   // Deleting everything reaches what names them, too.
   assert.equal(send(invite(20)), 201);
-  assert.equal(send(record(hugo, { kind: DELETION_KIND, at: 21, body: { identities: [hugo.identity] } })), 201);
+  assert.equal(send(erasure(hugo, 21)), 201);
   assert.equal(s.get(invite(20).id), undefined);
 });

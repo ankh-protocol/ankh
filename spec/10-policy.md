@@ -93,7 +93,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
   ([08 §2.3](08-queries.md#23-spaces-readers-and-unlisted-records)). A relay that takes records
   in spaces has rules that name them.
 - **Whatever its rules say**, a relay takes these from an identity whose key
-  records it holds: records of kinds `deletion` and `homes`
+  records it holds: records of kinds `deletion`, `erasure` and `homes`
   ([11 §2](11-homes.md#2-finding-them)), and key records that revoke a key, each
   of up to 65,536 bytes.
 - A relay that takes an author's records MUST take their key records.
@@ -185,7 +185,7 @@ it challenges again.
 - Relays MUST NOT challenge these from an identity whose key records they
   hold: a key record that revokes a key
   ([01 §7](01-keys.md#7-changing-and-revoking-keys)), and records of kinds
-  `deletion` and `homes`. Other kinds that delete
+  `deletion`, `erasure` and `homes`. Other kinds that delete
   ([04 §5](04-versions.md#5-deletion)) may carry anything, so they are
   challenged as any record is.
 

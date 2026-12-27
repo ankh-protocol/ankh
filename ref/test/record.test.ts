@@ -366,7 +366,7 @@ test('signatures: tampering, the wrong context and the wrong key are refused', (
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.record) })), /bad signature/);
 });
 
-test('deletions are regular, and name their author\'s records by id and address, or all of them by identity, never others\' or key records', () => {
+test('deletions are regular, and name their author\'s records by id and address, never others\', key records or, outside a space, all of an identity\'s', () => {
   const post = record(dave, { body: text('oops') });
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
   const del = (body: Record<string, unknown>) => record(dave, { kind: DELETION_KIND, at: 10, body: body as Body });
@@ -375,7 +375,7 @@ test('deletions are regular, and name their author\'s records by id and address,
   assert.deepEqual(deletedTargets(ok, DELETION_DEFINITION), { ids: [post.id], addresses: [addr(K.article, 'x')], identities: [] });
   assert.equal(check(del({ ids: [post.id] })).valid, true, 'ids alone');
   assert.equal(check(del({ addresses: [addr(K.article, 'x')] })).valid, true, 'addresses alone');
-  assert.equal(check(del({ identities: [dave.identity] })).valid, true, 'their own identity alone');
+  assert.match(reason(check(del({ identities: [dave.identity] }))), /only a record that the root signs/);
   assert.match(reason(check(del({ identities: [makeIdentity('dave-impostor').identity] }))), /outside spaces, a record deletes only its author's records/);
   assert.match(reason(check(del({}))), /must have at least one of ids, addresses, identities/);
   assert.match(reason(check(del({ content: 'nothing' }))), /must have at least one of ids, addresses/);

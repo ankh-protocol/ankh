@@ -812,7 +812,8 @@ What a client may do without the user being asked. It asks for them in
 - Any `nostr-` permission also allows `nostr-key`.
 - When a permission's kind has a field with `deletes`
   ([03 §6.2](03-definitions.md#62-deletes)), the signer MUST say that it lets the
-  client delete. It never covers deleting all of an identity's records (§6.1).
+  client delete. It never covers deleting all of an identity's records in a space
+  (§6.1).
 
 ## 5. Transports
 
@@ -991,10 +992,15 @@ the values there, and permissions can be narrowed to them (§4).
 
 **Deletions.** When a record deletes others
 ([04 §5](04-versions.md#5-deletion)), whatever its kind's name, the signer
-MUST say so when it asks, and how many. If it deletes all of an identity's
-([04 §5.1](04-versions.md#51-deleting-everything)), the signer MUST ask every
-time, whatever was allowed (§4), and say that everything goes, everywhere or
-in which space, and can't be brought back.
+MUST say so when it asks, and how many. If it deletes all of an identity's in
+a space ([04 §5.2](04-versions.md#52-everything-in-a-space)), the signer MUST ask
+every time, whatever was allowed (§4), and say whose, in which space, and that it
+can't be brought back.
+
+**Erasures** ([04 §5.1](04-versions.md#51-deleting-everything)) have no method, as
+the root signs them: no client can ask for one. A signer that holds the root MAY
+make one when the user asks the signer itself. It MUST first say that everything
+goes, everywhere, and can't be brought back.
 
 **Nostr.** The signer MUST say that it's for Nostr, and SHOULD show which key. A
 kind 5 event deletes others, and the signer MUST say so. A kind 62 event asks

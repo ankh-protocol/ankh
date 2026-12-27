@@ -149,6 +149,29 @@
       "indexes": {}
     },
     {
+      "name": "erasure (the spec's)",
+      "definition": {
+        "name": "erasure",
+        "key": "root",
+        "expires": "forbidden",
+        "deleters": [],
+        "body": {
+          "type": "object",
+          "fields": {
+            "identity": {
+              "type": "identity",
+              "deletes": true
+            }
+          },
+          "required": [
+            "identity"
+          ]
+        }
+      },
+      "id": "bafkreievuc6jv4aacfjdricpepp5qabuhik5lpafqjstnawrpjthxkm45m",
+      "indexes": {}
+    },
+    {
       "name": "auth (the spec's)",
       "definition": {
         "name": "auth",

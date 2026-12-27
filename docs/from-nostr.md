@@ -131,7 +131,7 @@ Named by their definition's hash: no registry
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
 | `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…`, whose `protocol` is `nostr`, for those not on Ankh. Relay hints and petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
-| `62` | `deletion` of its author's identity ([04 §5.1](../spec/04-versions.md#51-deleting-everything)) | regular |
+| `62` | `erasure`, signed by the root ([04 §5.1](../spec/04-versions.md#51-deleting-everything)) | regular |
 | `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([Private data](../kinds/design.md#private-data)) | the app's choice |
 | `6`, `16` | `repost` ([Repost](../kinds/repost.md)); the event isn't copied into it | made from its subject |
 | `7`, `17` | `reaction` ([Reaction](../kinds/reaction.md)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
@@ -181,14 +181,15 @@ The definition says whether records can be edited, not a number range
 
 ### Deletion
 
-`deletion` lists `ids`, `addresses` or `identities`. It deletes others' records
+`deletion` lists `ids`, `addresses` or, in a space, `identities`. It deletes others' records
 only where their kind's `deleters` or a role in their space allows it, and never
 key records ([04 §5](../spec/04-versions.md#5-deletion)). Unlike kind 5, it isn't the only
 kind that deletes: any may, by a field with `deletes`, and `meta.deletes`
 finds them all.
 
-**Vanishing (NIP-62)** is a `deletion` whose `identities` names its author
-([04 §5.1](../spec/04-versions.md#51-deleting-everything)). It takes wraps to
+**Vanishing (NIP-62)** is an `erasure`
+([04 §5.1](../spec/04-versions.md#51-deleting-everything)), which only the root
+signs, so a stolen signing key can't. It takes wraps to
 them along, and reaches into spaces. It is for every relay, like
 `ALL_RELAYS`; there is none for one relay. Key records stay.
 
@@ -293,9 +294,10 @@ reads the page itself:
 
 ## Keys and identity
 
-The root signs only the identity's other keys: **key records** for those that
-sign ([01](../spec/01-keys.md)), and the key to encrypt to
-([06 §1](../spec/06-encryption.md#1-encryption-keys)).
+The root signs **key records**, for the keys that sign
+([01](../spec/01-keys.md)), the key to encrypt to
+([06 §1](../spec/06-encryption.md#1-encryption-keys)), and erasures
+([04 §5.1](../spec/04-versions.md#51-deleting-everything)).
 
 | Nostr | Ankh |
 | --- | --- |

@@ -78,11 +78,11 @@ a new device, or a thief's.
 ## Deleting
 
 Only `to` may delete a wrap ([04 §5](../spec/04-versions.md#5-deletion)), or
-all of theirs at once
+all of theirs, with everything else, by an erasure
 ([04 §5.1](../spec/04-versions.md#51-deleting-everything)). Clients MUST NOT
 delete one only because it was read: the user's other devices, and their next,
 get what's in it from there. As `published` is up to 48
-hours early, deleting all of theirs also stops some wraps sent in the 48 hours
+hours early, an erasure also stops some wraps sent in the 48 hours
 after. A deletion of one is signed and public: it shows that `to` deleted that
 id, not that it was a wrap. The sender can't take one back.
 

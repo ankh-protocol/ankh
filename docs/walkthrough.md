@@ -22,7 +22,7 @@ never changes:
 did:key:uoCQVf6g…tppw
 ```
 
-The root signs only the identity's other keys. A **key record** issues one that
+The root signs the identity's other keys, and hardly anything else. A **key record** issues one that
 signs everything else, such as this one for her phone:
 
 ```json record

@@ -236,7 +236,7 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): Dele
 
 /**
  * 03 §6.2: the addresses a record deletes are in its space, and outside spaces
- * it deletes no identity's records but its author's. An id's space is checked
+ * it deletes no identity's records but its author's, and only if the root signed it. An id's space is checked
  * once its record is known, by whoever acts on it. Whether
  * the author may name others' records in a space is the store's to decide,
  * from the roles it holds. What an address's kind allows takes its
@@ -245,7 +245,10 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): Dele
  */
 function checkDeletes(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
   for (const { value, type } of namedToDelete(d, x.body)) {
-    if (type === 'identity' && x.space === undefined && value !== x.author) fail('invalid', `${value}: outside spaces, a record deletes only its author's records`);
+    if (type === 'identity' && x.space === undefined) {
+      if (value !== x.author) fail('invalid', `${value}: outside spaces, a record deletes only its author's records`);
+      if (!isRootSigned(d)) fail('invalid', `${value}: outside spaces, only a record that the root signs deletes all of an identity's`);
+    }
     if (type !== 'address') continue;
     const a = parseAddress(value)!;
     if (a.space !== x.space) fail('invalid', `${value}: must be in the same space as the record`);

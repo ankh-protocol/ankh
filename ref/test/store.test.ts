@@ -4,7 +4,7 @@ import { formatAddress } from '../src/address.ts';
 import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
-import { definitionBytes, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { definitionBytes, DELETION_KIND, ERASURE_KIND, KEY_DEFINITION, KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { currentOf, type DefinitionResult, type PutResult } from '../src/store.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text, following, reacting } from './helpers.ts';
@@ -583,9 +583,9 @@ test('after a compromise, another key repairs what it can: it signs again, repla
   assert.deepEqual(fresh.publish(again), { ok: true });
   for (const s of [had, fresh]) assert.deepEqual(s.query({ where: { kind: K.article } }).map((e) => e.id), [again.id]);
 
-  // What a thief deleted starts over at its address, but not with its old date.
+  // What was erased starts over at its address, but not with its old date.
   const wiped = store();
-  for (const r of [laptop, old, ev({ kind: DELETION_KIND, at: 500, body: { identities: [me] } }), revoked]) assert.equal(wiped.publish(r).ok, true);
+  for (const r of [laptop, old, record(erin, { signer: erin.root, kind: ERASURE_KIND, at: 500, body: { identity: me } }), revoked]) assert.equal(wiped.publish(r).ok, true);
   assert.equal(wiped.query({ where: { kind: K.article } }).length, 0);
   refused(wiped.publish(again), 'deleted');
   assert.equal(wiped.publish(ev({ slot: 'kept', at: 700, n: 1, body: { title: 'Mine' } })).ok, true);

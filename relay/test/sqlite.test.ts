@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createNobodyRecord, currentOf, DELETION_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { createNobodyRecord, currentOf, DELETION_KIND, ERASURE_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, teach, following, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -277,14 +277,14 @@ test('a deleted address can\'t come back, and the current version is kept as ver
   }
 });
 
-test('naming an identity deletes all of their records, however many, and those they may delete, as the memory backend does (04 §5)', () => {
+test('an erasure deletes all of an identity\'s records, however many, and those they may delete, as the memory backend does (04 §5.1)', () => {
   const { mem, sql, records } = world();
   const who = people[0]!;
   const extra: AnkhRecord[] = [];
   // More than the backend reads at a time, many published at the same moment.
   for (let i = 0; i < 300; i++) extra.push(record(who, { at: 60_000_000 + (i % 3), body: text(`one of many, ${i}`) }));
   const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(60_000_000), body: { to: who.identity, kind: K.statement, key: who.issue(0).slot!, ciphertext: 'AAAA' } });
-  const vanish = record(who, { kind: DELETION_KIND, at: 60_000_002, body: { identities: [who.identity] } });
+  const vanish = record(who, { signer: who.root, kind: ERASURE_KIND, at: 60_000_002, body: { identity: who.identity } });
   for (const s of [mem, sql]) {
     // Stored without checking the signatures of each, which publish does elsewhere.
     for (const e of [...extra, wrap]) assert.deepEqual(s.put(e), { ok: true });

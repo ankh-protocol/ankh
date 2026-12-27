@@ -289,6 +289,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
 | `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
+| `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |

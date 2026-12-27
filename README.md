@@ -67,7 +67,7 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
 
 ## How it works
 
-- **Your account is a key that only issues other keys.** The root key
+- **Your account is a key that issues other keys, and does little else.** The root key
   ([SLH-DSA](spec/05-encoding.md#4-algorithms), the standard form of SPHINCS+)
   is kept offline and never changes. Each device gets a signing key of its own,
   so a stolen phone costs a key, not the account

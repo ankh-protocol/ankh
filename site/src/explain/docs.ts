@@ -123,9 +123,10 @@ const OWN: Record<string, Record<string, [string, string]>> = {
   deletion: {
     ids: ['Regular records to delete, by id.', 'spec/04-versions.md#5-deletion'],
     addresses: ['Addresses to delete, with every version at them.', 'spec/04-versions.md#5-deletion'],
-    identities: ['Identities to delete everything of: only the author’s own, or in a space, anyone’s.', 'spec/04-versions.md#51-deleting-everything'],
+    identities: ['Whose records to delete, all that are in the space. Only in a space.', 'spec/04-versions.md#52-everything-in-a-space'],
     content: ['Why, for people.', 'spec/04-versions.md#5-deletion'],
   },
+  erasure: { identity: ['Whose records to delete, all of them: the author’s own.', 'spec/04-versions.md#51-deleting-everything'] },
   homes: { relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'] },
   member: { role: ['What the member may do: read, publish too, or remove others’ records as well.', 'spec/12-spaces.md#3-members'] },
   'encryption-key': {

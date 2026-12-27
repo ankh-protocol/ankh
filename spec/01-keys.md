@@ -3,7 +3,7 @@
 All that anyone publishes on Ankh is **records**, signed JSON objects
 ([02](02-records.md)), and each is by an **identity**: a DID naming an SLH-DSA
 **root key**, which never changes and signs only what says which keys are the
-identity's. A **key record** issues, changes or revokes one signing key, and
+identity's, or erases all it published. A **key record** issues, changes or revokes one signing key, and
 signing keys sign everything else.
 
 ```diagram keys
@@ -57,11 +57,12 @@ nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), and nothing else: of the protocol's own, key records and encryption keys |
+| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), and nothing else: of the protocol's own, key records, encryption keys and erasures ([04 §5.1](04-versions.md#51-deleting-everything)) |
 | **Signing keys** | Falcon-512 ([05 §4](05-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
 | **Encryption key** | ML-KEM-768 ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
-Only the root issues and revokes keys, of either sort. Unrevoked signing keys
+Only the root issues and revokes keys, of either sort, and deletes everything at
+once. Unrevoked signing keys
 sign for the whole identity unless limited (§4.1).
 
 ## 3. How a record proves its author
@@ -194,7 +195,7 @@ settings record:
 | --- | --- |
 | `{"meta.deletes": {"$exists": false}}` | Deleting nothing |
 | `{"meta.deletes": {"$not": {"$elemMatch": {"$nin": [<id, address or identity>, …]}}}}` | Deleting only these, or nothing |
-| `{"meta.deletes": {"$ne": <the author>}}` | Deleting, but not everything at once ([04 §5.1](04-versions.md#51-deleting-everything)) |
+| `{"meta.deletes": {"$ne": <the author>}}` | Deleting, but not all of its own in a space at once ([04 §5.2](04-versions.md#52-everything-in-a-space)). No signing key can everywhere ([04 §5.1](04-versions.md#51-deleting-everything)). |
 
 A filter that names no `kind`, or excludes some, SHOULD have one of them
 unless the key is meant to delete.
@@ -314,13 +315,10 @@ Undoing what a thief did is up to the author, with another key:
 
 ## 9. Closing an identity
 
-1. To delete what the identity published as well, publish a deletion of all of
-   it ([04 §5.1](04-versions.md#51-deleting-everything)) first, while a key can
-   still sign it.
+1. To delete what the identity published as well, publish an erasure
+   ([04 §5.1](04-versions.md#51-deleting-everything)).
 2. Revoke its encryption keys ([06 §1](06-encryption.md#1-encryption-keys)),
    then retire or revoke every signing key (§7).
-   Retire the one that signed the deletion: relays yet to get it would refuse
-   it from a compromised key (§8).
 3. Destroy the root secret.
 
 ## 10. Managing keys (non-normative)
