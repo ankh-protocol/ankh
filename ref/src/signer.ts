@@ -168,7 +168,7 @@ function definitionsOf(given: unknown) {
   };
 }
 
-const TEMPLATE = ['author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'nonce', 'body'];
+const TEMPLATE = ['author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'nonce', 'body'];
 
 export class AnkhSigner {
   /** What each client holds, by its name and then by identity. */

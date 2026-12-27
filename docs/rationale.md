@@ -245,7 +245,7 @@ a revocation only in the rarest case.
 
 Rejected: tags, and ActivityPub's free-for-all.
 
-### Twelve members, seven of them in a public regular record
+### Thirteen members, seven of them in a public regular record
 
 **Nostr's hidden protocol fields become members**
 ([02 §2](../spec/02-records.md#2-the-envelope)).
@@ -258,6 +258,7 @@ Rejected: tags, and ActivityPub's free-for-all.
 | `expiration` tag | `expires` | Relays enforce it |
 | `nonce` tag | `nonce` | Work without reading tags |
 | `h` tag | `space` | Access control |
+| `client` tag | `client` | Every kind has it, and the app fills it in |
 | `tags`, `content` | `body` | A structured, queryable body |
 
 - `id` stays: everything names records by it.
@@ -275,6 +276,35 @@ Rejected: tags, and ActivityPub's free-for-all.
 - Relays refuse unknown members rather than store what they can't enforce.
 
 Rejected: top-level common fields, in the style of ActivityStreams.
+
+### An app is named by its address
+
+**`client` is the address of a record about the app that made a record, and
+nothing else** ([02 §2.10](../spec/02-records.md#210-client)).
+
+- It's in the envelope since it means the same whatever the kind, and the app
+  fills it in without asking the author. As a field, only kinds that thought of it
+  would have it, and every definition would repeat it.
+- An address is one app. Two may share a name, and anyone can write a name.
+- An app's new name or icon shows on all it ever made, and none of that is
+  repeated in each record. It's a string, as `space` is, so filters, `allow` and
+  joins need nothing new.
+- Relays check no more than its form. The protocol relies on no standard kind, and
+  a record shouldn't be refused for want of another about an app.
+- Records by nobody can't have it: which app made a wrap narrows down who sent it.
+
+The costs: it shows everyone which apps someone uses, so people can turn it off;
+a client fetches an app's record once to show its name; and an app that hasn't
+published one can't be named.
+
+Rejected:
+
+- An object with a name and a URL, as in Nostr's tag. Anyone can write any name,
+  it goes out of date, and it would be the only member with others inside.
+- A URL in place of an address, for apps with no record. Then one app could have
+  two names, and finding what it made would take both.
+- Making the signer vouch for it. Few signers know which app asks, and nobody
+  reading the record could tell that one did.
 
 ### camelCase names
 
@@ -2262,8 +2292,8 @@ don't have** ([An app's own fields](../kinds/fields.md#an-apps-own-fields)).
 - Nostr's clients all add tags of their own to notes, and some became what
   everyone uses. In a closed body, an app's theme for a profile would be a new
   kind of profile, which no other app shows.
-- Which app wrote a record can be such a field. It isn't one of the kind's, since
-  it's anyone's claim, and tells everyone what someone uses.
+- Which app wrote a record isn't such a field, since it's the same question for
+  every kind ([An app is named by its address](#an-app-is-named-by-its-address)).
 
 The cost: relays take a misspelled field, which nobody then sees. Kinds that
 software acts on, such as releases and reports, stay closed for that reason.

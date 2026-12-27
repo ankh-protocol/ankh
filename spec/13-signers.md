@@ -312,7 +312,7 @@ Signs a record. The client writes it, and publishes it once it's signed.
 | --- | --- |
 | `kind`, `published`, `body` | Required |
 | `updated`, `slot` | Required if addressable, else forbidden |
-| `space`, `expires`, `nonce` | As in the record |
+| `space`, `expires`, `client`, `nonce` | As in the record |
 | `author`, `key` | Optional: filled if absent, checked if present |
 | `id`, `sig` | Forbidden |
 

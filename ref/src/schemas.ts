@@ -148,9 +148,10 @@ const RECORD = {
   'updated?': say(ref('timestamp'), 'When this version was made. Only addressable records have it.', '02 §2.7'),
   'space?': say(ref('address'), 'The space it is in, by its address. Absent: it’s public.', '02 §2.8'),
   'expires?': say(ref('timestamp'), 'When it ends.', '02 §2.9'),
-  'nonce?': say(int, 'What was tried for proof of work: changing it changes the `id`.', '02 §2.10'),
+  'client?': say(ref('address'), 'The app that made it, by the address of a record about it. It’s the app’s own claim.', '02 §2.10'),
+  'nonce?': say(int, 'What was tried for proof of work: changing it changes the `id`.', '02 §2.11'),
   body: say({ type: 'object' }, 'What it says. Its kind’s definition is its schema.', '02 §3'),
-  sig: say({ anyOf: [ref('base64url'), { type: 'null' }] }, 'The signature of its `id`, by `key`. `null` only in a record by nobody.', '02 §2.11'),
+  sig: say({ anyOf: [ref('base64url'), { type: 'null' }] }, 'The signature of its `id`, by `key`. `null` only in a record by nobody.', '02 §2.12'),
 };
 
 const optional = (members: Record<string, Schema>) => Object.fromEntries(Object.entries(members).map(([n, s]) => [n.endsWith('?') ? n : `${n}?`, s]));

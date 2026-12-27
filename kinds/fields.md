@@ -263,7 +263,7 @@ their own record; what others say of it is for kinds of theirs.
 
 The bodies of a [Profile](profile.md), a [Post](post.md), a
 [Comment](comment.md) and a [Message](message.md) are open: an app may add
-fields of its own, such as which app wrote it.
+fields of its own, such as a theme for a profile.
 
 - Give them names that won't collide ([Names](design.md#names)).
 - Relays keep them, but don't check or index them. So clients MUST check one

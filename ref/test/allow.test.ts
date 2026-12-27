@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createAuth, RELAY_OPERATIONS } from '../src/auth.ts';
 import { canonical, cidOf } from '../src/codec.ts';
 import { formatAddress } from '../src/address.ts';
-import { checkRecord, createRecord, keySlot } from '../src/record.ts';
+import { checkRecord, createRecord, keySlot, limitedSigner } from '../src/record.ts';
 import { AUTH_KIND, checkDefinition, DELETION_KIND } from '../src/kinds.ts';
 import { resolveKey } from '../src/keys.ts';
 import type { Filter } from '../src/query.ts';
@@ -101,6 +101,15 @@ test('allow can\'t change between versions, since the slot covers it', () => {
   const renewed = app.issue(1, { at: 5, edits: grant, until: 1_000_000, allow });
   assert.equal(renewed.slot, grant.slot);
   assert.equal(code(note(['chess']), [grant, renewed]), 'valid');
+});
+
+test('a key can be limited to records that name one client (02 §2.10)', () => {
+  const lantern = formatAddress(app.identity, K.article, 'lantern');
+  const only: Filter[] = [{ client: lantern }];
+  const by = (client?: string) => validateRecord(record(app, { signer: limitedSigner(app.signing(1), only), client }), [app.issue(1, { allow: only })], testKinds).valid;
+  assert.equal(by(lantern), true);
+  assert.equal(by(), false);
+  assert.equal(by(formatAddress(app.identity, K.article, 'torch')), false);
 });
 
 test('allow is 1 to 8 filters on one record: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {

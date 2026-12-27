@@ -80,6 +80,7 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `tags`, `content` | `body` |
 | `d` tag | `slot` (random for posts) |
 | `expiration` | `expires` ([04 §4](../spec/04-versions.md#4-expiration)) |
+| `client` tag | `client`, only its address ([02 §2.10](../spec/02-records.md#210-client)) |
 | `nonce` | `nonce` ([02 §7](../spec/02-records.md#7-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |
 
@@ -103,7 +104,6 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `imeta` | `media`, its `variant` from `m`, `file` for any but an image, video or audio ([Media and emoji](../kinds/media.md)): `x` as a `cid`, `dim` as `width` and `height`, `image` as a video's `poster`; `blurhash` is dropped. Size, dimensions and a ThumbHash are required and images are at most 512 KiB, so a bridge fetches the file, and shrinks it or sends it as a `file` |
 | `L`, `l` | `languages`, for a language; `labels`, for what a label there means |
 | relay hints | `relays`, in `refs` only |
-| `client` | nowhere yet ([to do](todo.md#kinds)) |
 
 - `refs` gives the version seen (`id`)
   ([References](../kinds/fields.md#references)), and a web page's

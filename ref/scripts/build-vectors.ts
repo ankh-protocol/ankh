@@ -975,6 +975,9 @@ function keyVectors() {
     const recordId = cidOf(withNonce);
     return { id: recordId, ...withNonce, sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
   })();
+  // Statements that name the app that made them (02 §2.10).
+  const madeWith = (ms: number, client: string) =>
+    createRecord({ author: id, signer: heidi.signing(1), kind: K.statement, published: at(ms), client, body: { content: 'Which app made this?' } });
   const unknownKind: Definition = { name: 'poll', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
   // A space Heidi owns, with Ivy a writer in it (12).
@@ -1148,6 +1151,9 @@ function keyVectors() {
     { name: 'a comment on a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.comment, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', parent: 'example.com/why-ankh', ancestors: ['example.com/why-ankh'], depth: 1 } }) },
     { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
+    { name: 'a statement naming the app that made it, by its address: valid', record: madeWith(404_600, formatAddress(id, K.app, 'lantern')) },
+    { name: 'a statement naming an app at an address of an identity this version doesn\'t support: valid, as only its form is checked', record: madeWith(404_610, `ankh:did:web:example.com/${K.app}/lantern`) },
+    { name: 'a statement naming an app by its website: invalid, as a client is an address', record: madeWith(404_620, 'https://lantern.example') },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
     { name: 'a post with a mention facet giving its protocol: invalid, as a protocol goes in refs', record: addressable(1, { at: 403_612, kind: K.post, slot: 'pr6tocolfacet', body: { content: '@Gargron', mentions: [GARGRON], facets: [{ start: 0, end: 8, feature: { variant: 'mention', uri: GARGRON, protocol: 'activitypub' } }] } }) },
     { name: 'a post with facets: an emoji, a mention of Ivy, of a Nostr account with a relay in refs and of an ActivityPub actor, its protocol in refs, a link and a topic: valid', record: addressable(1, { at: 403_610, kind: K.post, slot: 'f4cetsk7wq2ma', body: facetedBody }) },
@@ -1346,6 +1352,13 @@ function keyVectors() {
     { name: 'a wrap to Heidi of the same room, for her other devices: valid', record: wrapToHeidi },
     { name: 'a wrap to Ivy that doesn\'t name the kind it carries: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, key: wrapToIvy.body.key!, ciphertext: wrapToIvy.body.ciphertext! } }) },
     { name: 'a wrap to Ivy that doesn\'t name the key it\'s sealed to: invalid', record: createNobodyRecord({ kind: K.wrap, published: wrapToIvy.published, body: { to: ivy.identity, kind: K.room, ciphertext: wrapToIvy.body.ciphertext! } }) },
+    {
+      name: 'a wrap to Ivy that names the app that made it: invalid, as a record by nobody has no client',
+      record: (({ id: _i, sig: _s, ...rest }) => {
+        const named = { ...rest, client: formatAddress(id, K.app, 'lantern') };
+        return { id: cidOf(named), ...named, sig: null };
+      })(wrapToIvy),
+    },
     { name: 'a wrap to Ivy with a sig: invalid, as a record by nobody\'s is null', record: { ...wrapToIvy, sig: heidi.signing(1).sign(wrapToIvy.id, CONTEXT.record) } },
     { name: 'a wrap to Ivy whose sig is an empty string: invalid, as it is null', record: { ...wrapToIvy, sig: '' } },
     { name: 'a wrap to Ivy without key and sig: invalid, as every record has both', record: (({ key: _k, sig: _s, ...rest }) => rest)(wrapToIvy) },
@@ -1519,6 +1532,7 @@ function keyVectors() {
     { name: 'apps with a build for Android on AArch64, whether it says so or runs on any processor', query: { where: { kind: K.app, 'body.builds': { $elemMatch: { os: 'android', $or: [{ arches: 'aarch64' }, { arches: { $exists: false } }] } } } } },
     { name: 'apps with a Flatpak for Android, which no one build is: nothing', query: { where: { kind: K.app, 'body.builds': { $elemMatch: { os: 'android', type: FLATPAK } } } } },
     { name: 'apps that open posts', query: { where: { kind: K.app, 'body.opens.kinds': K.post } } },
+    { name: 'what was made with an app, as each record says: client', query: { where: { client: lantern } } },
     { name: 'an app\'s releases, the latest first, though the one before was edited since', query: { where: { kind: K.release, author: id, 'body.app': lantern } } },
     { name: 'its withdrawn releases: one stays so, whatever is published after', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.state': 'withdrawn' } } },
     { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },

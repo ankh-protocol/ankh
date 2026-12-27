@@ -60,6 +60,8 @@ export interface AnkhRecord {
   space?: string;
   /** The versions at the address its author had seen and this one replaces: the current one, and any others it takes in (04 §1). */
   expires?: string;
+  /** The app that made this version, by its address, as it claims (02 §2.10). Never in a record by nobody. */
+  client?: string;
   /** Varied to give the id work (02 §7). */
   nonce?: number;
   body: Body;
@@ -78,7 +80,7 @@ export function isSigned<T extends Pick<AnkhRecord, 'author'>>(e: T): e is T & {
   return e.author !== NOBODY;
 }
 
-export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'nonce', 'body', 'sig'];
+export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'nonce', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
 /** The members of a record other than its body, which queries name directly (08 §2). */
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
@@ -368,6 +370,11 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     if (!isTimestamp(x.expires) || x.expires <= time) fail('invalid', 'expires must be a timestamp later than the record\'s time');
   }
   checkSpace(x);
+  if ('client' in x) {
+    // Only its form: what's there may be missing, or of a form a later version adds (02 §8).
+    if (nobody) fail('invalid', `a record by ${NOBODY} has no client`);
+    if (!parseAddress(x.client)) fail('invalid', 'client must be the address of a record about the app');
+  }
   if ('nonce' in x && !isNonce(x.nonce)) fail('invalid', 'nonce must be an integer from 0 to 2^53 - 1');
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
@@ -445,6 +452,7 @@ export function createRecord(o: {
   slot?: string;
   space?: string;
   expires?: string;
+  client?: string;
   nonce?: number;
   work?: number;
   body?: Body;
@@ -464,6 +472,7 @@ export function createRecord(o: {
       slot: o.slot,
       space: o.space,
       expires: o.expires,
+      client: o.client,
       nonce: o.nonce,
       body: o.body ?? {},
     },

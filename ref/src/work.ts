@@ -7,7 +7,7 @@ import { canonical, cidFromHash, cidHash, fail, isCid, utf8 } from './codec.ts';
 /** The largest `nonce`: numbers are integers from 0 to 2^53 - 1 (05 §1). */
 export const MAX_NONCE = Number.MAX_SAFE_INTEGER;
 
-/** Is this a `nonce` a record may have (02 §2.10)? */
+/** Is this a `nonce` a record may have (02 §2.11)? */
 export function isNonce(x: unknown): x is number {
   return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 }
@@ -36,8 +36,8 @@ export function workOf(id: string): number {
  * `fields` is the record without `id` and `sig`; any `nonce` it has is
  * replaced. Tries `start`, `start + 1` and so on, up to `limit` tries.
  *
- * The canonical form sorts `nonce` after `author`, `body`, `expires`, `key`
- * and `kind`, so everything before it is hashed once and SHA-256's state is
+ * The canonical form sorts `nonce` after `author`, `body`, `client`, `expires`,
+ * `key` and `kind`, so everything before it is hashed once and SHA-256's state is
  * copied for each try, which then hashes only the rest of the record.
  */
 export function mine(fields: Record<string, unknown>, bits: number, o: { start?: number; limit?: number } = {}): { nonce: number; id: string; tries: number } {

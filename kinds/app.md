@@ -137,6 +137,23 @@ https://lantern.example/open?uri=ankh%3Adid%3Akey%3AuoCQ1CJy…dKsw%2Fbafkrei…
 app is a [Reaction](reaction.md) to its address, so recommending one needs no
 kind of its own.
 
+## Naming the app in records
+
+An app can put its address in the `client` of the records it makes
+([02 §2.10](../spec/02-records.md#210-client)):
+
+```json record
+"client": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern"
+```
+
+- Clients that show it use the `name` and `icon` of the app's own record, and
+  SHOULD show nothing if there's none, or it's of another kind.
+- An app without a record has no address to give, so it leaves `client` out.
+- **To know which app wrote something**, a name isn't enough, as any app can give
+  it. A key limited to records with this `client` does show that whatever holds
+  the key says so in all it signs
+  ([01 §4.1](../spec/01-keys.md#41-limited-keys)).
+
 ## Queries
 
 | Finds | Query |
@@ -145,6 +162,7 @@ kind of its own.
 | Apps for Linux | `{"kind": <app>, "body.builds.os": "linux"}` |
 | Apps to be had as a Flatpak | `{"kind": <app>, "body.builds.type": "application/vnd.flatpak"}` |
 | Apps that open a kind | `{"kind": <app>, "body.opens.kinds": <the kind>}` |
+| What was made with an app | `{"client": <its address>}` |
 | What's said of an app | `{"kind": <comment>, "body.parent": <its address>}` |
 
 Those for an AArch64 phone with Android, whether they say so or run on any

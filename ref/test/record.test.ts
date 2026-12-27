@@ -154,6 +154,21 @@ test('expires: later than the record\'s time, and as the kind allows', () => {
   assert.match(reason(check(reid({ ...dave.issue(0), expires: at(1) }))), /cannot expire/);
 });
 
+test('client: any well-formed address, and the claim of each version for itself (02 §2.10)', () => {
+  const app = formatAddress(dave.identity, K.article, 'lantern');
+  const ev = record(dave, { slot: 'c', client: app });
+  assert.equal(check(ev).valid, true);
+  assert.equal(check(record(dave, { client: app })).valid, true, 'in a regular record');
+  assert.match(reason(check({ ...ev, client: formatAddress(dave.identity, K.article, 'other') })), /wrong id/);
+  assert.equal(check(record(dave, { slot: 'c', at: 1, edits: ev })).valid, true, 'an edit by an app that gives none');
+  // Of an identity and a kind this version doesn't support: only its form is checked.
+  assert.equal(check(record(dave, { client: 'ankh:did:web:example.com/' + K.article + '/lantern' })).valid, true);
+  for (const client of ['', 'Lantern', 'https://lantern.example', dave.identity, ev.id, uri(record(dave))]) {
+    assert.match(reason(check(record(dave, { client }))), /client must be the address/, client);
+  }
+  for (const client of [null, { name: 'Lantern' }, [app]]) assert.match(reason(check(reid({ ...ev, client }))), /client must be the address/);
+});
+
 test('published and updated: one form, and a version is never updated before it was published', () => {
   const ev = record(dave, { slot: 'a' });
   assert.equal(ev.published, at(0));

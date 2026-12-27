@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS records (
   published TEXT NOT NULL,
   updated TEXT NOT NULL,
   expires TEXT,
+  client TEXT,
   received TEXT NOT NULL,
   step INTEGER NOT NULL,
   current INTEGER NOT NULL,
@@ -91,9 +92,9 @@ CREATE INDEX IF NOT EXISTS scheduled_failed ON scheduled (failed) WHERE failed I
 `;
 
 /** Members kept as terms, looked up by value. */
-const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space'] as const;
+const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space', 'client'] as const;
 /** Members kept as columns of `records`, which a condition can be checked on in SQL. */
-const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space']);
+const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space', 'client']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 const AUTHOR_KIND = 'author+kind';
@@ -123,7 +124,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 19;
+const SCHEMA_VERSION = 20;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -251,7 +252,7 @@ function selectivity(field: string): number {
   if (field === 'slot' || field === 'key' || field === DELETES) return 1;
   if (field.startsWith('body.')) return 2;
   if (field === 'author') return 3;
-  if (field === 'space') return 4;
+  if (field === 'space' || field === 'client') return 4;
   return 5;
 }
 
@@ -416,8 +417,8 @@ export class SqliteBackend implements Backend {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
       this.st(
-        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, received, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, received, step, e.id, JSON.stringify(e));
+        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, received, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, step, e.id, JSON.stringify(e));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];

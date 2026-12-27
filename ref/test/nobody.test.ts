@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { CIPHERTEXT_TYPE, keySlot, NOBODY } from '../src/algs.ts';
-import { concat, b64u, varint } from '../src/codec.ts';
+import { cidOf, concat, b64u, varint } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
 import { CHANNEL_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { acceptOf } from '../src/query.ts';
@@ -125,6 +125,12 @@ test('a relay takes a record by nobody from an authenticated request, and limits
   // Nobody can't delete.
   const deletion = createNobodyRecord({ kind: K.statement, published: at(2), body: { ids: [w.id] } });
   assert.equal(s.publish(deletion, eve.identity).ok, false);
+});
+
+test('a record by nobody names no client, which would help tell who made it (02 §6)', () => {
+  const { id: _, sig: __, ...fields } = wrap(ivy.identity);
+  const named = { ...fields, client: formatAddress(ivy.identity, K.article, 'lantern') };
+  assert.match(err(() => checkRecord({ ...named, id: cidOf(named), sig: null })), /has no client/);
 });
 
 test('challenges for a record by nobody are asked of the request\'s identity, and what one passes lets only it through (10 §2)', () => {

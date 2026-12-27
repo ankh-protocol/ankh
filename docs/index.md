@@ -46,13 +46,14 @@ The envelope, the same for every kind ([02 §2](../spec/02-records.md#2-the-enve
 | --- | --- | --- |
 | `author` | Whose record it is | [02 §2.2](../spec/02-records.md#22-author) |
 | `body` | What it says, as its kind defines | [02 §3](../spec/02-records.md#3-the-body) |
+| `client` | The app that made it | [02 §2.10](../spec/02-records.md#210-client) |
 | `expires` | When it ends | [02 §2.9](../spec/02-records.md#29-expires) |
 | `id` | Its hash | [02 §2.1](../spec/02-records.md#21-id) |
 | `key` | The name of the key that signed it | [02 §2.3](../spec/02-records.md#23-key) |
 | `kind` | The hash of its definition | [02 §2.4](../spec/02-records.md#24-kind) |
-| `nonce` | What was tried for proof of work | [02 §2.10](../spec/02-records.md#210-nonce) |
+| `nonce` | What was tried for proof of work | [02 §2.11](../spec/02-records.md#211-nonce) |
 | `published` | When it was first published | [02 §2.6](../spec/02-records.md#26-published) |
-| `sig` | The signature of its id | [02 §2.11](../spec/02-records.md#211-sig) |
+| `sig` | The signature of its id | [02 §2.12](../spec/02-records.md#212-sig) |
 | `slot` | Which of its author's records of the kind it is | [02 §2.5](../spec/02-records.md#25-slot) |
 | `space` | The space it is in | [02 §2.8](../spec/02-records.md#28-space) |
 | `updated` | When this version was made | [02 §2.7](../spec/02-records.md#27-updated) |

@@ -89,7 +89,7 @@ const TRANSPORTS: Record<string, (user: User) => Promise<CallSigner>> = {
   'over a Unix socket': async (user) => (await (await onSocket(signerFor(user))).client()).signer,
 };
 
-const post = (content = 'Hello') => ({ kind: POST_KIND, slot: 'p6yqcueapkm3x', published: at(500), updated: at(500), body: { content } });
+const post = (content = 'Hello') => ({ kind: POST_KIND, slot: 'p6yqcueapkm3x', published: at(500), updated: at(500), client: formatAddress(heidi.identity, POST_KIND, 'lantern'), body: { content } });
 const claims = { name: 'Example', url: `${ORIGIN}/about` };
 const identity = heidi.identity;
 /** What a request fails with. */

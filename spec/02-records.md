@@ -52,7 +52,7 @@ and everywhere: the CID of its definition ([03 §2](03-definitions.md#2-kind-ids
 ## 2. The envelope
 
 **The envelope is what every record says about itself, whatever its kind**:
-whose it is, what it is, when it was made, and who signed it.
+whose it is, what it is, when it was made and with what, and who signed it.
 
 - **Regular** records never change. **Addressable** ones can be edited: each
   edit is another version at the same address
@@ -75,8 +75,9 @@ whose it is, what it is, when it was made, and who signed it.
 | `updated` (§2.7) | timestamp | When this version was made | if addressable |
 | `space` (§2.8) | address | The space it's in | no |
 | `expires` (§2.9) | timestamp | When it stops being valid | no |
-| `nonce` (§2.10) | integer | What was tried for proof of work | no |
-| `sig` (§2.11) | base64url or null | The signature of its `id` | yes |
+| `client` (§2.10) | address | The app that made it | no |
+| `nonce` (§2.11) | integer | What was tried for proof of work | no |
+| `sig` (§2.12) | base64url or null | The signature of its `id` | yes |
 
 A regular record never has the two marked addressable. `body` is the one
 other member, and always required (§3).
@@ -189,7 +190,28 @@ When the record stops being valid, and relays stop serving it
 kind may require it, forbid it or limit how late it is
 ([03 §3.5](03-definitions.md#35-expires-and-maxlifetime)).
 
-### 2.10 `nonce`
+### 2.10 `client`
+
+```json record
+"client": "ankh:did:key:uoCQ1CJy…dKsw/<app>/lantern"
+```
+
+**The app that made this version**, by the address of a record that says what it
+is, such as an [App](../kinds/app.md). Queries find what an app made by it, and a
+limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
+
+- **It's the app's own claim.** Any app can name any other, so clients MUST NOT
+  take it as proof of what made the record.
+- **It says nothing but the address.** An app's name and icon are in the record
+  there. Relays check only that it's a well-formed address (§5.1), in a space or
+  not: what's there may be missing, or of any kind.
+- An app that edits a record names itself, or nothing: never the app that made
+  the version before.
+- **It tells whoever can read the record which apps its author uses.** Apps that
+  add it SHOULD let people turn it off.
+- A record by nobody never has it (§6).
+
+### 2.11 `nonce`
 
 ```json record
 "nonce": 48213
@@ -198,7 +220,7 @@ kind may require it, forbid it or limit how late it is
 A number from `0` to `2^53 - 1` that means nothing itself. Clients try one
 after another until the `id` has the proof of work a relay asks for (§7).
 
-### 2.11 `sig`
+### 2.12 `sig`
 
 ```json record
 "sig": "…666 bytes…"
@@ -453,7 +475,9 @@ a kind.
 - So it has no author to edit or delete it: its kind is regular, and says who
   else may delete it, if anyone (`deleters`,
   [03 §3.6](03-definitions.md#36-deleters)).
-- It's never in a space ([12 §2](12-spaces.md#2-records-in-a-space)).
+- It's never in a space ([12 §2](12-spaces.md#2-records-in-a-space)), and never
+  has a `client`, which would help tell who made it. A record sealed inside it
+  can.
 - It is for what a signature would only give away, such as who sent a
   sealed record ([Wrap](../kinds/wrap.md)), or wrote in a private conversation
   ([Room record](../kinds/room-record.md)).
@@ -461,7 +485,7 @@ a kind.
 ## 7. Proof of work
 
 **Work** is the number of leading zero bits of the id's SHA-256 digest
-([05 §2](05-encoding.md#2-hashing)). Clients vary `nonce` (§2.10) before
+([05 §2](05-encoding.md#2-hashing)). Clients vary `nonce` (§2.11) before
 signing.
 
 - It isn't validity. Relays may demand some, refusing less with a `work`
@@ -469,8 +493,8 @@ signing.
   is its request's.
 - Each version needs its own work. Relays refuse future-dated records, but for
   those they're asked to hold until then ([07 §7](07-relays.md#7-scheduled-records)).
-- `nonce` sorts after `author`, `body`, `expires`, `key` and `kind`, so the
-  hash of that prefix can be reused.
+- `nonce` sorts after `author`, `body`, `client`, `expires`, `key` and `kind`, so
+  the hash of that prefix can be reused.
 - Query it as `meta.work`:
 
 ```json query
@@ -498,6 +522,6 @@ A record is **valid** when:
 | **unsupported** | `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 
-Body values never make a record unsupported, though relays refuse encryption keys
+Body values and `client` never make a record unsupported, though relays refuse encryption keys
 of types they don't support ([07 §2](07-relays.md#2-publishing-records)). Records signed by a revoked key
 stay valid ([01 §8](01-keys.md#8-what-relays-and-clients-do)).
