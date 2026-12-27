@@ -93,7 +93,7 @@ test('what a room record holds is for this room, by a member, of a kind relays r
 });
 
 test('anyone can make kinds for rooms, and a client without the definition says so (kinds/room.md#kinds-for-rooms)', () => {
-  const POLL: Definition = { name: 'room-poll', publish: 'refuse', space: 'forbidden', body: { type: 'object', fields: { locator: { type: 'string' }, question: { type: 'string' } }, required: ['locator', 'question'] } };
+  const POLL: Definition = { name: 'room-poll', publish: 'refuse', body: { type: 'object', fields: { locator: { type: 'string' }, question: { type: 'string' } }, required: ['locator', 'question'] } };
   const r = room(ivy, 'g', [ivy, jon]);
   const poll = createRecord({ author: jon.identity, signer: jon.signing(0), kind: kindOf(POLL), published: at(5), body: { locator: roomLocator(r.body.secret as string), question: 'Where?' }, lookup: kinds(POLL) } as Parameters<typeof createRecord>[0]);
   const e = createRoomRecord(poll, r);
@@ -224,9 +224,9 @@ test('a deleter takes theirs off relays, one or all, and no one else can (kinds/
   assert.deepEqual(left(), [bare.id]);
 });
 
-test('unlisted: a required string or CID of the body, indexed exact, in a kind in no space without readers (03 §3.8)', () => {
+test('unlisted: a required string or CID of the body, indexed exact, in a kind without readers (03 §3.8)', () => {
   const s = storeWith(NOW, [ivy]);
-  const base = { name: 'x', space: 'forbidden', unlisted: 'body.at' };
+  const base = { name: 'x', unlisted: 'body.at' };
   const def = (more: Record<string, unknown> = {}, type: unknown = { type: 'string', index: ['exact'] }, required = ['at']) => ({ ...base, body: { type: 'object', fields: { at: type, to: { type: 'identity', index: ['exact'] } }, required }, ...more }) as unknown as Definition;
   assert.doesNotThrow(() => checkDefinition(def()));
   assert.doesNotThrow(() => checkDefinition(def({}, { type: 'cid', index: ['exact'] })));
@@ -236,7 +236,6 @@ test('unlisted: a required string or CID of the body, indexed exact, in a kind i
   assert.throws(() => checkDefinition(def({}, { type: 'string' })), /indexed exact/);
   assert.throws(() => checkDefinition(def({}, { type: 'integer', index: ['exact'] })), /string or cid/);
   assert.throws(() => checkDefinition(def({}, { type: 'array', of: { type: 'string' }, index: ['exact'] })), /string or cid/);
-  assert.throws(() => checkDefinition(def({ space: 'optional' })), /only with space forbidden/);
   assert.throws(() => checkDefinition(def({ readers: ['body.to'] }, undefined, ['at', 'to'])), /not with readers/);
   // A signed kind may have it too: only its author writes, and only who knows the value reads.
   const d = def();

@@ -335,7 +335,7 @@ The result is the signed record.
    result is valid ([02 §8](02-records.md#8-validation)), else `invalid`.
 
 - **Never with the root.** If the kind has `key` `root`
-  ([03 §3.12](03-definitions.md#312-key)), the signer MUST refuse with
+  ([03 §3.11](03-definitions.md#311-key)), the signer MUST refuse with
   `invalid`, without asking. Key records are for `issue` (§3.6). Others the
   signer makes itself, if it knows what they're for.
 - It doesn't check the time.
@@ -975,7 +975,7 @@ take of a record by default ([10 §1.1](10-policy.md#11-which-records-it-takes))
 ### 6.1 Asking the user
 
 A definition's `scope` has the paths to what matters most in its records, body
-fields or the slot ([03 §3.11](03-definitions.md#311-scope)): `auth`'s are
+fields or the slot ([03 §3.10](03-definitions.md#310-scope)): `auth`'s are
 `body.url` and `body.kinds`
 ([09 §1](09-authentication.md#1-the-auth-record)). The signer asks in terms of
 the values there, and permissions can be narrowed to them (§4).

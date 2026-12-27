@@ -57,7 +57,7 @@ nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 
 | Key | Algorithm | Public? | Does |
 | --- | --- | --- | --- |
-| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.12](03-definitions.md#312-key)), and nothing else: of the protocol's own, key records and encryption keys |
+| **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), and nothing else: of the protocol's own, key records and encryption keys |
 | **Signing keys** | Falcon-512 ([05 §4](05-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
 | **Encryption key** | ML-KEM-768 ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
@@ -106,7 +106,7 @@ Body:
 | Field | Meaning |
 | --- | --- |
 | `publicKey` | Required. The issued signing key ([05 §5](05-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
-| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.12](03-definitions.md#312-key)), which no signing key signs. |
+| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), which no signing key signs. |
 | `until` | Timestamp after which the key signs nothing (§8). |
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
 
@@ -117,7 +117,6 @@ Body:
   "key": "root",
   "expires": "forbidden",
   "deleters": [],
-  "space": "forbidden",
   "body": {
     "type": "object",
     "fields": {

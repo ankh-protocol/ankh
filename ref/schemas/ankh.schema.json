@@ -574,38 +574,8 @@
           ],
           "description": "What relays do with a record of it.",
           "externalDocs": {
-            "description": "03 §3.10",
-            "url": "../../spec/03-definitions.md#310-publish"
-          }
-        },
-        "space": {
-          "type": "string",
-          "oneOf": [
-            {
-              "const": "optional",
-              "description": "Its records are public, or in a space. The default."
-            },
-            {
-              "const": "forbidden",
-              "description": "Its records are always public."
-            },
-            {
-              "const": "required",
-              "description": "Its records are always in a space."
-            },
-            {
-              "const": "owner",
-              "description": "Its records are always in a space, and by its owner."
-            },
-            {
-              "const": "self",
-              "description": "Each of its records is the space it’s in."
-            }
-          ],
-          "description": "Whether its records are in a space, and only by its owner.",
-          "externalDocs": {
             "description": "03 §3.9",
-            "url": "../../spec/03-definitions.md#39-space"
+            "url": "../../spec/03-definitions.md#39-publish"
           }
         },
         "key": {
@@ -622,8 +592,8 @@
           ],
           "description": "Which key signs its records. Absent: one of the author’s signing keys.",
           "externalDocs": {
-            "description": "03 §3.12",
-            "url": "../../spec/03-definitions.md#312-key"
+            "description": "03 §3.11",
+            "url": "../../spec/03-definitions.md#311-key"
           }
         },
         "types": {
@@ -685,8 +655,8 @@
           "uniqueItems": true,
           "description": "The values that signers ask about, and permissions narrow to.",
           "externalDocs": {
-            "description": "03 §3.11",
-            "url": "../../spec/03-definitions.md#311-scope"
+            "description": "03 §3.10",
+            "url": "../../spec/03-definitions.md#310-scope"
           }
         }
       },
@@ -695,14 +665,6 @@
         "body"
       ],
       "additionalProperties": false,
-      "dependentRequired": {
-        "unlisted": [
-          "space"
-        ],
-        "readers": [
-          "space"
-        ]
-      },
       "description": "The rules for one kind of record, such as posts: which fields it has, what they hold, and how relays keep and index it. Anyone can write one. Its hash is the kind’s id, which each record of that kind has as its `kind`.",
       "externalDocs": {
         "description": "03 §3",

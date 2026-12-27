@@ -37,7 +37,6 @@ The exact definition, whose hash is the kind's id
 {
   "name": "room-leave",
   "publish": "refuse",
-  "space": "forbidden",
   "body": {
     "type": "object",
     "fields": { "locator": { "type": "string", "pattern": "[A-Za-z0-9_\\-]{43}" } },

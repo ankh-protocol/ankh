@@ -480,9 +480,8 @@ kinds of its own.
 role (`role`), an address can only move forward along a field (`ratchet`), an
 object can need one of several members (`requiredAny`), a field can delete what
 it names (`deletes`), and a kind can say what relays do with its records
-published (`publish`), how they relate to spaces and their owners (`space`),
-what signs them, if anything (`key`), and who may read them (`readers`) and
-delete them (`deleters`)**
+published (`publish`), what signs them, if anything (`key`), and who may read
+them (`readers`) and delete them (`deleters`)**
 ([03 §3.6](../spec/03-definitions.md#36-deleters),
 [03 §5](../spec/03-definitions.md#5-types)).
 
@@ -503,32 +502,24 @@ delete them (`deleters`)**
   Versions of an address may name different people in their bodies, so whoever
   deleted one could bring back another. All have the same slot, so whom an
   invitation is to, say, can delete it.
-- `auth` needed two: never in a space (`space` `forbidden`, which `key`
-  shares), and never published (`publish` `refuse`). It's a bearer token, so
-  a relay that stored one would hand it to anyone who asked. `publish`
+- `auth` needed one: never published (`publish` `refuse`). It's a bearer token,
+  so a relay that stored one would hand it to anyone who asked. `publish`
   replaced the boolean `store`: kept, passed on, or refused is one choice,
   not two flags.
 - That an auth record names this service stays with what `auth` does: only the
   service it's sent to can tell, when it's used.
-- Spaces and members needed two: in itself (`space` `self`), and in a space
-  but its owner's alone (`space` `owner`). One member says how a kind's records
-  relate to spaces, as `expires` does for time. `space` `owner` also says what
-  moderators can't remove, so space settings or pinned posts can be kinds of
-  their own, safe from moderators, with nothing in the relay naming them.
 - A member record naming the owner isn't invalid, only meaningless: the
   owner has every role anyway, so a rule against it would guard nothing.
 - Wraps needed three: by nobody (`key` `null`), and read and deleted only
-  by whom they're for (`readers`, `deleters`). `null` brings regular and no
-  space with it, since such a record has no author to edit or place it, and
-  makes the kind say who deletes it, since the default is the author.
-- No member says who the author is. Only two kinds of author were worth a rule,
-  and each is part of another choice: a space's owner is about the space, and
-  nobody is about the key, which is `null` in such a record. As values of
-  `space` and `key`, an owner without a space, and a root of nobody's, can't be
-  written.
+  by whom they're for (`readers`, `deleters`). `null` brings regular with it,
+  since such a record has no author to edit it, and makes the kind say who
+  deletes it, since the default is the author.
+- No member says who the author is. Only one kind of author was worth a rule,
+  nobody, and it's about the key, which is `null` in such a record. As a value
+  of `key`, a root of nobody's can't be written.
 - What stays in [03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)
   is what a kind does to other records or requests (revocation, authentication,
-  access), not what makes one valid.
+  access), and what [spaces](#any-kind-may-be-in-a-space) are made of.
 
 Rejected: a rule on whose records an id or address may name, such as only the
 author's own. No kind needed one, a relay can't check it of an id whose record it
@@ -618,7 +609,7 @@ the same, or a union of two objects.
 
 **`key` `root` in a definition has the author's root sign its records, and no
 other record can name the root**
-([03 §3.12](../spec/03-definitions.md#312-key)). `key` and `encryption-key`
+([03 §3.11](../spec/03-definitions.md#311-key)). `key` and `encryption-key`
 have it.
 
 - A stolen device could otherwise publish an encryption key of the thief's, and
@@ -1886,8 +1877,29 @@ change none of them. For a record to a few, that is what `readers` is
 ([02 §5.1](../spec/02-records.md#51-a-records-uri)).
 
 - Otherwise a follow inside a space would collide with the public one.
-- Every kind works in a space unchanged.
 - The number of segments tells the forms apart, so there is no `at:space/`.
+
+### Any kind may be in a space
+
+**A definition doesn't say whether its records may be in a space, as any may**
+([12 §2](../spec/12-spaces.md#2-records-in-a-space)).
+
+- Whoever writes a record decides who it's for, and whoever made its kind can't
+  know. A record where nobody looks for it does no harm.
+- `readers` and `unlisted` work there too: each only narrows who may read.
+- **The exceptions are the protocol's own**, and relays know those kinds
+  already: keys, homes and `auth` records, which are for everyone, and what a
+  space is made of. A key revoked in a space would look revoked to its owner,
+  and to nobody else.
+- The schema of definitions is final
+  ([above](#the-schema-of-definitions-is-final)), so what's in it must be right
+  for good. This way spaces can change without it.
+
+The cost: nobody can define a kind that only a space's owner writes, such as
+pinned posts that moderators can't remove. Apps can show only the owner's, but a
+moderator can still delete them. Rejected: a member, `space`, that said whether a
+kind's records are in a space, and by its owner alone. Nearly every kind that
+had it said `forbidden`, to prevent nothing.
 
 ### Filters name their spaces
 

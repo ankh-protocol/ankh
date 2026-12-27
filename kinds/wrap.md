@@ -109,7 +109,6 @@ The exact definition, whose hash is the kind's id
 {
   "name": "wrap",
   "key": "null",
-  "space": "forbidden",
   "deleters": ["body.to"],
   "readers": ["body.to"],
   "body": {

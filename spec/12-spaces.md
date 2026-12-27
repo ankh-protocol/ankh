@@ -53,7 +53,6 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 ```json definition
 {
   "name": "space",
-  "space": "self",
   "slot": { "type": "string", "min": 1, "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
   "types": {
     "avatar": {
@@ -87,9 +86,8 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
 }
 ```
 
-- **It is in itself** (`space` `self`,
-  [03 §3.9](03-definitions.md#39-space)): its `space` is its own address,
-  written in the short form above.
+- **It is in itself:** its `space` MUST be its own address, written in the
+  short form above.
 - A hidden space SHOULD have a random slot, so a link doesn't hint at its
   topic.
 - **No nesting.** A space is never inside another.
@@ -126,13 +124,16 @@ Besides [02 §8](02-records.md#8-validation), a record with `space` is valid
 only if:
 
 1. `space` is the short-form address of a record of kind `space`.
-2. Its kind doesn't say `space` `forbidden`, as `key` and `auth` do
-   ([03 §3.9](03-definitions.md#39-space)). (Definitions are never in a
-   space: [07 §4](07-relays.md#4-kinds).)
+2. Its kind isn't `key`, `encryption-key`, `auth` or `homes`. What those say
+   of an identity is for everyone: a key revoked in a space would be revoked
+   nowhere.
+3. It isn't by nobody ([02 §6](02-records.md#6-records-by-nobody)), who has no
+   role in one.
 
-A kind's definition also says if its records must be in a space (`required`),
-be there and the owner's alone (`owner`, as `member`'s does), or be the space
-themselves (`self`, as `space`'s does).
+Records of every other kind may be in a space, or public, but for those a space
+is made of: its own record (§1) and its members' (§3) are always in it.
+Definitions aren't records, so they're never in one
+([07 §4](07-relays.md#4-kinds)).
 
 - Every version at an address has the same `space`. Records can't move
   between spaces; a copy is a new record.
@@ -169,7 +170,6 @@ space. Slot = the member's identity.
 ```json definition
 {
   "name": "member",
-  "space": "owner",
   "slot": { "type": "identity" },
   "body": {
     "type": "object",
@@ -187,8 +187,8 @@ space. Slot = the member's identity.
 | `writer` | read, publish |
 | `moderator` | read, publish, remove others' records (§4) |
 
-- Its author is the owner (the identity the space address begins with), as
-  `space` `owner` says. The owner has every role implicitly, so a member
+- It MUST be in a space, and its author MUST be the owner, the identity the
+  space's address begins with. The owner has every role implicitly, so a member
   record naming the owner means nothing.
 - Role change = new version. `expires` ([04 §4](04-versions.md#4-expiration))
   makes a membership that ends by itself.
@@ -220,8 +220,7 @@ reason from a list:
 
 - What it names may be anyone's in its space, but never of a kind with
   `deleters` `[]` ([03 §3.6](03-definitions.md#36-deleters)), nor, from a
-  moderator, of a kind only the owner writes (`space` `owner` or
-  `self`): the space record, member records, and any other.
+  moderator, the space record or a member record.
 - It may name an identity, to remove everything they wrote in the space
   ([04 §5.1](04-versions.md#51-deleting-everything)), within the same limits.
   A member stays one, and may write again, until the owner deletes their
@@ -297,7 +296,9 @@ To anyone who may not read a space, its records don't exist:
 
 - **Queries, subscriptions, counts** ([08](08-queries.md)),
   subqueries ([08 §8](08-queries.md#8-joins) rule 2) and HyperLogLog
-  registers match only what the asker may read. Records of kinds with `publish` `pass`
+  registers match only what the asker may read. If the kind has `readers`, they
+  must be one of them too, and if it's `unlisted`, name the value
+  ([08 §12](08-queries.md#12-readers)). Records of kinds with `publish` `pass`
   ([04 §4](04-versions.md#4-expiration)) go only to subscriptions that may
   read their space.
 - **Publish answers** omit `current`

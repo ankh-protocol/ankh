@@ -69,7 +69,7 @@ export interface Question {
   identity: string;
   /** The names of the kinds signed or decrypted. */
   kinds: string[];
-  /** What the kind's `scope` leads to in the record (03 §3.11). */
+  /** What the kind's `scope` leads to in the record (03 §3.10). */
   scope: Record<string, unknown>;
   /** How many records and addresses it deletes, or `everything`. */
   deletes: number | 'everything';

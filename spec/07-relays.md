@@ -320,12 +320,12 @@ A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
 ([05 §1](05-encoding.md#1-json-and-canonical-form)):
 
 ```http definition
-GET /ankh/kinds/bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i HTTP/2
+GET /ankh/kinds/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y HTTP/2
 
 HTTP/2 200
 Content-Type: application/json
 Cache-Control: public, max-age=29030400, immutable
-ETag: "bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i"
+ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```

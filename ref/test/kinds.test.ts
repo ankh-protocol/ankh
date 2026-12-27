@@ -61,28 +61,28 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 };
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
-  assert.equal(KEY_KIND, 'bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i');
+  assert.equal(KEY_KIND, 'bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y');
   assert.equal(DELETION_KIND, 'bafkreiaogova47ai6i4yd4247ekzpmsnlsecdujcjd2ryb3ghykcobj7jq');
-  assert.equal(AUTH_KIND, 'bafkreielummsaw56cvtfufmphzc7qa5gcnqvsnfdwhhyfxqjmrcdcbqpe4');
+  assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
   assert.equal(PROFILE_KIND, 'bafkreidehjjogvql4a2bnydlkz2uz5d2sonkdwtqdc27ellwlq25o73n4q');
   assert.equal(FOLLOW_KIND, 'bafkreibzyiik3lge5hl7tk6tw2orekvsnqht5zjqk4mp6oyjndtyvdcfny');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
-  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreiaqiwsuvp5yx2s4hlrckngnlg55pad3nwylt3xz5cqmn4rgtraj7i');
-  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreidpqtd2gzmoi4oqmnky23mnzoeorxd5dsp3whfrmicywtvheyvxtu');
-  assert.equal(CHANNEL_REQUEST_KIND, 'bafkreicheqvkg5qawibhjtstmyrxbd24bvkig5mc6wbmqrnwqvmif5g54i');
-  assert.equal(WRAP_KIND, 'bafkreidgkmiy2r4ao4px435pd3vdma6jnqjc4tagt4jao2t7ymzye5ojrq');
-  assert.equal(MESSAGE_KIND, 'bafkreiddqngh34b5jsiirhafnstmjvpekjxbba73cdxnpflsqplj2c2aoi');
-  assert.equal(ROOM_KIND, 'bafkreibxppvrfqsotjqfopwfuwm4pbedst2kbwvbzykeq7ks2xlpdaeppy');
-  assert.equal(ROOM_RECORD_KIND, 'bafkreiekn6rayklpdrgnxlcdnahhaocm36svfspr55nrs357pjysdzihmy');
-  assert.equal(MESSAGE_REACTION_KIND, 'bafkreiamplfvqi6u7t5ey4tupjmfjl2yr4wr2r5tlvmzyipawn7ikuv2qa');
-  assert.equal(ROOM_LEAVE_KIND, 'bafkreigawpnwp34allt7ffjmvt45crm5xi4rf3obi66adnmtzyz5rv7r5y');
+  assert.equal(ENCRYPTION_KEY_KIND, 'bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa');
+  assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge');
+  assert.equal(CHANNEL_REQUEST_KIND, 'bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky');
+  assert.equal(WRAP_KIND, 'bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy');
+  assert.equal(MESSAGE_KIND, 'bafkreig3lnofpjzcqxijr3iv37mxcloyhbdjsbc7vznuazxm3uiyznw44i');
+  assert.equal(ROOM_KIND, 'bafkreiebchs3b4275lck6ad6yi77sinaa3vykbojv7nxqvilwoc5hsvcp4');
+  assert.equal(ROOM_RECORD_KIND, 'bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm');
+  assert.equal(MESSAGE_REACTION_KIND, 'bafkreibtu2g6vdxgtehe2mfi32pxdddvojbfznbib4npbt24fzdl72mxru');
+  assert.equal(ROOM_LEAVE_KIND, 'bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm');
   assert.equal(KIND_INFO_KIND, 'bafkreieh4anjz54z4bsyuuh2ofbao6mffrlqa6klq3wo5l6k65wihzvozm');
   assert.equal(POST_KIND, 'bafkreifiqogtuqeakcqvgyq46chxxjfavs2wj6fau5mof7j432zehn6aw4');
   assert.equal(COMMENT_KIND, 'bafkreidrji77a3jli4cunscl5do4ketnm6gnerbbnkkd7edmi4ufjzjgxa');
   assert.equal(REACTION_KIND, 'bafkreig54462xkbd6iqvdtjzowgqklqiikbrr6khmhhvjytf2kwsab65p4');
   assert.equal(REPOST_KIND, 'bafkreiae263pebfkohqbfdfk3pit3lxyjesnwum4ayfnvuzihrdyaxzcu4');
   assert.equal(SITE_KIND, 'bafkreihuxojk4br2ptxvz2hkpz23f7u7qnutnadlqb7esnccl6pnw4y35a');
-  assert.equal(HOMES_KIND, 'bafkreiav4vvxfnaegfe6l3pvi3dv4g6jwaf72fijrwpe6tdmmped76csoy');
+  assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -179,7 +179,7 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.equal(defErr({ name: 'x', slot: { type: 'cid' }, body: { type: 'object', fields: {} }, scope: ['slot'] }), 'no error');
   assert.match(defErr(regular({}, { scope: ['slot'] })), /scope: a regular kind has no slot/);
   for (const s of ['a', 'author', 'space']) assert.match(defErr(regular({ a: { type: 'string' } }, { scope: [s] })), /is neither slot nor/, s);
-  // key root (03 §3.12): with nobody but the root able to undo it, and nothing for signers to ask about.
+  // key root (03 §3.11): with nobody but the root able to undo it, and nothing for signers to ask about.
   assert.equal(defErr(regular({}, { key: 'root', deleters: [] })), 'no error');
   assert.match(defErr(regular({}, { key: 'signing', deleters: [] })), /definition.key/);
   for (const deleters of [undefined, ['author']]) assert.match(defErr(regular({}, { key: 'root', ...(deleters ? { deleters } : {}) })), /key: root only with deleters \[\]/);
@@ -206,14 +206,9 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   // Every version of an address has the same slot, so whom it names may delete it.
   assert.equal(addressable({ slot: { type: 'identity' }, deleters: ['author', 'slot'] }), 'no error');
   assert.match(addressable({ deleters: ['slot'] }), /deleters: slot is not of type identity/);
-  assert.equal(addressable({ slot: { type: 'identity' }, space: 'forbidden', readers: ['author', 'slot'] }), 'no error');
-  assert.match(addressable({ space: 'forbidden', readers: ['slot'] }), /readers: slot is not of type identity/);
-  // space: optional, forbidden, required, owner, or self in an addressable kind.
-  for (const space of ['optional', 'forbidden', 'required', 'owner', 'self']) assert.equal(addressable({ space }), 'no error', space);
-  for (const space of ['optional', 'forbidden', 'required', 'owner']) assert.equal(defErr(regular({}, { space })), 'no error', space);
-  assert.match(defErr(regular({}, { space: 'self' })), /self only in an addressable kind/);
-  assert.match(defErr(regular({}, { space: false })), /space: must be a string/);
-  assert.match(defErr(regular({}, { spaces: false })), /unknown member spaces/);
+  assert.equal(addressable({ slot: { type: 'identity' }, readers: ['author', 'slot'] }), 'no error');
+  assert.match(addressable({ readers: ['slot'] }), /readers: slot is not of type identity/);
+  assert.match(defErr(regular({}, { space: 'optional' })), /unknown member space/);
   // publish: store, pass or refuse. store, the boolean it replaced, is gone.
   for (const publish of ['store', 'pass', 'refuse']) assert.equal(defErr(regular({}, { publish })), 'no error', publish);
   assert.match(defErr(regular({}, { publish: false })), /publish: must be a string/);
@@ -511,7 +506,6 @@ test('a slot from the record, a key in a role, and a ratchet (03 §3.2, §6.1, 0
   assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] })), 'no error');
   assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: ['body.a', 'body.c'] })), /definition.slot.from: body.c is neither author, space nor body. and a field/);
   for (const p of ['a', 'slot', 'key', 'body']) assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [p] })), /is neither author, space nor body/, p);
-  assert.match(defErr({ ...addressable({}, { type: 'cid', from: ['space'] }), space: 'self' }), /not space in a kind with space self/);
   assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'string', from: ['body.a'] })), /a string takes no from/);
   assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [] })), /at least 1/);
   assert.match(defErr(regular({ a: { type: 'cid', from: ['body.a'] } })), /only a slot takes from/);

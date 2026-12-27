@@ -131,7 +131,7 @@ test('encrypted is only a field\'s type, names its key, and what\'s in it takes 
   assert.throws(def(encrypted({ type: 'id', deletes: true })), /takes deletes/);
   assert.throws(def(encrypted({ type: 'identity', deletes: true })), /takes deletes/);
   assert.throws(def(encrypted({ type: 'string', values: ['a'], ratchet: true })), /takes ratchet/);
-  assert.throws(def(encrypted(string), { key: 'null', space: 'forbidden', deleters: [] }), /key null/);
+  assert.throws(def(encrypted(string), { key: 'null', deleters: [] }), /key null/);
 });
 
 test('a key may be named in the slot: one record for each key, encrypted to it', () => {

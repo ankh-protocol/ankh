@@ -49,7 +49,6 @@ Its definition:
 {
   "name": "auth",
   "publish": "refuse",
-  "space": "forbidden",
   "expires": "required",
   "maxLifetime": 600,
   "body": {
@@ -74,7 +73,7 @@ Its definition:
 ```
 
 `expires` is at most 10 minutes after `published`. The record is never
-published: relays refuse it ([03 §3.10](03-definitions.md#310-publish)).
+published: relays refuse it ([03 §3.9](03-definitions.md#39-publish)).
 
 ## 2. The token
 
@@ -188,7 +187,7 @@ With `request`, a token is good for one request and no other:
   "request": {
     "method": "POST",
     "target": "/transfers?notify=1",
-    "cid": "bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i"
+    "cid": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
   }
 }
 ```

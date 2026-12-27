@@ -43,13 +43,13 @@ const err = (f: () => unknown) => {
 /** A definition's errors, with members given as undefined left out. */
 const defErr = (d: Record<string, unknown>) => err(() => checkDefinition(Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined))));
 
-test('a kind with key null: regular, in no space, with deleters other than its author, no scope and no deletes (03 §3.6, §8.2)', () => {
+test('a kind with key null: regular, with deleters other than its author, no scope and no deletes (03 §3.6, §8.2)', () => {
   const nobody = (more: Record<string, unknown> = {}, fields: Record<string, unknown> = { x: { type: 'string' } }) =>
-    ({ name: 'x', key: 'null', space: 'forbidden', deleters: [], body: { type: 'object', fields }, ...more });
+    ({ name: 'x', key: 'null', deleters: [], body: { type: 'object', fields }, ...more });
   assert.equal(defErr(nobody()), 'no error');
   assert.equal(defErr(WRAP_DEFINITION as unknown as Record<string, unknown>), 'no error');
-  for (const more of [{ slot: { type: 'string' } }, { space: 'optional' }, { space: undefined }, { deleters: undefined }]) {
-    assert.match(defErr(nobody(more)), /key: null only without a slot, and with space forbidden and deleters/, JSON.stringify(more));
+  for (const more of [{ slot: { type: 'string' } }, { deleters: undefined }]) {
+    assert.match(defErr(nobody(more)), /key: null only without a slot, and with deleters/, JSON.stringify(more));
   }
   assert.match(defErr(nobody({ deleters: ['author'] })), /deleters: not author in a kind with key null/);
   assert.match(defErr(nobody({ readers: ['author'] })), /readers: not author in a kind with key null/);
@@ -59,9 +59,9 @@ test('a kind with key null: regular, in no space, with deleters other than its a
   assert.match(defErr(nobody({ author: 'nobody' })), /author/);
 });
 
-test('readers: the author, or required fields of identities, indexed exact, in a kind in no space (03 §3.7, §8.2)', () => {
+test('readers: the author, or required fields of identities, indexed exact (03 §3.7, §8.2)', () => {
   const to = { type: 'identity', index: ['exact'] };
-  const def = ({ required = ['to'], ...more }: Record<string, unknown> = {}, t: unknown = to) => ({ name: 'x', space: 'forbidden', readers: ['body.to'], body: { type: 'object', fields: { to: t, y: { type: 'string' } }, required }, ...more });
+  const def = ({ required = ['to'], ...more }: Record<string, unknown> = {}, t: unknown = to) => ({ name: 'x', readers: ['body.to'], body: { type: 'object', fields: { to: t, y: { type: 'string' } }, required }, ...more });
   assert.equal(defErr(def()), 'no error');
   assert.equal(defErr(def({ slot: { type: 'string' } })), 'no error', 'addressable kinds may have readers');
   assert.equal(defErr(def({}, { type: 'array', of: { type: 'identity' }, min: 1, index: ['exact'] })), 'no error');
@@ -73,8 +73,6 @@ test('readers: the author, or required fields of identities, indexed exact, in a
   assert.match(defErr(def({}, { type: 'string', index: ['exact'] })), /type identity, or an array of them/);
   assert.match(defErr(def({}, { type: 'array', of: { type: 'url' }, index: ['exact'] })), /type identity, or an array of them/);
   assert.match(defErr(def({}, { type: 'identity' })), /not indexed exact/);
-  assert.match(defErr(def({ space: 'optional' })), /only with space forbidden/);
-  assert.match(defErr(def({ space: undefined })), /only with space forbidden/);
 });
 
 test('a record by nobody has a null key and sig, and is valid as its kind says, with nothing to verify (02 §2, §6, 02 §8)', () => {
@@ -155,7 +153,7 @@ test('challenges for a record by nobody are asked of the request\'s identity, an
 });
 
 test('readers may name the author, who then reads the record too, and its other versions (08 §12)', () => {
-  const NOTE = { name: 'note-to', slot: { type: 'string' }, space: 'forbidden', readers: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] }, content: { type: 'string' } }, required: ['to'] } } as const;
+  const NOTE = { name: 'note-to', slot: { type: 'string' }, readers: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] }, content: { type: 'string' } }, required: ['to'] } } as const;
   const s = storeWith(NOW, [ivy, jon, eve]);
   assert.equal(teach(s, NOTE as unknown as Definition).ok, true);
   const kind = kindOf(NOTE as unknown as Definition);

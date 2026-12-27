@@ -103,7 +103,6 @@ The exact definition, whose hash is the kind's id
 {
   "name": "room-record",
   "key": "null",
-  "space": "forbidden",
   "deleters": ["body.deleter"],
   "unlisted": "body.locator",
   "body": {

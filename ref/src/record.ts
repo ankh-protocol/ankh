@@ -13,11 +13,14 @@ import {
   indexedBody,
   indexOf,
   isDeletable,
-  isOwnerOnly,
+  isOfSpace,
+  isPublicOnly,
   isRootSigned,
   KEY_KIND,
   MAX_INDEXED_VALUES,
+  MEMBER_KIND,
   slotFrom,
+  SPACE_KIND,
   namedToDelete,
   type Definition,
   type KindLookup,
@@ -173,20 +176,16 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const addressable = isAddressable(e);
   if (d.slot !== undefined && !addressable) fail('invalid', `kind ${d.name} is addressable, so its records have slot and updated`);
   if (d.slot === undefined && addressable) fail('invalid', `kind ${d.name} is regular, so its records have no slot or updated`);
-  const space = d.space ?? 'optional';
-  if (space === 'forbidden' && e.space !== undefined) fail('invalid', `records of kind ${d.name} are never in a space`);
-  if ((space === 'required' || space === 'owner' || space === 'self') && e.space === undefined) fail('invalid', `records of kind ${d.name} are in a space`);
-  if (space === 'self' && addressable && e.space !== formatAddress(e.author, e.kind, e.slot)) fail('invalid', `a record of kind ${d.name} is in itself: its space is its own address`);
   // A record is by nobody exactly when its kind says so (02 §6).
   if (d.key === 'null' && e.author !== NOBODY) fail('invalid', `records of kind ${d.name} are by nobody: their author is ${NOBODY}`);
   if (d.key !== 'null' && e.author === NOBODY) fail('invalid', `only records of kinds with key null are by ${NOBODY}`);
-  if (d.space === 'owner' && e.space !== undefined && e.author !== parseSpace(e.space)?.owner) fail('invalid', `records of kind ${d.name} are authored by their space's owner`);
-  // A record names its author's root exactly when its kind says so (03 §3.12).
+  // A record names its author's root exactly when its kind says so (03 §3.11).
   if (isSigned(e)) {
     const byRoot = namesRoot(e);
-    if (isRootSigned(d) && !byRoot) fail('invalid', `records of kind  are signed by the author's root, so their key is the CID that names it`);
-    if (!isRootSigned(d) && byRoot) fail('invalid', `records of kind  are signed by a signing key, not the root`);
+    if (isRootSigned(d) && !byRoot) fail('invalid', `records of kind ${d.name} are signed by the author's root, so their key is the CID that names it`);
+    if (!isRootSigned(d) && byRoot) fail('invalid', `records of kind ${d.name} are signed by a signing key, not the root`);
   }
+  checkSpaceOf(e, d);
   if (addressable) checkValue(d.slot!, e.slot, 'slot', d.types);
   const expires = d.expires ?? 'optional';
   if (expires === 'forbidden' && e.expires !== undefined) fail('invalid', `records of kind ${d.name} cannot expire`);
@@ -201,7 +200,20 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   checkIndexedValues(e, d);
 }
 
-/** Does a record name its author's root as the key that signed it (03 §3.12)? Assumes its envelope has been checked. */
+/** 12 §2: the rules for a record's space that its kind decides. */
+function checkSpaceOf(e: AnkhRecord, d: Definition): void {
+  if (e.space !== undefined) {
+    // Nobody has a role in a space.
+    if (!isSigned(e)) fail('invalid', `a record by ${NOBODY} is never in a space`);
+    if (isPublicOnly(e.kind)) fail('invalid', `records of kind ${d.name} are never in a space`);
+  } else if (isOfSpace(e.kind)) {
+    fail('invalid', `records of kind ${d.name} are in a space`);
+  }
+  if (e.kind === SPACE_KIND && e.space !== formatAddress(e.author, e.kind, e.slot!)) fail('invalid', 'a space record is in itself: its space is its own address');
+  if (e.kind === MEMBER_KIND && e.author !== parseSpace(e.space)?.owner) fail('invalid', 'member records are authored by their space\'s owner');
+}
+
+/** Does a record name its author's root as the key that signed it (03 §3.11)? Assumes its envelope has been checked. */
 export function namesRoot(e: Pick<AnkhRecord, 'author' | 'key'>): boolean {
   return e.author !== NOBODY && e.key === keySlot(e.author, rootOf(e.author)!);
 }
@@ -241,7 +253,7 @@ function checkDeletes(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
     if (mayDeleteAddress(x.author, a, t)) continue;
     if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be one its author may delete`);
     // A moderator's reach in a space never covers what only the owner writes (12 §4).
-    if (isOwnerOnly(t) && a.author !== x.author) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
+    if (isOfSpace(a.kind) && a.author !== x.author) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
   }
 }
 
@@ -418,7 +430,7 @@ export function createNobodyRecord(o: { kind: string; published: string; expires
 
 /**
  * A record signed by a signing key the author issued, or for a kind with
- * `key` `root` (03 §3.12), its root (02 §2). With `slot`
+ * `key` `root` (03 §3.11), its root (02 §2). With `slot`
  * it is addressable: `updated` is when this version is made, and
  * `published` defaults to it, as on an address's first version. Without, it is regular,
  * made at `published`. With `work`, it finds a `nonce` that gives the id at

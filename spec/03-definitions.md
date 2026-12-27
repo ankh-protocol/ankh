@@ -87,10 +87,9 @@ belong to nobody. What people need to know of one goes in
 | `deleters` (§3.6) | no | Who may delete them | the author |
 | `readers` (§3.7) | no | Who may read them | anyone |
 | `unlisted` (§3.8) | no | What one must know to find them | nothing |
-| `space` (§3.9) | no | Whether they're in a space, and by its owner alone | `optional` |
-| `publish` (§3.10) | no | What relays do with one | `store` |
-| `scope` (§3.11) | no | What signers ask about | nothing more |
-| `key` (§3.12) | no | Which key signs them, if any | a signing key |
+| `publish` (§3.9) | no | What relays do with one | `store` |
+| `scope` (§3.10) | no | What signers ask about | nothing more |
+| `key` (§3.11) | no | Which key signs them, if any | a signing key |
 
 There are no others. A definition with one is invalid.
 
@@ -128,10 +127,9 @@ what there can be only one of:
 | Each time | `{ "type": "string" }`, chosen at random ([Storage and slots](../kinds/design.md#storage-and-slots)) | posts |
 
 **`from`** makes the slot out of the record. It goes on a `cid` slot, and has
-1–16 paths (§4): `author`; `space`, but not in a kind with `space` `self`; or
-any field. The slot MUST be `D` of the record with nothing but what it holds at
-them, so it can't be anything else. A path with nothing there is left out, and
-so is `body` if nothing in it is named:
+1–16 paths (§4): `author`; `space`; or any field. The slot MUST be `D` of the
+record with nothing but what it holds at them, so it can't be anything else. A
+path with nothing there is left out, and so is `body` if nothing in it is named:
 
 ```json definition
 "slot": { "type": "cid", "from": ["author", "body.allow", "body.publicKey"] }
@@ -193,7 +191,7 @@ a record holds at these paths (§4), 1 to 8 of them. Absent: anyone.
 - The author counts only if listed.
 - Each path is always there: `author`, `slot`, or a required field, indexed
   `exact`.
-- Only with `space` `forbidden`. A space has members instead.
+- In a space, they must be members too ([12 §6.2](12-spaces.md#62-reading)).
 
 It keeps records from a relay's other users, not from the relay. What relays
 shouldn't read either is encrypted ([06](06-encryption.md)).
@@ -207,11 +205,12 @@ shouldn't read either is encrypted ([06](06-encryption.md)).
 Its records are found only by a filter that names the value they have at this
 path (§4), as well as their kind ([08 §12.1](08-queries.md#121-unlisted-records)).
 Whoever knows the value may read them, without saying who they are, and relays
-don't tell anyone else that they exist.
+don't tell anyone else that they exist. In a space, only its members may
+([12 §6.2](12-spaces.md#62-reading)).
 
 - The path is to a required field of the body, of type `string` or `cid`,
   indexed `exact`.
-- Only with `space` `forbidden`, and not with `readers`.
+- Not with `readers`.
 - The value is the only thing that keeps the records from others, so it MUST be
   one that nobody could guess: 32 random bytes, or a hash of such. The relay
   knows it.
@@ -219,17 +218,7 @@ don't tell anyone else that they exist.
 It's for people who share a secret and don't want relays to know who they are,
 as in a [Room](../kinds/room.md).
 
-### 3.9 `space`
-
-| Value | Its records are |
-| --- | --- |
-| `optional` (default) | public, or in a space ([12 §2](12-spaces.md#2-records-in-a-space)) |
-| `forbidden` | public |
-| `required` | in a space |
-| `owner` | in a space, and by its owner ([12 §3](12-spaces.md#3-members)) |
-| `self` | each the space it's in, and so by its owner: its `space` is its own address. Only in an addressable kind. |
-
-### 3.10 `publish`
+### 3.9 `publish`
 
 What a relay does with one that is published to it:
 
@@ -239,7 +228,7 @@ What a relay does with one that is published to it:
 | `pass` | sends it to live subscribers, and doesn't keep it ([04 §4](04-versions.md#4-expiration)) |
 | `refuse` | refuses it: the kind is only for use elsewhere, as `auth` records are in requests and messages are in room records |
 
-### 3.11 `scope`
+### 3.10 `scope`
 
 For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
@@ -247,7 +236,7 @@ For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people befor
 `auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
 service, not to all, and for some of what it does.
 
-### 3.12 `key`
+### 3.11 `key`
 
 | Value | Its records are signed by |
 | --- | --- |
@@ -269,10 +258,10 @@ few kinds should have it. It goes:
 
 Checking such a record takes no key record, as the root is in its `author`.
 
-`null` goes only without a `slot`, and with `space` `forbidden` and `deleters`
-given, as a record by nobody has no author to edit, place or delete it. It
-excludes everything about an author or a signer: `scope`, `encrypted` fields,
-fields with `deletes`, and the path `author`.
+`null` goes only without a `slot`, and with `deleters` given, as a record by
+nobody has no author to edit or delete it. It excludes everything about an
+author or a signer: `scope`, `encrypted` fields, fields with `deletes`, and the
+path `author`.
 
 ## 4. Paths
 
@@ -290,8 +279,8 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 | --- | --- |
 | `readers` (§3.7), `deleters` (§3.6) | Paths to identities: `author`, not in a kind with `key` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
 | `unlisted` (§3.8) | A field of type `string` or `cid` |
-| `from` (§3.2) | `author`; `space`, not in a kind with `space` `self`; or any field |
-| `scope` (§3.11) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
+| `from` (§3.2) | `author`; `space`; or any field |
+| `scope` (§3.10) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
 | `to`, `key`, `kind` (§5.19, §5.20) | `slot`, or a required field, of the type given there |
 
 Paths in one list are unique. `required` and `requiredAny` aren't paths: they
@@ -526,7 +515,6 @@ its user.
 {
   "name": "example-notes",
   "slot": { "type": "string", "max": 0 },
-  "space": "forbidden",
   "readers": ["author"],
   "body": {
     "type": "object",
@@ -702,7 +690,7 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 ### 8.1 A record against its kind
 
 It has a `slot` exactly when the kind does, and matches it and
-its `from`. It matches `space`, `key` (the author's root exactly when `root`,
+its `from`. It matches `key` (the author's root exactly when `root`,
 and by `did:null:null` exactly when `null`), `expires`/`maxLifetime`, `body` and
 every type in it, all the way down, and §7.6's limits. An address in a field
 with `deletes` is in the record's space, or public with it, and one its author
@@ -756,7 +744,6 @@ go, and what each needs or excludes beside it. The schema can't state those.
       "maxLifetime": { "type": "integer", "min": 1 },
       "deleters": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true },
       "publish": { "type": "string", "values": ["store", "pass", "refuse"] },
-      "space": { "type": "string", "values": ["optional", "forbidden", "required", "owner", "self"] },
       "key": { "type": "string", "values": ["root", "null"] },
       "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
       "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },

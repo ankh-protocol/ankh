@@ -33,7 +33,6 @@ One of the protocol's own kinds
 {
   "name": "homes",
   "slot": { "type": "string", "max": 0 },
-  "space": "forbidden",
   "expires": "forbidden",
   "body": {
     "type": "object",

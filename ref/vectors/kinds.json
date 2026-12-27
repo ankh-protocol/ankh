@@ -16,7 +16,6 @@
         "key": "root",
         "expires": "forbidden",
         "deleters": [],
-        "space": "forbidden",
         "body": {
           "type": "object",
           "fields": {
@@ -51,7 +50,7 @@
           ]
         }
       },
-      "id": "bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i",
+      "id": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y",
       "indexes": {}
     },
     {
@@ -68,7 +67,6 @@
         "key": "root",
         "expires": "forbidden",
         "deleters": [],
-        "space": "forbidden",
         "body": {
           "type": "object",
           "fields": {
@@ -92,7 +90,7 @@
           ]
         }
       },
-      "id": "bafkreiaqiwsuvp5yx2s4hlrckngnlg55pad3nwylt3xz5cqmn4rgtraj7i",
+      "id": "bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa",
       "indexes": {}
     },
     {
@@ -174,7 +172,6 @@
       "definition": {
         "name": "auth",
         "publish": "refuse",
-        "space": "forbidden",
         "expires": "required",
         "maxLifetime": 600,
         "body": {
@@ -224,14 +221,13 @@
           "body.kinds"
         ]
       },
-      "id": "bafkreielummsaw56cvtfufmphzc7qa5gcnqvsnfdwhhyfxqjmrcdcbqpe4",
+      "id": "bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy",
       "indexes": {}
     },
     {
       "name": "space (the spec's)",
       "definition": {
         "name": "space",
-        "space": "self",
         "slot": {
           "type": "string",
           "min": 1,
@@ -348,7 +344,7 @@
           ]
         }
       },
-      "id": "bafkreihkn7jykgv7rwsnpcoundo2w5iem7zh42egzjny3fkfoe7fz5zney",
+      "id": "bafkreig5babewuv2gvwnwjyqmgphs6ie3sezzwwuet7rmsid7jjxj6mgam",
       "indexes": {
         "body.name": [
           "prefix",
@@ -366,7 +362,6 @@
       "name": "member (the spec's)",
       "definition": {
         "name": "member",
-        "space": "owner",
         "slot": {
           "type": "identity"
         },
@@ -390,7 +385,7 @@
           ]
         }
       },
-      "id": "bafkreifh2cr7dcv44qyzultmr2ggpdvtl4od53433jlxanbduwvvxnt6qa",
+      "id": "bafkreic6ahuy2emqjbnpcy73p6xqt7z52a275aaru6rqpzub3jce5zvu2e",
       "indexes": {
         "body.role": [
           "exact"
@@ -405,7 +400,6 @@
           "type": "string",
           "max": 0
         },
-        "space": "forbidden",
         "expires": "forbidden",
         "body": {
           "type": "object",
@@ -426,7 +420,7 @@
           ]
         }
       },
-      "id": "bafkreiav4vvxfnaegfe6l3pvi3dv4g6jwaf72fijrwpe6tdmmped76csoy",
+      "id": "bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y",
       "indexes": {}
     },
     {
@@ -2824,7 +2818,6 @@
       "definition": {
         "name": "wrap",
         "key": "null",
-        "space": "forbidden",
         "deleters": [
           "body.to"
         ],
@@ -2867,7 +2860,7 @@
           ]
         }
       },
-      "id": "bafkreidgkmiy2r4ao4px435pd3vdma6jnqjc4tagt4jao2t7ymzye5ojrq",
+      "id": "bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy",
       "indexes": {
         "body.to": [
           "exact"
@@ -2890,7 +2883,6 @@
           "max": 256
         },
         "publish": "refuse",
-        "space": "forbidden",
         "expires": "forbidden",
         "readers": [
           "body.members"
@@ -3000,7 +2992,7 @@
           "open": true
         }
       },
-      "id": "bafkreibxppvrfqsotjqfopwfuwm4pbedst2kbwvbzykeq7ks2xlpdaeppy",
+      "id": "bafkreiebchs3b4275lck6ad6yi77sinaa3vykbojv7nxqvilwoc5hsvcp4",
       "indexes": {
         "body.members": [
           "exact"
@@ -3012,7 +3004,6 @@
       "definition": {
         "name": "room-record",
         "key": "null",
-        "space": "forbidden",
         "deleters": [
           "body.deleter"
         ],
@@ -3040,7 +3031,7 @@
           ]
         }
       },
-      "id": "bafkreiekn6rayklpdrgnxlcdnahhaocm36svfspr55nrs357pjysdzihmy",
+      "id": "bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm",
       "indexes": {
         "body.locator": [
           "exact"
@@ -3056,7 +3047,6 @@
           "min": 1
         },
         "publish": "refuse",
-        "space": "forbidden",
         "types": {
           "image": {
             "type": "object",
@@ -3693,7 +3683,7 @@
           ]
         }
       },
-      "id": "bafkreiddqngh34b5jsiirhafnstmjvpekjxbba73cdxnpflsqplj2c2aoi",
+      "id": "bafkreig3lnofpjzcqxijr3iv37mxcloyhbdjsbc7vznuazxm3uiyznw44i",
       "indexes": {}
     },
     {
@@ -3707,7 +3697,6 @@
           ]
         },
         "publish": "refuse",
-        "space": "forbidden",
         "types": {
           "emoji": {
             "type": "object",
@@ -3799,7 +3788,7 @@
           ]
         }
       },
-      "id": "bafkreiamplfvqi6u7t5ey4tupjmfjl2yr4wr2r5tlvmzyipawn7ikuv2qa",
+      "id": "bafkreibtu2g6vdxgtehe2mfi32pxdddvojbfznbib4npbt24fzdl72mxru",
       "indexes": {}
     },
     {
@@ -3807,7 +3796,6 @@
       "definition": {
         "name": "room-leave",
         "publish": "refuse",
-        "space": "forbidden",
         "body": {
           "type": "object",
           "fields": {
@@ -3821,7 +3809,7 @@
           ]
         }
       },
-      "id": "bafkreigawpnwp34allt7ffjmvt45crm5xi4rf3obi66adnmtzyz5rv7r5y",
+      "id": "bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm",
       "indexes": {}
     },
     {
@@ -3973,7 +3961,6 @@
       "name": "channel-message (the spec's)",
       "definition": {
         "name": "channel-message",
-        "space": "forbidden",
         "expires": "required",
         "maxLifetime": 86400,
         "readers": [
@@ -4001,7 +3988,7 @@
           ]
         }
       },
-      "id": "bafkreidpqtd2gzmoi4oqmnky23mnzoeorxd5dsp3whfrmicywtvheyvxtu",
+      "id": "bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge",
       "indexes": {
         "body.to": [
           "exact"
@@ -4012,7 +3999,6 @@
       "name": "channel-request (the spec's)",
       "definition": {
         "name": "channel-request",
-        "space": "forbidden",
         "expires": "required",
         "maxLifetime": 86400,
         "unlisted": "body.locator",
@@ -4036,7 +4022,7 @@
           ]
         }
       },
-      "id": "bafkreicheqvkg5qawibhjtstmyrxbd24bvkig5mc6wbmqrnwqvmif5g54i",
+      "id": "bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky",
       "indexes": {
         "body.locator": [
           "exact"
@@ -4385,7 +4371,6 @@
       "name": "invoice: read and deleted by its author and whom it is to (readers, deleters)",
       "definition": {
         "name": "invoice",
-        "space": "forbidden",
         "readers": [
           "author",
           "body.to"
@@ -4419,7 +4404,7 @@
           ]
         }
       },
-      "id": "bafkreif6zclundm7sd6kl53a2kxmdq2xsuxto3ojtd6fq34yektzvvdosa",
+      "id": "bafkreif5hi2r4xleoquzexdk3x374pmmtqsht5l6iwpw5j3pfef52kmcfm",
       "indexes": {
         "body.to": [
           "exact"
@@ -5639,7 +5624,6 @@
           "type": "string",
           "max": 0
         },
-        "space": "forbidden",
         "readers": [
           "author"
         ],
@@ -5676,7 +5660,7 @@
           ]
         }
       },
-      "id": "bafkreiggexate2hsny4xj6kma5vz3yy3wlqzabr7p7rnwpf532y3xbjrc4",
+      "id": "bafkreibeskbmdsolvcpaor2yebex5vz2lkfvmwhsgaxw6bmfaswziayiiy",
       "indexes": {}
     }
   ],
@@ -6085,24 +6069,6 @@
       "reason": "definition.slot.from: slot is neither author, space nor body. and a field"
     },
     {
-      "name": "from naming the space in a kind with space self, whose space is its own address",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {}
-        },
-        "space": "self",
-        "slot": {
-          "type": "cid",
-          "from": [
-            "space"
-          ]
-        }
-      },
-      "reason": "definition.slot.from: not space in a kind with space self"
-    },
-    {
       "name": "a role that isn't in an array",
       "definition": {
         "name": "example",
@@ -6117,6 +6083,18 @@
         }
       },
       "reason": "definition.body.fields.k.role: must be an array"
+    },
+    {
+      "name": "space, which definitions no longer have",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "space": "optional"
+      },
+      "reason": "definition: unknown member space"
     },
     {
       "name": "maxLifetime with expires forbidden",
@@ -7174,7 +7152,6 @@
           ]
         },
         "key": "null",
-        "space": "forbidden",
         "deleters": []
       },
       "reason": "definition.body.fields.x: no encrypted in a kind with key null, as only a record's author opens it"
@@ -7319,27 +7296,13 @@
           "type": "string"
         },
         "key": "null",
-        "space": "forbidden",
         "deleters": [],
         "body": {
           "type": "object",
           "fields": {}
         }
       },
-      "reason": "definition.key: null only without a slot, and with space forbidden and deleters"
-    },
-    {
-      "name": "key null without space forbidden",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {}
-        },
-        "key": "null",
-        "deleters": []
-      },
-      "reason": "definition.key: null only without a slot, and with space forbidden and deleters"
+      "reason": "definition.key: null only without a slot, and with deleters"
     },
     {
       "name": "key null without deleters",
@@ -7349,10 +7312,9 @@
           "type": "object",
           "fields": {}
         },
-        "key": "null",
-        "space": "forbidden"
+        "key": "null"
       },
-      "reason": "definition.key: null only without a slot, and with space forbidden and deleters"
+      "reason": "definition.key: null only without a slot, and with deleters"
     },
     {
       "name": "key null with a scope",
@@ -7367,7 +7329,6 @@
           }
         },
         "key": "null",
-        "space": "forbidden",
         "deleters": [],
         "scope": [
           "body.relay"
@@ -7450,7 +7411,6 @@
             }
           }
         },
-        "space": "forbidden",
         "readers": [
           "body.to"
         ]
@@ -7475,7 +7435,6 @@
             "to"
           ]
         },
-        "space": "forbidden",
         "readers": [
           "body.to"
         ]
@@ -7497,7 +7456,6 @@
             "to"
           ]
         },
-        "space": "forbidden",
         "readers": [
           "body.to"
         ]
@@ -7513,7 +7471,6 @@
           "fields": {}
         },
         "key": "null",
-        "space": "forbidden",
         "deleters": [
           "author"
         ]
@@ -7535,7 +7492,6 @@
             }
           }
         },
-        "space": "forbidden",
         "unlisted": "body.at"
       },
       "reason": "definition.unlisted: body.at is not body. and a required field"
@@ -7555,32 +7511,9 @@
             "at"
           ]
         },
-        "space": "forbidden",
         "unlisted": "body.at"
       },
       "reason": "definition.unlisted: body.at is not of type string or cid, indexed exact"
-    },
-    {
-      "name": "unlisted in a kind whose records may be in a space",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "at": {
-              "type": "string",
-              "index": [
-                "exact"
-              ]
-            }
-          },
-          "required": [
-            "at"
-          ]
-        },
-        "unlisted": "body.at"
-      },
-      "reason": "definition.unlisted: only with space forbidden"
     },
     {
       "name": "unlisted in a kind with readers",
@@ -7600,7 +7533,6 @@
             "at"
           ]
         },
-        "space": "forbidden",
         "readers": [
           "author"
         ],
@@ -7616,7 +7548,6 @@
           "type": "object",
           "fields": {}
         },
-        "space": "forbidden",
         "readers": []
       },
       "reason": "definition.readers: must have at least 1 elements"
@@ -7705,7 +7636,6 @@
           "type": "object",
           "fields": {}
         },
-        "space": "forbidden",
         "readers": [
           "author",
           "slot"
@@ -7805,7 +7735,6 @@
         },
         "deleters": [],
         "expires": "forbidden",
-        "space": "forbidden",
         "readers": [
           "author"
         ]
@@ -7864,30 +7793,6 @@
         "deletable": false
       },
       "reason": "definition: unknown member deletable"
-    },
-    {
-      "name": "readers in a kind whose records may be in a space",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {
-            "to": {
-              "type": "identity",
-              "index": [
-                "exact"
-              ]
-            }
-          },
-          "required": [
-            "to"
-          ]
-        },
-        "readers": [
-          "body.to"
-        ]
-      },
-      "reason": "definition.readers: only with space forbidden"
     }
   ],
   "patterns": [

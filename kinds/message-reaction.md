@@ -44,7 +44,6 @@ The exact definition, whose hash is the kind's id
   "name": "message-reaction",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "publish": "refuse",
-  "space": "forbidden",
   "types": {
     "emoji": {
       "type": "object",

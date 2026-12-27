@@ -14,7 +14,7 @@ sender ── sealed record ──▶ relay ── sealed record ──▶ reade
 One of the protocol's own kinds
 ([03 §9](03-definitions.md#9-the-protocols-own-kinds)), `encryption-key`,
 addressable, with one record per key, signed by the root
-([03 §3.12](03-definitions.md#312-key)). Its slot is the key's name
+([03 §3.11](03-definitions.md#311-key)). Its slot is the key's name
 ([01 §4](01-keys.md#4-key-records)), by which records say what they're sealed
 to (§2), as a key record's is for signing keys.
 
@@ -39,7 +39,6 @@ to (§2), as a key record's is for signing keys.
   "key": "root",
   "expires": "forbidden",
   "deleters": [],
-  "space": "forbidden",
   "body": {
     "type": "object",
     "fields": {
@@ -178,7 +177,7 @@ aad = UTF-8(C({"field": field, "key": key, "kind": kind, "to": to}))
 ```
 
 - `inner`: a record signed by its author, of a kind with `readers` and
-  `publish` `refuse` ([03 §3.10](03-definitions.md#310-publish)), such as a
+  `publish` `refuse` ([03 §3.9](03-definitions.md#39-publish)), such as a
   [Room](../kinds/room.md). So relays refuse it if a reader
   publishes it bare.
 - `field`: the field's name. `kind`: that of the record the field is in, not

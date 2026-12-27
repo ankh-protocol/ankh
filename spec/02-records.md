@@ -114,14 +114,14 @@ delete anything its identity published.
 The name of the key that signed it, which is a CID and not the key itself
 ([01 §4](01-keys.md#4-key-records)). It's one of the author's signing keys, or
 the author's root if the kind says so, as `key`'s does
-([03 §3.12](03-definitions.md#312-key)). A signing key's name is also the slot of
+([03 §3.11](03-definitions.md#311-key)). A signing key's name is also the slot of
 the key record that issued it, so it says what to fetch to check `sig`
 ([07 §3](07-relays.md#3-keys)). `null` in a record by nobody (§6).
 
 ### 2.4 `kind`
 
 ```json record
-"kind": "bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i"
+"kind": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 ```
 
 The CID of the kind's definition ([03 §2](03-definitions.md#2-kind-ids)), which
@@ -388,7 +388,7 @@ Every record has one URI:
 | Regular, in a space | `ankh:<owner>/<space>/<space slot>/<identity>/<id>` |
 
 ```uri
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiaemxsdgaxueislukpaqftyuqfkv6cknqrnmarpfxwmwkcfefug3i/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - In a space, the space's address comes first (its kind `space`, or
@@ -432,7 +432,7 @@ What else a record knows of a URI, such as where to find it, goes beside it, in
 ## 6. Records by nobody
 
 A record of a kind with `key` `null`
-([03 §3.12](03-definitions.md#312-key)) is by **`did:null:null`**
+([03 §3.11](03-definitions.md#311-key)) is by **`did:null:null`**
 ([01 §1.1](01-keys.md#11-nobody)), and its `key` and `sig` are `null`. Its
 `id` is still `D(record; id, sig)`. Every record by `did:null:null` is of such
 a kind.
@@ -450,9 +450,10 @@ a kind.
 ```
 
 - Nothing proves who made it, or that two were made by the same person.
-- So it has no author to edit or delete it: its kind is regular, never in a
-  space, and says who else may delete it, if anyone (`deleters`,
+- So it has no author to edit or delete it: its kind is regular, and says who
+  else may delete it, if anyone (`deleters`,
   [03 §3.6](03-definitions.md#36-deleters)).
+- It's never in a space ([12 §2](12-spaces.md#2-records-in-a-space)).
 - It is for what a signature would only give away, such as who sent a
   sealed record ([Wrap](../kinds/wrap.md)), or wrote in a private conversation
   ([Room record](../kinds/room-record.md)).
@@ -485,7 +486,7 @@ A record is **valid** when:
    it follows it ([03 §8.1](03-definitions.md#81-a-record-against-its-kind)).
 3. `sig` verifies with the key `key` names
    ([01 §4](01-keys.md#4-key-records)): the author's root, if the
-   kind has `key` `root` ([03 §3.12](03-definitions.md#312-key)); otherwise the
+   kind has `key` `root` ([03 §3.11](03-definitions.md#311-key)); otherwise the
    key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
    ([01 §4.1](01-keys.md#41-limited-keys)). A record by `did:null:null` has no
    signature, so this step doesn't apply (§6).

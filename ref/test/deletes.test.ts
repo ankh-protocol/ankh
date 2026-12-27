@@ -36,13 +36,13 @@ test('deletes goes on an id, an address or an identity, in a kind whose records 
   };
   assert.equal(kind(), 'no error');
   assert.equal(kind({}, { gone: { type: 'array', of: { ...field, type: 'address' } } }), 'no error');
-  assert.equal(kind({ publish: 'store', space: 'owner' }), 'no error');
+  assert.equal(kind({ publish: 'store' }), 'no error');
   assert.match(kind({ slot: { type: 'string' } }), /has no slot/);
   for (const deleters of [undefined, ['author']]) assert.match(kind({ deleters }), /has deleters \[\]/);
   for (const expires of [undefined, 'optional', 'required']) assert.match(kind({ expires }), /has expires forbidden/);
   for (const publish of ['pass', 'refuse']) assert.match(kind({ publish }), /has publish store/);
-  assert.match(kind({ space: 'forbidden', key: 'null' }), /has an author, so not key null/);
-  assert.match(kind({ space: 'forbidden', readers: ['author'] }), /has no readers/);
+  assert.match(kind({ key: 'null' }), /has an author, so not key null/);
+  assert.match(kind({ readers: ['author'] }), /has no readers/);
   assert.match(kind({}, { gone: { ...field, deletes: false } }), /deletes: true, or absent/);
   assert.match(kind({}, { gone: { type: 'cid', deletes: true } }), /a cid takes no deletes/);
   assert.match(kind({}, { o: { type: 'object', fields: { gone: field } } }), /only a field's type/);

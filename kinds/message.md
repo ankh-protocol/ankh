@@ -65,7 +65,6 @@ The exact definition, whose hash is the kind's id
   "name": "message",
   "slot": { "type": "string", "min": 1 },
   "publish": "refuse",
-  "space": "forbidden",
   "types": {
     "image": {
       "type": "object",
