@@ -30,6 +30,8 @@ for SHOULD use it, so that apps can read what others write.
 | --- | --- | --- | --- |
 | `profile` | Who an identity is | `""` | [Profile](profile.md) |
 | `follow` | Whom someone follows | the identity followed | [Follow](follow.md) |
+| `mute` | A person or thread someone wants to see no more of, known to them and their relays | random | [Mute](mute.md) |
+| `muted-words` | Words and topics someone wants to see no more of, encrypted | `""` | [Muted words](muted-words.md) |
 | `post` | Something said, starting a thread | random | [Post](post.md) |
 | `comment` | An answer to anything with a URI | random | [Comment](comment.md) |
 | `reaction` | Someone's reactions to one thing | made from its subject | [Reaction](reaction.md) |
@@ -50,7 +52,7 @@ for SHOULD use it, so that apps can read what others write.
 
 ## Social
 
-Profiles, follows, posts, comments, reactions, reposts and payment methods are
+Profiles, follows, mutes, posts, comments, reactions, reposts and payment methods are
 what a social app is made of. [Feeds and notifications](feeds.md) has the
 queries that make feeds and notifications of them.
 

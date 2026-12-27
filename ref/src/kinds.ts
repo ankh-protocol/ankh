@@ -700,6 +700,40 @@ export const RELEASE_DEFINITION: Definition = {
   },
 };
 
+/** kinds/mute.md: a person or a thread its author wants to see no more of. Its slot is random, as deletions show it. */
+export const MUTE_DEFINITION: Definition = {
+  name: 'mute',
+  slot: { type: 'string' },
+  readers: ['author'],
+  body: { type: 'object', fields: { subject: URI }, required: ['subject'] },
+};
+
+/** kinds/muted-words.md: the words and topics its author wants to see no more of, which only they can open. */
+export const MUTED_WORDS_DEFINITION: Definition = {
+  name: 'muted-words',
+  slot: { type: 'string', max: 0 },
+  readers: ['author'],
+  body: {
+    type: 'object',
+    fields: {
+      key: { type: 'cid' },
+      muted: {
+        type: 'encrypted',
+        key: 'body.key',
+        of: {
+          type: 'object',
+          fields: {
+            words: { type: 'array', of: { type: 'string', min: 1, max: 256 }, max: 1000, unique: true },
+            topics: { type: 'array', of: TOPIC, max: 1000, unique: true },
+          },
+          open: true,
+        },
+      },
+    },
+    required: ['key', 'muted'],
+  },
+};
+
 /** kinds/post.md: a short post, which starts a thread and answers nothing. */
 export const POST_DEFINITION: Definition = {
   name: 'post',
@@ -922,6 +956,8 @@ export const HOMES_KIND = kindOf(HOMES_DEFINITION);
 /** The standard kinds, which nothing in the protocol depends on (kinds/README.md). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
 export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
+export const MUTE_KIND = kindOf(MUTE_DEFINITION);
+export const MUTED_WORDS_KIND = kindOf(MUTED_WORDS_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
@@ -955,6 +991,8 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   profile: PROFILE_DEFINITION,
   follow: FOLLOW_DEFINITION,
+  mute: MUTE_DEFINITION,
+  'muted-words': MUTED_WORDS_DEFINITION,
   post: POST_DEFINITION,
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,

@@ -102,7 +102,7 @@ part of every address in the space.
 - A **community** SHOULD get an identity of its own. The founder is a
   `moderator` member; handing on the community means handing on its root.
 - A **personal space** has the owner as its only member (bookmarks, drafts,
-  mutes, settings). Have one per purpose; limit an app to one with a limited
+  settings). Have one per purpose; limit an app to one with a limited
   key ([01 §4.1](01-keys.md#41-limited-keys)) or a signer permission
   ([13 §4](13-signers.md#4-permissions)).
 

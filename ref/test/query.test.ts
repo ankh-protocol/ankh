@@ -230,23 +230,45 @@ test('sorting on a body path its kind indexes sort: records without a value ther
   assert.deepEqual(seen, byPrice(1));
 });
 
-test('joins: a home feed from follow slots, minus mutes', () => {
+test('joins: a home feed from follow slots, minus mutes, which only their author can join (kinds/mute.md)', () => {
   const s = world();
   // Ana follows Ben and Cat, and mutes Cat.
-  put(s, post(ana, { kind: K.follow, slot: ben.identity }), post(ana, { kind: K.follow, slot: cat.identity }), post(ana, { kind: K.mute, slot: cat.identity }));
+  put(s, post(ana, { kind: K.follow, slot: ben.identity }), post(ana, { kind: K.follow, slot: cat.identity }), ...['m1', 'm2'].map((slot) => post(ana, { kind: K.mute, slot, body: { subject: cat.identity } })));
   const fromBen = post(ben, { body: text('from Ben') });
   const fromCat = post(cat, { body: text('from Cat') });
   const fromDan = post(dan, { body: text('from Dan') });
   put(s, fromBen, fromCat, fromDan);
 
   const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'slot' };
-  const mutes = { $from: { kind: K.mute, author: ana.identity }, $select: 'slot' };
+  const mutes = { $from: { kind: K.mute, author: ana.identity }, $select: 'body.subject' };
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows } } })), ids([fromBen, fromCat]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows, $nin: mutes } } })), ids([fromBen]));
+  const feed = { where: { kind: K.statement, author: { $in: follows, $nin: mutes } } };
+  assert.deepEqual(ids(s.query(feed, undefined, ana.identity)), ids([fromBen]));
+  // Nobody else learns whom she mutes, by what is missing.
+  assert.match(err(() => s.query(feed)), /^auth-required/);
+  assert.deepEqual(ids(s.query(feed, undefined, cat.identity)), ids([fromBen, fromCat]));
+  // Unmuting deletes both of her mutes of Cat, at slots that say nothing of him.
+  put(s, post(ana, { kind: DELETION_KIND, body: { addresses: ['m1', 'm2'].map((slot) => formatAddress(ana.identity, K.mute, slot)) } }));
+  assert.deepEqual(ids(s.query(feed, undefined, ana.identity)), ids([fromBen, fromCat]));
 
   // Unfollowing (a deletion of the follow's address) takes Ben out of the feed.
   put(s, post(ana, { kind: DELETION_KIND, body: { addresses: [formatAddress(ana.identity, K.follow, ben.identity)] } }));
   assert.deepEqual(ids(s.query({ where: { kind: K.statement, author: { $in: follows } } })), ids([fromCat]));
+});
+
+test('joins: a live query goes stale when a record its subqueries found expires (08 §8 rule 5)', () => {
+  let now = T0 + 10_000_000;
+  const s = storeWith(() => now, people);
+  const muted = { $nin: { $from: { kind: K.mute, author: ana.identity }, $select: 'body.subject' } };
+  put(s, record(ana, { kind: K.mute, slot: 'm1', at: 1_000, expires: 20_000_000, body: { subject: cat.identity } }));
+  const live = s.live({ where: { kind: K.statement, author: muted } }, undefined, ana.identity);
+  const fromCat = record(cat, { at: 2_000, body: text('from Cat') });
+  put(s, fromCat);
+  assert.deepEqual([live.stale, live.matches(fromCat)], [false, false]);
+  now = T0 + 20_000_000;
+  assert.equal(live.stale, true);
+  live.refresh();
+  assert.deepEqual([live.stale, live.matches(fromCat)], [false, true]);
 });
 
 test('joins: selecting an author, an id, an address, a body field, and nesting', () => {

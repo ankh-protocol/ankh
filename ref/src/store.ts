@@ -224,6 +224,8 @@ interface Read {
   accept: Accept;
   /** Scores a backend's own search gave, by record id, which are their `meta.score`. */
   scores: Map<string, number>;
+  /** When the first of the records its subqueries found expires, and with it what they find (08 §8 rule 5). */
+  until?: string;
 }
 
 /** An include of a query, ready to look records up (08 §9). `read` has its filter without the values, its subqueries resolved. */
@@ -977,7 +979,13 @@ export class Store {
   /** A query checked, its subqueries resolved as `viewer` may see, with its `accept` (08 §8 rule 2), and how to read it. */
   private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }): Read {
     const accept = acceptOf(q);
-    const where = resolveSubqueries(q.where, (f) => this.readAll(f, 'current', viewer, accept).map(this.indexedView), limits, this.metaOf, budget);
+    let until: string | undefined;
+    const from = (f: Filter) => {
+      const found = this.readAll(f, 'current', viewer, accept);
+      for (const { expires } of found) if (expires !== undefined && (until === undefined || expires < until)) until = expires;
+      return found.map(this.indexedView);
+    };
+    const where = resolveSubqueries(q.where, from, limits, this.metaOf, budget);
     const search = where.$text as string | undefined;
     const scores = new Map<string, number>();
     const meta: MetaOf = (e, name) => {
@@ -986,7 +994,7 @@ export class Store {
     };
     const versions = q.versions ?? 'current';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
-    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
+    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores, until };
   }
 
   /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (08 §8). */
@@ -1258,6 +1266,12 @@ export class LiveQuery {
   /** Whether the query has subqueries, whose sets change as records arrive. */
   get joins(): boolean {
     return JSON.stringify([this.query.where, this.query.include]).includes('"$from"');
+  }
+
+  /** Whether a record that its subqueries found has expired, so that they find something else now. */
+  get stale(): boolean {
+    const now = timestamp(this.store.now());
+    return [this.read, ...this.includes.map((x) => x.read)].some((r) => r.until !== undefined && r.until <= now);
   }
 
   /** How many values and records it remembers, for its includes. */

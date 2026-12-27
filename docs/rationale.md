@@ -2455,6 +2455,45 @@ Rejected: following topics, or accounts elsewhere by URI. A feed finds records
 by `author`, so it would find nothing of theirs. An account that is bridged has
 an identity, and is followed by that.
 
+### Mutes are private, but relays read them
+
+**A mute is a record for each person or thread, which only its author and their
+relays can read** ([Mute](../kinds/mute.md)).
+
+- Whom someone mutes is nobody else's business, and a public list tells those on
+  it. On Nostr the list is public, or encrypted if the app does so.
+- **Relays have to read it to leave anything out.** That matters most for push
+  notifications, since a phone shows nearly all it's sent. The homes that get
+  them see whom someone follows, and what they read, already.
+- One record each, so two devices that mute at once don't undo each other, and
+  each can end by itself.
+- A person and a thread are both a URI, so one subquery selects both, and values
+  that don't fit where it's used match nothing.
+
+**Its slot is random**, though a follow's is the identity. Deletions are public,
+and have to be, for relays to pass them on. If the slot were the identity,
+unmuting someone would tell them that they had been muted. A hash of it is no
+better, as anyone can hash the identities they know. The cost: there can be two
+mutes of one person, which do no harm, as a subquery's values are a set.
+
+**Words are encrypted, in a kind of their own**
+([Muted words](../kinds/muted-words.md)). No filter can leave out records by the
+words in them, so relays would have no use for these, and they can say more of
+someone than whom they mute does. Topics could be left out, but are muted for the
+same reasons. The cost: pushes with a muted word are still sent.
+
+Rejected:
+
+- All of it encrypted, in one list. It hides mutes from relays too, but muted
+  people could still make a phone ring, and two devices could undo each
+  other's edits.
+- Follows' way of being private, a personal space. It hides deletions, but
+  everyone would need a space before they could mute anyone.
+- Stopping whoever is muted from reading or answering, as "blocking" does
+  elsewhere. What's public can be read by anyone, so it would promise what it
+  can't do. Who may comment is for a kind about the post
+  ([to do](todo.md#standard-kinds)).
+
 ### Profiles are small; payment methods are their own kind
 
 **A profile is a name, two pictures, a bio, links and a few words more; how to pay its

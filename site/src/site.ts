@@ -99,6 +99,8 @@ export const SECTIONS: Section[] = [
       { part: 'Social' },
       kind('profile', 'D2'),
       kind('follow', 'D54'),
+      kind('mute', 'D35'),
+      kind('muted-words', 'Q5'),
       kind('post', 'Y1'),
       kind('comment', 'D21'),
       kind('reaction', 'F34'),

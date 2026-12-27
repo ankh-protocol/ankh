@@ -45,7 +45,7 @@ import { at, DEFINITIONS, kem, key, makeIdentity, reacting, root, seed, subjectS
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'article', 'profile', 'follow', 'mute', 'muted-words', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'kind-info', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'homes', 'notes'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -60,6 +60,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   message: ALL_DEFINITIONS.message!,
   'message-reaction': ALL_DEFINITIONS['message-reaction']!,
   'room-leave': ALL_DEFINITIONS['room-leave']!,
+  'muted-words': ALL_DEFINITIONS['muted-words']!,
   site: ALL_DEFINITIONS.site!,
   app: ALL_DEFINITIONS.app!,
   release: ALL_DEFINITIONS.release!,
@@ -1021,6 +1022,11 @@ function keyVectors() {
       name: 'a ticket with a label in uppercase, against \\p{Ll}: invalid',
       record: addressable(1, { at: 407_300, kind: K.ticket, slot: 'ANKH-44', body: { title: 'Labels', labels: ['spec', 'Spec'] } }),
     },
+    { name: 'a mute of Ivy, at a random slot, as deletions show it: valid', record: addressable(1, { at: 405_100, kind: K.mute, slot: 'x4mzq7ctn2wkd', body: { subject: ivy.identity } }) },
+    { name: 'a mute of a thread, by the URI of its first post: valid', record: addressable(1, { at: 405_200, kind: K.mute, slot: 'b2ykfw6sgv3pa', body: { subject: ivyPublicPost } }) },
+    { name: 'a mute that doesn\'t say of what: invalid', record: addressable(1, { at: 405_300, kind: K.mute, slot: 'n5hdr3qpt7jcu', body: {} }) },
+    { name: 'muted words, encrypted (encryption.json opens them): valid', record: addressable(1, { at: 405_400, kind: K['muted-words'], slot: '', body: heidisMutedWords().body as Body }) },
+    { name: 'muted words not encrypted: invalid', record: addressable(1, { at: 405_450, kind: K['muted-words'], slot: '', body: { key: keySlot(id, kem('vector/heidi').key), muted: { words: ['spider'] } } }) },
     { name: 'a follow whose slot isn\'t an identity: invalid', record: addressable(1, { at: 405_500, kind: K.follow, slot: 'ivy', body: {} }) },
     { name: 'a bookmark of Ivy\'s post: the slot is its address: valid', record: addressable(1, { at: 405_900, kind: K.bookmark, slot: ivyPostAddress, body: {} }) },
     {
@@ -1249,6 +1255,7 @@ function keyVectors() {
   const stored = [...keyRecords, ...checked.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord)];
   for (const e of stored) store.put(e);
   const follows = { $from: { kind: K.follow, author: id }, $select: 'slot' };
+  const mutes = { $from: { kind: K.mute, author: id }, $select: 'body.subject' };
   /** Someone in no space, for queries asked as them. */
   const outsider = makeIdentity('vector/judy').identity;
   const queries = [
@@ -1271,6 +1278,10 @@ function keyVectors() {
     { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
     { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
+    { name: 'posts by anyone but those Heidi mutes, asked by her: a mute\'s subject joined with the author', query: { where: { kind: K.post, author: { $nin: mutes } } }, as: id },
+    { name: 'the same asked by Ivy, who can\'t read Heidi\'s mutes: every post', query: { where: { kind: K.post, author: { $nin: mutes } } }, as: ivy.identity },
+    { name: 'comments not under a thread Heidi mutes, asked by her: the same mutes joined with their ancestors', query: { where: { kind: K.comment, 'body.ancestors': { $nin: mutes } } }, as: id },
+    { name: 'Heidi\'s mutes, asked by Ivy: nothing', query: { where: { kind: K.mute } }, as: ivy.identity },
     { name: 'Ivy\'s followers', query: { where: { kind: K.follow, slot: ivy.identity } } },
     { name: 'Ivy\'s notifications: what mentions her, and follows of her', query: { where: { $or: [{ 'body.mentions': ivy.identity }, { kind: K.follow, slot: ivy.identity }] } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },
@@ -1664,6 +1675,12 @@ function heidisNotes(text = 'Buy milk. Call Ivy.') {
   return { author, ...encryptRecord({ kind: K.notes, body: {} as Record<string, unknown> }, { notes: { text, color: 'yellow' } }, VECTOR_DEFINITIONS.notes, author, kem('vector/heidi').key, () => randomness('notes')) };
 }
 
+/** The words and topics Heidi mutes (kinds/muted-words.md). */
+function heidisMutedWords() {
+  const author = makeIdentity('vector/heidi').identity;
+  return { author, ...encryptRecord({ kind: K['muted-words'], body: {} as Record<string, unknown> }, { muted: { words: ['spider', 'season finale'], topics: ['football'] } }, VECTOR_DEFINITIONS['muted-words'], author, kem('vector/heidi').key, () => randomness('muted-words')) };
+}
+
 /**
  * Heidi's room with Ivy (kinds/room.md), the wraps that carry it, to Ivy and
  * to Heidi (kinds/wrap.md), and what they say in it, as relays keep it
@@ -1834,7 +1851,7 @@ function encryptionVectors() {
   // Someone else's wrap, that doesn't say what kind is in it.
   const { kind: _kind, ...fields } = wrap.body.fields;
   const quiet: Definition = { ...wrap, name: 'quiet-wrap', expires: 'required', body: { type: 'object', fields: { ...fields, ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key' } }, required: ['to', 'key', 'ciphertext'] } };
-  const definitions = [notes, drafts, wrap, quiet, VECTOR_DEFINITIONS.room, VECTOR_DEFINITIONS.statement];
+  const definitions = [notes, drafts, VECTOR_DEFINITIONS['muted-words'], wrap, quiet, VECTOR_DEFINITIONS.room, VECTOR_DEFINITIONS.statement];
   /** Those given and no others, as a signer has them (13 §2.3). */
   const only = (given: Definition[]) => {
     const map = new Map(given.map((d) => [kindOf(d), d]));
@@ -1891,6 +1908,7 @@ function encryptionVectors() {
     definitions,
     cases: [
       opens('Heidi\'s notes, padded to 1,024 bytes', heidi, encrypted),
+      opens('the words and topics Heidi mutes (kinds/muted-words.md)', heidi, heidisMutedWords()),
       opens('notes longer than 1,024 bytes, padded to 2,048', heidi, heidisNotes('é'.repeat(600))),
       fails('the notes\' ciphertext in a record of another kind: it doesn\'t open', heidi, { ...encrypted, kind: kindOf(drafts) }),
       fails('one made for another field', heidi, notesOf({ text: 'x' }, { field: 'text' })),

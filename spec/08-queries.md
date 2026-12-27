@@ -216,7 +216,7 @@ current versions matching `$from` form the set. Home feed minus mutes:
 { "kind": "<post>",
   "author": {
     "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" },
-    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "slot" } } }
+    "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } }
 ```
 
 Slots and fields that name an identity compare with `author`; those that name a
@@ -228,8 +228,8 @@ record or an address, with `meta.uri`
 2. Sees only what this client could, with the query's `accept`.
 3. May nest, within the limits in [10 §1.2](10-policy.md#12-limits).
 4. Too many values: `unsupported`. **Never truncate.**
-5. In a subscription, sets track arrivals, replacements and deletions; new
-   values apply to later records only.
+5. In a subscription, sets track arrivals, replacements, deletions and
+   expirations; new values apply to later records only.
 
 ## 9. Includes
 

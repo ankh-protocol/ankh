@@ -6,6 +6,7 @@ export const SIGNS = {
   D2: ['𓁷', 'A face, seen from the front'],
   D4: ['𓁹', 'An eye: to see, and to do'],
   D21: ['𓂋', 'A mouth: speech'],
+  D35: ['𓂜', 'Two arms spread wide: not'],
   D36: ['𓂝', 'A forearm, which measured the cubit'],
   D46: ['𓂧', 'A hand'],
   D54: ['𓂻', 'Legs, walking'],

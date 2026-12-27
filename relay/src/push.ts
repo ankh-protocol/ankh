@@ -213,7 +213,7 @@ export class Pusher {
         for (const q of e.prepared) {
           const changesSets = stored && (q.joinKinds === undefined || q.joinKinds.has(record.kind) || this.store.isDeletion(record));
           // Again too if it was over the limits, which it may not be now.
-          if (changesSets && (q.live === undefined || q.live.joins)) q.live = this.prepare(e.registration.queries[q.name], e.identity);
+          if (q.live?.stale || (changesSets && (q.live === undefined || q.live.joins))) q.live = this.prepare(e.registration.queries[q.name], e.identity);
           if (!old && q.live?.pushes(record)) names.push(q.name);
         }
         if (names.length === 0) continue;
