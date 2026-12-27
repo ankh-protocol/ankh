@@ -793,7 +793,9 @@ export class SqliteBackend implements Backend {
     from += w.sql + exact.sql;
     const params = [...found, ...w.params, ...exact.params];
     if (o.versions === 'all') return { count: Number((this.st(`SELECT count(DISTINCT r.seq) AS n FROM ${from}`).get(...params) as { n: number }).n) };
-    const items = (this.st(`SELECT DISTINCT coalesce(r.address, r.id) AS item FROM ${from}`).all(...params) as { item: string }[]).map((r) => r.item);
+    // One value has each record once, and each address has one current version, so only several can find one twice.
+    const distinct = found.length === 2 && !uris ? '' : 'DISTINCT ';
+    const items = (this.st(`SELECT ${distinct}coalesce(r.address, r.id) AS item FROM ${from}`).all(...params) as { item: string }[]).map((r) => r.item);
     return { count: items.length, items };
   }
 
