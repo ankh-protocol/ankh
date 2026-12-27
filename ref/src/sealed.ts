@@ -55,19 +55,30 @@ export function unbox(k: Uint8Array, aad: Uint8Array, bytes: Uint8Array): Uint8A
   return c && decrypt(keyFor(k, c.slice(0, SALT_LENGTH), BOX_CONTEXT), aad, c.slice(SALT_LENGTH));
 }
 
-/** 06 §2: `seal`, to an encryption key. `random` is ML-KEM's 32 bytes, for test vectors only. */
-export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Uint8Array): Uint8Array {
+/** 06 §2: `seal`, also returning ML-KEM's shared secret for protocols that derive session keys (kinds/channel-message.md#encryption). */
+export function sealWithSecret(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Uint8Array): { ciphertext: Uint8Array; secret: Uint8Array } {
   const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(ek, 'encryption').publicKey, random);
-  return concat(CIPHERTEXT_TYPE, cipherText, encrypt(keyFor(sharedSecret, undefined, context), aad, m));
+  return { ciphertext: concat(CIPHERTEXT_TYPE, cipherText, encrypt(keyFor(sharedSecret, undefined, context), aad, m)), secret: sharedSecret };
 }
 
-/** 06 §2: what was sealed, or undefined if it doesn't open. Throws `unsupported:` for a type this version doesn't have. */
-export function unseal(decapsulationKey: Uint8Array, context: string, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
+/** 06 §2: `seal`, to an encryption key. `random` is ML-KEM's 32 bytes, for test vectors only. */
+export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Uint8Array): Uint8Array {
+  return sealWithSecret(ek, context, aad, m, random).ciphertext;
+}
+
+/** 06 §2: what was sealed, with ML-KEM's shared secret, or undefined if it doesn't open. Throws `unsupported:` for a type this version doesn't have. */
+export function unsealWithSecret(decapsulationKey: Uint8Array, context: string, aad: Uint8Array, bytes: Uint8Array): { plaintext: Uint8Array; secret: Uint8Array } | undefined {
   const c = untyped(bytes);
   if (!c || c.length < KEM_CIPHERTEXT_LENGTH) return undefined;
   // With the wrong key this gives another secret, not an error, and it doesn't open.
   const ss = mlkem768.decapsulate(c.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
-  return decrypt(keyFor(ss, undefined, context), aad, c.slice(KEM_CIPHERTEXT_LENGTH));
+  const plaintext = decrypt(keyFor(ss, undefined, context), aad, c.slice(KEM_CIPHERTEXT_LENGTH));
+  return plaintext === undefined ? undefined : { plaintext, secret: ss };
+}
+
+/** 06 §2: what was sealed, or undefined if it doesn't open. Throws `unsupported:` for a type this version doesn't have. */
+export function unseal(decapsulationKey: Uint8Array, context: string, aad: Uint8Array, bytes: Uint8Array): Uint8Array | undefined {
+  return unsealWithSecret(decapsulationKey, context, aad, bytes)?.plaintext;
 }
 
 /** 06 §2.1: a value's canonical form, with spaces to a power of two bytes, at least 1,024. */

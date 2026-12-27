@@ -36,7 +36,7 @@ import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts'
 import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
-import { channelRequestLocator, createChannelRequest, openChannelRequest } from '../src/channels.ts';
+import { boxChannelMessage, channelRequestLocator, channelSessionKeys, createChannelRequest, openChannelBox, openChannelRequest, openChannelSeal, sealChannelMessage } from '../src/channels.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
 import { p256 } from '@noble/curves/nist.js';
@@ -843,21 +843,11 @@ function keyVectors() {
   const clubReaction = inClub(1, { at: 500_400, ...reacting(uriOf(ivyInClub), '❤️') });
   const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
-  // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption). This
-  // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
-  // blocks as long as a seal of the request, after its type: c (1,088), the
-  // request and the tag (16) (06 §2).
-  const request = utf8(JSON.stringify({ id: '1', method: 'sign', params: { identity: id, record: {} } }));
-  const sealedLength = 1_088 + request.length + 16;
-  const sealed = concat(...Array.from({ length: Math.ceil(sealedLength / 32) }, (_, i) => H(utf8(`vector/sealed:${i}`)))).slice(0, sealedLength);
-  const channelMessage = createRecord({
-    author: app.identity,
-    signer: app.signing(0),
-    kind: K['channel-message'],
-    published: at(700_100),
-    expires: at(1_300_100),
-    body: { to: signer.identity, key: keySlot(signer.identity, kem('vector/signer').key), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, sealed)) },
-  });
+  // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption).
+  const { record: channelMessage } = sealChannelMessage(
+    { id: '1', method: 'sign', params: { identity: id, record: {} } },
+    { author: app.identity, signer: app.signing(0), to: signer.identity, ek: kem('vector/signer').key, published: at(700_100), expires: at(1_300_100), random: randomness('channel/records') },
+  );
   const { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   /** A message of Heidi's in the room. */
   const said = (ms: number, body: Body) => addressable(1, { at: ms, kind: K.message, slot: `m${ms}`, body: { locator, ...body } });
@@ -1150,7 +1140,7 @@ function keyVectors() {
     { name: 'a profile signed by the root, which its kind doesn\'t say: invalid', record: addressable('root', { at: 681_900, kind: K.profile, slot: '', body: { name: 'Heidi' } }) },
     { name: 'a signing key as an encryption key: invalid', record: addressable('root', { at: 682_000, kind: K['encryption-key'], slot: keySlot(id, heidi.signing(1).key), body: { publicKey: heidi.signing(1).key } }) },
     {
-      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
+      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, sealed to the signer\'s encryption key: valid',
       record: channelMessage,
     },
     { name: 'what the app asks for in its pairing URI, encrypted with the URI\'s secret (encryption.json opens it): valid', record: pairing().record },
@@ -1752,6 +1742,106 @@ function channelRequestVectors() {
   };
 }
 
+/** kinds/channel-message.md#encryption: sealed first messages, derived session keys, and boxed follow-ups, opened or refused. */
+function channelMessageVectors() {
+  const heidi = makeIdentity('vector/heidi');
+  const app = makeIdentity('vector/app');
+  const signer = makeIdentity('vector/signer');
+  const ivy = makeIdentity('vector/ivy');
+  const appKem = kem('vector/app');
+  const signerKem = kem('vector/signer');
+  const appKey = keySlot(app.identity, appKem.key);
+  const signerKey = keySlot(signer.identity, signerKem.key);
+  const openMsg = { id: '1', method: 'connect', params: { client: { name: 'Example' } }, secret: b64u.encode(seed('vector/channel/secret', 32)) };
+  const replyMsg = { id: '1', result: { identity: heidi.identity, keyRecord: heidi.issue(1, { at: 1_000 }), methods: [] } };
+  const reqMsg = { id: '2', method: 'derive', params: { identity: heidi.identity, info: 'settings' } };
+  const resMsg = { id: '2', result: b64u.encode(seed('vector/channel/derived', 32)) };
+  const firstClient = sealChannelMessage(openMsg, {
+    author: app.identity,
+    signer: app.signing(0),
+    to: signer.identity,
+    ek: signerKem.key,
+    published: at(700_100),
+    expires: at(1_300_100),
+    random: randomness('channel/client'),
+  });
+  const firstService = sealChannelMessage(replyMsg, {
+    author: signer.identity,
+    signer: signer.signing(0),
+    to: app.identity,
+    ek: appKem.key,
+    published: at(700_200),
+    expires: at(1_300_200),
+    random: randomness('channel/service'),
+  });
+  const session = channelSessionKeys(firstClient.secret, firstService.secret);
+  const boxedClient = boxChannelMessage(reqMsg, {
+    author: app.identity,
+    signer: app.signing(0),
+    to: signer.identity,
+    key: session.client,
+    published: at(700_300),
+    expires: at(1_300_300),
+    salt: seed('vector/channel/salt/client', 24),
+  });
+  const boxedService = boxChannelMessage(resMsg, {
+    author: signer.identity,
+    signer: signer.signing(0),
+    to: app.identity,
+    key: session.service,
+    published: at(700_400),
+    expires: at(1_300_400),
+    salt: seed('vector/channel/salt/service', 24),
+  });
+  const resign = (e: AnkhRecord) => createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['channel-message'], published: e.published, expires: e.expires!, body: e.body });
+  const unsupportedFromClient = (e: AnkhRecord) =>
+    createRecord({ author: app.identity, signer: app.signing(0), kind: K['channel-message'], published: e.published, expires: e.expires!, body: { ...e.body, ciphertext: laterType(e.body.ciphertext) } });
+  const sealFails = (name: string, recipient: 'client' | 'service', record: AnkhRecord, code: 'invalid' | 'unsupported' = 'invalid') => {
+    const identity = recipient === 'client' ? app.identity : signer.identity;
+    const key = recipient === 'client' ? appKey : signerKey;
+    const decapsulationKey = recipient === 'client' ? appKem.secretKey : signerKem.secretKey;
+    try {
+      openChannelSeal(record, { identity, key, decapsulationKey });
+    } catch (err) {
+      if (!(err as Error).message.startsWith(`${code}: `)) throw err;
+      return { name, valid: false, ...(code === 'unsupported' ? { unsupported: true } : {}), sealed: true, recipient, record };
+    }
+    throw new Error(`${name}: should be refused`);
+  };
+  const boxFails = (name: string, recipient: 'client' | 'service', record: AnkhRecord, code: 'invalid' | 'unsupported' = 'invalid') => {
+    const identity = recipient === 'client' ? app.identity : signer.identity;
+    const key = recipient === 'client' ? session.service : session.client;
+    try {
+      openChannelBox(record, { identity, key });
+    } catch (err) {
+      if (!(err as Error).message.startsWith(`${code}: `)) throw err;
+      return { name, valid: false, ...(code === 'unsupported' ? { unsupported: true } : {}), sealed: false, recipient, record };
+    }
+    throw new Error(`${name}: should be refused`);
+  };
+  return {
+    client: app.identity,
+    service: signer.identity,
+    keys: { client: appKey, service: signerKey },
+    decapsulationKeysHex: { [appKey]: hex(appKem.secretKey), [signerKey]: hex(signerKem.secretKey) },
+    clientSecretHex: hex(firstClient.secret),
+    serviceSecretHex: hex(firstService.secret),
+    clientKeyHex: hex(session.client),
+    serviceKeyHex: hex(session.service),
+    cases: [
+      { name: 'the client\'s first message, sealed to the service', valid: true, sealed: true, recipient: 'service', record: firstClient.record, holds: openChannelSeal(firstClient.record, { identity: signer.identity, key: signerKey, decapsulationKey: signerKem.secretKey }).message },
+      { name: 'the service\'s first message, sealed to the client', valid: true, sealed: true, recipient: 'client', record: firstService.record, holds: openChannelSeal(firstService.record, { identity: app.identity, key: appKey, decapsulationKey: appKem.secretKey }).message },
+      { name: 'a later client request, boxed with the client half of the session key', valid: true, sealed: false, recipient: 'service', record: boxedClient, holds: openChannelBox(boxedClient, { identity: signer.identity, key: session.client }) },
+      { name: 'a later service reply, boxed with the service half of the session key', valid: true, sealed: false, recipient: 'client', record: boxedService, holds: openChannelBox(boxedService, { identity: app.identity, key: session.service }) },
+      sealFails('the client\'s sealed message re-signed by another author: it was sealed by the client', 'service', resign(firstClient.record)),
+      sealFails('the service\'s sealed message re-signed by another author: it was sealed by the service', 'client', resign(firstService.record)),
+      boxFails('a boxed message re-signed by another author: it was boxed by the client', 'service', resign(boxedClient)),
+      sealFails('a sealed message of a ciphertext type this version doesn\'t support: unsupported', 'service', unsupportedFromClient(firstClient.record), 'unsupported'),
+      boxFails('a boxed message of a ciphertext type this version doesn\'t support: unsupported', 'service', unsupportedFromClient(boxedClient), 'unsupported'),
+    ],
+  };
+}
+
 /** kinds/room.md, kinds/room-record.md: versions of a group, and records in them that open, or don't. */
 function roomVectors() {
   const [heidi, ivy, judy] = ['heidi', 'ivy', 'judy'].map((n) => makeIdentity(`vector/${n}`)) as [Who, Who, Who];
@@ -1905,7 +1995,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
+    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In channels, a channel\'s first sealed messages, derived session keys, and later boxed messages (kinds/channel-message.md#encryption): what each holds, or that it\'s refused as invalid or unsupported.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -1938,6 +2028,7 @@ function encryptionVectors() {
     files: fileVectors(),
     rooms: roomVectors(),
     channelRequests: channelRequestVectors(),
+    channels: channelMessageVectors(),
   };
 }
 

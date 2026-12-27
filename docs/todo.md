@@ -228,10 +228,6 @@ Porting them also tests the schema and its limits.
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
-- **Channels** in the reference implementation: sealing and requests
-  are done, but not session keys
-  ([Encryption](../kinds/channel-message.md#encryption)), and the vectors have
-  stand-in bytes for a message.
 - **A conformance suite** that checks any relay over HTTP against
   [07 §5](../spec/07-relays.md#5-what-every-relay-supports), whose limits
   should then be tuned on real feeds.

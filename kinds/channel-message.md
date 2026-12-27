@@ -96,8 +96,8 @@ and its opening request ([below](#pairing)).
 ## Encryption
 
 ```notation
-ciphertext = seal(ek of the recipient, "ankh/v1/channel", UTF-8(C({"key": key, "to": to})), message)   ; first message
-ciphertext = box(k of the sender, UTF-8(C({"to": to})), message)                                       ; every later one
+ciphertext = seal(ek of the recipient, "ankh/v1/channel", UTF-8(C({"author": author, "key": key, "to": to})), message)   ; first message
+ciphertext = box(k of the sender, UTF-8(C({"author": author, "to": to})), message)                                       ; every later one
 
 k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
                                    salt = "",
@@ -110,7 +110,8 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
 - `ss_client`, `ss_service`: the shared secrets of each side's first message.
 - A message with `key` is sealed, to that key; one without is boxed.
 - `message` is [13 §2.1](../spec/13-signers.md#21-messages)'s JSON in UTF-8.
-  Associated data is the body without `ciphertext`.
+- Associated data is `author` and the body without `ciphertext`, so nobody can
+  pass a message off as another's.
 - **Send nothing after your first message until you receive the other's.**
   Hold boxes that arrive before the sealed message they need.
 - One stolen decapsulation key reveals only the first message sealed to it.
