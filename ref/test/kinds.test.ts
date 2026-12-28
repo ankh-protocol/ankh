@@ -16,6 +16,16 @@ import {
   COMMENT_KIND,
   POST_DEFINITION,
   HOMES_KIND,
+  ARTICLE_KIND,
+  LIST_KIND,
+  LIST_ITEM_KIND,
+  LABEL_KIND,
+  POLL_KIND,
+  VOTE_KIND,
+  TIP_KIND,
+  TIP_RECEIPT_KIND,
+  JOIN_REQUEST_KIND,
+  INVITATION_KIND,
   ACCOUNT_KIND,
   ACCOUNT_CHECK_KIND,
   KNOWN_ACCOUNTS_KIND,
@@ -89,6 +99,16 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(STANDING_KIND, 'bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe');
   assert.equal(SITE_KIND, 'bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq');
   assert.equal(HOMES_KIND, 'bafkreifppfjww7ruvigjpporr6n7h67acix6t6cg4dafhyaa6wxznv5i2y');
+  assert.equal(ARTICLE_KIND, 'bafkreiack5amwv5ffbrzshjdcj2xcyo5hoawhbh2esxybbrfowbmecimkq');
+  assert.equal(LIST_KIND, 'bafkreifn4teedgtngyo4echzzwsjbidxjzfmxofvbzsska6qy2comvasde');
+  assert.equal(LIST_ITEM_KIND, 'bafkreicz4ypntqqonxfrvcdmnkxnji4g73zljxbua5gav6es5bx2i4dgdy');
+  assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
+  assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
+  assert.equal(VOTE_KIND, 'bafkreia6uqln45d4jhsdii5j5du2dhq3p4seusktocweq3grrfxewv67te');
+  assert.equal(TIP_KIND, 'bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4');
+  assert.equal(TIP_RECEIPT_KIND, 'bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a');
+  assert.equal(JOIN_REQUEST_KIND, 'bafkreichzwkzgvori5avc2xmf65a4oyxgmvoaemug5f62r62un55pbhqeq');
+  assert.equal(INVITATION_KIND, 'bafkreihfftvb25f4sr3hfpgw2jsffwxms3ovc54cs6zx2swcugfpmrmory');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));

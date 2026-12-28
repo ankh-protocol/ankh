@@ -79,10 +79,10 @@ test('a request to publish has exactly the definitions its record needs, in any 
 test('a deletion comes with the definitions of the kinds of the addresses it deletes, which the store keeps too', () => {
   const s = store();
   const diary: Definition = { name: 'diary', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
-  const deletion = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, kindOf(diary), 'x'), formatAddress(me, K.article, 'y')] } });
+  const deletion = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, kindOf(diary), 'x'), formatAddress(me, K.essay, 'y')] } });
   const known = (kind: string) => (kind === kindOf(diary) ? diary : testKinds(kind));
   const request = publishRequest(deletion, known);
-  assert.deepEqual(request.definitions.map((d) => d.name).sort(), ['article', 'deletion', 'diary']);
+  assert.deepEqual(request.definitions.map((d) => d.name).sort(), ['deletion', 'diary', 'essay']);
   // Whichever is missing, whether the store has it or not.
   for (const d of request.definitions) refused(s.receive({ ...request, definitions: request.definitions.filter((x) => x !== d) }), 'invalid', new RegExp(`definitions lacks that of ${kindOf(d)}`));
   assert.equal(s.definition(kindOf(diary)), undefined);
@@ -287,12 +287,12 @@ test('queries return current versions by default, ordered by published', () => {
   const oldEdited = ev({ slot: '01a', at: 200, edits: old, body: text('old, edited') });
   for (const e of [old, newer, oldEdited]) assert.equal(s.publish(e).ok, true);
 
-  assert.deepEqual(contents(s.query({ where: { author: me, kind: K.article } })), ['newer', 'old, edited']);
-  assert.deepEqual(contents(s.query({ where: { kind: K.article, slot: '01a' }, versions: 'all' })), ['old, edited', 'old']);
-  assert.deepEqual(contents(s.query({ where: { kind: K.article, published: { $gte: at(50) } } })), ['newer']);
-  assert.deepEqual(contents(s.query({ where: { kind: K.article }, limit: 1 })), ['newer']);
-  assert.deepEqual(contents(s.query({ where: { kind: K.article }, sort: { updated: -1 } })), ['old, edited', 'newer']);
-  assert.deepEqual(contents(s.query({ where: { kind: K.article }, sort: { published: 1 } })), ['old, edited', 'newer']);
+  assert.deepEqual(contents(s.query({ where: { author: me, kind: K.essay } })), ['newer', 'old, edited']);
+  assert.deepEqual(contents(s.query({ where: { kind: K.essay, slot: '01a' }, versions: 'all' })), ['old, edited', 'old']);
+  assert.deepEqual(contents(s.query({ where: { kind: K.essay, published: { $gte: at(50) } } })), ['newer']);
+  assert.deepEqual(contents(s.query({ where: { kind: K.essay }, limit: 1 })), ['newer']);
+  assert.deepEqual(contents(s.query({ where: { kind: K.essay }, sort: { updated: -1 } })), ['old, edited', 'newer']);
+  assert.deepEqual(contents(s.query({ where: { kind: K.essay }, sort: { published: 1 } })), ['old, edited', 'newer']);
 });
 
 test('there is one follow of each subject, however often it is published (kinds/follow.md)', () => {
@@ -340,10 +340,10 @@ test('deleting an address removes every version, refuses them again, and allows 
   const v1 = ev({ slot: 'gone', body: text('v1') });
   const v2 = ev({ slot: 'gone', at: 1, edits: v1, body: text('v2') });
   for (const e of [v1, v2]) s.publish(e);
-  const del = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, K.article, 'gone')] } });
+  const del = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, K.essay, 'gone')] } });
   assert.deepEqual(s.publish(del), { ok: true });
 
-  assert.deepEqual(s.query({ where: { kind: K.article }, versions: 'all' }), []);
+  assert.deepEqual(s.query({ where: { kind: K.essay }, versions: 'all' }), []);
   assert.equal(s.get(v1.id), undefined);
   assert.equal(code(s.publish(v1)), 'deleted');
   assert.equal(code(s.publish(v2)), 'deleted');
@@ -481,8 +481,8 @@ test('key records: needed before the records they sign, and revocation stops rec
   refused(s.publish(late), 'key-expired');
   // One made before, copied from another relay, is taken whenever it arrives, by its time.
   assert.equal(s.publish(ev({ at: 65, n: 1, body: text('copied') })).ok, true);
-  assert.equal(s.publish(ev({ slot: 'article', at: 65, n: 1 })).ok, true);
-  refused(s.publish(ev({ slot: 'article', at: 80, n: 1, edits: ev({ slot: 'article', at: 65, n: 1 }) })), 'key-expired');
+  assert.equal(s.publish(ev({ slot: 'essay', at: 65, n: 1 })).ok, true);
+  refused(s.publish(ev({ slot: 'essay', at: 80, n: 1, edits: ev({ slot: 'essay', at: 65, n: 1 }) })), 'key-expired');
 
   // Once the key is compromised it is frozen: what the relay has stays, and nothing more is taken, whatever its date.
   const compromised = erin.issue(1, { at: 75, edits: retired, revoked: 'compromised' });
@@ -527,7 +527,7 @@ test('relays given an address\'s versions in different orders agree on its curre
   for (const relay of [relay1, relay2]) assert.deepEqual(contents(relay.query({ where: { slot: 'fork' } })), ['laptop']);
   // A client that reads both picks the same version from their versions.
   const seen = [...relay1.query({ where: { slot: 'fork' }, versions: 'all' }), ...relay2.query({ where: { slot: 'fork' }, versions: 'all' })];
-  assert.equal(currentOf(seen, DEFINITIONS.article)!.id, b.id);
+  assert.equal(currentOf(seen, DEFINITIONS.essay)!.id, b.id);
 });
 
 test('the version furthest along its kind\'s ratchet is current, whatever its date and in whatever order they arrive (04 §1)', () => {
@@ -581,12 +581,12 @@ test('after a compromise, another key repairs what it can: it signs again, repla
   for (const r of [laptop, revoked]) assert.equal(fresh.publish(r).ok, true);
   refused(fresh.publish(old), 'key-revoked');
   assert.deepEqual(fresh.publish(again), { ok: true });
-  for (const s of [had, fresh]) assert.deepEqual(s.query({ where: { kind: K.article } }).map((e) => e.id), [again.id]);
+  for (const s of [had, fresh]) assert.deepEqual(s.query({ where: { kind: K.essay } }).map((e) => e.id), [again.id]);
 
   // What was erased starts over at its address, but not with its old date.
   const wiped = store();
   for (const r of [laptop, old, record(erin, { signer: erin.root, kind: ERASURE_KIND, at: 500, body: { identity: me } }), revoked]) assert.equal(wiped.publish(r).ok, true);
-  assert.equal(wiped.query({ where: { kind: K.article } }).length, 0);
+  assert.equal(wiped.query({ where: { kind: K.essay } }).length, 0);
   refused(wiped.publish(again), 'deleted');
   assert.equal(wiped.publish(ev({ slot: 'kept', at: 700, n: 1, body: { title: 'Mine' } })).ok, true);
 });

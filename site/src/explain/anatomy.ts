@@ -60,9 +60,36 @@ function identity(text: string): Part[] | undefined {
   ];
 }
 
-/** An `ankh:` URI (02 §5.1): the space's part, if it's in one, and the record's. */
+/** What a link's parameters say (02 §5.3), and those of a kind's own. */
+const LINK_PARAMETERS: Record<string, [string, string]> = {
+  relay: ['A relay to find it on, by its base URL. There may be up to four.', '02 §5.3'],
+  invite: ['The code of an invitation to the space.', 'kinds/invitation.md#the-link'],
+  path: ['Which page of the site.', 'kinds/site.md#links'],
+};
+
+/** A link (02 §5.3): a URI, or a person's DID after `ankh:`, and its parameters. */
+function link(text: string): Part[] | undefined {
+  const at = text.indexOf('?');
+  const [to, query] = [text.slice(0, at), text.slice(at + 1)];
+  const person = /^ankh:(did:[^/]+)$/.exec(to)?.[1];
+  const parts = person ? [part('ankh', 'Scheme', 'It’s a link to someone.', '02 §5.3'), plain(':'), part(person, 'Identity', 'Whom it leads to.', '01 §1', 'identity')] : uri(to);
+  if (!parts) return undefined;
+  return [
+    ...parts,
+    plain('?'),
+    ...query.split('&').flatMap((p, i) => {
+      const name = p.split('=')[0]!;
+      const [words, where] = LINK_PARAMETERS[name] ?? ['A parameter.', '02 §5.3'];
+      const piece = part(p, name, words, where);
+      return i ? [plain('&'), piece] : [piece];
+    }),
+  ];
+}
+
+/** An `ankh:` URI (02 §5.1): the space's part, if it's in one, and the record's; or a link, if it has a query. */
 function uri(text: string): Part[] | undefined {
   if (!text.startsWith('ankh:')) return undefined;
+  if (text.includes('?')) return link(text);
   const segments = text.slice('ankh:'.length).split('/');
   const record = (s: string[]): Part[] =>
     s.length === 2

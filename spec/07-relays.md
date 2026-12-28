@@ -130,8 +130,8 @@ status.
 ([03](03-definitions.md)), and optionally what it `replaces` (§2.1):
 
 ```json publish
-{ "record": { "id": "bafkreiccc3…", "kind": "bafkreids2mcquyfs53zgfheg6safr2x4sv2jd4pttgkaxxgl5ldl3pz3w4", … },
-  "definitions": [{ "name": "poll", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
+{ "record": { "id": "bafkreiccc3…", "kind": "bafkreicdfpvr74wghkuzxbkmme6odihlxiqqyy3jhgm657exz3wliy645q", … },
+  "definitions": [{ "name": "riddle", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
 ```
 
 `definitions` MUST hold, each once and in any order, the definitions of:

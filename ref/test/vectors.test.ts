@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
+import { formatAddress, formatLink, formatRecordUri, parseAddress, parseLink, parseRecordUri } from '../src/address.ts';
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem768, MULTICODEC, kemKeyPair, parseKey, rootOf, signer, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, H, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
@@ -60,6 +60,15 @@ test('encoding vectors verify', () => {
     } else {
       assert.equal(parseAddress(a.uri), undefined, a.name);
     }
+  }
+  for (const l of v.links) {
+    const parsed = parseLink(l.link);
+    if (!l.valid) {
+      assert.equal(parsed, undefined, l.name);
+      continue;
+    }
+    assert.deepEqual(parsed, { uri: l.uri, relays: l.relays, parameters: l.parameters }, l.name);
+    assert.deepEqual(parseLink(formatLink(l.uri, l.relays, l.parameters)), parsed, l.name);
   }
   for (const u of v.recordUris) {
     if (u.valid) {

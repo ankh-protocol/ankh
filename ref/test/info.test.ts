@@ -62,9 +62,9 @@ test('a record goes by the first rule that matches it, and is refused if none do
   assert.equal(code(s.publish(record(ann, { at: 2, body: text('long '.repeat(500), { topics: ['art'] }) }))), 'too-large', 'and only the first, though the next would take it');
   assert.equal(code(s.publish(record(ann, { at: 3, body: text('long '.repeat(500)) }))), 'ok');
   assert.equal(code(s.publish(record(ben, { at: 4, body: text('hi') }))), 'restricted');
-  const article = record(ann, { slot: 'a', at: 5 });
-  const refused = s.publish(article);
-  assert.deepEqual(publishResponse(article.id, refused), { status: 403, body: { error: 'refused', message: 'none of this relay\'s rules takes this record' } });
+  const essay = record(ann, { slot: 'a', at: 5 });
+  const refused = s.publish(essay);
+  assert.deepEqual(publishResponse(essay.id, refused), { status: 403, body: { error: 'refused', message: 'none of this relay\'s rules takes this record' } });
   // A rule that names no spaces is of public records alone, as any filter is.
   const all = storeWith(NOW, [ann], { rules: [{ where: {} }] });
   const space = record(ann, { kind: SPACE_KIND, slot: 'a', space: formatAddress(ann.identity, SPACE_KIND, 'a'), body: { relays: ['https://relay.example.com'] } });

@@ -85,6 +85,9 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
 
   /** Stands in a template for whoever signs it, as in templates.ts. */
   const YOU = '<you>';
+  /** And for a new code: 16 random bytes (kinds/invitation.md). */
+  const CODE = '<code>';
+  const newCode = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 
   onPage('[data-tool=sign]', (place, signal) => {
     const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
@@ -135,7 +138,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
       const by = (x: string) => x.replaceAll(YOU, me);
       written = me;
       random = randomSlot();
-      body.value = by(JSON.stringify(t.body, null, 2));
+      body.value = by(JSON.stringify(t.body, null, 2)).replaceAll(CODE, newCode());
       body.rows = Math.min(20, Math.max(4, body.value.split('\n').length + 1));
       slot.value = by(t.slot ?? '');
       space.value = by(t.space ?? '');

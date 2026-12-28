@@ -183,7 +183,8 @@ their public deletions, if `published` ≤ its own.
   So a stolen signing key can't, nor can an app.
 - **What they may delete** is every record whose kind's `deleters` name them:
   by default all they wrote, and also what others wrote that names them, such
-  as wraps to them ([Wrap](../kinds/wrap.md)). An owner's or
+  as wraps to them ([Wrap](../kinds/wrap.md)) and their memberships of spaces
+  ([12 §3](12-spaces.md#3-members)). An owner's or
   moderator's power over others' records doesn't count.
 - It also cancels what they have scheduled
   ([07 §7.3](07-relays.md#73-listing-and-canceling)), or that would be published
@@ -221,7 +222,7 @@ it:
 
 | It names | It deletes, in that space |
 | --- | --- |
-| Its author | every record they may delete, as in §5.1 |
+| Its author | every record they may delete, as in §5.1, their membership too |
 | Someone else | every record that identity wrote that its author may remove, as owner or moderator ([12 §4](12-spaces.md#4-removal)) |
 
 It goes by `published`, cancels what's scheduled, and is remembered, as an

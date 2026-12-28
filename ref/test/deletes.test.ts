@@ -90,7 +90,7 @@ test('addresses named by a field with deletes follow a deletion\'s rules', () =>
   const s = store();
   const takedown = (addresses: string[]) => record(gina, { kind: K.takedown, at: 10, space: formatAddress(gina.identity, SPACE_KIND, 'x'), body: { records: addresses, reason: 'spam' } });
   // Not in its space, nor a key record, whatever the kind.
-  const r = s.publish(takedown([formatAddress(gina.identity, K.article, 'a')]));
+  const r = s.publish(takedown([formatAddress(gina.identity, K.essay, 'a')]));
   assert.ok(!r.ok && r.code === 'invalid' && /same space/.test(r.message));
   const own = record(gina, { kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(gina.identity, KEY_KIND, gina.signing(0).id)] } });
   assert.equal(code(s.publish(own)), 'invalid');
@@ -99,19 +99,19 @@ test('addresses named by a field with deletes follow a deletion\'s rules', () =>
 test('meta.deletes is what a record deletes, by whichever kind, and finds it (08 §1)', () => {
   const s = store();
   const mine = record(gina, { body: text('Thursday.') });
-  const article = formatAddress(gina.identity, K.article, 'a');
-  const del = record(gina, { kind: DELETION_KIND, at: 4, body: { ids: [mine.id], addresses: [article] } });
+  const essay = formatAddress(gina.identity, K.essay, 'a');
+  const del = record(gina, { kind: DELETION_KIND, at: 4, body: { ids: [mine.id], addresses: [essay] } });
   const fix = correction(gina, 5, mine.id);
   const plain = correction(gina, 6);
   for (const e of [del, fix, plain]) assert.equal(code(s.publish(e)), 'ok');
 
   assert.deepEqual(ids(s.query({ where: { 'meta.deletes': { $exists: true } } })), ids([del, fix]));
   assert.deepEqual(ids(s.query({ where: { 'meta.deletes': mine.id } })), ids([del, fix]));
-  assert.deepEqual(ids(s.query({ where: { 'meta.deletes': { $all: [mine.id, article] } } })), ids([del]));
+  assert.deepEqual(ids(s.query({ where: { 'meta.deletes': { $all: [mine.id, essay] } } })), ids([del]));
   assert.deepEqual(ids(s.query({ where: { kind: K.correction, 'meta.deletes': { $exists: false } } })), ids([plain]));
-  assert.deepEqual(s.answer({ where: { id: del.id }, fields: { id: 1, 'meta.deletes': 1 } }), [{ id: del.id, meta: { deletes: [mine.id, article] } }]);
+  assert.deepEqual(s.answer({ where: { id: del.id }, fields: { id: 1, 'meta.deletes': 1 } }), [{ id: del.id, meta: { deletes: [mine.id, essay] } }]);
   assert.deepEqual(s.answer({ where: { id: plain.id }, fields: { id: 1, 'meta.deletes': 1 } }), [{ id: plain.id, meta: {} }]);
-  assert.equal(s.count({ where: { 'meta.deletes': { $in: [mine.id, article] } } }), 2);
+  assert.equal(s.count({ where: { 'meta.deletes': { $in: [mine.id, essay] } } }), 2);
   assert.throws(() => checkQuery({ where: {}, sort: { 'meta.deletes': 1 } }), /sort is by/);
 });
 
@@ -195,8 +195,11 @@ test('an erasure deletes all its author may, everywhere, and refuses it again (0
   assert.deepEqual(s.publish(vanish), { ok: true, duplicate: true });
   for (const e of [...gone, unseen]) {
     assert.equal(s.get(e.id), undefined);
-    assert.equal(code(s.publish(e, e.author === NOBODY ? hugo.identity : e.author)), 'deleted');
+    // Their membership went along, so they may no longer see the space.
+    assert.equal(code(s.publish(e, e.author === NOBODY ? hugo.identity : e.author)), e === inTheirs ? 'space-missing' : 'deleted');
   }
+  assert.equal(s.get(setup[1]!.id), undefined);
+  assert.equal(code(s.publish(setup[1]!, hugo.identity)), 'deleted');
   // An edit keeps published, so it doesn't bring an address back.
   assert.equal(code(s.publish(record(gina, { slot: 'a', at: 40, published: 1, body: { title: 'three' } }))), 'deleted');
 
@@ -206,7 +209,7 @@ test('an erasure deletes all its author may, everywhere, and refuses it again (0
   assert.equal(code(s.publish(setup[2]!, gina.identity)), 'deleted');
 
   // What stays: others' records, what no one deletes, what was published later, and the deletion.
-  for (const e of [hugos, setup[0]!, setup[1]!, gina.issue(0), profileLater, vanish]) assert.ok(s.get(e.id));
+  for (const e of [hugos, setup[0]!, gina.issue(0), profileLater, vanish]) assert.ok(s.get(e.id));
   assert.equal(code(s.publish(record(gina, { at: 50, body: text('Back.') }))), 'ok');
   assert.deepEqual(ids(s.query({ where: { 'meta.deletes': gina.identity } })), [vanish.id]);
 

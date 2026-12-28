@@ -258,7 +258,7 @@ function checkDeletes(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
     if (mayDeleteAddress(x.author, a, t)) continue;
     if (x.space === undefined) fail('invalid', `${value}: outside spaces, must be one its author may delete`);
     // A moderator's reach in a space never covers what only the owner writes (12 §4).
-    if (isOfSpace(a.kind) && a.author !== x.author) fail('invalid', `${value}: only the owner names records of kind ${t.name}`);
+    if (isOfSpace(a.kind) && a.author !== x.author) fail('invalid', `${value}: only the owner names others' records of kind ${t.name}`);
   }
 }
 

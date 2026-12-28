@@ -35,20 +35,30 @@ for SHOULD use it, so that apps can read what others write.
 | `muted-words` | Words and topics someone wants to see no more of, encrypted | `""` | [Muted words](muted-words.md) |
 | `report` | A request to someone who can act on it to look at a person, a record or anything else, known to them and the relay | random | [Report](report.md) |
 | `standing` | What someone is in an app or a community, in a word, as whoever lets people in says | the identity it's of | [Standing](standing.md) |
+| `label` | What someone says of a person, a record or anything else, in a word or a few | made from its subject | [Label](label.md) |
 | `post` | Something said, starting a thread | random | [Post](post.md) |
+| `article` | A text with a title, in Markdown | a name | [Article](article.md) |
 | `comment` | An answer to anything with a URI | random | [Comment](comment.md) |
 | `reaction` | Someone's reactions to one thing | made from its subject | [Reaction](reaction.md) |
 | `repost` | Something passed on to followers | made from its subject | [Repost](repost.md) |
+| `list` | A list of people, records or anything else: what it's called and is for | a name | [List](list.md) |
+| `list-item` | One thing on a list | made from both | [List item](list-item.md) |
+| `poll` | A question with answers to choose from | none: regular | [Poll](poll.md) |
+| `vote` | What someone chose in a poll | made from its subject | [Vote](vote.md) |
 | `account` | An account of its author's elsewhere | made from its subject | [Account](account.md) |
 | `account-check` | Whether an account is an identity's, as someone found | made from both | [Account check](account-check.md) |
 | `known-accounts` | Whose accounts were checked, to tell when they change | the identity they're of | [Known accounts](known-accounts.md) |
 | `payment-methods` | How to pay someone | `""` | [Payment methods](payment-methods.md) |
+| `tip` | That its author paid someone, by whatever means | none: regular | [Tip](tip.md) |
+| `tip-receipt` | That a tip arrived, as whoever it was to says | made from its subject | [Tip receipt](tip-receipt.md) |
 | `wrap` | A record sealed to one reader, from nobody | none: regular | [Wrap](wrap.md) |
 | `room` | A private conversation, of two people or a group, and the secret that opens it | the other person, or random | [Room](room.md) |
 | `room-record` | What relays see of anything said in a room | none: regular | [Room record](room-record.md) |
 | `message` | Something said in a room | random | [Message](message.md) |
 | `message-reaction` | Someone's reactions to one message | made from its subject | [Message reaction](message-reaction.md) |
 | `room-leave` | That someone left a room | none: regular | [Room leave](room-leave.md) |
+| `join-request` | Asks a space's owner to be let in, known to the two and their relays | none: regular | [Join request](join-request.md) |
+| `invitation` | A code that lets whoever has it into a space | random | [Invitation](invitation.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
 | `app` | A program people use, and the kinds it opens | the app's name | [App](app.md) |
 | `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
@@ -57,13 +67,22 @@ for SHOULD use it, so that apps can read what others write.
 
 ## Social
 
-Profiles, follows, mutes, reports, posts, comments, reactions, reposts and payment
-methods are what a social app is made of. [Feeds and notifications](feeds.md) has the
+Profiles, follows, mutes, reports, posts, articles, comments, reactions and reposts
+are what a social app is made of. [Feeds and notifications](feeds.md) has the
 queries that make feeds and notifications of them.
 
 A [Standing](standing.md) says who has been let in to an app or a community, so that
 it can show only what they write. [Moderation](../docs/moderation.md) says how to
 build one that does.
+
+**[List](list.md)s** are of people, bookmarks, pinned posts or anything else, with a
+record for each [thing on them](list-item.md). A [Label](label.md) says what someone else
+thinks of a person or a record, for those who go by them. A [Poll](poll.md) can't change
+once people [vote](vote.md).
+
+**Money** goes by whatever means someone names in their
+[Payment methods](payment-methods.md). A [Tip](tip.md) says in public that it was paid, and
+its [receipt](tip-receipt.md) that it arrived.
 
 An [Account](account.md) links an identity to a name on a domain, or to an
 account on GitHub, the fediverse, Nostr or a blockchain. An
@@ -82,6 +101,9 @@ each member starts it, and [Room record](room-record.md)s carry all that is said
 from then on: [Message](message.md)s, [reactions](message-reaction.md) and
 whatever other kinds are [made for rooms](room.md#kinds-for-rooms).
 [Direct messages](../docs/messages.md) says how to add them to an app.
+
+**A space's owner** adds those they know. Others ask with a
+[Join request](join-request.md), and may have been sent an [Invitation](invitation.md).
 
 ## Making your own
 

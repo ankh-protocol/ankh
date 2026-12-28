@@ -1,7 +1,7 @@
 // 02 §5.1 and 04 §1: addresses, `ankh:<identity>/<kind>/<slot>`, and in a
 // space (12 §2), the space's address followed by `/<identity>/<kind>/<slot>`;
 // and regular records' URIs, `ankh:<identity>/<id>`, in a space after its
-// address.
+// address. Links (02 §5.3) are either, or a person, with relays to find it on.
 
 import { isWellFormedIdentity } from './algs.ts';
 import { decodeSlot, encodeSlot, isCid, isWellFormedCid } from './codec.ts';
@@ -108,4 +108,50 @@ export function isAddress(x: unknown): x is string {
 export function parseSpace(s: unknown): { owner: string; slot: string } | undefined {
   const a = parseAddress(s);
   return a && a.kind === SPACE_KIND && a.space === s ? { owner: a.author, slot: a.slot } : undefined;
+}
+
+/** 02 §5.3: how many of a link's relays count. */
+export const MAX_LINK_RELAYS = 4;
+
+/** A link's parts (02 §5.3): what it leads to, relays to find it on, and its other parameters, the first of each name. */
+export interface Link {
+  uri: string;
+  relays: string[];
+  parameters: Record<string, string>;
+}
+
+/** 07 §1.1: is this an `https` base URL, as the URL Standard serializes it, without a `/` at its end? */
+function isRelayUrl(s: string): boolean {
+  if (!s.startsWith('https://') || /[?#]/.test(s) || s.endsWith('/') || !URL.canParse(s)) return false;
+  const { href, username, password } = new URL(s);
+  return !username && !password && (href === s || href === `${s}/`);
+}
+
+/** What a parameter's value may have as it is: what a query may (RFC 3986 §3.4), but for what separates parameters, and `+`, which some read as a space. */
+const parameterValue = (s: string) => encodeURIComponent(s).replace(/%(?:2F|3A|40|3F|2C|3B|24)/g, (x) => decodeURIComponent(x));
+
+/** 02 §5.3: a link to a record or an address by its URI, or to a person by their DID. */
+export function formatLink(to: string, relays: readonly string[] = [], parameters: Readonly<Record<string, string>> = {}): string {
+  const uri = isWellFormedIdentity(to) ? SCHEME + to : to;
+  const all = [...relays.map((r) => ['relay', r] as const), ...Object.entries(parameters)];
+  return uri + all.map(([name, value], i) => `${i ? '&' : '?'}${name}=${parameterValue(value)}`).join('');
+}
+
+/** 02 §5.3: the parts of a link, a person's `uri` being their DID. Undefined if it leads to nothing with a URI. */
+export function parseLink(s: unknown): Link | undefined {
+  if (typeof s !== 'string' || !s.startsWith(SCHEME)) return undefined;
+  const [before] = s.split('#', 1) as [string];
+  const at = before.indexOf('?');
+  const named = at < 0 ? before : before.slice(0, at);
+  const person = named.slice(SCHEME.length);
+  const uri = isWellFormedIdentity(person) ? person : isAddress(named) || parseRecordUri(named) ? named : undefined;
+  if (uri === undefined) return undefined;
+  const relays = new Set<string>();
+  const parameters = new Map<string, string>();
+  for (const [name, value] of new URLSearchParams(at < 0 ? '' : before.slice(at))) {
+    if (name === 'relay') {
+      if (relays.size < MAX_LINK_RELAYS && isRelayUrl(value)) relays.add(value);
+    } else if (!parameters.has(name)) parameters.set(name, value);
+  }
+  return { uri, relays: [...relays], parameters: Object.fromEntries(parameters) };
 }

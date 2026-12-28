@@ -293,6 +293,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `account` | An account elsewhere | [Account](../kinds/account.md) |
 | `account-check` | Whether an account is an identity's, as someone found | [Account check](../kinds/account-check.md) |
 | `app` | A program people use | [App](../kinds/app.md) |
+| `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
 | `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
 | `channel-message` | A request or answer between programs | [Channel message](../kinds/channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | [Channel request](../kinds/channel-request.md) |
@@ -302,14 +303,20 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes, and the servers that hold their files | [11 §1](../spec/11-homes.md#1-the-homes-record) |
+| `invitation` | A code that lets someone into a space | [Invitation](../kinds/invitation.md) |
+| `join-request` | Asks a space's owner to be let in | [Join request](../kinds/join-request.md) |
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
+| `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
+| `list` | A list of people, records or anything else | [List](../kinds/list.md) |
+| `list-item` | One thing on a list | [List item](../kinds/list-item.md) |
 | `member` | A member of a space | [12 §3](../spec/12-spaces.md#3-members) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of | [Muted words](../kinds/muted-words.md) |
 | `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
+| `poll` | A question with answers to choose from | [Poll](../kinds/poll.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
@@ -322,6 +329,9 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `site` | A website | [Site](../kinds/site.md) |
 | `space` | A space | [12 §1](../spec/12-spaces.md#1-the-space-record) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
+| `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
+| `tip-receipt` | That a tip arrived | [Tip receipt](../kinds/tip-receipt.md) |
+| `vote` | What someone chose in a poll | [Vote](../kinds/vote.md) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |
 
 ## Signers' methods

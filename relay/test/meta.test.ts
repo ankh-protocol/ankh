@@ -24,7 +24,7 @@ const both = (maxRead?: { page: number; set: number }) => {
   return backends.map((backend) => {
     const s = new Store(() => now, { backend, ...(maxRead && backend instanceof SqliteBackend ? { maxRead } : {}) });
     s.accepts = () => true;
-    for (const d of [DEFINITIONS.statement, DEFINITIONS.article]) teach(s, d);
+    for (const d of [DEFINITIONS.statement, DEFINITIONS.essay]) teach(s, d);
     return s;
   }) as [Store, Store];
 };
@@ -36,7 +36,7 @@ const records = Array.from({ length: 240 }, (_, i) => {
   const work = i % 30 === 0 ? 9 : i % 47 === 0 ? 11 : 0;
   // Some are versions of an address.
   if (i % 5 !== 0) return make({ author, kind: K.statement, published: time, body: { content: body.content, topics: body.topics } }, work);
-  return make({ author, kind: K.article, slot: 's' + (i % 25), published: timestamp(T0), updated: time, body }, work);
+  return make({ author, kind: K.essay, slot: 's' + (i % 25), published: timestamp(T0), updated: time, body }, work);
 });
 const sizes = records.map(byteLength).sort((a, b) => a - b);
 const middle = sizes[120]!;
@@ -73,12 +73,12 @@ const CONDITIONS: Record<string, unknown>[] = [
 const WITH: Record<string, unknown>[] = [
   {},
   { kind: K.statement },
-  { kind: { $in: [K.statement, K.article] } },
+  { kind: { $in: [K.statement, K.essay] } },
   { author: people[1]!.identity },
   { 'body.topics': { $in: ['a', 'b'] } },
   // Each has both.
   { kind: K.statement, 'body.topics': { $in: ['c', 'd'] } },
-  { kind: K.article, author: { $in: people.slice(0, 2).map((p) => p.identity) } },
+  { kind: K.essay, author: { $in: people.slice(0, 2).map((p) => p.identity) } },
 ];
 
 /** All that a query finds, page by page, and how many pages that took. */

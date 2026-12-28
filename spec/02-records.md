@@ -422,7 +422,7 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihxsb5asdf5oy
   unsupported.
 - **Slots percent-encoded** per UTF-8 byte: `A-Za-z0-9-._~:` verbatim, else
   `%XX` uppercase. Empty slot: URI ends in `/`.
-- No authority, query or fragment.
+- No authority, query or fragment. What has a query is a link (§5.3).
 - One URI per address or record; MUST reject any other form.
 
 An identity's URI is its DID.
@@ -449,6 +449,35 @@ events, addresses and people as `nostr:note1…`, `nostr:naddr1…` and
 
 What else a record knows of a URI, such as where to find it, goes beside it, in
 [References](../kinds/fields.md#references).
+
+### 5.3 Links
+
+A **link** takes someone to a record, an address or a person from outside Ankh: a
+chat, a web page, a QR code. It's the URI, or `ankh:` and the DID, with relays to
+find it on:
+
+```uri
+ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4?relay=https://relay.example.com&relay=https://ankh.example.org
+```
+
+```uri
+ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com
+```
+
+- **A link isn't a URI of the record's.** Records MUST hold the URI alone
+  (§5.2), and relays go in `refs`. Clients take a link apart before they compare or store it.
+- **Parameters** follow `?` as in a URL's query
+  ([URL Standard](https://url.spec.whatwg.org/#application/x-www-form-urlencoded)),
+  so `+`, `&`, `%` and `#` in a value are percent-encoded. Those a client doesn't know are
+  ignored, as is any fragment.
+- **`relay`** is a relay's base URL ([07 §1.1](07-relays.md#11-relay-urls)), and may be given
+  up to 4 times, the first to try first. Clients MUST ignore any that isn't `https`, and any after four.
+  They SHOULD be homes of the author or person ([11](11-homes.md)), or for something in
+  a space, the space's relays.
+- **They are hints.** A client checks what it gets from them as from any relay, and MUST NOT
+  connect to them until the user opens the link.
+- A kind may give its links parameters of its own, such as a page of a
+  [Site](../kinds/site.md#links) or the code of an [Invitation](../kinds/invitation.md#the-link).
 
 ## 6. Records by nobody
 

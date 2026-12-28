@@ -79,9 +79,10 @@ an author can ask the same relay for their homes:
 - Of several relays' answers, take the current version
   ([04 §1](04-versions.md#1-addresses-and-versions)). An old one still leads on: a home
   that was left has the record that says where its author went (§5).
-- With only an identity and no record of theirs, ask the relays you know.
-  Links SHOULD say more: in `refs`, `relays`
-  ([References](../kinds/fields.md#references)) SHOULD be homes of the
+- With only an identity and no record of theirs, ask the relays you know. So
+  whatever names someone SHOULD say more: a link's `relay`
+  ([02 §5.3](02-records.md#53-links)), and `relays` in `refs`
+  ([References](../kinds/fields.md#references)), SHOULD be homes of the
   record's author.
 
 An identity without the record has no homes. Clients read it from the relays
@@ -94,10 +95,10 @@ Where a record goes depends on what it is:
 | Record | Goes to |
 | --- | --- |
 | Public | Each of its author's homes, and any relays the app uses |
-| One meant for others too, as its kind says: those it names in `mentions` ([Mentions](../kinds/fields.md#mentions)), or whom it follows ([Follow](../kinds/follow.md)) | Also each of those people's homes |
+| One meant for others too, as its kind says: those it names in `mentions` ([Mentions](../kinds/fields.md#mentions)), or whom it follows ([Follow](../kinds/follow.md)), or in whose poll they vote ([Vote](../kinds/vote.md)) | Also each of those people's homes |
 | Sealed or by nobody, for a reader ([Wrap](../kinds/wrap.md)) | Each of the reader's homes, instead of its author's |
 | In a space | The space's `relays` ([12 §1](12-spaces.md#1-the-space-record)), and nowhere else |
-| Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
+| Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md) or a space someone asks to join ([Join request](../kinds/join-request.md)), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
 
 New versions and deletions go wherever the record went, other people's homes
 among them. A scheduled record waits on each relay it's to go to

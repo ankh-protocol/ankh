@@ -55,6 +55,9 @@ const ICONS = {
   mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   flag: '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>',
   leave: '<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>',
+  enter: '<path d="M11 4h8v16h-8M3 12h11M10 8l4 4-4 4"/>',
+  tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8 8h.01"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
 } as const;
 
 const icon = (name: keyof typeof ICONS) => svg(ICONS[name], 'pv-icon');
@@ -275,6 +278,15 @@ const elsewhere = (uri: string) => {
   return `${github[1]} on GitHub`;
 };
 
+/** A tip's amount in words (kinds/fields.md#money). */
+const money = (amount: string, currency: string) => {
+  if (currency !== 'msat') throw new Error(`explain/preview.ts can't write an amount of ${currency}`);
+  return `${(Number(amount) / 1000).toLocaleString('en-US')} sats`;
+};
+
+/** The question of Heidi's that a vote is in, and the option it's for (kinds/poll.md). */
+const POLL = { question: 'Which signature would you use for a chat app?', first: 'Falcon-512' };
+
 const DRAWINGS: Record<string, Drawing> = {
   profile: {
     caption: 'As an app might show it',
@@ -330,6 +342,77 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-head', v.person('slot', { note: 'Whose standing it is.' }), v.part('body/standing', v.text('body/standing'), { className: 'pv-badge' })),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['Let in by ', v.person('author', { note: 'The turnstile, whose word the app goes by.' })]), v.when('published', day)),
+    ],
+  },
+  label: {
+    caption: 'As an app might show it, to those who go by this labeler',
+    draw: (v) => [
+      v.fetched('body/subject', IVYS_POST),
+      line(icon('tag'), v.each('body/words').map((p) => v.part(p, v.text(p), { className: 'pv-badge', note: 'What an app does with it, such as hide the post or only say so, its user chooses.' })), v.part('body/content', `“${v.text('body/content')}”`)),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Says ', v.person('author', { note: 'The labeler, whom the reader or the app chose.' })]), v.when('published', day)),
+    ],
+  },
+  article: {
+    caption: 'As an app might show it',
+    draw: (v) => {
+      const [first, heading, last] = v.text('body/content').split('\n\n') as [string, string, string];
+      const [, before, name, after] = /^(.*)\[(.*)\]\([^)]*\)(.*)$/.exec(last)!;
+      return [
+        v.part('body/image', picture('whiteboard', 'pv-picture'), { as: 'div', className: 'pv-media' }),
+        v.part('body/title', v.text('body/title'), { as: 'div', className: 'pv-hero' }),
+        v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+        div('pv-head', v.person('author'), v.when('published', day), v.when('updated', day, 'Changed ')),
+        v.part('body/content', [h('p', first), h('p', [h('strong', heading.replace(/^#+ /, ''))]), h('p', [before!, h('span', { className: ['pv-mention'] }, name), after!])], { as: 'div', className: 'pv-content' }),
+        line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
+      ];
+    },
+  },
+  list: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.part('body/type', v.text('body/type'), { className: 'pv-badge' }), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.when('updated', day)),
+    ],
+  },
+  'list-item': {
+    caption: 'As an app might show it, on its list',
+    draw: (v) => [
+      div('pv-head', 'On', v.part('body/list', h('strong', 'Cryptographers'), { className: 'pv-title', note: 'The record has only the address. The name is from the [List](kinds/list.md) there.' })),
+      div('pv-rows', div('pv-row', v.person('body/subject', { note: 'What’s on the list. It could be anything with a URI.' }), v.part('body/content', v.text('body/content')))),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Added by ', v.person('author')]), v.when('published', day)),
+    ],
+  },
+  poll: {
+    caption: 'As an app might show it, before one votes',
+    draw: (v) => [
+      div('pv-head', v.person('author'), v.when('published')),
+      v.part('body/content', h('strong', v.text('body/content')), { as: 'div' }),
+      div('pv-rows', v.each('body/options').map((p, i) => v.part(p, [v.text(p)], { as: 'div', className: 'pv-row', note: `A vote for this one says \`${i}\`.` }))),
+      div('pv-foot', v.when('body/end', moment, 'Ends ')),
+    ],
+  },
+  vote: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      v.fetched('body/subject', POLL.question),
+      div('pv-event', v.person('author'), 'chose', v.each('body/choices').map((p) => v.part(p, [icon('check'), POLL.first], { className: 'pv-tagged pv-badge', note: 'The place of the option, from 0. What it says is in the [Poll](kinds/poll.md).' })), v.when('published')),
+    ],
+  },
+  tip: {
+    caption: 'As an app might show it, once its recipient confirms it',
+    draw: (v) => [
+      div('pv-event', v.person('author'), 'tipped', v.person('body/recipient', { note: 'Who was paid.' }), v.part('body/amount', h('strong', money(v.text('body/amount'), v.text('body/currency'))), { className: 'pv-title', note: 'In thousandths of a satoshi, as `currency` says.' })),
+      v.fetched('body/subject', 'Why Ankh uses Falcon'),
+      v.content(),
+      div('pv-foot', h('span', ['By ', v.part('body/method', v.text('body/method'))]), h('span', ['Payment ', v.plain('body/transaction')]), v.when('published')),
+    ],
+  },
+  'tip-receipt': {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      v.fetched('body/subject', 'tipped 21,000 sats'),
+      div('pv-event', icon('check'), v.person('author', { note: 'Whoever the tip was to. Nobody else’s receipt counts.' }), 'got it', v.when('published')),
     ],
   },
   post: {
@@ -445,6 +528,22 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-room', icon('lock'), ' Room ', v.plain('body/locator')),
       div('pv-event', icon('leave'), v.person('author'), 'left the room', v.when('published')),
+    ],
+  },
+  'join-request': {
+    caption: 'As an app might show it, to the space’s owner',
+    draw: (v) => [
+      div('pv-event', icon('enter'), v.person('author'), 'asks to join', v.part('body/subject', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the address. The name is from the [space’s own record](spec/12-spaces.md#1-the-space-record).' })),
+      v.part('body/content', `“${v.text('body/content')}”`, { as: 'div' }),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'With the code ', v.plain('body/code')]), h('span', { className: ['pv-tagged'] }, ['To ', v.person('body/to', { note: 'The space’s owner. Only they and the author are given this.' })]), v.when('expires', day, 'Until ')),
+    ],
+  },
+  invitation: {
+    caption: 'As an app might show it, to whoever made it',
+    draw: (v) => [
+      div('pv-head', 'Invitation to', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/12-spaces.md#1-the-space-record).' }), v.part('body/role', v.text('body/role'), { className: 'pv-badge', note: 'What whoever uses it becomes.' })),
+      v.part('body/content', v.text('body/content'), { as: 'div' }),
+      div('pv-facts', fact('Code', v.part('body/code', [icon('key'), mono(v.text('body/code'))], { className: 'pv-tagged' })), fact('By', v.person('author')), fact('Good until', v.when('expires', day))),
     ],
   },
   site: {

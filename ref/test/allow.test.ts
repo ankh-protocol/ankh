@@ -13,15 +13,15 @@ import { validateRecord } from '../src/validate.ts';
 import { at, record, K, makeIdentity, storeWith, T0, testKinds } from './helpers.ts';
 
 const app = makeIdentity('allow');
-const chessArticle = formatAddress(app.identity, K.article, 'chess');
+const chessArticle = formatAddress(app.identity, K.essay, 'chess');
 /**
- * New notes tagged chess, and go if they like; the article at slot `chess`;
- * and deleting that article. `note` indexes nothing, so this also checks that
+ * New notes tagged chess, and go if they like; the essay at slot `chess`;
+ * and deleting that essay. `note` indexes nothing, so this also checks that
  * a key's allow is decided from the record itself.
  */
 const allow: Filter[] = [
   { kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } },
-  { kind: K.article, slot: 'chess' },
+  { kind: K.essay, slot: 'chess' },
   { kind: DELETION_KIND, 'body.ids': { $exists: false }, 'body.addresses': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
 ];
 const grant = app.issue(1, { allow });
@@ -64,7 +64,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
 
   const deletion = (targets: string[]) => createRecord({ author: app.identity, signer: chess, kind: DELETION_KIND, published: at(3), body: { addresses: targets } });
   assert.equal(code(deletion([chessArticle])), 'valid');
-  assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.article, 'other')])), 'invalid', 'every target must be allowed');
+  assert.equal(code(deletion([chessArticle, formatAddress(app.identity, K.essay, 'other')])), 'invalid', 'every target must be allowed');
 });
 
 test('a key limited to signing in for queries can\'t add operations, or leave them out (01 §4.1, 09 §8)', () => {
@@ -104,12 +104,12 @@ test('allow can\'t change between versions, since the slot covers it', () => {
 });
 
 test('a key can be limited to records that name one client (02 §2.10)', () => {
-  const lantern = formatAddress(app.identity, K.article, 'lantern');
+  const lantern = formatAddress(app.identity, K.essay, 'lantern');
   const only: Filter[] = [{ client: lantern }];
   const by = (client?: string) => validateRecord(record(app, { signer: limitedSigner(app.signing(1), only), client }), [app.issue(1, { allow: only })], testKinds).valid;
   assert.equal(by(lantern), true);
   assert.equal(by(), false);
-  assert.equal(by(formatAddress(app.identity, K.article, 'torch')), false);
+  assert.equal(by(formatAddress(app.identity, K.essay, 'torch')), false);
 });
 
 test('allow is 1 to 8 filters on one record: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {

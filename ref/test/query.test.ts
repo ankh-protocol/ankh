@@ -39,7 +39,7 @@ const notCore = { $nin: [KEY_KIND] };
 test('several authors and kinds: $in is OR within a field, members are ANDed', () => {
   const s = world();
   const a = post(ana, { body: text('hi') });
-  const b = post(ben, { kind: K.bookmark, slot: formatAddress(ana.identity, K.article, 'elsewhere') });
+  const b = post(ben, { kind: K.bookmark, slot: formatAddress(ana.identity, K.essay, 'elsewhere') });
   const c = post(cat, { body: text('meow') });
   put(s, a, b, c);
   assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.statement, K.bookmark] } } })), ids([a, b]));
@@ -75,17 +75,17 @@ test('ranges, nested paths, $exists and $not', () => {
   const narrow = post(ana, { slot: 'narrow', body: text('n', { image: { url: 'https://n.example/a.jpg', width: 600 } }) });
   const plain = post(ana, { slot: 'plain', body: text('p', { labels: ['spoiler'] }) });
   put(s, wide, narrow, plain);
-  assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $gte: 1200 } } })), ids([wide]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $gt: 500, $lt: 1000 } } })), ids([narrow]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $exists: false } } })), ids([plain]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.image.width': { $gte: 1200 } } })), ids([wide]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.image.width': { $gt: 500, $lt: 1000 } } })), ids([narrow]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.image.width': { $exists: false } } })), ids([plain]));
   // image itself holds an object, which can't be indexed, so a condition on it is never decided.
-  assert.deepEqual(s.query({ where: { kind: K.article, 'body.image': { $exists: false } } }), []);
-  assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.labels': { $exists: false } } })), ids([wide, narrow]));
-  assert.deepEqual(ids(s.query({ where: { kind: K.article, 'body.image.width': { $not: { $gte: 1200 } } } })), ids([narrow, plain]));
+  assert.deepEqual(s.query({ where: { kind: K.essay, 'body.image': { $exists: false } } }), []);
+  assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.labels': { $exists: false } } })), ids([wide, narrow]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.image.width': { $not: { $gte: 1200 } } } })), ids([narrow, plain]));
   // A range never matches another type: a string is not greater than a number.
   assert.deepEqual(s.query({ where: { 'body.image.url': { $gt: 0 } } }), []);
   // Timestamps compare as strings.
-  assert.deepEqual(ids(s.query({ where: { kind: K.article, published: { $gt: wide.published } } })), ids([narrow, plain]));
+  assert.deepEqual(ids(s.query({ where: { kind: K.essay, published: { $gt: wide.published } } })), ids([narrow, plain]));
 });
 
 test('comments: a thread by its first URI, replies by their parent, and what is under any comment by its URI in ancestors (kinds/comment.md)', () => {
@@ -115,12 +115,12 @@ test('comments: a thread by its first URI, replies by their parent, and what is 
 
 test('$elemMatch keeps conditions on the same element', () => {
   const s = world();
-  const split = post(ana, { kind: K['zap-goal'], body: { zap: [{ to: ben.identity, weight: 1 }, { to: cat.identity, weight: 3 }] } });
+  const split = post(ana, { kind: K['split-goal'], body: { shares: [{ to: ben.identity, weight: 1 }, { to: cat.identity, weight: 3 }] } });
   put(s, split);
   // Pooled across elements, this matches; within one element, it doesn't.
-  assert.equal(s.query({ where: { 'body.zap.to': ben.identity, 'body.zap.weight': 3 } }).length, 1);
-  assert.equal(s.query({ where: { 'body.zap': { $elemMatch: { to: ben.identity, weight: 3 } } } }).length, 0);
-  assert.equal(s.query({ where: { 'body.zap': { $elemMatch: { to: cat.identity, weight: { $gte: 3 } } } } }).length, 1);
+  assert.equal(s.query({ where: { 'body.shares.to': ben.identity, 'body.shares.weight': 3 } }).length, 1);
+  assert.equal(s.query({ where: { 'body.shares': { $elemMatch: { to: ben.identity, weight: 3 } } } }).length, 0);
+  assert.equal(s.query({ where: { 'body.shares': { $elemMatch: { to: cat.identity, weight: { $gte: 3 } } } } }).length, 1);
   const scores = post(ana, { kind: K.scores, body: { scores: [3, 9] } });
   put(s, scores);
   assert.equal(s.query({ where: { 'body.scores': { $elemMatch: { $gt: 5, $lt: 10 } } } }).length, 1);
@@ -180,9 +180,9 @@ test('sorting by score puts the best matches first', () => {
   const thrice = post(ben, { slot: 'b', body: text('Why Ankh? Ankh survives.', { title: 'Ankh', topics: ['nostr'] }) });
   const other = post(cat, { slot: 'c', body: text('Ankh, elsewhere.', { title: 'Elsewhere', topics: ['other'] }) });
   put(s, once, thrice, other);
-  const found = s.query({ where: { kind: K.article, 'body.topics': 'nostr', $text: 'ankh' }, sort: { 'meta.score': -1 } });
+  const found = s.query({ where: { kind: K.essay, 'body.topics': 'nostr', $text: 'ankh' }, sort: { 'meta.score': -1 } });
   assert.deepEqual(found.map((e) => e.id), [thrice.id, once.id]);
-  const scored = s.answer({ where: { kind: K.article, 'body.topics': 'nostr', $text: 'ankh' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } });
+  const scored = s.answer({ where: { kind: K.essay, 'body.topics': 'nostr', $text: 'ankh' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } });
   assert.deepEqual(scored, [{ id: thrice.id, meta: { score: 3 } }, { id: once.id, meta: { score: 1 } }]);
 });
 
@@ -212,9 +212,9 @@ test('sorting on a body path its kind indexes sort: records without a value ther
   const middle = listing(cat, 'middle', 800);
   const tied = listing(ana, 'tied', 800);
   const unpriced = listing(ben, 'unpriced');
-  // An article is in the answer to the same filter, but its kind doesn't index price.
+  // An essay is in the answer to the same filter, but its kind doesn't index price.
   put(s, cheap, dear, middle, tied, unpriced, post(cat, { slot: 'x', body: text('x') }));
-  const where = { kind: { $in: [K.listing, K.article] } };
+  const where = { kind: { $in: [K.listing, K.essay] } };
   const byPrice = (dir: 1 | -1) => s.query({ where, sort: { 'body.price': dir } }).map((e) => e.id);
   const mid = [middle.id, tied.id].sort();
   assert.deepEqual(byPrice(1), [cheap.id, ...mid, dear.id]);

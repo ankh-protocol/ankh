@@ -99,14 +99,11 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 
 ## Missing
 
-### Links to share
+### Finding someone's homes
 
-A link to a record or an identity, with its author's
-[homes](../spec/11-homes.md) as relay hints, as `nevent` has, and to a page in a
-[site](../kinds/site.md), which an [App](../kinds/app.md#opening-records) that is one
-needs to open records. Someone with nothing but an identity can only ask
-the relays they know for its homes: is there a way to look it up that no one
-runs, such as a hash table shared by relays?
+A link names relays ([02 §5.3](../spec/02-records.md#53-links)), but someone with
+nothing but an identity can only ask the relays they know for its homes. Is there a
+way to look it up that no one runs, such as a hash table shared by relays?
 
 ### Files
 
@@ -177,17 +174,9 @@ of custom emoji to pick from ([Custom emoji](../kinds/media.md#custom-emoji));
 and approvals and removals of single records, where a
 [Standing](../kinds/standing.md) is of a person. And what other networks have that Nostr's common kinds don't:
 
-- Articles: long texts in Markdown, which the documentation's examples call
-  `article`.
-- Lists of [App](../kinds/app.md)s, as a store or a friend would make, and of
-  anything else with a URI.
 - An app's name and description in several languages.
 - That whoever holds an Android certificate is who publishes the app.
-- Polls: one that can't change once people vote, which a post quotes, and votes.
-- Pinned posts, kept out of the profile.
 - Who may comment on or quote a post, and comments its author hides.
-- What others say of someone or something: labels, public where a
-  [Report](../kinds/report.md) isn't.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
 - That someone is live now.

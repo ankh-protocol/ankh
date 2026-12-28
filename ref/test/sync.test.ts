@@ -11,7 +11,7 @@ import { K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 const alice = makeIdentity('sync/alice');
 const NOW = T0 + 1_000_000;
 const statements: Scope = { where: { kind: K.statement } };
-const articles = (versions: Scope['versions']): Scope => ({ where: { kind: K.article }, versions });
+const articles = (versions: Scope['versions']): Scope => ({ where: { kind: K.essay }, versions });
 
 function storeOf(records: AnkhRecord[]): Store {
   const s = storeWith(NOW, [alice]);

@@ -181,7 +181,7 @@ test('meta.uri is a record\'s one URI: its address if addressable, or its author
   const st = record(ana, { at: 2, body: text('hi') });
   for (const e of [art, st]) assert.deepEqual(s.publish(e), { ok: true });
   for (const e of [art, st]) assert.deepEqual(ids(s.query({ where: { 'meta.uri': uriOf(e) } })), ids([e]));
-  const kinds = { author: ana.identity, kind: { $in: [K.article, K.statement] } };
+  const kinds = { author: ana.identity, kind: { $in: [K.essay, K.statement] } };
   assert.deepEqual(s.answer({ where: kinds, fields: { id: 1, 'meta.uri': 1 } }), [
     { id: st.id, meta: { uri: `ankh:${ana.identity}/${st.id}` } },
     { id: art.id, meta: { uri: addressOf(art) } },
@@ -206,17 +206,17 @@ test('meta paths: relays refuse those they don\'t give, and filters on one recor
 
 test('fields: the record without them; its id and only the paths given 1; all but those given 0', () => {
   const { s } = world();
-  const split = record(ana, { kind: K['zap-goal'], at: 1, body: { zap: [{ to: ben.identity, weight: 1 }, { to: ana.identity, weight: 3 }] } });
+  const split = record(ana, { kind: K['split-goal'], at: 1, body: { shares: [{ to: ben.identity, weight: 1 }, { to: ana.identity, weight: 3 }] } });
   assert.deepEqual(s.publish(split), { ok: true });
   const where = { id: split.id };
   const one = (fields?: Record<string, 0 | 1>) => s.answer(fields ? { where, fields } : { where })[0];
   assert.deepEqual(one(), split);
   const { sig: _, ...unsigned } = split;
   assert.deepEqual(one({ sig: 0 }), unsigned);
-  assert.deepEqual(one({ published: 1, 'body.zap': 1 }), { id: split.id, published: split.published, body: split.body });
+  assert.deepEqual(one({ published: 1, 'body.shares': 1 }), { id: split.id, published: split.published, body: split.body });
   // Through an array of objects, from each element.
-  assert.deepEqual(one({ 'body.zap.to': 1 }), { id: split.id, body: { zap: [{ to: ben.identity }, { to: ana.identity }] } });
-  assert.deepEqual(one({ 'body.zap.weight': 0, sig: 0 })!.body, { zap: [{ to: ben.identity }, { to: ana.identity }] });
+  assert.deepEqual(one({ 'body.shares.to': 1 }), { id: split.id, body: { shares: [{ to: ben.identity }, { to: ana.identity }] } });
+  assert.deepEqual(one({ 'body.shares.weight': 0, sig: 0 })!.body, { shares: [{ to: ben.identity }, { to: ana.identity }] });
   // What the record doesn't have is left out.
   assert.deepEqual(one({ expires: 1, 'body.title': 1 }), { id: split.id });
   assert.deepEqual(one({ id: 1 }), { id: split.id });

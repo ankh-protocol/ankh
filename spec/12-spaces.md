@@ -172,6 +172,7 @@ space. Slot = the member's identity.
 {
   "name": "member",
   "slot": { "type": "identity" },
+  "deleters": ["author", "slot"],
   "body": {
     "type": "object",
     "fields": {
@@ -195,6 +196,10 @@ space. Slot = the member's identity.
   makes a membership that ends by itself.
 - Removing a member = deleting their member record. What they wrote stays
   unless a moderator removes it.
+- **A member leaves** by deleting their own member record, as its `deleters` let
+  them ([04 §5](04-versions.md#5-deletion)). To take what they wrote along, they
+  delete everything of theirs there
+  ([04 §5.2](04-versions.md#52-everything-in-a-space)).
 - The owner signs with a signing key, which may be limited to the space
   ([01 §4.1](01-keys.md#41-limited-keys)), so the root can stay offline.
 
@@ -221,10 +226,10 @@ reason from a list:
 
 - What it names may be anyone's in its space, but never of a kind with
   `deleters` `[]` ([03 §3.6](03-definitions.md#36-deleters)), nor, from a
-  moderator, the space record or a member record.
+  moderator, the space record or another's member record.
 - It may name an identity, to remove everything they wrote in the space
   ([04 §5.2](04-versions.md#52-everything-in-a-space)), within the same limits.
-  A member stays one, and may write again, until the owner deletes their
+  A member stays one, and may write again, until the owner or they delete their
   member record.
 - Relays take one naming addresses its author may not delete by
   [04 §5](04-versions.md#5-deletion), or others, only if its author is the owner
@@ -283,9 +288,10 @@ anything depending on stored state (`duplicate`, `conflict`, `current`,
    moderator's (§4). Otherwise:
    `403` `restricted`.
 
-**Exception: records of kind `deletion`** naming no one else, nor their
-addresses. A relay takes one from a request authenticated as its author with
-no role, even if they can't see the space or the relay doesn't hold it. Ex-members can
+**Exception: records of kind `deletion`** naming no one else, and no address but
+those their author may delete by [04 §5](04-versions.md#5-deletion). A relay takes one
+from a request authenticated as its author, whatever their role or without one, even if they
+can't see the space or the relay doesn't hold it. So a `reader` can leave, and ex-members can
 always take back what they wrote. Other kinds that delete may carry anything,
 so they need a role as any record does.
 
@@ -344,7 +350,13 @@ removed member can still read there.
 
 - **Your spaces:** query your member records (§6.2); each names its space,
   whose record lists its relays.
-- **Invitations:** an encrypted message, or a link with relay hints.
+- **Being added:** the owner knows who someone is, publishes their member record, and
+  sends them a link to the space ([02 §5.3](02-records.md#53-links)), such as in a
+  [Message](../kinds/message.md).
+- **Joining:** someone the owner doesn't know asks, with a
+  [Join request](../kinds/join-request.md), and with the code of an
+  [Invitation](../kinds/invitation.md) if they were sent one. The owner, or a program of
+  theirs, then publishes the member record.
 - **Your list of spaces:** keep it in a personal space, never in public.
 - **Listed spaces:** query space records by `type` or `name` with
   `space: {"$exists": true}`.

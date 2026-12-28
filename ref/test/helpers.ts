@@ -45,7 +45,7 @@ export function at(ms = 0): string {
 // ---------------------------------------------------------------------------
 // Kinds the tests use: `post`, `comment`, `reaction`, `repost`, `profile`,
 // `follow` and `mute` as the spec gives them, a regular `statement` with a comment's fields, and
-// others for articles, bookmarks and so on (docs/from-nostr.md).
+// others for essays, bookmarks and so on (docs/from-nostr.md).
 
 export const DEFINITIONS = {
   post: POST_DEFINITION,
@@ -57,8 +57,8 @@ export const DEFINITIONS = {
   mute: MUTE_DEFINITION,
   /** A regular kind with the spec's comment's fields, only content required: the tests' record without a slot. */
   statement: (({ slot: _, ...comment }) => ({ ...comment, name: 'statement', body: { ...comment.body, required: ['content'] } }) as Definition)(COMMENT_DEFINITION),
-  article: {
-    name: 'article',
+  essay: {
+    name: 'essay',
     slot: { type: 'string' },
     body: {
       type: 'object',
@@ -117,12 +117,12 @@ export const DEFINITIONS = {
     maxLifetime: 60,
     body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] } } },
   },
-  'zap-goal': {
-    name: 'zap-goal',
+  'split-goal': {
+    name: 'split-goal',
     body: {
       type: 'object',
       fields: {
-        zap: {
+        shares: {
           type: 'array',
           of: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] }, weight: { type: 'integer', index: ['exact'] } }, required: ['to', 'weight'] },
         },
@@ -299,7 +299,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
 
 /**
  * A record signed with signing key `n` (default 0). `at` is when it's made, in
- * ms after T0. With a `slot` it is addressable, an `article` unless `kind`
+ * ms after T0. With a `slot` it is addressable, an `essay` unless `kind`
  * says otherwise; without, it is regular, a `statement` unless `kind` says
  * otherwise. A later version passes the version it `edits`, and keeps its
  * `published`; or it gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
@@ -313,7 +313,7 @@ export function record(
   return createRecord({
     author: who.identity,
     signer: o.signer ?? who.signing(o.n ?? 0),
-    kind: o.kind ?? (addressable ? K.article : K.statement),
+    kind: o.kind ?? (addressable ? K.essay : K.statement),
     published: addressable ? (o.published === undefined ? o.edits?.published : at(o.published)) : at(o.at),
     updated: addressable ? at(o.at) : undefined,
     slot: o.slot,

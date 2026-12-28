@@ -129,7 +129,7 @@ test('a relay takes a record by nobody from an authenticated request, and limits
 
 test('a record by nobody names no client, which would help tell who made it (02 §6)', () => {
   const { id: _, sig: __, ...fields } = wrap(ivy.identity);
-  const named = { ...fields, client: formatAddress(ivy.identity, K.article, 'lantern') };
+  const named = { ...fields, client: formatAddress(ivy.identity, K.essay, 'lantern') };
   assert.match(err(() => checkRecord({ ...named, id: cidOf(named), sig: null })), /has no client/);
 });
 

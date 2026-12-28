@@ -12,7 +12,7 @@ import { SqliteBackend } from '../src/sqlite.ts';
 
 const people = ['a', 'b', 'c', 'd'].map((n) => makeIdentity(`sqlite/${n}`));
 const NOW = T0 + 100_000_000;
-const APPS = ['lantern', 'torch'].map((slot) => formatAddress(people[0]!.identity, K.article, slot));
+const APPS = ['lantern', 'torch'].map((slot) => formatAddress(people[0]!.identity, K.essay, slot));
 const TOPICS = ['ankh', 'nostr', 'quantum', 'chess', 'go'];
 
 /** The same records, published to a store on each backend in the same order. */
@@ -40,15 +40,15 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   for (let i = 0; i < 12; i++) {
     const who = pick(people, i);
     const t1 = at();
-    const v1 = record(who, { slot: `article-${i}`, at: t1, body: { title: `Title ${i} on ${pick(TOPICS, i)}`, topics: [pick(TOPICS, i)], content: `Body ${i}`, image: { url: `https://example.com/${i}.png`, width: 100 * i } } });
+    const v1 = record(who, { slot: `essay-${i}`, at: t1, body: { title: `Title ${i} on ${pick(TOPICS, i)}`, topics: [pick(TOPICS, i)], content: `Body ${i}`, image: { url: `https://example.com/${i}.png`, width: 100 * i } } });
     publish(v1);
     articles.push(v1);
-    if (i % 3 === 0) publish(record(who, { slot: `article-${i}`, at: at(), edits: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
-    if (i % 4 === 0) publish(record(who, { slot: `article-${i}`, at: at(), edits: v1, body: { title: `Title ${i}, edited elsewhere` } }));
+    if (i % 3 === 0) publish(record(who, { slot: `essay-${i}`, at: at(), edits: v1, body: { title: `Title ${i}, edited`, topics: [pick(TOPICS, i + 1)] } }));
+    if (i % 4 === 0) publish(record(who, { slot: `essay-${i}`, at: at(), edits: v1, body: { title: `Title ${i}, edited elsewhere` } }));
     // An edit that arrives last but is dated before the others: an old version as soon as it's stored.
-    if (i % 6 === 0) publish(record(who, { slot: `article-${i}`, at: t1 + 1, edits: v1, body: { title: `Title ${i}, edited on a slow clock` } }));
+    if (i % 6 === 0) publish(record(who, { slot: `essay-${i}`, at: t1 + 1, edits: v1, body: { title: `Title ${i}, edited on a slow clock` } }));
     // An edit by a client that didn't look.
-    if (i % 5 === 0) publish(record(who, { slot: `article-${i}`, at: at(), published: t1, body: { title: `Title ${i}, edited blind` } }));
+    if (i % 5 === 0) publish(record(who, { slot: `essay-${i}`, at: at(), published: t1, body: { title: `Title ${i}, edited blind` } }));
   }
   // Listings, priced with ties, some without a price.
   for (let i = 0; i < 40; i++) {
@@ -58,15 +58,15 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   for (let i = 0; i < 30; i++) {
     const who = pick(people, i * 5 + 1);
     const target = pick(articles, i * 7);
-    publish(record(who, { ...reacting(formatAddress(target.author, K.article, target.slot!), pick(['👍', '👎', '🔥'], i)), at: at() }));
+    publish(record(who, { ...reacting(formatAddress(target.author, K.essay, target.slot!), pick(['👍', '👎', '🔥'], i)), at: at() }));
   }
   for (let i = 0; i < 6; i++) publish(record(people[0]!, { ...following(pick(people, i + 1).identity), at: at() }));
   for (let i = 0; i < 6; i++) publish(record(people[0]!, { kind: K.nickname, slot: pick(people, i + 1).identity, at: at(), body: { name: `n` } }));
-  // Delete some statements and an article.
+  // Delete some statements and an essay.
   const own = records.filter((e) => e.kind === K.statement && e.author === people[1]!.identity).slice(0, 3);
   publish(record(people[1]!, { kind: DELETION_KIND, at: at(), body: { ids: own.map((e) => e.id) } }));
   const art = articles.find((e) => e.author === people[2]!.identity)!;
-  publish(record(people[2]!, { kind: DELETION_KIND, at: at(), body: { addresses: [formatAddress(art.author, K.article, art.slot!)] } }));
+  publish(record(people[2]!, { kind: DELETION_KIND, at: at(), body: { addresses: [formatAddress(art.author, K.essay, art.slot!)] } }));
   return { mem, sql, records };
 }
 
@@ -74,7 +74,7 @@ const QUERIES: unknown[] = [
   { where: {} },
   { where: { kind: K.statement } },
   { where: { kind: K.statement }, sort: { published: 1 } },
-  { where: { kind: { $in: [K.statement, K.article] } }, sort: { updated: -1 } },
+  { where: { kind: { $in: [K.statement, K.essay] } }, sort: { updated: -1 } },
   { where: { author: people[0]!.identity, kind: K.statement } },
   { where: { author: { $in: [people[0]!.identity, people[2]!.identity] }, kind: { $in: [K.statement, K.reaction] } } },
   // What an app made (02 §2.10), by itself and with other conditions, and what names none.
@@ -86,7 +86,7 @@ const QUERIES: unknown[] = [
   // In the order they arrived, each numbered one more than the last, as the clock stands still.
   { where: {}, sort: { 'meta.seq': 1 } },
   { where: {}, sort: { 'meta.seq': -1 }, versions: 'all' },
-  { where: { kind: K.article }, sort: { 'meta.seq': 1 } },
+  { where: { kind: K.essay }, sort: { 'meta.seq': 1 } },
   { where: { author: { $in: [people[0]!.identity, people[2]!.identity] } }, sort: { 'meta.seq': -1 } },
   { where: { 'body.topics': { $in: ['chess', 'go'] } }, sort: { 'meta.seq': 1 } },
   { where: { 'body.topics': 'go', 'meta.seq': { $gt: NOW * 1_000 + 30 } }, sort: { 'meta.seq': 1 } },
@@ -101,26 +101,26 @@ const QUERIES: unknown[] = [
   { where: { 'body.topics': { $in: ['chess', 'go'] } } },
   { where: { 'body.topics': { $all: ['ankh', 'quantum'] } } },
   { where: { 'body.topics': { $nin: ['ankh'] }, kind: K.statement } },
-  { where: { kind: K.article, 'body.image.width': { $gte: 300, $lt: 900 } } },
+  { where: { kind: K.essay, 'body.image.width': { $gte: 300, $lt: 900 } } },
   { where: { 'body.topics': { $gt: 'b', $lt: 'p' } } },
   { where: { $and: [{ 'body.topics': { $gt: 'b' } }, { 'body.topics': { $lt: 'p' } }] } },
-  { where: { kind: K.article, 'body.image.width': { $exists: false } } },
-  { where: { kind: K.article }, versions: 'all' },
-  { where: { kind: K.article }, versions: 'all', sort: { updated: 1 } },
+  { where: { kind: K.essay, 'body.image.width': { $exists: false } } },
+  { where: { kind: K.essay }, versions: 'all' },
+  { where: { kind: K.essay }, versions: 'all', sort: { updated: 1 } },
   { where: { kind: K.listing }, sort: { 'body.price': 1 } },
   // Nothing to look up: read in the order of the sorted path.
   { where: {}, sort: { 'body.price': 1 } },
   { where: { 'meta.bytes': { $lte: 100_000 } }, sort: { 'body.price': -1 } },
   { where: {}, sort: { 'body.price': -1 }, versions: 'all' },
-  { where: { kind: { $in: [K.listing, K.article] } }, sort: { 'body.price': -1 } },
+  { where: { kind: { $in: [K.listing, K.essay] } }, sort: { 'body.price': -1 } },
   { where: { kind: K.listing, 'body.price': { $gte: 200, $lte: 400 } }, sort: { 'body.price': -1 } },
   { where: { author: people[0]!.identity, kind: K.listing }, sort: { 'body.price': 1 } },
-  { where: { kind: K.article }, sort: { 'body.image.width': -1 } },
-  { where: { kind: K.article, 'body.title': { $prefix: 'tit' } } },
+  { where: { kind: K.essay }, sort: { 'body.image.width': -1 } },
+  { where: { kind: K.essay, 'body.title': { $prefix: 'tit' } } },
   { where: { $text: 'statement quantum' } },
   { where: { $text: 'statement -chess' }, sort: { 'meta.score': -1 } },
   { where: { $text: '"about ankh"' } },
-  { where: { kind: K.reaction, 'body.subject': formatAddress(people[0]!.identity, K.article, 'article-0') } },
+  { where: { kind: K.reaction, 'body.subject': formatAddress(people[0]!.identity, K.essay, 'essay-0') } },
   { where: { kind: K.reaction, 'body.reactions': '🔥' } },
   { where: { 'meta.uri': { $in: { $from: { kind: K.reaction, author: people[1]!.identity }, $select: 'body.subject' } } } },
   { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'body.subject' } } } },
@@ -131,9 +131,9 @@ const QUERIES: unknown[] = [
   { where: { kind: K.statement, 'meta.bytes': { $lte: 2_000 } } },
   { where: { slot: { $exists: true }, kind: { $ne: K.reaction } } },
   { where: { 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
-  { where: { kind: K.article, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } }, versions: 'all' },
+  { where: { kind: K.essay, 'meta.uri': { $in: { $from: { kind: K.reaction }, $select: 'body.subject' } } }, versions: 'all' },
   // Naming kinds, so SQL alone counts them: regular and addressable records' URIs, and none.
-  { where: { kind: { $in: [K.statement, K.article] }, 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
+  { where: { kind: { $in: [K.statement, K.essay] }, 'meta.uri': { $in: { $from: { author: people[1]!.identity }, $select: 'meta.uri' } } } },
   { where: { kind: K.statement, 'meta.uri': { $in: [] } } },
 ];
 
@@ -250,8 +250,8 @@ test('a page that reads its limit of records without finding enough ends short, 
 test('a deleted address can\'t come back, and the current version is kept as versions arrive and go', () => {
   const { sql, mem } = world();
   for (const s of [mem, sql]) {
-    const current = s.query({ where: { kind: K.article, slot: 'article-0' } });
-    const all = s.query({ where: { kind: K.article, slot: 'article-0' }, versions: 'all' });
+    const current = s.query({ where: { kind: K.essay, slot: 'essay-0' } });
+    const all = s.query({ where: { kind: K.essay, slot: 'essay-0' }, versions: 'all' });
     assert.equal(all.length, 5);
     // The blind edit and the one from elsewhere are dated alike, so the one with the lower id is current (04 §3).
     assert.deepEqual(current.map((e) => e.id), [currentOf(all, undefined)!.id], 'the latest updated, though another arrived after it');
@@ -327,7 +327,7 @@ test('a page starts where the last one ended, without reading what came before a
     return prepare(sql);
   };
   const position = { value: 'x', id: 'y' };
-  const wheres = [{}, { kind: K.statement }, { kind: { $in: [K.statement, K.article] } }];
+  const wheres = [{}, { kind: K.statement }, { kind: { $in: [K.statement, K.essay] } }];
   for (const where of wheres) for (const sort of ['published', 'updated']) for (const dir of [1, -1] as const) [...backend.scan({ where, versions: 'current', sort, dir, after: position, now: '' }).rows];
   for (const dir of [1, -1] as const) [...backend.scan({ where: { kind: K.listing }, versions: 'current', sort: 'body.price', dir, after: position, now: '' }).rows];
   const pages = [...asked].filter((sql) => sql.includes('AS sv'));

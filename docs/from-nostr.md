@@ -14,8 +14,9 @@ keys, and the wire is plain HTTP. Examples: Nostr first.
 | kind number | CID of a definition ([03](../spec/03-definitions.md)) |
 | NIP | definition ([03](../spec/03-definitions.md)), and a page that says what its fields mean, as those of [All kinds](../kinds/README.md) do |
 | replaceable event | addressable record ([04 §1](../spec/04-versions.md#1-addresses-and-versions)) |
-| `a` tag, `naddr` | `ankh:<identity>/<kind>/<slot>` ([02 §5.1](../spec/02-records.md#51-a-records-uri)) |
-| `note`, `nevent` | record id, `bafkrei…` ([05 §2](../spec/05-encoding.md#2-hashing)) |
+| `a` tag | `ankh:<identity>/<kind>/<slot>` ([02 §5.1](../spec/02-records.md#51-a-records-uri)) |
+| `note` | record id, `bafkrei…` ([05 §2](../spec/05-encoding.md#2-hashing)) |
+| `naddr`, `nevent`, `nprofile`, for sharing with relays | a link: the `ankh:` URI, or `ankh:` and the DID, with `?relay=https://…` ([02 §5.3](../spec/02-records.md#53-links)) |
 | WebSocket relay | HTTP relay ([07](../spec/07-relays.md)) |
 | filter | MongoDB-like query ([08 §2](../spec/08-queries.md#2-filters)) |
 
@@ -137,7 +138,8 @@ Named by their definition's hash: no registry
 | `7`, `17` | `reaction` ([Reaction](../kinds/reaction.md)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
 | `14` | `message` ([Message](../kinds/message.md)), in a [Room](../kinds/room.md) | random |
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
-| `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `sexual`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone, and what others say of something is for labels, a kind [to come](todo.md#standard-kinds) | random |
+| `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `sexual`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone, and what others say of something is a `label` | random |
+| `1985` (NIP-32) | `label` ([Label](../kinds/label.md)), one for each target, its `l` tags as `words`. Their namespace is dropped, as the labeler's identity says whose words they are | made from its subject |
 | `30000` (NIP-51), as a list of whom an app shows | `standing` ([Standing](../kinds/standing.md)), one for each person, which queries join ([Moderation](moderation.md)) | the identity it's of |
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
@@ -145,7 +147,12 @@ Named by their definition's hash: no registry
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([15 §8](../spec/15-files.md#8-who-may-upload)) | regular |
 | `10063` (Blossom) | `homes`, as `files`: at most three file servers ([15 §9](../spec/15-files.md#9-what-clients-do)) | `""` |
 | `24133`, `23194`, `23195` | `channel-message` ([Channel message](../kinds/channel-message.md)) | regular |
-| `30023` | `article`, a kind [to come](todo.md#standard-kinds) | its `d` tag |
+| `30023` | `article` ([Article](../kinds/article.md)): Markdown, with its pictures in `media`; `published_at` as `published`. A `nostr:npub1…` in the text becomes a link to it | its `d` tag, if it has only the characters allowed |
+| `30024` | an `article` in a personal space ([12 §1.1](../spec/12-spaces.md#11-owners)) | the same |
+| `10001`, `10003`, `30000`, `30003`, `30004` (NIP-51) | `list` ([List](../kinds/list.md)), with a `list-item` ([List item](../kinds/list-item.md)) for each of its tags. Encrypted items go on a list in a personal space | a name, `pinned` and `bookmarks` among them; made from the list and the thing |
+| `1068`, `1018` (NIP-88) | `poll` ([Poll](../kinds/poll.md)), whose options have places instead of ids, and `vote` ([Vote](../kinds/vote.md)) | regular; made from its subject |
+| `9734`, `9735` (NIP-57) | `tip` ([Tip](../kinds/tip.md)), by whoever paid, by any means, and `tip-receipt` ([Tip receipt](../kinds/tip-receipt.md)), by whoever got it and not their Lightning server | regular; made from its subject |
+| `9321` (NIP-61) | `tip`, its `method` `cashu`. The token itself goes to its recipient in private | regular |
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `mirrors`, with `/{sha256}` added; `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
 | `5128` | none: a manifest's CID names a version for good ([Publishing](../kinds/site.md#publishing)) | |
 | `32267` (NIP-82) | `app` ([App](../kinds/app.md)): `image` as `media`, `t` as `topics`, `repository` as `source`; `f`, with the types of its assets, as `builds` | a name: its `d` tag has periods |
@@ -368,6 +375,9 @@ enforce it; outsiders can't see it exists.
 | relay + group id | space record ([12 §1](../spec/12-spaces.md#1-the-space-record)) |
 | `h` tag | `space` ([12 §2](../spec/12-spaces.md#2-records-in-a-space)) |
 | `39001`–`39003` | `member` records ([12 §3](../spec/12-spaces.md#3-members)) |
+| `9021`, with its `code` | `join-request` ([Join request](../kinds/join-request.md)), to the owner, not the relay |
+| `9009` | `invitation` ([Invitation](../kinds/invitation.md)), given out as a link |
+| `9022` | a `deletion` of one's own `member` record ([12 §3](../spec/12-spaces.md#3-members)) |
 | none | a moderator's `deletion` of all someone wrote in the space ([12 §4](../spec/12-spaces.md#4-removal)) |
 | `9005` | a moderator's `deletion`, or another kind with `deletes` ([12 §4](../spec/12-spaces.md#4-removal)) |
 | `9008` | delete the space record ([12 §5](../spec/12-spaces.md#5-deleting-a-space)) |
@@ -375,5 +385,4 @@ enforce it; outsiders can't see it exists.
 
 ## Not there yet
 
-- Relay-hint links ([to do](todo.md#links-to-share))
-- Zaps, wallets
+- Connecting to a wallet (NIP-47)

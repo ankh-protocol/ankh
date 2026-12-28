@@ -9,7 +9,7 @@ const vectors = (name: string) => JSON.parse(readFileSync(join(REPO, 'ref/vector
 const { keyRecords }: { keyRecords: { author: string; slot: string }[] } = vectors('keys.json');
 const { cases }: { cases: { name: string; record: { author: string; key: string; kind: string } }[] } = vectors('records.json');
 const { valid }: { valid: { id: string; definition: unknown }[] } = vectors('kinds.json');
-const record = cases.find((c) => c.name === 'laptop article, addressable: valid')!.record;
+const record = cases.find((c) => c.name === 'laptop essay, addressable: valid')!.record;
 const issued = keyRecords.find((k) => k.author === record.author && k.slot === record.key)!;
 const { definition } = valid.find((k) => k.id === record.kind)!;
 const json = (x: unknown) => JSON.stringify(x, null, 2);

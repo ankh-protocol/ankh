@@ -5,12 +5,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, kindOf, MESSAGE_KIND, POST_KIND, publishOf, SPACE_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, SPACE_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 
 /** Stands in a template for whoever signs it. */
 export const YOU = '<you>';
+/** Stands for an invitation's code, which has to be new each time: one from a page would let in all its readers. */
+export const CODE = '<code>';
 
 const { keyRecords }: { keyRecords: { author: string }[] } = JSON.parse(readFileSync(join(REPO, 'ref/vectors/keys.json'), 'utf8'));
 /** Two of the test vectors' identities. */
@@ -32,25 +34,39 @@ interface Start {
 const GROUPS: Record<string, Record<string, Start>> = {
   Social: {
     post: { body: { content: 'Life, prosperity, health.' } },
+    article: { slot: 'why-ankh', body: { title: 'Why Ankh uses Falcon', summary: 'Signatures that last, and what they cost.', content: 'A signature has to outlive the machine that made it.\n\n## The sizes\n\nThey’re **larger** than before.', topics: ['cryptography'] } },
     profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example', title: 'Notes' }] } },
     follow: { body: { subject: IVY, protocol: 'ankh' } },
     comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },
     reaction: { body: { subject: POST, reactions: ['❤️'], mentions: [IVY] } },
     repost: { body: { subject: POST, mentions: [IVY] } },
+    poll: { body: { content: 'Tea or coffee?', options: ['Tea', 'Coffee', 'Neither'] } },
+    vote: { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
+    list: { slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', summary: 'Who to read on post-quantum signatures.' } },
+    'list-item': { body: { list: `ankh:${YOU}/${LIST_KIND}/cryptographers`, subject: IVY, position: 1_000_000 } },
     mute: { body: { subject: IVY } },
     'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
     report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
+    label: { body: { subject: POST, words: ['explainer'], content: 'A good place to start.' } },
     standing: { slot: IVY, body: { standing: 'member' } },
     account: { body: { subject: 'https://github.com/heidi' } },
     'account-check': { body: { identity: IVY, subject: 'https://github.com/ivy', linked: true } },
     'known-accounts': { slot: IVY, body: { known: { accounts: [{ subject: 'https://github.com/ivy', seen: '2026-12-14T18:09:58.412Z' }] } } },
     'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
+    tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, amount: 21_000_000, currency: 'msat', method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
+    'tip-receipt': { body: { subject: `ankh:${IVY}/${FILE}`, mentions: [IVY] } },
   },
   Private: {
     room: { slot: IVY, body: { secret: SECRET, members: [YOU, IVY], relays: ['https://relay.example.com'] } },
     message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
     'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },
     'room-leave': { body: { locator: LOCATOR } },
+  },
+  Spaces: {
+    space: { slot: 'book-club', body: { name: 'Book Club', relays: ['https://relay.example.com'] } },
+    member: { slot: IVY, space: SPACE, body: { role: 'writer' } },
+    invitation: { space: SPACE, body: { to: YOU, code: CODE, role: 'writer', content: 'For the reading group' } },
+    'join-request': { body: { to: IVY, subject: formatAddress(IVY, SPACE_KIND, 'book-club'), content: 'Heidi sent me.' } },
   },
   Publishing: {
     site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
@@ -60,8 +76,6 @@ const GROUPS: Record<string, Record<string, Start>> = {
   'The protocol’s own': {
     homes: { body: { relays: ['https://relay.example.com', 'https://ankh.example.org'], files: ['https://files.example.com'] } },
     deletion: { body: { addresses: [`ankh:${YOU}/${POST_KIND}/p6yqcueapkm3x`] } },
-    space: { slot: 'book-club', body: { name: 'Book Club', relays: ['https://relay.example.com'] } },
-    member: { slot: IVY, space: SPACE, body: { role: 'writer' } },
     auth: { body: { url: 'https://relay.example.com' } },
   },
 };
@@ -100,7 +114,7 @@ export const TEMPLATES: Template[] = Object.entries(GROUPS).flatMap(([group, kin
 );
 
 /** A template's text or values, signed by `author`. */
-const by = <T>(x: T, author: string): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x).replaceAll(YOU, author)) as T));
+const by = <T>(x: T, author: string): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x).replaceAll(YOU, author).replaceAll(CODE, SECRET.slice(0, 22))) as T));
 
 const encryptionKey = kemKeyPair().key;
 for (const t of TEMPLATES) {

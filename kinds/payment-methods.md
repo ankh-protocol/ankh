@@ -31,7 +31,8 @@ LNURL, `bitcoin:`
 ([BIP 21](https://github.com/bitcoin/bips/blob/master/bip-0021.mediawiki)),
 `monero:`, `ethereum:` ([EIP-681](https://eips.ethereum.org/EIPS/eip-681)).
 
-- A client offers the first it can pay, and ignores the rest.
+- A client offers the first it can pay, and ignores the rest. To say that one paid,
+  in public, is a [Tip](tip.md).
 - Methods are public and stay put, so an on-chain one SHOULD be an address
   that can be paid many times unlinked: a silent-payment address (`sp1…`,
   [BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),

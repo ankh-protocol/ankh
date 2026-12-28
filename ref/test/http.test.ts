@@ -17,7 +17,7 @@ test('a retry after a lost answer confirms storage, and the client queries for t
   const store = newStore(() => T0 + 1_000_000);
   const publish = (e: ReturnType<typeof record>, replaces?: string | null) => publishResponse(e.id, store.publish(e, undefined, { replaces }));
   assert.equal(publish(fay.issue(0)).status, 201);
-  assert.equal(teach(store, DEFINITIONS.article).ok, true);
+  assert.equal(teach(store, DEFINITIONS.essay).ok, true);
   const v1 = record(fay, { slot: 'retry', body: { content: 'original' } });
   const a = record(fay, { slot: v1.slot, at: 1, edits: v1, body: { content: 'edit a' } });
   const b = record(fay, { slot: v1.slot, at: 2, edits: v1, body: { content: 'edit b' } });

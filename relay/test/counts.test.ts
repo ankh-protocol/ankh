@@ -26,11 +26,11 @@ test('a count that is kept follows what is stored, edited, deleted, dropped and 
     ...['👍', '🔥'].map((r) => ({ where: { kind: K.reaction, 'body.subject': targets[0]!, 'body.reactions': r } })),
     { where: { kind: K.follow, 'body.subject': { $in: targets.slice(1) } } },
     { where: { kind: K.statement } },
-    { where: { kind: { $in: [K.statement, K.article] }, author: targets[0]! } },
-    { where: { kind: K.article, 'body.topics': 'a' } },
-    { where: { kind: K.article, 'body.topics': { $all: ['a', 'b'] } } },
+    { where: { kind: { $in: [K.statement, K.essay] }, author: targets[0]! } },
+    { where: { kind: K.essay, 'body.topics': 'a' } },
+    { where: { kind: K.essay, 'body.topics': { $all: ['a', 'b'] } } },
     { where: { kind: K.statement, 'body.topics': { $in: ['a', 'b'] } } },
-    { where: { kind: K.article, published: { $gte: timestamp(T0 + 6_000_000) } } },
+    { where: { kind: K.essay, published: { $gte: timestamp(T0 + 6_000_000) } } },
   ];
   let reads = 0;
   const count = backend.count.bind(backend);
@@ -49,7 +49,7 @@ test('a count that is kept follows what is stored, edited, deleted, dropped and 
     const topics = one([[], ['a'], ['b'], ['a', 'b']]);
     const body = text('x', topics.length > 0 ? { topics } : {});
     const put = (o: Parameters<typeof record>[1] & object) => {
-      const old = o.slot === undefined ? undefined : stored.findLast((e) => e.author === who.identity && e.kind === (o.kind ?? K.article) && e.slot === o.slot && s.get(e.id));
+      const old = o.slot === undefined ? undefined : stored.findLast((e) => e.author === who.identity && e.kind === (o.kind ?? K.essay) && e.slot === o.slot && s.get(e.id));
       // Now and then an edit arrives that was made before the one that is there.
       const e = record(who, { at: old && rand(4) === 0 ? Date.parse(old.published) - T0 + 1 : at, ...expires, ...o, ...(old ? { edits: old } : {}) });
       if (s.publish(e, who.identity).ok) stored.push(e);

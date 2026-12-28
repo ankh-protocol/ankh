@@ -345,7 +345,7 @@ test('one relay finds what it lacks of another\'s by comparing ranges of time, a
 test('counts', async () => {
   const r = await start();
   try {
-    const target = formatAddress(kim.identity, K.article, 'counted');
+    const target = formatAddress(kim.identity, K.essay, 'counted');
     for (const who of [kim, lev, max]) assert.equal((await r.publish(record(who, { ...reacting(target, '👍'), at: (clock += 1_000) }))).status, 201);
     const c = await r.count({ where: { kind: K.reaction, 'body.subject': target } });
     assert.deepEqual(c.body, { count: 3 });

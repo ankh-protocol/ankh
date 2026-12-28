@@ -427,6 +427,27 @@ Rejected: `{author, kind, id, slot?, relays?}`, which took three conditions to
 find replies to an address and a union to also name a web page, and a map of
 hints keyed by URI, since member names are camelCase.
 
+### Links are for outside, and carry relays
+
+**A link is a record's URI, or `ankh:` and a person's DID, with `relay` parameters**
+([02 §5.3](../spec/02-records.md#53-links)).
+
+- Whoever opens one may have no relay in common with whoever sent it. An address
+  alone would then lead nowhere.
+- A URI is compared as a string in every field, so hints can't be part of it. In
+  records they're in `refs`; in a chat or on a poster there's only the link itself.
+- Taking off everything from `?` gives the URI, so software that knows no links
+  needs one line to read them. Nostr has `nevent`, `nprofile` and `naddr` for
+  this, in an encoding of their own.
+- A kind can add parameters, such as a site's page or an invitation's code,
+  without a new form.
+
+The cost: anyone can put any relay in a link, to learn who opens it. So a client
+waits until its user opens it, as with any web link.
+
+Rejected: the version seen as a parameter, since a link is to what a thing is now;
+and web links to one host, which would have to stay up for as long as the links do.
+
 ### Proof of work on the id
 
 **NIP-13's leading zero bits, with `nonce` as a member**
@@ -1974,6 +1995,44 @@ record: membership would be copied into every record, and changing it would
 change none of them. For a record to a few, that is what `readers` is
 ([Readers](#readers-for-records-to-a-few)).
 
+### Members can leave
+
+**A member record's `deleters` are its author and whom it's of**
+([12 §3](../spec/12-spaces.md#3-members)).
+
+- Nobody should be held in a space by an owner who's gone, or who won't let them go.
+- It's the same rule by which readers delete wraps sent to them: relays do nothing
+  new. And deleting everything of one's own, in a space or everywhere, takes the
+  membership along, as it should for whoever wants to be forgotten.
+
+### Joining is made of kinds
+
+**Someone asks with a `join-request`, perhaps with the code of an `invitation`, and
+the owner's side answers with a member record**
+([Join request](../kinds/join-request.md), [Invitation](../kinds/invitation.md)).
+
+- **Only the owner says who's a member**, so any relay can enforce it from records
+  alone, and none has to decide who gets in.
+- A request is outside the space, as its author can't write in it. `readers` keeps it
+  between them and the owner.
+- A moderator can invite without holding a key of the owner's. What they sign is
+  only an invitation, and whoever lets people in checks that they're still a
+  moderator.
+- An `invitation` can be revoked, ends by itself, and says how many it's good for.
+
+The cost: someone has to be there to let people in. An owner's app does it when it's
+open, and a program of theirs does it at once.
+
+Rejected:
+
+- **A limited key of the owner's in the link.** It would work with nobody there, but
+  whoever has it could make themselves a moderator, throw others out, and let
+  in anyone. And the root would have to sign one for each link.
+- **Relays that let in whoever has a code.** Membership would then depend on which relay
+  was asked, and an owner's record would be made by someone else.
+- Member records by moderators. The author of a member record would no longer show
+  that it counts: that would depend on another record, at that time.
+
 ### The space is part of the address
 
 **A record's address in a space starts with the space's address**
@@ -2753,8 +2812,8 @@ the relay can read it** ([Report](../kinds/report.md)).
   the worst that's on it.
 - **What it asks and what others think are two things.** A report goes to one
   relay's operator, or a space's moderators, who look and decide. What someone
-  says of a record for all to use, such as friends' apps hiding it, is a label
-  ([to do](todo.md#standard-kinds)).
+  says of a record for all to use, such as friends' apps hiding it, is a
+  [label](#a-label-is-one-authors-word-of-anything).
 - An operator is named in `/info` already, and moderators in their member records,
   so it needs nothing new of relays: `readers` does it all.
 - It isn't encrypted. Relays read what is reported and act on it, and encrypting
@@ -2813,6 +2872,117 @@ Rejected:
   relays hold a record for each. What it does better is to judge what was said, not
   who said it ([to do](todo.md#standard-kinds)).
 
+### A label is one author's word, of anything
+
+**A `label` is what someone says of a person, a record or a web page, in words, and
+apps go by the labelers they or their users choose**
+([Label](../kinds/label.md)).
+
+- It works as a standing does: one record for each author and subject, joined by
+  queries and includes, and nothing new for relays to do.
+- **It isn't a standing.** That says who's let in, one word for each person, by the
+  person's identity as its slot. A label is of anything with a URI, in several words,
+  and says nothing of who gets in.
+- **It isn't `labels`**, which is what an author says of their own. The words are the
+  same, so one setting does for both. The field is called `words`, as a shared field means
+  one thing.
+- It's public, since it's for whoever wants to use it. What is meant for someone who can
+  act on it is a [report](#reports-are-to-someone-not-to-everyone).
+- It isn't sent to whom it's of. A label isn't said to them, and a crowd could use it to
+  bother someone.
+
+The cost: anyone can say anything of anyone, and it can be found by a query. So
+clients never show labels of someone nobody chose. Rejected: a namespace for each
+word, as Nostr's `L` tags have. Whose word it is already says how to take it.
+
+### An article is Markdown
+
+**A post is plain text with facets; an article is Markdown, with no HTML**
+([Article](../kinds/article.md)).
+
+- Facets suit a line or two. Headings, lists, tables and quotes in them would be a
+  format of our own that no editor writes.
+- Writers have Markdown already, and it's readable as it is, so `$text` and clients
+  that know none of it still work.
+- CommonMark says exactly how it's read, unlike the Markdown before it. HTML is left out as
+  someone else's code in a reader's page.
+- **Only pictures in `media` load.** Otherwise a text could name any server, which would learn
+  who reads it. It also gives each a size, a hash and a place on the page before
+  it's there.
+- Its slot is a name, as links to an article are read by people and last for years.
+
+### A list is a record for each thing on it
+
+**A `list` says what a list is, and a `list-item` puts one thing on it**
+([List](../kinds/list.md), [List item](../kinds/list-item.md)).
+
+- Nostr's lists are one event each. Two devices that add to one at a time lose one of
+  the changes, every change sends it all again, and a long one no longer fits.
+- It's what follows are already, so queries join a list of people with their posts
+  in the same way.
+- The slot is made from the list and the thing, so nothing is on one twice, and
+  adding it again does no harm.
+- One pair of kinds does for bookmarks, pinned posts, shops of apps and lists of
+  people. They differ only in what a client offers to do with them, which `type` says.
+- **Private ones are the same kinds in a personal space**, as private follows are. An
+  encrypted list would be one record again.
+
+The costs: a list of a thousand is a thousand signatures to check, about 1 MB. A client that
+shows only part of it needs only that part. And deleting a list leaves its items,
+which its author's client has to delete too.
+
+### A poll can't change
+
+**A `poll` is regular, and each person's `vote` is a record at a slot made from it**
+([Poll](../kinds/poll.md), [Vote](../kinds/vote.md)).
+
+- If it could be edited, its author could swap the answers once people voted.
+- One vote each, as with reactions, so a count of them counts people. It can be changed
+  until the end.
+- It's a kind of its own that a post quotes, not a field of posts: posts can be edited, and
+  those who don't vote needn't load it. A comment or an article can ask one too.
+- Votes name options by their places, which can't change, so they're small, and the same
+  in every language.
+
+The costs: votes are public, and a late one can say it was early. Secret ballots
+that anyone can check take far more, and nobody would trust a poll of free
+identities for what needs them. Votes that are too many or too late are for clients to
+leave out, as a definition relates no record to another.
+
+### A tip is of any means, and its recipient confirms it
+
+**A `tip` says that its author paid, by whatever means, and a `tip-receipt` by its
+recipient that it arrived** ([Tip](../kinds/tip.md),
+[Tip receipt](../kinds/tip-receipt.md)).
+
+- NIP-57 is for Lightning alone. Its receipts are made by the recipient's Lightning
+  server, whose key has to be looked up, and which has to know of Nostr.
+- **Only the recipient can always tell.** A Lightning preimage shows that some
+  invoice was paid, not whose. A silent payment, a bank transfer or cash shows others
+  nothing at all. So the one who got the money says so, or their wallet with a
+  key limited to that.
+- **`proof` is there where a method has one**, for those who want to check before
+  a receipt comes. Nothing depends on it.
+- `method` is a word, not one of a list, so a new means needs no new kind.
+- **Two records, by two people**: each signs what they know. The tip is regular, so
+  what was confirmed can't turn into something else.
+- It has one recipient. A payment to three people is three payments, and each
+  of them confirms their own.
+
+The costs: a recipient can confirm what never came, to look well paid, so totals are
+their word. No protocol for any means of paying prevents that, as people can
+also pay themselves. A tip nobody confirms counts for nothing. And it's public, which
+clients have to say.
+
+Rejected: a kind for each means, which apps that only show tips would have to know
+one by one; and asking a wallet to pay, which is between an app and a wallet, and not a
+record.
+
+**`amount` counts one fixed unit for each currency**
+([Money](../kinds/fields.md#money)), chosen so that what people really pay fits in
+an integer. Tokens with 18 places after the point wouldn't, so they're counted in
+millionths. Rejected: a decimal in a string, which queries can't sort.
+
 ### Profiles are small; payment methods are their own kind
 
 **A profile is a name, two pictures, a bio, links and a few words more; how to pay its
@@ -2837,7 +3007,7 @@ author is `payment-methods`, a list of URIs**
 - A bio has facets, as a post does. It mentions at most 8, since every
   feed loads it, for each author.
 - A pinned post would cost as much, for something only the profile's page shows,
-  so it isn't here ([to do](todo.md#standard-kinds)).
+  so it isn't here. It's on a [list](#a-list-is-a-record-for-each-thing-on-it).
 
 **In a space, a member may have another, which replaces the public one whole**
 ([In a space](../kinds/profile.md#in-a-space)). People go by other names in a

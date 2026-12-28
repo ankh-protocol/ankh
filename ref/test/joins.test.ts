@@ -63,7 +63,7 @@ test('a live query over the limits matches nothing until its subqueries find les
 
 test('whatever is stored, deleted, dropped or expires, answers are as if nothing were kept', () => {
   let now = T0 + 1_000;
-  const s = storeWith(() => now, people, { rules: [{ where: { kind: K.article }, keep: 1 }, { where: { space: { $exists: true } } }, { where: {} }] });
+  const s = storeWith(() => now, people, { rules: [{ where: { kind: K.essay }, keep: 1 }, { where: { space: { $exists: true } } }, { where: {} }] });
   let seed = 5;
   const rand = (n: number) => {
     seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
@@ -80,14 +80,14 @@ test('whatever is stored, deleted, dropped or expires, answers are as if nothing
     { kind: { $in: [K.follow, K.mute] }, author: { $in: [ana.identity, ben.identity] } },
     { kind: K.follow, author: { $in: followsOf(ana) } },
     // Follows are never in a space, but articles may be.
-    { kind: K.article, space: SPACE },
-    { kind: K.article, space: { $exists: true } },
-    { kind: K.article, author: cat.identity, space: { $in: [SPACE] } },
-    { author: { $ne: cat.identity }, kind: K.article },
+    { kind: K.essay, space: SPACE },
+    { kind: K.essay, space: { $exists: true } },
+    { kind: K.essay, author: cat.identity, space: { $in: [SPACE] } },
+    { author: { $ne: cat.identity }, kind: K.essay },
     { kind: MEMBER_KIND, space: SPACE },
   ];
   const queries = [
-    ...froms.map(($from) => ({ where: { kind: K.statement, author: { $in: { $from, $select: $from.kind === K.article || $from.kind === MEMBER_KIND ? 'slot' : 'body.subject' } } } })),
+    ...froms.map(($from) => ({ where: { kind: K.statement, author: { $in: { $from, $select: $from.kind === K.essay || $from.kind === MEMBER_KIND ? 'slot' : 'body.subject' } } } })),
     ...people.map((p) => ({ where: { kind: K.statement, author: { $nin: { $from: { kind: K.mute, author: p.identity }, $select: 'body.subject' } } } })),
   ];
   const viewers = people.map((p) => p.identity);
@@ -113,7 +113,7 @@ test('whatever is stored, deleted, dropped or expires, answers are as if nothing
     };
     const op = rand(12);
     if (op < 3) put(who, { ...following(whom.identity), ...(rand(4) === 0 ? { expires: at + 200_000 } : {}) });
-    else if (op < 5) put(who, { kind: K.article, slot: whom.identity, body: text(''), space: rand(3) > 0 ? SPACE : undefined });
+    else if (op < 5) put(who, { kind: K.essay, slot: whom.identity, body: text(''), space: rand(3) > 0 ? SPACE : undefined });
     else if (op === 5) put(who, { kind: K.mute, slot: one(['m1', 'm2']), body: { subject: whom.identity } });
     else if (op === 6) put(ana, { kind: SPACE_KIND, slot: SLOT, space: SPACE, body: { relays: ['https://relay.example.com'], visibility: one(['hidden', 'listed', 'public']) } });
     else if (op === 7) put(ana, { kind: MEMBER_KIND, slot: whom.identity, space: SPACE, body: { role: one(['reader', 'writer', 'moderator']) } });

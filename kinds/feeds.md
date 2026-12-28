@@ -22,6 +22,9 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
   ] }
 ```
 
+- **An app that shows more kinds** adds them to `kind`, such as [articles](article.md) and
+  [polls](poll.md). The people on a [List](list-item.md#queries) can take the place of
+  those followed.
 - **What is followed elsewhere** ([Follow](follow.md#reading)) isn't on the relay.
   Naming the `protocol` leaves it out, so it doesn't count towards the relay's
   `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
@@ -53,7 +56,8 @@ It MUST be authenticated as the reader, as nobody else may read their mutes
 ([08 §12](../spec/08-queries.md#12-readers)).
 
 Mentions are their authors' claims, so clients SHOULD check that a comment,
-reaction or repost is of something of the reader's before saying so.
+reaction or repost is of something of the reader's before saying so. A
+[Tip](tip.md) is one too, until the reader, or their wallet, finds that it arrived.
 
 **As push notifications**, an app registers the same with each home
 ([14 §1.1](../spec/14-push.md#11-registering)), and for new private

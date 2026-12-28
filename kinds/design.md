@@ -34,7 +34,9 @@ In short:
 
 - **Make kinds addressable** by default. Regular only when records must
   never change: kinds that delete ([04 §5](../spec/04-versions.md#5-deletion)),
-  authentications ([09](../spec/09-authentication.md)).
+  authentications ([09](../spec/09-authentication.md)), and what others' records
+  answer for good, such as a [Poll](poll.md) that people vote in or a [Tip](tip.md)
+  that its recipient confirms.
 - **A log**, whose readers must all take the same records in the same order,
   is a regular kind with `expires` `forbidden` and `deleters` `[]`, so none
   goes missing. It names one relay, and is read there by `meta.seq`
@@ -59,8 +61,8 @@ In short:
 | Pattern | Slot | Examples |
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
-| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists |
-| One per target | the target's identity; or made from `subject` | members of a space; reactions, reposts, follows |
+| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists, sites |
+| One per target | the target's identity; or made from `subject` | members of a space; reactions, reposts, follows, labels, votes |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32

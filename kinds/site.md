@@ -241,6 +241,19 @@ A site is someone else's code.
 - Clients SHOULD load a page and all it needs from one manifest, even if a new
   version arrives meanwhile, so old and new files don't mix.
 
+## Links
+
+A [link](../spec/02-records.md#53-links) to a site leads to its front page. One to
+another page has it in `path`, with its query and fragment if it has them:
+
+```uri
+ankh:did:key:uoCQVf6g…tppw/<site>/blog?relay=https://relay.example.com&path=/about
+```
+
+- `path` starts with `/`, and is percent-encoded as any parameter is. A client ignores
+  one that doesn't, and opens the front page.
+- Within a site, pages link to each other by path, as on any website.
+
 ## Publishing
 
 1. Upload the files, then the manifest, to each of `mirrors`. A file server says

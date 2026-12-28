@@ -373,10 +373,11 @@ export const SPACE_DEFINITION: Definition = {
   },
 };
 
-/** 12 §3: a space's members, one record each, by its owner. */
+/** 12 §3: a space's members, one record each, by its owner. Whoever it's of may delete it, to leave. */
 export const MEMBER_DEFINITION: Definition = {
   name: 'member',
   slot: { type: 'identity' },
+  deleters: ['author', 'slot'],
   body: {
     type: 'object',
     fields: {
@@ -942,6 +943,197 @@ export const REPOST_DEFINITION: Definition = {
   },
 };
 
+/** kinds/design.md#storage-and-slots: a slot its author names, of the characters a URI takes as they are. */
+const NAMED_SLOT: Type = RANDOM_SLOT;
+
+/** kinds/design.md#names: a word of an open list: lowercase letters and digits, in words joined by hyphens. */
+const WORD: Type = { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' };
+
+/** kinds/fields.md#references: the versions and relays of what a record names, without previews. */
+const PLAIN_REFS: Type = (({ title: _t, summary: _s, image: _i, ...fields }) => ({ ...REFS, of: { ...REFS.of!, fields } }) as Type)(REFS.of!.fields!);
+
+/** kinds/article.md: a text with a title, in Markdown. */
+export const ARTICLE_DEFINITION: Definition = {
+  name: 'article',
+  slot: NAMED_SLOT,
+  types: { image: image('either') },
+  body: {
+    type: 'object',
+    fields: {
+      title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      summary: { type: 'string', max: 1000, index: ['text'] },
+      content: { type: 'string', max: 1000000, index: ['text'] },
+      image: { type: 'ref', to: 'image' },
+      mentions: MENTIONS,
+      topics: TOPICS,
+      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
+      labels: LABELS,
+      media: MEDIA_FOUND,
+      refs: REFS,
+    },
+    required: ['title', 'content'],
+    open: true,
+  },
+};
+
+/** kinds/list.md: a list of things with URIs: what it's called and is for. What's on it are list items. */
+export const LIST_DEFINITION: Definition = {
+  name: 'list',
+  slot: NAMED_SLOT,
+  types: { image: image('either') },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      type: { ...WORD, index: ['exact'] },
+      summary: { type: 'string', max: 1000, index: ['text'] },
+      image: { type: 'ref', to: 'image' },
+      topics: TOPICS,
+      labels: LABELS,
+    },
+    required: ['name', 'type'],
+  },
+};
+
+/** kinds/list-item.md: one thing on a list, once. */
+export const LIST_ITEM_DEFINITION: Definition = {
+  name: 'list-item',
+  slot: { type: 'cid', from: ['body.list', 'body.subject'] },
+  types: { image: image('either') },
+  body: {
+    type: 'object',
+    fields: {
+      list: { type: 'address', index: ['exact'] },
+      subject: URI,
+      position: { type: 'integer', index: ['exact', 'sort'] },
+      content: { type: 'string', max: 10000, index: ['text'] },
+      refs: REFS,
+    },
+    required: ['list', 'subject'],
+  },
+};
+
+/** kinds/label.md: what its author says, in public, of a person, a record or anything else with a URI. */
+export const LABEL_DEFINITION: Definition = {
+  name: 'label',
+  slot: { type: 'cid', from: ['body.subject'] },
+  body: {
+    type: 'object',
+    fields: {
+      subject: URI,
+      words: { type: 'array', of: WORD, min: 1, max: 16, unique: true, index: ['exact'] },
+      content: { type: 'string', max: 10000, index: ['text'] },
+      refs: PLAIN_REFS,
+    },
+    required: ['subject', 'words'],
+  },
+};
+
+/** kinds/poll.md: the most options a poll has. */
+export const MAX_POLL_OPTIONS = 20;
+
+/** kinds/poll.md: a question with answers to choose from. It's regular, so that nobody's vote comes to mean something else. */
+export const POLL_DEFINITION: Definition = {
+  name: 'poll',
+  body: {
+    type: 'object',
+    fields: {
+      content: { type: 'string', min: 1, max: 1000, index: ['text'] },
+      options: { type: 'array', of: { type: 'string', min: 1, max: 200 }, min: 2, max: MAX_POLL_OPTIONS, unique: true },
+      maxChoices: { type: 'integer', min: 1, max: MAX_POLL_OPTIONS },
+      end: { type: 'timestamp', index: ['exact'] },
+      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
+    },
+    required: ['content', 'options'],
+  },
+};
+
+/** kinds/vote.md: what someone chose in a poll, by the places of its options, from 0. */
+export const VOTE_DEFINITION: Definition = {
+  name: 'vote',
+  slot: { type: 'cid', from: ['body.subject'] },
+  body: {
+    type: 'object',
+    fields: {
+      subject: URI,
+      choices: { type: 'array', of: { type: 'integer', max: MAX_POLL_OPTIONS - 1 }, min: 1, max: MAX_POLL_OPTIONS, unique: true, index: ['exact'] },
+    },
+    required: ['subject', 'choices'],
+  },
+};
+
+/** kinds/tip.md: that its author paid someone, by whatever means. It's regular, so that what a receipt confirms can't change. */
+export const TIP_DEFINITION: Definition = {
+  name: 'tip',
+  body: {
+    type: 'object',
+    fields: {
+      subject: URI,
+      recipient: URI,
+      amount: { type: 'integer', min: 1, index: ['exact', 'sort'] },
+      currency: { type: 'string', min: 1, max: 256, index: ['exact'] },
+      method: { ...WORD, index: ['exact'] },
+      transaction: { type: 'string', min: 1, max: 512, index: ['exact'] },
+      proof: { type: 'string', min: 1, max: 10000 },
+      content: { type: 'string', max: 10000, index: ['text'] },
+      mentions: FEW_MENTIONS,
+      refs: PLAIN_REFS,
+    },
+    required: ['subject', 'recipient'],
+  },
+};
+
+/** kinds/tip-receipt.md: that a tip arrived, by whom it was to. */
+export const TIP_RECEIPT_DEFINITION: Definition = {
+  name: 'tip-receipt',
+  slot: { type: 'cid', from: ['body.subject'] },
+  body: {
+    type: 'object',
+    fields: { subject: URI, mentions: FEW_MENTIONS },
+    required: ['subject'],
+  },
+};
+
+/** kinds/invitation.md: the code of an invitation to a space, 16 random bytes or more in base64url. */
+const INVITATION_CODE: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{22,64}' };
+
+/** kinds/join-request.md: asks a space's owner to be let in. It's public, as whoever asks isn't in the space yet, but only for the two to read. */
+export const JOIN_REQUEST_DEFINITION: Definition = {
+  name: 'join-request',
+  expires: 'required',
+  maxLifetime: 7_776_000,
+  deleters: ['author', 'body.to'],
+  readers: ['author', 'body.to'],
+  body: {
+    type: 'object',
+    fields: {
+      to: { type: 'identity', index: ['exact'] },
+      subject: { type: 'address', index: ['exact'] },
+      code: INVITATION_CODE,
+      content: { type: 'string', max: 10000 },
+    },
+    required: ['to', 'subject'],
+  },
+};
+
+/** kinds/invitation.md: a code that lets whoever has it into the space it's in. */
+export const INVITATION_DEFINITION: Definition = {
+  name: 'invitation',
+  slot: RANDOM_SLOT,
+  readers: ['author', 'body.to'],
+  body: {
+    type: 'object',
+    fields: {
+      to: { type: 'identity', index: ['exact'] },
+      code: { ...INVITATION_CODE, index: ['exact'] },
+      role: { type: 'string', values: ['reader', 'writer', 'moderator'] },
+      once: { type: 'boolean' },
+      content: { type: 'string', max: 1000 },
+    },
+    required: ['to', 'code', 'role'],
+  },
+};
+
 /** kinds/room.md: the bytes of a room's secret or locator, 32, in base64url: 43 characters. */
 const LOCATOR: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' };
 
@@ -1083,20 +1275,30 @@ export const MUTE_KIND = kindOf(MUTE_DEFINITION);
 export const MUTED_WORDS_KIND = kindOf(MUTED_WORDS_DEFINITION);
 export const REPORT_KIND = kindOf(REPORT_DEFINITION);
 export const STANDING_KIND = kindOf(STANDING_DEFINITION);
+export const LABEL_KIND = kindOf(LABEL_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
+export const ARTICLE_KIND = kindOf(ARTICLE_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
+export const LIST_KIND = kindOf(LIST_DEFINITION);
+export const LIST_ITEM_KIND = kindOf(LIST_ITEM_DEFINITION);
+export const POLL_KIND = kindOf(POLL_DEFINITION);
+export const VOTE_KIND = kindOf(VOTE_DEFINITION);
 export const ACCOUNT_KIND = kindOf(ACCOUNT_DEFINITION);
 export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
 export const KNOWN_ACCOUNTS_KIND = kindOf(KNOWN_ACCOUNTS_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
+export const TIP_KIND = kindOf(TIP_DEFINITION);
+export const TIP_RECEIPT_KIND = kindOf(TIP_RECEIPT_DEFINITION);
 export const WRAP_KIND = kindOf(WRAP_DEFINITION);
 export const ROOM_KIND = kindOf(ROOM_DEFINITION);
 export const ROOM_RECORD_KIND = kindOf(ROOM_RECORD_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
 export const ROOM_LEAVE_KIND = kindOf(ROOM_LEAVE_DEFINITION);
+export const JOIN_REQUEST_KIND = kindOf(JOIN_REQUEST_DEFINITION);
+export const INVITATION_KIND = kindOf(INVITATION_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const APP_KIND = kindOf(APP_DEFINITION);
 export const RELEASE_KIND = kindOf(RELEASE_DEFINITION);
@@ -1123,20 +1325,30 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'muted-words': MUTED_WORDS_DEFINITION,
   report: REPORT_DEFINITION,
   standing: STANDING_DEFINITION,
+  label: LABEL_DEFINITION,
   post: POST_DEFINITION,
+  article: ARTICLE_DEFINITION,
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,
   repost: REPOST_DEFINITION,
+  list: LIST_DEFINITION,
+  'list-item': LIST_ITEM_DEFINITION,
+  poll: POLL_DEFINITION,
+  vote: VOTE_DEFINITION,
   account: ACCOUNT_DEFINITION,
   'account-check': ACCOUNT_CHECK_DEFINITION,
   'known-accounts': KNOWN_ACCOUNTS_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
+  tip: TIP_DEFINITION,
+  'tip-receipt': TIP_RECEIPT_DEFINITION,
   wrap: WRAP_DEFINITION,
   room: ROOM_DEFINITION,
   'room-record': ROOM_RECORD_DEFINITION,
   message: MESSAGE_DEFINITION,
   'message-reaction': MESSAGE_REACTION_DEFINITION,
   'room-leave': ROOM_LEAVE_DEFINITION,
+  'join-request': JOIN_REQUEST_DEFINITION,
+  invitation: INVITATION_DEFINITION,
   site: SITE_DEFINITION,
   app: APP_DEFINITION,
   release: RELEASE_DEFINITION,

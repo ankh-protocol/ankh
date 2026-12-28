@@ -33,8 +33,8 @@ Use these names, types and indexes for these meanings, and not for others:
 | `start`, `end` | `timestamp` | `exact` | When, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
 | `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
 | `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
-| `amount` | `integer` | `exact` | Money, in the smallest unit of `currency`. |
-| `currency` | `string` | `exact` | `msat` (millisatoshis) or ISO 4217 (`USD`, in cents). |
+| `amount` | `integer` | `exact`, `sort` | How much money, in the unit that `currency` says ([Money](#money)). |
+| `currency` | `string` | `exact` | What money, and in what unit: `msat`, `USD` ([Money](#money)). |
 
 Typical constraints, `image` being the type in [Media and emoji](media.md):
 
@@ -238,10 +238,28 @@ that breaks them is valid.
   doesn't know are only text to it. Give them names that won't collide
   ([Names](design.md#names)).
 
+## Money
+
+`amount` is a whole number of the unit that `currency` names, so that amounts of one
+currency compare as numbers:
+
+| `currency` | Of | `amount` counts |
+| --- | --- | --- |
+| Three capitals of [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html): `USD`, `EUR`, `JPY` | Money of a country | Its minor unit: cents, or whole yen |
+| `msat` | Bitcoin, on the chain, Lightning or elsewhere | Thousandths of a satoshi |
+| `piconero` | Monero | 10⁻¹² XMR |
+| `gwei` | Ether | 10⁻⁹ ETH |
+| `lamport` | SOL | 10⁻⁹ SOL |
+| A [CAIP-19](https://chainagnostic.org/CAIPs/caip-19) id: `eip155:1/erc20:0xa0b86991…` | Any other asset on a blockchain | Millionths of one |
+
+Each has only the one unit here, whatever its own software counts in. The largest integer
+is 2^53 − 1 ([03 §5.2](../spec/03-definitions.md#52-integer)), which is over 90,000 bitcoin in
+`msat`.
+
 ## Labels
 
 `labels` are lowercase words with hyphens. Each is what the author says of
-their own record; what others say of it is for kinds of theirs.
+their own record. What others say of it is a [Label](label.md).
 
 | Label | Means | Clients SHOULD |
 | --- | --- | --- |

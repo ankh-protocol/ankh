@@ -82,7 +82,7 @@ test('an address in a space is the space\'s address and the record\'s; a space r
   assert.equal(formatAddress(club.identity, SPACE_KIND, SLOT, SPACE), SPACE, 'a space record has the short form');
   assert.deepEqual(parseAddress(SPACE), { space: SPACE, author: club.identity, kind: SPACE_KIND, slot: SLOT });
   assert.deepEqual(parseSpace(SPACE), { owner: club.identity, slot: SLOT });
-  assert.equal(parseSpace(formatAddress(club.identity, K.article, SLOT)), undefined, 'only a space record\'s address names a space');
+  assert.equal(parseSpace(formatAddress(club.identity, K.essay, SLOT)), undefined, 'only a space record\'s address names a space');
 
   // The same author, kind and slot are a different address in public.
   assert.notEqual(inside, formatAddress(alice.identity, K.nickname, bob.identity));
@@ -92,7 +92,7 @@ test('an address in a space is the space\'s address and the record\'s; a space r
 
   for (const bad of [
     `${SPACE}/${alice.identity}/${K.post}`, // five segments
-    `${formatAddress(club.identity, K.article, SLOT)}/${alice.identity}/${K.post}/x`, // not a space
+    `${formatAddress(club.identity, K.essay, SLOT)}/${alice.identity}/${K.post}/x`, // not a space
     `${SPACE}/${alice.identity}/${SPACE_KIND}/x`, // a space inside a space
     `${SPACE}/${SPACE.slice('ankh:'.length)}`, // the space twice
   ]) {
@@ -130,7 +130,7 @@ test('the space record, members and deletions in a space are checked as their de
   // Nor is a record by nobody, who has no role in one.
   const wrap = { author: NOBODY, key: null, sig: null, id: '', kind: WRAP_KIND, published: at(), space: SPACE, body: {} } as unknown as AnkhRecord;
   assert.throws(() => checkAgainstKind(wrap, WRAP_DEFINITION), /never in a space/);
-  assert.match(reason(record(alice, { kind: K.statement, space: SPACE.replace(SPACE_KIND, K.article), body: text('x') })), /space must be/);
+  assert.match(reason(record(alice, { kind: K.statement, space: SPACE.replace(SPACE_KIND, K.essay), body: text('x') })), /space must be/);
 
   // A deletion in a space naming anyone's records is well formed; whether its author may remove them is the relay's to check.
   const removal = (body: Body, inSpace = true) => record(alice, { kind: DELETION_KIND, space: inSpace ? SPACE : undefined, body });
@@ -139,6 +139,7 @@ test('the space record, members and deletions in a space are checked as their de
   assert.match(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1))] })), /same space/);
   assert.match(reason(removal({ addresses: [formatAddress(bob.identity, K.post, postSlot(1))] }, false)), /outside spaces/);
   assert.match(reason(removal({ addresses: [formatAddress(club.identity, MEMBER_KIND, bob.identity, SPACE)] })), /only the owner/);
+  assert.equal(reason(removal({ addresses: [formatAddress(club.identity, MEMBER_KIND, alice.identity, SPACE)] })), 'valid', 'her own');
   assert.match(reason(removal({ addresses: [SPACE] })), /only the owner/);
   // A deletion of an address in a space is in that space too.
   const deletion = (space?: string) => record(alice, { kind: DELETION_KIND, space, body: { addresses: [formatAddress(alice.identity, K.post, postSlot(1), SPACE)] } });
@@ -296,6 +297,30 @@ test('moderators remove records from a space, by address and by id, and members 
   const deletion = record(alice, { kind: DELETION_KIND, space: SPACE, at: 40, body: { addresses: [own] } });
   refused(s.publish(deletion, mallory.identity), 'space-missing');
   assert.deepEqual(s.publish(deletion, alice.identity), { ok: true });
+});
+
+test('members leave by deleting their own member record, whatever their role, and may be let in again (12 §3)', () => {
+  const s = clubStore();
+  const leaving = (who: TestIdentity, at: number, by = who) => record(by, { kind: DELETION_KIND, space: SPACE, at, body: { addresses: [formatAddress(club.identity, MEMBER_KIND, who.identity, SPACE)] } });
+  const isMember = (who: TestIdentity) => s.current(formatAddress(club.identity, MEMBER_KIND, who.identity, SPACE)) !== undefined;
+  s.publish(post(alice, postSlot(1), 'so long'), alice.identity);
+
+  // Nobody else's, not even a moderator's of another.
+  refused(s.publish(leaving(alice, 5, bob), bob.identity), 'invalid');
+  // A reader may, though they may publish nothing else.
+  assert.deepEqual(s.publish(leaving(bob, 6), bob.identity), { ok: true });
+  assert.equal(isMember(bob), false);
+  assert.deepEqual(s.query(inClub(), undefined, bob.identity), []);
+  refused(s.publish(member(bob, 'reader'), club.identity), 'deleted');
+
+  // What a member wrote stays, unless they delete all of theirs, which takes their membership along.
+  assert.deepEqual(s.publish(leaving(alice, 7), alice.identity), { ok: true });
+  assert.deepEqual(contents(s.query(inClub({ kind: K.post }), undefined, club.identity)), ['so long']);
+  assert.deepEqual(s.publish(member(alice, 'writer', { at: 8 }), club.identity), { ok: true });
+  assert.equal(isMember(alice), true, 'let in again');
+  assert.deepEqual(s.publish(record(alice, { kind: DELETION_KIND, space: SPACE, at: 9, body: { identities: [alice.identity] } }), alice.identity), { ok: true });
+  assert.equal(isMember(alice), false);
+  assert.deepEqual(s.query(inClub({ kind: K.post }), undefined, club.identity), []);
 });
 
 test('in a space, a record is served only to members who are its readers too (08 §12, 12 §6.2)', () => {
