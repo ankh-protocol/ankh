@@ -841,34 +841,54 @@ pre:hover .hljs-attr[data-tip], .hljs-attr[data-tip]:focus-visible { text-decora
 .code[data-tone='name'] { --tone: var(--blue); --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h8l8.5 8.5-8 8L4 12z'/%3E%3Cpath d='M8 8h.01'/%3E%3C/svg%3E"); }
 .code[data-tone='notation'] { --tone: var(--code-muted); --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 5h-2.5a3 3 0 0 0-3 2.6L9.6 19'/%3E%3Cpath d='M7.5 11.5h8'/%3E%3C/svg%3E"); }
 
-/* The Rosetta Stone (stone.ts): granite, broken where the real one is */
+/* The Rosetta Stone (stone.ts). scripts/granite.ts cuts what's on it into a stone
+   that it draws on the canvas, and then the text here is only there to be
+   pointed at. Until then, or without WebGL, it's on a picture of that stone. */
 
-.rosetta-stone { margin: 2.2rem 0 3rem; }
-@media (min-width: 1241px) { .rosetta-stone { margin-left: -2.5rem; margin-right: -2.5rem; } }
-.stone { filter: drop-shadow(0 3px 0 #15171d) drop-shadow(0 9px 0 #0d0e13) drop-shadow(0 26px 26px rgba(4, 7, 24, 0.45)); }
-.stone-face {
-  padding: 4.6rem clamp(1.2rem, 4vw, 2.8rem) 4.4rem;
-  clip-path: polygon(1.2% 23%, 5% 19%, 7% 12%, 13% 10.5%, 17% 4%, 25% 3.4%, 31% 0.6%, 58% 0, 72% 1.4%, 80% 5%, 86% 6%, 90.5% 11%, 95% 13%, 98.8% 19%, 99.4% 44%, 98.6% 70%, 99.2% 84%, 94% 89%, 87% 91%, 82% 97%, 75% 98.6%, 40% 100%, 12% 99%, 3% 97.4%, 0.6% 92%, 0 55%);
-  background-color: #34373f;
-  background-image:
-    linear-gradient(105deg, transparent 61%, rgba(200, 130, 118, 0.26) 61.6% 62.3%, transparent 63.2%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .77 0 0 0 0 .83 0 0 0 1.4 -.62'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, #474b55, #2a2c34 70%);
+.rosetta-stone { margin: 2.4rem 0 3.4rem; }
+@media (min-width: 1241px) { .rosetta-stone { margin-left: -3.5rem; margin-right: -3.5rem; } }
+.stone { position: relative; container-type: inline-size; }
+.stone::before, .stone canvas { content: ''; position: absolute; inset: -48px; width: calc(100% + 96px); height: calc(100% + 96px); pointer-events: none; }
+.stone::before { background: url(../art/stone/wide.webp) center / 100% 100%; }
+.stone canvas { opacity: 0; }
+.stone.cut canvas { opacity: 1; }
+.stone.cut::before { visibility: hidden; }
+.stone-face { position: relative; padding: 9cqw 6.5cqw 7.5cqw; color: #d8d6d0; }
+.stone-script { padding: 1.5rem 0 1.6rem; }
+.stone-script + .stone-script { border-top: 2px solid rgba(216, 214, 208, 0.5); }
+.stone-script > p { margin: 0 0 0.6rem; font: 700 1.2rem/1.3 var(--display); }
+.stone-script small { margin-left: 0.8rem; font: 400 1rem/1.3 var(--sans); }
+.stone-script.signs { padding-top: 0; }
+.stone-script.signs > p { padding-left: 9cqw; }
+.stone-script.carved > div { font: 400 0.875rem/1.62 var(--mono); font-variant-ligatures: none; word-break: break-all; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.65); }
+.stone-script.signs > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 0.8rem; padding: 0.7rem 0 0.4rem; font: min(6.4cqw, 4.2rem)/1.25 Hieroglyphs; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.75); }
+.stone .cartouche { --ring: currentColor; margin: 0 0.1em 0 0; box-shadow: none; font-size: 0.82em; }
+.stone [data-part] { cursor: pointer; }
+.stone:not(.cut) [data-part].on { color: #ffcf6b; text-shadow: 0 0 0.6em rgba(255, 160, 40, 0.8); }
+.stone.cut .stone-face, .stone.cut .stone-script { color: transparent; border-color: transparent; text-shadow: none; -webkit-text-stroke-color: transparent; }
+.stone.cut .stone-script > div { text-shadow: none; }
+/* What's chosen, and what it is, stay in sight for as long as the stone is, which
+   is taller than most screens. */
+.rosetta-stone figcaption { z-index: 2; bottom: 1rem; width: fit-content; max-width: min(44rem, 100%); margin: 1.6rem auto 0; padding: 1rem 1.6rem 1.1rem; border: 1px solid var(--line); border-radius: 1.6rem; background: color-mix(in srgb, var(--bg) 88%, transparent); box-shadow: var(--shadow); backdrop-filter: blur(14px) saturate(1.4); text-align: center; }
+.rosetta-stone.seen figcaption { position: sticky; }
+@media (prefers-reduced-motion: no-preference) {
+  .rosetta-stone.seen figcaption { animation: label 0.5s ease-out; }
+  @keyframes label { from { opacity: 0; translate: 0 1rem; } }
 }
-.stone-script { padding: 1rem 0; color: #cfd3dc; }
-.stone-script + .stone-script { border-top: 2px solid rgba(8, 9, 14, 0.55); box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.09) inset; }
-.stone-script > p { margin: 0 0 0.5rem; font: 700 1rem/1.3 var(--display); color: #f3bd4c; }
-.stone-script:first-child > p { padding-left: 12%; }
-.stone-script small { margin-left: 0.7rem; font: 400 0.9rem/1.3 var(--sans); color: #b3b8c6; }
-.stone-line { display: block; }
-.stone-script.carved > div { font: 0.86rem/1.75 var(--mono); overflow-wrap: anywhere; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.12); }
-.stone-script.signs > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; padding-left: 7%; font: 2.6rem/1.25 Hieroglyphs; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.75), 0 2px 0 rgba(255, 255, 255, 0.1); }
-.stone .cartouche { --ring: currentColor; box-shadow: none; font-size: 2.2rem; }
-.stone [data-part] { cursor: pointer; transition: color 0.15s, background 0.15s; }
-.stone [data-part].on { color: #ffcf6b; background: rgba(255, 189, 63, 0.16); box-shadow: 0 0 0 4px rgba(255, 189, 63, 0.16); }
-.stone-keys { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1.4rem 0 0.7rem; }
-.stone-keys button { padding: 0.35rem 0.95rem; border: 2px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--fg); font: 600 0.95rem/1.4 var(--sans); cursor: pointer; }
+.stone-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 0 0 0.8rem; }
+.stone-keys button { padding: 0.45rem 1.15rem; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--fg); font: 600 1rem/1.4 var(--display); cursor: pointer; transition: border-color 0.15s, box-shadow 0.25s; }
 .stone-keys button:hover { border-color: var(--accent); }
-.stone-keys button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.stone-note { min-height: 5em; }
-@media (max-width: 700px) { .stone-script small { display: block; margin: 0; } .stone-script.signs > div { font-size: 2.2rem; } .stone .cartouche { font-size: 2rem; } .stone-script.carved > div { font-size: 0.74rem; } }
+.stone-keys button.on { border-color: #d9931a; background: var(--metal); color: #1a0d00; box-shadow: 0 0 1.4rem -0.2rem rgba(255, 180, 60, 0.75); }
+article .stone-note { min-height: 3.2em; width: 38rem; max-width: 100%; margin: 0; font-size: 1.02rem; line-height: 1.6; text-wrap: balance; }
+@media (max-width: 700px) {
+  .stone::before { background-image: url(../art/stone/tall.webp); }
+  .stone-face { padding: 14cqw 7.5cqw 13cqw; }
+  .stone-script small { display: block; margin: 0; }
+  .stone-script.signs > div { justify-content: flex-start; font-size: 2.5rem; }
+  .stone-script.carved > div { font-size: 0.75rem; }
+  .rosetta-stone figcaption { bottom: 0.6rem; padding: 0.8rem 0.5rem; border-radius: 1.2rem; }
+  .stone-keys { gap: 0.25rem; margin-bottom: 0.6rem; }
+  .stone-keys button { padding: 0.35rem 0.5rem; font-size: 0.8rem; }
+  article .stone-note { min-height: 4.5em; font-size: 0.94rem; line-height: 1.5; }
+}
+@media (forced-colors: active) { .stone-keys button.on { border-color: Highlight; } }

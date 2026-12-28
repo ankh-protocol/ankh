@@ -166,6 +166,10 @@ read those.
   draw, without the sun or the light behind the ankh, so a changed realm needs
   new ones. Each hangs from the title's sign by its own middle, which
   `styles/style.css` says the place of.
+- The Rosetta Stone on Coming from Nostr is text (`site/src/stone.ts`), which
+  `site/src/scripts/granite.ts` cuts into a slab that it draws with WebGL. The
+  pictures in `site/src/art/stone/` are of that slab with nothing on it, for where
+  there's no WebGL, so a changed slab needs new ones.
 - Links between pages load nothing anew: `scripts/router.ts` replaces what
   differs, so nothing around it moves. A page's script starts in `onPage`
   (`scripts/page.ts`), given a selector for what it's for, and a signal to stop
