@@ -410,9 +410,9 @@ export class SignerHost {
     try {
       await this.line.say({ id, ...answer });
     } catch (e) {
-      // Too long for a channel (13 §2.1), or no relay took it: then it's asked again, or not.
+      // Too long for a channel (13 §2.1) or not JSON that 05 §1 allows, or no relay took it: then it's asked again, or not.
       if (!(e instanceof AnkhError && e.code === 'invalid')) return void this.answering.delete(id);
-      await this.line.say({ id, error: { code: 'unsupported', message: 'the answer is too long for a channel' } }).catch(() => {});
+      await this.line.say({ id, error: { code: 'unsupported', message: 'the answer is too long for a channel, or not JSON that can go over one' } }).catch(() => {});
     }
     const now = timestamp(this.line.now());
     state.answered = Object.fromEntries([...Object.entries(state.answered ?? {}).filter(([, until]) => until > now), [id, timestamp(this.line.now() + 2 * CHANNEL_MESSAGE_MS)]]);

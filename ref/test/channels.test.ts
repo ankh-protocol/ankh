@@ -8,9 +8,10 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { Channel, CHANNEL_MESSAGE_MS, channelRequestLocator, connectionKeys, createChannelRequest, createConnection, formatPairing, MAX_CHANNEL_MESSAGE_BYTES, openChannelRequest, parsePairing, type ChannelState, type Pairing } from '../src/channels.ts';
 import { b64u, byteLength, canonical, utf8 } from '../src/codec.ts';
-import { CHANNEL_REQUEST_KIND, STANDARD_DEFINITIONS } from '../src/kinds.ts';
+import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, STANDARD_DEFINITIONS } from '../src/kinds.ts';
 import { MAX_RECORD_BYTES } from '../src/info.ts';
-import { unbox } from '../src/sealed.ts';
+import { createRecord, type Body } from '../src/record.ts';
+import { box, sealShared, unbox } from '../src/sealed.ts';
 import { at, makeIdentity, seed, signingSecret, storeWith, T0 } from './helpers.ts';
 
 const app = makeIdentity('nobody/ivy');
@@ -127,6 +128,31 @@ test('nobody can send another\'s message as their own, and a stranger is let in 
   assert.deepEqual(open.receive(e, (m) => (m as { secret: string }).secret === 'right'), [{ secret: 'right' }]);
   assert.equal(open.state.them, service.keys.identity);
   assert.throws(() => pair().client.send('x'.repeat(MAX_CHANNEL_MESSAGE_BYTES - 1), T0), /at most 32768/);
+});
+
+test('a message that isn\'t JSON as 05 §1 allows it is ignored, sealed or in a box, and never sent', () => {
+  const { client, service } = pair();
+  const { identity: author, signer } = client.keys;
+  const to = service.keys.identity;
+  const record = (body: Body) => createRecord({ author, signer, kind: CHANNEL_MESSAGE_KIND, published: at(1), expires: at(600_001), body });
+  const key = service.state.me.encryptionKeyRecord.slot!;
+  const sealed = (text: string) => record({ to, key, ciphertext: b64u.encode(sealShared(client.state.theirKey!, 'ankh/v1/channel', utf8(canonical({ author, key, to })), utf8(text)).bytes) });
+  const bad = ['{"method":"connect","method":"sign"}', '{"method":"\\ud800"}', '{"n":1.5}', '\ufeff{}', '{'];
+  for (const text of bad) assert.deepEqual(service.receive(sealed(text)), [], text);
+  assert.equal(service.state.received, undefined, 'nor does it start a session');
+  assert.deepEqual(service.receive(sealed('{"method":"sign"}')), [{ method: 'sign' }], 'as it would otherwise');
+
+  const boxes = pair();
+  boxes.client.receive(boxes.service.send(1, T0));
+  boxes.service.receive(boxes.client.send(2, T0 + 1));
+  const [mine, theirs] = [boxes.client.state.sent!.ss, boxes.client.state.received!.ss].map((s) => b64u.decode(s));
+  const k = hkdf(sha256, Buffer.concat([mine!, theirs!]), undefined, utf8('ankh/v1/channel/session'), 64).slice(0, 32);
+  const [from, other] = [boxes.client.keys, boxes.service.keys.identity];
+  const boxed = (text: string) =>
+    createRecord({ author: from.identity, signer: from.signer, kind: CHANNEL_MESSAGE_KIND, published: at(2), expires: at(600_002), body: { to: other, ciphertext: b64u.encode(box(k, utf8(canonical({ author: from.identity, to: other })), utf8(text))) } });
+  for (const text of bad) assert.deepEqual(boxes.service.receive(boxed(text)), [], text);
+  assert.deepEqual(boxes.service.receive(boxed('{"method":"sign"}')), [{ method: 'sign' }]);
+  for (const m of [{ n: 1.5 }, { s: '\ud800' }]) assert.throws(() => boxes.client.send(m, T0 + 3), /invalid:/);
 });
 
 test('a pairing URI, and what isn\'t one', () => {

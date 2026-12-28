@@ -8,7 +8,7 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { createSigningKey, isIdentity, KEM_SEED_LENGTH, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type KemKeyPair, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, b64u, canonical, concat, encodeSlot, fail, isObject, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, concat, encodeSlot, fail, isObject, parseJson, timestamp, utf8 } from './codec.ts';
 import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, urlForm } from './kinds.ts';
 import { createKeyRecord, createRecord, type AnkhRecord, type Body } from './record.ts';
 import { box, padded, sealShared, unbox, unpadded, unsealShared } from './sealed.ts';
@@ -207,6 +207,8 @@ export class Channel {
   send(message: unknown, now: number, o: { random?: Uint8Array; salt?: Uint8Array } = {}): AnkhRecord {
     const m = utf8(JSON.stringify(message));
     if (m.length > MAX_CHANNEL_MESSAGE_BYTES) fail('invalid', `a message over a channel is at most ${MAX_CHANNEL_MESSAGE_BYTES} bytes`);
+    // The other side ignores what 05 §1 doesn't allow, so it's refused here, where it can be told.
+    parseJson(m);
     const { state, keys } = this;
     const [author, to] = [keys.identity, state.them ?? fail('invalid', 'the other side isn\'t known yet')];
     const [published, expires] = [timestamp(now), timestamp(now + CHANNEL_MESSAGE_MS)];
@@ -275,9 +277,10 @@ function quietly<T>(f: () => T): T | undefined {
   }
 }
 
+/** A message's JSON, or undefined if it's none that 05 §1 allows. */
 function parsed(m: Uint8Array): unknown {
   try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(m)) as unknown;
+    return parseJson(m);
   } catch {
     return undefined;
   }
