@@ -31,6 +31,7 @@ import {
   type Body,
   type PushMessage,
   type Signer,
+  DEFAULT_RULES,
 } from '../../ref/src/index.ts';
 import { following, K, makeIdentity, reacting, record, T0, testKinds, text, uri, type TestIdentity } from '../../ref/test/helpers.ts';
 import { isPublicAddress } from '../src/addresses.ts';
@@ -75,7 +76,7 @@ async function start(o: { config?: Parameters<typeof createRelay>[0]; clock?: { 
   const port = await listen(probe);
   await new Promise((r) => probe.close(r));
   const url = `http://127.0.0.1:${port}`;
-  const relay = createRelay({ port, url, database: o.database ?? join(dir, `${databases++}.db`), push: { loopback: true }, ...o.config }, () => clock.now);
+  const relay = createRelay({ port, url, database: o.database ?? join(dir, `${databases++}.db`), push: { loopback: true }, publish: DEFAULT_RULES, auth: { work: 0 }, ...o.config }, () => clock.now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
   const call = async (method: string, path: string, as?: { identity: string; signer: Signer }, body?: unknown) => {

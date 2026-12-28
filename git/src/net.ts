@@ -2,10 +2,10 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkFilesInfo, currentOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MIN_FILE_LIMIT, openGitFile, publishRequest, RelayClient, RelayError, sentSize, standardKinds, validateRecord,
+  checkFilesInfo, currentOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MAX_WORK, MIN_FILE_LIMIT, openGitFile, publishRequest, RelayClient, RelayError, sentSize, standardKinds, validateRecord, workFor,
   type AnkhRecord, type FilesInfo, type GitFile, type KeepState, type Query,
 } from '../../ref/src/index.ts';
-import type { Signs } from './signer.ts';
+import type { Signs, Work } from './signer.ts';
 
 /** How long a relay may take to answer, and a file server to send some more of a file. */
 const PATIENCE_MS = 30_000;
@@ -85,10 +85,24 @@ export class Relay {
       await this.client.publish(record, standardKinds, { replaces });
     } catch (e) {
       if (!(e instanceof RelayError) || e.code !== 'key-missing') throw e;
-      await this.client.publish(keyRecord, standardKinds);
+      await this.client.publish(keyRecord, standardKinds).catch((why) => {
+        // Only the root can sign it again with work done, and that's the signer's to ask for.
+        throw why instanceof RelayError && why.work !== undefined ? new Error(`${new URL(why.relay).host} asks for work on your key's record, which only your signer can do: have it publish that there`) : why;
+      });
       await this.client.publish(record, standardKinds, { replaces });
     }
   }
+
+  /** The work that some relays say they ask of a record. */
+  static work(urls: readonly string[]): Work {
+    return (fields) => workFor(fields, urls.map((url) => new RelayClient(url, bounded)), standardKinds);
+  }
+}
+
+/** The record again with more work, if that's what any relay refused it for (10 §4), or undefined. */
+export async function withMore(refusals: readonly unknown[], { id: _, sig: __, nonce: ___, author: ____, key: _____, ...template }: AnkhRecord, signer: Signs): Promise<AnkhRecord | undefined> {
+  const bits = Math.max(0, ...refusals.flatMap((e) => (e instanceof RelayError && e.work !== undefined && e.work <= MAX_WORK ? [e.work] : [])));
+  return bits === 0 ? undefined : signer.sign(template, () => bits);
 }
 
 export class FileServer {

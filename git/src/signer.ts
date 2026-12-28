@@ -6,7 +6,7 @@ import { connect, type Socket } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  AUTH_KIND, authHeader, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord,
+  AUTH_KIND, authHeader, mine, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord,
   type AnkhRecord, type Body,
 } from '../../ref/src/index.ts';
 
@@ -22,11 +22,14 @@ export interface Template {
   body: Body;
 }
 
+/** The bits of work to do on a record, given all of it but `nonce`, `id` and `sig` (02 §7). */
+export type Work = (fields: Omit<AnkhRecord, 'id' | 'sig'>) => number | Promise<number>;
+
 /** What signs, as one identity. */
 export interface Signs {
   readonly identity: string;
   keyRecord(): Promise<AnkhRecord>;
-  sign(template: Template): Promise<AnkhRecord>;
+  sign(template: Template, work?: Work): Promise<AnkhRecord>;
   /** An `Authorization` header for some operations at a server, and no others (09 §8). */
   token(url: string, operations: string[]): Promise<string>;
 }
@@ -66,14 +69,19 @@ export class SocketIdentity implements Signs {
     return saved().keys?.[this.identity] ?? this.wire.connect(this.identity);
   }
 
-  async sign(record: Template): Promise<AnkhRecord> {
-    const ask = () => this.wire.call('sign', { identity: this.identity, record, definitions: [standardKinds(record.kind)!] });
+  async sign(template: Template, work: Work = () => 0): Promise<AnkhRecord> {
+    const ask = async () => {
+      const fields = { ...template, author: this.identity, key: (await this.keyRecord()).slot! };
+      const bits = await work(fields);
+      const record = bits === 0 ? template : { ...fields, nonce: mine(fields, bits).nonce };
+      return this.wire.call('sign', { identity: this.identity, record, definitions: [standardKinds(record.kind)!] });
+    };
     let signed: AnkhRecord;
     try {
       signed = (await ask()) as AnkhRecord;
     } catch (e) {
-      // The signer doesn't know this program, or not any more.
-      if (!(e instanceof SignerError) || e.code !== 'not-found') throw e;
+      // The signer doesn't know this program, or not any more; or it signs with another key than the work was done for.
+      if (!(e instanceof SignerError) || (e.code !== 'not-found' && e.code !== 'key-changed')) throw e;
       await this.wire.connect(this.identity);
       signed = (await ask()) as AnkhRecord;
     }

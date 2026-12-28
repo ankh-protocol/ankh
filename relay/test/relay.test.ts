@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { CIPHERTEXT_TYPE, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -30,11 +30,11 @@ async function freePort(): Promise<number> {
   });
 }
 
-/** A relay on a free port, with a database of its own unless given one, holding the people's keys. */
+/** A relay on a free port, with a database of its own unless given one, holding the people's keys. It asks no work, unlike one by default. */
 async function start(o: { database?: string; people?: TestIdentity[]; config?: Parameters<typeof createRelay>[0] } = {}) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const relay = createRelay({ port, url, database: o.database ?? join(dir, `${port}.db`), ...o.config }, () => NOW);
+  const relay = createRelay({ port, url, database: o.database ?? join(dir, `${port}.db`), publish: DEFAULT_RULES, ...o.config, auth: { work: 0, ...o.config?.auth } }, () => NOW);
   await relay.listen();
   const r = client(relay, url);
   try {
@@ -89,7 +89,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(info.headers.get('access-control-allow-origin'), '*');
     assert.equal(readInfo(info.body).limits.maxLimit, 500);
     // Only what differs from every other relay: it takes everything, and asks nothing.
-    assert.deepEqual(info.body.auth, {});
+    assert.deepEqual(info.body.auth, { work: 0 });
     assert.deepEqual(info.body.publish, [{ where: {}, history: 'forever' }, { where: { space: { $exists: true } }, history: 'forever' }]);
     for (const m of ['accept', 'meta', 'operator']) assert.ok(!(m in info.body), m);
     const pre = await r.call('/query', { method: 'OPTIONS' });
@@ -419,7 +419,7 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
   try {
     const info = await r.call('/info', { unchecked: true }); // Its maxQueryBytes is less than one may be.
     assert.deepEqual(info.body.publish, [{ where: { kind: KEY_KIND }, history: 'forever' }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000, history: 'forever' }, { where: { kind: K.statement }, restricted: true, maxBytes: 4_000, keep: 30, history: 'forever' }]);
-    assert.deepEqual(info.body.auth, { restricted: true });
+    assert.deepEqual(info.body.auth, { work: 0, restricted: true });
     assert.ok(!JSON.stringify(info.body).includes(kim.identity));
     const answer = async (e: AnkhRecord) => {
       const { status, body } = await r.publish(e);
@@ -537,7 +537,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const relay = createRelay(
-    { port, url, database: join(dir, `${port}.db`), auth: { work: 10 }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
+    { port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: 10 }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
     () => now,
   );
   await relay.listen();
@@ -599,7 +599,7 @@ test('answers offer another url challenge before what let an identity through en
   let now = NOW;
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const relay = createRelay({ port, url, database: join(dir, `${port}.db`), challenges: { url: true, grant: 3_600, early: 600 } }, () => now);
+  const relay = createRelay({ port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: 0 }, challenges: { url: true, grant: 3_600, early: 600 } }, () => now);
   await relay.listen();
   const r = client(relay, url);
   const auth = (who: TestIdentity) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now })) });
@@ -843,4 +843,42 @@ test('a relay doesn\'t start with a limit under the least (10 §1.2)', () => {
   };
   assert.equal(load({ maxLimit: 100 }).limits.maxLimit, 100);
   for (const maxLimit of [99, 100.5, '100', null]) assert.throws(() => load({ maxLimit }), /maxLimit is at least 100/);
+});
+
+test('by default it asks 1 bit of work, of records and of requests, whatever else auth has; and says so (10 §1)', async () => {
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}`;
+  const relay = createRelay({ port, url, database: ':memory:', auth: { read: true } }, () => NOW);
+  await relay.listen();
+  const r = client(relay, url);
+  try {
+    const info = readInfo((await r.call('/info')).body);
+    assert.deepEqual(info.auth, { work: 1, read: true });
+    assert.deepEqual(info.publish.map((rule) => rule.work), [1, 1]);
+    const signer = kim.signing(0);
+    /** One with work, and one without, as half of them are by chance. */
+    const both = (make: (nonce: number) => AnkhRecord): [AnkhRecord, AnkhRecord] => {
+      let worked: AnkhRecord | undefined;
+      let lazy: AnkhRecord | undefined;
+      for (let n = 0; !worked || !lazy; n++) {
+        const e = make(n);
+        if (workOf(e.id) >= 1) worked ??= e;
+        else lazy ??= e;
+      }
+      return [worked, lazy];
+    };
+    const [key, lazyKey] = both((n) => createKeyRecord({ root: kim.root, key: signer.key, updated: at(n) }));
+    const [worked, lazy] = both((nonce) => post(kim, 'hello', { nonce }));
+    const refused = await r.publish(lazyKey);
+    assert.deepEqual([refused.status, refused.body], [403, { error: 'challenge-required', message: 'this relay asks for 1 bit of work', challenges: [{ type: 'work', id: lazyKey.id, bits: 1 }] }]);
+    assert.equal((await r.publish(key)).status, 201);
+    assert.equal((await r.publish(lazy)).body.error, 'challenge-required');
+    assert.equal((await r.publish(worked)).status, 201);
+    const [auth, lazyAuth] = both((nonce) => createAuth({ author: kim.identity, signer, url, now: NOW, nonce }));
+    const ask = (e: AnkhRecord) => r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(e) } });
+    assert.equal((await ask(lazyAuth)).body.error, 'challenge-required');
+    assert.deepEqual(ids((await ask(auth)).body.records), [worked.id]);
+  } finally {
+    await r.close();
+  }
 });

@@ -19,17 +19,15 @@ import {
   type ChannelRequest,
   type ChannelState,
 } from './channels.ts';
-import { RelayClient, RelayError } from './client.ts';
+import { MAX_WORK, RelayClient, RelayError } from './client.ts';
 import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, standardKinds } from './kinds.ts';
-import { createKeyRecord, type AnkhRecord } from './record.ts';
+import { createKeyRecord, reworked, type AnkhRecord } from './record.ts';
 import type { AnkhSigner, SignerAnswer } from './signer.ts';
 import { SignerError, type CallSigner } from './transports.ts';
 import { validateRecord } from './validate.ts';
 
 /** How long to wait before opening a stream again, in milliseconds: at first, and at most. */
 const RETRY_MS = [500, 30_000] as const;
-/** The most work done for a relay on its own, in bits (10 §2). */
-const MAX_WORK = 24;
 
 export interface ChannelOptions {
   /** Keeps what `state` has become. Called each time it changes. */
@@ -103,14 +101,20 @@ class Line {
 
   /** Publishes one of this side's records to every relay. One is enough. */
   async send(record: AnkhRecord): Promise<void> {
+    const { signer } = this.channel.keys;
     await anyOf(
       this.relays.map(async (r) => {
-        try {
-          await r.publish(record, standardKinds);
-        } catch (e) {
-          if (!(e instanceof RelayError) || e.code !== 'key-missing') throw e;
-          await this.introduce(r);
-          await r.publish(record, standardKinds);
+        for (let [sent, tries] = [record, 0]; ; tries++) {
+          try {
+            await r.publish(sent, standardKinds);
+            return;
+          } catch (e) {
+            if (!(e instanceof RelayError) || tries === 3) throw e;
+            if (e.code === 'key-missing') await this.introduce(r);
+            // Relays may then have it under two ids: whoever gets it opens either, and goes by one.
+            else if (e.work !== undefined && e.work <= MAX_WORK) sent = reworked(record, signer, e.work);
+            else throw e;
+          }
         }
       }),
     );
@@ -209,7 +213,12 @@ class Line {
       } catch (e) {
         if (signal.aborted) return;
         if (e instanceof RelayError && e.code === 'key-missing') await this.introduce(relay).catch(() => {});
-        else if (e instanceof RelayError && e.work !== undefined && e.work <= MAX_WORK) this.work.set(relay.url, e.work);
+        else if (e instanceof RelayError && e.work !== undefined && e.work <= MAX_WORK) {
+          const more = e.work > (this.work.get(relay.url) ?? 0);
+          this.work.set(relay.url, e.work);
+          // With that done, at once.
+          if (more) continue;
+        }
         // Its token ended (09 §7): a new one, at once.
         else if (e instanceof RelayError && e.code === 'auth-required' && wait === RETRY_MS[0]) continue;
       }
@@ -224,8 +233,9 @@ class Line {
   async retire(): Promise<void> {
     const { root, signer } = this.channel.keys;
     const until = timestamp(this.now());
-    const record = createKeyRecord({ root, key: signer.key, published: this.state.me.keyRecord.published, updated: until, until });
-    await Promise.allSettled(this.relays.map((r) => r.publish(record, standardKinds)));
+    const ended = (work?: number) => createKeyRecord({ root, key: signer.key, published: this.state.me.keyRecord.published, updated: until, until, work });
+    const record = ended();
+    await Promise.allSettled(this.relays.map((r) => this.publish(r, record, ended)));
   }
 }
 

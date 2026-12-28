@@ -484,6 +484,11 @@ export function createRecord(o: {
   );
 }
 
+/** A record again, with at least `work` bits of work (02 §7), signed by the same key. */
+export function reworked({ id: _, sig: __, nonce: ___, ...fields }: AnkhRecord, signer: Signer, work: number): AnkhRecord {
+  return build(fields, signer, work);
+}
+
 /** A key record (01 §4), signed by the root. */
 export function createKeyRecord(o: {
   root: RootSigner;

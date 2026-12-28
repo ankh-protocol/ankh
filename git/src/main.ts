@@ -9,7 +9,7 @@ import {
   type AnkhRecord, type Body, type GitFile, type GitPack, type Query,
 } from '../../ref/src/index.ts';
 import { git, gitSays, gitText, isWhole, present, unpack } from './git.ts';
-import { download, FileServer, reasonOf, Relay } from './net.ts';
+import { download, FileServer, reasonOf, Relay, withMore } from './net.ts';
 import { fileServers, homesOf, makePacks, Repository } from './repository.ts';
 import { SocketIdentity, Wire, type Signs } from './signer.ts';
 
@@ -55,7 +55,14 @@ async function publish(record: AnkhRecord, signer: Signs, r: Repository, relays:
   const key = await signer.keyRecord();
   const own = relays.filter((url) => !r.relays.includes(url));
   // Its readers look on the repository's: if none of those takes it, it's not been sent.
-  const sent = await Promise.allSettled(r.relays.map((url) => new Relay(url).publish(record, key, replaces)));
+  const send = () => Promise.allSettled(r.relays.map((url) => new Relay(url).publish(record, key, replaces)));
+  let sent = await send();
+  for (let tries = 0; tries < 3 && sent.every((s) => s.status === 'rejected'); tries++) {
+    const more = await withMore(sent.map((s) => (s as PromiseRejectedResult).reason), record, signer);
+    if (!more) break;
+    record = more;
+    sent = await send();
+  }
   if (sent.every((s) => s.status === 'rejected')) throw (sent[0] as PromiseRejectedResult).reason;
   for (const s of [...sent, ...(await Promise.allSettled(own.map((url) => new Relay(url).publish(record, key, replaces))))]) if (s.status === 'rejected') say(`warning: ${reasonOf(s.reason)}`);
   console.log(uriOf(record));
@@ -121,7 +128,7 @@ async function request(r: Repository, signer: Signs, homes: { relays: string[]; 
     ...(o.draft ? { draft: true } : {}),
     ...(r.author === signer.identity ? {} : { mentions: [r.author] }),
   };
-  const record = await signer.sign(template(PULL_REQUEST_KIND, old?.slot ?? randomSlot(), body, old));
+  const record = await signer.sign(template(PULL_REQUEST_KIND, old?.slot ?? randomSlot(), body, old), Relay.work([...r.relays, ...homes.relays]));
   await publish(record, signer, r, homes.relays, old?.id);
 }
 
@@ -150,7 +157,7 @@ async function status(r: Repository, signer: Signs, slot: string | undefined, wo
   const { commit: _, ...kept } = old?.body ?? {};
   const main = word === 'merged' ? (await r.state())?.record.body.commit : undefined;
   const body: Body = { ...kept, subject, repository: r.address, status: word, ...(typeof main === 'string' ? { commit: main } : {}), ...(record.author === r.author ? {} : { mentions: [record.author] }) };
-  const signed = await signer.sign(template(ISSUE_STATUS_KIND, at, body, old));
+  const signed = await signer.sign(template(ISSUE_STATUS_KIND, at, body, old), Relay.work(r.relays));
   if (!(await r.publish(signed, signer, old?.id ?? null))) throw new Error('someone else said what became of it in the meantime: look again');
   console.log(`${slot} is ${word}`);
 }
@@ -190,7 +197,7 @@ async function main(): Promise<void> {
     if (command === 'request') return await request(r, signer, homes, await fileServers(homes.files), argument, values);
     if (!argument) throw new Error('it needs a title');
     const body: Body = { repository: r.address, title: argument, content: values.message ?? '', ...(r.author === signer.identity ? {} : { mentions: [r.author] }) };
-    await publish(await signer.sign(template(ISSUE_KIND, randomSlot(), body)), signer, r, homes.relays);
+    await publish(await signer.sign(template(ISSUE_KIND, randomSlot(), body), Relay.work([...r.relays, ...homes.relays])), signer, r, homes.relays);
   } finally {
     wire.close();
   }

@@ -7,7 +7,7 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, SEED_LENGTH, signer } from '../../../../ref/src/algs.ts';
 import { CHANNEL_MESSAGE_MS, createEncryptionKeyRecord, isRelayUrl } from '../../../../ref/src/channels.ts';
 import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
-import { RelayClient, RelayError } from '../../../../ref/src/client.ts';
+import { RelayClient, RelayError, workFor } from '../../../../ref/src/client.ts';
 import { b64u, timestamp } from '../../../../ref/src/codec.ts';
 import { derivationKey, keySeeds } from '../../../../ref/src/derive.ts';
 import { ALL_DEFINITIONS, AUTH_KIND, ENCRYPTION_KEY_KIND, PROFILE_KIND, standardKinds } from '../../../../ref/src/kinds.ts';
@@ -414,7 +414,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
     return { ...to, ok: true, message: 'It has it, and the record of your key.' };
   } catch (e) {
     const signIn = e instanceof RelayError && auth === undefined && (e.code === 'auth-required' || e.code === 'space-missing') ? true : undefined;
-    if (e instanceof RelayError) return { ...to, ok: false, message: e.message, signIn, page: e.page, work: e.work !== undefined && e.work <= MAX_WORK ? e.work : undefined };
+    if (e instanceof RelayError) return { ...to, ok: false, message: e.message, signIn, page: e.page, work: e.work !== undefined && e.work <= MAX_WORK && e.challenges.some((c) => c.type === 'work' && c.id === record.id) ? e.work : undefined };
     return { ...to, ok: false, message: (e as Error).message };
   }
 }
@@ -574,14 +574,24 @@ export const accountOps = {
     const d = ALL_DEFINITIONS[of.kind];
     const account = await db.get('accounts', of.author);
     if (!d || !account) throw new Error('This account is gone.');
-    return draft({ ...of, now: now(), encryptionKey: encryptedFields(d).length > 0 ? await encryptionKeyOf(account, relays) : undefined });
+    const made = draft({ ...of, now: now(), encryptionKey: encryptedFields(d).length > 0 ? await encryptionKeyOf(account, relays) : undefined });
+    const fields = { ...made.template, author: of.author, key: account.keyRecord.slot! };
+    const bits = await workFor(fields, relays.map((url) => new RelayClient(url)), standardKinds, { most: MAX_WORK });
+    return bits === 0 ? made : { ...made, template: { ...fields, nonce: mine(fields, bits).nonce } };
   },
   /** Publishes a record to a relay, with its author's key record if it lacks that. With a signed `auth` record, as its author. */
   async publish(record: AnkhRecord, relay: string, auth?: AnkhRecord): Promise<Published> {
     return publishTo(relay, record, await db.get('accounts', record.author), auth && authHeader(auth));
   },
-  /** What signs an account in to a relay, to publish (09 §1). */
-  signIn: (author: string, relay: string): Draft => draft({ author, kind: 'auth', body: { url: relay, kinds: [RELAY_OPERATIONS.publish] }, now: now() }),
+  /** What signs an account in to a relay, to publish (09 §1), with the work it says it asks. */
+  async signIn(author: string, relay: string): Promise<Draft> {
+    const made = draft({ author, kind: 'auth', body: { url: relay, kinds: [RELAY_OPERATIONS.publish] }, now: now() });
+    const account = await db.get('accounts', author);
+    const { work = 0 } = await new RelayClient(relay).info({ signal: AbortSignal.timeout(PATIENCE) }).then((info) => info.auth, () => ({}) as { work?: number });
+    if (!account || work === 0 || work > MAX_WORK) return made;
+    const fields = { ...made.template, author, key: account.keyRecord.slot! };
+    return { ...made, template: { ...fields, nonce: mine(fields, work).nonce } };
+  },
   /** A signed record as a template with work done, to be signed again (02 §7). */
   worked({ id: _, sig: __, ...record }: AnkhRecord, bits: number): Record<string, unknown> {
     const { nonce } = mine(record, bits);

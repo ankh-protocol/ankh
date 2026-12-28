@@ -10,7 +10,7 @@ import {
   type AnkhRecord, type Body, type GitFile, type GitPack, type RepositoryManifest,
 } from '../../ref/src/index.ts';
 import { git, gitLines, gitSays, gitText, isWhole, objectsIn, present, setting, unpack } from './git.ts';
-import { document, download, FileServer, reasonOf, Relay } from './net.ts';
+import { document, download, FileServer, reasonOf, Relay, withMore } from './net.ts';
 import type { Signs } from './signer.ts';
 
 const PACK_TYPE = 'application/x-git-packed-objects';
@@ -302,7 +302,7 @@ export class Repository {
     const commit = head === undefined ? undefined : refs[head];
     const { commit: _, ...rest } = state?.record.body ?? {};
     const body: Body = { ...rest, manifest: { ...encoded.manifest }, mirrors, ...(commit === undefined ? {} : { commit }) };
-    const record = await signer.sign({ kind: REPOSITORY_STATE_KIND, slot: this.slot, published: state?.record.published ?? now, updated: now, body });
+    const record = await signer.sign({ kind: REPOSITORY_STATE_KIND, slot: this.slot, published: state?.record.published ?? now, updated: now, body }, Relay.work(this.relays));
     return this.publish(record, signer, state?.record.id ?? null);
   }
 
@@ -344,7 +344,7 @@ export class Repository {
     const main = head === undefined ? undefined : refs[head];
     const first = main === undefined ? undefined : (await gitLines(['rev-list', '--max-parents=0', main])).at(-1);
     const now = later();
-    const record = await signer.sign({ kind: REPOSITORY_KIND, slot: this.slot, published: now, updated: now, body: { name: this.slot, ...(first === undefined ? {} : { firstCommit: first }) } });
+    const record = await signer.sign({ kind: REPOSITORY_KIND, slot: this.slot, published: now, updated: now, body: { name: this.slot, ...(first === undefined ? {} : { firstCommit: first }) } }, Relay.work(this.relays));
     await this.publish(record, signer, null);
   }
 
@@ -352,11 +352,16 @@ export class Repository {
   async publish(record: AnkhRecord, signer: Signs, replaces: string | null): Promise<boolean> {
     const key = await signer.keyRecord();
     const [first, ...rest] = this.relays.map((url) => new Relay(url));
-    try {
-      await first!.publish(record, key, replaces);
-    } catch (e) {
-      if (e instanceof RelayError && e.code === 'conflict') return false;
-      throw e;
+    for (let tries = 0; ; tries++) {
+      try {
+        await first!.publish(record, key, replaces);
+        break;
+      } catch (e) {
+        if (e instanceof RelayError && e.code === 'conflict') return false;
+        const more = tries < 3 ? await withMore([e], record, signer) : undefined;
+        if (!more) throw e;
+        record = more;
+      }
     }
     if (record.kind === REPOSITORY_STATE_KIND) this.see(record);
     // The first has decided which comes next, whatever these have.

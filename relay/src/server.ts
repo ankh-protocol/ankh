@@ -152,6 +152,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     ...DEFAULTS,
     ...config,
     limits: { ...DEFAULTS.limits, ...config.limits },
+    auth: { ...DEFAULTS.auth, ...config.auth },
     maxRead: { ...DEFAULTS.maxRead, ...config.maxRead },
     challenges: { ...DEFAULTS.challenges, ...config.challenges },
     push: { ...DEFAULTS.push, ...config.push },

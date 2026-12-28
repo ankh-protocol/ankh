@@ -13,8 +13,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  AnkhSigner, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SocketSigner, standardKinds, timestamp,
-  type AnkhRecord, type GitFile,
+  AnkhSigner, createKeyRecord, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SocketSigner, standardKinds, timestamp,
+  workOf, type AnkhRecord, type Gatekeeper, type GitFile,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
 import { createFileServer } from '../../files/src/server.ts';
@@ -51,6 +51,7 @@ let files: string[];
 /** What a relay has, asked without the proxy. */
 let relayPorts: number[];
 const down = new Set<number>();
+const gates: Gatekeeper[] = [];
 /** How many files were asked of the file servers. */
 let downloads = 0;
 
@@ -107,6 +108,9 @@ before(async () => {
   for (const i of [0, 1]) {
     const url = await https(() => (down.has(i) ? 1 : relayPorts[i]!));
     const relay = createRelay({ url, port: 0, host: '127.0.0.1', database: ':memory:' });
+    gates.push(relay.gate);
+    // As in relay.test.ts: a test signs for longer than idle connections are kept.
+    relay.server.keepAliveTimeout = 0;
     await relay.listen();
     relayPorts[i] = relay.address().port;
     closing.push(() => relay.close());
@@ -134,8 +138,9 @@ before(async () => {
     for (const [k, v] of [['user.name', who], ['user.email', `${who}@example.com`], ['init.defaultBranch', 'main'], ['ankh.relay', relays[1]!], ['advice.detachedHead', 'false'], ['gc.auto', '0']] as const) execFileSync('git', ['config', '--global', k, v], { env: environment(who) });
     const now = timestamp(Date.now());
     const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays, files } });
+    const keyRecord = createKeyRecord({ root: identity.root, key: identity.signing(0).key, updated: now, work: 1 });
     for (const port of relayPorts) {
-      await send(port, identity.issue(0));
+      await send(port, keyRecord);
       await send(port, homes);
     }
   }
@@ -248,6 +253,22 @@ test('many pushes are merged into few packs, and whoever is behind fetches only 
   await git('ivy', 'many', 'pull', '-q');
   assert.equal(await git('ivy', 'many', 'rev-parse', 'HEAD'), await git('heidi', 'many', 'rev-parse', 'HEAD'));
   await git('ivy', 'many', 'fsck', '--strict');
+});
+
+test('it does the work that a relay says it asks, and more if one refuses it for that', async () => {
+  await repository('work');
+  const works = async () => (await Promise.all(relayPorts.map((port) => stored(REPOSITORY_STATE_KIND, 'work', port)))).map(([state]) => workOf(state!.id));
+  for (const work of await works()) assert.ok(work >= 1);
+  // More than /info says, as under load.
+  gates[0]!.options.extra = () => 9;
+  try {
+    await commit('heidi', 'work', 'more.txt', 'more');
+    await git('heidi', 'work', 'push', '-q', 'origin', 'main');
+    for (const work of await works()) assert.ok(work >= 10, 'every home has the same');
+    await run('ivy', 'work', 'git', 'ankh', 'issue', 'It takes work');
+  } finally {
+    delete gates[0]!.options.extra;
+  }
 });
 
 test('what a clone has seen is never taken back, and a file that was changed is refused', async () => {

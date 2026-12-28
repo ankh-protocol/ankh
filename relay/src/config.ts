@@ -1,7 +1,7 @@
 // What a relay is told: where it listens, where it keeps records, its limits (10 §1.2), which records it takes (10 §1.1) and what it challenges (10 §2).
 
 import { readFileSync } from 'node:fs';
-import { checkRules, DEFAULT_LIMITS, DEFAULT_RULES, LIMIT_FLOORS, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
+import { checkRules, DEFAULT_LIMITS, LIMIT_FLOORS, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
 
 /** What it asks of requests (10 §1): with `read`, reads need authentication. */
 export interface Auth extends StoreAuth {
@@ -71,6 +71,13 @@ export interface Challenges {
   maxSurcharge: number;
 }
 
+/**
+ * The least work asked of every record and auth record, unless told otherwise.
+ * It costs nobody anything, but a client that can't do work fails here at
+ * once, not on the day that a relay is flooded and asks for more.
+ */
+const WORK = 1;
+
 export const DEFAULTS: Config = {
   url: 'http://127.0.0.1:8787',
   host: '127.0.0.1',
@@ -84,8 +91,8 @@ export const DEFAULTS: Config = {
     maxLimit: 500,
     maxSubscriptions: 50,
   },
-  auth: {},
-  publish: DEFAULT_RULES as readonly StoreRule[],
+  auth: { work: WORK },
+  publish: [{ where: {}, work: WORK }, { where: { space: { $exists: true } }, work: WORK }],
   maxRead: { page: 5_000, set: 50_000 },
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
   push: { loopback: false },
@@ -116,6 +123,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     ...DEFAULTS,
     ...fromFile,
     limits: { ...DEFAULTS.limits, ...fromFile.limits },
+    auth: { ...DEFAULTS.auth, ...fromFile.auth },
     maxRead: { ...DEFAULTS.maxRead, ...fromFile.maxRead },
     challenges: { ...DEFAULTS.challenges, ...fromFile.challenges },
     push: { ...DEFAULTS.push, ...fromFile.push },

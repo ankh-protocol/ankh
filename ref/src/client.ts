@@ -1,9 +1,10 @@
 // A client's side of 07 §2, 08 and 09 §7: publishing to a relay, asking it,
 // and following a query, with `fetch` alone, so it runs in browsers and Node.
 
-import { fail, isObject } from './codec.ts';
+import { cidOf, fail, isObject } from './codec.ts';
 import type { Challenge } from './challenge.ts';
 import { queryTarget, type ErrorBody, type PublishBody } from './http.ts';
+import { readInfo, ruleFor, type FullInfo } from './info.ts';
 import type { KindLookup } from './kinds.ts';
 import { publishRequest } from './publish.ts';
 import type { AnkhRecord } from './record.ts';
@@ -41,6 +42,9 @@ export interface RelayRequest {
   signal?: AbortSignal;
 }
 
+/** The most work a client does for a relay on its own, in bits (10 §2): a minute or so of it. */
+export const MAX_WORK = 24;
+
 /** The longest request target with a query in it (08 §1). */
 const MAX_TARGET = 8_000;
 
@@ -65,6 +69,11 @@ export class RelayClient {
     if (res.ok) return res;
     const body: unknown = await res.json().catch(() => undefined);
     throw new RelayError(this.url, isObject(body) && typeof body.error === 'string' ? (body as unknown as ErrorBody) : { error: 'error', message: `${this.url} answered ${res.status}` });
+  }
+
+  /** What it says of itself (10 §1). */
+  async info(o: RelayRequest = {}): Promise<FullInfo> {
+    return readInfo(await (await this.request('/info', { headers: { Accept: 'application/json' } }, o)).json());
   }
 
   /** Publishes a record with the definitions it takes (07 §2), in place of the version it `replaces`, if that's given (07 §2.1). */
@@ -121,4 +130,18 @@ export class RelayClient {
       }
     }
   }
+}
+
+/**
+ * The work to do on a record before it's signed, so that all of these relays
+ * take the same one: the most that any says it asks (10 §1.1), but for more
+ * than `most`. A relay that doesn't answer in `patience` milliseconds is
+ * passed over: one that asks for more than it says does so when it refuses (10 §4).
+ */
+export async function workFor(fields: Omit<AnkhRecord, 'id' | 'sig'>, relays: readonly RelayClient[], lookup: KindLookup, { most = MAX_WORK, patience = 3_000 } = {}): Promise<number> {
+  const d = lookup(fields.kind);
+  if (!d) return 0;
+  const record = { ...fields, id: cidOf(fields), sig: '' } as AnkhRecord;
+  const asked = await Promise.all(relays.map((r) => r.info({ signal: AbortSignal.timeout(patience) }).then((info) => ruleFor(info.publish, record, d)?.work ?? 0).catch(() => 0)));
+  return Math.max(0, ...asked.filter((bits) => bits <= most));
 }

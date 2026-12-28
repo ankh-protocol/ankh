@@ -735,7 +735,7 @@ export class Store {
     const challenges = this.gate.challenge({ record: e, identity, request, known, work, ...(address === undefined ? {} : { address }) });
     if (!challenges) return undefined;
     const asked = challenges.find((c) => c.type === 'work');
-    const message = asked ? `this relay asks for ${asked.bits} bits of work` : 'this relay asks for a challenge to be met';
+    const message = asked ? `this relay asks for ${asked.bits} ${asked.bits === 1 ? 'bit' : 'bits'} of work` : 'this relay asks for a challenge to be met';
     return { ok: false, code: 'challenge-required', challenges, message };
   }
 

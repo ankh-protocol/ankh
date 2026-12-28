@@ -26,6 +26,7 @@ import {
   b64u,
   type AnkhRecord,
   type Signer,
+  DEFAULT_RULES,
 } from '../../ref/src/index.ts';
 import { at, K, makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
@@ -53,7 +54,7 @@ async function start(o: { clock?: { now: number }; database?: string; config?: P
   });
   const url = `http://127.0.0.1:${port}`;
   const database = o.database ?? join(dir, `${databases++}.db`);
-  const relay = createRelay({ port, url, database, ...o.config }, () => clock.now);
+  const relay = createRelay({ port, url, database, publish: DEFAULT_RULES, auth: { work: 0 }, ...o.config }, () => clock.now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
   const call = async (method: string, path: string, as?: { identity: string; signer: Signer; kinds?: string[] }, body?: unknown) => {
