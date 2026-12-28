@@ -129,6 +129,8 @@ among them. A scheduled record waits on each relay it's to go to
 
 **Someone's records:** ask one home. If it fails or is slow, ask the next.
 Clients MUST NOT wait for every home before showing what one sent.
+[Several relays](../docs/several-relays.md) says how to ask more than one without
+getting everything twice.
 
 **A feed** comes from the few relays the app uses, not from the homes of
 everyone in it. Clients SHOULD NOT connect to the homes of all whom a user

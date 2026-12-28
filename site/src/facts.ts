@@ -152,6 +152,14 @@ export const FACTS: Record<SignName, Facts> = {
       'Lions were set on guard: waterspouts on temple roofs are often their heads.',
     ],
   },
+  E34: {
+    read: 'Read wen: the sound of “to be”, which it often writes.',
+    facts: [
+      'It’s the first sign in the name of Unas, whose pyramid is the oldest with texts carved inside.',
+      'A province of Upper Egypt was called after the hare. Its capital, Hermopolis, was the city of Thoth, god of writing.',
+      'Osiris had the name Wennefer, spelled with a hare. Greeks made Onnophris of it, and it lives on as Onuphrius, a saint’s name.',
+    ],
+  },
   F34: {
     read: 'Read ib: “heart”, and “mind”.',
     facts: [

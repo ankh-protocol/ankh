@@ -435,6 +435,8 @@ the same. There are two ways, and it takes both to miss nothing:
 Either is of what one query matches: a kind, some authors, or with
 `{"where": {}}` all that's public. Each asks only for what it lacks itself, so
 two relays that want the same records each ask the other.
+[Several relays](../docs/several-relays.md) says when to do which, and how to read
+from many at once.
 
 ### 6.1 Following
 

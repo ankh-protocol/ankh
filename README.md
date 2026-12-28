@@ -153,6 +153,7 @@ What social apps are made of, each defined on a page of its own in
 | [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
 | [Direct messages](docs/messages.md) | Private conversations in an app, from finding them to sending |
 | [Moderation](docs/moderation.md) | An app that shows only whom its community has let in |
+| [Several relays](docs/several-relays.md) | Reading from several relays as fast as from one, syncing, and using less data |
 | [The secret ankh](docs/secret-ankh.md) | An identity kept as a picture: how to draw one and read one |
 | [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |
 | [Index](docs/index.md) | Where each member of a record or definition, operator, error and limit is defined |

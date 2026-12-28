@@ -22,6 +22,7 @@ export const SIGNS = {
   D54: ['𓂻', 'Legs, walking'],
   E14: ['𓃡', 'A hunting dog, with its tail curled'],
   E23: ['𓃭', 'A lion, lying down'],
+  E34: ['𓃹', 'A desert hare, which is off in a moment'],
   F34: ['𓄣', 'The heart, where thought was'],
   F35: ['𓄤', 'A heart and windpipe: good, and beautiful'],
   F36: ['𓄥', 'Lungs and windpipe: to join'],
