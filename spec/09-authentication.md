@@ -313,8 +313,8 @@ else. An app that uploads files can hold one that doesn't delete them:
 
 ```json auth.body
 {
-  "url": "https://cdn.example.com",
-  "kinds": ["<blossom-upload>"]
+  "url": "https://files.example.com",
+  "kinds": ["<file-upload>"]
 }
 ```
 
@@ -341,7 +341,8 @@ is the same operation everywhere:
   do. Clients SHOULD list the operations they need, if the service names any.
 - `kinds` and `request` may be together, and then both must hold.
 
-A service says in its own documentation which operations it names.
+A service says in its own documentation which operations it names. A file
+server's are in [15 §8](15-files.md#8-who-may-upload).
 
 ### 8.1 A relay's
 

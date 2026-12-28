@@ -11,6 +11,7 @@ import { ERROR_STATUS } from './http.ts';
 import { LIMIT_FLOORS, MAX_RECORD_BYTES } from './info.ts';
 import { DEFINITION_SCHEMA, type Type } from './kinds.ts';
 import { MAX_SPLIT } from './sync.ts';
+import { MAX_KEEP, MIN_FILE_LIMIT } from './uploads.ts';
 
 export type Schema = {
   $ref?: string;
@@ -497,7 +498,7 @@ const ERROR_WORDS: Record<keyof typeof ERROR_STATUS, [string, string]> = {
   'key-missing': ['The relay lacks the key record: publish that first.', '07 §3'],
   conflict: ['The version it replaces isn’t the current one.', '07 §2.1'],
   'space-missing': ['The relay lacks the space, or it’s hidden.', '12 §6.1'],
-  'not-found': ['The relay has no such definition, scheduled record or registration.', '07 §4.1'],
+  'not-found': ['The relay has no such definition, scheduled record, registration or file.', '07 §4.1'],
   deleted: ['It was deleted.', '04 §5'],
   expired: ['It has ended.', '04 §4'],
   'too-large': ['It’s over a limit.', '10 §1.2'],
@@ -690,6 +691,20 @@ const RELAYS: Record<string, Schema> = {
           'The forms it takes, if more than every relay does.',
           '10 §1',
         ),
+        'files?': say(
+          obj(
+            {
+              'maxBytes?': say({ type: 'integer', minimum: MIN_FILE_LIMIT, default: MIN_FILE_LIMIT }, 'The largest file it takes, in bytes. 16 MiB if absent, which is the least.', '15 §7'),
+              'types?': say(strings(), 'The media types it takes, each whole or with `*` after the `/`. Absent: all.', '15 §7'),
+              'restricted?': say(bool, 'Whether only those it lets in may upload.', '15 §7'),
+              'keep?': say(days, 'Days it keeps a file at least, or `"forever"`.', '15 §7'),
+              'resumable?': say(bool, 'Whether an upload that broke off can go on.', '15 §3'),
+            },
+            { open: true },
+          ),
+          'What it takes as a file server. Absent: it isn’t one.',
+          '15 §7',
+        ),
       },
       { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },
     ),
@@ -789,6 +804,71 @@ const PUSH: Record<string, Schema> = {
     }),
     description: 'What a push says, once decrypted.',
     at: '14 §3.3',
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Files
+
+const FILE_SIZE = say(int, 'How many bytes it has, exactly.', '15 §4');
+const FILES: Record<string, Schema> = {
+  file: {
+    title: 'Kept file',
+    ...obj({
+      cid: say(ref('cid'), 'The CID of its bytes, which is its name.', '15 §1'),
+      size: say(int, 'How many bytes it has.', '15 §3'),
+      type: say(str, 'Its media type, as an uploader said.', '15 §2'),
+      uploaded: say(ref('timestamp'), 'When it was first kept for the identity.', '15 §3'),
+    }),
+    description: 'A file that a file server keeps for an identity.',
+    at: '15 §3',
+  },
+  'keep-request': {
+    title: 'Request to keep files',
+    ...obj({
+      files: say(list(obj({ cid: say(ref('cid'), 'The file’s CID.', '15 §4'), size: FILE_SIZE }), { minItems: 1, maxItems: MAX_KEEP }), 'The files, each once.', '15 §4'),
+      'from?': say(list({ ...str, maxLength: 2048 }, { minItems: 1, maxItems: 8, uniqueItems: true }), 'Where the server may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.', '15 §4'),
+    }),
+    description: 'Files for a file server to keep, by their CIDs, without sending them.',
+    at: '15 §4',
+  },
+  kept: {
+    title: 'Answer to keeping files',
+    ...obj({
+      files: say(
+        list(
+          obj({
+            cid: say(ref('cid'), 'The file’s CID.', '15 §4'),
+            state: say(
+              oneOf({
+                kept: 'The server has it, and keeps it for the identity now.',
+                fetching: 'The server is getting it: ask again in a few seconds.',
+                missing: 'The server doesn’t have it: upload it.',
+                refused: 'The server wouldn’t take it.',
+              }),
+              'What became of it.',
+              '15 §4',
+            ),
+            'error?': say({ type: 'string', enum: Object.keys(ERROR_STATUS) }, 'With `refused`: why, as a code.', '15 §4'),
+          }),
+        ),
+        'Every file asked for, in the same order.',
+        '15 §4',
+      ),
+    }),
+    description: 'Which files the server keeps now, and which have to be sent.',
+    at: '15 §4',
+  },
+  'file-list': {
+    title: 'List of files',
+    ...obj({
+      files: say(list(ref('file')), 'A page of them, the latest first.', '15 §5'),
+      'next?': say(str, 'Where the next page starts, for `after`. Absent: this was the last.', '15 §5'),
+      used: say(int, 'Bytes of all that’s kept for the identity.', '15 §5'),
+      'quota?': say(int, 'The most the server keeps for it.', '15 §5'),
+    }),
+    description: 'What a file server keeps for the identity that asks.',
+    at: '15 §5',
   },
 };
 
@@ -1005,4 +1085,4 @@ const OTHERS: Record<string, Schema> = {
 };
 
 /** Every schema, by name. Their `$ref`s are to `#/$defs/<name>`. */
-export const SCHEMAS: Readonly<Record<string, Schema>> = { ...RECORDS, ...DEFINITIONS, ...QUERIES, ...RELAYS, ...PUSH, ...SIGNERS, ...OTHERS, ...VALUES };
+export const SCHEMAS: Readonly<Record<string, Schema>> = { ...RECORDS, ...DEFINITIONS, ...QUERIES, ...RELAYS, ...PUSH, ...FILES, ...SIGNERS, ...OTHERS, ...VALUES };

@@ -33,7 +33,8 @@ import {
   type Signer,
 } from '../../ref/src/index.ts';
 import { following, K, makeIdentity, reacting, record, T0, testKinds, text, uri, type TestIdentity } from '../../ref/test/helpers.ts';
-import { isPublicAddress, post } from '../src/push.ts';
+import { isPublicAddress } from '../src/addresses.ts';
+import { post } from '../src/push.ts';
 import { assertAnswer } from '../../ref/test/openapi.ts';
 import { createRelay } from '../src/server.ts';
 

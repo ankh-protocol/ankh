@@ -32,6 +32,9 @@ const TONES: Record<string, Tone> = {
   scheduled: 'answer',
   registered: 'answer',
   registrations: 'answer',
+  file: 'answer',
+  kept: 'answer',
+  'file-list': 'answer',
   error: 'answer',
   info: 'answer',
 };
@@ -68,7 +71,7 @@ export function formLabel(docs: Docs, form: string): Label {
 }
 
 export function httpLabel(source: string): Label {
-  const asks = /^(GET|POST|DELETE) /m.test(source);
+  const asks = /^(GET|PUT|POST|DELETE) /m.test(source);
   const answers = /^HTTP\//m.test(source);
   const name = asks && answers ? 'HTTP request and response' : asks ? 'HTTP request' : answers ? 'HTTP response' : 'HTTP headers';
   return label('message', name, { words: 'What goes between a client and a relay, or another service, as it’s sent.', at: '07 §1' });

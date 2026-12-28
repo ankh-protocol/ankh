@@ -31,7 +31,7 @@ ankh:did:key:uoCQQb8w…k2lQ/<space>/01m98r3w0f9y2q8m5d1h6t4bzk
     "type": "forum",
     "visibility": "hidden",
     "avatar": {
-      "url": "https://blossom.example/7be1….webp", "type": "image/webp", "cid": "bafkrei…", "size": 18220, "width": 256, "height": 256,
+      "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 18220, "width": 256, "height": 256,
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A stack of books", "secret": "ugMAC…"
     },
     "relays": ["https://relay.example.com", "https://relay.example.org"],

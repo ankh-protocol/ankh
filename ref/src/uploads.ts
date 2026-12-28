@@ -1,0 +1,99 @@
+// 15: what a file server is asked and answers: files by their CIDs, kept for
+// whoever uploads them. The bytes and who keeps them are the server's
+// (../../files/).
+
+import { operationKind } from './auth.ts';
+import { fail, isCid, isObject, isWellFormedCid } from './codec.ts';
+import type { ErrorCode } from './http.ts';
+import { compilePattern } from './iregexp.ts';
+import { MIRROR_PATTERN } from './kinds.ts';
+
+/** The operations of a file server (15 §8). */
+export const FILE_OPERATIONS = {
+  upload: operationKind('file-upload'),
+  list: operationKind('file-list'),
+  delete: operationKind('file-delete'),
+} as const;
+
+/** The most files one request to keep them may name (15 §4). */
+export const MAX_KEEP = 1_000;
+/** The least that the largest file a server takes may be, and what it is if it doesn't say (15 §7). */
+export const MIN_FILE_LIMIT = 16_777_216;
+
+/** What a file server says of itself in `/info`, as `files` (15 §7). */
+export interface FilesInfo {
+  maxBytes?: number;
+  types?: string[];
+  restricted?: boolean;
+  keep?: number | 'forever';
+  resumable?: boolean;
+}
+
+/** A file as its server lists it, and answers to an upload (15 §3, §5). */
+export interface KeptFile {
+  cid: string;
+  size: number;
+  type: string;
+  uploaded: string;
+}
+
+/** The body of `POST /files` (15 §4). */
+export interface KeepRequest {
+  files: { cid: string; size: number }[];
+  from?: string[];
+}
+
+/** What became of one file of a request to keep it (15 §4). */
+export type KeepState = { cid: string; state: 'kept' | 'fetching' | 'missing' } | { cid: string; state: 'refused'; error: ErrorCode };
+
+const MIRROR = compilePattern(MIRROR_PATTERN);
+const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
+/** A media type, or all of one top-level type. */
+const TYPES = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/(\*|[a-z0-9][a-z0-9!#$&^_.+-]*)$/;
+
+/** Where the server at a base URL has a file (15 §1). */
+export const fileAt = (base: string, cid: string): string => `${base}/files/${cid}`;
+
+/** Check the CID that names a file: `unsupported` if it's only well-formed (15 §1). */
+export function checkFileCid(cid: unknown): asserts cid is string {
+  if (!isWellFormedCid(cid)) fail('invalid', 'not a CID in the form 05 §2 allows');
+  if (!isCid(cid)) fail('unsupported', 'a file is named by a CID of raw and sha2-256');
+}
+
+/** Read the body of `POST /files` (15 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */
+export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): KeepRequest {
+  if (!isObject(body)) fail('invalid', 'a request to keep files is an object with files');
+  for (const m of Object.keys(body)) if (m !== 'files' && m !== 'from') fail('invalid', `a request to keep files has files and from, not ${m}`);
+  const { files, from } = body;
+  if (!Array.isArray(files) || files.length < 1 || files.length > MAX_KEEP) fail('invalid', `files is an array of 1 to ${MAX_KEEP}`);
+  const seen = new Set<string>();
+  for (const [i, f] of files.entries()) {
+    if (!isObject(f) || !isWellFormedCid(f.cid) || !isCount(f.size) || Object.keys(f).length !== 2) fail('invalid', `files[${i}] has a cid and a size, and nothing else`);
+    if (seen.has(f.cid)) fail('invalid', `files[${i}]: ${f.cid} is there twice`);
+    seen.add(f.cid);
+  }
+  if (from !== undefined) {
+    if (!Array.isArray(from) || from.length < 1 || from.length > 8 || new Set(from).size !== from.length) fail('invalid', 'from is an array of 1 to 8 URLs, each once');
+    for (const u of from) {
+      // On loopback, only for trying a server out.
+      const url = o.loopback && typeof u === 'string' ? u.replace(/^http:/, 'https:') : u;
+      if (typeof url !== 'string' || url.length > 2048 || !MIRROR.matches(url)) fail('invalid', 'from: each is an https URL with one {sha256} or {cid}');
+    }
+  }
+  return body as unknown as KeepRequest;
+}
+
+/** Does a server whose `/info` has this take files of a type (15 §7)? */
+export function takesType(info: FilesInfo, type: string): boolean {
+  return info.types === undefined || info.types.some((t) => t === type || (t.endsWith('/*') && type.startsWith(t.slice(0, -1))));
+}
+
+/** Check a server's `files` in `/info` (15 §7). Members it doesn't know are ignored. Throws `invalid:`. */
+export function checkFilesInfo(x: unknown): FilesInfo {
+  if (!isObject(x)) fail('invalid', 'files is an object');
+  if ('maxBytes' in x && !(isCount(x.maxBytes) && x.maxBytes >= MIN_FILE_LIMIT)) fail('invalid', `files: maxBytes is at least ${MIN_FILE_LIMIT}`);
+  if ('types' in x && !(Array.isArray(x.types) && x.types.every((t) => typeof t === 'string' && TYPES.test(t)))) fail('invalid', 'files: types is an array of media types');
+  for (const m of ['restricted', 'resumable']) if (m in x && typeof x[m] !== 'boolean') fail('invalid', `files: ${m} is true or false`);
+  if ('keep' in x && x.keep !== 'forever' && !(isCount(x.keep) && x.keep > 0)) fail('invalid', 'files: keep is a number of days, or "forever"');
+  return x as FilesInfo;
+}

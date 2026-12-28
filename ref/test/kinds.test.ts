@@ -88,7 +88,7 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(REPOST_KIND, 'bafkreiccin5els3oxab3qtfsacmmhz7ddnvil3oru66ohcltspwgytycgi');
   assert.equal(STANDING_KIND, 'bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe');
   assert.equal(SITE_KIND, 'bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq');
-  assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
+  assert.equal(HOMES_KIND, 'bafkreifppfjww7ruvigjpporr6n7h67acix6t6cg4dafhyaa6wxznv5i2y');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));

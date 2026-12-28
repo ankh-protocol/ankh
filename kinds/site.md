@@ -21,11 +21,11 @@ mirrors ([below](#mirrors)).
   "updated": "2026-12-23T12:00:00.000Z",
   "body": {
     "manifest": { "cid": "bafkrei…", "size": 4210 },
-    "mirrors": ["https://blossom.example/{sha256}", "https://ipfs.example/ipfs/{cid}"],
+    "mirrors": ["https://files.example.com/files/{cid}", "https://ipfs.example/ipfs/{cid}"],
     "title": "Notes on signatures",
     "summary": "What it takes to sign things for good.",
     "icon": {
-      "url": "https://blossom.example/5e07….webp", "type": "image/webp", "cid": "bafkrei…", "size": 9120, "width": 192, "height": 192,
+      "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 9120, "width": 192, "height": 192,
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A fountain pen"
     },
     "source": "https://git.example/notes"
@@ -119,7 +119,7 @@ variable replaced, it's where that mirror has the file:
 | Variable | Replaced by | Such as |
 | --- | --- | --- |
 | `{sha256}` | The SHA-256 in the file's CID, in lowercase hex | [Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md): `https://blossom.example/{sha256}` |
-| `{cid}` | The file's CID, as the manifest has it | An IPFS gateway: `https://ipfs.example/ipfs/{cid}` |
+| `{cid}` | The file's CID, as the manifest has it | A file server ([15](../spec/15-files.md)): `https://files.example.com/files/{cid}`. An IPFS gateway: `https://ipfs.example/ipfs/{cid}` |
 
 These are URI templates ([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)),
 of which nothing else is allowed.
@@ -243,7 +243,9 @@ A site is someone else's code.
 
 ## Publishing
 
-1. Upload the files, then the manifest, to each of `mirrors`.
+1. Upload the files, then the manifest, to each of `mirrors`. A file server says
+   which it lacks ([15 §4](../spec/15-files.md#4-keeping-files-without-sending-them)).
+   The manifest's type is `application/json`.
 2. Publish the record, with the manifest's CID and size.
 
 In that order, no reader finds a site whose files aren't there yet.

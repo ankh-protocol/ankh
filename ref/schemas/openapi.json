@@ -4151,7 +4151,7 @@
               },
               {
                 "const": "not-found",
-                "description": "The relay has no such definition, scheduled record or registration.",
+                "description": "The relay has no such definition, scheduled record, registration or file.",
                 "externalDocs": {
                   "description": "07 §4.1",
                   "url": "../../spec/07-relays.md#41-serving-definitions"
@@ -4886,6 +4886,69 @@
               "description": "10 §1",
               "url": "../../spec/10-policy.md#1-relay-information"
             }
+          },
+          "files": {
+            "type": "object",
+            "properties": {
+              "maxBytes": {
+                "type": "integer",
+                "minimum": 16777216,
+                "default": 16777216,
+                "description": "The largest file it takes, in bytes. 16 MiB if absent, which is the least.",
+                "externalDocs": {
+                  "description": "15 §7",
+                  "url": "../../spec/15-files.md#7-what-it-says-of-itself"
+                }
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The media types it takes, each whole or with `*` after the `/`. Absent: all.",
+                "externalDocs": {
+                  "description": "15 §7",
+                  "url": "../../spec/15-files.md#7-what-it-says-of-itself"
+                }
+              },
+              "restricted": {
+                "type": "boolean",
+                "description": "Whether only those it lets in may upload.",
+                "externalDocs": {
+                  "description": "15 §7",
+                  "url": "../../spec/15-files.md#7-what-it-says-of-itself"
+                }
+              },
+              "keep": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "const": "forever"
+                  }
+                ],
+                "description": "Days it keeps a file at least, or `\"forever\"`.",
+                "externalDocs": {
+                  "description": "15 §7",
+                  "url": "../../spec/15-files.md#7-what-it-says-of-itself"
+                }
+              },
+              "resumable": {
+                "type": "boolean",
+                "description": "Whether an upload that broke off can go on.",
+                "externalDocs": {
+                  "description": "15 §3",
+                  "url": "../../spec/15-files.md#3-uploading"
+                }
+              }
+            },
+            "description": "What it takes as a file server. Absent: it isn’t one.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-files.md#7-what-it-says-of-itself"
+            }
           }
         },
         "additionalProperties": {
@@ -5355,6 +5418,277 @@
         "externalDocs": {
           "description": "14 §3.3",
           "url": "../../spec/14-push.md#33-the-message"
+        }
+      },
+      "file": {
+        "title": "Kept file",
+        "type": "object",
+        "properties": {
+          "cid": {
+            "$ref": "#/components/schemas/cid",
+            "description": "The CID of its bytes, which is its name.",
+            "externalDocs": {
+              "description": "15 §1",
+              "url": "../../spec/15-files.md#1-a-file-server"
+            }
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many bytes it has.",
+            "externalDocs": {
+              "description": "15 §3",
+              "url": "../../spec/15-files.md#3-uploading"
+            }
+          },
+          "type": {
+            "type": "string",
+            "description": "Its media type, as an uploader said.",
+            "externalDocs": {
+              "description": "15 §2",
+              "url": "../../spec/15-files.md#2-reading"
+            }
+          },
+          "uploaded": {
+            "$ref": "#/components/schemas/timestamp",
+            "description": "When it was first kept for the identity.",
+            "externalDocs": {
+              "description": "15 §3",
+              "url": "../../spec/15-files.md#3-uploading"
+            }
+          }
+        },
+        "required": [
+          "cid",
+          "size",
+          "type",
+          "uploaded"
+        ],
+        "additionalProperties": false,
+        "description": "A file that a file server keeps for an identity.",
+        "externalDocs": {
+          "description": "15 §3",
+          "url": "../../spec/15-files.md#3-uploading"
+        }
+      },
+      "keep-request": {
+        "title": "Request to keep files",
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cid": {
+                  "$ref": "#/components/schemas/cid",
+                  "description": "The file’s CID.",
+                  "externalDocs": {
+                    "description": "15 §4",
+                    "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+                  }
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes it has, exactly.",
+                  "externalDocs": {
+                    "description": "15 §4",
+                    "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+                  }
+                }
+              },
+              "required": [
+                "cid",
+                "size"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "The files, each once.",
+            "externalDocs": {
+              "description": "15 §4",
+              "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+            }
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "description": "Where the server may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.",
+            "externalDocs": {
+              "description": "15 §4",
+              "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+            }
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "additionalProperties": false,
+        "description": "Files for a file server to keep, by their CIDs, without sending them.",
+        "externalDocs": {
+          "description": "15 §4",
+          "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+        }
+      },
+      "kept": {
+        "title": "Answer to keeping files",
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cid": {
+                  "$ref": "#/components/schemas/cid",
+                  "description": "The file’s CID.",
+                  "externalDocs": {
+                    "description": "15 §4",
+                    "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+                  }
+                },
+                "state": {
+                  "type": "string",
+                  "oneOf": [
+                    {
+                      "const": "kept",
+                      "description": "The server has it, and keeps it for the identity now."
+                    },
+                    {
+                      "const": "fetching",
+                      "description": "The server is getting it: ask again in a few seconds."
+                    },
+                    {
+                      "const": "missing",
+                      "description": "The server doesn’t have it: upload it."
+                    },
+                    {
+                      "const": "refused",
+                      "description": "The server wouldn’t take it."
+                    }
+                  ],
+                  "description": "What became of it.",
+                  "externalDocs": {
+                    "description": "15 §4",
+                    "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+                  }
+                },
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "invalid",
+                    "auth-required",
+                    "blocked",
+                    "restricted",
+                    "key-revoked",
+                    "key-expired",
+                    "future",
+                    "challenge-required",
+                    "refused",
+                    "key-missing",
+                    "conflict",
+                    "space-missing",
+                    "not-found",
+                    "deleted",
+                    "expired",
+                    "too-large",
+                    "unsupported",
+                    "rate-limited",
+                    "error"
+                  ],
+                  "description": "With `refused`: why, as a code.",
+                  "externalDocs": {
+                    "description": "15 §4",
+                    "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+                  }
+                }
+              },
+              "required": [
+                "cid",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every file asked for, in the same order.",
+            "externalDocs": {
+              "description": "15 §4",
+              "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+            }
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "additionalProperties": false,
+        "description": "Which files the server keeps now, and which have to be sent.",
+        "externalDocs": {
+          "description": "15 §4",
+          "url": "../../spec/15-files.md#4-keeping-files-without-sending-them"
+        }
+      },
+      "file-list": {
+        "title": "List of files",
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/file"
+            },
+            "description": "A page of them, the latest first.",
+            "externalDocs": {
+              "description": "15 §5",
+              "url": "../../spec/15-files.md#5-listing"
+            }
+          },
+          "next": {
+            "type": "string",
+            "description": "Where the next page starts, for `after`. Absent: this was the last.",
+            "externalDocs": {
+              "description": "15 §5",
+              "url": "../../spec/15-files.md#5-listing"
+            }
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Bytes of all that’s kept for the identity.",
+            "externalDocs": {
+              "description": "15 §5",
+              "url": "../../spec/15-files.md#5-listing"
+            }
+          },
+          "quota": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The most the server keeps for it.",
+            "externalDocs": {
+              "description": "15 §5",
+              "url": "../../spec/15-files.md#5-listing"
+            }
+          }
+        },
+        "required": [
+          "files",
+          "used"
+        ],
+        "additionalProperties": false,
+        "description": "What a file server keeps for the identity that asks.",
+        "externalDocs": {
+          "description": "15 §5",
+          "url": "../../spec/15-files.md#5-listing"
         }
       },
       "signer-request": {

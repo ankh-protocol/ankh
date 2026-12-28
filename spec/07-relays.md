@@ -111,7 +111,7 @@ Clients act on `error`. `message` is optional.
 | `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
 | `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
-| `not-found` | `404` | No definition at this path (§4.1), or no such scheduled record (§7.3) or registration ([14 §1.3](14-push.md#13-removing)) |
+| `not-found` | `404` | No definition at this path (§4.1), or no such scheduled record (§7.3), registration ([14 §1.3](14-push.md#13-removing)) or file ([15 §2](15-files.md#2-reading)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `space-missing` | `409` | Space unknown or hidden ([12 §6.1](12-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |

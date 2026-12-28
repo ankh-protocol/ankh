@@ -3,7 +3,8 @@
 An identity names one to three relays as its **homes**. Each holds
 everything it publishes in public, and takes what's meant for it. So one relay
 that answers is enough to read someone, or reach them. Which relays an app gets
-its feeds from is the app's own setting, and isn't published.
+its feeds from is the app's own setting, and isn't published. The same record names
+the file servers that hold its files.
 
 ```diagram homes
 author ── publishes ──▶ first home ── answers ──▶ reader
@@ -16,6 +17,8 @@ One of the protocol's own kinds
 ([03 §9](03-definitions.md#9-the-protocols-own-kinds)), addressable, with slot
 `""`. `relays` lists the homes' base URLs
 ([07 §1.1](07-relays.md#11-relay-urls)), the one to try first first.
+`files`, which may be left out, lists the base URLs of the file servers where they
+put files ([15](15-files.md)), in the order to try them.
 
 ```json record
 {
@@ -24,7 +27,10 @@ One of the protocol's own kinds
   "slot": "",
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
-  "body": { "relays": ["https://relay.example.com", "https://ankh.example.org"] },
+  "body": {
+    "relays": ["https://relay.example.com", "https://ankh.example.org"],
+    "files": ["https://files.example.com"]
+  },
   …
 }
 ```
@@ -37,7 +43,8 @@ One of the protocol's own kinds
   "body": {
     "type": "object",
     "fields": {
-      "relays": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true }
+      "relays": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true },
+      "files": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true }
     },
     "required": ["relays"]
   }
@@ -46,10 +53,14 @@ One of the protocol's own kinds
 
 - **Each home holds everything** its owner publishes (§3). It isn't a list of
   places that might have some of it.
+- **Each of `files` holds every file** its owner uploads
+  ([15 §9](15-files.md#9-what-clients-do)). A home may be one of them, if it's a
+  file server too.
 - Clients MUST ignore entries that aren't `https` base URLs.
 - **Homes are the person's, not an app's.** A client MUST NOT change them
   unless the user asks it to. It MAY suggest some to a user who has none. It
-  MUST NOT add relays only because it reads from them.
+  MUST NOT add relays only because it reads from them. A new version MUST keep
+  what the client doesn't change, `files` among it.
 
 ## 2. Finding them
 
@@ -164,7 +175,7 @@ has a copy.
 
 - **A home can leave things out,** or go away. Another home, and the relays
   that apps use, are what show it. With one home, only the latter do.
-- **A home can be a trap.** Anyone may list any URL, to learn the network
+- **A home can be a trap**, and so can one of `files`. Anyone may list any URL, to learn the network
   addresses of those who read them, or to have others send requests to it.
   Clients SHOULD NOT contact the homes of strangers until the user opens
   something of theirs, and relays that fetch from homes MUST NOT connect to

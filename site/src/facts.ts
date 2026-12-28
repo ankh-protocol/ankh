@@ -162,6 +162,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Thebes was so great that people just called it “the City”. The Bible’s name for it, No, comes from this word.',
     ],
   },
+  O51: {
+    read: 'Put after shenut: “granary”.',
+    facts: [
+      'Tombs had model granaries, so that the dead would never go hungry. In Meketre’s, little wooden scribes sit writing down each sack that’s carried in.',
+      'Wages were paid in grain, so a granary was also a treasury. Under the Ptolemies you could pay someone by having grain moved to their account in another.',
+    ],
+  },
   P2: {
     read: 'Put after khenti: “to sail south”.',
     facts: [

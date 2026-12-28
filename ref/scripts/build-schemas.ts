@@ -2,7 +2,7 @@
 // `at` made a link to the section it names.
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { OPENAPI } from '../src/openapi.ts';
+import { FILES_OPENAPI, OPENAPI } from '../src/openapi.ts';
 import { SCHEMAS } from '../src/schemas.ts';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -49,5 +49,6 @@ export function buildSchemas(): Record<string, unknown> {
       $defs: resolve(SCHEMAS, '#/$defs/'),
     },
     'openapi.json': resolve(OPENAPI, '#/components/schemas/'),
+    'files.openapi.json': resolve(FILES_OPENAPI, '#/components/schemas/'),
   };
 }

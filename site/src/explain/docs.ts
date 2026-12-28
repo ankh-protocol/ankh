@@ -127,7 +127,10 @@ const OWN: Record<string, Record<string, [string, string]>> = {
     content: ['Why, for people.', 'spec/04-versions.md#5-deletion'],
   },
   erasure: { identity: ['Whose records to delete, all of them: the author’s own.', 'spec/04-versions.md#51-deleting-everything'] },
-  homes: { relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'] },
+  homes: {
+    relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'],
+    files: ['The base URLs of the file servers that have the author’s files, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'],
+  },
   member: { role: ['What the member may do: read, publish too, or remove others’ records as well.', 'spec/12-spaces.md#3-members'] },
   'encryption-key': {
     publicKey: ['The ML-KEM-768 key to encrypt to.', 'spec/06-encryption.md#1-encryption-keys'],

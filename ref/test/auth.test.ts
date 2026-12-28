@@ -5,6 +5,7 @@ import { cidOf } from '../src/codec.ts';
 import { ALL_DEFINITIONS, kindOf, PROFILE_KIND } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { createRecord, type AnkhRecord } from '../src/record.ts';
+import { FILE_OPERATIONS } from '../src/uploads.ts';
 import { makeIdentity, storeWith, T0 } from './helpers.ts';
 
 const gus = makeIdentity('auth/gus');
@@ -98,9 +99,9 @@ test('any service checks a token with the key records it finds, and one bound to
 
 test('a token that lists operations is for those alone, and for none a service doesn\'t name (09 §8)', () => {
   const now = T0 + 1_000_000;
-  const url = 'https://cdn.example.com';
-  const upload = operationKind('blossom-upload');
-  const remove = operationKind('blossom-delete');
+  const url = 'https://files.example.com';
+  const upload = FILE_OPERATIONS.upload;
+  const remove = FILE_OPERATIONS.delete;
   const check = (operation: string | undefined, kinds?: string[], at = now) => {
     const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url, kinds, now });
     const r = checkToken(authHeader(auth), { url, now: at, request: { method: 'PUT', target: '/upload' }, operation, keyRecords: () => [gus.issue(0)] })!;

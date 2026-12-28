@@ -17,7 +17,7 @@ enough to load unasked. One that isn't makes its record invalid
 | `variant` | `string` | all | in `media` | Which of the four it is: `image`, `video`, `audio` or `file`. Only in a list of files; a field for one picture, such as `avatar` or `poster`, has none. |
 | `url` | `url` | all | yes | Where to fetch it. |
 | `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
-| `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([05 §2](../spec/05-encoding.md#2-hashing)); the hash Blossom writes in hex. |
+| `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([05 §2](../spec/05-encoding.md#2-hashing)). |
 | `size` | `integer` | all | yes | Bytes, exactly. At most 524,288 (512 KiB) for an image or captions, and 131,072 (128 KiB) for an avatar. |
 | `secret` | `key` | all | by kind | Opens the file, which is encrypted if this is there ([06 §3](../spec/06-encryption.md#3-encrypted-files)). `size` is then of the file before that. |
 | `width`, `height` | `integer` | image, video | yes | Pixels. |
@@ -55,8 +55,9 @@ What a record says of a file is only its author's claim.
   anything else. They SHOULD check the `cid` of a file they have whole.
 - One that is longer than `size`, or doesn't match its `cid`, SHOULD NOT be
   shown. An image's `thumbhash` stays in its place.
-- If `url` fails, or sends other bytes, clients MAY get the file from anywhere
-  else that has it, by its `cid`.
+- If `url` fails, or sends other bytes, clients SHOULD look for the file on its
+  author's file servers ([15 §9](../spec/15-files.md#9-what-clients-do)), and MAY
+  get it from anywhere else that has it, by its `cid`.
 - Clients MUST NOT fetch a `file` or `full` until the reader asks. They show a
   file by `name`, `type` and `size`, and once asked MAY show it as a picture
   or in a player.
@@ -68,31 +69,11 @@ What a record says of a file is only its author's claim.
 
 ## Uploading
 
-A [Blossom](https://github.com/hzrd149/blossom) server that takes Ankh's
-tokens ([09](../spec/09-authentication.md)) does so in place of Nostr events,
-in the same header, and names these operations
-([09 §8](../spec/09-authentication.md#8-operations)), for the actions of
-[BUD-11](https://github.com/hzrd149/blossom/blob/master/buds/11.md):
-
-| Operation | Action |
-| --- | --- |
-| `blossom-get` | `get` |
-| `blossom-list` | `list` |
-| `blossom-upload` | `upload`, mirroring too |
-| `blossom-delete` | `delete` |
-| `blossom-media` | `media` |
-
-- **One token does for many files**, for up to 10 minutes: an album is one
-  signature. To limit one to a single file, as BUD-11's `x` tags do, bind it to
-  its request ([09 §4](../spec/09-authentication.md#4-one-request)), which has
-  the file's hash in its path, or as its body's `cid`. `PUT /mirror` has it in
-  neither, so mirror with `POST /<sha256>`
-  ([BUD-13](https://github.com/hzrd149/blossom/blob/master/buds/13.md)).
-- A file is its uploader's by the token's `author`, not its key, so it stays
-  theirs when they change keys.
-- **Listing** is `GET /list/<identity>`, with the identity
-  percent-encoded: `/list/did%3Akey%3Au…`. The server decodes it once, and
-  MUST answer `403` unless it's the token's `author`.
+To the user's file servers, which their `homes` record names
+([15 §9](../spec/15-files.md#9-what-clients-do)). A file's `url` is then
+`<base URL>/files/<cid>`. Any other place will do that gives everyone the bytes
+at a URL, and allows requests from other origins
+([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)).
 
 ## In a definition
 
@@ -292,20 +273,20 @@ A record's `media`, with one of each but audio:
 "media": [
   {
     "variant": "image",
-    "url": "https://blossom.example/b5f3….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 1200,
+    "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 1200,
     "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI",
     "alt": "The ankh on a whiteboard",
-    "full": { "url": "https://blossom.example/02ce….jpg", "type": "image/jpeg", "cid": "bafkrei…", "size": 4120338, "width": 4032, "height": 3024 }
+    "full": { "url": "https://files.example.com/files/bafkrei…", "type": "image/jpeg", "cid": "bafkrei…", "size": 4120338, "width": 4032, "height": 3024 }
   },
   {
     "variant": "video",
-    "url": "https://blossom.example/9a1c….mp4", "type": "video/mp4", "cid": "bafkrei…", "size": 31457280, "width": 1920, "height": 1080, "durationMs": 42000,
-    "poster": { "url": "https://blossom.example/77e0….jpg", "type": "image/jpeg", "cid": "bafkrei…", "size": 96120, "width": 1280, "height": 720, "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" },
+    "url": "https://files.example.com/files/bafkrei…", "type": "video/mp4", "cid": "bafkrei…", "size": 31457280, "width": 1920, "height": 1080, "durationMs": 42000,
+    "poster": { "url": "https://files.example.com/files/bafkrei…", "type": "image/jpeg", "cid": "bafkrei…", "size": 96120, "width": 1280, "height": 720, "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" },
     "renditions": [
-      { "url": "https://blossom.example/e8d4….mp4", "type": "video/mp4", "cid": "bafkrei…", "size": 5242880, "width": 854, "height": 480 }
+      { "url": "https://files.example.com/files/bafkrei…", "type": "video/mp4", "cid": "bafkrei…", "size": 5242880, "width": 854, "height": 480 }
     ]
   },
-  { "variant": "file", "url": "https://blossom.example/c41d….pdf", "type": "application/pdf", "cid": "bafkrei…", "size": 183204, "name": "minutes.pdf" }
+  { "variant": "file", "url": "https://files.example.com/files/bafkrei…", "type": "application/pdf", "cid": "bafkrei…", "size": 183204, "name": "minutes.pdf" }
 ]
 ```
 

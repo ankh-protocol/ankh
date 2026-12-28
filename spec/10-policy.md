@@ -68,7 +68,8 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
   settings, which may be `{}`. A later document gives it a name like a body
   field's ([02 §3](02-records.md#3-the-body)); anyone else, a URL that
   describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
-  has one, so clients never check for that.
+  has one, so clients never check for that. `files` is one
+  ([15 §7](15-files.md#7-what-it-says-of-itself)).
 - It's the same for everyone who asks, and MUST NOT give away what a relay
   hides, such as a space ([12 §6.3](12-spaces.md#63-hiding)).
 - It's for clients to know beforehand. The answer to a request is what

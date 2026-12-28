@@ -142,7 +142,8 @@ Named by their definition's hash: no registry
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
-| `24242` (Blossom) | `auth`, its `t` as an operation in `kinds` ([Uploading](../kinds/media.md#uploading)) | regular |
+| `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([15 §8](../spec/15-files.md#8-who-may-upload)) | regular |
+| `10063` (Blossom) | `homes`, as `files`: at most three file servers ([15 §9](../spec/15-files.md#9-what-clients-do)) | `""` |
 | `24133`, `23194`, `23195` | `channel-message` ([Channel message](../kinds/channel-message.md)) | regular |
 | `30023` | `article`, a kind [to come](todo.md#standard-kinds) | its `d` tag |
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `mirrors`, with `/{sha256}` added; `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
@@ -375,5 +376,4 @@ enforce it; outsiders can't see it exists.
 ## Not there yet
 
 - Relay-hint links ([to do](todo.md#links-to-share))
-- Media uploads ([to do](todo.md#media-uploads))
 - Zaps, wallets

@@ -1,0 +1,48 @@
+// What file servers are asked and say (15), against vectors/files.json.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { readInfo } from '../src/info.ts';
+import { fileUrl } from '../src/sites.ts';
+import { checkFileCid, fileAt, readKeepRequest, takesType } from '../src/uploads.ts';
+import { rawCid, utf8 } from '../src/codec.ts';
+import { assertSchema, schemaOf } from './openapi.ts';
+
+const v = JSON.parse(readFileSync(new URL('../vectors/files.json', import.meta.url), 'utf8'));
+
+test('a file is at its CID under the server, as a site\'s mirror has it (15 §1)', () => {
+  for (const f of v.files) {
+    assert.equal(fileAt(f.base, f.cid), f.url);
+    assert.equal(fileUrl(`${f.base}/files/{cid}`, f.cid), f.url);
+  }
+});
+
+test('requests to keep files are read, or refused as a whole (15 §4)', () => {
+  for (const r of v.requests) {
+    if (r.valid) {
+      assert.equal(readKeepRequest(r.request), r.request, r.name);
+      assertSchema('keep-request', r.request, r.name);
+    } else assert.throws(() => readKeepRequest(r.request), { code: r.error }, r.name);
+  }
+  assert.ok(!schemaOf('keep-request')({ files: [] }));
+  const local = { files: [{ cid: rawCid(utf8('x')), size: 1 }], from: ['http://127.0.0.1:9/files/{cid}'] };
+  assert.throws(() => readKeepRequest(local), /https/);
+  assert.doesNotThrow(() => readKeepRequest(local, { loopback: true }));
+});
+
+test('a file\'s name is a CID that\'s supported (15 §1)', () => {
+  assert.doesNotThrow(() => checkFileCid(rawCid(utf8('x'))));
+  const other = v.requests.find((r: { name: string }) => r.name.includes('isn\'t supported')).request.files[0].cid;
+  assert.throws(() => checkFileCid(other), { code: 'unsupported' });
+  assert.throws(() => checkFileCid(rawCid(utf8('x')).toUpperCase()), { code: 'invalid' });
+});
+
+test('a server says what it takes in /info (15 §7)', () => {
+  for (const t of v.types) assert.equal(takesType({ types: t.types }, t.type), t.taken, t.type);
+  for (const files of [{}, { maxBytes: 16_777_216, types: ['image/*', 'text/css'], restricted: true, keep: 30, later: 'x' }, { keep: 'forever', resumable: true }]) {
+    assert.deepEqual(readInfo({ files }).files, files);
+    assertSchema('info', { files });
+  }
+  for (const files of [true, { maxBytes: 16_777_215 }, { types: ['*'] }, { types: ['*/*'] }, { types: 'image/*' }, { keep: 0 }, { restricted: 1 }]) assert.throws(() => readInfo({ files }), { code: 'invalid' }, JSON.stringify(files));
+});

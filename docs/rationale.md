@@ -1674,14 +1674,13 @@ and NIP-98 for the rest.
 - Signers and limited keys can go by it, as they do by `url`, so a stolen key
   may be good for queries alone.
 - Operations are named by kinds, as records' types are: no registry, and
-  anyone can add some. A relay's are in the protocol, and Blossom's aren't, as
-  anyone could have named them.
+  anyone can add some. A relay's and a file server's are in the protocol.
 - A service that names none refuses a token that lists some, so a client
   learns that it isn't limited there, rather than thinking it is.
 
 Rejected:
 
-- Plain names, as `blossom-upload`. They're shorter, but a client could write
+- Plain names, as `file-upload`. They're shorter, but a client could write
   anything there, for a signer to show as if it knew it. A CID is known or not.
 - Letting an empty list mean everything, or nothing. One is a trap, and the
   other of no use.
@@ -2126,7 +2125,7 @@ Rejected:
 **A signer may give each identity one Nostr key, and sign Nostr events with
 it** ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)).
 
-- Much that takes a Nostr signature is useful now, Blossom servers first.
+- Much that takes a Nostr signature is useful now, Nostr itself first.
 - People on Nostr can bring their key, and one app can post to both.
 - It's one key for each identity, not one for each app: a Nostr key is an
   account, and has followers.
@@ -2276,6 +2275,69 @@ number after which the reader hears nothing and doesn't know it.
 
 An edit of what was pushed isn't, for the same reason: a `reaction` is one
 record that changes with each emoji.
+
+## Files
+
+### File servers of its own, and not Blossom's
+
+**A small HTTP API puts files at `/files/<cid>`** ([15](../spec/15-files.md)).
+[Blossom](https://github.com/hzrd149/blossom) has the right idea: files by their
+hashes, on servers that don't matter, each as good as another.
+
+- Records name files by CID, as they name everything. Blossom's hex says
+  nothing of the hash function, so changing that would need new URLs.
+- Its tokens are Nostr events, signed on an elliptic curve. With Ankh's in their
+  place, no Blossom server or client would have worked as it was, so little was
+  left to gain.
+- Its endpoints came one by one, and overlap: `/upload`, `/mirror`, `/media` and
+  `/<sha256>` all take files. Here a file has one URL, for reading, uploading and
+  deleting alike.
+- Reading a site or a file from Blossom still works
+  ([Mirrors](../kinds/site.md#mirrors)), as a CID has the hash in it.
+
+**It's a protocol of its own, not something every relay does.** Files take a
+thousand times a relay's disk and bandwidth, and bring other law. But no path
+clashes, and errors, tokens and `/info` are the same, so one server can be both.
+It's in the specification, not left to each app, as people should be able to
+change apps and still upload where they did.
+
+**`PUT` at the file's own URL.** The client has the hash before it starts, so the
+request says what the file will be, can be repeated safely, and can have a token
+for that file alone. `POST` to a collection would need all of that in headers.
+
+**`POST /files` does three things that are one** ([15 §4](../spec/15-files.md#4-keeping-files-without-sending-them)):
+asks what is there, claims it, and has the server get the rest. Asked apart, a
+file could go between the question and the claim. A site of 1,000 files of which
+two changed takes one request and two uploads. An app that asks first also learns
+that a file is too large before it sends it, which a browser often can't tell
+from an upload that was cut off.
+
+**Reading takes no token.** What isn't for everyone is encrypted, so it's safe on
+any server, in any cache and in any backup. With tokens, a picture couldn't be an
+`<img>`, and no CDN could be in front.
+
+**The files are kept for people**, so deleting one takes it only from whoever
+deletes it. Otherwise whoever uploaded the same picture as you could delete yours.
+
+**Servers don't change files.** Many strip or resize pictures, but then it's
+another file, with another hash, which the client hasn't seen, and signs anyway.
+Clients do that before they upload.
+
+**Where files go is in `homes`** ([11 §1](../spec/11-homes.md#1-the-homes-record)).
+Who reads someone's records has that record already, and needs it for the same
+reason: a server that is gone. Three are enough, as for relays, each with
+everything.
+
+Rejected:
+
+- A way to list anyone's files. It shows what they never posted, and who reads
+  someone's records has the files those name.
+- A way to report a file. A [report](../kinds/report.md) to the server's
+  `operator` does it, with the file's URL as its `subject`.
+- Uploading in parts by a scheme of our own. The IETF has one, for any `PUT`.
+- Hashing files as trees, as BLAKE3 or IPFS's own do, so that part of a video can
+  be checked. No browser has it, and SHA-256 is what everything else here uses.
+  Encrypted files can be checked in parts already.
 
 ## The standard kinds
 
@@ -2950,8 +3012,9 @@ each** ([Mirrors](../kinds/site.md#mirrors)).
 - Other records name a few files, and a `url` can be anywhere: a release on
   GitHub, an emoji on a server that knows nothing of hashes. The `cid` beside
   it lets a client look elsewhere when it's dead.
-- A template, not a base URL, as Blossom goes by hex and IPFS by CID. Both work
-  as they are, and so does a plain directory or bucket of files. `{cid}` will
+- A template, not a base URL, as file servers and IPFS have CIDs in different
+  places, and Blossom goes by hex. All work as they are, and so does a plain
+  directory or bucket of files. `{cid}` will
   do for any later hash function.
 - Two variables and no more of RFC 6570, so filling one in is replacing a
   string. Not in the host, as each file would then need a connection of its own.

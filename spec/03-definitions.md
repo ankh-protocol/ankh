@@ -790,7 +790,7 @@ and signers do the same.
 | `auth` | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
 | `space` | Keeps records to its members | [12 §1](12-spaces.md#1-the-space-record) |
 | `member` | Lets someone into a space | [12 §3](12-spaces.md#3-members) |
-| `homes` | Says which relays hold all an identity publishes | [11 §1](11-homes.md#1-the-homes-record) |
+| `homes` | Says which relays hold all an identity publishes, and which file servers its files | [11 §1](11-homes.md#1-the-homes-record) |
 
 Relays MUST ship with them ([07 §4](07-relays.md#4-kinds)). **All other kinds
 are outside the protocol**, even those these documents define: nothing in it

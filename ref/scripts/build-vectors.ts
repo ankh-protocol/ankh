@@ -44,6 +44,7 @@ import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
 import { channelRequestLocator, createChannelRequest, openChannelRequest } from '../src/channels.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
+import { FILE_OPERATIONS, fileAt, readKeepRequest, takesType } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
 import { p256 } from '@noble/curves/nist.js';
 import { at, DEFINITIONS, kem, key, makeIdentity, following, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
@@ -1113,6 +1114,8 @@ function keyVectors() {
     { name: 'a standing written with a capital: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: ivy.identity, body: { standing: 'Member' } }) },
     { name: 'a standing of someone by a name, not an identity: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: 'ivy', body: { standing: 'member' } }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
+    { name: 'homes, with file servers: valid', record: addressable(1, { at: 401_944, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com'], files: ['https://files.example.com', 'https://relay.example.com'] } }) },
+    { name: 'homes, file servers alone: invalid', record: addressable(1, { at: 401_945, kind: K.homes, slot: '', body: { files: ['https://files.example.com'] } }) },
     { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
     { name: 'notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
@@ -2173,8 +2176,8 @@ function authVectors(keyRecords: AnkhRecord[]) {
   const list = auth({ request: bindRequest('GET', '/transfers?limit=5') });
   const root = auth({ request: bindRequest('GET', '') });
   const spend = auth({ request: bindRequest('POST', '/transfers', utf8(transfer)) });
-  const upload = operationKind('blossom-upload');
-  const remove = operationKind('blossom-delete');
+  const upload = FILE_OPERATIONS.upload;
+  const remove = FILE_OPERATIONS.delete;
   const uploads = auth({ kinds: [upload] });
   const boundUpload = auth({ kinds: [upload], request: bindRequest('PUT', '/upload', utf8('a file')) });
   const header = (json: Record<string, unknown>) => `Ankh ${b64u.encode(utf8(canonical(json)))}`;
@@ -2216,10 +2219,10 @@ function authVectors(keyRecords: AnkhRecord[]) {
   ];
   return {
     description:
-      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and kinds/media.md#uploading. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
+      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 15 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
-    operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'blossom-get', 'blossom-list', 'blossom-upload', 'blossom-delete', 'blossom-media'].map((name) => ({ name, kind: operationKind(name) })),
+    operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'file-upload', 'file-list', 'file-delete'].map((name) => ({ name, kind: operationKind(name) })),
     tokens: [
       { name: 'for any request to the service', record: plain, token: authToken(plain) },
       { name: 'for one request without a body', record: list, token: authToken(list) },
@@ -2324,6 +2327,47 @@ function pushVectors(cases: { name: string; record: unknown; expected: { valid?:
   };
 }
 
+/** Requests to a file server to keep files (15 §4). */
+function fileServerVectors() {
+  const files = ['a page', 'a picture', ''].map((text) => ({ cid: rawCid(utf8(text)), size: utf8(text).length }));
+  const from = ['https://files.example.org/files/{cid}', 'https://blossom.example/{sha256}'];
+  const unsupported = `b${b32.encode(concat(Uint8Array.of(1, 0x55, 0x16, 32), new Uint8Array(32).fill(7)))}`;
+  const request = (name: string, body: unknown) => {
+    try {
+      readKeepRequest(body);
+      return { name, request: body, valid: true };
+    } catch (err) {
+      return { name, request: body, valid: false, error: (err as AnkhError).code };
+    }
+  };
+  return {
+    description:
+      'File servers (15). In files, where the server at a base URL has a file. In requests, bodies of POST /files, valid or refused as a whole with the error (15 §4). In types, whether a server whose types in /info are these takes an upload of a media type (15 §7).',
+    files: files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
+    requests: [
+      request('files, one of them empty', { files }),
+      request('files, and where to get them', { files, from }),
+      request('a file by a CID of a type that isn\'t supported, which is refused by itself', { files: [{ cid: unsupported, size: 7 }] }),
+      request('no files', { files: [] }),
+      request('more files than 1,000', { files: Array.from({ length: 1_001 }, (_, i) => ({ cid: rawCid(utf8(`${i}`)), size: `${i}`.length })) }),
+      request('a file twice', { files: [files[0], files[0]] }),
+      request('a file without its size', { files: [{ cid: files[0]!.cid }] }),
+      request('a file by its hash in hex', { files: [{ cid: hex(cidHash(files[0]!.cid)), size: 6 }] }),
+      request('from nowhere', { files, from: [] }),
+      request('from a URL with nowhere to put a hash', { files, from: ['https://files.example.org/files/'] }),
+      request('from an http URL', { files, from: ['http://files.example.org/files/{cid}'] }),
+      request('from nine places', { files, from: Array.from({ length: 9 }, (_, i) => `https://f${i}.example/{cid}`) }),
+      request('a member it doesn\'t have', { files, urls: from }),
+    ],
+    types: [
+      { types: ['image/*', 'application/pdf'], type: 'image/webp' },
+      { types: ['image/*', 'application/pdf'], type: 'application/pdf' },
+      { types: ['image/*', 'application/pdf'], type: 'application/octet-stream' },
+      { types: ['image/*'], type: 'imagery/webp' },
+    ].map((x) => ({ ...x, taken: takesType(x, x.type) })),
+  };
+}
+
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
@@ -2333,6 +2377,7 @@ export function buildVectors(): Record<string, unknown> {
     'records.json': recordsFile,
     'queries.json': queriesFile,
     'sites.json': siteVectors(),
+    'files.json': fileServerVectors(),
     'accounts.json': accountVectors(),
     'encryption.json': encryptionVectors(),
     'signers.json': signerVectors(),

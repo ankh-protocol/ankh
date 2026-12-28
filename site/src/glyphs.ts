@@ -23,6 +23,7 @@ export const SIGNS = {
   O28: ['𓉺', 'A column'],
   O32: ['𓊀', 'A gateway'],
   O49: ['𓊖', 'A town, where roads cross'],
+  O51: ['𓊚', 'Grain heaped on a raised floor: a granary'],
   P2: ['𓊝', 'A ship under sail'],
   P3: ['𓊞', 'The sacred boat, which carried the sun'],
   P6: ['𓊢', 'A mast: to stand'],

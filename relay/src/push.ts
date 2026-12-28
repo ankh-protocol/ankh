@@ -5,10 +5,8 @@
 // prepared, as subscriptions are. What waits to be sent is only in memory, so
 // a relay that stops loses it: the records are still there for apps to query.
 
-import { lookup } from 'node:dns';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { BlockList, isIP, type LookupFunction } from 'node:net';
 import {
   acceptsRecord,
   AnkhError,
@@ -33,6 +31,7 @@ import {
   type RelayLimits,
   type Store,
 } from '../../ref/src/index.ts';
+import { namesPrivateAddress, NotPublic, publicLookup } from './addresses.ts';
 import type { SqliteBackend } from './sqlite.ts';
 
 /** A registration as the database has it. */
@@ -324,32 +323,6 @@ export class Pusher {
   }
 }
 
-const PRIVATE = new BlockList();
-for (const [net, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4]] as const) PRIVATE.addSubnet(net, bits, 'ipv4');
-// Of IPv6, only what's assigned for the internet is let in: 2000::/3, but for what holds an IPv4 address (6to4 and Teredo).
-const GLOBAL6 = new BlockList();
-GLOBAL6.addSubnet('2000::', 3, 'ipv6');
-for (const [net, bits] of [['2001::', 32], ['2002::', 16]] as const) PRIVATE.addSubnet(net, bits, 'ipv6');
-
-/** Is this an address on the internet, not a private or loopback one, which a relay must not push to (14 §6)? */
-export function isPublicAddress(address: string): boolean {
-  const v = isIP(address);
-  if (v === 4) return !PRIVATE.check(address, 'ipv4');
-  return v === 6 && GLOBAL6.check(address, 'ipv6') && !PRIVATE.check(address, 'ipv6');
-}
-
-class NotPublic extends Error {}
-
-/** Resolves a name to connect to, refusing it if any of its addresses isn't public: what's checked is what's connected to. */
-const publicLookup: LookupFunction = (hostname, options, callback) => {
-  lookup(hostname, { ...options, all: true }, (err, found) => {
-    if (err) return callback(err, '', 0);
-    if (found.length === 0 || !found.every((a) => isPublicAddress(a.address))) return callback(new NotPublic(`${hostname} isn't on the internet`), '', 0);
-    if (options.all) callback(null, found);
-    else callback(null, found[0]!.address, found[0]!.family);
-  });
-};
-
 /** `Retry-After` in milliseconds, whether seconds or a date, at most a day. */
 function retryAfterOf(header: string | undefined): number | undefined {
   if (header === undefined) return undefined;
@@ -361,9 +334,7 @@ function retryAfterOf(header: string | undefined): number | undefined {
 export function post(url: string, headers: Record<string, string>, body: Uint8Array, loopback = false): Promise<Delivered> {
   return new Promise((resolve) => {
     const u = new URL(url);
-    const host = u.hostname.replace(/^\[|\]$/g, '');
-    // An address is connected to without looking it up.
-    if (!loopback && isIP(host) !== 0 && !isPublicAddress(host)) return resolve({ status: 400 });
+    if (!loopback && namesPrivateAddress(u)) return resolve({ status: 400 });
     const send = u.protocol === 'http:' ? httpRequest : httpsRequest;
     const req = send(u, { method: 'POST', headers: { ...headers, 'Content-Length': String(body.length) }, ...(loopback ? {} : { lookup: publicLookup }), signal: AbortSignal.timeout(15_000) }, (res) => {
       // Its body says nothing the relay acts on, and may be endless.

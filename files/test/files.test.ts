@@ -1,0 +1,362 @@
+// The file server's HTTP API (15), over a folder of its own.
+
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createServer, request, type IncomingHttpHeaders, type RequestListener } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, KEY_DEFINITION, publishRequest, rawCid, readInfo, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
+import { makeIdentity, T0 } from '../../ref/test/helpers.ts';
+import { assertAnswer } from '../../ref/test/openapi.ts';
+import { createFileServer, type Config } from '../src/server.ts';
+
+const gus = makeIdentity('files/gus');
+const hal = makeIdentity('files/hal');
+const NOW = T0 + 1_000_000;
+
+/** A free port, as a server has to know its own URL. */
+async function freePort(): Promise<number> {
+  const s = createServer();
+  await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+  const { port } = s.address() as AddressInfo;
+  await new Promise((r) => s.close(r));
+  return port;
+}
+
+async function start(t: TestContext, config: Partial<Config> = {}, o: { keys?: boolean; path?: string } = {}) {
+  const dir = config.dir ?? mkdtempSync(join(tmpdir(), 'ankh-files-'));
+  const port = await freePort();
+  const url = `http://127.0.0.1:${port}${o.path ?? ''}`;
+  const server = createFileServer({ ...config, url, port, dir }, () => NOW);
+  await server.listen();
+  let open = true;
+  const close = async () => {
+    if (open) await server.close();
+    open = false;
+  };
+  t.after(async () => {
+    await close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const token = (who = gus, more: Partial<Parameters<typeof createAuth>[0]> = {}) => authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now: NOW, ...more }));
+  /** A request, whose answer must be one the OpenAPI document has. */
+  const call = async (method: string, path: string, x: { as?: typeof gus; auth?: string; body?: string | Uint8Array; headers?: Record<string, string> } = {}) => {
+    const authorization = x.auth ?? (x.as ? token(x.as) : undefined);
+    const res = await fetch(url + path, { method, body: x.body as BodyInit, headers: { ...(authorization ? { Authorization: authorization } : {}), ...x.headers } });
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const type = res.headers.get('content-type');
+    const json = type === 'application/json' && !(method === 'GET' && path.startsWith('/files/') && res.ok) ? JSON.parse(bytes.toString()) : undefined;
+    if (method !== 'HEAD') assertAnswer(method, path, res.status, type, json, 'files.openapi.json');
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+    return { status: res.status, headers: res.headers, bytes, text: bytes.toString(), json };
+  };
+  const put = (text: string, x: Parameters<typeof call>[2] = {}) => call('PUT', `/files/${rawCid(utf8(text))}`, { as: gus, body: text, ...x });
+  const keep = async (files: { cid: string; size: number }[], from?: string[], as = gus): Promise<KeepState[]> => {
+    const r = await call('POST', '/files', { as, body: JSON.stringify({ files, ...(from ? { from } : {}) }) });
+    assert.equal(r.status, 200, r.text);
+    return r.json.files;
+  };
+  const sendKey = (e: AnkhRecord) => call('POST', '/records', { body: JSON.stringify(publishRequest(e, () => KEY_DEFINITION)) });
+  if (o.keys !== false) for (const who of [gus, hal]) assert.equal((await sendKey(who.issue(0))).status, 201);
+  return { server, url, dir, close, token, call, put, keep, sendKey };
+}
+
+const cidOf = (text: string) => rawCid(utf8(text));
+const named = (text: string) => ({ cid: cidOf(text), size: utf8(text).length });
+const error = (r: { status: number; json?: { error: string } }) => [r.status, r.json?.error];
+
+/** A server of someone else's, to get files from. */
+async function elsewhere(t: TestContext, listener: RequestListener): Promise<string> {
+  const s = createServer(listener);
+  await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+  t.after(() => {
+    s.closeAllConnections();
+    s.close();
+  });
+  return `http://127.0.0.1:${(s.address() as AddressInfo).port}/{cid}`;
+}
+
+test('a file is uploaded, and anyone reads it, by its CID (15 §2, §3)', async (t) => {
+  const s = await start(t, {}, { path: '/v1' });
+  const text = '<script>alert(1)</script>';
+  const made = await s.put(text, { headers: { 'Content-Type': 'Text/HTML; charset=utf-8' } });
+  const file = { ...named(text), type: 'text/html', uploaded: '2025-12-07T00:16:40.000Z' };
+  assert.deepEqual([made.status, made.json, made.headers.get('location')], [201, file, `${s.url}/files/${file.cid}`]);
+  const again = await s.put(text);
+  assert.deepEqual([again.status, again.json, again.headers.get('location')], [200, file, null]);
+
+  const r = await s.call('GET', `/files/${file.cid}`);
+  assert.deepEqual([r.status, r.text], [200, text]);
+  for (const [name, value] of Object.entries({
+    'content-type': 'text/html',
+    'content-length': '25',
+    etag: `"${file.cid}"`,
+    'accept-ranges': 'bytes',
+    'cache-control': 'public, max-age=31536000, immutable',
+    'x-content-type-options': 'nosniff',
+    'content-security-policy': 'sandbox',
+    'cross-origin-resource-policy': 'cross-origin',
+  })) assert.equal(r.headers.get(name), value, name);
+  const head = await s.call('HEAD', `/files/${file.cid}`);
+  assert.deepEqual([head.status, head.headers.get('content-length'), head.text], [200, '25', '']);
+  assert.equal((await s.call('GET', `/files/${file.cid}`, { headers: { 'If-None-Match': `W/"x", "${file.cid}"` } })).status, 304);
+
+  const none = await s.call('GET', `/files/${cidOf('none')}`);
+  assert.deepEqual(error(none), [404, 'not-found']);
+  assert.equal(none.headers.get('cache-control'), 'public, max-age=5');
+  assert.deepEqual(error(await s.call('GET', '/files/nonsense')), [400, 'invalid']);
+  assert.equal((await s.call('GET', '/else')).status, 404);
+  assert.equal((await s.call('POST', `/files/${file.cid}`)).status, 405);
+  const pre = await s.call('OPTIONS', `/files/${file.cid}`);
+  assert.equal(pre.status, 204);
+  assert.match(pre.headers.get('access-control-allow-methods')!, /PUT/);
+});
+
+test('ranges of a file (15 §2)', async (t) => {
+  const s = await start(t);
+  const { cid } = named('0123456789');
+  await s.put('0123456789');
+  for (const [range, status, text, shown] of [
+    ['bytes=0-3', 206, '0123', 'bytes 0-3/10'],
+    ['bytes=7-', 206, '789', 'bytes 7-9/10'],
+    ['bytes=-2', 206, '89', 'bytes 8-9/10'],
+    ['bytes=-20', 206, '0123456789', 'bytes 0-9/10'],
+    ['bytes=8-99', 206, '89', 'bytes 8-9/10'],
+    ['bytes=5-2', 200, '0123456789', null],
+    ['bytes=0-1,4-5', 200, '0123456789', null],
+    ['lines=1-2', 200, '0123456789', null],
+  ] as const) {
+    const r = await s.call('GET', `/files/${cid}`, { headers: { Range: range } });
+    assert.deepEqual([r.status, r.text, r.headers.get('content-range')], [status, text, shown], range);
+  }
+  for (const range of ['bytes=10-', 'bytes=-0']) {
+    const r = await s.call('GET', `/files/${cid}`, { headers: { Range: range } });
+    assert.deepEqual([r.status, r.headers.get('content-range')], [416, 'bytes */10'], range);
+  }
+  assert.equal((await s.call('GET', `/files/${cid}`, { headers: { Range: 'bytes=0-3', 'If-Range': '"other"' } })).status, 200);
+});
+
+test('an upload that isn\'t what it says leaves nothing (15 §3)', async (t) => {
+  const s = await start(t, { types: ['image/*', 'application/octet-stream'] });
+  const { cid } = named('one');
+  assert.deepEqual(error(await s.call('PUT', `/files/${cid}`, { as: gus, body: utf8('two') })), [400, 'invalid']);
+  assert.deepEqual(error(await s.put('one', { headers: { 'Content-Encoding': 'gzip' } })), [415, 'invalid']);
+  assert.deepEqual(error(await s.put('one', { headers: { 'Content-Type': 'text/html' } })), [403, 'refused']);
+  assert.equal((await s.call('GET', `/files/${cid}`)).status, 404);
+  assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
+  assert.equal((await s.put('one', { headers: { 'Content-Type': 'image/png' } })).json.type, 'image/png');
+  const empty = await s.put('', { headers: { 'Content-Type': 'image/png' } });
+  assert.deepEqual([empty.status, empty.json.size], [201, 0]);
+  assert.equal((await s.call('GET', `/files/${cidOf('')}`)).text, '');
+});
+
+/** An upload of zeros, by its Content-Length or without, and its answer, which may come before it's all sent. */
+function pour(url: string, authorization: string, size: number, o: { length: boolean }): Promise<{ status: number; headers: IncomingHttpHeaders; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, { method: 'PUT', headers: { Authorization: authorization, ...(o.length ? { 'Content-Length': size } : {}) } }, (res) => {
+      let body = '';
+      res.on('data', (x) => (body += x)).on('end', () => resolve({ status: res.statusCode!, headers: res.headers, body }));
+    });
+    let answered = false;
+    req.on('response', () => (answered = true));
+    req.on('error', (err) => answered || reject(err));
+    const chunk = Buffer.alloc(65_536);
+    let left = size;
+    const more = () => {
+      while (left > 0 && !answered) {
+        const n = Math.min(left, chunk.length);
+        left -= n;
+        if (!req.write(chunk.subarray(0, n))) return void req.once('drain', more);
+      }
+      if (!answered) req.end();
+    };
+    more();
+  });
+}
+
+test('files over the limits are refused, before or as they come (15 §3, §7)', async (t) => {
+  const s = await start(t, { maxBytes: 16_777_216, quota: 1_000 });
+  const at = `${s.url}/files/${cidOf('big')}`;
+  for (const length of [true, false]) {
+    const r = await pour(at, s.token(), 17_000_000, { length });
+    assert.deepEqual([r.status, JSON.parse(r.body).error], [413, 'too-large'], `length ${length}`);
+  }
+  assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
+  assert.equal((await s.put('x'.repeat(600))).status, 201);
+  assert.deepEqual(error(await s.put('y'.repeat(600))), [413, 'too-large']);
+  assert.equal((await s.put('x'.repeat(600))).status, 200, 'what is kept already takes no more');
+  assert.equal((await s.put('y'.repeat(600), { as: hal })).status, 201, 'each has a quota');
+  assert.deepEqual(await s.keep([named('y'.repeat(600)), { cid: cidOf('big'), size: 17_000_000 }]), [
+    { cid: cidOf('y'.repeat(600)), state: 'refused', error: 'too-large' },
+    { cid: cidOf('big'), state: 'refused', error: 'too-large' },
+  ]);
+  const list = (await s.call('GET', '/files', { as: gus })).json;
+  assert.deepEqual([list.used, list.quota], [600, 1_000]);
+});
+
+test('tokens: whose, for which operation, and for which request (15 §8)', async (t) => {
+  const s = await start(t, {}, { keys: false });
+  const text = 'a file';
+  const path = `/files/${cidOf(text)}`;
+  const none = await s.call('PUT', path, { body: text });
+  assert.deepEqual(error(none), [401, 'auth-required']);
+  assert.equal(none.headers.get('www-authenticate'), `Ankh url="${s.url}", keys="${s.url}"`);
+  const unknown = await s.put(text);
+  assert.deepEqual([...error(unknown), unknown.json.key], [401, 'key-missing', gus.signing(0).id]);
+  assert.match(unknown.headers.get('www-authenticate')!, /error="key-missing", key="/);
+  assert.equal((await s.sendKey(gus.issue(0))).status, 201);
+  assert.equal((await s.sendKey(gus.issue(0))).status, 200);
+  assert.equal((await s.put(text)).status, 201);
+
+  const upload = s.token(gus, { kinds: [FILE_OPERATIONS.upload] });
+  assert.equal((await s.put('another', { auth: upload })).status, 201);
+  assert.deepEqual(error(await s.call('DELETE', path, { auth: upload })), [403, 'restricted']);
+  assert.deepEqual(error(await s.call('GET', '/files', { auth: upload })), [403, 'restricted']);
+  assert.deepEqual(error(await s.put(text, { auth: s.token(gus, { url: 'https://files.example.com' }) })), [401, 'auth-required']);
+
+  const bound = (method: string, target: string, body?: string) => s.token(gus, { request: bindRequest(method, target, body === undefined ? undefined : utf8(body)) });
+  assert.equal((await s.put('third', { auth: bound('PUT', `/files/${cidOf('third')}`, 'third') })).status, 201);
+  assert.deepEqual(error(await s.put('fourth', { auth: bound('PUT', `/files/${cidOf('third')}`, 'third') })), [401, 'auth-required']);
+  assert.deepEqual(error(await s.put('fourth', { auth: bound('PUT', `/files/${cidOf('fourth')}`, 'third') })), [401, 'auth-required']);
+  assert.equal((await s.put('', { auth: bound('PUT', `/files/${cidOf('')}`) })).status, 201);
+  const body = JSON.stringify({ files: [named('third')] });
+  assert.equal((await s.call('POST', '/files', { auth: bound('POST', '/files', body), body })).status, 200);
+  assert.equal((await s.call('POST', '/files', { auth: bound('POST', '/files', body), body: gzipSync(body), headers: { 'Content-Encoding': 'gzip' } })).status, 200);
+  assert.equal((await s.call('POST', '/files', { auth: bound('POST', '/files', body), body: `${body} ` })).status, 401);
+  assert.equal((await s.call('DELETE', path, { auth: bound('DELETE', path) })).status, 204);
+});
+
+test('key records last, so a revoked key stays so (09 §3.1)', async (t) => {
+  const s = await start(t);
+  await s.put('kept');
+  assert.equal((await s.sendKey(gus.issue(0, { at: 1_000, edits: gus.issue(0), revoked: 'compromised' }))).status, 201);
+  assert.deepEqual(error(await s.put('more')), [401, 'key-revoked']);
+  await s.sendKey(gus.issue(0));
+  await s.close();
+  const again = await start(t, { dir: s.dir }, { keys: false });
+  assert.deepEqual(error(await again.put('more')), [401, 'key-revoked']);
+  assert.equal((await again.put('hal\'s', { as: hal })).status, 201);
+  assert.equal((await again.call('GET', `/files/${cidOf('kept')}`)).text, 'kept');
+  assert.equal((await again.call('POST', '/records', { body: '{"record":{}}' })).status, 400);
+});
+
+test('files are kept for each who asks, listed for them alone, and go with the last (15 §4 to §6)', async (t) => {
+  const s = await start(t);
+  await s.put('one');
+  await s.put('two');
+  assert.deepEqual(await s.keep([named('two'), named('none'), { cid: cidOf('one'), size: 4 }], undefined, hal), [
+    { cid: cidOf('two'), state: 'kept' },
+    { cid: cidOf('none'), state: 'missing' },
+    { cid: cidOf('one'), state: 'refused', error: 'invalid' },
+  ]);
+  assert.equal((await s.call('POST', '/files', { as: hal, body: JSON.stringify({ files: [] }) })).status, 400);
+  const vectors = JSON.parse(readFileSync(new URL('../../ref/vectors/files.json', import.meta.url), 'utf8'));
+  const [other] = vectors.requests.find((r: { name: string }) => r.name.includes('isn\'t supported')).request.files;
+  assert.deepEqual(await s.keep([other]), [{ cid: other.cid, state: 'refused', error: 'unsupported' }]);
+  assert.equal((await s.call('GET', `/files/${other.cid}`)).json.error, 'unsupported');
+  const list = async (as = gus, more = '') => (await s.call('GET', `/files${more}`, { as })).json;
+  assert.deepEqual((await list()).files.map((f: { cid: string }) => f.cid), [cidOf('two'), cidOf('one')]);
+  assert.deepEqual((await list(hal)).files.map((f: { cid: string }) => f.cid), [cidOf('two')]);
+  assert.equal((await list()).used, 6);
+
+  const drop = (text: string, as = gus) => s.call('DELETE', `/files/${cidOf(text)}`, { as });
+  assert.equal((await drop('two')).status, 204);
+  assert.deepEqual(error(await drop('two')), [404, 'not-found']);
+  assert.equal((await s.call('GET', `/files/${cidOf('two')}`)).status, 200, 'Hal still keeps it');
+  assert.deepEqual(error(await drop('one', hal)), [404, 'not-found']);
+  assert.equal((await drop('two', hal)).status, 204);
+  assert.equal((await s.call('GET', `/files/${cidOf('two')}`)).status, 404);
+  assert.ok(!existsSync(s.server.store.path(cidOf('two'))));
+
+  for (let i = 0; i < 100; i++) await s.put(`file ${i}`);
+  const first = await list();
+  assert.equal(first.files.length, 100);
+  const second = await list(gus, `?after=${first.next}`);
+  assert.deepEqual([second.files.map((f: { cid: string }) => f.cid), second.next], [[cidOf('one')], undefined]);
+  assert.equal((await s.call('GET', '/files?after=x', { as: gus })).status, 400);
+});
+
+test('a blocked file is given to nobody and taken from nobody (15 §6)', async (t) => {
+  const s = await start(t);
+  await s.put('bad');
+  s.server.store.block(cidOf('bad'));
+  assert.equal((await s.call('GET', `/files/${cidOf('bad')}`)).status, 404);
+  assert.deepEqual(error(await s.put('bad')), [403, 'blocked']);
+  assert.deepEqual(await s.keep([named('bad')]), [{ cid: cidOf('bad'), state: 'refused', error: 'blocked' }]);
+});
+
+test('a server that lets in only some, and what it says of itself (15 §7)', async (t) => {
+  const s = await start(t, { identities: [hal.identity], types: ['image/*'] }, { keys: false });
+  assert.deepEqual(error(await s.sendKey(gus.issue(0))), [403, 'restricted']);
+  assert.equal((await s.sendKey(hal.issue(0))).status, 201);
+  assert.equal((await s.put('x', { as: hal, headers: { 'Content-Type': 'image/webp' } })).status, 201);
+  const { json } = await s.call('GET', '/info');
+  assert.deepEqual(readInfo(json).files, { maxBytes: 104_857_600, types: ['image/*'], restricted: true });
+});
+
+/** Ask until nothing is on its way. */
+async function settled(ask: () => Promise<KeepState[]>): Promise<KeepState[]> {
+  for (let i = 0; i < 200; i++) {
+    const states = await ask();
+    if (!states.some((x) => x.state === 'fetching')) return states;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error('still fetching');
+}
+
+test('a server gets files from where it\'s told, and only what was asked for (15 §4)', async (t) => {
+  const s = await start(t, { loopback: true });
+  const has: Record<string, string> = { good: 'good', wrong: 'grong', long: 'long, and longer', moved: 'moved' };
+  let asked = 0;
+  const from = await elsewhere(t, (req, res) => {
+    asked++;
+    const name = Object.keys(has).find((n) => req.url!.endsWith(cidOf(n)));
+    if (!name) return void res.writeHead(404).end();
+    if (name === 'moved' && !req.url!.startsWith('/there')) return void res.writeHead(302, { Location: `/there${req.url}` }).end();
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    res.end(has[name]);
+  });
+  const files = ['good', 'wrong', 'long', 'moved', 'none'].map(named);
+  assert.deepEqual((await s.keep(files, [from])).map((x) => x.state), files.map(() => 'fetching'));
+  const states = await settled(() => s.keep(files));
+  assert.deepEqual(states.map((x) => x.state), ['kept', 'missing', 'missing', 'kept', 'missing']);
+  const { json } = await s.call('GET', '/files', { as: gus });
+  assert.deepEqual(json.files.map((f: { type: string }) => f.type), ['image/png', 'image/png']);
+  assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
+  const before = asked;
+  assert.equal((await s.keep([named('good')], [from], hal))[0]!.state, 'kept');
+  assert.equal(asked, before, 'one it has isn\'t fetched');
+});
+
+test('files for two who ask at once are got once, and the second place is tried (15 §4)', async (t) => {
+  const s = await start(t, { loopback: true });
+  let sent = 0;
+  const bad = await elsewhere(t, (_, res) => void res.writeHead(500).end());
+  const good = await elsewhere(t, (_, res) => {
+    sent++;
+    setTimeout(() => res.end('shared'), 100);
+  });
+  for (const who of [gus, hal]) assert.equal((await s.keep([named('shared')], [bad, good], who))[0]!.state, 'fetching');
+  for (const who of [gus, hal]) assert.equal((await settled(() => s.keep([named('shared')], undefined, who)))[0]!.state, 'kept');
+  assert.equal(sent, 1);
+});
+
+test('a server doesn\'t connect to its own network (15 §4)', async (t) => {
+  let asked = 0;
+  const from = (await elsewhere(t, (_, res) => {
+    asked++;
+    res.end('secret');
+  })).replace('http:', 'https:');
+  const s = await start(t);
+  const port = new URL(from.replace('{cid}', '')).port;
+  const states = await s.keep([named('secret')], [from, `https://localhost:${port}/{cid}`]);
+  assert.equal(states[0]!.state, 'fetching');
+  assert.equal((await settled(() => s.keep([named('secret')])))[0]!.state, 'missing');
+  assert.equal(asked, 0);
+  assert.equal((await s.call('POST', '/files', { as: gus, body: JSON.stringify({ files: [named('x')], from: ['http://example.com/{cid}'] }) })).status, 400);
+  const off = await start(t, { fetch: false });
+  assert.equal((await off.keep([named('secret')], [from]))[0]!.state, 'missing');
+});

@@ -10,7 +10,8 @@ import { face, laptop, print, relay, right, SIGNATURE, story, swap, who, wrong }
 const drawing = (inside: string) => `<svg class="site-drawing" viewBox="0 0 48 40" aria-hidden="true">${inside}</svg>`;
 const page = (line: string) =>
   drawing(`<path fill="#fff" stroke="#8b92a1" stroke-width="2" d="M3 3h42v34H3z"/><path fill="#1a1f38" d="M8 8h20v5H8z"/><path fill="${line}" d="M8 18h32v3.500H8zm0 6.500h32V28H8zm0 6.500h18v3H8z"/>`);
-const BOAT = drawing('<path fill="#bfe0f2" d="M2 2h44v36H2z"/><circle cx="37" cy="10" r="4" fill="#fff"/><path fill="#2f6f95" d="M2 28h44v10H2z"/><path fill="#fff" d="M23 6v17H11z"/><path fill="#f4d9d2" d="M25 9v14h9z"/><path fill="#6b4a33" d="M9 25h29l-5 6H14z"/>');
+/** A photo of a boat. */
+export const BOAT = drawing('<path fill="#bfe0f2" d="M2 2h44v36H2z"/><circle cx="37" cy="10" r="4" fill="#fff"/><path fill="#2f6f95" d="M2 28h44v10H2z"/><path fill="#fff" d="M23 6v17H11z"/><path fill="#f4d9d2" d="M25 9v14h9z"/><path fill="#6b4a33" d="M9 25h29l-5 6H14z"/>');
 const CODE = drawing('<path fill="#2b2350" d="M2 2h44v36H2z"/><path fill="none" stroke="#d9c8f5" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" d="m15 13-7 7 7 7m18-14 7 7-7 7m-6-17-6 20"/>');
 
 const FILES = [

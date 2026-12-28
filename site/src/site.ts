@@ -76,6 +76,7 @@ export const SECTIONS: Section[] = [
       { part: 'Built on top' },
       spec('13-signers', 'D46'),
       spec('14-push', 'Y8'),
+      spec('15-files', 'O51'),
       { part: 'Reference', realm: 'north' },
       { src: 'docs/index.md', path: '/spec/names/', sign: 'V10' },
       { src: 'docs/rationale.md', path: '/spec/rationale/', sign: 'F34' },
@@ -183,6 +184,7 @@ const ALIASES: Record<string, string> = {
   'ref/schemas/': '/spec/schemas/',
   'ref/schemas/ankh.schema.json': '/ankh.schema.json',
   'ref/schemas/openapi.json': '/openapi.json',
+  'ref/schemas/files.openapi.json': '/files.openapi.json',
 };
 
 const bySrc = new Map(pages.map((p) => [p.src, p]));

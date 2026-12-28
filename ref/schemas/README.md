@@ -1,13 +1,15 @@
 # Schemas
 
 The protocol's own JSON as [JSON Schema](https://json-schema.org/),
-and a relay's HTTP API as [OpenAPI](https://spec.openapis.org/oas/v3.1.1.html),
+and the HTTP APIs of relays and file servers as
+[OpenAPI](https://spec.openapis.org/oas/v3.1.1.html),
 for editors, validators and code generators.
 
 | File | Has |
 | --- | --- |
-| [`ankh.schema.json`](ankh.schema.json) | A schema under `$defs` for each of: records and `meta` ([02](../../spec/02-records.md)), definitions ([03](../../spec/03-definitions.md)), queries, filters and their answers ([08](../../spec/08-queries.md)), errors, relay information and challenges ([07](../../spec/07-relays.md), [10](../../spec/10-policy.md)), registrations and pushes ([14](../../spec/14-push.md)), and what signers are asked and answer ([13](../../spec/13-signers.md)) |
+| [`ankh.schema.json`](ankh.schema.json) | A schema under `$defs` for each of: records and `meta` ([02](../../spec/02-records.md)), definitions ([03](../../spec/03-definitions.md)), queries, filters and their answers ([08](../../spec/08-queries.md)), errors, relay information and challenges ([07](../../spec/07-relays.md), [10](../../spec/10-policy.md)), registrations and pushes ([14](../../spec/14-push.md)), what file servers are asked and answer ([15](../../spec/15-files.md)), and what signers are asked and answer ([13](../../spec/13-signers.md)) |
 | [`openapi.json`](openapi.json) | Every endpoint of a relay ([07 §1.2](../../spec/07-relays.md#12-endpoints)), with what it takes, answers and refuses. The same schemas are in it |
+| [`files.openapi.json`](files.openapi.json) | Those of a file server ([15 §1](../../spec/15-files.md#1-a-file-server)), in the same way |
 
 - **The specification is the authority.** A schema can't say everything: that
   a signature is good, say, or that a definition's paths lead somewhere. What
@@ -16,12 +18,12 @@ for editors, validators and code generators.
   ([03 §3.3](../../spec/03-definitions.md#33-body)).
 - Each part has a `description`, and `externalDocs` with the section that
   defines it.
-- Relays needn't serve either.
+- Servers needn't serve any of them.
 
-`npm run schemas` in `ref/` builds both from
+`npm run schemas` in `ref/` builds them from
 [`src/schemas.ts`](../src/schemas.ts) and [`src/openapi.ts`](../src/openapi.ts).
-Tests hold them to the [test vectors](../vectors/), and every answer of the
-reference relay's tests to the OpenAPI document.
+Tests hold them to the [test vectors](../vectors/), and every answer in the
+tests of the reference relay and file server to the OpenAPI documents.
 
 ## On this site
 

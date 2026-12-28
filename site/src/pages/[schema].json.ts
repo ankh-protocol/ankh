@@ -1,6 +1,6 @@
-// The JSON Schemas at /ankh.schema.json, and the OpenAPI document of relays at
-// /openapi.json, from ref/schemas/, with their links to the specification made
-// links to its pages here.
+// The JSON Schemas at /ankh.schema.json, and the OpenAPI documents of relays at
+// /openapi.json and of file servers at /files.openapi.json, from ref/schemas/, with
+// their links to the specification made links to its pages here.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

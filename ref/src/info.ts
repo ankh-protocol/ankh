@@ -6,6 +6,7 @@ import { fail, isObject } from './codec.ts';
 import { DELETION_KIND, ERASURE_KIND, HOMES_KIND, KEY_KIND, type Definition } from './kinds.ts';
 import { checkRecordFilter, matchesRecord, type Filter, type MetaType, type QueryLimits } from './query.ts';
 import { revocationOf, type AnkhRecord } from './record.ts';
+import { checkFilesInfo, type FilesInfo } from './uploads.ts';
 
 /** How long a relay keeps something (10 §1.1). */
 export type Days = number | 'forever';
@@ -85,6 +86,8 @@ export interface RelayInfo {
   publish?: PublishRule[];
   meta?: Record<string, { type: MetaType; description?: string }>;
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
+  /** What it takes as a file server, if it's one (15 §7). */
+  files?: FilesInfo;
 }
 
 /** An information document with what it leaves out filled in. */
@@ -131,6 +134,7 @@ export function readInfo(x: unknown): FullInfo {
   if ('read' in auth && typeof auth.read !== 'boolean') fail('invalid', 'auth: read is true or false');
   if (!isObject(accept)) fail('invalid', 'accept is an object');
   for (const m of ACCEPTS) if (m in accept && !isStrings(accept[m])) fail('invalid', `accept: ${m} is an array of strings`);
+  if ('files' in x) checkFilesInfo(x.files);
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }
 

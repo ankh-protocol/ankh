@@ -122,6 +122,7 @@ Everything is Markdown, and reads well right here. Start with the
 | --- | --- |
 | [13 Signers](spec/13-signers.md) | What apps ask of whatever holds the keys |
 | [14 Push notifications](spec/14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
+| [15 Files](spec/15-files.md) | Where pictures, videos and other files are uploaded, and found by their CIDs |
 
 ### Kinds
 
@@ -163,6 +164,7 @@ What social apps are made of, each defined on a page of its own in
 | [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
 | [`relay/`](relay/) | A relay: `ref/`'s rules over HTTP, in SQLite |
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
+| [`files/`](files/) | A file server, on a disk and SQLite |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |
 
 Everything runs on Node 24 with no build step. Install `ref/` first, as the

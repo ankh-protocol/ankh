@@ -268,7 +268,7 @@ opens with its **secret**, a key made for it alone, which the record holds
 beside its URL:
 
 ```json message.body.media
-{ "variant": "image", "url": "https://blossom.example/7be1…",
+{ "variant": "image", "url": "https://files.example.com/files/bafkrei…",
   "type": "image/webp", "cid": "bafkrei…", "size": 183412, "secret": "ugMAC…",
   "width": 1600, "height": 1200, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" }
 ```

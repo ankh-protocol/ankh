@@ -833,7 +833,7 @@ What a client may do without the user being asked. It asks for them in
 | --- | --- |
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
-| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://cdn.example.com", "kinds": ["<blossom-upload>"] } }` | the same, for uploads alone |
+| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://files.example.com", "kinds": ["<file-upload>"] } }` | the same, for uploads alone |
 | `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
 | `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([12](12-spaces.md)) |
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
@@ -1055,7 +1055,7 @@ the values there, and permissions can be narrowed to them (§4).
 
 - It says which operations it's for
   ([09 §8](09-authentication.md#8-operations)): "Allow Photos to upload files
-  to cdn.example.com?" It MUST say so when there's one it doesn't know, and,
+  to files.example.com?" It MUST say so when there's one it doesn't know, and,
   without `kinds`, that it's for everything there.
 - With `request` ([09 §4](09-authentication.md#4-one-request)), it SHOULD show
   that too.

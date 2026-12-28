@@ -15,6 +15,7 @@ import { homesSim } from './homes';
 import { spacesSim } from './spaces';
 import { signerSim } from './signer';
 import { pushSim } from './push';
+import { filesSim } from './files';
 import { walkthroughSim } from './walkthrough';
 import { siteSim } from './site';
 
@@ -34,6 +35,7 @@ export const SIMS: Record<string, () => string> = {
   spaces: spacesSim,
   signer: signerSim,
   push: pushSim,
+  files: filesSim,
   walkthrough: walkthroughSim,
   site: siteSim,
 };

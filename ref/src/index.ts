@@ -30,6 +30,7 @@ export * from './sync.ts';
 export * from './work.ts';
 export * from './challenge.ts';
 export * from './info.ts';
+export * from './uploads.ts';
 export * from './push.ts';
 export * from './schemas.ts';
 export * from './openapi.ts';

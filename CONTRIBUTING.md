@@ -37,7 +37,7 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
+| `spec/` | The specification, 01 to 15: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
 | `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |
@@ -45,9 +45,10 @@ invalid) is part of the design, and worth getting right now.
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/moderation.md` | How to build an app that shows only whom its community has let in |
 | `docs/todo.md` | What's open, and only that |
-| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with a relay's OpenAPI document |
+| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI documents of relays and file servers |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
+| `files/` | A file server, on a disk and SQLite |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
 
 Read the rationale for a choice before changing it. If its reasons no longer
@@ -73,7 +74,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    to see that only what you meant to change did. Update its README if what
    the vectors cover changed. If JSON other than a kind's body changed, change
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
-4. **`relay/`** and **`push/`**: whatever the change touches.
+4. **`relay/`**, **`push/`** and **`files/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
    cover it; `todo.md`, removing what's settled
@@ -84,17 +85,18 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/`, `relay/` and `push/` runs with no build step.
-`relay/`, `push/` and `site/` import from `ref/`, so install `ref/`'s dependencies first.
+Node 24. The TypeScript in `ref/`, `relay/`, `push/` and `files/` runs with no build
+step. The others import from `ref/`, so install its dependencies first.
 
 ```sh
 (cd ref && npm ci && npm test && npm run check)
 (cd relay && npm ci && npm test && npm run test:ref && npm run check)
 (cd push && npm ci && npm test && npm run check)
+(cd files && npm ci && npm test && npm run check)
 (cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
 ```
 
-For a protocol change run all four. For Markdown alone, `site/`'s, and
+For a protocol change run all five. For Markdown alone, `site/`'s, and
 `ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
 read those.
 

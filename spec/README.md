@@ -23,7 +23,9 @@ identity ── issues ──▶ signing key ── signs ──▶ record ─�
 - **A relay** stores records and answers queries over HTTP. It follows each
   kind's definition, even of kinds it has never seen before
   ([07](07-relays.md), [08](08-queries.md)). Everyone names a few relays as
-  their homes, where all they publish is found ([11](11-homes.md)).
+  their homes, where all they publish is found ([11](11-homes.md)). Pictures and
+  other files are on file servers, named in records by their hashes
+  ([15](15-files.md)).
 - **An app** shows records and makes new ones. It checks them itself, so it
   needn't trust a relay for what they say. A signer keeps the keys, so the app
   never sees them ([13](13-signers.md)).
@@ -85,12 +87,14 @@ Where records are kept and found, and who is let read them.
 
 ### Built on top
 
-How apps use keys they don't hold, and hear of records while they aren't running.
+How apps use keys they don't hold, hear of records while they aren't running, and
+keep files.
 
 | Document | Covers |
 | --- | --- |
 | [13 Signers](13-signers.md) | What apps ask of whatever holds the keys: the same requests in browsers, over Unix sockets, on Android and from afar |
 | [14 Push notifications](14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
+| [15 Files](15-files.md) | Where pictures, videos and other files are uploaded, and found by their CIDs |
 
 The specification has only what every app, relay and signer must agree on.
 Posts, profiles, private messages and the rest are [kinds](../kinds/README.md),

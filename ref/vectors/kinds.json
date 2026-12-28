@@ -417,6 +417,16 @@
               "min": 1,
               "max": 3,
               "unique": true
+            },
+            "files": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 512
+              },
+              "min": 1,
+              "max": 3,
+              "unique": true
             }
           },
           "required": [
@@ -424,7 +434,7 @@
           ]
         }
       },
-      "id": "bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y",
+      "id": "bafkreifppfjww7ruvigjpporr6n7h67acix6t6cg4dafhyaa6wxznv5i2y",
       "indexes": {}
     },
     {

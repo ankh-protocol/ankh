@@ -1,0 +1,19 @@
+/* The picture of what a file server does (sim/files.ts), on what's in story.css: a
+   phone, and a server with a photo and its hash. */
+
+.files-phone { --x: -11em; --nx: -7.6em; font-size: 0.9em; }
+[data-sim='files']:is([data-scene='write'], [data-form='send'][data-scene='gone']) .files-phone { --x: 0em; --nx: 0em; }
+.files-server { --x: 9em; --nx: 7.6em; width: 13em; }
+.files-place { flex: none; width: 9.6em; height: 8em; }
+.files-phone .files-place { margin-top: 1em; }
+.files-photo { display: grid; place-items: center; width: 9.6em; height: 8em; padding: 0.3em; }
+.files-photo .site-drawing { width: 100%; height: 100%; }
+.files-name .story-print { font-size: 0.55em; }
+.files-ask { display: flex; align-items: center; gap: 0.5em; padding: 0.5em 0.6em 0.5em 0.8em; border-radius: 0.8em; background: var(--app); color: #fff; box-shadow: 0 0 0 0.13em #fff; }
+.files-ask svg { width: 1.6em; }
+.files-ask .story-print { font-size: 0.5em; }
+
+@container (max-width: 42rem) {
+  .files-phone .story-screen { height: 19em; }
+  .files-server { font-size: 0.94em; }
+}

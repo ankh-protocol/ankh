@@ -108,21 +108,15 @@ needs to open records. Someone with nothing but an identity can only ask
 the relays they know for its homes: is there a way to look it up that no one
 runs, such as a hash table shared by relays?
 
-### Media uploads
+### Files
 
-- What takes uploads: Blossom, a server of Ankh's own that goes by CID, or
-  relays. Reading needs none of them in particular
-  ([Mirrors](../kinds/site.md#mirrors)).
-- Authorization: Blossom servers that take `auth` records
-  ([Uploading](../kinds/media.md#uploading)). None does yet, and a key can be
-  limited to uploads, but not to one site's files. Blossom's own takes a Nostr
-  key's signature, which signers may offer
-  ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)), but it isn't post-quantum, and
-  limited keys can't make it.
-- Where someone's files go, for the apps they use to upload to, and for readers
-  to look in by `cid` when a `url` is dead. It could be in
-  [homes](../spec/11-homes.md), which every relay that has the author's keys
-  keeps. A site's `mirrors` say only how to read, so it needs more.
+- **Resuming uploads** ([15 §3](../spec/15-files.md#3-uploading)) is by a draft of
+  the IETF's, which may still change. `files/` doesn't have it.
+- A limited key can be limited to uploads, but not to one site's files, for
+  whatever builds a site and publishes it.
+- Who pays: a file server may ask for a challenge
+  ([10 §2](../spec/10-policy.md#2-challenges)), but `/info` can't say what storage
+  costs before that.
 
 ### Messages
 
