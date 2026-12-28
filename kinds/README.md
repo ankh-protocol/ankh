@@ -62,6 +62,11 @@ for SHOULD use it, so that apps can read what others write.
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
 | `app` | A program people use, and the kinds it opens | the app's name | [App](app.md) |
 | `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
+| `repository` | A Git repository | the repository's name | [Repository](repository.md) |
+| `repository-state` | Where a repository's branches and tags are, and the packs that have its commits | the repository's name | [Repository state](repository-state.md) |
+| `issue` | Something to do or discuss about a repository | random | [Issue](issue.md) |
+| `pull-request` | Commits for a repository to take | random | [Pull request](pull-request.md) |
+| `issue-status` | What became of an issue or a pull request, as its repository's author says | made from its subject | [Issue status](issue-status.md) |
 | `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
 
@@ -104,6 +109,15 @@ whatever other kinds are [made for rooms](room.md#kinds-for-rooms).
 
 **A space's owner** adds those they know. Others ask with a
 [Join request](join-request.md), and may have been sent an [Invitation](invitation.md).
+
+## Code
+
+A [Repository](repository.md) is a Git repository whose commits are on file servers,
+so it needs no Git server. Its [Repository state](repository-state.md) says where its
+branches are, signed, and changes with each push. Anyone can open an
+[Issue](issue.md) or a [Pull request](pull-request.md), and the repository's author
+says what became of it with an [Issue status](issue-status.md). They're discussed in
+[Comment](comment.md)s.
 
 ## Making your own
 

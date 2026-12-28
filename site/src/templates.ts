@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, SPACE_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, ISSUE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND, SPACE_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 
@@ -23,6 +23,9 @@ const SECRET = 'oX9sPvstYP4GgJVwaj4oecRgmtRco2d9B3fTSHQcIvw';
 const LOCATOR = '53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM';
 /** The CID of a file that isn't anywhere. */
 const FILE = 'bafkreiaphusb7eqgk7cxq6b62cqetdlfb3372pwk2ta6rwblwikxz3shxy';
+/** A repository of someone else's, and a commit. */
+const REPOSITORY = formatAddress(IVY, REPOSITORY_KIND, 'lantern');
+const COMMIT = 'b2b4e840bee180905ea2b64f2be46f91e47ba6e9';
 const SPACE = `ankh:${YOU}/${SPACE_KIND}/book-club`;
 
 interface Start {
@@ -72,6 +75,13 @@ const GROUPS: Record<string, Record<string, Start>> = {
     site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
     app: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', url: 'https://lantern.example', license: 'AGPL-3.0-or-later', builds: [{ type: 'text/html' }], opens: [{ kinds: [POST_KIND], url: 'https://lantern.example/open?uri=' }] } },
     release: { body: { app: `ankh:${YOU}/${APP_KIND}/lantern`, version: '1.4.0', channel: 'stable', content: 'Starts twice as fast.', files: [{ name: 'lantern-1.4.0.zip', url: 'https://lantern.example/lantern-1.4.0.zip', type: 'application/zip', cid: FILE, size: 18_350_080 }] } },
+  },
+  Code: {
+    repository: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', topics: ['social'], license: 'AGPL-3.0-or-later', firstCommit: COMMIT } },
+    'repository-state': { slot: 'lantern', body: { manifest: { cid: FILE, size: 1874 }, mirrors: ['https://files.example.com/files/{cid}'], commit: COMMIT } },
+    issue: { body: { repository: REPOSITORY, title: 'The light goes out', content: 'When the window is small.', topics: ['bug'], mentions: [IVY] } },
+    'pull-request': { body: { repository: REPOSITORY, title: 'Draw the lantern in small windows', content: 'Scales it down.', branch: 'main', base: COMMIT, commit: 'e4d1c7a90b3f5826d7c1e0a94b8f63d25c7a1e08', packs: [{ cid: FILE, size: 2418 }], mirrors: ['https://files.example.com/files/{cid}'], mentions: [IVY] } },
+    'issue-status': { body: { subject: formatAddress(IVY, ISSUE_KIND, 't4m2kqzvwx7ha'), repository: `ankh:${YOU}/${REPOSITORY_KIND}/lantern`, status: 'closed', commit: COMMIT, mentions: [IVY] } },
   },
   'The protocol’s own': {
     homes: { body: { relays: ['https://relay.example.com', 'https://ankh.example.org'], files: ['https://files.example.com'] } },

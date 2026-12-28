@@ -140,6 +140,8 @@ What social apps are made of, each defined on a page of its own in
 [message](kinds/message.md) ·
 [site](kinds/site.md) ·
 [app](kinds/app.md) ·
+[repository](kinds/repository.md) ·
+[issue](kinds/issue.md) ·
 [and more](kinds/README.md).
 [Designing a kind](kinds/design.md) says how to make your own.
 

@@ -80,9 +80,8 @@ export function isFile(bytes: Uint8Array, file: ManifestRef): boolean {
   return bytes.length === file.size && rawCid(bytes) === file.cid;
 }
 
-/** The manifest these bytes are, checked against what the site's record says of it (kinds/site.md#the-manifest, kinds/site.md#fetching). */
-export function parseManifest(bytes: Uint8Array, ref: ManifestRef): Manifest {
-  if (!isFile(bytes, ref)) fail('invalid', 'manifest: not the bytes its record names');
+/** The JSON of a manifest, whose bytes are its canonical form, and nothing else of it checked. */
+export function manifestJson(bytes: Uint8Array): unknown {
   let text: string;
   let x: unknown;
   try {
@@ -93,6 +92,13 @@ export function parseManifest(bytes: Uint8Array, ref: ManifestRef): Manifest {
   }
   // Also refuses members given twice, which JSON.parse reads as one.
   if (canonical(x) !== text) fail('invalid', 'manifest: not in canonical form');
+  return x;
+}
+
+/** The manifest these bytes are, checked against what the site's record says of it (kinds/site.md#the-manifest, kinds/site.md#fetching). */
+export function parseManifest(bytes: Uint8Array, ref: ManifestRef): Manifest {
+  if (!isFile(bytes, ref)) fail('invalid', 'manifest: not the bytes its record names');
+  const x = manifestJson(bytes);
   checkManifest(x);
   return x;
 }

@@ -7518,6 +7518,107 @@
           "url": "../../kinds/site.md#the-manifest"
         }
       },
+      "repository-manifest": {
+        "title": "Repository manifest",
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "string",
+            "pattern": "^refs/heads/",
+            "description": "The main branch, which a clone checks out.",
+            "externalDocs": {
+              "description": "repository-state#the-manifest",
+              "url": "../../kinds/repository-state.md#the-manifest"
+            }
+          },
+          "refs": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+            },
+            "propertyNames": {
+              "pattern": "^refs/"
+            },
+            "description": "The object that each branch and tag names.",
+            "externalDocs": {
+              "description": "repository-state#the-manifest",
+              "url": "../../kinds/repository-state.md#the-manifest"
+            }
+          },
+          "packs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cid": {
+                  "$ref": "#/components/schemas/cid",
+                  "description": "The CID of its bytes, as a server has them.",
+                  "externalDocs": {
+                    "description": "repository-state#packs",
+                    "url": "../../kinds/repository-state.md#packs"
+                  }
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "How many bytes it has, exactly, before it’s encrypted if it is.",
+                  "externalDocs": {
+                    "description": "repository-state#packs",
+                    "url": "../../kinds/repository-state.md#packs"
+                  }
+                },
+                "tips": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+                  },
+                  "minItems": 1,
+                  "description": "Objects from which all in the pack can be reached: whoever has them, and all they lead to, needs none of it.",
+                  "externalDocs": {
+                    "description": "repository-state#packs",
+                    "url": "../../kinds/repository-state.md#packs"
+                  }
+                },
+                "secret": {
+                  "$ref": "#/components/schemas/key",
+                  "description": "What opens it, if it’s encrypted.",
+                  "externalDocs": {
+                    "description": "repository-state#private-repositories",
+                    "url": "../../kinds/repository-state.md#private-repositories"
+                  }
+                }
+              },
+              "required": [
+                "cid",
+                "size",
+                "tips"
+              ],
+              "description": "A packfile, which may need those before it.",
+              "externalDocs": {
+                "description": "repository-state#packs",
+                "url": "../../kinds/repository-state.md#packs"
+              }
+            },
+            "description": "Files with every object that `refs` lead to, in the order to unpack them.",
+            "externalDocs": {
+              "description": "repository-state#the-manifest",
+              "url": "../../kinds/repository-state.md#the-manifest"
+            }
+          }
+        },
+        "required": [
+          "refs",
+          "packs"
+        ],
+        "description": "A Git repository’s branches, tags and packs, which a `repository-state` record names by its hash.",
+        "externalDocs": {
+          "description": "repository-state#the-manifest",
+          "url": "../../kinds/repository-state.md#the-manifest"
+        }
+      },
       "names-file": {
         "title": "Names file",
         "type": "object",

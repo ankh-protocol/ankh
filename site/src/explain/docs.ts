@@ -224,6 +224,8 @@ function read(root: string): Docs {
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
     if (kind === 'account' && parent === 'proof') return table('kinds/account.md', 'signatures')?.get(name);
     if (kind === 'site' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the site’s files.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/site.md#fields') ?? table('kinds/site.md', 'the-manifest')?.get(name);
+    if (kind === 'repository-state' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the repository’s branches and packs.', size: 'The manifest’s size in bytes, exactly.', secret: 'What opens the manifest, if it’s encrypted.' }[name], 'kinds/repository-state.md#fields') ?? table('kinds/repository-state.md', 'the-manifest')?.get(name);
+    if (parent === 'packs') return table('kinds/repository-state.md', 'packs')?.get(name);
     if (parent === 'known' || (kind === 'known-accounts' && parent === 'accounts')) return table('kinds/known-accounts.md', 'fields')?.get(name);
     if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);
     if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);

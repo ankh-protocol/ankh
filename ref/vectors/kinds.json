@@ -6713,6 +6713,1471 @@
       }
     },
     {
+      "name": "repository (the spec's)",
+      "definition": {
+        "name": "repository",
+        "slot": {
+          "type": "string",
+          "min": 1,
+          "max": 64,
+          "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "name": {
+              "type": "string",
+              "min": 1,
+              "max": 256,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "summary": {
+              "type": "string",
+              "max": 1000,
+              "index": [
+                "text"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_·־׳״་༌‌‍〃〜゛゜゠・꙾～]+"
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+              },
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "url": {
+              "type": "url",
+              "max": 2048
+            },
+            "license": {
+              "type": "string",
+              "min": 1,
+              "max": 256,
+              "index": [
+                "exact"
+              ]
+            },
+            "clone": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 8,
+              "unique": true
+            },
+            "firstCommit": {
+              "type": "string",
+              "pattern": "[0-9a-f]{40}|[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "copiedFrom": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      "id": "bafkreibrqrdyd6fu2ocefeql7rjp3cycfinv553ro2t5e4amdlbio2rvp4",
+      "indexes": {
+        "body.name": [
+          "prefix",
+          "text"
+        ],
+        "body.summary": [
+          "text"
+        ],
+        "body.topics": [
+          "exact"
+        ],
+        "body.labels": [
+          "exact"
+        ],
+        "body.license": [
+          "exact"
+        ],
+        "body.firstCommit": [
+          "exact"
+        ],
+        "body.copiedFrom": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "repository-state (the spec's)",
+      "definition": {
+        "name": "repository-state",
+        "slot": {
+          "type": "string",
+          "min": 1,
+          "max": 64,
+          "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "manifest": {
+              "type": "object",
+              "fields": {
+                "cid": {
+                  "type": "cid",
+                  "index": [
+                    "exact"
+                  ]
+                },
+                "size": {
+                  "type": "integer",
+                  "min": 1
+                },
+                "secret": {
+                  "type": "key",
+                  "role": [
+                    "file"
+                  ]
+                }
+              },
+              "required": [
+                "cid",
+                "size"
+              ]
+            },
+            "mirrors": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 2048,
+                "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*"
+              },
+              "min": 1,
+              "max": 8,
+              "unique": true
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "[0-9a-f]{40}|[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "manifest",
+            "mirrors"
+          ]
+        }
+      },
+      "id": "bafkreibxxwhun7prj4jpxuh622xvzyg7xowh2xpe6fmfjoqt57znqo66ge",
+      "indexes": {
+        "body.manifest.cid": [
+          "exact"
+        ],
+        "body.commit": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "issue (the spec's)",
+      "definition": {
+        "name": "issue",
+        "slot": {
+          "type": "string",
+          "max": 128,
+          "pattern": "[A-Za-z0-9._~\\-]+"
+        },
+        "types": {
+          "image": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 524288
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "min": 23,
+                "max": 48
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "full": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "type": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "image/[a-z0-9.+\\-]+"
+                  },
+                  "cid": {
+                    "type": "cid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "secret": {
+                    "type": "key",
+                    "role": [
+                      "file"
+                    ]
+                  },
+                  "width": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "min": 1
+                  }
+                },
+                "required": [
+                  "url",
+                  "type",
+                  "cid",
+                  "size",
+                  "width",
+                  "height"
+                ]
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "width",
+              "height",
+              "thumbhash"
+            ]
+          }
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "repository": {
+              "type": "address",
+              "index": [
+                "exact"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "min": 1,
+              "max": 256,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "max": 100000,
+              "index": [
+                "text"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 128,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_·־׳״་༌‌‍〃〜゛゜゠・꙾～]+"
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "media": {
+              "type": "array",
+              "of": {
+                "type": "union",
+                "variants": {
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
+                  },
+                  "video": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "type": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "video/[a-z0-9.+\\-]+"
+                      },
+                      "cid": {
+                        "type": "cid"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "secret": {
+                        "type": "key",
+                        "role": [
+                          "file"
+                        ]
+                      },
+                      "width": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "height": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "poster": {
+                        "type": "ref",
+                        "to": "image"
+                      },
+                      "alt": {
+                        "type": "string",
+                        "max": 4000
+                      },
+                      "renditions": {
+                        "type": "array",
+                        "of": {
+                          "type": "object",
+                          "fields": {
+                            "url": {
+                              "type": "url",
+                              "max": 2048
+                            },
+                            "type": {
+                              "type": "string",
+                              "max": 64,
+                              "pattern": "video/[a-z0-9.+\\-]+"
+                            },
+                            "cid": {
+                              "type": "cid"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "min": 1
+                            },
+                            "secret": {
+                              "type": "key",
+                              "role": [
+                                "file"
+                              ]
+                            },
+                            "width": {
+                              "type": "integer",
+                              "min": 1
+                            },
+                            "height": {
+                              "type": "integer",
+                              "min": 1
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "type",
+                            "cid",
+                            "size",
+                            "width",
+                            "height"
+                          ]
+                        },
+                        "min": 1,
+                        "max": 8
+                      },
+                      "captions": {
+                        "type": "array",
+                        "of": {
+                          "type": "object",
+                          "fields": {
+                            "language": {
+                              "type": "string",
+                              "max": 35,
+                              "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*"
+                            },
+                            "url": {
+                              "type": "url",
+                              "max": 2048
+                            },
+                            "type": {
+                              "type": "string",
+                              "max": 64,
+                              "pattern": "text/[a-z0-9.+\\-]+"
+                            },
+                            "cid": {
+                              "type": "cid"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "min": 1,
+                              "max": 524288
+                            },
+                            "secret": {
+                              "type": "key",
+                              "role": [
+                                "file"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "language",
+                            "url",
+                            "type",
+                            "cid",
+                            "size"
+                          ]
+                        },
+                        "min": 1,
+                        "max": 32
+                      },
+                      "loop": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "type",
+                      "cid",
+                      "size",
+                      "width",
+                      "height",
+                      "durationMs",
+                      "poster"
+                    ]
+                  },
+                  "audio": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "type": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "audio/[a-z0-9.+\\-]+"
+                      },
+                      "cid": {
+                        "type": "cid"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "secret": {
+                        "type": "key",
+                        "role": [
+                          "file"
+                        ]
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "alt": {
+                        "type": "string",
+                        "max": 4000
+                      },
+                      "captions": {
+                        "type": "array",
+                        "of": {
+                          "type": "object",
+                          "fields": {
+                            "language": {
+                              "type": "string",
+                              "max": 35,
+                              "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*"
+                            },
+                            "url": {
+                              "type": "url",
+                              "max": 2048
+                            },
+                            "type": {
+                              "type": "string",
+                              "max": 64,
+                              "pattern": "text/[a-z0-9.+\\-]+"
+                            },
+                            "cid": {
+                              "type": "cid"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "min": 1,
+                              "max": 524288
+                            },
+                            "secret": {
+                              "type": "key",
+                              "role": [
+                                "file"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "language",
+                            "url",
+                            "type",
+                            "cid",
+                            "size"
+                          ]
+                        },
+                        "min": 1,
+                        "max": 32
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "type",
+                      "cid",
+                      "size",
+                      "durationMs"
+                    ]
+                  },
+                  "file": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "type": {
+                        "type": "string",
+                        "max": 255,
+                        "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+"
+                      },
+                      "cid": {
+                        "type": "cid"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "min": 0
+                      },
+                      "secret": {
+                        "type": "key",
+                        "role": [
+                          "file"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "min": 1,
+                        "max": 255
+                      },
+                      "alt": {
+                        "type": "string",
+                        "max": 4000
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "type",
+                      "cid",
+                      "size",
+                      "name"
+                    ]
+                  }
+                },
+                "index": [
+                  "exact"
+                ]
+              },
+              "max": 20
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            },
+            "withdrawn": {
+              "type": "boolean",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "repository",
+            "title",
+            "content"
+          ]
+        }
+      },
+      "id": "bafkreih3tadkoyqupm3a6urpq5lfcmdragzaek4g3ncj657jusbgk3lmvi",
+      "indexes": {
+        "body.repository": [
+          "exact"
+        ],
+        "body.title": [
+          "prefix",
+          "text"
+        ],
+        "body.content": [
+          "text"
+        ],
+        "body.mentions": [
+          "exact"
+        ],
+        "body.topics": [
+          "exact"
+        ],
+        "body.media.variant": [
+          "exact"
+        ],
+        "body.withdrawn": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "pull-request (the spec's)",
+      "definition": {
+        "name": "pull-request",
+        "slot": {
+          "type": "string",
+          "max": 128,
+          "pattern": "[A-Za-z0-9._~\\-]+"
+        },
+        "types": {
+          "image": {
+            "type": "object",
+            "fields": {
+              "url": {
+                "type": "url",
+                "max": 2048
+              },
+              "type": {
+                "type": "string",
+                "max": 64,
+                "pattern": "image/[a-z0-9.+\\-]+"
+              },
+              "cid": {
+                "type": "cid"
+              },
+              "size": {
+                "type": "integer",
+                "min": 1,
+                "max": 524288
+              },
+              "secret": {
+                "type": "key",
+                "role": [
+                  "file"
+                ]
+              },
+              "width": {
+                "type": "integer",
+                "min": 1
+              },
+              "height": {
+                "type": "integer",
+                "min": 1
+              },
+              "thumbhash": {
+                "type": "base64url",
+                "min": 23,
+                "max": 48
+              },
+              "alt": {
+                "type": "string",
+                "max": 4000
+              },
+              "full": {
+                "type": "object",
+                "fields": {
+                  "url": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "type": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "image/[a-z0-9.+\\-]+"
+                  },
+                  "cid": {
+                    "type": "cid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "secret": {
+                    "type": "key",
+                    "role": [
+                      "file"
+                    ]
+                  },
+                  "width": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "min": 1
+                  }
+                },
+                "required": [
+                  "url",
+                  "type",
+                  "cid",
+                  "size",
+                  "width",
+                  "height"
+                ]
+              }
+            },
+            "required": [
+              "url",
+              "type",
+              "cid",
+              "size",
+              "width",
+              "height",
+              "thumbhash"
+            ]
+          }
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "repository": {
+              "type": "address",
+              "index": [
+                "exact"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "min": 1,
+              "max": 256,
+              "index": [
+                "prefix",
+                "text"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "max": 100000,
+              "index": [
+                "text"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 128,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_·־׳״་༌‌‍〃〜゛゜゠・꙾～]+"
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "media": {
+              "type": "array",
+              "of": {
+                "type": "union",
+                "variants": {
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
+                  },
+                  "video": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "type": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "video/[a-z0-9.+\\-]+"
+                      },
+                      "cid": {
+                        "type": "cid"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "secret": {
+                        "type": "key",
+                        "role": [
+                          "file"
+                        ]
+                      },
+                      "width": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "height": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "poster": {
+                        "type": "ref",
+                        "to": "image"
+                      },
+                      "alt": {
+                        "type": "string",
+                        "max": 4000
+                      },
+                      "renditions": {
+                        "type": "array",
+                        "of": {
+                          "type": "object",
+                          "fields": {
+                            "url": {
+                              "type": "url",
+                              "max": 2048
+                            },
+                            "type": {
+                              "type": "string",
+                              "max": 64,
+                              "pattern": "video/[a-z0-9.+\\-]+"
+                            },
+                            "cid": {
+                              "type": "cid"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "min": 1
+                            },
+                            "secret": {
+                              "type": "key",
+                              "role": [
+                                "file"
+                              ]
+                            },
+                            "width": {
+                              "type": "integer",
+                              "min": 1
+                            },
+                            "height": {
+                              "type": "integer",
+                              "min": 1
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "type",
+                            "cid",
+                            "size",
+                            "width",
+                            "height"
+                          ]
+                        },
+                        "min": 1,
+                        "max": 8
+                      },
+                      "captions": {
+                        "type": "array",
+                        "of": {
+                          "type": "object",
+                          "fields": {
+                            "language": {
+                              "type": "string",
+                              "max": 35,
+                              "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*"
+                            },
+                            "url": {
+                              "type": "url",
+                              "max": 2048
+                            },
+                            "type": {
+                              "type": "string",
+                              "max": 64,
+                              "pattern": "text/[a-z0-9.+\\-]+"
+                            },
+                            "cid": {
+                              "type": "cid"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "min": 1,
+                              "max": 524288
+                            },
+                            "secret": {
+                              "type": "key",
+                              "role": [
+                                "file"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "language",
+                            "url",
+                            "type",
+                            "cid",
+                            "size"
+                          ]
+                        },
+                        "min": 1,
+                        "max": 32
+                      },
+                      "loop": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "type",
+                      "cid",
+                      "size",
+                      "width",
+                      "height",
+                      "durationMs",
+                      "poster"
+                    ]
+                  },
+                  "audio": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "type": {
+                        "type": "string",
+                        "max": 64,
+                        "pattern": "audio/[a-z0-9.+\\-]+"
+                      },
+                      "cid": {
+                        "type": "cid"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "secret": {
+                        "type": "key",
+                        "role": [
+                          "file"
+                        ]
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "min": 1
+                      },
+                      "alt": {
+                        "type": "string",
+                        "max": 4000
+                      },
+                      "captions": {
+                        "type": "array",
+                        "of": {
+                          "type": "object",
+                          "fields": {
+                            "language": {
+                              "type": "string",
+                              "max": 35,
+                              "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*"
+                            },
+                            "url": {
+                              "type": "url",
+                              "max": 2048
+                            },
+                            "type": {
+                              "type": "string",
+                              "max": 64,
+                              "pattern": "text/[a-z0-9.+\\-]+"
+                            },
+                            "cid": {
+                              "type": "cid"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "min": 1,
+                              "max": 524288
+                            },
+                            "secret": {
+                              "type": "key",
+                              "role": [
+                                "file"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "language",
+                            "url",
+                            "type",
+                            "cid",
+                            "size"
+                          ]
+                        },
+                        "min": 1,
+                        "max": 32
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "type",
+                      "cid",
+                      "size",
+                      "durationMs"
+                    ]
+                  },
+                  "file": {
+                    "type": "object",
+                    "fields": {
+                      "url": {
+                        "type": "url",
+                        "max": 2048
+                      },
+                      "type": {
+                        "type": "string",
+                        "max": 255,
+                        "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+"
+                      },
+                      "cid": {
+                        "type": "cid"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "min": 0
+                      },
+                      "secret": {
+                        "type": "key",
+                        "role": [
+                          "file"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "min": 1,
+                        "max": 255
+                      },
+                      "alt": {
+                        "type": "string",
+                        "max": 4000
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "type",
+                      "cid",
+                      "size",
+                      "name"
+                    ]
+                  }
+                },
+                "index": [
+                  "exact"
+                ]
+              },
+              "max": 20
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "summary": {
+                    "type": "string",
+                    "max": 1000
+                  },
+                  "image": {
+                    "type": "ref",
+                    "to": "image"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            },
+            "withdrawn": {
+              "type": "boolean",
+              "index": [
+                "exact"
+              ]
+            },
+            "draft": {
+              "type": "boolean",
+              "index": [
+                "exact"
+              ]
+            },
+            "branch": {
+              "type": "string",
+              "min": 1,
+              "max": 255,
+              "index": [
+                "exact"
+              ]
+            },
+            "base": {
+              "type": "string",
+              "pattern": "[0-9a-f]{40}|[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "[0-9a-f]{40}|[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "packs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "cid": {
+                    "type": "cid"
+                  },
+                  "size": {
+                    "type": "integer",
+                    "min": 1
+                  },
+                  "secret": {
+                    "type": "key",
+                    "role": [
+                      "file"
+                    ]
+                  }
+                },
+                "required": [
+                  "cid",
+                  "size"
+                ]
+              },
+              "min": 1,
+              "max": 64,
+              "unique": true
+            },
+            "mirrors": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 2048,
+                "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*"
+              },
+              "min": 1,
+              "max": 8,
+              "unique": true
+            }
+          },
+          "required": [
+            "repository",
+            "title",
+            "content",
+            "branch",
+            "base",
+            "commit"
+          ]
+        }
+      },
+      "id": "bafkreia5cqyljz4ef5u7vll2ns63gtthf2nyut3baayeffwn6qnmrrhxvy",
+      "indexes": {
+        "body.repository": [
+          "exact"
+        ],
+        "body.title": [
+          "prefix",
+          "text"
+        ],
+        "body.content": [
+          "text"
+        ],
+        "body.mentions": [
+          "exact"
+        ],
+        "body.topics": [
+          "exact"
+        ],
+        "body.media.variant": [
+          "exact"
+        ],
+        "body.withdrawn": [
+          "exact"
+        ],
+        "body.draft": [
+          "exact"
+        ],
+        "body.branch": [
+          "exact"
+        ],
+        "body.base": [
+          "exact"
+        ],
+        "body.commit": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "issue-status (the spec's)",
+      "definition": {
+        "name": "issue-status",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "body.subject"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "repository": {
+              "type": "address",
+              "index": [
+                "exact"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "values": [
+                "open",
+                "closed",
+                "merged"
+              ],
+              "index": [
+                "exact"
+              ]
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "[0-9a-f]{40}|[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "topics": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_·־׳״་༌‌‍〃〜゛゜゠・꙾～]+"
+              },
+              "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 128,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "subject",
+            "repository",
+            "status"
+          ]
+        }
+      },
+      "id": "bafkreiexla76m2x27hhcjkjyp75l2pgvk25r44ie3una6ztu5h2riq4xai",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ],
+        "body.repository": [
+          "exact"
+        ],
+        "body.status": [
+          "exact"
+        ],
+        "body.commit": [
+          "exact"
+        ],
+        "body.topics": [
+          "exact"
+        ],
+        "body.mentions": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "channel-message (the spec's)",
       "definition": {
         "name": "channel-message",

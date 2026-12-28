@@ -131,7 +131,9 @@
           }
         }
       },
-      "expected": []
+      "expected": [
+        "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq"
+      ]
     },
     {
       "name": "the same bounds as separate conditions: each finds its own element",
@@ -152,6 +154,7 @@
         }
       },
       "expected": [
+        "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq",
         "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu"
       ]
     },
@@ -291,6 +294,16 @@
         "bafkreianoorkcncg3ew7dalggm7bs6z7gqltisgr6e4usscvzgs3rpxame",
         "bafkreifpd4ondzf62ahleewq74m5bgpcp3tpot73v7vhc3dcnsqtcept6e",
         "bafkreich7cv7r4dujny4cohk4fd26joiw7ff2ncaar4jvhljvfqjlfekcu",
+        "bafkreihgqngmkw4lyx6mb5qxhclgpa3dyfgqla6pataqqxnwvryteyhreq",
+        "bafkreiaau7qvz2m55vblhvazdp2iydh3lheiiftnjpq22dicxtmpwrtcxe",
+        "bafkreie7c2a7rb4uy3n3c4vvoldwk2cgaerbka7bfuasx62ejeazboxz54",
+        "bafkreifeqjdmpui6bqreimuza6bwpo2smojxl2llymwmdm3sfcwezraqm4",
+        "bafkreibbv6joameaoup46tdt2yyrcdlu2gli5jkzvsy7a5hwopdkulb6zq",
+        "bafkreig4ua7y7uzbxzt6kueb3hw2tj6pvawntyuzdb5podn2mytbpu7fzy",
+        "bafkreigbgdvhul3gipwqrs6ktvn4egb2uafx66i6jk5aznv2ml5dqpyy2y",
+        "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq",
+        "bafkreifbjjzciflawyuazwi74h7yavbzbsveyfto6fo3g4ukzezntsftri",
+        "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu",
         "bafkreihsaiuwya77vnqzvuwh3ihcy6y6ccqvybnol5enqcwjvo2m4xhjou",
         "bafkreia7siwejl6ngo5kyqnmn4olbqcys3xcy6vkycnptpvnm3vup7bzvu",
         "bafkreigvb2g5gupmc7fwu2hak2c3im6bnuhjznx3hsp524xqz5x6g4mbva",
@@ -309,11 +322,7 @@
         "bafkreid55z6pufafxo3z275mwuf2rhlhoybiazxgjk6vcpsfllz4uanpoi",
         "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu",
         "bafkreiejvak2ko3g5ky2spas32ov3ctt7pll73c2ux3ox4xfwfkjfwrnnm",
-        "bafkreihtu5v64sns3vqaqq4op4s45r5omy6dsfbvtn4f5rcjr5ey43zw2a",
-        "bafkreidxvwcrloln7xlk2wyqef2yrh4cvzrec7ltozko2dvdlfwcttyf2u",
-        "bafkreigaewkyjwjqjltmjbw23eeccidueog2fln67lnamlov3rv446kbmq",
-        "bafkreiht6btrs34dlspxaey2peh7nz4q6nxkmyj3ydmxah4p3thpcnwhwa",
-        "bafkreifvnpc6fp3clrwtjnxruureboddvjrs227tfbfrdwvhvcrifirj5u"
+        "bafkreihtu5v64sns3vqaqq4op4s45r5omy6dsfbvtn4f5rcjr5ey43zw2a"
       ]
     },
     {
@@ -688,7 +697,8 @@
         "bafkreie453hop7fzgzqzzy6rghiz27s25zrclat5m4tl5sseuysjffvssm",
         "bafkreiblegwjcbqsaeaaivslm2hjzz233vokbdatz3a2kcdmqbllsz65lq",
         "bafkreiay6tahkviw72seat5mtm4umaubszr3co4kishj253gkou3u3hp3e",
-        "bafkreich7cv7r4dujny4cohk4fd26joiw7ff2ncaar4jvhljvfqjlfekcu"
+        "bafkreich7cv7r4dujny4cohk4fd26joiw7ff2ncaar4jvhljvfqjlfekcu",
+        "bafkreifeqjdmpui6bqreimuza6bwpo2smojxl2llymwmdm3sfcwezraqm4"
       ]
     },
     {
@@ -875,6 +885,16 @@
         "bafkreianoorkcncg3ew7dalggm7bs6z7gqltisgr6e4usscvzgs3rpxame",
         "bafkreifpd4ondzf62ahleewq74m5bgpcp3tpot73v7vhc3dcnsqtcept6e",
         "bafkreich7cv7r4dujny4cohk4fd26joiw7ff2ncaar4jvhljvfqjlfekcu",
+        "bafkreihgqngmkw4lyx6mb5qxhclgpa3dyfgqla6pataqqxnwvryteyhreq",
+        "bafkreiaau7qvz2m55vblhvazdp2iydh3lheiiftnjpq22dicxtmpwrtcxe",
+        "bafkreie7c2a7rb4uy3n3c4vvoldwk2cgaerbka7bfuasx62ejeazboxz54",
+        "bafkreifeqjdmpui6bqreimuza6bwpo2smojxl2llymwmdm3sfcwezraqm4",
+        "bafkreibbv6joameaoup46tdt2yyrcdlu2gli5jkzvsy7a5hwopdkulb6zq",
+        "bafkreig4ua7y7uzbxzt6kueb3hw2tj6pvawntyuzdb5podn2mytbpu7fzy",
+        "bafkreigbgdvhul3gipwqrs6ktvn4egb2uafx66i6jk5aznv2ml5dqpyy2y",
+        "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq",
+        "bafkreifbjjzciflawyuazwi74h7yavbzbsveyfto6fo3g4ukzezntsftri",
+        "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu",
         "bafkreidfe5rkqmppc5koq55zr5dhr3nqlym3btwjewsby2cdrndhhl27ae",
         "bafkreieg5dtzynvzizsnywvsg4lwrfgsvbuxj62petzcd7ogvbyk22vsq4",
         "bafkreian5ls5ei4uiy4bc6jzg5srg2gh6tmyd42hmmst3hnox7efbvbmai",
@@ -1453,6 +1473,62 @@
       },
       "expected": [
         "bafkreigvb2g5gupmc7fwu2hak2c3im6bnuhjznx3hsp524xqz5x6g4mbva"
+      ]
+    },
+    {
+      "name": "issues that are open: neither withdrawn, nor closed by the repository's author, whatever others say",
+      "query": {
+        "where": {
+          "kind": "bafkreih3tadkoyqupm3a6urpq5lfcmdragzaek4g3ncj657jusbgk3lmvi",
+          "body.repository": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreibrqrdyd6fu2ocefeql7rjp3cycfinv553ro2t5e4amdlbio2rvp4/lantern",
+          "body.withdrawn": {
+            "$ne": true
+          },
+          "meta.uri": {
+            "$nin": {
+              "$from": {
+                "kind": "bafkreiexla76m2x27hhcjkjyp75l2pgvk25r44ie3una6ztu5h2riq4xai",
+                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+                "body.repository": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreibrqrdyd6fu2ocefeql7rjp3cycfinv553ro2t5e4amdlbio2rvp4/lantern",
+                "body.status": {
+                  "$in": [
+                    "closed",
+                    "merged"
+                  ]
+                }
+              },
+              "$select": "body.subject"
+            }
+          }
+        }
+      },
+      "expected": [
+        "bafkreig4ua7y7uzbxzt6kueb3hw2tj6pvawntyuzdb5podn2mytbpu7fzy"
+      ]
+    },
+    {
+      "name": "pull requests for a branch",
+      "query": {
+        "where": {
+          "kind": "bafkreia5cqyljz4ef5u7vll2ns63gtthf2nyut3baayeffwn6qnmrrhxvy",
+          "body.repository": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreibrqrdyd6fu2ocefeql7rjp3cycfinv553ro2t5e4amdlbio2rvp4/lantern",
+          "body.branch": "main"
+        }
+      },
+      "expected": [
+        "bafkreibbv6joameaoup46tdt2yyrcdlu2gli5jkzvsy7a5hwopdkulb6zq"
+      ]
+    },
+    {
+      "name": "copies of a project, by the first commit",
+      "query": {
+        "where": {
+          "kind": "bafkreibrqrdyd6fu2ocefeql7rjp3cycfinv553ro2t5e4amdlbio2rvp4",
+          "body.firstCommit": "42d01ffed43858dded65b4dc31e04dd4e07dfd86"
+        }
+      },
+      "expected": [
+        "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu"
       ]
     },
     {
@@ -3304,6 +3380,45 @@
       }
     },
     {
+      "name": "issues with their statuses, by the repository's author",
+      "query": {
+        "where": {
+          "kind": {
+            "$in": [
+              "bafkreih3tadkoyqupm3a6urpq5lfcmdragzaek4g3ncj657jusbgk3lmvi",
+              "bafkreia5cqyljz4ef5u7vll2ns63gtthf2nyut3baayeffwn6qnmrrhxvy"
+            ]
+          },
+          "body.repository": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreibrqrdyd6fu2ocefeql7rjp3cycfinv553ro2t5e4amdlbio2rvp4/lantern"
+        },
+        "include": [
+          {
+            "where": {
+              "kind": "bafkreiexla76m2x27hhcjkjyp75l2pgvk25r44ie3una6ztu5h2riq4xai",
+              "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+              "body.subject": {
+                "$in": {
+                  "$select": "meta.uri"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "records": [
+          "bafkreibbv6joameaoup46tdt2yyrcdlu2gli5jkzvsy7a5hwopdkulb6zq",
+          "bafkreig4ua7y7uzbxzt6kueb3hw2tj6pvawntyuzdb5podn2mytbpu7fzy",
+          "bafkreigbgdvhul3gipwqrs6ktvn4egb2uafx66i6jk5aznv2ml5dqpyy2y",
+          "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq"
+        ],
+        "included": [
+          "bafkreie7c2a7rb4uy3n3c4vvoldwk2cgaerbka7bfuasx62ejeazboxz54",
+          "bafkreifeqjdmpui6bqreimuza6bwpo2smojxl2llymwmdm3sfcwezraqm4"
+        ]
+      }
+    },
+    {
       "name": "comments with what they answer, by its URI, if a record, and then the keys of both",
       "query": {
         "where": {
@@ -4258,22 +4373,22 @@
         "split": 3
       },
       "expected": {
-        "count": 96,
+        "count": 106,
         "ranges": [
           {
             "from": "2025-12-06T23:59:59.000Z",
-            "count": 32,
-            "fingerprint": "bafkreif3amd4kp4s4btjakhbncrtylr4anfvmgy6iidsj5byfrsnw5a7pm"
+            "count": 36,
+            "fingerprint": "bafkreihyh57hqewxredy73jmlkalisqz4d3hygoy7gvvca37ckyf6iq2zi"
           },
           {
-            "from": "2025-12-07T00:06:43.623Z",
-            "count": 32,
-            "fingerprint": "bafkreidcxvcbu3g7tgjcrjv42rv4md4pz4tg4j2qc743gaaf7vih6jflcm"
+            "from": "2025-12-07T00:06:43.585Z",
+            "count": 36,
+            "fingerprint": "bafkreifonfwgtjmihznipvfpmfm2f3rdsfqi77rcxfsgnbuyg5v3bitj3m"
           },
           {
-            "from": "2025-12-07T00:06:46.000Z",
-            "count": 32,
-            "fingerprint": "bafkreierxqfegochu7y66ytj5imlpo4ecf6fyovmkpbr4w4lrrs2z62ooq"
+            "from": "2025-12-07T00:06:45.490Z",
+            "count": 34,
+            "fingerprint": "bafkreidhuaol5i7aifzx4xz2fkyfnplmyr4lgijjdgyeg275h6gwoagfe4"
           }
         ]
       }

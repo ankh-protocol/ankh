@@ -52,6 +52,8 @@ const ICONS = {
   code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
   program: '<path d="M3 5h18v14H3zM3 9h18"/><path d="M6 7h.01"/>',
+  branch: '<circle cx="7" cy="5" r="2.200"/><circle cx="7" cy="19" r="2.200"/><circle cx="17" cy="8" r="2.200"/><path d="M7 7.200v9.600M17 10.200c0 4-10 2.500-10 6"/>',
+  dot: '<circle cx="12" cy="12" r="9"/><path d="M12 12h.01"/>',
   mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   flag: '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>',
   leave: '<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>',
@@ -255,6 +257,19 @@ function buildName(v: View, path: string): string {
   const name = PACKAGES[type];
   if (!name) throw new Error(`explain/preview.ts has no name for ${type}`);
   return v.has(`${path}/os`) ? `${SYSTEMS[v.text(`${path}/os`)]} ${name}` : name;
+}
+
+/** The name of the repository that an issue or a pull request is about. */
+const inRepository = (v: View) => v.part('body/repository', mono(v.text('body/repository').split('/').at(-1)!), { note: 'The record has the address, which ends in the repository’s name.' });
+
+/** The little Markdown that the examples have: paragraphs, numbered lists and code. */
+function markdown(v: View): Element {
+  const inline = (s: string) => s.split('`').map((t, i) => (i % 2 ? mono(t) : t));
+  const blocks = v.text('body/content').split('\n\n').map((block) => {
+    const lines = block.split('\n');
+    return lines.every((l) => /^\d+\. /.test(l)) ? h('ol', lines.map((l) => h('li', inline(l.replace(/^\d+\. /, ''))))) : h('p', inline(block));
+  });
+  return v.part('body/content', blocks, { as: 'div', className: 'pv-content' });
 }
 
 interface Drawing {
@@ -595,6 +610,58 @@ const DRAWINGS: Record<string, Drawing> = {
         ),
       ),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), h('span', ['Channel: ', v.part('body/channel', v.text('body/channel'))]), h('span', ['Built from ', v.part('body/commit', mono(v.text('body/commit').slice(0, 7)))])),
+    ],
+  },
+  repository: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged'] }, [icon('code'), v.person('author'), '/', v.plain('slot', { note: 'The name that it’s cloned by.' })]), v.each('body/topics').map((p) => v.part(p, v.text(p), { className: 'pv-badge' }))),
+      div('pv-line', v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' })),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div('pv-facts', fact('License', v.plain('body/license')), fact('First commit', v.part('body/firstCommit', mono(v.text('body/firstCommit').slice(0, 7))))),
+      line(v.part('body/url', [icon('link'), host(v.text('body/url'))], { className: 'pv-tagged pv-link' }), v.each('body/clone').map((p) => v.part(p, [icon('server'), host(v.text(p))], { className: 'pv-tagged' })), v.when('updated', day, 'Changed ')),
+    ],
+  },
+  'repository-state': {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged'] }, [icon('branch'), v.person('author'), 'pushed to', v.plain('slot', { note: 'The slot is that of the [Repository](kinds/repository.md).' })]), v.when('updated')),
+      div(
+        'pv-facts',
+        fact('Main branch at', v.part('body/commit', mono(v.text('body/commit').slice(0, 7)))),
+        fact('Branches and commits', v.part('body/manifest', [icon('download'), `${v.text('body/manifest/size')} bytes`], { className: 'pv-tagged', note: 'Only the manifest’s size. It lists the branches, and the packs that have the commits.' })),
+        fact('Kept on', v.each('body/mirrors').map((p) => v.part(p, [icon('server'), host(v.text(p))], { className: 'pv-tagged' }))),
+      ),
+    ],
+  },
+  issue: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged'] }, [icon('dot'), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' })]), v.each('body/topics').map((p) => v.part(p, v.text(p), { className: 'pv-badge' }))),
+      markdown(v),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), h('span', ['In ', inRepository(v)]), v.when('published')),
+    ],
+  },
+  'pull-request': {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged'] }, [icon('branch'), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' })])),
+      markdown(v),
+      div(
+        'pv-facts',
+        fact('Into', v.plain('body/branch'), 'of', inRepository(v)),
+        fact('Commits', v.part('body/base', mono(v.text('body/base').slice(0, 7))), '…', v.part('body/commit', mono(v.text('body/commit').slice(0, 7)))),
+        fact('To fetch', v.each('body/packs').map((p) => v.part(p, [icon('download'), `${(Number(v.text(`${p}/size`)) / 1024).toFixed(1)} KiB`], { className: 'pv-tagged' }))),
+      ),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.when('updated', moment, 'Changed ')),
+    ],
+  },
+  'issue-status': {
+    caption: 'As an app might show it, under the pull request',
+    draw: (v) => [
+      div('pv-event', icon('branch'), v.person('author'), v.part('body/status', v.text('body/status'), { className: 'pv-badge' }), 'as', v.part('body/commit', mono(v.text('body/commit').slice(0, 7))), v.when('updated')),
+      v.fetched('body/subject', 'Draw the lantern in small windows'),
+      line(v.each('body/topics').map((p) => v.part(p, v.text(p), { className: 'pv-badge' }))),
     ],
   },
   'channel-message': {

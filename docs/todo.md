@@ -111,6 +111,8 @@ way to look it up that no one runs, such as a hash table shared by relays?
   the IETF's, which may still change. `files/` doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
+- A key limited to a repository's state may move any of its branches
+  ([Who may push](../kinds/repository.md#who-may-push)), as they're in a file.
 - Who pays: a file server may ask for a challenge
   ([10 §2](../spec/10-policy.md#2-challenges)), but `/info` can't say what storage
   costs before that.
@@ -176,6 +178,8 @@ and approvals and removals of single records, where a
 
 - An app's name and description in several languages.
 - That whoever holds an Android certificate is who publishes the app.
+- For [Pull request](../kinds/pull-request.md)s: comments on a line, approvals, and
+  what tests of a commit found.
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
@@ -205,6 +209,9 @@ Porting them also tests the schema and its limits.
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
+- **Repositories** ([Repository state](../kinds/repository-state.md)): whether a
+  browser can clone one, and how a very large one fares; and a gateway that serves
+  them as an ordinary Git server, for programs that know only those.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
 - **A conformance suite** that checks any relay over HTTP against
   [07 §5](../spec/07-relays.md#5-what-every-relay-supports), whose limits

@@ -160,6 +160,15 @@ Named by their definition's hash: no registry
 | `31990` (NIP-89) | the same `app`: `k` tags and URLs are its `opens`. A `url` ends where the URI goes, so one with more after `<bech32>` can't be carried over | a name |
 | `31989` (NIP-89) | a `reaction` to the app ([Opening records](../kinds/app.md#opening-records)) | made from its subject |
 
+| `30617` (NIP-34) | `repository` ([Repository](../kinds/repository.md)): `description` as `summary`, `web` as `url`, `r` with `euc` as `firstCommit`, `t` as `topics`. `relays` are the author's homes. `maintainers` hold keys of the repository's author, so a list can't be carried over | a name: a `d` tag may have capitals |
+| `30618` | `repository-state` ([Repository state](../kinds/repository-state.md)): `refs/…` tags and `HEAD` go to its manifest, with the packs that have the commits. The event has no packs, so they're made from a clone | the repository's |
+| `1617` | `pull-request`, one for a whole series, once its patches are applied to a clone | random |
+| `1618`, `1619` | `pull-request` ([Pull request](../kinds/pull-request.md)): `c` as `commit`, `merge-base` as `base`, `subject` as `title`. What's at `clone` goes in packs, and an update is an edit | random |
+| `1621` | `issue` ([Issue](../kinds/issue.md)): `subject` as `title`, `t` as `topics` | random |
+| `1630`–`1632` | `issue-status` ([Issue status](../kinds/issue-status.md)): `open`, `merged` or `closed`. One by the issue's own author is its `withdrawn` | made from its subject |
+| `1633` | `draft` in the pull request | |
+| `10317` | none: whoever pushes picks file servers, which `mirrors` names | |
+
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works
   on every relay at once. Relays validate and index by it

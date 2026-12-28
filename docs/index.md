@@ -304,6 +304,8 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes, and the servers that hold their files | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 | `invitation` | A code that lets someone into a space | [Invitation](../kinds/invitation.md) |
+| `issue-status` | What became of an issue or a pull request | [Issue status](../kinds/issue-status.md) |
+| `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
 | `join-request` | Asks a space's owner to be let in | [Join request](../kinds/join-request.md) |
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
@@ -319,9 +321,12 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `poll` | A question with answers to choose from | [Poll](../kinds/poll.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
+| `pull-request` | Commits for a repository to take | [Pull request](../kinds/pull-request.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
 | `release` | One version of an app | [Release](../kinds/release.md) |
 | `report` | A request to look at something | [Report](../kinds/report.md) |
+| `repository` | A Git repository | [Repository](../kinds/repository.md) |
+| `repository-state` | Where a repository's branches are, and its packs | [Repository state](../kinds/repository-state.md) |
 | `repost` | Something passed on | [Repost](../kinds/repost.md) |
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-leave` | That someone left a room | [Room leave](../kinds/room-leave.md) |
