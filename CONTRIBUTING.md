@@ -153,6 +153,9 @@ read those.
   with a signer elsewhere goes through the same calls as one that's here.
 - Whatever the site asks or says over a page is a dialog of its own, from
   `scripts/dialog.ts`: never `alert`, `confirm` or `prompt`.
+- Signing up and logging in are in `scripts/accounts/join.ts`, and any button with
+  `data-join` opens them. What a dialog calls things is what other sites do: sign up,
+  log in, recovery phrase.
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.
 - A relay for everyone new to the site would go in `site/src/relays.ts`. There's

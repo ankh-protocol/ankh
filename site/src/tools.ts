@@ -21,7 +21,7 @@ export const TOOLS: Tool[] = [
     slug: 'accounts',
     title: 'Accounts',
     sign: 'S34',
-    about: 'Make an account, restore one, or sign in with a signer that’s elsewhere. The other tools sign with them.',
+    about: 'Your name, your recovery phrase, and the apps that use your account.',
     rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/13-signers/']],
   },
   {

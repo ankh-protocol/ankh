@@ -1,170 +1,108 @@
 ---
-// Makes accounts, signs in to those that are elsewhere, and lists them all.
+// The settings of the account in use, and the others. Signing up and logging in
+// are dialogs, which any page opens (scripts/accounts/join.ts).
 
 import Relays from '../components/Relays.astro';
+import { ICONS } from '../icons';
 ---
 
-<section class="step" id="yours" hidden>
-  <h2>Yours</h2>
-  <ul class="rows" id="list"></ul>
-</section>
-
-<section class="step" id="add">
-  <h2 id="add-title">Add an account</h2>
-  <label class="field-name" for="name">What to call it, here alone</label>
-  <input class="line small" id="name" maxlength="64" autocomplete="off" placeholder="My account" />
-
-  <div class="ways">
-    <details name="way" open>
-      <summary>Make a new one</summary>
-      <p>It’s made from 24 words, which are the account: whoever has them is you, for ever. This browser keeps them, and shows them whenever you ask. Save them elsewhere too, as they’re all that brings the account back if this browser’s data is cleared.</p>
-      <div class="acts"><button type="button" class="act" id="make">Make an account</button></div>
-    </details>
-
-    <details name="way">
-      <summary>Restore one from its words</summary>
-      <p>Any signer’s, if it makes keys as the specification says. If one of your relays has its encryption keys, what was encrypted to you opens here too.</p>
-      <label class="field-name" for="typed">The words</label>
-      <textarea id="typed" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-      <div class="acts"><button type="button" class="act" id="restore">Restore it</button></div>
-    </details>
-
-    <details name="way">
-      <summary>Use a signer on another device</summary>
-      <p>Its keys stay there, and it asks you there. If it shows a link that starts with <code>ankh+signer:</code>, paste it.</p>
-      <label class="field-name" for="uri">The signer’s link</label>
-      <textarea id="uri" class="json" rows="2" spellcheck="false" autocapitalize="off"></textarea>
-      <div class="acts"><button type="button" class="act" id="pair">Connect</button></div>
-      <p>Or show it one of this browser’s.</p>
-      <div class="acts"><button type="button" class="act quiet" id="invite">Make a link</button></div>
-      <div id="invitation" hidden>
-        <div class="qr" id="invite-qr"></div>
-        <output class="value" id="invite-uri"></output>
-        <div class="acts"><button type="button" class="act quiet" id="copy-invite">Copy</button></div>
-        <p class="note" aria-live="polite">Waiting for your signer to take it.</p>
-      </div>
-    </details>
-
-    <details name="way">
-      <summary>Use a browser extension</summary>
-      <p id="extension-said"></p>
-      <div class="acts"><button type="button" class="act" id="extension">Connect</button></div>
-    </details>
+<section class="step" id="out" hidden>
+  <h2>You’re not logged in</h2>
+  <p>Your account’s settings are here once you are.</p>
+  <div class="acts">
+    <button type="button" class="act" data-join="signup">Sign up</button>
+    <button type="button" class="act quiet" data-join="login">Log in</button>
   </div>
 </section>
 
-<Relays why="Where a new account’s keys are published, a restored one’s are looked for, and signers on other devices are met." />
+<section class="step settings" id="in" hidden>
+  <div class="me">
+    <span id="face"></span>
+    <div>
+      <h2 id="name"></h2>
+      <button type="button" class="id" id="copy" title="Copy your identity"></button>
+    </div>
+  </div>
+
+  <div class="nudge" id="nudge" hidden>
+    <Fragment set:html={ICONS.key} />
+    <p><strong>Save your recovery phrase</strong> If you lose this browser, it’s the only way back into your account.</p>
+    <button type="button" class="act" id="save">Save it now</button>
+  </div>
+
+  <div class="choices">
+    <button type="button" id="rename"><span>Name</span><small id="is-name"></small><Fragment set:html={ICONS.chevron} /></button>
+    <button type="button" id="phrase"><span>Recovery phrase</span><small id="is-phrase"></small><Fragment set:html={ICONS.chevron} /></button>
+    <p id="via"><span>Signs with</span><small id="is-via"></small></p>
+    <a href="/tools/signer/"><span>Connected apps</span><small id="is-apps"></small><Fragment set:html={ICONS.chevron} /></a>
+    <button type="button" class="danger" id="log-out"><span>Log out</span></button>
+  </div>
+
+  <h3>Other accounts</h3>
+  <div class="choices" id="others"></div>
+</section>
+
+<Relays why="Where your account can be found." />
 
 <script>
-  import { accounts, extension, face, short, signInWithExtension, use } from '../scripts/accounts';
-  import { get, onChange } from '../scripts/accounts/db';
-  import { recovery, remove, rename } from '../scripts/accounts/dialogs';
-  import { qr } from '../scripts/accounts/qr';
-  import { el } from '../scripts/dialog';
+  import { ICONS } from '../icons';
+  import { accounts, face, short, use } from '../scripts/accounts';
+  import { type Account, all, onChange } from '../scripts/accounts/db';
+  import { logOut, phrase, rename } from '../scripts/accounts/dialogs';
+  import { button, el } from '../scripts/dialog';
   import { onPage } from '../scripts/page';
-  import { copies, during, ref } from '../scripts/ref';
-  import { relays, someRelays } from '../scripts/relays';
+  import { copies } from '../scripts/ref';
 
-  const VIA = { here: 'Its keys are in this browser', extension: 'In a browser extension', remote: 'With a signer elsewhere' };
+  const VIA = { here: '', extension: 'Your browser extension', remote: 'Your other device' };
 
   onPage('[data-tool=accounts]', (place, signal) => {
     const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
-    const button = (id: string) => $<HTMLButtonElement>(id);
-    const name = $<HTMLInputElement>('name');
-    const [typed, uri] = [$<HTMLTextAreaElement>('typed'), $<HTMLTextAreaElement>('uri')];
+    let me: Account | undefined;
 
     const show = async () => {
-      const { list, current } = await accounts();
+      const [{ list, current }, hosts] = await Promise.all([accounts(), all('hosts')]);
       if (signal.aborted) return;
-      $('yours').hidden = list.length === 0;
-      $('add-title').textContent = list.length === 0 ? 'Add an account' : 'Add another';
-      $('list').replaceChildren(
-        ...list.map((a) => {
-          const row = document.createElement('li');
-          const about = document.createElement('div');
-          const title = document.createElement('strong');
-          title.textContent = a.name;
-          const says = document.createElement('small');
-          says.textContent = `${short(a.identity)} · ${VIA[a.via]}`;
-          says.title = a.identity;
-          about.append(title, says);
-          if (a.words !== undefined && !a.saved) about.append(el('small', 'Its recovery words are only in this browser. Save them elsewhere.', 'unsaved'));
-          const acts = document.createElement('div');
-          acts.className = 'acts';
-          const act = (text: string, f: (b: HTMLButtonElement) => void) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'act quiet small';
-            b.textContent = text;
-            b.addEventListener('click', () => f(b));
-            acts.append(b);
+      me = current;
+      $('out').hidden = current !== undefined;
+      $('in').hidden = current === undefined;
+      if (!current) return;
+      $('face').replaceChildren(face(current));
+      $('name').textContent = $('is-name').textContent = current.name;
+      $('copy').textContent = short(current.identity);
+      const unsaved = current.words !== undefined && !current.saved;
+      $('nudge').hidden = !unsaved;
+      $('phrase').hidden = current.via !== 'here';
+      $('is-phrase').textContent = unsaved ? 'Not saved yet' : current.words === undefined ? 'Not in this browser' : 'Saved';
+      $('via').hidden = current.via === 'here';
+      $('is-via').textContent = VIA[current.via];
+      const apps = hosts.filter((h) => h.grants.some(([id]) => id === current.identity)).length;
+      $('is-apps').textContent = apps === 0 ? 'None' : String(apps);
+      const add = button('', () => {}, 'plain');
+      add.dataset.join = 'login';
+      add.innerHTML = ICONS.plus;
+      add.append(el('span', 'Add an account'));
+      $('others').replaceChildren(
+        ...list
+          .filter((a) => a !== current)
+          .map((a) => {
+            const b = button('', () => use(a.identity), 'plain');
+            b.append(face(a), el('span', a.name), el('small', 'Switch'));
             return b;
-          };
-          const using = act(a === current ? 'In use' : 'Use', () => use(a.identity));
-          using.disabled = a === current;
-          copies(act('Copy identity', () => {}), () => a.identity);
-          act('Rename', () => rename(a, signal));
-          if (a.via === 'here') act('Recovery words', () => recovery(a, signal));
-          act('Remove', () => remove(a, signal));
-          row.append(face(a), about, acts);
-          return row;
-        }),
+          }),
+        add,
       );
     };
-    const update = () => void show().catch((e: Error) => {
-      $('yours').hidden = false;
-      $('list').textContent = e.message;
-    });
+    const update = () =>
+      void show().catch((e: Error) => {
+        $('out').hidden = false;
+        $('out').querySelector('p')!.textContent = e.message;
+      });
     onChange(update, signal);
     update();
 
-    /** It's the one in use now, and what was typed for it goes. */
-    const added = (identity: string) => {
-      use(identity);
-      name.value = typed.value = uri.value = '';
-      $('yours').scrollIntoView({ block: 'center' });
-    };
-
-    button('make').addEventListener('click', () =>
-      during(button('make'), 'Making its keys…', async () => {
-        const identity = await ref('create', name.value, relays());
-        added(identity);
-        const account = await get('accounts', identity);
-        if (account && !signal.aborted) recovery(account, signal);
-      }),
-    );
-    button('restore').addEventListener('click', () => during(button('restore'), 'Making its keys…', async () => added(await ref('restore', typed.value, name.value, relays()))));
-
-    button('pair').addEventListener('click', () => during(button('pair'), 'Waiting for your signer…', async () => added(await ref('pair', uri.value, name.value))));
-    let waiting = false;
-    button('invite').addEventListener('click', () =>
-      during(button('invite'), 'Making a link…', async () => {
-        const { uri: link } = await ref('invite', someRelays());
-        if (signal.aborted) return;
-        waiting = true;
-        $('invite-uri').textContent = link;
-        $('invite-qr').innerHTML = qr(link);
-        $('invitation').hidden = false;
-        void ref('invited')
-          .then(async (take) => {
-            if (take) added(await ref('takeInvited', name.value));
-          })
-          .then(() => ($('invitation').hidden = true))
-          .catch((e: Error) => ($('invitation').querySelector('.note')!.textContent = `${e.message}. Make another link to try again.`))
-          .finally(() => (waiting = false));
-      }),
-    );
-    copies(button('copy-invite'), () => $('invite-uri').textContent);
-    signal.addEventListener('abort', () => waiting && void ref('uninvite').catch(() => {}));
-
-    // An extension may put itself in the page after this has run.
-    const look = () => {
-      const has = extension() !== undefined;
-      button('extension').hidden = !has;
-      $('extension-said').textContent = has ? 'One is here. It asks you which identity to use.' : 'There’s none in this browser that signs for Ankh. None is known yet, but one that does what the specification says works here.';
-    };
-    look();
-    $('extension').closest('details')!.addEventListener('toggle', look);
-    button('extension').addEventListener('click', () => during(button('extension'), 'Asking it…', async () => added(await signInWithExtension(name.value))));
+    copies($<HTMLButtonElement>('copy'), () => me!.identity);
+    $('rename').addEventListener('click', () => rename(me!));
+    for (const id of ['phrase', 'save']) $(id).addEventListener('click', () => phrase(me!));
+    $('log-out').addEventListener('click', () => logOut(me!));
   });
 </script>

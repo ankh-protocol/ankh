@@ -8,7 +8,10 @@ import Relays from '../components/Relays.astro';
 <section class="step" id="without" hidden>
   <h2>First, an account</h2>
   <p>This is for accounts whose keys are in this browser, and there’s none yet.</p>
-  <p><a href="/tools/accounts/">Make or restore one</a></p>
+  <div class="acts">
+    <button type="button" class="act" data-join="signup">Sign up</button>
+    <button type="button" class="act quiet" data-join="login">Log in</button>
+  </div>
 </section>
 
 <section class="step" id="apps" hidden>

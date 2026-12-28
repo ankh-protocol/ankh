@@ -40,20 +40,20 @@ export async function ask(account: Account, request: SignerRequest): Promise<unk
 /** Has an account sign a record, given with what its definitions are. */
 export async function sign(account: Account, record: object, definitions: unknown[]): Promise<AnkhRecord> {
   const signed = (await ask(account, { method: 'sign', params: { identity: account.identity, record, definitions } })) as AnkhRecord;
-  if (signed.key !== account.keyRecord.slot) throw new Error('The signer has another key now. Remove this account and sign in again.');
+  if (signed.key !== account.keyRecord.slot) throw new Error('The signer has another key now. Log out of this account and in again.');
   const v = await ref('check', signed, account.keyRecord, definitions);
   if (v.state !== 'valid') throw new Error(`The signer gave a record that isn’t valid: ${v.why}.`);
   return signed;
 }
 
 /** Signs in with the browser extension. */
-export async function signInWithExtension(name: string): Promise<string> {
+export async function signInWithExtension(): Promise<string> {
   const signer = extension();
   if (!signer) throw new Error('There’s no extension that signs for Ankh in this browser.');
   const { identity, keyRecord } = (await signer({ method: 'connect', params: { client: { name: 'Ankh', url: location.origin } } })) as { identity: string; keyRecord: AnkhRecord };
   if (!(await ref('isKeyOf', identity, keyRecord))) throw new Error('The extension gave no valid key.');
-  if (await get('accounts', identity)) throw new Error('This account is here already.');
-  await put('accounts', { identity, name: name.trim().slice(0, 64) || 'My account', added: new Date().toISOString(), via: 'extension', keyRecord });
+  if (await get('accounts', identity)) throw new Error('You’re logged in to this account already.');
+  await put('accounts', { identity, name: 'My account', added: new Date().toISOString(), via: 'extension', keyRecord });
   return identity;
 }
 

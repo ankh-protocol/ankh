@@ -10,7 +10,7 @@ import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
 import { RelayClient, RelayError } from '../../../../ref/src/client.ts';
 import { b64u, timestamp } from '../../../../ref/src/codec.ts';
 import { derivationKey, keySeeds } from '../../../../ref/src/derive.ts';
-import { ALL_DEFINITIONS, AUTH_KIND, ENCRYPTION_KEY_KIND, standardKinds } from '../../../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, AUTH_KIND, ENCRYPTION_KEY_KIND, PROFILE_KIND, standardKinds } from '../../../../ref/src/kinds.ts';
 import { type AnkhRecord, createKeyRecord } from '../../../../ref/src/record.ts';
 import { type Connected, RemoteSigner, SignerHost } from '../../../../ref/src/remote.ts';
 import { AnkhSigner, type Grants, type Held, type Permission, type Question, type SignerAnswer, type SignerRequest } from '../../../../ref/src/signer.ts';
@@ -147,12 +147,15 @@ async function signHere(identity: string, request: SignerRequest): Promise<Signe
 /** The words in what the user typed. */
 function wordsIn(typed: string): string {
   const words = typed.trim().toLowerCase().split(/\s+/).join(' ');
-  if (!validateMnemonic(words, wordlist)) throw new Error('Those aren’t the words of an account. Check each one, and their order.');
+  if (!validateMnemonic(words, wordlist)) throw new Error('That isn’t a recovery phrase. Check each word, and their order.');
   return words;
 }
 
+/** A new account, until it's kept. */
+let made: { account: db.Account; introduce: Introduce } | undefined;
+
 async function isNew(identity: string): Promise<void> {
-  if (await db.get('accounts', identity)) throw new Error('This account is here already. Remove it first to sign in another way.');
+  if (await db.get('accounts', identity)) throw new Error('You’re logged in to this account already.');
 }
 
 async function add(account: db.Account): Promise<string> {
@@ -161,7 +164,15 @@ async function add(account: db.Account): Promise<string> {
   return account.identity;
 }
 
-const nameOr = (name: string) => name.trim().slice(0, 64) || 'My account';
+/** What an account is called: what the user says, or a name that none here has. */
+async function nameOr(name = ''): Promise<string> {
+  const said = name.trim().slice(0, 64);
+  if (said) return said;
+  const taken = (await db.all('accounts')).map((a) => a.name);
+  let n = 1;
+  while (taken.includes(n === 1 ? 'My account' : `My account ${n}`)) n++;
+  return n === 1 ? 'My account' : `My account ${n}`;
+}
 
 // ---------------------------------------------------------------------------
 // Accounts whose signer is elsewhere
@@ -180,9 +191,9 @@ function keeper() {
   };
 }
 
-async function addRemote(remote: RemoteSigner, { identity, keyRecord }: Connected, name: string, keep: ReturnType<typeof keeper>): Promise<string> {
+async function addRemote(remote: RemoteSigner, { identity, keyRecord }: Connected, keep: ReturnType<typeof keeper>): Promise<string> {
   try {
-    await add({ identity, name: nameOr(name), added: timestamp(now()), via: 'remote', keyRecord, channel: structuredClone(remote.state) });
+    await add({ identity, name: await nameOr(), added: timestamp(now()), via: 'remote', keyRecord, channel: structuredClone(remote.state) });
   } catch (e) {
     void remote.end();
     throw e;
@@ -395,7 +406,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
     } catch (e) {
       if (!(e instanceof RelayError) || e.work === undefined || e.work > MAX_WORK || e.page) throw e;
       // Only the root can do work on it, and that's in the words.
-      if (account.words === undefined) return { ...to, ok: false, message: account.via === 'here' ? 'It wants work on the record of your key, which takes your recovery words. Add them to the account, under Accounts.' : 'It wants work on the record of your key, which only your signer can do.' };
+      if (account.words === undefined) return { ...to, ok: false, message: account.via === 'here' ? 'It wants work on the record of your key, which takes your recovery phrase. Add it in your account’s settings.' : 'It wants work on the record of your key, which only your signer can do.' };
       const { keyRecord, keys } = await introduction(rootOf(account.words), signer('falcon512', b64u.decode(account.keys!.signing)).key, account)([url]);
       await db.change('accounts', account.identity, { keyRecord, keys });
     }
@@ -423,27 +434,44 @@ async function encryptionKeyOf(account: db.Account, relays: string[]): Promise<s
 // ---------------------------------------------------------------------------
 
 export const accountOps = {
-  /** Makes an account, and keeps it with its words. */
-  async create(name: string, relays: string[]): Promise<string> {
-    const { introduce } = await fromWords(generateMnemonic(wordlist, 256), []);
-    return add({ ...(await introduce(relays)), name: nameOr(name) });
+  /** Makes an account, and gives its identity. It isn't kept until `keepMade`. */
+  async create(): Promise<string> {
+    made = await fromWords(generateMnemonic(wordlist, 256), []);
+    return made.account.identity;
   },
-  async restore(typed: string, name: string, relays: string[]): Promise<string> {
-    const { account, introduce } = await fromWords(wordsIn(typed), relays);
+  async keepMade(name: string, relays: string[]): Promise<string> {
+    if (!made) throw new Error('That didn’t work. Try again.');
+    const { introduce } = made;
+    const identity = await add({ ...(await introduce(relays)), name: await nameOr(name) });
+    made = undefined;
+    return identity;
+  },
+  async restore(typed: string, relays: string[]): Promise<string> {
+    const words = wordsIn(typed);
+    const { account, introduce } = await fromWords(words, relays);
     await isNew(account.identity);
-    return add({ ...(await introduce(relays)), name: nameOr(name), saved: true });
+    return add({ ...(await introduce(relays)), name: await nameOr(), saved: true });
+  },
+  /** What an account's profile calls it, if a relay has that. */
+  async profileName(identity: string, relays: string[]): Promise<string | undefined> {
+    const found = await Promise.allSettled(relays.map((url) => new RelayClient(url).query({ where: { author: identity, kind: PROFILE_KIND }, limit: 1 }, { signal: AbortSignal.timeout(PATIENCE) })));
+    const [profile] = found
+      .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+      .filter((p) => p.author === identity && p.kind === PROFILE_KIND && p.space === undefined && typeof p.body.name === 'string')
+      .sort((a, b) => (a.updated! > b.updated! ? -1 : 1));
+    return (profile?.body.name as string | undefined)?.trim().slice(0, 64) || undefined;
   },
   /** Keeps the words of an account that's here without them. */
   async keepWords(identity: string, typed: string): Promise<void> {
     const words = wordsIn(typed);
-    if (rootOf(words).identity !== identity) throw new Error('Those are the words of another account.');
+    if (rootOf(words).identity !== identity) throw new Error('That’s the phrase of another account.');
     await db.change('accounts', identity, { words, saved: true });
   },
   /** Signs in with a signer's `ankh+signer:` link. */
-  async pair(uri: string, name: string): Promise<string> {
+  async pair(uri: string): Promise<string> {
     const keep = keeper();
     const { remote, connected } = await RemoteSigner.pair(uri, CLIENT(), { save: keep.save });
-    return addRemote(remote, connected, name, keep);
+    return addRemote(remote, connected, keep);
   },
   /** Makes an `ankh+connect:` link for a signer to take. `invited` settles once one has. */
   async invite(relays: string[]): Promise<{ uri: string; expires: string }> {
@@ -461,11 +489,11 @@ export const accountOps = {
     return mine !== undefined && mine === invitation;
   },
   /** Keeps the account that whoever took it gave. */
-  async takeInvited(name: string): Promise<string> {
+  async takeInvited(): Promise<string> {
     if (!invitation) throw new Error('The link is gone');
     const { remote, connected } = invitation;
     invitation = undefined;
-    return addRemote(remote, await connected, name, keepers.get(remote)!);
+    return addRemote(remote, await connected, keepers.get(remote)!);
   },
   /** Stops waiting for a signer to take the link. */
   uninvite(): void {

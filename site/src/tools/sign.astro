@@ -13,11 +13,14 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
   <div id="someone" hidden>
     <label class="field-name" for="account">Account</label>
     <select class="line small" id="account"></select>
-    <p><a href="/tools/accounts/">Add another account</a></p>
+    <p><button type="button" class="as-link" data-join="login">Use another account</button></p>
   </div>
   <div id="nobody" hidden>
-    <p>You have no account in this browser yet. Making one takes a few seconds.</p>
-    <p><a href="/tools/accounts/">Make an account, or sign in</a></p>
+    <p>You need an account to sign anything. Creating one takes a few seconds.</p>
+    <div class="acts">
+      <button type="button" class="act" data-join="signup">Sign up</button>
+      <button type="button" class="act quiet" data-join="login">Log in</button>
+    </div>
   </div>
 </section>
 
