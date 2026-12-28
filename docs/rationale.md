@@ -1291,21 +1291,34 @@ Rejected:
 - Key records sent the same way. They're about 12 KB, and every new identity
   meets `key-missing` on every relay, so clients can't miss it.
 
-### Definitions at `/kinds/`, not in records
+### Definitions are files, not records
 
-**Relays serve a definition at `GET /kinds/<kind>`**
-([07 §4](../spec/07-relays.md#4-kinds)).
+**Relays serve a definition at `GET /files/<kind>`**
+([07 §4.1](../spec/07-relays.md#41-serving-definitions)).
 
 - Signing a definition did nothing, since its hash proves it. Signed `def`
   records tied kinds to keys and needed special rules.
-- The bytes never change, so they can be cached forever.
+- A kind is the CID of its definition's bytes, so the definition already is a
+  file, like any on a file server: public, checked by its hash, and never
+  changing. One path and one set of rules does for both, and whoever defines a
+  kind can put it on any file server.
 - Relays never see records sealed in others, so they don't learn their kinds.
   An app that opens one needs code for it anyway, and has its definition there.
 
-Rejected: `def` records, and `/ipfs/`. No IPFS node fetches from relays, the
-path can't say the bytes are a definition.
-A kind is still the CID that `ipfs add --cid-version=1` gives, so gateways
-serve it anyway.
+The cost is for whoever runs a relay and a file server at one base URL: all of
+`/files` can't go to a bucket unless the definitions are put there too.
+
+Rejected:
+
+- `def` records.
+- `/kinds/<kind>`, which said what the bytes are. Whoever asks for a kind knows.
+- `/ipfs/`. No IPFS node fetches from relays. A kind is still the CID that
+  `ipfs add --cid-version=1` gives, so gateways serve it anyway.
+- Records by their ids there too, as one path for all that has a CID. They can be
+  private, deleted and replaced, and an id isn't the hash of the bytes sent, which
+  have the `id` and `sig` in them.
+- `/blobs`, for all of it. It's the more exact word, as they have no names, but
+  "file" is everyone's.
 
 ### Relays ship with eight kinds
 
@@ -2297,7 +2310,7 @@ hashes, on servers that don't matter, each as good as another.
 
 **It's a protocol of its own, not something every relay does.** Files take a
 thousand times a relay's disk and bandwidth, and bring other law. But no path
-clashes, and errors, tokens and `/info` are the same, so one server can be both.
+clashes, as definitions are files too, and errors, tokens and `/info` are the same, so one server can be both.
 It's in the specification, not left to each app, as people should be able to
 change apps and still upload where they did.
 

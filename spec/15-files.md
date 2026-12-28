@@ -26,15 +26,18 @@ and paths append to it:
 | `GET` | `/info` | none | Says what it takes (§7) |
 | `POST` | `/records` | none | Takes key records ([09 §3.1](09-authentication.md#31-key-records)) |
 
-File servers MUST serve all of them. None is at a path that a relay has for
-something else, so one base URL can be both.
+File servers MUST serve all of them. What a relay has at the same paths is the
+same, so one base URL can be both. A relay that isn't a file server still gives
+the definitions of kinds at `/files/<cid>`, as each is a file whose CID is the kind
+([07 §4.1](07-relays.md#41-serving-definitions)).
 
 **A file is kept for identities.** Whoever uploads one keeps it there, and so
 may others, each for themselves. The server has the bytes once.
 
 - **Its name is its CID**, which MUST be supported
   ([05 §2](05-encoding.md#2-hashing)): `unsupported` if it's only well-formed,
-  `invalid` if it isn't that.
+  `invalid` if it isn't that. Nothing may follow it in the URL, nor a query string:
+  that's `invalid` too.
 - **HTTP:** TLS and its key exchange are as a relay's
   ([07 §1.1](07-relays.md#11-relay-urls)), and so are errors
   ([07 §1.6](07-relays.md#16-errors)), but for those about tokens (§8).
@@ -69,6 +72,9 @@ Cross-Origin-Resource-Policy: cross-origin
 - It MUST answer `HEAD`, and `Range` of one range
   ([RFC 9110 §14](https://www.rfc-editor.org/rfc/rfc9110#section-14)), so that a
   player can seek. `ETag` is the CID, and `If-None-Match` gets `304`.
+- **Compression:** a server MAY compress a file for whoever's `Accept-Encoding`
+  allows it. `ETag` then starts with `W/`, as a range of the file can't go on
+  from those bytes, and ranges themselves are never compressed.
 - **The bytes never change**, so answers can be cached for good, as above. A
   server MUST NOT resize, convert or strip a file.
 - **`Content-Type` is what an uploader said**, or `application/octet-stream`.

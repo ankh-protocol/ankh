@@ -467,7 +467,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The file. It never changes.",
+            "description": "All of it. It never changes.",
             "headers": {
               "ETag": {
                 "description": "The CID, in quotes.",

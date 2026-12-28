@@ -60,7 +60,7 @@ delete it, and anyone may read it.
 
 Definitions are sent with every record published
 ([07 §2](07-relays.md#2-publishing-records)), and relays serve them at
-`/kinds/<kind>` ([07 §4](07-relays.md#4-kinds)).
+`/files/<kind>` ([07 §4.1](07-relays.md#41-serving-definitions)).
 [Designing a kind](../kinds/design.md) has how to write a good one, and
 [All kinds](../kinds/README.md) those that already exist.
 

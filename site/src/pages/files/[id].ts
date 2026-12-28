@@ -1,7 +1,7 @@
-// Each of this repository's kinds' definition at /kinds/<kind>, in the bytes that
+// Each of this repository's kinds' definition at /files/<kind>, in the bytes that
 // relays serve (07 §4.1): the exact canonical ones its CID names. Whatever headers
 // come with them are the host's. In dev, relay-dev.ts
-// answers everything else under /kinds/ as a relay would.
+// answers everything else under /files/ as a relay would.
 
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { officialKinds } from '../../kinds';

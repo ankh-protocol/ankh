@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readInfo } from '../src/info.ts';
 import { fileUrl } from '../src/sites.ts';
-import { checkFileCid, fileAt, readKeepRequest, takesType } from '../src/uploads.ts';
+import { checkFileCid, fileAnswer, fileAt, readKeepRequest, takesType } from '../src/uploads.ts';
 import { rawCid, utf8 } from '../src/codec.ts';
 import { assertSchema, schemaOf } from './openapi.ts';
 
@@ -45,4 +45,20 @@ test('a server says what it takes in /info (15 §7)', () => {
     assertSchema('info', { files });
   }
   for (const files of [true, { maxBytes: 16_777_215 }, { types: ['*'] }, { types: ['*/*'] }, { types: 'image/*' }, { keep: 0 }, { restricted: 1 }]) assert.throws(() => readInfo({ files }), { code: 'invalid' }, JSON.stringify(files));
+});
+
+test('how a file is read: whole, in part, or not again (15 §2)', () => {
+  const cid = rawCid(utf8('0123456789'));
+  const read = (request: Parameters<typeof fileAnswer>[2], size = 10) => {
+    const { status, start, end, headers } = fileAnswer(cid, { size, type: 'text/plain' }, request);
+    return [status, start, end, headers['Content-Range']];
+  };
+  assert.deepEqual(read({}), [200, 0, 10, undefined]);
+  assert.deepEqual(read({ range: 'bytes=2-3' }), [206, 2, 4, 'bytes 2-3/10']);
+  assert.deepEqual(read({ range: 'bytes=-3', ifRange: `"${cid}"` }), [206, 7, 10, 'bytes 7-9/10']);
+  assert.deepEqual(read({ range: 'bytes=2-3', ifRange: `W/"${cid}"` }), [200, 0, 10, undefined], 'a weak tag is of other bytes');
+  assert.deepEqual(read({ range: 'bytes=3-2' }), [200, 0, 10, undefined]);
+  assert.deepEqual(read({ range: 'bytes=-0' }), [416, 0, 0, 'bytes */10']);
+  assert.deepEqual(read({ range: 'bytes=0-' }, 0), [416, 0, 0, 'bytes */0']);
+  for (const ifNoneMatch of ['*', `W/"${cid}"`, `"x", "${cid}"`]) assert.equal(read({ ifNoneMatch, range: 'bytes=2-3' })[0], 304);
 });

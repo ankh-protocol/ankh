@@ -107,7 +107,7 @@ test('a scheduled record is hidden until its time, then published like any other
 
     // Nobody else can tell, by the record or its kind.
     assert.deepEqual(await r.found(K.post), []);
-    assert.equal((await r.call('GET', `/kinds/${K.post}`)).status, 404);
+    assert.equal((await r.call('GET', `/files/${K.post}`)).status, 404);
     assert.equal((await r.publish(e)).body.error, 'future');
     assert.deepEqual(await r.list(bea), []);
     assert.equal((await r.call('GET', `/scheduled/${e.id}`, r.as(bea))).body.error, 'not-found');

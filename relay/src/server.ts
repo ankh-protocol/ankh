@@ -1,4 +1,4 @@
-// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /kinds/ (07 §4), scheduled records at /scheduled (07 §7) and push notifications at /push (14).
+// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), scheduled records at /scheduled (07 §7) and push notifications at /push (14).
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -6,6 +6,9 @@ import type { AddressInfo } from 'node:net';
 import { Transform } from 'node:stream';
 import * as zlib from 'node:zlib';
 import {
+  checkFileCid,
+  DEFINITION_TYPE,
+  fileAnswer,
   AnkhError,
   byteLength,
   checkAuth,
@@ -16,7 +19,6 @@ import {
   errorResponse,
   Gatekeeper,
   isBoundTo,
-  isWellFormedCid,
   isIdentity,
   isObject,
   MAX_RECORD_BYTES,
@@ -58,13 +60,13 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCode
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Expose-Headers': 'Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge',
+  'Access-Control-Expose-Headers': 'Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge',
 };
 
 const PREFLIGHT = {
   ...CORS,
   'Access-Control-Allow-Methods': 'GET, POST, DELETE',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -539,40 +541,24 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers);
   }
 
-  /**
-   * `/kinds/<kind>` (07 §4): the definition of every kind the relay has, as
-   * the bytes the kind is the CID of.
-   */
-  function kinds(req: IncomingMessage, res: ServerResponse, url: URL, rest: string): void {
-    const [cid, ...path] = rest.split('/');
-    if (path.length > 0) throw new Refusal(errorResponse('not-found', 'this relay serves only a kind\'s definition, at the kind'));
-    if (!isWellFormedCid(cid)) throw refuse('invalid', 'not a CID in the form 05 §2 allows');
-    if (url.search !== '') throw refuse('invalid', '/kinds/ takes nothing in its URL but the kind');
+  /** `/files/<kind>` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of. */
+  function definition(req: IncomingMessage, res: ServerResponse, url: URL, cid: string): void {
+    checkFileCid(cid);
+    if (url.search !== '') throw refuse('invalid', 'a file\'s URL ends with its CID');
     const block = store.kindBytes(cid);
-    if (!block) throw new Refusal(errorResponse('not-found', 'this relay doesn\'t have the kind'), { 'Cache-Control': 'no-cache' });
-    const etag = `"${cid}"`;
-    const headers: Record<string, string> = {
-      ...CORS,
-      'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=29030400, immutable',
-      ETag: etag,
-      'X-Content-Type-Options': 'nosniff',
-      Vary: 'Accept-Encoding',
-    };
-    if (req.headers['if-none-match']?.split(',').some((t) => t.trim().replace(/^W\//, '') === etag)) {
-      res.writeHead(304, headers);
-      res.end();
-      return;
-    }
-    let bytes: Buffer = Buffer.from(block);
-    const encoding = bytes.length >= COMPRESS_FROM ? acceptedEncoding(req.headers['accept-encoding']) : undefined;
+    if (!block) throw new Refusal(errorResponse('not-found', 'this relay has no definition with this CID'), { 'Cache-Control': 'no-cache' });
+    const { headers: asked } = req;
+    const { status, headers, start, end } = fileAnswer(cid, { size: block.length, type: DEFINITION_TYPE }, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
+    if (status === 416) throw new Refusal({ status, body: { error: 'invalid', message: 'the file has no such range' } }, headers);
+    let bytes: Buffer = Buffer.from(block.subarray(start, end));
+    const encoding = status === 200 && bytes.length >= COMPRESS_FROM ? acceptedEncoding(asked['accept-encoding']) : undefined;
     if (encoding) {
       bytes = compress(bytes, encoding);
-      headers['Content-Encoding'] = encoding;
+      // Weak, as these bytes aren't the file's: a range of it can't go on from them (15 §2).
+      Object.assign(headers, { ETag: `W/${headers.ETag}`, 'Content-Encoding': encoding, 'Content-Length': String(bytes.length) });
     }
-    headers['Content-Length'] = String(bytes.length);
-    res.writeHead(200, headers);
-    res.end(req.method === 'HEAD' ? undefined : bytes);
+    res.writeHead(status, { ...CORS, ...headers, Vary: 'Accept-Encoding' });
+    res.end(req.method === 'HEAD' || status === 304 ? undefined : bytes);
   }
 
   /**
@@ -610,10 +596,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       return;
     }
     const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST'], '/count': ['GET', 'HEAD', 'POST'], '/scheduled': ['GET', 'HEAD', 'POST'], '/push': ['GET', 'HEAD', 'POST'], '/': ['GET', 'HEAD'] };
-    if (path.startsWith('/kinds/')) {
+    if (path.startsWith('/files/')) {
       const allowed = ['GET', 'HEAD'];
-      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/kinds/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
-      return kinds(req, res, url, path.slice('/kinds/'.length));
+      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/files/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+      return definition(req, res, url, path.slice('/files/'.length));
     }
     if (path.startsWith('/scheduled/')) {
       const allowed = ['GET', 'HEAD', 'DELETE'];

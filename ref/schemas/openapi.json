@@ -988,10 +988,10 @@
         }
       }
     },
-    "/kinds/{kind}": {
+    "/files/{cid}": {
       "get": {
         "operationId": "getDefinition",
-        "summary": "A kind’s definition, in the exact bytes its id is the hash of",
+        "summary": "A kind’s definition, which is the file that its id is the CID of",
         "externalDocs": {
           "description": "07 §4.1",
           "url": "../../spec/07-relays.md#41-serving-definitions"
@@ -1001,27 +1001,51 @@
         ],
         "parameters": [
           {
-            "name": "kind",
+            "name": "cid",
             "in": "path",
             "required": true,
-            "description": "The kind’s id.",
+            "description": "The file’s CID.",
             "schema": {
-              "$ref": "#/components/schemas/kind"
+              "$ref": "#/components/schemas/cid"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "The definition, in canonical form. It never changes.",
+            "description": "All of it. It never changes.",
             "headers": {
               "ETag": {
-                "description": "The kind, in quotes.",
+                "description": "The CID, in quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Accept-Ranges": {
+                "description": "`bytes`",
                 "schema": {
                   "type": "string"
                 }
               },
               "Cache-Control": {
-                "description": "`public, max-age=29030400, immutable`",
+                "description": "`public, max-age=31536000, immutable`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Security-Policy": {
+                "description": "`sandbox`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "`nosniff`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cross-Origin-Resource-Policy": {
+                "description": "`cross-origin`",
                 "schema": {
                   "type": "string"
                 }
@@ -1031,6 +1055,61 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/definition"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The range that `Range` asks for.",
+            "headers": {
+              "ETag": {
+                "description": "The CID, in quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Accept-Ranges": {
+                "description": "`bytes`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "`public, max-age=31536000, immutable`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Security-Policy": {
+                "description": "`sandbox`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "`nosniff`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cross-Origin-Resource-Policy": {
+                "description": "`cross-origin`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Range": {
+                "description": "Which bytes these are, and of how many.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -1050,6 +1129,34 @@
           },
           "404": {
             "description": "`not-found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "The file has no such range.",
+            "headers": {
+              "Content-Range": {
+                "description": "How many bytes it has.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
             "content": {
               "application/json": {
                 "schema": {

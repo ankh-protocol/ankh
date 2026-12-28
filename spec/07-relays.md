@@ -33,7 +33,7 @@ the operator's.
 | `POST` | `/records` | Publish (§2) |
 | `GET`, `POST` | `/query` | Query ([08 §1](08-queries.md#1-a-query)), or stream ([08 §10](08-queries.md#10-subscriptions)) |
 | `GET`, `POST` | `/count` | Count ([08 §11](08-queries.md#11-counts)) |
-| `GET` | `/kinds/<kind>` | Kind definitions (§4) |
+| `GET` | `/files/<kind>` | Kind definitions (§4.1) |
 | `GET`, `POST` | `/scheduled` | List and schedule records to be published later (§7) |
 | `GET`, `DELETE` | `/scheduled/<id>` | Get one, or cancel it (§7.3) |
 | `GET`, `POST` | `/push` | List and register for push notifications ([14 §1](14-push.md#1-registrations)) |
@@ -70,10 +70,10 @@ Relays MUST allow cross-origin requests to every endpoint
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)):
 
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
-  `Access-Control-Expose-Headers: Location, ETag, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge`.
+  `Access-Control-Expose-Headers: Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
   `Access-Control-Allow-Methods: GET, POST, DELETE`,
-  `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding`,
+  `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match`,
   `Access-Control-Max-Age: 86400`.
 - No cookies; auth is a header ([09 §7](09-authentication.md#7-relays)). A
   `GET` without it needs no preflight.
@@ -85,7 +85,7 @@ freshness is the relay's choice.
 
 - Query answers carry `Vary: Accept`; streams `Cache-Control: no-store`.
   Behind a cache that ignores `Vary`, don't let it cache queries.
-- `/kinds/<kind>`: `public, max-age=29030400, immutable`, `ETag` = the kind.
+- Definitions never change, and are cached as files are ([15 §2](15-files.md#2-reading)).
 - Answers that depend on who asked (spaces,
   [12 §6.4](12-spaces.md#64-caching); readers,
   [08 §12](08-queries.md#12-readers)) MUST NOT be marked for shared caches: no
@@ -111,7 +111,7 @@ Clients act on `error`. `message` is optional.
 | `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
 | `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
-| `not-found` | `404` | No definition at this path (§4.1), or no such scheduled record (§7.3), registration ([14 §1.3](14-push.md#13-removing)) or file ([15 §2](15-files.md#2-reading)) |
+| `not-found` | `404` | No such definition (§4.1), file ([15 §2](15-files.md#2-reading)), scheduled record (§7.3) or registration ([14 §1.3](14-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `space-missing` | `409` | Space unknown or hidden ([12 §6.1](12-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
@@ -321,30 +321,35 @@ with one is by its name, so a new kind takes no new relay.
 
 ### 4.1 Serving definitions
 
-A relay MUST serve every kind it has, as the exact canonical UTF-8 bytes
-([05 §1](05-encoding.md#1-json-and-canonical-form)):
+A definition is a file: its exact canonical UTF-8 bytes
+([05 §1](05-encoding.md#1-json-and-canonical-form)), whose CID is the kind. A
+relay MUST serve that of every kind it has as a file server serves a file
+([15 §2](15-files.md#2-reading)):
 
 ```http definition
-GET /ankh/kinds/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y HTTP/2
+GET /ankh/files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y HTTP/2
 
 HTTP/2 200
 Content-Type: application/json
-Cache-Control: public, max-age=29030400, immutable
+Cache-Control: public, max-age=31536000, immutable
 ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
+…
 
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```
 
-- `If-None-Match` gets `304`.
-- Unknown kind, or a path under one: `404 not-found`. Never fetched elsewhere
-  to answer.
-- A query string, or a malformed CID ([05 §2](05-encoding.md#2-hashing)):
-  `invalid`.
+- Its type is always `application/json`, whatever an uploader said if the relay
+  is a file server too.
+- **Uploading one teaches a relay nothing.** It learns kinds only from records
+  (§2).
 - MUST keep the definitions a record came with while it holds the record:
-  passing the record on takes them.
+  passing the record on takes them. Deleting the file
+  ([15 §6](15-files.md#6-deleting)) doesn't change that.
+- A relay needn't have any other file. Whether it's a file server is in its
+  `/info` ([15 §7](15-files.md#7-what-it-says-of-itself)).
 
-Anyone may fetch a definition from any relay or IPFS gateway
-(`/ipfs/<kind>`) and check its hash. Relays don't learn the kinds of records
+Anyone may fetch a definition from any relay, file server or IPFS gateway that
+has it, and check its hash. Relays don't learn the kinds of records
 that are only sealed in others, so apps need the definitions of those
 beforehand.
 

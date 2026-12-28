@@ -18,6 +18,7 @@ import {
   errorFrom,
   errorResponse,
   FILE_OPERATIONS,
+  fileAnswer,
   fileAt,
   fileUrl,
   hex,
@@ -260,49 +261,17 @@ export function createFileServer(config: Partial<Config> = {}, now: () => number
   async function read(req: IncomingMessage, res: ServerResponse, cid: string): Promise<void> {
     const file = store.get(cid);
     if (!file) throw new Refusal('not-found', 'this server doesn\'t have the file', { headers: { 'Cache-Control': 'public, max-age=5' } });
-    const etag = `"${cid}"`;
-    const headers: Record<string, string> = {
-      ...CORS,
-      ETag: etag,
-      'Accept-Ranges': 'bytes',
-      'Cache-Control': 'public, max-age=31536000, immutable',
-      'Content-Type': file.type,
-      'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': 'sandbox',
-      'Cross-Origin-Resource-Policy': 'cross-origin',
-    };
-    if (req.headers['if-none-match']?.split(',').some((t) => ['*', etag].includes(t.trim().replace(/^W\//, '')))) {
-      res.writeHead(304, headers);
+    const { headers: asked } = req;
+    const { status, headers, start, end } = fileAnswer(cid, file, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
+    if (status === 416) throw new Refusal('invalid', 'the file has no such range', { status, headers });
+    if (req.method === 'HEAD' || start === end) {
+      res.writeHead(status, { ...CORS, ...headers });
       res.end();
       return;
     }
-    // Several ranges, or one in a form that isn't known, get the whole, as HTTP lets it.
-    const asked = req.method === 'GET' && (req.headers['if-range'] ?? etag) === etag ? /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '') : null;
-    let [start, end] = [0, file.size - 1];
-    let status = 200;
-    if (asked && (asked[1] !== '' || asked[2] !== '')) {
-      if (asked[1] === '') start = asked[2] === '0' || Number(asked[2]) === 0 ? file.size : Math.max(0, file.size - Number(asked[2]));
-      else {
-        start = Number(asked[1]);
-        if (asked[2] !== '') end = Math.min(end, Number(asked[2]));
-      }
-      // A range that ends before it starts isn't one.
-      if (asked[1] !== '' && asked[2] !== '' && Number(asked[2]) < Number(asked[1])) [start, end] = [0, file.size - 1];
-      else if (start >= file.size) throw new Refusal('invalid', 'the file has no such range', { status: 416, headers: { 'Content-Range': `bytes */${file.size}` } });
-      else {
-        status = 206;
-        headers['Content-Range'] = `bytes ${start}-${end}/${file.size}`;
-      }
-    }
-    headers['Content-Length'] = String(end - start + 1);
-    if (req.method === 'HEAD' || file.size === 0) {
-      res.writeHead(status, headers);
-      res.end();
-      return;
-    }
-    const stream = createReadStream(store.path(cid), { start, end });
+    const stream = createReadStream(store.path(cid), { start, end: end - 1 });
     await new Promise((resolve, reject) => stream.once('open', resolve).once('error', reject));
-    res.writeHead(status, headers);
+    res.writeHead(status, { ...CORS, ...headers });
     await pipeline(stream, res).catch((err: { code?: string }) => {
       if (err.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw err;
     });

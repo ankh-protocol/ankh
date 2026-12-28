@@ -1,5 +1,5 @@
-// 15: what a file server is asked and answers: files by their CIDs, kept for
-// whoever uploads them. The bytes and who keeps them are the server's
+// 15: what a file server is asked and answers: files by their CIDs, which relays
+// give too, for definitions (07 §4.1), kept for whoever uploads them. The bytes and who keeps them are the server's
 // (../../files/).
 
 import { operationKind } from './auth.ts';
@@ -96,4 +96,57 @@ export function checkFilesInfo(x: unknown): FilesInfo {
   for (const m of ['restricted', 'resumable']) if (m in x && typeof x[m] !== 'boolean') fail('invalid', `files: ${m} is true or false`);
   if ('keep' in x && x.keep !== 'forever' && !(isCount(x.keep) && x.keep > 0)) fail('invalid', 'files: keep is a number of days, or "forever"');
   return x as FilesInfo;
+}
+
+/** The media type of a kind's definition, which is a file (07 §4.1). */
+export const DEFINITION_TYPE = 'application/json';
+
+/** A request's headers that matter to reading a file. */
+export interface FileRequest {
+  range?: string | undefined;
+  ifRange?: string | undefined;
+  ifNoneMatch?: string | undefined;
+}
+
+/** How to answer who reads a file: the bytes from `start` to before `end`, unless it's 304 or 416. */
+export interface FileAnswer {
+  status: 200 | 206 | 304 | 416;
+  headers: Record<string, string>;
+  start: number;
+  end: number;
+}
+
+/** How a server that has a file answers a `GET` for it (15 §2). For `HEAD`, leave out `range`. The headers are all but CORS's. */
+export function fileAnswer(cid: string, file: { size: number; type: string }, request: FileRequest = {}): FileAnswer {
+  const etag = `"${cid}"`;
+  const { size } = file;
+  const headers: Record<string, string> = {
+    ETag: etag,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Content-Type': file.type,
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': 'sandbox',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  };
+  const answer = (status: FileAnswer['status'], start = 0, end = 0): FileAnswer => ({ status, headers, start, end });
+  const whole = () => {
+    headers['Content-Length'] = String(size);
+    return answer(200, 0, size);
+  };
+  if (request.ifNoneMatch?.split(',').some((t) => ['*', etag].includes(t.trim().replace(/^W\//, '')))) return answer(304);
+  // Several ranges, or one in a form that isn't known, get the whole, as HTTP lets it.
+  const asked = (request.ifRange ?? etag) === etag ? /^bytes=(\d*)-(\d*)$/.exec(request.range ?? '') : null;
+  if (!asked) return whole();
+  const [from, to] = [asked[1]!, asked[2]!];
+  // One that ends before it starts, or has neither, isn't a range.
+  if (from === '' ? to === '' : to !== '' && Number(to) < Number(from)) return whole();
+  const start = from === '' ? Math.max(0, size - Number(to)) : Number(from);
+  const end = from === '' || to === '' ? size : Math.min(size, Number(to) + 1);
+  if (start >= size) {
+    return { status: 416, headers: { 'Content-Range': `bytes */${size}` }, start: 0, end: 0 };
+  }
+  headers['Content-Range'] = `bytes ${start}-${end - 1}/${size}`;
+  headers['Content-Length'] = String(end - start);
+  return answer(206, start, end);
 }

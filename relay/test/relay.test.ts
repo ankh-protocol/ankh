@@ -148,7 +148,7 @@ test('of two edits of one version sent at once, one is taken, and the other told
   }
 });
 
-test('definitions come with every record, and are served at /kinds/, cached for good', async () => {
+test('definitions come with every record, and are served at /files/, cached for good', async () => {
   const r = await start({ people: [kim] });
   try {
     const poll: Definition = { name: 'poll', body: { type: 'object', fields: { question: { type: 'string', max: 280, index: ['text'] } } } };
@@ -165,32 +165,45 @@ test('definitions come with every record, and are served at /kinds/, cached for 
     // A record refused leaves no definition behind.
     const forged = { ...ask, sig: record(kim, { body: text('another') }).sig };
     assert.match(await refused({ record: forged, definitions: [poll] }), /bad signature/);
-    assert.equal((await r.call(`/kinds/${kind}`)).status, 404);
+    assert.equal((await r.call(`/files/${kind}`)).status, 404);
 
     assert.equal((await r.send({ record: ask, definitions: [poll] })).status, 201);
     assert.equal((await r.send({ record: ask, definitions: [poll] })).status, 200);
     assert.match(await refused({ record: ask, definitions: [] }), /definitions lacks/, 'though the relay has it now');
 
     // GET answers the exact bytes the CID names, cached for good.
-    const res = await fetch(`${r.url}/kinds/${kind}`);
+    const res = await fetch(`${r.url}/files/${kind}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/json');
-    assert.equal(res.headers.get('cache-control'), 'public, max-age=29030400, immutable');
+    assert.equal(res.headers.get('cache-control'), 'public, max-age=31536000, immutable');
     assert.equal(res.headers.get('etag'), `"${kind}"`);
+    assert.equal(res.headers.get('content-security-policy'), 'sandbox');
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     assert.deepEqual(bytes, definitionBytes(poll));
     assert.equal(cidOf(JSON.parse(new TextDecoder().decode(bytes))), kind);
-    assert.equal((await r.call(`/kinds/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
+    assert.equal((await r.call(`/files/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
+    // As any file: in ranges too, and with a weak ETag if compressed.
+    const part = await fetch(`${r.url}/files/${kind}`, { headers: { Range: 'bytes=2-5', 'Accept-Encoding': 'gzip' } });
+    assert.deepEqual([part.status, part.headers.get('content-range'), new Uint8Array(await part.arrayBuffer())], [206, `bytes 2-5/${bytes.length}`, bytes.slice(2, 6)]);
+    assert.equal((await r.call(`/files/${kind}`, { headers: { Range: `bytes=${bytes.length}-` } })).status, 416);
+    const wide: Definition = { name: 'wide', body: { type: 'object', fields: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`field${i}`, { type: 'string', max: 280 }])) } };
+    const biggest = kindOf(wide);
+    assert.equal((await r.send({ record: record(kim, { kind: biggest, at: (clock += 1_000), body: {} }), definitions: [wide] })).status, 201);
+    const small = await fetch(`${r.url}/files/${biggest}`, { headers: { 'Accept-Encoding': 'gzip' } });
+    assert.deepEqual([small.headers.get('content-encoding'), small.headers.get('etag')], ['gzip', `W/"${biggest}"`]);
+    assert.equal(cidOf(await small.json()), biggest);
     // The protocol's own kinds are served too.
-    for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/kinds/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
+    for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/files/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
     // One URL for each kind: nothing in the query string, and nothing under it.
-    assert.deepEqual([(await r.call(`/kinds/${kind}?format=raw`)).status, (await r.call(`/kinds/${kind}?format=raw`)).body.error], [400, 'invalid']);
-    assert.deepEqual([(await r.call('/kinds/nope')).status, (await r.call('/kinds/nope')).body.error], [400, 'invalid']);
-    assert.deepEqual([(await r.call(`/kinds/${kind}/fields`)).status, (await r.call(`/kinds/${kind}/fields`)).body.error], [404, 'not-found']);
+    assert.deepEqual([(await r.call(`/files/${kind}?format=raw`)).status, (await r.call(`/files/${kind}?format=raw`)).body.error], [400, 'invalid']);
+    assert.deepEqual([(await r.call('/files/nope')).status, (await r.call('/files/nope')).body.error], [400, 'invalid']);
+    assert.deepEqual([(await r.call(`/files/${kind}/fields`)).status, (await r.call(`/files/${kind}/fields`)).body.error], [400, 'invalid']);
+    const unsupported = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Uint8Array(32)]));
+    assert.equal((await r.call(`/files/${unsupported}`)).body.error, 'unsupported');
     assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
-    for (const method of ['POST', 'PUT']) assert.equal((await r.call(`/kinds/${kind}`, { method })).status, 405);
+    for (const method of ['POST', 'PUT']) assert.equal((await r.call(`/files/${kind}`, { method })).status, 405);
 
     // Together, a request's definitions have a limit of their own.
     const long: Definition = { name: 'long', body: { type: 'object', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } } };
@@ -809,7 +822,7 @@ test('the database keeps records, kinds and deletions across restarts', async ()
     assert.deepEqual(ids((await again.query({ where: { kind: K.statement, author: kim.identity } })).body.records), [e.id]);
     assert.equal((await again.publish(gone)).body.error, 'deleted');
     // Kinds learned from their definitions are still known, and served: a new record of one is taken.
-    assert.equal((await again.call(`/kinds/${K.statement}`)).status, 200);
+    assert.equal((await again.call(`/files/${K.statement}`)).status, 200);
     assert.equal((await again.publish(post(kim, 'still known'))).status, 201);
   } finally {
     await again.close();

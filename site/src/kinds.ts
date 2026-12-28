@@ -1,7 +1,7 @@
 // The kinds this repository defines, from the vectors, each with its definition
 // checked against its id, and a valid record of it from the record vectors:
 // what the All kinds page ends with (kindExamples), and the canonical bytes
-// served at /kinds/<kind> (pages/kinds/[id].ts).
+// served at /files/<kind> (pages/files/[id].ts).
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -80,7 +80,7 @@ export function kindExamples(): string {
   const each = officialKinds().map(
     (k) => `### \`${k.name}\`
 
-<a href="/kinds/${k.id}"><code>${k.id}</code></a>
+<a href="/files/${k.id}"><code>${k.id}</code></a>
 
 <details>
 <summary>A signed one</summary>

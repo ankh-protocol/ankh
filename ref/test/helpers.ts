@@ -362,7 +362,7 @@ export function text(content: string, more: Body = {}): Body {
   return { content, ...more };
 }
 
-/** Give a store a kind's definition, as one fetched from `/kinds/<kind>` (07 §4). */
+/** Give a store a kind's definition, as one fetched from `/files/<kind>` (07 §4.1). */
 export function teach(s: Store, definition: Definition): DefinitionResult {
   return s.addDefinition(kindOf(definition), definitionBytes(definition));
 }

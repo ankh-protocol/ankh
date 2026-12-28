@@ -73,6 +73,33 @@ const ENCODING = { 415: { description: 'The relay doesn’t take bodies in this 
 /** The answer to a `GET` for what the client has already (07 §1.5). */
 const SAME = { 304: { description: 'The client has it, by its `If-None-Match`.' } };
 
+const FILE_CID = [{ name: 'cid', in: 'path', required: true, description: 'The file’s CID.', schema: schema('cid') }];
+const BYTES = { '*/*': { schema: { type: 'string', format: 'binary' } } };
+const FILE_HEADERS = {
+  ETag: header('The CID, in quotes.'),
+  'Accept-Ranges': header('`bytes`'),
+  'Cache-Control': header('`public, max-age=31536000, immutable`'),
+  'Content-Security-Policy': header('`sandbox`'),
+  'X-Content-Type-Options': header('`nosniff`'),
+  'Cross-Origin-Resource-Policy': header('`cross-origin`'),
+};
+
+/** Reading a file, from a file server, or a definition from a relay. */
+const readFile = (operationId: string, summary: string, at: string, content: Json): Json => ({
+  operationId,
+  summary,
+  at,
+  security: [{}],
+  parameters: FILE_CID,
+  responses: {
+    200: { description: 'All of it. It never changes.', headers: FILE_HEADERS, content },
+    206: { description: 'The range that `Range` asks for.', headers: { ...FILE_HEADERS, 'Content-Range': header('Which bytes these are, and of how many.') }, content: BYTES },
+    ...SAME,
+    ...errors('invalid', 'not-found', 'unsupported'),
+    416: { description: 'The file has no such range.', headers: { 'Content-Range': header('How many bytes it has.') }, content: json('error') },
+  },
+});
+
 const PATHS: Json = {
   '/info': {
     get: {
@@ -122,23 +149,8 @@ const PATHS: Json = {
       responses: { ...COUNTED, ...ENCODING },
     },
   },
-  '/kinds/{kind}': {
-    get: {
-      operationId: 'getDefinition',
-      summary: 'A kind’s definition, in the exact bytes its id is the hash of',
-      at: '07 §4.1',
-      security: [{}],
-      parameters: [{ name: 'kind', in: 'path', required: true, description: 'The kind’s id.', schema: schema('kind') }],
-      responses: {
-        200: {
-          description: 'The definition, in canonical form. It never changes.',
-          headers: { ETag: header('The kind, in quotes.'), 'Cache-Control': header('`public, max-age=29030400, immutable`') },
-          content: json('definition'),
-        },
-        ...SAME,
-        ...errors('invalid', 'not-found'),
-      },
-    },
+  '/files/{cid}': {
+    get: readFile('getDefinition', 'A kind’s definition, which is the file that its id is the CID of', '07 §4.1', json('definition')),
   },
   '/scheduled': {
     get: {
@@ -209,18 +221,7 @@ const PATHS: Json = {
   },
 };
 
-const FILE_CID = [{ name: 'cid', in: 'path', required: true, description: 'The file’s CID.', schema: schema('cid') }];
 const TOKEN = [{ ankh: [] }];
-const BYTES = { '*/*': { schema: { type: 'string', format: 'binary' } } };
-const FILE_HEADERS = {
-  ETag: header('The CID, in quotes.'),
-  'Accept-Ranges': header('`bytes`'),
-  'Cache-Control': header('`public, max-age=31536000, immutable`'),
-  'Content-Security-Policy': header('`sandbox`'),
-  'X-Content-Type-Options': header('`nosniff`'),
-  'Cross-Origin-Resource-Policy': header('`cross-origin`'),
-};
-
 /** The errors of a request to a file server that needs a token, all of a missing or bad one by `401` (15 §8). */
 function fileErrors(...codes: ErrorCode[]): Json {
   const out = errors(...codes, 'auth-required', 'blocked', 'restricted', 'challenge-required') as Record<string, Json>;
@@ -268,20 +269,7 @@ const FILE_PATHS: Json = {
     },
   },
   '/files/{cid}': {
-    get: {
-      operationId: 'getFile',
-      summary: 'A file, or a range of it',
-      at: '15 §2',
-      security: [{}],
-      parameters: FILE_CID,
-      responses: {
-        200: { description: 'The file. It never changes.', headers: FILE_HEADERS, content: BYTES },
-        206: { description: 'The range that `Range` asks for.', headers: { ...FILE_HEADERS, 'Content-Range': header('Which bytes these are, and of how many.') }, content: BYTES },
-        ...SAME,
-        ...errors('invalid', 'not-found', 'unsupported'),
-        416: { description: 'The file has no such range.', headers: { 'Content-Range': header('How many bytes it has.') }, content: json('error') },
-      },
-    },
+    get: readFile('getFile', 'A file, or a range of it', '15 §2', BYTES),
     put: {
       operationId: 'uploadFile',
       summary: 'Upload a file',
