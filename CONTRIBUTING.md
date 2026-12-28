@@ -143,7 +143,8 @@ read those.
 ## The website
 
 - A page is a Markdown file, listed with its hieroglyph under one of the
-  sections in `site/src/site.ts`.
+  sections in `site/src/site.ts`. No two pages or tools have the same
+  hieroglyph, and the build fails if they do.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.

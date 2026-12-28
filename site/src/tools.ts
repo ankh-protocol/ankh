@@ -5,6 +5,7 @@
 // so it can't disagree with the specification.
 
 import type { SignName } from './glyphs';
+import { SECTIONS, pages } from './site';
 
 export interface Tool {
   slug: string;
@@ -20,7 +21,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'accounts',
     title: 'Accounts',
-    sign: 'S34',
+    sign: 'D28',
     about: 'Your name, your recovery phrase, and the apps that use your account.',
     rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/13-signers/']],
   },
@@ -34,7 +35,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'signer',
     title: 'Sign in elsewhere',
-    sign: 'D46',
+    sign: 'S42',
     about: 'Use your accounts in other apps. They ask this site to sign, it asks you, and your keys stay here.',
     rules: [['Signers', '/spec/13-signers/'], ['Remote signers', '/kinds/channel-message/#remote-signers']],
   },
@@ -55,8 +56,22 @@ export const TOOLS: Tool[] = [
   {
     slug: 'cartouche',
     title: 'Write your name',
-    sign: 'Y3',
+    sign: 'E23',
     about: 'Your name in hieroglyphs, spelled by sound as scribes spelled Cleopatra’s, in a ring to keep.',
     rules: [],
   },
 ];
+
+/** What a path that isn't here is under (pages/404.astro). */
+export const LOST: SignName = 'N25';
+
+// Every page has a sign of its own, and a section has its first page's.
+const under = new Map<SignName, string>([[LOST, 'the page for what isn’t found']]);
+const all = [...pages, ...SECTIONS.filter((s) => !s.contents.length).map((s) => ({ path: s.href, sign: s.sign })), ...TOOLS.map((t) => ({ path: `/tools/${t.slug}/`, sign: t.sign }))];
+for (const { path, sign } of all) {
+  if (under.has(sign)) throw new Error(`${path} is under ${sign}, as is ${under.get(sign)}: give it another`);
+  under.set(sign, path);
+}
+for (const { name, href, sign } of SECTIONS) {
+  if (under.get(sign) !== href) throw new Error(`${name} is under ${sign}, which isn’t its first page’s`);
+}
