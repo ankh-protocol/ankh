@@ -50,6 +50,7 @@ invalid) is part of the design, and worth getting right now.
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
 | `files/` | A file server, on a disk and SQLite |
+| `git/` | What Git runs for repositories on Ankh, and a command for issues and pull requests |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
 
 Read the rationale for a choice before changing it. If its reasons no longer
@@ -75,7 +76,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    to see that only what you meant to change did. Update its README if what
    the vectors cover changed. If JSON other than a kind's body changed, change
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
-4. **`relay/`**, **`push/`** and **`files/`**: whatever the change touches.
+4. **`relay/`**, **`push/`**, **`files/`** and **`git/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
    cover it; `todo.md`, removing what's settled
@@ -86,18 +87,19 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/`, `relay/`, `push/` and `files/` runs with no build
-step. The others import from `ref/`, so install its dependencies first.
+Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `files/` and `git/` runs with
+no build step. The others import from `ref/`, so install its dependencies first.
 
 ```sh
 (cd ref && npm ci && npm test && npm run check)
 (cd relay && npm ci && npm test && npm run test:ref && npm run check)
 (cd push && npm ci && npm test && npm run check)
 (cd files && npm ci && npm test && npm run check)
+(cd git && npm ci && npm test && npm run check)
 (cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
 ```
 
-For a protocol change run all five. For Markdown alone, `site/`'s, and
+For a protocol change run all six. For Markdown alone, `site/`'s, and
 `ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
 read those.
 

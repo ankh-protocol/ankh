@@ -168,6 +168,7 @@ What social apps are made of, each defined on a page of its own in
 | [`relay/`](relay/) | A relay: `ref/`'s rules over HTTP, in SQLite |
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
 | [`files/`](files/) | A file server, on a disk and SQLite |
+| [`git/`](git/) | Git over Ankh: a remote helper, and a command for issues and pull requests |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |
 
 Everything runs on Node 24 with no build step. Install `ref/` first, as the

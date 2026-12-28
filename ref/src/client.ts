@@ -13,11 +13,14 @@ export class RelayError extends Error {
   readonly relay: string;
   readonly code: string;
   readonly challenges: Challenge[];
+  /** With `conflict`: the version that is current (07 §2.1). */
+  readonly current?: string;
   constructor(relay: string, body: Partial<Omit<ErrorBody, 'error'>> & { error: string }) {
     super(body.message ?? body.error);
     this.relay = relay;
     this.code = body.error;
     this.challenges = body.challenges ?? [];
+    if (body.current !== undefined) this.current = body.current;
   }
 
   /** The bits of work that would do instead of anything else, if it asks for that (10 §2). */
@@ -37,6 +40,9 @@ export interface RelayRequest {
   auth?: string;
   signal?: AbortSignal;
 }
+
+/** The longest request target with a query in it (08 §1). */
+const MAX_TARGET = 8_000;
 
 /** A relay, by its base URL (07 §1.1). */
 export class RelayClient {
@@ -61,18 +67,27 @@ export class RelayClient {
     throw new RelayError(this.url, isObject(body) && typeof body.error === 'string' ? (body as unknown as ErrorBody) : { error: 'error', message: `${this.url} answered ${res.status}` });
   }
 
-  /** Publishes a record with the definitions it takes (07 §2). */
-  async publish(record: AnkhRecord, lookup: KindLookup, o: RelayRequest = {}): Promise<PublishBody> {
-    const res = await this.request('/records', { method: 'POST', body: JSON.stringify(publishRequest(record, lookup)), headers: { 'Content-Type': 'application/json' } }, o);
+  /** Publishes a record with the definitions it takes (07 §2), in place of the version it `replaces`, if that's given (07 §2.1). */
+  async publish(record: AnkhRecord, lookup: KindLookup, { replaces, ...o }: RelayRequest & { replaces?: string | null } = {}): Promise<PublishBody> {
+    const res = await this.request('/records', { method: 'POST', body: JSON.stringify(publishRequest(record, lookup, replaces)), headers: { 'Content-Type': 'application/json' } }, o);
     return (await res.json()) as PublishBody;
   }
 
   /** The first page of what a query finds (08). Whoever uses the records validates them (02 §8). */
   async query(query: unknown, o: RelayRequest = {}): Promise<AnkhRecord[]> {
-    const res = await this.request(queryTarget('/query', query), { headers: { Accept: 'application/json' }, cache: 'no-store' }, o);
+    return (await this.page(query, o)).records;
+  }
+
+  /** The same, with what its `include` finds (08 §9). */
+  async page(query: unknown, o: RelayRequest = {}): Promise<{ records: AnkhRecord[]; included: AnkhRecord[] }> {
+    const target = queryTarget('/query', query);
+    const headers = { Accept: 'application/json' };
+    const res = await (target.length <= MAX_TARGET
+      ? this.request(target, { headers, cache: 'no-store' }, o)
+      : this.request('/query', { method: 'POST', body: JSON.stringify(query), headers: { ...headers, 'Content-Type': 'application/json' }, cache: 'no-store' }, o));
     const body: unknown = await res.json();
     if (!isObject(body) || !Array.isArray(body.records)) return fail('error', `${this.url} answered with no records`);
-    return body.records as AnkhRecord[];
+    return { records: body.records as AnkhRecord[], included: Array.isArray(body.included) ? (body.included as AnkhRecord[]) : [] };
   }
 
   /**

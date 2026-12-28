@@ -209,7 +209,8 @@ Porting them also tests the schema and its limits.
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
-- **Repositories** ([Repository state](../kinds/repository-state.md)): whether a
+- **Repositories** ([Repository state](../kinds/repository-state.md)), beyond what
+  [`git/`](../git/README.md) tests: in a space, with encrypted packs; whether a
   browser can clone one, and how a very large one fares; and a gateway that serves
   them as an ordinary Git server, for programs that know only those.
 - **Cheap phones**: proof of work, root signatures and encrypted files.

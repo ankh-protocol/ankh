@@ -1,0 +1,23 @@
+{
+  "name": "@ankh/git",
+  "version": "0.0.0",
+  "description": "Git over the Ankh protocol (draft 0): a remote helper, and a command for issues and pull requests",
+  "private": true,
+  "license": "Unlicense",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "git-remote-ankh": "./src/remote.ts",
+    "git-ankh": "./src/main.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
