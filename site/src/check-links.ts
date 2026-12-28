@@ -23,7 +23,7 @@ export default function checkLinks(): AstroIntegration {
         const sources = [...html, ...tips.map((f) => [`/tips/${f}`, (JSON.parse(readFileSync(join(dist, 'tips', f), 'utf8')) as string[]).join('\n')] as const)];
         for (const [page, source] of sources) {
           for (const [, href] of source.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || /^\/files\/b[a-z2-7]{58}$/.test(href) || /^\/[\w.]+\.json$/.test(href)) continue;
+            if (/^[a-z][a-z0-9+.-]*:/i.test(href) || /^\/files\/b[a-z2-7]{58}\.json$/.test(href) || /^\/[\w.]+\.json$/.test(href)) continue;
             const [path, hash] = href.split('#');
             const target = path || page;
             if (!html.has(target)) broken.push(`${page}: no page ${target}`);

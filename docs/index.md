@@ -217,7 +217,7 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `/count` | How many records match | [08 §11](../spec/08-queries.md#11-counts) |
-| `/files/<kind>` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |
+| `/files/<kind>.json` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |
 | `/info` | What the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
 | `/push`, `/push/<id>` | Push notifications | [14 §1](../spec/14-push.md#1-registrations) |
 | `/query` | Records that match, as a page or a stream | [08 §1](../spec/08-queries.md#1-a-query), [08 §10](../spec/08-queries.md#10-subscriptions) |

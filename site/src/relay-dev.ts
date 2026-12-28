@@ -1,8 +1,8 @@
-// In dev, answers /files/<kind> as relays do (07 §4.1), headers, errors and all, so
+// In dev, answers /files/<kind>.json as relays do (07 §4.1), headers, errors and all, so
 // clients can be tried against it. It sits in front of Astro, which would
 // hide query strings and request headers from the static route. The built
 // site is static files; whatever headers its host sends, the bytes at
-// /files/<kind> hash to the kind.
+// /files/<kind>.json hash to the kind.
 
 import { Readable } from 'node:stream';
 import type { AstroIntegration } from 'astro';

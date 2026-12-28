@@ -154,7 +154,7 @@ const PATHS: Json = {
     get: readFile('getDefinition', 'A kind’s definition, which is the file that its id is the CID of', '07 §4.1', json('definition')),
   },
   '/files/{cid}.{ext}': {
-    get: readFile('getDefinitionByName', 'The same, whatever the extension', '07 §4.1', json('definition'), [{ ...FILE_EXTENSION, description: 'An extension, which changes nothing.' }]),
+    get: readFile('getDefinitionByName', 'The same, by the name clients should ask for, with `.json`', '07 §4.1', json('definition'), [{ ...FILE_EXTENSION, description: '`json`. Any other changes nothing.' }]),
   },
   '/scheduled': {
     get: {

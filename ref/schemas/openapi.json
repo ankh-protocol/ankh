@@ -1199,7 +1199,7 @@
     "/files/{cid}.{ext}": {
       "get": {
         "operationId": "getDefinitionByName",
-        "summary": "The same, whatever the extension",
+        "summary": "The same, by the name clients should ask for, with `.json`",
         "externalDocs": {
           "description": "07 §4.1",
           "url": "../../spec/07-relays.md#41-serving-definitions"
@@ -1221,7 +1221,7 @@
             "name": "ext",
             "in": "path",
             "required": true,
-            "description": "An extension, which changes nothing.",
+            "description": "`json`. Any other changes nothing.",
             "schema": {
               "type": "string",
               "pattern": "^[a-z0-9]{1,8}$"

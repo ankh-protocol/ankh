@@ -1293,7 +1293,7 @@ Rejected:
 
 ### Definitions are files, not records
 
-**Relays serve a definition at `GET /files/<kind>`**
+**Relays serve a definition at `GET /files/<kind>.json`**
 ([07 §4.1](../spec/07-relays.md#41-serving-definitions)).
 
 - Signing a definition did nothing, since its hash proves it. Signed `def`
@@ -1302,6 +1302,10 @@ Rejected:
   file, like any on a file server: public, checked by its hash, and never
   changing. One path and one set of rules does for both, and whoever defines a
   kind can put it on any file server.
+- Clients ask with `.json`, so a folder of static files on any host answers them,
+  with the right type. The host of a kind's documentation can have its definition,
+  as this site does. Without it, relays answer the same, as a kind is all that a
+  reader may have.
 - Relays never see records sealed in others, so they don't learn their kinds.
   An app that opens one needs code for it anyway, and has its definition there.
 

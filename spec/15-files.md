@@ -28,7 +28,7 @@ and paths append to it:
 
 File servers MUST serve all of them. What a relay has at the same paths is the
 same, so one base URL can be both. A relay that isn't a file server still gives
-the definitions of kinds at `/files/<cid>`, as each is a file whose CID is the kind
+the definitions of kinds at `/files/<cid>.json`, as each is a file whose CID is the kind
 ([07 §4.1](07-relays.md#41-serving-definitions)).
 
 **A file is kept for identities.** Whoever uploads one keeps it there, and so

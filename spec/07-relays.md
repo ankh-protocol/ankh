@@ -33,7 +33,7 @@ the operator's.
 | `POST` | `/records` | Publish (§2) |
 | `GET`, `POST` | `/query` | Query ([08 §1](08-queries.md#1-a-query)), or stream ([08 §10](08-queries.md#10-subscriptions)) |
 | `GET`, `POST` | `/count` | Count ([08 §11](08-queries.md#11-counts)) |
-| `GET` | `/files/<kind>` | Kind definitions (§4.1) |
+| `GET` | `/files/<kind>.json` | Kind definitions (§4.1) |
 | `GET`, `POST` | `/scheduled` | List and schedule records to be published later (§7) |
 | `GET`, `DELETE` | `/scheduled/<id>` | Get one, or cancel it (§7.3) |
 | `GET`, `POST` | `/push` | List and register for push notifications ([14 §1](14-push.md#1-registrations)) |
@@ -327,7 +327,7 @@ relay MUST serve that of every kind it has as a file server serves a file
 ([15 §2](15-files.md#2-reading)):
 
 ```http definition
-GET /ankh/files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y HTTP/2
+GET /ankh/files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y.json HTTP/2
 
 HTTP/2 200
 Content-Type: application/json
@@ -338,9 +338,10 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```
 
-- Its type is always `application/json`, whatever the extension
-  ([15 §2.1](15-files.md#21-extensions)), or an uploader if the relay is a file
-  server too.
+- **Clients SHOULD ask for it with `.json`** ([15 §2.1](15-files.md#21-extensions)),
+  as a host of static files knows its type only by that.
+- Its type is always `application/json`, whatever the extension, with none too,
+  and whatever an uploader said if the relay is a file server.
 - **Uploading one teaches a relay nothing.** It learns kinds only from records
   (§2).
 - MUST keep the definitions a record came with while it holds the record:
@@ -350,7 +351,8 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
   `/info` ([15 §7](15-files.md#7-what-it-says-of-itself)).
 
 Anyone may fetch a definition from any relay, file server or IPFS gateway that
-has it, and check its hash. Relays don't learn the kinds of records
+has it, and check its hash. Any host of static files can have them too, each as a
+file named `<kind>.json` in `/files/`. Relays don't learn the kinds of records
 that are only sealed in others, so apps need the definitions of those
 beforehand.
 

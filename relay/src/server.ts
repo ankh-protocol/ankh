@@ -541,7 +541,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers);
   }
 
-  /** `/files/<kind>` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of. */
+  /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of. */
   function definition(req: IncomingMessage, res: ServerResponse, url: URL, name: string): void {
     // Whatever its extension, a definition is JSON.
     const { cid } = readFileName(name);

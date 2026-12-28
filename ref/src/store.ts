@@ -122,7 +122,7 @@ export type PutResult =
 
 /**
  * What the store answers a definition given by its kind, as one fetched
- * from `/files/<kind>` is (07 §4.1): taken, or already known (`duplicate`), with what it leaves out of the indexes the
+ * from `/files/<kind>.json` is (07 §4.1): taken, or already known (`duplicate`), with what it leaves out of the indexes the
  * definition asks for (08 §13); or refused.
  */
 export type DefinitionResult =
@@ -301,7 +301,7 @@ export class Store {
 
   /**
    * Learn a kind from its definition's bytes, given with the kind, as a
-   * client fetches them from `/files/<kind>` (07 §4.1): they must hash to it
+   * client fetches them from `/files/<kind>.json` (07 §4.1): they must hash to it
    * and be a valid definition.
    */
   addDefinition(kind: string, bytes: Uint8Array): DefinitionResult {
@@ -322,7 +322,7 @@ export class Store {
   }
 
   /**
-   * The bytes a relay serves at `/files/<kind>` (07 §4.1), if the store knows
+   * The bytes a relay serves at `/files/<kind>.json` (07 §4.1), if the store knows
    * the kind, built in or learned: the canonical form of its definition.
    */
   kindBytes(cid: string): Uint8Array | undefined {

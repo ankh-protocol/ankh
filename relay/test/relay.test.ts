@@ -172,7 +172,7 @@ test('definitions come with every record, and are served at /files/, cached for 
     assert.match(await refused({ record: ask, definitions: [] }), /definitions lacks/, 'though the relay has it now');
 
     // GET answers the exact bytes the CID names, cached for good.
-    const res = await fetch(`${r.url}/files/${kind}`);
+    const res = await fetch(`${r.url}/files/${kind}.json`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/json');
@@ -193,9 +193,9 @@ test('definitions come with every record, and are served at /files/, cached for 
     const small = await fetch(`${r.url}/files/${biggest}`, { headers: { 'Accept-Encoding': 'gzip' } });
     assert.deepEqual([small.headers.get('content-encoding'), small.headers.get('etag')], ['gzip', `W/"${biggest}"`]);
     assert.equal(cidOf(await small.json()), biggest);
-    // An extension may follow, and a definition is JSON whatever it is.
-    for (const extension of ['json', 'webp', 'else']) {
-      const named = await fetch(`${r.url}/files/${kind}.${extension}`);
+    // It's JSON with any other extension, or none.
+    for (const extension of ['', '.webp', '.else']) {
+      const named = await fetch(`${r.url}/files/${kind}${extension}`);
       assert.deepEqual([named.status, named.headers.get('content-type'), new Uint8Array(await named.arrayBuffer())], [200, 'application/json', bytes]);
     }
     assert.equal((await r.call(`/files/${kind}.tar.zip`)).status, 400);
