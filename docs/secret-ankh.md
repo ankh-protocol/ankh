@@ -112,9 +112,10 @@ Nothing else in the picture may look like one: a dark dot alone in a dark ring.
 
 ### 4.3 As a file
 
-- **Save a PNG at least 900 pixels wide**, and give the text as well. A PNG is what
-  phones and photo apps keep whole.
-- **Name the file** so that its owner finds it, such as `ankh-secret-heidi.png`.
+- **Save a JPEG at least 900 pixels wide**, of quality 85 or so, and give the text as
+  well. Every phone and photo app takes one. A PNG is read too, but the gold and glass
+  make it many times as large.
+- **Name the file** so that its owner finds it, such as `ankh-secret-heidi.jpg`.
 - **Put nothing in it that the ankh hasn't got**: no identity or name on the picture,
   so whoever finds one can't tell whose it is before trying it.
 
@@ -160,10 +161,12 @@ It never read a wrong seed. The photographs were simulated.
 **When someone signs up:**
 
 - Show the ankh, say that it's the only way back in, and that nobody can replace it.
-- Offer to save it as a file. A screenshot works too, but photos often go to a
-  cloud, and other apps can see them.
+- **On a phone, save it among the photos.** People find it there years later, and a cloud
+  that backs up their photos keeps it when the phone is lost. A website on an iPhone does so
+  from the share sheet, as its downloads go to Files. Elsewhere, save it as a file.
+- Say that a screenshot works too.
 - Offer the text beside it, for a password manager, and for whoever can't see or
-  use the picture.
+  use the picture, or wants it in no cloud.
 - Until they say it's saved, remind them. Never show it again unless they ask to see it.
 
 **When someone logs in:**

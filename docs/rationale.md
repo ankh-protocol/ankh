@@ -213,10 +213,12 @@ Rejected:
 - **The check says so if it was mistyped.** Its label has the version, so if a later
   one makes keys differently, older software refuses its secrets, and doesn't
   make another identity from them.
+- **Phones back up photos.** Among them, it's still there when the phone is lost, with
+  nothing more to do.
 
-The costs: a picture looks harmless, so it says on itself that it's a secret. Photos are
-often sent to a cloud, so apps offer it as a file. And it can't be read out over a
-telephone as words can.
+The costs: a picture looks harmless, so it says on itself that it's a secret. Whoever gets
+into someone's photos, or the cloud they're in, has the identity, so apps offer the text too,
+to keep elsewhere. And it can't be read out over a telephone as words can.
 
 Rejected:
 

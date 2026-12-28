@@ -39,12 +39,15 @@ async function drawn(file: Blob, most: number): Promise<CanvasRenderingContext2D
   }
 }
 
-/** A secret ankh to show and save: a PNG, which phones and photo apps keep whole, or the SVG where that would be noise. */
+/**
+ * A secret ankh to show and save: a JPEG, as the gold's wear and the glass's veins make a PNG
+ * many times as large and the signs read as well, or the SVG where that would be noise.
+ */
 export async function toFile(svg: string): Promise<Blob> {
   const file = new Blob([svg], { type: 'image/svg+xml' });
   if (scrambled()) return file;
   const { canvas } = await drawn(file, MOST);
-  return new Promise((resolve) => canvas.toBlob((png) => resolve(png ?? file), 'image/png'));
+  return new Promise((resolve) => canvas.toBlob((jpeg) => resolve(jpeg ?? file), 'image/jpeg', 0.85));
 }
 
 /** What's in an image that the user gave. */

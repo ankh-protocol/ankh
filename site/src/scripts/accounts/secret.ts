@@ -9,25 +9,34 @@ import { toFile, toPixels } from './picture';
 
 /** A file's name, with the account's in it, so that whoever has some can tell which is which. */
 const fileName = ({ name }: Account, { type }: Blob) =>
-  `ankh-secret-${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'account'}.${type === 'image/png' ? 'png' : 'svg'}`;
+  `ankh-secret-${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'account'}.${type === 'image/jpeg' ? 'jpg' : 'svg'}`;
+
+/** Whether this is an iPhone or iPad, which says it's a Mac: a download there goes to Files, where few look, and not to Photos. */
+const isApplePhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** Whether the picture can go to Photos: only from the share sheet, and only as a JPEG. */
+const toPhotos = (file: File) => isApplePhone() && file.type === 'image/jpeg' && !!navigator.canShare?.({ files: [file] });
 
 /** Shows an account's secret, to be saved. `next` follows, whether or not it was. */
 export function secretStep(a: Account, secret: string, next: () => void, more: HTMLElement[] = []): Step {
   const frame = el('div', '', 'secret-ankh');
   frame.ariaBusy = 'true';
-  let file: { blob: Blob; url: string } | undefined;
+  let file: { picture: File; url: string } | undefined;
   let here = true;
-  const making = (async () => {
+  const how = el('p', 'A screenshot works too.', 'aside');
+  const draw = async () => {
     const blob = await toFile(await ref('drawSecret', secret));
     if (!here) return;
-    file = { blob, url: URL.createObjectURL(blob) };
+    const picture = new File([blob], fileName(a, blob), { type: blob.type });
+    file = { picture, url: URL.createObjectURL(picture) };
+    if (toPhotos(picture)) how.textContent = 'Tap Save picture, then Save Image, to keep it in Photos. A screenshot works too.';
+    save.disabled = false;
     const img = el('img');
     img.alt = 'Your secret ankh. The code says the same.';
     img.src = file.url;
     frame.replaceChildren(img);
     frame.ariaBusy = 'false';
-  })();
-  making.catch(() => (frame.textContent = 'The picture couldn’t be drawn. Copy the code instead.'));
+  };
 
   const saved = button(
     'I’ve saved it',
@@ -44,22 +53,37 @@ export function secretStep(a: Account, secret: string, next: () => void, more: H
     saved.classList.remove('quiet');
   };
   const save = button('Save picture', (b) =>
-    during(b, 'Drawing it…', async () => {
-      await making;
+    during(b, 'Saving…', async () => {
       if (!file) return;
-      const link = el('a');
-      link.href = file.url;
-      link.download = fileName(a, file.blob);
-      link.click();
+      if (toPhotos(file.picture)) {
+        try {
+          await navigator.share({ files: [file.picture] });
+        } catch (e) {
+          // They closed the share sheet, so it isn't saved.
+          if ((e as Error).name === 'AbortError') return;
+          throw new Error('The picture couldn’t be saved. Take a screenshot of it, or copy the code.');
+        }
+      } else {
+        const link = el('a');
+        link.href = file.url;
+        link.download = file.picture.name;
+        link.click();
+      }
       kept();
     }),
   );
+  // Until it's drawn: the share sheet opens only right after a tap.
+  save.disabled = true;
+  draw().catch(() => {
+    frame.textContent = 'The picture couldn’t be drawn. Copy the code instead.';
+    how.hidden = true;
+  });
   const copy = button('Copy as a code', kept, 'quiet');
   copies(copy, () => secret);
   return {
     title: a.saved ? 'Your secret ankh' : 'Save your secret ankh',
     says: 'This picture is your account. It’s the only way back in if you lose this browser, and nobody can replace it. Never share it.',
-    body: [frame],
+    body: [frame, how],
     acts: a.saved ? [save, copy, button('Done', next, 'quiet'), ...more] : [save, copy, saved, button('Remind me later', next, 'quiet')],
     left: () => {
       here = false;
