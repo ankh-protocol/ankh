@@ -158,8 +158,7 @@ read those.
   log in, recovery phrase.
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.
-- A relay for everyone new to the site would go in `site/src/relays.ts`. There's
-  none yet.
+- The relay that everyone new to the site starts with is in `site/src/relays.ts`.
 - Each part of the site is in one of the homepage's realms, given in
   `site.ts`: it's behind the titles, and lights the page under them at night.
   The pictures in `site/src/art/realms/` are of what the homepage's shaders

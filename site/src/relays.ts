@@ -1,5 +1,5 @@
 // The relays that a browser new to the site uses, until its user says
-// otherwise: none yet, as no relay is hosted for it. In dev, the one that
-// `npm start` runs in relay/.
+// otherwise. To try one that `npm start` runs in relay/, put its address under
+// Your relays, on any tool that uses them.
 
-export const DEFAULT_RELAYS: string[] = import.meta.env.DEV ? ['http://127.0.0.1:8787'] : [];
+export const DEFAULT_RELAYS: string[] = ['https://ankh.soapbox.dev'];
