@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  AnkhSigner, createKeyRecord, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SocketSigner, standardKinds, timestamp,
+  AnkhSigner, createKeyRecord, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, KEY_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SocketSigner, standardKinds, timestamp,
   workOf, type AnkhRecord, type Gatekeeper, type GitFile,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
@@ -138,7 +138,7 @@ before(async () => {
     for (const [k, v] of [['user.name', who], ['user.email', `${who}@example.com`], ['init.defaultBranch', 'main'], ['ankh.relay', relays[1]!], ['advice.detachedHead', 'false'], ['gc.auto', '0']] as const) execFileSync('git', ['config', '--global', k, v], { env: environment(who) });
     const now = timestamp(Date.now());
     const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays, files } });
-    const keyRecord = createKeyRecord({ root: identity.root, key: identity.signing(0).key, updated: now, work: 1 });
+    const keyRecord = createKeyRecord({ root: identity.root, key: identity.signing(0).key, updated: now, work: 8 });
     for (const port of relayPorts) {
       await send(port, keyRecord);
       await send(port, homes);
@@ -258,13 +258,13 @@ test('many pushes are merged into few packs, and whoever is behind fetches only 
 test('it does the work that a relay says it asks, and more if one refuses it for that', async () => {
   await repository('work');
   const works = async () => (await Promise.all(relayPorts.map((port) => stored(REPOSITORY_STATE_KIND, 'work', port)))).map(([state]) => workOf(state!.id));
-  for (const work of await works()) assert.ok(work >= 1);
+  for (const work of await works()) assert.ok(work >= 8);
   // More than /info says, as under load.
-  gates[0]!.options.extra = () => 9;
+  gates[0]!.options.extra = () => 4;
   try {
     await commit('heidi', 'work', 'more.txt', 'more');
     await git('heidi', 'work', 'push', '-q', 'origin', 'main');
-    for (const work of await works()) assert.ok(work >= 10, 'every home has the same');
+    for (const work of await works()) assert.ok(work >= 12, 'every home has the same');
     await run('ivy', 'work', 'git', 'ankh', 'issue', 'It takes work');
   } finally {
     delete gates[0]!.options.extra;
@@ -283,7 +283,8 @@ test('what a clone has seen is never taken back, and a file that was changed is 
   await fake.listen();
   closing.push(() => fake.close());
   const { port } = fake.address();
-  for (const r of [heidi.issue(0), old!]) await send(port, r);
+  const [keyRecord] = await stored(KEY_KIND, heidi.issue(0).slot!);
+  for (const r of [keyRecord!, old!]) await send(port, r);
   const [real] = relayPorts;
   const other = relayPorts[1];
   relayPorts.splice(0, 2, port, port);

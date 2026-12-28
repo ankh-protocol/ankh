@@ -845,7 +845,7 @@ test('a relay doesn\'t start with a limit under the least (10 §1.2)', () => {
   for (const maxLimit of [99, 100.5, '100', null]) assert.throws(() => load({ maxLimit }), /maxLimit is at least 100/);
 });
 
-test('by default it asks 1 bit of work, of records and of requests, whatever else auth has; and says so (10 §1)', async () => {
+test('by default it asks 8 bits of work, of records and of requests, whatever else auth has; and says so (10 §1)', async () => {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const relay = createRelay({ port, url, database: ':memory:', auth: { read: true } }, () => NOW);
@@ -853,28 +853,24 @@ test('by default it asks 1 bit of work, of records and of requests, whatever els
   const r = client(relay, url);
   try {
     const info = readInfo((await r.call('/info')).body);
-    assert.deepEqual(info.auth, { work: 1, read: true });
-    assert.deepEqual(info.publish.map((rule) => rule.work), [1, 1]);
+    assert.deepEqual(info.auth, { work: 8, read: true });
+    assert.deepEqual(info.publish.map((rule) => rule.work), [8, 8]);
     const signer = kim.signing(0);
-    /** One with work, and one without, as half of them are by chance. */
-    const both = (make: (nonce: number) => AnkhRecord): [AnkhRecord, AnkhRecord] => {
-      let worked: AnkhRecord | undefined;
-      let lazy: AnkhRecord | undefined;
-      for (let n = 0; !worked || !lazy; n++) {
-        const e = make(n);
-        if (workOf(e.id) >= 1) worked ??= e;
-        else lazy ??= e;
-      }
-      return [worked, lazy];
+    /** One with the work asked, and one without, which one in 256 has by chance. */
+    const both = (make: (o: { n: number; work?: number }) => AnkhRecord): [AnkhRecord, AnkhRecord] => {
+      let n = 0;
+      let lazy = make({ n });
+      while (workOf(lazy.id) >= 8) lazy = make({ n: ++n });
+      return [make({ n, work: 8 }), lazy];
     };
-    const [key, lazyKey] = both((n) => createKeyRecord({ root: kim.root, key: signer.key, updated: at(n) }));
-    const [worked, lazy] = both((nonce) => post(kim, 'hello', { nonce }));
+    const [key, lazyKey] = both(({ n, work }) => createKeyRecord({ root: kim.root, key: signer.key, updated: at(n), work }));
+    const [worked, lazy] = both(({ work }) => post(kim, 'hello', { work }));
     const refused = await r.publish(lazyKey);
-    assert.deepEqual([refused.status, refused.body], [403, { error: 'challenge-required', message: 'this relay asks for 1 bit of work', challenges: [{ type: 'work', id: lazyKey.id, bits: 1 }] }]);
+    assert.deepEqual([refused.status, refused.body], [403, { error: 'challenge-required', message: 'this relay asks for 8 bits of work', challenges: [{ type: 'work', id: lazyKey.id, bits: 8 }] }]);
     assert.equal((await r.publish(key)).status, 201);
     assert.equal((await r.publish(lazy)).body.error, 'challenge-required');
     assert.equal((await r.publish(worked)).status, 201);
-    const [auth, lazyAuth] = both((nonce) => createAuth({ author: kim.identity, signer, url, now: NOW, nonce }));
+    const [auth, lazyAuth] = both(({ n, work }) => createAuth({ author: kim.identity, signer, url, now: NOW + n, work }));
     const ask = (e: AnkhRecord) => r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(e) } });
     assert.equal((await ask(lazyAuth)).body.error, 'challenge-required');
     assert.deepEqual(ids((await ask(auth)).body.records), [worked.id]);

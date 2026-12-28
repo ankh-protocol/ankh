@@ -73,10 +73,11 @@ export interface Challenges {
 
 /**
  * The least work asked of every record and auth record, unless told otherwise.
- * It costs nobody anything, but a client that can't do work fails here at
- * once, not on the day that a relay is flooded and asks for more.
+ * It's some 256 hashes, which cost nobody anything, but a client that can't do
+ * work fails here at once, not on the day that a relay is flooded and asks for
+ * more. With fewer bits it would often have them by chance, and seem to work.
  */
-const WORK = 1;
+const WORK = 8;
 
 export const DEFAULTS: Config = {
   url: 'http://127.0.0.1:8787',
