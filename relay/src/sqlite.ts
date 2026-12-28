@@ -874,7 +874,9 @@ export class SqliteBackend implements Backend {
   /**
    * The SQL that pages through records in order after a position, reading
    * from `terms` or `records`. A run from `terms` leaves out the JSON, which
-   * is fetched for the rows sent, since merged runs read ahead.
+   * is fetched for the rows sent, since merged runs read ahead. The position
+   * is compared as a pair, which SQLite finds in the index: with an OR of the
+   * two it reads everything before it again.
    */
   private orderedSql(from: 'terms' | 'records', column: string, dir: 1 | -1, w: Where): string {
     const t = from === 'terms' ? 't' : 'r';
@@ -883,14 +885,14 @@ export class SqliteBackend implements Backend {
     const current = from === 'terms' && w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
     const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : 'records r WHERE 1';
     const json = from === 'records' ? ', r.json' : '';
-    return `SELECT r.seq${json}, ${t}.${column} AS sv, ${t}.tie FROM ${source}${current} AND (${t}.${column} ${cmp} ? OR (${t}.${column} = ? AND ${t}.tie ${cmp} ?))${w.sql} ORDER BY ${t}.${column} ${order}, ${t}.tie ${order} LIMIT ?`;
+    return `SELECT r.seq${json}, ${t}.${column} AS sv, ${t}.tie FROM ${source}${current} AND (${t}.${column}, ${t}.tie) ${cmp} (?, ?)${w.sql} ORDER BY ${t}.${column} ${order}, ${t}.tie ${order} LIMIT ?`;
   }
 
   /** A run of rows in order, fetched a few at a time, growing: `first` rows, then four times as many, up to 1,024. */
   private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, first: number, start: [SQLInputValue, string]): Generator<DbRow> {
     let [sv, tie] = start;
     for (let size = first; ; size = Math.min(size * 4, 1_024)) {
-      const rows = this.st(sql).all(...key, sv, sv, tie, ...w.params, size) as unknown as DbRow[];
+      const rows = this.st(sql).all(...key, sv, tie, ...w.params, size) as unknown as DbRow[];
       yield* rows;
       if (rows.length < size) return;
       sv = rows.at(-1)!.sv;
@@ -934,7 +936,7 @@ export class SqliteBackend implements Backend {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
     const current = w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
-    const sql = `SELECT r.seq, r.json, t.value AS sv, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${current} AND (t.value ${cmp} ? OR (t.value = ? AND t.tie ${cmp} ?))${w.sql} ORDER BY t.value ${order}, t.tie ${order} LIMIT ?`;
+    const sql = `SELECT r.seq, r.json, t.value AS sv, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${current} AND (t.value, t.tie) ${cmp} (?, ?)${w.sql} ORDER BY t.value ${order}, t.tie ${order} LIMIT ?`;
     const start: [SQLInputValue, string] = o.after ? [o.after.value as string | number, o.after.id] : o.dir === -1 ? [ABOVE_VALUES, GREATEST] : [-Infinity, LEAST];
     for (const r of this.run(sql, [field], o, w, 16, start)) yield this.row(r as { seq: number; json: string })!;
   }
@@ -975,7 +977,7 @@ export class SqliteBackend implements Backend {
    * well a record matches to each relay).
    */
   private *ranked(match: string, o: ScanOptions, w: Where): Generator<Row> {
-    const sql = `SELECT r.seq, r.json, f.s AS sv, r.tie FROM (SELECT rowid, CAST(round(-bm25(fts) * 1000) AS INTEGER) AS s FROM fts WHERE fts MATCH ?) f JOIN records r ON r.seq = f.rowid WHERE (f.s < ? OR (f.s = ? AND r.tie < ?))${w.sql} ORDER BY f.s DESC, r.tie DESC LIMIT ?`;
+    const sql = `SELECT r.seq, r.json, f.s AS sv, r.tie FROM (SELECT rowid, CAST(round(-bm25(fts) * 1000) AS INTEGER) AS s FROM fts WHERE fts MATCH ?) f JOIN records r ON r.seq = f.rowid WHERE (f.s, r.tie) < (?, ?)${w.sql} ORDER BY f.s DESC, r.tie DESC LIMIT ?`;
     const start: [number, string] = o.after && typeof o.after.value === 'number' ? [o.after.value, o.after.id] : [Number.MAX_SAFE_INTEGER, GREATEST];
     for (const r of this.run(sql, [match], o, w, 64, start)) yield { ...this.row(r as { seq: number; json: string })!, score: Number(r.sv) };
   }

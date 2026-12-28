@@ -316,3 +316,26 @@ test('a split count reads no record, however many there are, and only ids and ti
   const plan = backend.db.prepare("EXPLAIN QUERY PLAN SELECT r.tie AS id, r.updated, r.kind FROM records r INDEXED BY records_updated WHERE 1 AND (r.expires IS NULL OR r.expires > ?) AND r.space IS NULL AND r.current = 1 AND r.kind IN (?) AND r.updated >= ? ORDER BY r.updated, r.tie").all('', '', '') as { detail: string }[];
   assert.deepEqual(plan.map((p) => p.detail), ['SEARCH r USING COVERING INDEX records_updated (updated>?)']);
 });
+
+test('a page starts where the last one ended, without reading what came before again', () => {
+  const backend = new SqliteBackend(':memory:');
+  const asked = new Set<string>();
+  const { db } = backend;
+  const prepare = db.prepare.bind(db);
+  db.prepare = (sql: string) => {
+    asked.add(sql);
+    return prepare(sql);
+  };
+  const position = { value: 'x', id: 'y' };
+  const wheres = [{}, { kind: K.statement }, { kind: { $in: [K.statement, K.article] } }];
+  for (const where of wheres) for (const sort of ['published', 'updated']) for (const dir of [1, -1] as const) [...backend.scan({ where, versions: 'current', sort, dir, after: position, now: '' }).rows];
+  for (const dir of [1, -1] as const) [...backend.scan({ where: { kind: K.listing }, versions: 'current', sort: 'body.price', dir, after: position, now: '' }).rows];
+  const pages = [...asked].filter((sql) => sql.includes('AS sv'));
+  assert.ok(pages.length >= 10);
+  for (const sql of pages) {
+    const plan = (prepare('EXPLAIN QUERY PLAN ' + sql).all(...Array.from({ length: sql.split('?').length - 1 }, () => 1)) as { detail: string }[]).map((x) => x.detail);
+    assert.match(plan[0]!, /\((published|updated|value),tie\)[<>]\(\?,\?\)/, sql);
+    assert.ok(!plan.some((d) => d.includes('TEMP B-TREE')), sql);
+  }
+  backend.close();
+});
