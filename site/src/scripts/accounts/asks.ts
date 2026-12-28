@@ -2,6 +2,7 @@
 // whatever page of the site they have open: in all its tabs, and the first
 // answer counts. The worker of one tab does the rest (ops.ts).
 
+import { el } from '../dialog';
 import { ref } from '../ref';
 import { all } from './db';
 import type { Answer, Asking, AskMessage } from './ops';
@@ -9,13 +10,6 @@ import type { Answer, Asking, AskMessage } from './ops';
 const channel = new BroadcastChannel('ankh-asks');
 const queue: Asking[] = [];
 let shown: { id: string; dialog: HTMLDialogElement } | undefined;
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  e.textContent = text;
-  if (className) e.className = className;
-  return e;
-}
 
 /** How long after it's shown a dialog takes no answer, in milliseconds, so that a click meant for the page isn't one. */
 const GUARD_MS = 600;

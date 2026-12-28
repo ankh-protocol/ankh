@@ -17,17 +17,8 @@ import Relays from '../components/Relays.astro';
   <div class="ways">
     <details name="way" open>
       <summary>Make a new one</summary>
-      <p>You get 24 words, which are the account: whoever has them is you, for ever. This browser keeps only keys made from them, that can sign but can’t make other keys.</p>
+      <p>It’s made from 24 words, which are the account: whoever has them is you, for ever. This browser keeps them, and shows them whenever you ask. Save them elsewhere too, as they’re all that brings the account back if this browser’s data is cleared.</p>
       <div class="acts"><button type="button" class="act" id="make">Make an account</button></div>
-      <div id="made" hidden>
-        <p class="field-name">Write these down, in order. They’re shown once.</p>
-        <ol class="words" id="words"></ol>
-        <div class="acts">
-          <button type="button" class="act" id="keep">I’ve kept them</button>
-          <button type="button" class="act quiet" id="copy-words">Copy</button>
-          <button type="button" class="act quiet" id="discard">Throw it away</button>
-        </div>
-      </div>
     </details>
 
     <details name="way">
@@ -66,8 +57,10 @@ import Relays from '../components/Relays.astro';
 
 <script>
   import { accounts, extension, face, short, signInWithExtension, use } from '../scripts/accounts';
-  import { change, onChange } from '../scripts/accounts/db';
+  import { get, onChange } from '../scripts/accounts/db';
+  import { recovery, remove, rename } from '../scripts/accounts/dialogs';
   import { qr } from '../scripts/accounts/qr';
+  import { el } from '../scripts/dialog';
   import { onPage } from '../scripts/page';
   import { copies, during, ref } from '../scripts/ref';
   import { relays, someRelays } from '../scripts/relays';
@@ -95,6 +88,7 @@ import Relays from '../components/Relays.astro';
           says.textContent = `${short(a.identity)} · ${VIA[a.via]}`;
           says.title = a.identity;
           about.append(title, says);
+          if (a.words !== undefined && !a.saved) about.append(el('small', 'Its recovery words are only in this browser. Save them elsewhere.', 'unsaved'));
           const acts = document.createElement('div');
           acts.className = 'acts';
           const act = (text: string, f: (b: HTMLButtonElement) => void) => {
@@ -109,14 +103,9 @@ import Relays from '../components/Relays.astro';
           const using = act(a === current ? 'In use' : 'Use', () => use(a.identity));
           using.disabled = a === current;
           copies(act('Copy identity', () => {}), () => a.identity);
-          act('Rename', () => {
-            const to = prompt('What to call it, here alone', a.name)?.trim();
-            if (to) void change('accounts', a.identity, { name: to.slice(0, 64) });
-          });
-          act('Remove', (b) => {
-            const sure = a.via === 'here' ? `Remove ${a.name}? Without its 24 words, it’s gone for good. Apps that use it through this site stop.` : `Remove ${a.name} from this site? Its signer keeps it.`;
-            if (confirm(sure)) void during(b, 'Removing…', () => ref('forget', a.identity));
-          });
+          act('Rename', () => rename(a, signal));
+          if (a.via === 'here') act('Recovery words', () => recovery(a, signal));
+          act('Remove', () => remove(a, signal));
           row.append(face(a), about, acts);
           return row;
         }),
@@ -136,32 +125,12 @@ import Relays from '../components/Relays.astro';
       $('yours').scrollIntoView({ block: 'center' });
     };
 
-    const forgetWords = () => {
-      $('made').hidden = true;
-      $('words').replaceChildren();
-      button('make').hidden = false;
-    };
     button('make').addEventListener('click', () =>
       during(button('make'), 'Making its keys…', async () => {
-        const { words } = await ref('create');
-        if (signal.aborted) return;
-        $('words').replaceChildren(
-          ...words.split(' ').map((w) => {
-            const li = document.createElement('li');
-            li.textContent = w;
-            return li;
-          }),
-        );
-        $('made').hidden = false;
-        button('make').hidden = true;
-      }),
-    );
-    copies(button('copy-words'), () => [...$('words').children].map((w) => w.textContent).join(' '));
-    button('discard').addEventListener('click', forgetWords);
-    button('keep').addEventListener('click', () =>
-      during(button('keep'), 'Keeping it…', async () => {
-        added(await ref('keepMade', name.value, relays()));
-        forgetWords();
+        const identity = await ref('create', name.value, relays());
+        added(identity);
+        const account = await get('accounts', identity);
+        if (account && !signal.aborted) recovery(account, signal);
       }),
     );
     button('restore').addEventListener('click', () => during(button('restore'), 'Making its keys…', async () => added(await ref('restore', typed.value, name.value, relays()))));

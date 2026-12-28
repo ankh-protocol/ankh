@@ -36,7 +36,7 @@ const PATIENCE = 10_000;
 /** Has relays take what the root signs, and gives the account with that, as it was taken. */
 type Introduce = (relays: string[]) => Promise<db.Account>;
 
-/** It's done while the root is here to do the work they ask. A relay that won't is tried again when something is published. */
+/** The root does the work they ask. A relay that won't is tried again when something is published. */
 const introduction =
   (root: RootSigner, key: string, account: db.Account): Introduce =>
   async (relays) => {
@@ -73,10 +73,12 @@ const introduction =
     return { ...account, keyRecord, keys: { ...keys, encryptionKeyRecord } };
   };
 
+const rootOf = (words: string): RootSigner => signer('slh128s', keySeeds.root(mnemonicToSeedSync(words)));
+
 /** An account from its words (01 §10), with a signing key of this browser's own. */
 async function fromWords(words: string, relays: string[]): Promise<{ account: db.Account; introduce: Introduce }> {
   const seed = mnemonicToSeedSync(words);
-  const root = signer('slh128s', keySeeds.root(seed));
+  const root = rootOf(words);
   const { identity } = root;
   const signing = random(SEED_LENGTH.falcon512);
   const key = signer('falcon512', signing).key;
@@ -100,6 +102,7 @@ async function fromWords(words: string, relays: string[]): Promise<{ account: db
     name: '',
     added: updated,
     via: 'here',
+    words,
     keyRecord: createKeyRecord({ root, key, updated }),
     keys: { signing: b64u.encode(signing), derivation: b64u.encode(derivationKey(seed)), encryption, encryptionKeyRecord: current ?? createEncryptionKeyRecord(root, first.publicKey, updated) },
   };
@@ -141,8 +144,12 @@ async function signHere(identity: string, request: SignerRequest): Promise<Signe
   return new AnkhSigner(here, { connect: async () => ({ identity, permissions: [] }), allow: async () => true }, now, grants).answer({ name: 'here' }, request);
 }
 
-/** A new account, until its user has kept its words. */
-let made: { account: db.Account; introduce: Introduce } | undefined;
+/** The words in what the user typed. */
+function wordsIn(typed: string): string {
+  const words = typed.trim().toLowerCase().split(/\s+/).join(' ');
+  if (!validateMnemonic(words, wordlist)) throw new Error('Those aren’t the words of an account. Check each one, and their order.');
+  return words;
+}
 
 async function isNew(identity: string): Promise<void> {
   if (await db.get('accounts', identity)) throw new Error('This account is here already. Remove it first to sign in another way.');
@@ -386,9 +393,11 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
       await relay.publish(account.keyRecord, standardKinds);
       if (account.keys) await relay.publish(account.keys.encryptionKeyRecord, standardKinds);
     } catch (e) {
-      // Only the root could do work on it, and that's in the words.
-      if (e instanceof RelayError && e.work !== undefined && !e.page) return { ...to, ok: false, message: 'It wants work on the record of your key, which takes your recovery words. Remove the account and restore it with this relay in your list.' };
-      throw e;
+      if (!(e instanceof RelayError) || e.work === undefined || e.work > MAX_WORK || e.page) throw e;
+      // Only the root can do work on it, and that's in the words.
+      if (account.words === undefined) return { ...to, ok: false, message: account.via === 'here' ? 'It wants work on the record of your key, which takes your recovery words. Add them to the account, under Accounts.' : 'It wants work on the record of your key, which only your signer can do.' };
+      const { keyRecord, keys } = await introduction(rootOf(account.words), signer('falcon512', b64u.decode(account.keys!.signing)).key, account)([url]);
+      await db.change('accounts', account.identity, { keyRecord, keys });
     }
     await relay.publish(record, standardKinds, { auth });
     return { ...to, ok: true, message: 'It has it, and the record of your key.' };
@@ -414,24 +423,21 @@ async function encryptionKeyOf(account: db.Account, relays: string[]): Promise<s
 // ---------------------------------------------------------------------------
 
 export const accountOps = {
-  /** Makes an account, and gives its words. It isn't kept until `keepMade`. */
-  async create(): Promise<{ words: string; identity: string }> {
-    const words = generateMnemonic(wordlist, 256);
-    made = await fromWords(words, []);
-    return { words, identity: made.account.identity };
-  },
-  async keepMade(name: string, relays: string[]): Promise<string> {
-    if (!made) throw new Error('Make the account again: this page was loaded anew.');
-    const identity = await add({ ...(await made.introduce(relays)), name: nameOr(name) });
-    made = undefined;
-    return identity;
+  /** Makes an account, and keeps it with its words. */
+  async create(name: string, relays: string[]): Promise<string> {
+    const { introduce } = await fromWords(generateMnemonic(wordlist, 256), []);
+    return add({ ...(await introduce(relays)), name: nameOr(name) });
   },
   async restore(typed: string, name: string, relays: string[]): Promise<string> {
-    const words = typed.trim().toLowerCase().split(/\s+/).join(' ');
-    if (!validateMnemonic(words, wordlist)) throw new Error('Those aren’t the words of an account. Check each one, and their order.');
-    const { account, introduce } = await fromWords(words, relays);
+    const { account, introduce } = await fromWords(wordsIn(typed), relays);
     await isNew(account.identity);
-    return add({ ...(await introduce(relays)), name: nameOr(name) });
+    return add({ ...(await introduce(relays)), name: nameOr(name), saved: true });
+  },
+  /** Keeps the words of an account that's here without them. */
+  async keepWords(identity: string, typed: string): Promise<void> {
+    const words = wordsIn(typed);
+    if (rootOf(words).identity !== identity) throw new Error('Those are the words of another account.');
+    await db.change('accounts', identity, { words, saved: true });
   },
   /** Signs in with a signer's `ankh+signer:` link. */
   async pair(uri: string, name: string): Promise<string> {

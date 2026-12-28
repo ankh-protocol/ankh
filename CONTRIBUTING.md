@@ -148,9 +148,11 @@ read those.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.
 - What the tools know of the user's accounts is in `site/src/scripts/accounts/`.
-  Signing keys stay in the browser and the root isn't kept, so whatever needs it
-  is done while the words are at hand. An account with a signer elsewhere goes
-  through the same calls as one that's here.
+  Keys and recovery words stay in the browser, in IndexedDB. The user can take the
+  words off it, so what needs the root says so when they aren't there. An account
+  with a signer elsewhere goes through the same calls as one that's here.
+- Whatever the site asks or says over a page is a dialog of its own, from
+  `scripts/dialog.ts`: never `alert`, `confirm` or `prompt`.
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.
 - A relay for everyone new to the site would go in `site/src/relays.ts`. There's

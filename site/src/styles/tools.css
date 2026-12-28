@@ -45,6 +45,7 @@
 .rows :is(strong, small) { display: block; }
 .rows strong { font: 700 1.15rem/1.35 var(--display); color: var(--fg); }
 .rows small { font-size: 0.95rem; color: var(--fg-soft); }
+.rows .unsaved { font-weight: 600; color: var(--red); }
 .rows .acts { gap: 0.4rem; margin: 0; }
 .rows .face { width: 2.4rem; height: 2.4rem; font-size: 1.25rem; }
 .rows .wrong { flex-basis: 100%; margin: 0; }
@@ -58,7 +59,7 @@
 .ways details[open] { padding-bottom: 1.6rem; }
 .ways details > p { margin-top: 0; }
 .ways .acts + p { margin-top: 1.6rem; }
-.words { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.4rem; margin: 0; padding: 1rem; border: 2px solid var(--line); border-radius: var(--round); background: var(--surface); font: 1.05rem/1.5 var(--mono); list-style-position: inside; }
+.words { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: 0.4rem; margin: 0; padding: 1rem; border: 2px solid var(--line); border-radius: var(--round); background: var(--surface); font: 1.05rem/1.5 var(--mono); list-style-position: inside; }
 .words li::marker { color: var(--muted); font-size: 0.85rem; }
 .qr { width: min(20rem, 100%); margin: 1.3rem 0 1rem; border-radius: var(--round); background: #fff; overflow: hidden; }
 .qr svg { display: block; width: 100%; height: auto; }
