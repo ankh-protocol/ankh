@@ -323,18 +323,21 @@ Undoing what a thief did is up to the author, with another key:
 
 ## 10. Managing keys (non-normative)
 
-Derive everything from one seed (e.g. BIP-39):
+Derive what the identity can't do without from one seed (e.g. BIP-39):
 
 ```notation
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
-signing n    = Falcon.keygen(  HKDF-SHA256(seed, info = "ankh/v1/key/"        ‖ n) )
 encryption n = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" ‖ n) )
 derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 
 - `n` counts from 0, and is written in decimal: `ankh/v1/encryption/0`.
 - Each HKDF has an empty salt, and gives as many bytes as what follows takes: 48
-  for SLH-DSA and Falcon, 64 for ML-KEM (`d ‖ z`), and 32 for the derivation key.
+  for SLH-DSA, 64 for ML-KEM (`d ‖ z`), and 32 for the derivation key.
+- **Signing keys aren't derived**
+  ([rationale](../docs/rationale.md#signing-keys-are-random)). Each device or app
+  makes its own at random, and the root issues it (§4). If one is lost, what it
+  signed stays valid, and the root issues another.
 - With BIP-39, `seed` is the 64 bytes it makes of the words, with an empty
   passphrase unless the user sets one. Whoever has the words then has the same
   identity in any signer that does this, and can open what was encrypted to it.
@@ -343,4 +346,4 @@ Every signer gets the same derivation key, for apps' secrets
 ([13 §3.5](13-signers.md#35-derive)) and the default Nostr key
 ([13 §6.3](13-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
 key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)). Keep the seed
-offline; each device gets its own signing key.
+offline.

@@ -26,7 +26,8 @@ space may be `+`, as `curl --data-urlencode` writes it. A relay MUST answer it
 with `308` and the `q` URL in `Location`, before it checks the query itself, or
 with an error. Apps SHOULD use `q`, which saves a request.
 
-- `invalid`: it isn't JSON, or it has a number, a string or a member given twice
+- `invalid`: it isn't percent-encoded UTF-8, such as with a `%` that two hex digits
+  don't follow, it isn't JSON, or it has a number, a string or a member given twice
   that [05 §1](05-encoding.md#1-json-and-canonical-form) rejects.
 - `too-large`: the request target with `q` would be over 8,000 bytes. `POST` the
   query instead.

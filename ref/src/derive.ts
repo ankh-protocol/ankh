@@ -4,16 +4,15 @@
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { schnorr } from '@noble/curves/secp256k1.js';
-import { KEM_SEED_LENGTH, SEED_LENGTH } from './algs.ts';
+import { KEM_SEED_LENGTH, ROOT_SEED_LENGTH } from './algs.ts';
 import { concat, fail, hex, utf8 } from './codec.ts';
 
 const NUL = new Uint8Array(1);
 const secret = (ikm: Uint8Array, info: Uint8Array) => hkdf(sha256, ikm, undefined, info, 32);
 
-/** 01 §10: what an identity's keys are made from, each from its one seed: the root, and signing and encryption key `n`. */
+/** 01 §10: what an identity's keys are made from, each from its one seed: the root, and encryption key `n`. Signing keys aren't. */
 export const keySeeds = {
-  root: (seed: Uint8Array) => hkdf(sha256, seed, undefined, utf8('ankh/v1/root'), SEED_LENGTH.slh128s),
-  signing: (seed: Uint8Array, n: number) => hkdf(sha256, seed, undefined, utf8(`ankh/v1/key/${n}`), SEED_LENGTH.falcon512),
+  root: (seed: Uint8Array) => hkdf(sha256, seed, undefined, utf8('ankh/v1/root'), ROOT_SEED_LENGTH),
   encryption: (seed: Uint8Array, n: number) => hkdf(sha256, seed, undefined, utf8(`ankh/v1/encryption/${n}`), KEM_SEED_LENGTH),
 };
 

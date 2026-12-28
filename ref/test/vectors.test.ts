@@ -47,6 +47,10 @@ test('encoding vectors verify', () => {
   }
   for (const t of v.timestamps) assert.equal(isTimestamp(t.input), t.valid, t.input);
   for (const s of v.signatures) assert.ok(verify(s.key, s.deterministicSig, s.cid, s.context as Context), s.alg);
+  const falcon = v.signatures.find((s: { alg: string }) => s.alg === 'falcon512');
+  const kept = signer('falcon512', Uint8Array.from(Buffer.from(falcon.secretKeyHex, 'hex')));
+  assert.equal(kept.key, falcon.key);
+  assert.ok(verify(falcon.key, kept.sign(falcon.cid, falcon.context), falcon.cid, falcon.context));
   assert.equal(hex(parseKey(rootOf(v.identity.identity), 'root').publicKey), v.identity.publicKeyHex);
   for (const k of [...v.signatures, v.kem]) {
     const { alg, publicKey } = parseKey(k.key);
@@ -263,7 +267,6 @@ test('signer vectors make the same keys from a seed (01 §10), and derive the sa
   for (const i of read('signers.json').identities) {
     const s = bytes(i.seedHex);
     assert.equal(signer('slh128s', keySeeds.root(s)).identity, i.keys.identity, i.name);
-    i.keys.signing.forEach((k: string, n: number) => assert.equal(signer('falcon512', keySeeds.signing(s, n)).key, k, `${i.name}: signing ${n}`));
     i.keys.encryption.forEach((k: string, n: number) => assert.equal(kemKeyPair(keySeeds.encryption(s, n)).key, k, `${i.name}: encryption ${n}`));
     const dk = derivationKey(s);
     assert.equal(hex(dk), i.derivationKeyHex, i.name);

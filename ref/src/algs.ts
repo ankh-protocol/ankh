@@ -40,7 +40,8 @@ export const MULTICODEC_NAME: Record<Alg, string> = {
   chacha20poly1305: 'chacha20-poly1305',
 };
 
-export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 };
+/** The bytes of a root's seed, SK.seed ‖ SK.prf ‖ PK.seed (FIPS 205). */
+export const ROOT_SEED_LENGTH = 48;
 /** The bytes of an ML-KEM-768 seed, d ‖ z (FIPS 203). */
 export const KEM_SEED_LENGTH = 64;
 
@@ -294,16 +295,23 @@ export interface RootSigner extends Signer {
 }
 
 /**
- * Make a signer from a FIPS 205 / Falcon key generation seed. With `deterministic`,
+ * A new Falcon-512 private key, as its specification encodes it (05 §5). The seed
+ * is for tests alone: other implementations make another key from it (01 §10).
+ */
+export const createSigningKey = (seed?: Uint8Array): Uint8Array => falcon512padded.keygen(seed).secretKey;
+
+/**
+ * Make a signer from its secret: a root's FIPS 205 key generation seed, or a
+ * Falcon-512 private key. Without one, it's a new key's. With `deterministic`,
  * SLH-DSA uses its deterministic variant and Falcon draws its nonce and sampler
  * seed from SHA-256(message ‖ secret key ‖ ASCII counter) blocks, the counter
  * counting from 0 across blocks and calls; never do that outside tests.
  */
-export function signer(alg: 'slh128s', seed?: Uint8Array, opts?: { deterministic?: boolean }): RootSigner;
-export function signer(alg: SigAlg, seed?: Uint8Array, opts?: { deterministic?: boolean }): Signer;
-export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: boolean } = {}): Signer | RootSigner {
+export function signer(alg: 'slh128s', secret?: Uint8Array, opts?: { deterministic?: boolean }): RootSigner;
+export function signer(alg: SigAlg, secret?: Uint8Array, opts?: { deterministic?: boolean }): Signer;
+export function signer(alg: SigAlg, secret?: Uint8Array, opts: { deterministic?: boolean } = {}): Signer | RootSigner {
   if (alg === 'slh128s') {
-    const { publicKey, secretKey } = slh_dsa_sha2_128s.keygen(seed);
+    const { publicKey, secretKey } = slh_dsa_sha2_128s.keygen(secret);
     const key = formatKey(alg, publicKey);
     return {
       key,
@@ -318,8 +326,8 @@ export function signer(alg: SigAlg, seed?: Uint8Array, opts: { deterministic?: b
       },
     };
   }
-  const { publicKey, secretKey } = falcon512padded.keygen(seed);
-  const key = formatKey(alg, publicKey);
+  const secretKey = secret ?? createSigningKey();
+  const key = formatKey(alg, falcon512padded.getPublicKey(secretKey));
   return {
     key,
     sign(cid, context) {

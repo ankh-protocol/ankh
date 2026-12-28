@@ -116,6 +116,11 @@ uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
   in `z` (base58btc, e.g. `z6Mk…`).
 - A key isn't an identity, and MUST NOT have the `did:key:` that
   identities have ([01 §1](01-keys.md#1-the-identity)).
+- **Private keys** are in no record. Software that keeps or moves a Falcon-512 one
+  SHOULD have it as Falcon's specification encodes it: 1,281 bytes, the first
+  `0x59`, from which its public key can be computed. A seed won't do, as
+  implementations make different keys from the same one
+  ([rationale](../docs/rationale.md#signing-keys-are-random)).
 - **Names:** `publicKey` holds a public key. `secret` holds a file's key, the
   only secret one of these a record holds
   ([06 §3](06-encryption.md#3-encrypted-files)). `key` holds a CID that names

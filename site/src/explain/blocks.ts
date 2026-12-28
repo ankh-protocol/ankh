@@ -62,7 +62,6 @@ const NOTATION: [RegExp, Tip][] = [
   [/\bencrypt(?=\()/, { name: 'encrypt', type: 'function', words: 'Encrypts one message, with a key made for it alone.', at: '06 §2' }],
   [/ML-KEM(-768)?\.\w+/, { name: 'ML-KEM-768', type: 'algorithm', words: 'Post-quantum agreement on a secret, for encryption keys.', at: '05 §4' }],
   [/SLH-DSA\.\w+/, { name: 'SLH-DSA', type: 'algorithm', words: 'Signatures that rest on hashes alone, for root keys.', at: '05 §4' }],
-  [/Falcon\.\w+/, { name: 'Falcon-512', type: 'algorithm', words: 'Small post-quantum signatures, for signing keys.', at: '05 §4' }],
   [/SHA-256/, { name: 'SHA-256', type: 'function', words: 'A hash of 32 bytes.', at: '05 §2' }],
   [/UTF-8/, { name: 'UTF-8', type: 'function', words: 'The text as bytes.' }],
   [/base64url(?=[(<])/, { name: 'base64url', type: 'function', words: 'Bytes as text, 6 bits a character, without padding.', at: '05 §3' }],

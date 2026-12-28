@@ -1,5 +1,5 @@
 {
-  "description": "Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).",
+  "description": "Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).",
   "seedDerivation": "seed(label, n) = first n bytes of SHA-256(\"<label>:0\") || SHA-256(\"<label>:1\") ...; keys use label \"<alg>/<label>\"",
   "canonical": [
     {
@@ -80,6 +80,7 @@
       "alg": "falcon512",
       "multicodecVarintHex": "b024",
       "label": "vector/falcon512",
+      "secretKeyHex": "590bdf02fc6f44f87ebdec0fc007af41fbcf77f44e820fdf83005f44f80e84f430fc10107cffb0c120003c000e3cec6e8308103917dfc10091451810bd0420c200113cffcf86f7cec207ef4017d1c407c083fbdffa003fbd07ae7cf7f141ffe142e810bef80fb8fc4001f7e1c70070fe001f7d07debe0fd0fbfc3f7d0c2fbc005f86082078dbfec217effc107288fc0ffff7ff7cfc0fc62fdec123d08407ffbc045001140ffa0b7f40f33340049cc3f8113ff830bd03ddbbe39ffdec2183ec1fbc04028303ef790f90fe03d0bd1490c214117f048f41fba0450c404613debcf3e23efff0b8e05f3d081040043fff13f0860bedc3e0310218127be40f80fc00c2140fc0080009f3fec0e80085043081f86eff0450ffefef7f0c113e0ff180139082048102046fc1f7c0060c10c2f02ffbe3e07c0442bdfc0e0a17907fef80b40c0001e40f44ff7e7e0fedff07e001f3cf82ec7e7df81dc1fc303507dfbef87f01f45e41102084184041fc40ba046d8100327fe43f44101f8303fe81efc102f83f480861c4ffa13eefe081f40f8107a005fc11bcf7e03c286fc2f401ffdfe079049effe8414800100003f0bf083142045076f7f040d4113c0fe1c4047fffe83efefc004603a139f05e84f3aefe045fbffbcf4003ffbc041080fc3f0003df41280ffbf81002179f43fc5f01042f071020faf44ffcff5f7ff7e0c007d0850c4f8007cf41f000c20890bae43f3dfffe7f006f81ec0ebf07dd8210108007bf42fc2f410410c4fbc0bf002f8407cfc0f80143082ffb0befffffb23a1f9f830810bb0fffbff7cd00ec100603ffc1d84042086d7713fffdf40204f3e14513c1c3f80f7f1bbf41ffae8304100217df3df7d047002002f0213c003efcf06ffef870fd0fbe7ff811c3f40fc3f02fff0bf07afbf0bef3df770c30c0145042f40f83f44104fc808213e0010be13e000002efd23903f17d081e80183f48140f44e830fc1b803703efff0440fe03e23be47ebf13efbc080ff80f9fc10fb0c3fc0e0717fffa002ef9fbd000ffdefa0c6041e85080104f89143008f85ffd04007f04137b13d0bbf7fe7912dff71e04dde1fcf6e6def1d70cf30a1c03070e02ea1ce50a1af80ffddcd5fa16eede2e120efe13d6b4021d1edaf7f60332cc2bc3fcc6e3385f0702dff4210d10f1ed00eefff1f3d4e43df4074b0e0febfc17001bd51afed1fcc011e7f41dcd19030226031928291208ffed10fe07fcd1170feb2f1edb0a17f122fff00524d815080b02e7cf14e4022618ff11f4e44be0f012f33d34090e23e704e5fde3eefa141ee42d09fd130f0114fc21e1defe16f5eb0be3e71ce932e6eaf11e12dd0521f402ee0de1dcf6da03ffba2af3e1e8071ff8ffc30b02fadb1bf81cf3eef3ce09e6dffdebf52e1e020bd60302f8db0818fd0c03e2f3e706e40bfd1e171307cdea05e906f81cfd12e32c0108fdf70019fe222af23f120329e7181a0608dd0e0f070e19ffe91e25331e0cf31313240a15d711f5f319e216ffef09190921ffeedce31c211adc1402f30adadfd9e2b6140e170be4c1f6040605eff5f9f61902e61fc816e1d3080cd91637ea0105f3020406113c1b07daf1cfe1f7e934cb0706e506f1f2f1161a17f0ed12e6fe19fdf5f2fdddf5fcf8ef0ae92308f0f109fd15fbe1fb04e3e00eeb051e16f522f0eaf2efd7fc3cfd0ce10f16020a2afccc02ccf4f1e513ef1511390712ebd6decae0f912faf9fdfadcf0d8f10f1e1b0d28181ef9e2d60d0f041700f628f5e70ff61b0f2a041310f61c00fa040818c40cfa0bf2fc162a",
       "key": "usCQJHxXssQYtq4ruU-XI0rBLhrIAKsdNikJipzjbow4IJOsZzFO0TsSWT8t3p9Xr0EvMR6-iCKocRShFqG7QjO7BEkUJU6HuYTAqk7lBKm6irdOEFFKKS9E8kPaHa2QW0fM_JYuJ2nQXgwrnmFzk9pvplpqFEUfcAtARGIMxJMMYNhSuoLpDQ5q00jU2o0oPUWoVXy2xACinOFkoiBudMkMy5WuKTALalwwlnCjNS2mddRFRF4ByH9-MzM7CyBqelrSc5DaX8mXZt2dHJMxpPb_A9uApL7UUZ1wPv7F6focoIXKGBDnwlpJuBojlcmsbPaFKy-qeIqZIcDOYRRGRcJQF1dJtgENdgmm6FzWvQaaTSmgVPiAN2oCqsLKNtQH3ghSoVevI4SVPkdlvEQlt8IcdWKUnX59MCl0qX0k_WwFJg5cb-kauauD-rO8FueArVpR3vvF5V8POqiA52lkrbd5SUbu3GChVaeUGZwAYuqJwvbD9qPKOPBMhilCNshRnxFzp3lg9hLegUI8hlsaBJUoZeH2tccWhqbdmzulClm5mwAsK6kkxMMoyY0JkQip0VCaqXj6bWFs3xyZLHJ1-aBxnAIthv4WzZ6OdhBWQHFlMP7W_UXetqyWNd0NnnI8Nrr0TLaZnRt2JJtrvO7mKyygPquq_3Oy70VEPpNq1ILovtIAAeLY_gd2FFFIbBNPLN1x0gU5aGp24jXlI4uWJJK_CAES9iLh6y8ZLVmu6BaJ-j0e_Uj4H445SrOkV5o7C5brZ1AFao4QGkURX0lEqPSV050-PF5PgLnXD7uY5iN-Sy9CLBkB_5Uwf0Aku6hnyEkGY7hUwsS4Sbfkt53sYCTs-8mFBlmJj8GoBEclAFqllB18ji0AiJRiQERsFGPaAKUz4PJUv1XCi9ASyV3Pq0BwdFSjXW1lQvDwm9mUg0xDQqJOBorYT6NPgHSuEpWWURrcBYZEYIyhXYYsvNcHV0egdJlSLG4PhgyVtfNPHU4kgRNop_NiGlZU8GSCPIH2F_3K8Bl9Q7G-paVdLfYxQl8jOPDsi4CTzUkKGiCgzqpBRGURjJbyOdjgmfXfwZHe-hgBy1OszSkZ1emZTVXOWycu5QKBo2oK5OAewVHEhutOn4BlSCNHlbVUrrUgLXW1Cn_HsNv4bQ1RAvYcyx3U5Apo0OqIoM_3QdE3qMJdU_SsLUUw",
       "slot": "bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4",
       "cid": "bafkreigvmzmz4rg5tpb2iccs2d4xl7takfqyhwkvenfslfp4yvxssqvpq4",
@@ -144,6 +145,14 @@
       "kind": "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha",
       "slot": "a b/é🦀",
       "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/a%20b%2F%C3%A9%F0%9F%A6%80"
+    },
+    {
+      "name": "a slot of 512 characters, though more bytes",
+      "valid": true,
+      "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
+      "kind": "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha",
+      "slot": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9"
     },
     {
       "name": "a space: a space record's address, which is its own space, in the short form",
@@ -226,6 +235,11 @@
       "name": "escapes that are not UTF-8",
       "valid": false,
       "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/%C3"
+    },
+    {
+      "name": "a slot of 513 characters",
+      "valid": false,
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },
     {
       "name": "a signing key as the author",
@@ -393,6 +407,16 @@
         "https://r2.example",
         "https://r3.example",
         "https://r4.example"
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "four relays that are ignored, which don't count towards the four",
+      "valid": true,
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=http://r1.example&relay=http://r2.example&relay=http://r3.example&relay=http://r4.example&relay=https://relay.example.com",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "relays": [
+        "https://relay.example.com"
       ],
       "parameters": {}
     },
@@ -829,6 +853,12 @@
       "name": "escapes that are not UTF-8",
       "valid": false,
       "search": "json=%7B%22where%22%3A%7B%22%24text%22%3A%22%C3%22%7D%7D",
+      "reason": "json is not percent-encoded UTF-8"
+    },
+    {
+      "name": "a % that two hex digits don't follow",
+      "valid": false,
+      "search": "json=%7B%22where%22%3A%7B%22%24text%22%3A%22100%zz%22%7D%7D",
       "reason": "json is not percent-encoded UTF-8"
     },
     {

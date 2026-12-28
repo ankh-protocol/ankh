@@ -7,7 +7,7 @@
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { isIdentity, KEM_SEED_LENGTH, kemKeyPair, keySlot, SEED_LENGTH, signer, type KemKeyPair, type RootSigner, type Signer } from './algs.ts';
+import { createSigningKey, isIdentity, KEM_SEED_LENGTH, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type KemKeyPair, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, b64u, canonical, concat, encodeSlot, fail, isObject, timestamp, utf8 } from './codec.ts';
 import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, urlForm } from './kinds.ts';
 import { createKeyRecord, createRecord, type AnkhRecord, type Body } from './record.ts';
@@ -133,7 +133,7 @@ export const createPairingSecret = () => b64u.encode(randomBytes(32));
 // ---------------------------------------------------------------------------
 // Connection identities (kinds/channel-message.md#connection-identities)
 
-/** One side's identity for one channel, as it's kept: its seeds, in base64url, and the records it publishes. */
+/** One side's identity for one channel, as it's kept: the seeds of its root and encryption key and its private signing key, in base64url, and the records it publishes. */
 export interface Connection {
   root: string;
   signing: string;
@@ -162,10 +162,10 @@ export function createEncryptionKeyRecord(root: RootSigner, key: string, updated
 
 /** A new identity, for one channel alone. It takes seconds, as its root signs twice. */
 export function createConnection(now: number): Connection {
-  const seeds = { root: b64u.encode(randomBytes(SEED_LENGTH.slh128s)), signing: b64u.encode(randomBytes(SEED_LENGTH.falcon512)), encryption: b64u.encode(randomBytes(KEM_SEED_LENGTH)) };
-  const { root, signer: key, kem } = connectionKeys(seeds);
+  const secrets = { root: b64u.encode(randomBytes(ROOT_SEED_LENGTH)), signing: b64u.encode(createSigningKey()), encryption: b64u.encode(randomBytes(KEM_SEED_LENGTH)) };
+  const { root, signer: key, kem } = connectionKeys(secrets);
   const updated = timestamp(now);
-  return { ...seeds, keyRecord: createKeyRecord({ root, key: key.key, updated }), encryptionKeyRecord: createEncryptionKeyRecord(root, kem.key, updated) };
+  return { ...secrets, keyRecord: createKeyRecord({ root, key: key.key, updated }), encryptionKeyRecord: createEncryptionKeyRecord(root, kem.key, updated) };
 }
 
 // ---------------------------------------------------------------------------

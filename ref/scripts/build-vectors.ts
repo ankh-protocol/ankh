@@ -48,7 +48,7 @@ import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/r
 import { FILE_OPERATIONS, FILE_EXTENSIONS, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
 import { p256 } from '@noble/curves/nist.js';
-import { at, DEFINITIONS, kem, key, makeIdentity, following, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
+import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, seed, signingSecret, subjectSlot, T0 } from '../test/helpers.ts';
 
 type Who = ReturnType<typeof makeIdentity>;
 
@@ -495,6 +495,7 @@ function encodingVectors() {
       alg: 'falcon512',
       multicodecVarintHex: prefix('falcon512'),
       label: 'vector/falcon512',
+      secretKeyHex: hex(signingSecret('vector/falcon512')),
       key: f.key,
       slot: keySlot(r.identity, f.key),
       cid: message,
@@ -526,6 +527,7 @@ function encodingVectors() {
     address('a nickname: an identity in the slot, whose colons stay as they are', K.nickname, r.identity),
     address('a bookmark of an essay: an address in the slot', K.bookmark, essay),
     address('a slot with a space, a slash and non-ASCII', K.essay, 'a b/é🦀'),
+    address('a slot of 512 characters, though more bytes', K.essay, 'é'.repeat(512)),
     address('a space: a space record\'s address, which is its own space, in the short form', SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk', space),
     address('an essay in a space: the space\'s address, then the essay\'s identity, kind and slot', K.essay, 'why-ankh', space),
     address('a bookmark in a space of an essay in it: an address in a space in the slot', K.bookmark, inSpace, space),
@@ -540,6 +542,7 @@ function encodingVectors() {
     invalid('an unreserved character escaped', `${base}/${K.essay}/%61`),
     invalid('a character that must be escaped, unescaped', `${base}/${K.essay}/a b`),
     invalid('escapes that are not UTF-8', `${base}/${K.essay}/%C3`),
+    invalid('a slot of 513 characters', `${base}/${K.essay}/${'a'.repeat(513)}`),
     invalid('a signing key as the author', `ankh:${f.key}/${K.essay}/x`),
     invalid('the old <author>:<kind>:<slot> form', `${r.identity}:${K.essay}:x`),
     invalid('the old ankh:// form, with a //', `ankh://${r.identity}/${K.essay}/x`),
@@ -575,6 +578,7 @@ function encodingVectors() {
     link('a relay with a path, percent-encoded whole', `${essay}?relay=https%3A%2F%2Fexample.com%2Fankh`, essay, ['https://example.com/ankh']),
     link('relays that aren\'t https base URLs, which are ignored, and one given twice', `${essay}?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=${relay}&relay=${relay}`, essay, [relay]),
     link('five relays: the first four', `${essay}?${[1, 2, 3, 4, 5].map((n) => `relay=https://r${n}.example`).join('&')}`, essay, [1, 2, 3, 4].map((n) => `https://r${n}.example`)),
+    link('four relays that are ignored, which don\'t count towards the four', `${essay}?${[1, 2, 3, 4].map((n) => `relay=http://r${n}.example`).join('&')}&relay=${relay}`, essay, [relay]),
     link('a parameter nobody knows, given twice: the first', `${essay}?later=a%2Bb&later=c`, essay, [], { later: 'a+b' }),
     link('a fragment, which is ignored', `${essay}?relay=${relay}#top`, essay, [relay]),
     { name: 'a DID alone, without ankh:', valid: false, link: `${r.identity}?relay=${relay}` },
@@ -674,6 +678,7 @@ function encodingVectors() {
     redirect('a descending sort', `json=${percentEncode(JSON.stringify({ ...topics, sort: { published: -1 } }))}`),
     redirect('not JSON', 'json=%7B'),
     redirect('escapes that are not UTF-8', 'json=%7B%22where%22%3A%7B%22%24text%22%3A%22%C3%22%7D%7D'),
+    redirect('a % that two hex digits don\'t follow', 'json=%7B%22where%22%3A%7B%22%24text%22%3A%22100%zz%22%7D%7D'),
     redirect('a member twice', `json=${percentEncode('{"where":{},"where":{"author":"x"}}')}`),
     redirect('a member twice, once with an escape', `json=${percentEncode('{"where":{},"\\u0077here":{"author":"x"}}')}`),
     redirect('a lone surrogate in a member\'s name', `json=${percentEncode('{"where":{},"accept":{"\\ud800":["x"]}}')}`),
@@ -701,7 +706,7 @@ function encodingVectors() {
   ].map((x) => ({ ...x, fingerprint: fingerprint(x.ids.map((id) => ({ id, updated: '' }))) }));
   return {
     description:
-      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -2385,11 +2390,11 @@ function signerVectors() {
       ['https://app.example', 'é🦀'],
       ['https://app.example', 'ankh/v1/nostr'],
     ].map(([namespace, info]) => ({ namespace, info, secretHex: hex(deriveSecret(dk, namespace!, info)) }));
-    const keys = { identity: createSigner('slh128s', keySeeds.root(s)).identity, signing: [0, 1].map((n) => createSigner('falcon512', keySeeds.signing(s, n)).key), encryption: [0, 1].map((n) => kemKeyPair(keySeeds.encryption(s, n)).key) };
+    const keys = { identity: createSigner('slh128s', keySeeds.root(s)).identity, encryption: [0, 1].map((n) => kemKeyPair(keySeeds.encryption(s, n)).key) };
     return { name, seedHex: hex(s), keys, derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
   };
   return {
-    description: 'An identity\'s seed, and the keys made from it (01 §10): the identity, its first two signing keys and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
+    description: 'An identity\'s seed, and the keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
     identities: [identity('heidi'), identity('ivy')],
   };
 }

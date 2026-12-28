@@ -418,8 +418,8 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihxsb5asdf5oy
   short form, of three segments.
 - Identities and kinds verbatim; DIDs never contain `/`
   ([01 §1](01-keys.md#1-the-identity)).
-- Well-formed if its identities and kind CIDs are; handle even if
-  unsupported.
+- Well-formed if its identities and CIDs are, and its slots have at most 512
+  characters (§2.5) once decoded; handle even if unsupported.
 - **Slots percent-encoded** per UTF-8 byte: `A-Za-z0-9-._~:` verbatim, else
   `%XX` uppercase. Empty slot: URI ends in `/`.
 - No authority, query or fragment. What has a query is a link (§5.3).
@@ -468,10 +468,11 @@ ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com
   (§5.2), and relays go in `refs`. Clients take a link apart before they compare or store it.
 - **Parameters** follow `?` as in a URL's query
   ([URL Standard](https://url.spec.whatwg.org/#application/x-www-form-urlencoded)),
-  so `+`, `&`, `%` and `#` in a value are percent-encoded. Those a client doesn't know are
-  ignored, as is any fragment.
+  so `+`, `&`, `%` and `#` in a value are percent-encoded. Of one given more than once, the
+  first counts, but for `relay`. Those a client doesn't know are ignored, as is any fragment.
 - **`relay`** is a relay's base URL ([07 §1.1](07-relays.md#11-relay-urls)), and may be given
-  up to 4 times, the first to try first. Clients MUST ignore any that isn't `https`, and any after four.
+  up to 4 times, the first to try first. Clients MUST ignore any that isn't a base URL or that
+  was given before, and then any after the first four that are left.
   They SHOULD be homes of the author or person ([11](11-homes.md)), or for something in
   a space, the space's relays.
 - **They are hints.** A client checks what it gets from them as from any relay, and MUST NOT

@@ -11,7 +11,7 @@ import { b64u, byteLength, canonical, utf8 } from '../src/codec.ts';
 import { CHANNEL_REQUEST_KIND, STANDARD_DEFINITIONS } from '../src/kinds.ts';
 import { MAX_RECORD_BYTES } from '../src/info.ts';
 import { unbox } from '../src/sealed.ts';
-import { at, makeIdentity, seed, storeWith, T0 } from './helpers.ts';
+import { at, makeIdentity, seed, signingSecret, storeWith, T0 } from './helpers.ts';
 
 const app = makeIdentity('nobody/ivy');
 const secret = b64u.encode(seed('channels/secret', 32));
@@ -43,9 +43,9 @@ test('a request of up to 32,768 bytes fits in a record every relay takes', () =>
 
 test('channel message vectors open, in the order each side gets them, and others don\'t', () => {
   const { channelMessages: v } = JSON.parse(readFileSync(new URL('../vectors/encryption.json', import.meta.url), 'utf8'));
-  const seeds = { root: b64u.encode(seed('slh128s/unused', 48)), signing: b64u.encode(seed('falcon512/unused', 48)), encryption: '' };
+  const secrets = { root: b64u.encode(seed('slh128s/unused', 48)), signing: b64u.encode(signingSecret('unused')), encryption: '' };
   const side = (role: 'client' | 'service', me: string, them: string, encryption: string) => {
-    const state = { role, me: { ...seeds, encryption: b64u.encode(Buffer.from(encryption, 'hex')) } as ChannelState['me'], relays: [], them };
+    const state = { role, me: { ...secrets, encryption: b64u.encode(Buffer.from(encryption, 'hex')) } as ChannelState['me'], relays: [], them };
     return new Channel(state, { ...connectionKeys(state.me), identity: me });
   };
   const client = side('client', v.client.identity, v.service.identity, v.client.encryptionSeedHex);

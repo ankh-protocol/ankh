@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { kemKeyPair, keySlot, SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
+import { createSigningKey, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, rawCid, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
 import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, MUTE_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, REPOST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
@@ -20,16 +20,19 @@ const keys = new Map<string, Signer>();
 /** A deterministic root key, cached. */
 export function root(label: string): RootSigner {
   const k = `slh128s/${label}`;
-  if (!roots.has(k)) roots.set(k, signer('slh128s', seed(k, SEED_LENGTH.slh128s), { deterministic: true }));
+  if (!roots.has(k)) roots.set(k, signer('slh128s', seed(k, ROOT_SEED_LENGTH), { deterministic: true }));
   return roots.get(k)!;
 }
 
 /** A deterministic falcon512 signing key, cached because Falcon key generation is slow. */
 export function key(label: string): Signer {
   const k = `falcon512/${label}`;
-  if (!keys.has(k)) keys.set(k, signer('falcon512', seed(k, SEED_LENGTH.falcon512), { deterministic: true }));
+  if (!keys.has(k)) keys.set(k, signer('falcon512', signingSecret(label), { deterministic: true }));
   return keys.get(k)!;
 }
+
+/** The private key of `key(label)`. */
+export const signingSecret = (label: string): Uint8Array => createSigningKey(seed(`falcon512/${label}`, 48));
 
 export function kem(label: string) {
   return kemKeyPair(seed(`mlkem768/${label}`, 64));

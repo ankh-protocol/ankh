@@ -37,6 +37,6 @@ test('an identity\'s keys are made from its seed, each from a label of its own w
   const s = seed('derive/ivy', 32);
   const hkdfOf = (info: string, length: number) => hex(new Uint8Array(hkdfSync('sha256', s, '', info, length)));
   assert.equal(hex(keySeeds.root(s)), hkdfOf('ankh/v1/root', 48));
-  assert.equal(hex(keySeeds.signing(s, 12)), hkdfOf('ankh/v1/key/12', 48));
   assert.equal(hex(keySeeds.encryption(s, 0)), hkdfOf('ankh/v1/encryption/0', 64));
+  assert.equal(hex(keySeeds.encryption(s, 12)), hkdfOf('ankh/v1/encryption/12', 64));
 });

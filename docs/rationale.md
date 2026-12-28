@@ -140,8 +140,10 @@ Rejected: recovery schemes. Nostr already accepts this trade.
 
 - 666-byte signatures and fast verification. ML-DSA-44 would add about
   2.3 KB to every record.
-- FIPS 206 (FN-DSA) isn't published yet. Round 3 Falcon is deployed
-  (Tidecoin, liboqs, PQClean, `@noble/post-quantum`).
+- FIPS 206 (FN-DSA) isn't published yet, not even as a draft. In September 2026
+  NIST [proposed](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/7z-y5qp-W2Y)
+  fixed-point arithmetic for it, so libraries named after it are guesses. Round 3
+  Falcon is deployed (Tidecoin, liboqs, PQClean, `@noble/post-quantum`).
 - FN-DSA can be added later as another key type with its own code.
   Falcon-512 stays in [05 §4](../spec/05-encoding.md#4-algorithms).
 - Its floating-point signing can leak through timing. That risk falls on the
@@ -152,6 +154,29 @@ can sign safely until relays and clients take another type of key.
 
 Rejected: waiting for FN-DSA, or using ML-DSA-44. And SLH-DSA for signing keys
 too, to fall back on: its signatures are 7,856 bytes, and what's allowed gets used.
+
+### Signing keys are random
+
+**A signing key isn't made from the identity's seed, as its other keys are**
+([01 §10](../spec/01-keys.md#10-managing-keys-non-normative)).
+
+- **Nothing is lost with one.** What it signed stays valid, and the root issues
+  another. Without the root or the encryption keys, the identity or its messages
+  would be gone, so the seed gives those.
+- **The same seed gives different Falcon keys.** Keygen draws candidates until one
+  will do, and implementations draw them, and calculate, in ways of their own: the
+  reference in floating point, newer ones without. Any key is good, but not the
+  same one. NIST's plan for FN-DSA doesn't ask that keygens match either.
+- **Numbers would clash.** Two devices with the same words might both take key 0,
+  so revoking one's would revoke the other's.
+- A private key itself is the same everywhere, so that's what is kept and moved
+  ([05 §5](../spec/05-encoding.md#5-keys)).
+
+The cost: a device restored from the words needs the root once, to issue its key. It
+has it, from the words.
+
+Rejected: requiring the reference's keygen, floating point and all, of every
+implementation.
 
 ### Keys can be limited
 

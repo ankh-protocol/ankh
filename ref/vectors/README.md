@@ -6,7 +6,7 @@ implementation can rebuild the same bytes and check itself against them.
 
 | File | Checks |
 | --- | --- |
-| `encoding.json` | Canonical JSON and CIDs; timestamps; keys, multicodec varints and the slots of key records issuing them; SLH-DSA-SHA2-128s and Falcon-512 signatures; ML-KEM-768 keys; `ankh:` addresses, including spaces ([12 §2](../../spec/12-spaces.md#2-records-in-a-space)), and links to them and to people ([02 §5.3](../../spec/02-records.md#53-links)); query URLs, and queries in any form with the URL each is redirected to ([08 §1](../../spec/08-queries.md#1-a-query)); fingerprints of ids, cut into pieces ([08 §11.1](../../spec/08-queries.md#111-splitting-by-time)); CIDs, identities and keys that are malformed, or well-formed but unsupported (SHA3-256, dag-cbor, `did:web`, `did:plc`, ML-DSA-44, Ed25519…) ([05 §2](../../spec/05-encoding.md#2-hashing), [05 §5](../../spec/05-encoding.md#5-keys), [01 §1](../../spec/01-keys.md#1-the-identity)) |
+| `encoding.json` | Canonical JSON and CIDs; timestamps; keys, multicodec varints and the slots of key records issuing them; SLH-DSA-SHA2-128s and Falcon-512 signatures, and a Falcon-512 private key, which gives its public one; ML-KEM-768 keys; `ankh:` addresses, including spaces ([12 §2](../../spec/12-spaces.md#2-records-in-a-space)), and links to them and to people ([02 §5.3](../../spec/02-records.md#53-links)); query URLs, and queries in any form with the URL each is redirected to ([08 §1](../../spec/08-queries.md#1-a-query)); fingerprints of ids, cut into pieces ([08 §11.1](../../spec/08-queries.md#111-splitting-by-time)); CIDs, identities and keys that are malformed, or well-formed but unsupported (SHA3-256, dag-cbor, `did:web`, `did:plc`, ML-DSA-44, Ed25519…) ([05 §2](../../spec/05-encoding.md#2-hashing), [05 §5](../../spec/05-encoding.md#5-keys), [01 §1](../../spec/01-keys.md#1-the-identity)) |
 | `kinds.json` | Kind definitions ([03](../../spec/03-definitions.md)) with ids and indexed paths: the kinds [All kinds](../../kinds/README.md) lists and the example kinds the other vectors use; definitions with `readers`, `deleters` and `deletes`; invalid definitions with reasons ([03 §8.2](../../spec/03-definitions.md#82-a-definition)); I-Regexp patterns ([03 §5.1](../../spec/03-definitions.md#51-string), [RFC 9485](https://www.rfc-editor.org/rfc/rfc9485)), allowed or refused, with strings they match |
 | `keys.json` | An identity with Falcon-512 keys that are compromised, renewed (one of them after it was compromised, which changes nothing, [04 §1](../../spec/04-versions.md#1-addresses-and-versions)), retired and limited by `allow` ([01 §4.1](../../spec/01-keys.md#41-limited-keys)), plus an unsupported ML-DSA-44 key ([01 §4](../../spec/01-keys.md#4-key-records)); a second identity; an app's and a signer's connection identities ([Connection identities](../../kinds/channel-message.md#connection-identities)); each key's resolved state |
 | `records.json` | Records checked against `keys.json`, each with its expected result (valid, invalid, unresolved, unsupported): edits, deletions, erasures ([04 §5.1](../../spec/04-versions.md#51-deleting-everything)), references, proof of work ([02 §7](../../spec/02-records.md#7-proof-of-work)), the app that made them ([02 §2.10](../../spec/02-records.md#210-client)), patterns, auth records, bad signatures, limited keys, a space, its members and its owner's deletions of others' records ([12](../../spec/12-spaces.md)), unions ([03 §5.16](../../spec/03-definitions.md#516-union)), wraps by nobody, the room they carry and what is said in it ([02 §6](../../spec/02-records.md#6-records-by-nobody), [Wrap](../../kinds/wrap.md), [Room](../../kinds/room.md)), a record of every kind defined here ([All kinds](../../kinds/README.md)), profiles, one in a space too, follows, mutes and encrypted muted words, reports, standings, labels of others' records, articles, lists and what's on them, polls and votes, tips and their receipts, requests to join a space and invitations to one, posts with facets, custom emoji, labels and previews of web pages, reactions and reposts ([Social](../../kinds/README.md#social)), media within their limits and over them ([Media and emoji](../../kinds/media.md)), encrypted and not, and forms a later version adds ([02 §8](../../spec/02-records.md#8-validation)); bodies with the facets a client shows of them ([Facets](../../kinds/fields.md#facets)) |
@@ -31,10 +31,15 @@ seed:
 | `A` | Algorithm | `n` | Seed |
 | --- | --- | --- | --- |
 | `slh128s` | SLH-DSA-SHA2-128s | 48 | SK.seed ‖ SK.prf ‖ PK.seed (FIPS 205) |
-| `falcon512` | Falcon-512 | 48 | the reference keygen seed |
+| `falcon512` | Falcon-512 | 48 | the reference keygen seed, below |
 | `mlkem768` | ML-KEM-768 | 64 | d ‖ z (FIPS 203) |
 
 Identity labels: `<name>/root`, `<name>/key/<n>`.
+
+Falcon keygens make different keys from the same seed
+([rationale](../../docs/rationale.md#signing-keys-are-random)), so only one that
+follows the reference makes these. Others need only load the private key in
+`encoding.json`, and verify.
 
 ## Encryption
 

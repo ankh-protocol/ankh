@@ -4,7 +4,7 @@
 
 import { generateMnemonic, mnemonicToSeedSync, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, SEED_LENGTH, signer } from '../../../../ref/src/algs.ts';
+import { createSigningKey, KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, signer } from '../../../../ref/src/algs.ts';
 import { CHANNEL_MESSAGE_MS, createEncryptionKeyRecord, isRelayUrl } from '../../../../ref/src/channels.ts';
 import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
 import { RelayClient, RelayError, workFor } from '../../../../ref/src/client.ts';
@@ -80,7 +80,7 @@ async function fromWords(words: string, relays: string[]): Promise<{ account: db
   const seed = mnemonicToSeedSync(words);
   const root = rootOf(words);
   const { identity } = root;
-  const signing = random(SEED_LENGTH.falcon512);
+  const signing = createSigningKey();
   const key = signer('falcon512', signing).key;
   const updated = timestamp(now());
   // Its encryption keys, if it has some on a relay. The current one is the first (06 §1).
