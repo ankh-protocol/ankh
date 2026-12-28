@@ -1,8 +1,6 @@
 ---
 // Makes this site a signer for apps elsewhere (13 §5.5): pairs with them, and
 // lists them. scripts/accounts/asks.ts asks the user what they want.
-
-import Relays from '../components/Relays.astro';
 ---
 
 <section class="step" id="without" hidden>
@@ -22,40 +20,26 @@ import Relays from '../components/Relays.astro';
 
 <section class="step">
   <h2>Connect an app</h2>
-  <p>If the app shows a link that starts with <code>ankh+connect:</code>, paste it here.</p>
+  <p>Have the app log in with another device. It shows a code, and the link that’s in it, which starts with <code>ankh+signer:</code>. Paste the link here.</p>
   <label class="field-name" for="uri">The app’s link</label>
   <textarea id="uri" class="json" rows="2" spellcheck="false" autocapitalize="off"></textarea>
   <div class="acts"><button type="button" class="act" id="accept">Connect</button></div>
-  <p>If it asks you for a signer’s link, give it this one. It’s good for one app, while this page is open.</p>
-  <div class="acts"><button type="button" class="act quiet" id="offer">Make a link</button></div>
-  <div id="offered" hidden>
-    <div class="qr" id="offer-qr"></div>
-    <output class="value" id="offer-uri"></output>
-    <div class="acts"><button type="button" class="act quiet" id="copy">Copy</button></div>
-  </div>
 </section>
-
-<Relays why="Where your links have apps meet you. An app’s own link has its relays in it." />
 
 <script>
   import { accounts } from '../scripts/accounts';
   import { all, onChange } from '../scripts/accounts/db';
-  import { qr } from '../scripts/accounts/qr';
   import { onPage } from '../scripts/page';
-  import { copies, during, ref } from '../scripts/ref';
-  import { someRelays } from '../scripts/relays';
+  import { during, ref } from '../scripts/ref';
 
   onPage('[data-tool=signer]', (place, signal) => {
     const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
-    const [accept, offer, copy] = [$<HTMLButtonElement>('accept'), $<HTMLButtonElement>('offer'), $<HTMLButtonElement>('copy')];
+    const accept = $<HTMLButtonElement>('accept');
     const uri = $<HTMLTextAreaElement>('uri');
-    let offered = false;
 
     const show = async () => {
       const [{ list }, hosts] = await Promise.all([accounts(), all('hosts')]);
-      if (offered && !(await ref('offering'))) offered = false;
       if (signal.aborted) return;
-      $('offered').hidden = !offered;
       $('without').hidden = list.some((a) => a.via === 'here');
       $('apps').hidden = hosts.length === 0;
       $('list').replaceChildren(
@@ -91,17 +75,5 @@ import Relays from '../components/Relays.astro';
         if (await ref('accept', uri.value)) uri.value = '';
       }),
     );
-    offer.addEventListener('click', () =>
-      during(offer, 'Making a link…', async () => {
-        const link = await ref('offer', someRelays());
-        if (signal.aborted) return void ref('unoffer');
-        offered = true;
-        $('offer-uri').textContent = link;
-        $('offer-qr').innerHTML = qr(link);
-        $('offered').hidden = false;
-      }),
-    );
-    copies(copy, () => $('offer-uri').textContent);
-    signal.addEventListener('abort', () => offered && void ref('unoffer').catch(() => {}));
   });
 </script>

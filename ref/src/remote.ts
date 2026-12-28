@@ -270,16 +270,7 @@ export class RemoteSigner {
     return this.line.state;
   }
 
-  /** Pairs with the signer that shows an `ankh+signer:` URI, asking it to `connect`. */
-  static async pair(uri: string, params: Record<string, unknown>, o: ChannelOptions = {}): Promise<{ remote: RemoteSigner; connected: Connected }> {
-    const p = parsePairing(uri);
-    if (p.by !== 'service' || p.protocol !== 'signer') fail('invalid', 'not a signer\'s pairing link: one starts with ankh+signer:');
-    const remote = new RemoteSigner({ ...newState('client', p.relays, (o.now ?? Date.now)()), them: p.identity }, o);
-    await remote.line.announce();
-    return { remote, connected: connected(await remote.ask('connect', params, p.secret)) };
-  }
-
-  /** Makes an `ankh+connect:` URI for a signer to take. `connected` settles once one has, or with `unavailable` when the URI expires. */
+  /** Makes an `ankh+signer:` URI for a signer to take. `connected` settles once one has, or with `unavailable` when the URI expires. */
   static async invite(relays: string[], params: Record<string, unknown>, o: ChannelOptions = {}): Promise<{ uri: string; expires: string; remote: RemoteSigner; connected: Promise<Connected> }> {
     const now = (o.now ?? Date.now)();
     const remote = new RemoteSigner(newState('client', relays, now), o);
@@ -291,19 +282,19 @@ export class RemoteSigner {
     const request = createChannelRequest({ id, method: 'connect', params }, { author: identity, signer, secret, published: timestamp(now), expires });
     await line.announce();
     await line.send(request);
-    return { uri: formatPairing({ by: 'client', protocol: 'signer', identity, relays, secret }), expires, remote, connected: remote.wait(id, secret, (m) => isObject(m) && m.id === id && m.secret === secret).then(connected) };
+    return { uri: formatPairing({ protocol: 'signer', identity, relays, secret }), expires, remote, connected: remote.wait(id, secret, (m) => isObject(m) && m.id === id && m.secret === secret).then(connected) };
   }
 
   /** Asks the signer something, as every transport does. */
   readonly signer: CallSigner = ({ method, params }) => this.ask(method, params);
 
-  private async ask(method: string, params: object, secret?: string): Promise<unknown> {
+  private async ask(method: string, params: object): Promise<unknown> {
     const id = b64u.encode(randomBytes(12));
     const answer = this.wait(id);
     // It's awaited only once it has been sent.
     answer.catch(() => {});
     try {
-      await this.line.say({ id, method, params, ...(secret === undefined ? {} : { secret }) });
+      await this.line.say({ id, method, params });
     } catch (e) {
       this.settle(id, { error: failure(e) });
     }
@@ -354,9 +345,8 @@ export class RemoteSigner {
   }
 }
 
-/** A channel as the signer keeps it, with the secret of its own pairing URI until that's used, and what it answered. */
+/** A channel as the signer keeps it, with what it answered. */
 export interface HostState extends ChannelState {
-  secret?: string;
   /** The ids of the requests answered, and when each may be forgotten, as relays give them again. */
   answered?: Record<string, string>;
 }
@@ -384,20 +374,10 @@ export class SignerHost {
     return this.line.state;
   }
 
-  /** Makes an `ankh+signer:` URI, and answers whoever uses it first. */
-  static async offer(relays: string[], signer: AnkhSigner, o: ChannelOptions = {}): Promise<{ uri: string; host: SignerHost }> {
-    const secret = createPairingSecret();
-    const host = new SignerHost({ ...newState('service', relays, (o.now ?? Date.now)()), secret }, signer, o);
-    await host.line.announce();
-    await host.line.keep();
-    host.start();
-    return { uri: formatPairing({ by: 'service', protocol: 'signer', identity: host.line.channel.keys.identity, relays, secret }), host };
-  }
-
-  /** Takes a client's `ankh+connect:` URI: asks the user what it asks for, and answers. Undefined if they declined. */
+  /** Takes a client's `ankh+signer:` URI: asks the user what it asks for, and answers. Undefined if they declined. */
   static async accept(uri: string, signer: AnkhSigner, o: ChannelOptions = {}): Promise<SignerHost | undefined> {
     const p = parsePairing(uri);
-    if (p.by !== 'client' || p.protocol !== 'signer') fail('invalid', 'not an app\'s pairing link for signers: one starts with ankh+connect: and has protocol=signer');
+    if (p.protocol !== 'signer') fail('invalid', 'not a pairing link for signers: one starts with ankh+signer:');
     const host = new SignerHost({ ...newState('service', p.relays, (o.now ?? Date.now)()), them: p.identity }, signer, o);
     const request = await host.line.request(p.identity, p.secret);
     if (request.method !== 'connect') fail('invalid', 'the app asked for something other than to connect');
@@ -414,11 +394,7 @@ export class SignerHost {
 
   /** Answers what the client asks, from now until `stop`. */
   start(): void {
-    this.line.listen(
-      (m) => void this.answer(m),
-      this.stopped.signal,
-      (m) => isObject(m) && m.method === 'connect' && this.state.secret !== undefined && m.secret === this.state.secret,
-    );
+    this.line.listen((m) => void this.answer(m), this.stopped.signal);
   }
 
   private readonly answering = new Set<string>();
@@ -429,10 +405,7 @@ export class SignerHost {
     const { state } = this;
     if (this.answering.has(id) || Object.hasOwn(state.answered ?? {}, id)) return;
     this.answering.add(id);
-    // The URI is good for one client, which is `them` now.
-    delete state.secret;
-    const { secret: _, ...request } = m;
-    const answer = await this.signer.answer({ name: this.name }, request);
+    const answer = await this.signer.answer({ name: this.name }, m);
     if (this.stopped.signal.aborted) return;
     try {
       await this.line.say({ id, ...answer });

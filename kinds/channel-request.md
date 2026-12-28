@@ -1,6 +1,6 @@
 # Channel request
 
-What an app asks for when it shows a pairing URI: the first request of a
+What an app asks for when it shows a pairing URI: the opening request of a
 channel ([Pairing](channel-message.md#pairing)), left on its relays, encrypted,
 for whoever has the URI
 ([08 §12.1](../spec/08-queries.md#121-unlisted-records)). So the URI

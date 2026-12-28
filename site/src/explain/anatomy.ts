@@ -127,7 +127,7 @@ function timestamp(text: string): Part[] | undefined {
   ];
 }
 
-/** A URI that one side of a channel shows the other (kinds/channel-message.md#pairing). */
+/** A URI that a client shows, for a service to take (kinds/channel-message.md#pairing). */
 function pairing(text: string): Part[] | undefined {
   const at = 'kinds/channel-message.md#pairing';
   const m = /^ankh\+([^:]+):([^?]+)\?(.*)$/.exec(text);
@@ -136,14 +136,11 @@ function pairing(text: string): Part[] | undefined {
   const PARAMETERS: Record<string, string> = {
     relay: 'A relay the channel is on, by its base URL. There may be several.',
     secret: '32 random bytes that show the other side has seen this URI. Good once.',
-    protocol: 'What the client wants to speak over the channel.',
   };
   return [
     part('ankh', 'Scheme', 'It’s a pairing URI of Ankh’s.', at),
     plain('+'),
-    protocol === 'connect'
-      ? part(protocol, 'Shown by the client', 'The client shows this one, and the service answers it.', at)
-      : part(protocol, 'Shown by the service', 'The service shows this one, and names the protocol it speaks.', at),
+    part(protocol, 'Protocol', 'What the client that shows this needs, and so what kind of program opens it.', at),
     plain(':'),
     part(id, 'Connection identity', 'An identity made for this channel alone, never the user’s own.', 'kinds/channel-message.md#connection-identities', 'identity'),
     plain('?'),

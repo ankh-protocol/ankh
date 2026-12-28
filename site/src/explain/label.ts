@@ -49,7 +49,7 @@ export const FORMS: Record<string, { name: string; tone: Tone; schema?: string; 
   'pairing-uri': {
     name: 'Pairing URI',
     tone: 'name',
-    words: 'What one program shows another, as a link or a QR code, to open a private channel between them.',
+    words: 'What an app shows a signer, or another service, as a link or a QR code, to open a private channel between them.',
     at: 'kinds/channel-message.md#pairing',
   },
   notation: { name: 'Formula', tone: 'notation', words: 'How something is computed, in the notation of these pages. It’s not code to run.', at: '05 §2' },

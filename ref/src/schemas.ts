@@ -929,7 +929,6 @@ const SIGNERS: Record<string, Schema> = {
         id: REQUEST_ID('Which request it is, for the response to name.'),
         method: say({ const: method }, description, at),
         params: say(obj(params, { open: true }), 'What the method takes.', at),
-        ...(method === 'connect' ? { 'secret?': say(ref('base64url'), 'Over a channel: the secret of the signer’s pairing URI.', '13 §5.5') } : {}),
       }),
     ),
     description: 'What a client asks a signer.',

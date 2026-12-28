@@ -63,7 +63,7 @@ function next() {
   };
 
   if (ask.is === 'connect') {
-    dialog.append(el('p', `${ask.claims.url ? `It says it’s at ${ask.claims.url}. ` : ''}Nothing proves what an app says it is, so go on only if you’ve just used its link, or it yours.`));
+    dialog.append(el('p', `${ask.claims.url ? `It says it’s at ${ask.claims.url}. ` : ''}Nothing proves what an app says it is, so go on only if you’ve just had it show you the link.`));
     if (ask.accounts.length === 0) {
       dialog.append(el('p', 'None of your accounts has its keys in this browser, so there’s none to use.'));
       act('Decline', () => 'no', true);

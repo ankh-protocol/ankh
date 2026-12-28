@@ -312,7 +312,6 @@ const forApps = new AnkhSigner(
 /** Keeps an app's channel. One that holds no account any more, or never got one, is let go. */
 async function keepHost(host: SignerHost | undefined, state: SignerHost['state']): Promise<void> {
   const id = SignerHost.nameOf(state);
-  if (state.them === undefined) return;
   const holds = [...(grants.get(id) ?? [])];
   if (holds.length === 0) {
     if (state.answered && host) await endHost(id);
@@ -379,9 +378,6 @@ async function serve(): Promise<void> {
   }
 }
 db.onChange(() => void serve());
-
-/** The link shown now, which nobody has used. */
-let offered: SignerHost | undefined;
 
 // ---------------------------------------------------------------------------
 // Publishing
@@ -486,13 +482,7 @@ export const accountOps = {
     if (!found.ok) throw new Error(UNREAD[found.why]);
     return formatSecret(found.seed);
   },
-  /** Signs in with a signer's `ankh+signer:` link. */
-  async pair(uri: string): Promise<string> {
-    const keep = keeper();
-    const { remote, connected } = await RemoteSigner.pair(uri, CLIENT(), { save: keep.save });
-    return addRemote(remote, connected, keep);
-  },
-  /** Makes an `ankh+connect:` link for a signer to take. `invited` settles once one has. */
+  /** Makes an `ankh+signer:` link for a signer to take. `invited` settles once one has. */
   async invite(relays: string[]): Promise<{ uri: string; expires: string }> {
     invitation?.remote.close();
     const keep = keeper();
@@ -552,26 +542,7 @@ export const accountOps = {
 
   /** Answers the apps that sign with accounts here. */
   serve,
-  /** Makes an `ankh+signer:` link for one app. */
-  async offer(relays: string[]): Promise<string> {
-    accountOps.unoffer();
-    await refresh();
-    const { uri, host } = await SignerHost.offer(relays, forApps, { save: (s) => keepHost(running.get(SignerHost.nameOf(s)), s) });
-    offered = host;
-    running.set(host.name, host);
-    return uri;
-  },
-  /** Stops waiting for an app to use the link. */
-  unoffer(): void {
-    if (offered && offered.state.them === undefined) {
-      running.delete(offered.name);
-      void offered.end();
-    }
-    offered = undefined;
-  },
-  /** Whether that link is still good. */
-  offering: (): boolean => offered !== undefined && offered.state.them === undefined,
-  /** Takes an app's `ankh+connect:` link. False if the user declined. */
+  /** Takes an app's `ankh+signer:` link. False if the user declined. */
   async accept(uri: string): Promise<boolean> {
     await refresh();
     const host = await SignerHost.accept(uri, forApps, { save: (s) => keepHost(running.get(SignerHost.nameOf(s)), s) });

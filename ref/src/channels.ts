@@ -1,5 +1,5 @@
 // kinds/channel-message.md: an encrypted pipe between two programs over relays:
-// each side's identity for it, the URIs that pair them, and what they send. And
+// each side's identity for it, the URI that pairs them, and what they send. And
 // kinds/channel-request.md: what an app that shows a pairing URI asks for,
 // left on the channel's relays, encrypted under the URI's secret. Nothing here
 // talks to a relay: remote.ts does.
@@ -76,16 +76,13 @@ export function openChannelRequest(e: AnkhRecord, identity: string, secret: stri
 
 /** A pairing URI's parts. */
 export interface Pairing {
-  /** Which side shows it: a `service` of `protocol`, or a `client` that wants one. */
-  by: 'service' | 'client';
+  /** What the client that shows it needs a service of. */
   protocol: string;
-  /** The connection identity of the side that shows it. */
+  /** The client's connection identity. */
   identity: string;
   relays: string[];
   secret: string;
 }
-
-const PROTOCOL = /^[a-z0-9-]+$/;
 
 /** 07 §1.1: a relay's base URL that a client may use: `https`, or `http` on loopback. */
 export function isRelayUrl(x: unknown): x is string {
@@ -95,9 +92,9 @@ export function isRelayUrl(x: unknown): x is string {
   return u.protocol === 'https:' || (u.protocol === 'http:' && /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/.test(u.hostname));
 }
 
-export function formatPairing({ by, protocol, identity, relays, secret }: Pairing): string {
-  const parameters = [...(by === 'client' ? [`protocol=${protocol}`] : []), ...relays.map((r) => `relay=${encodeSlot(r)}`), `secret=${secret}`];
-  return `ankh+${by === 'client' ? 'connect' : protocol}:${identity}?${parameters.join('&')}`;
+export function formatPairing({ protocol, identity, relays, secret }: Pairing): string {
+  const parameters = [...relays.map((r) => `relay=${encodeSlot(r)}`), `secret=${secret}`];
+  return `ankh+${protocol}:${identity}?${parameters.join('&')}`;
 }
 
 /** In any encoding, as what a link passes through may write it anew. */
@@ -113,18 +110,15 @@ function percentDecode(s: string): string {
 export function parsePairing(uri: string): Pairing {
   const m = /^ankh\+([a-z0-9-]+):([^?]+)\?(.*)$/s.exec(uri.trim());
   if (!m) return fail('invalid', 'not a pairing link: one starts with ankh+');
-  const [, scheme, identity, search] = m as unknown as [string, string, string, string];
+  const [, protocol, identity, search] = m as unknown as [string, string, string, string];
   if (!isIdentity(identity)) fail('invalid', 'the pairing link names no identity');
   const values = (name: string) =>
     search.split('&').flatMap((p) => (p.startsWith(`${name}=`) ? [percentDecode(p.slice(name.length + 1))] : []));
-  const by = scheme === 'connect' ? 'client' : 'service';
-  const protocol = by === 'client' ? values('protocol')[0] : scheme;
-  if (protocol === undefined || !PROTOCOL.test(protocol)) return fail('invalid', 'the pairing link has no protocol');
   const relays = [...new Set(values('relay'))];
   if (relays.length === 0 || !relays.every(isRelayUrl)) fail('invalid', 'the pairing link has no relay, or one that isn\'t a base URL');
   const secret = values('secret')[0] ?? fail('invalid', 'the pairing link has no secret');
   secretBytes(secret);
-  return { by, protocol, identity, relays, secret };
+  return { protocol, identity, relays, secret };
 }
 
 /** A pairing URI's secret. */

@@ -2174,7 +2174,7 @@ they are** ([13](../spec/13-signers.md)).
 - A transport only carries messages, so there's one API to learn, and a library
   written for one transport works over all.
 - What a transport needs of its own, such as a pairing's secret, is beside the
-  `params` or `result`, so no method changes with what carries it.
+  `result`, so no method changes with what carries it.
 - **In browsers it's one function**, `window.ankh.signer`, which takes the same
   `method` and `params`. `window.ankh` is a provider, of which the signer is one
   part, so other things can be added beside it.
@@ -2190,8 +2190,8 @@ they are** ([13](../spec/13-signers.md)).
   envelope for signers, wallets and services, with one identity per side.
 - What a channel encrypts is bound to its author
   ([Encryption](../kinds/channel-message.md#encryption)). Otherwise a relay could copy
-  a client's first message, with the pairing URI's secret in it, into a record of its
-  own, and get the answer, while the client got none.
+  a signer's first message, with the pairing URI's secret in it, into a record of its
+  own, and the client would take the relay for the signer.
 - A side whose first message expired unanswered seals its next one too. Messages
   last ten minutes, so a signer that was off for longer never had the first, and
   could open nothing that came after it: the channel would be dead before it began.
@@ -2234,6 +2234,36 @@ nothing. A remote signer's goes through relays each time.
 Rejected: optional definitions, signers that fetch or remember them, and an
 error that asks for one, which clients would leave untested.
 
+### Only the client shows a pairing URI
+
+**An app shows the link, and a signer takes it, never the other way round. The
+link's scheme says what the app needs: `ankh+signer:`**
+([Pairing](../kinds/channel-message.md#pairing)).
+
+- With a link from either side, as Nostr has in `bunker:` and `nostrconnect:`, an
+  app that shows one can't pair with a signer that only shows the other. Everyone
+  has to build both, and users have to know which they're looking at.
+- On one device, the app's link opens the signer. A signer's link would have to be
+  copied into the app by hand, as nothing says which app it's for.
+- The app's request is on the relay before anyone takes the link, so only one of
+  the two has to be running at a time.
+- It works for a signer on a server, or an app in a terminal: a link is also text to
+  paste.
+- **The scheme names the protocol**, since systems choose what opens a link by its
+  scheme alone. With one scheme for all, a wallet might open what's for a signer.
+
+The cost: a signer that can't scan, such as one on a computer with no camera, needs
+the link sent to it from the phone the app is on. An app can't be set up ahead of time
+with a signer's link in its settings, though a link that's good once was never much
+use there. And someone can be sent a link to let a stranger's app in, so signers always
+ask, and warn of it.
+
+Rejected:
+
+- Only the signer's link: it's copied by hand even on one phone, and the app has to be
+  told what it is before it can ask for anything.
+- `ankh+connect:`, with the protocol as a parameter.
+
 ### A pairing URI holds no request
 
 **What an app asks for when it pairs is on the relay, encrypted with the URI's
@@ -2246,8 +2276,8 @@ secret** ([Channel request](../kinds/channel-request.md)).
 - It's there before the URI is shown. On a phone, opening the signer often
   suspends the app, which then couldn't send anything until the user went back.
 - The user is asked once, with all of it in view.
-- It's one form for every protocol, and the same request a client sends when
-  the service shows the URI.
+- It's one form for every protocol, and the same request as over any other
+  transport.
 - It takes only the secret to open, since the app doesn't know yet who will.
   That's 256 random bits, so nothing here is for a quantum computer to break.
 

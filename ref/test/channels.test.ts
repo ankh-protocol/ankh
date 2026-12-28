@@ -75,31 +75,28 @@ function pair() {
 }
 const isSealed = (e: { body: Record<string, unknown> }) => 'key' in e.body;
 
-test('each side seals its first message, and boxes the rest, whichever goes first (kinds/channel-message.md#encryption)', () => {
+test('each side seals its first message, and boxes the rest (kinds/channel-message.md#encryption)', () => {
   const { client, service } = pair();
-  for (const [first, second] of [[client, service], [pair().service, undefined]] as const) {
-    const one = first.send({ n: 1 }, T0);
-    assert.ok(isSealed(one));
-    assert.throws(() => first.send({ n: 2 }, T0 + 1), /hasn't answered/, 'nothing more until the other side answers');
-    if (!second) continue;
-    assert.deepEqual(second.receive(one), [{ n: 1 }]);
-    assert.deepEqual(second.receive(one), [], 'the same again brings nothing');
-    const two = second.send({ n: 2 }, T0 + 2);
-    assert.ok(isSealed(two));
-    assert.deepEqual(first.receive(two), [{ n: 2 }]);
-    const [three, four] = [first.send({ n: 3 }, T0 + 3), second.send({ n: 4 }, T0 + 4)];
-    assert.ok(!isSealed(three) && !isSealed(four));
-    assert.deepEqual([second.receive(three), first.receive(four)], [[{ n: 3 }], [{ n: 4 }]]);
-    assert.deepEqual(first.receive(three), [], 'not to this side');
-    // Each side is as it was from what it kept, which is JSON.
-    const again = new Channel(JSON.parse(JSON.stringify(second.state)));
-    assert.deepEqual(first.receive(again.send({ n: 5 }, T0 + 5)), [{ n: 5 }]);
-  }
+  const one = service.send({ n: 1 }, T0);
+  assert.ok(isSealed(one));
+  assert.throws(() => service.send({ n: 2 }, T0 + 1), /hasn't answered/, 'nothing more until the other side answers');
+  assert.deepEqual(client.receive(one), [{ n: 1 }]);
+  assert.deepEqual(client.receive(one), [], 'the same again brings nothing');
+  const two = client.send({ n: 2 }, T0 + 2);
+  assert.ok(isSealed(two));
+  assert.deepEqual(service.receive(two), [{ n: 2 }]);
+  const [three, four] = [service.send({ n: 3 }, T0 + 3), client.send({ n: 4 }, T0 + 4)];
+  assert.ok(!isSealed(three) && !isSealed(four));
+  assert.deepEqual([client.receive(three), service.receive(four)], [[{ n: 3 }], [{ n: 4 }]]);
+  assert.deepEqual(service.receive(three), [], 'not to this side');
+  // Each side is as it was from what it kept, which is JSON.
+  const again = new Channel(JSON.parse(JSON.stringify(client.state)));
+  assert.deepEqual(service.receive(again.send({ n: 5 }, T0 + 5)), [{ n: 5 }]);
 });
 
 test('a box that comes before the sealed message it needs waits for it', () => {
   const { client, service } = pair();
-  // The service speaks first, as it does to a client's URI, so the client needn't wait to go on.
+  // The service speaks first, so the client needn't wait to go on.
   assert.equal(client.receive(service.send('hello', T0)).length, 1);
   const [one, two] = [client.send(1, T0 + 1), client.send(2, T0 + 2)];
   assert.ok(isSealed(one) && !isSealed(two));
@@ -122,25 +119,24 @@ test('a first message that expired unanswered is followed by another that is sea
 
 test('nobody can send another\'s message as their own, and a stranger is let in only by the secret', () => {
   const { client, service } = pair();
-  const e = client.send({ secret: 'right' }, T0);
-  const open = new Channel({ ...service.state, them: undefined });
+  const e = service.send({ secret: 'right' }, T0);
+  const open = new Channel({ ...client.state, them: undefined });
   assert.deepEqual(open.receive({ ...e, author: createConnection(T0).keyRecord.author }, () => true), []);
   assert.deepEqual(open.receive(e, () => false), []);
   assert.equal(open.state.them, undefined);
   assert.deepEqual(open.receive(e, (m) => (m as { secret: string }).secret === 'right'), [{ secret: 'right' }]);
-  assert.equal(open.state.them, client.keys.identity);
+  assert.equal(open.state.them, service.keys.identity);
   assert.throws(() => pair().client.send('x'.repeat(MAX_CHANNEL_MESSAGE_BYTES - 1), T0), /at most 32768/);
 });
 
-test('pairing URIs of each side, and what isn\'t one', () => {
-  const relays = ['https://relay.example.com', 'http://127.0.0.1:8787'];
-  const both: Pairing[] = [{ by: 'service', protocol: 'signer', identity: app.identity, relays, secret }, { by: 'client', protocol: 'signer', identity: app.identity, relays, secret }];
-  for (const p of both) assert.deepEqual(parsePairing(formatPairing(p)), p);
-  assert.ok(formatPairing(both[0]!).startsWith(`ankh+signer:${app.identity}?relay=https:%2F%2Frelay.example.com&`));
-  assert.ok(formatPairing(both[1]!).startsWith(`ankh+connect:${app.identity}?protocol=signer&`));
-  const uri = formatPairing(both[0]!);
-  assert.deepEqual(parsePairing(`${uri}&other=1`), both[0]);
-  assert.deepEqual(parsePairing(uri.replaceAll('relay=https:', 'relay=https%3A')), both[0]);
-  for (const bad of ['', 'https://example.com', uri.replace('ankh+signer:', 'ankh+signer:x'), uri.replace(secret, 'AAAA'), uri.replace(/relay=[^&]+&/g, ''), uri.replace('https:%2F%2Frelay', 'http:%2F%2Frelay'), formatPairing(both[1]!).replace('protocol=signer&', '')])
+test('a pairing URI, and what isn\'t one', () => {
+  const pairing: Pairing = { protocol: 'signer', identity: app.identity, relays: ['https://relay.example.com', 'http://127.0.0.1:8787'], secret };
+  const uri = formatPairing(pairing);
+  assert.ok(uri.startsWith(`ankh+signer:${app.identity}?relay=https:%2F%2Frelay.example.com&`));
+  assert.deepEqual(parsePairing(uri), pairing);
+  assert.deepEqual(parsePairing(`${uri}&other=1`), pairing);
+  assert.deepEqual(parsePairing(uri.replaceAll('relay=https:', 'relay=https%3A')), pairing);
+  assert.equal(parsePairing(uri.replace('ankh+signer:', 'ankh+wallet:')).protocol, 'wallet');
+  for (const bad of ['', 'https://example.com', uri.replace('ankh+signer:', 'ankh+:'), uri.replace('ankh+signer:', 'ankh+signer:x'), uri.replace(secret, 'AAAA'), uri.replace(/relay=[^&]+&/g, ''), uri.replace('https:%2F%2Frelay', 'http:%2F%2Frelay')])
     assert.throws(() => parsePairing(bad), /invalid:/, bad);
 });

@@ -2104,9 +2104,9 @@ function lunch() {
   return { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy };
 }
 
-/** What an app and a signer say to each other once the signer has shown its pairing URI (kinds/channel-message.md#encryption). */
+/** What a signer and an app say to each other once the signer has taken the app's pairing URI, `pairing`'s (kinds/channel-message.md#encryption). */
 function channelVectors() {
-  const secret = b64u.encode(seed('vector/channel/signer-secret', 32));
+  const { secret, request } = pairing();
   const heidi = makeIdentity('vector/heidi');
   const side = (role: 'client' | 'service', name: string, other: string) => {
     const [me, them] = [makeIdentity(name), makeIdentity(other)];
@@ -2124,10 +2124,10 @@ function channelVectors() {
     messages.push({ name, from, holds, record });
     return record;
   };
-  const first = say('client', 'the app\'s first, sealed: connect, with the secret of the signer\'s URI beside its params', { id: '1', method: 'connect', params: { client: { name: 'Example' } }, secret });
-  say('service', 'the signer\'s first, sealed', { id: '1', result: { identity: heidi.identity, keyRecord: heidi.issue(1, { at: 1_000 }), methods: [] } });
-  const boxed = say('client', 'the app\'s next, in a box', { id: '2', method: 'disconnect', params: { identity: heidi.identity } });
+  say('service', 'the signer\'s first, sealed: what it answers to the app\'s connect, with the secret of the app\'s URI beside its result', { id: request.id, result: { identity: heidi.identity, keyRecord: heidi.issue(1, { at: 1_000 }), methods: [] }, secret });
+  const first = say('client', 'the app\'s first, sealed', { id: '2', method: 'disconnect', params: { identity: heidi.identity } });
   say('service', 'the signer\'s next, in a box', { id: '2', result: true });
+  const boxed = say('client', 'the app\'s next, in a box: it connects again, which takes no secret', { id: '3', method: 'connect', params: { client: { name: 'Example' } } });
   const ivy = makeIdentity('vector/ivy');
   const app = makeIdentity('vector/app');
   const copied = (e: AnkhRecord, who = ivy, body = e.body) => createRecord({ author: who.identity, signer: who.signing(0), kind: e.kind, published: at(710_000), expires: at(1_310_000), body });
@@ -2138,9 +2138,9 @@ function channelVectors() {
     service: { identity: service.keys.identity, encryptionSeedHex: hex(seed('mlkem768/vector/signer', 64)), sharedSecretHex: hexOf(service.state.sent!.ss) },
     messages,
     refused: [
-      { name: 'the first, sent again by another identity as its own', record: copied(first) },
-      { name: 'the third, the same', record: copied(boxed) },
-      { name: 'the first without key, so it\'s no box either', record: copied(first, app, unnamed) },
+      { name: 'the app\'s first, sent again by another identity as its own', record: copied(first) },
+      { name: 'the app\'s next, the same', record: copied(boxed) },
+      { name: 'the app\'s first without key, so it\'s no box either', record: copied(first, app, unnamed) },
     ],
   };
 }
@@ -2159,7 +2159,7 @@ function pairing() {
     },
   };
   const make = (holds: unknown) => createChannelRequest(holds as typeof request, { author: app.identity, signer: app.signing(0), secret, published: at(700_050), expires: at(1_300_050), salt: seed('vector/channel/salt', 24) });
-  const uri = formatPairing({ by: 'client', protocol: 'signer', identity: app.identity, relays: ['https://relay.example.com'], secret });
+  const uri = formatPairing({ protocol: 'signer', identity: app.identity, relays: ['https://relay.example.com'], secret });
   return { uri, identity: app.identity, secret, request, make, record: make(request) };
 }
 

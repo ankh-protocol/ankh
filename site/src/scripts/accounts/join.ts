@@ -117,7 +117,6 @@ const restore = (s: Sheet): Step =>
 /** Shows a code for a signer to scan, which both meet at a relay for. */
 function device(s: Sheet): Step {
   const back = () => s.show(login(s));
-  const paste = button('Paste a link instead', () => s.show(pasted(s)), 'quiet');
   if (relays().length === 0) {
     const url = el('input', '', 'line');
     url.type = 'url';
@@ -132,7 +131,7 @@ function device(s: Sheet): Step {
       }),
     );
     enter(url, go);
-    return { title: 'Choose a relay', says: 'Your two devices meet at a relay, and this browser has none yet. Use one that you trust.', body: [url], acts: [go, paste], focus: url, back };
+    return { title: 'Choose a relay', says: 'Your two devices meet at a relay, and this browser has none yet. Use one that you trust.', body: [url], acts: [go], focus: url, back };
   }
   const code = el('div', '', 'qr');
   const said = el('p', 'Making a code…', 'aside');
@@ -161,25 +160,13 @@ function device(s: Sheet): Step {
   })();
   return {
     title: 'Scan this code',
-    says: 'Open the app that has your account on your other device, and scan it there. Your keys stay on that device.',
+    says: 'Open the app that has your account on your other device, and scan it there, or paste the link. Your keys stay on that device.',
     body: [code, said],
-    acts: [copy, paste],
+    acts: [copy],
     back,
     left: () => {
       here = false;
       if (waiting && link) void ref('uninvite').catch(() => {});
     },
   };
-}
-
-function pasted(s: Sheet): Step {
-  const uri = el('textarea', '', 'line');
-  uri.rows = 3;
-  uri.spellcheck = false;
-  uri.autocapitalize = 'off';
-  uri.placeholder = 'ankh+signer:…';
-  uri.ariaLabel = 'Link';
-  const go = button('Log in', (b) => during(b, 'Waiting for your other device…', async () => entered(s, await ref('pair', uri.value))));
-  enter(uri, go);
-  return { title: 'Paste the link', says: 'The app that has your account shows it.', body: [uri], acts: [go], focus: uri, back: () => s.show(device(s)) };
 }

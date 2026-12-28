@@ -53,16 +53,18 @@ const isPost = (e: unknown, content: string) => {
   assert.ok(validateRecord(e, [heidi.issue(0)]).valid);
 };
 
-test('an app takes a signer\'s pairing URI, and has posts signed; both go on from what they kept', { timeout: 60_000 }, async () => {
+test('a signer takes an app\'s pairing URI, and signs its posts; both go on from what they kept', { timeout: 60_000 }, async () => {
   const relays = [await relay()];
   const { signer, asked, grants } = signerFor();
-  let kept: HostState;
-  const { uri, host } = await SignerHost.offer(relays, signer, { save: (s) => void (kept = structuredClone(s)) });
-  closing.push(() => host.stop());
   let app: ChannelState;
-  const { remote, connected } = await RemoteSigner.pair(uri, params, { save: (s) => void (app = structuredClone(s)) });
-  assert.equal(connected.identity, heidi.identity);
-  assert.deepEqual(connected.methods, []);
+  const { uri, remote, connected } = await RemoteSigner.invite(relays, params, { save: (s) => void (app = structuredClone(s)) });
+  assert.match(uri, /^ankh\+signer:did:key:/);
+  await assert.rejects(SignerHost.accept(uri.replace('ankh+signer:', 'ankh+wallet:'), signer), /not a pairing link for signers/);
+  let kept: HostState;
+  const host = (await SignerHost.accept(uri, signer, { save: (s) => void (kept = structuredClone(s)) }))!;
+  closing.push(() => host.stop());
+  assert.equal((await connected).identity, heidi.identity);
+  assert.deepEqual((await connected).methods, []);
   isPost(await remote.signer(signs('one')), 'one');
   // Two at once, each with its own answer.
   const [two, three] = await Promise.all([remote.signer(signs('two')), remote.signer(signs('three'))]);
@@ -79,15 +81,17 @@ test('an app takes a signer\'s pairing URI, and has posts signed; both go on fro
   isPost(await new RemoteSigner(app!).signer(signs('four')), 'four');
   assert.equal(asked.length, 3, 'what was answered before isn\'t asked again');
 
-  // The URI was for one client.
-  const other = RemoteSigner.pair(uri, params).then(() => 'paired', () => 'refused');
-  assert.equal(await Promise.race([other, new Promise((done) => setTimeout(() => done('no answer'), 3_000))]), 'no answer');
+  // The URI was for one signer: the app doesn't hear another that takes it.
+  const { signer: late, asked: askedLate } = signerFor();
+  const second = await SignerHost.accept(uri, late);
+  closing.push(() => second!.stop());
+  isPost(await new RemoteSigner(app!).signer(signs('five')), 'five');
+  assert.equal(askedLate.length, 0);
 });
 
-test('a signer takes an app\'s pairing URI, or its user declines', { timeout: 60_000 }, async () => {
+test('an app gets what its user allows, until it lets go, or nothing if they decline', { timeout: 60_000 }, async () => {
   const relays = [await relay()];
   const invited = await RemoteSigner.invite(relays, { ...params, permissions: [{ method: 'sign', kind: POST_KIND }], definitions: [POST] });
-  assert.match(invited.uri, /^ankh\+connect:did:key:/);
   const { signer, asked } = signerFor({ permissions: [{ method: 'sign', kind: POST_KIND }] });
   const host = await SignerHost.accept(invited.uri, signer);
   closing.push(() => host!.stop());
@@ -108,8 +112,9 @@ test('a signer takes an app\'s pairing URI, or its user declines', { timeout: 60
 test('it does the work a relay asks, and one relay of two is enough', { timeout: 60_000 }, async () => {
   const url = await relay({ challenges: { newIdentity: 6 } });
   const { signer } = signerFor();
-  const { uri, host } = await SignerHost.offer(['http://127.0.0.1:9', url], signer);
-  closing.push(() => host.stop());
-  const { remote } = await RemoteSigner.pair(uri, params);
+  const { uri, remote, connected } = await RemoteSigner.invite(['http://127.0.0.1:9', url], params);
+  const host = await SignerHost.accept(uri, signer);
+  closing.push(() => host!.stop());
+  await connected;
   isPost(await remote.signer(signs('worked for')), 'worked for');
 });

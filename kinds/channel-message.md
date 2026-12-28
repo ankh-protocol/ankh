@@ -5,7 +5,8 @@ programs (app ↔ signer, app ↔ wallet, client ↔ service), carried as record
 relays, so neither side needs a public address. One mechanism for every
 **protocol**; remote signers are the first ([below](#remote-signers)).
 
-The **client** opens the channel and asks; the **service** answers.
+The **client** shows a URI to open the channel, and asks; the **service** takes
+the URI, and answers.
 
 ```json record
 {
@@ -61,8 +62,8 @@ The **client** opens the channel and asks; the **service** answers.
 
 ## Connection identities
 
-Before showing or answering a pairing URI ([Pairing](#pairing)), each side makes, for this
-channel alone:
+Before the client shows a pairing URI ([Pairing](#pairing)), and before the service
+answers one, it makes, for this channel alone:
 
 - a new identity ([01 §1](../spec/01-keys.md#1-the-identity));
 - one signing key, in a key record ([01](../spec/01-keys.md));
@@ -121,58 +122,44 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
 
 ## Pairing
 
-One side shows the other a URI (link or QR). The service shows:
+The client shows a URI, as a link or a QR code, and the service takes it. It's
+never the other way round:
 
 ```pairing-uri
-ankh+<protocol>:<the service's connection identity>?relay=<relay>&secret=<secret>
+ankh+<protocol>:<the client's connection identity>?relay=<relay>&secret=<secret>
 ```
 
-The client shows:
-
-```pairing-uri
-ankh+connect:<the client's connection identity>?protocol=<protocol>&relay=<relay>&secret=<secret>
-```
-
-| Parameter | Means |
+| Part | Means |
 | --- | --- |
+| `<protocol>` | What the client needs a service of: `a`–`z`, `0`–`9`, `-` (e.g. `signer`) |
 | `relay` | A relay base URL ([07 §1.1](../spec/07-relays.md#11-relay-urls)). One or more: the channel's relays. |
 | `secret` | 32 random bytes, base64url. Single use. |
-| `protocol` | `ankh+connect:` only: the protocol's name. |
 
 - Parameters are in any order, and others are ignored. They're
   percent-encoded as slots are in
   `ankh:` URIs ([02 §5.1](../spec/02-records.md#51-a-records-uri)).
-- Protocol names: `a`–`z`, `0`–`9`, `-` (e.g. `signer`). `connect` is reserved.
 - **What the client asks for isn't in the URI**, so it always fits in a QR
   code. It's in a [Channel request](channel-request.md). Nor is the encryption
   key, which is fetched from the relays.
-- Apps MAY register `ankh+<protocol>:` and `ankh+connect:` as URI schemes.
+- A service MAY register `ankh+<protocol>:` as a URI scheme, for the protocols
+  it speaks: a link then opens a signer, or a wallet, by what it's for.
+- A service without a camera or links, such as one on a server, SHOULD take the
+  URI as text.
 
-Each protocol names an **opening request**. The `secret` goes beside its
-`params` or its `result`, never inside, so a method is the same over a channel as
-elsewhere.
-
-From **`ankh+<protocol>:`**:
+Each protocol names an **opening request**.
 
 1. Client makes its identity
-   ([Connection identities](#connection-identities)), fetches the service's
-   `encryption-key`, and sends the opening request (sealed) with the
-   URI's `secret` beside its `params`.
-2. Service checks the secret is the URI's and unused, else answers nothing;
-   it answers (sealed).
-
-From **`ankh+connect:`**:
-
-1. Client makes its identity, and publishes the opening request to every
-   channel relay, in a [Channel request](channel-request.md) encrypted with the
-   URI's `secret`. Then it shows the URI.
+   ([Connection identities](#connection-identities)), and publishes the opening
+   request to every channel relay, in a [Channel request](channel-request.md)
+   encrypted with the URI's `secret`. Then it shows the URI.
 2. Service fetches the request from any of them
-   ([Finding it](channel-request.md#finding-it)), makes its identity, and
-   answers with the URI's `secret` beside the `result` (sealed).
-3. Client ignores it unless the secret matches. Its next request is sealed
-   and completes the session.
-
-A wrong secret gets no answer, so a guess looks like an unused URI.
+   ([Finding it](channel-request.md#finding-it)), makes its identity, fetches the
+   client's `encryption-key`, and answers (sealed) with the URI's `secret`
+   beside the `result` or `error`, never inside, so a method is the same over a
+   channel as elsewhere.
+3. Client ignores it unless the secret matches. The first that does is from the
+   other side, and the URI is used. The client's next request is sealed and
+   completes the session.
 
 ## Remote signers
 
@@ -181,29 +168,21 @@ reached over a channel with protocol `signer`, of which it is the service.
 Only the client sends requests; no notifications. One channel serves every
 identity the client holds. Connection identities are never the user's.
 
-The pairing URIs, of a signer and of a client:
+The client's pairing URI:
 
 ```pairing-uri
-ankh+signer:<the signer's connection identity>?relay=<relay>&secret=<secret>
-ankh+connect:<the client's connection identity>?protocol=signer&relay=<relay>&secret=<secret>
+ankh+signer:<the client's connection identity>?relay=<relay>&secret=<secret>
 ```
 
-The opening request is `connect` ([13 §3.1](../spec/13-signers.md#31-connect)).
-
-- **`ankh+signer:`**: the client sends `connect` with the URI's `secret` beside
-  its `params`.
-  The signer asks, unless the user made the URI for one identity with
-  permissions set.
-- **`ankh+connect:`**: the client's `connect`, with its `client`,
-  `permissions` and `definitions`, is in the [Channel request](channel-request.md).
-  The signer asks, then answers with the URI's `secret` beside the `result`:
+The opening request is `connect` ([13 §3.1](../spec/13-signers.md#31-connect)),
+with its `client`, `permissions` and `definitions`. The signer asks the user, then
+answers with the URI's `secret` beside the `result`:
 
 ```json signer-request signer-response
 {
   "id": "1",
   "method": "connect",
-  "params": { "client": { "name": "Example" } },
-  "secret": "m5Kq…"
+  "params": { "client": { "name": "Example" } }
 }
 
 {
@@ -227,8 +206,11 @@ bytes ([13 §2.1](../spec/13-signers.md#21-messages)).
   connection identities exist, from their key records.
 - Connection identities link one channel only, but a relay can link those that
   subscribe from one network address.
-- **A pairing URI is a password until used:** whoever uses it first pairs, and
-  whoever has a client's can read what it asks for. Show it only to the user.
+- **A pairing URI is a password until used:** whoever answers it first pairs, and
+  whoever has it can read what the client asks for. Show it only to the user.
+- **Anyone can send someone a URI of their own**, to be let into that person's
+  signer or wallet. A service MUST ask its user before it answers one, and SHOULD
+  say to go on only if they've just had that app show it.
 - A connection identity proves only that it's the paired side. Anything it
   says about itself is a claim; show it as such.
 

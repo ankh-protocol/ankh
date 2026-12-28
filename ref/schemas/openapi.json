@@ -6103,14 +6103,6 @@
                   "description": "13 §3.1",
                   "url": "../../spec/13-signers.md#31-connect"
                 }
-              },
-              "secret": {
-                "$ref": "#/components/schemas/base64url",
-                "description": "Over a channel: the secret of the signer’s pairing URI.",
-                "externalDocs": {
-                  "description": "13 §5.5",
-                  "url": "../../spec/13-signers.md#55-remote-signers"
-                }
               }
             },
             "required": [

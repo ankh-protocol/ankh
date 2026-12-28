@@ -333,7 +333,7 @@ The same requests, however the signer is reached ([13](../spec/13-signers.md)):
 | Nostr | Ankh |
 | --- | --- |
 | NIP-07 | `window.ankh.signer({ method, params })` ([13 §5.2](../spec/13-signers.md#52-browsers)) |
-| NIP-46 | `ankh+signer:`, `ankh+connect:` ([Remote signers](../kinds/channel-message.md#remote-signers)). What an app asks for isn't in its URI, but on the relay, encrypted ([Channel request](../kinds/channel-request.md)) |
+| NIP-46 | `ankh+signer:` ([Remote signers](../kinds/channel-message.md#remote-signers)), which the app shows, as with `nostrconnect:`. There's no `bunker:`. What an app asks for isn't in its URI, but on the relay, encrypted ([Channel request](../kinds/channel-request.md)) |
 | NIP-55 | Android intents ([13 §5.4](../spec/13-signers.md#54-android)) |
 | NIP-5F | Unix sockets ([13 §5.3](../spec/13-signers.md#53-unix-sockets)) |
 | `window.nostr` | `nostr-key`, `nostr-sign`, and `nostr-nip44-encrypt`, `nostr-nip44-decrypt`, `nostr-nip04-encrypt` and `nostr-nip04-decrypt` ([13 §3.8](../spec/13-signers.md#38-nostr-key)). `connect` says which of them the signer has. A library that takes a `window.nostr` needs a few lines between |

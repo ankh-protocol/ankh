@@ -99,7 +99,7 @@ UTF-8 JSON:
 - Unknown `params` members are ignored.
 - Bytes are base64url ([05 §3](05-encoding.md#3-binary-values)), except Nostr's,
   which are hex.
-- **What a transport needs of its own goes beside `params` or `result`**, never
+- **What a transport needs of its own goes beside `result` or `error`**, never
   inside: a `secret` (§5.3, §5.5). In a browser there's no `id` (§5.2).
 - **Size.** A signer MUST take requests of up to 262,144 bytes, and a client
   such responses; over a channel, 32,768 (§5.5). A longer one MAY be refused, as
@@ -240,9 +240,8 @@ Asks for an identity to use. The user picks it.
 - The result doesn't say which permissions the user allowed.
 - Declined: `not-allowed`.
 
-**The signer** MUST ask, except for a remote pairing URI the user made (§5.5).
-It shows `client` as a claim, under the client name (§5.1), which it goes by.
-A browser signer MAY ignore `client`.
+**The signer** MUST ask. It shows `client` as a claim, under the client name
+(§5.1), which it goes by. A browser signer MAY ignore `client`.
 
 Unless it has no network, the signer MUST publish the key record, and each new
 version it makes, to the identity's homes, and SHOULD look there now and then for
@@ -1034,8 +1033,8 @@ A signer on another device, or on a server, is reached over a **channel**:
 records on relays that only the two sides can read. Each request and response is
 one record, whose `ciphertext` holds the message (§2.1).
 
-The two sides pair by a link or a QR code, whose `secret` goes beside the
-`params` or `result` of `connect`. [Remote signers](../kinds/channel-message.md#remote-signers)
+The client shows a link or a QR code, which the signer takes, and the link's
+`secret` goes beside the `result` of `connect`. [Remote signers](../kinds/channel-message.md#remote-signers)
 has how.
 
 Messages are at most 32,768 bytes, so that each fits in the 65,536 that relays
