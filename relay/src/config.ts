@@ -1,7 +1,8 @@
-// What a relay is told: where it listens, where it keeps records, its limits (10 §1.2), which records it takes (10 §1.1) and what it challenges (10 §2).
+// What a relay is told: where it listens, where it keeps records and files, its limits (10 §1.2), which records it takes (10 §1.1) and what it challenges (10 §2).
 
 import { readFileSync } from 'node:fs';
 import { checkRules, DEFAULT_LIMITS, LIMIT_FLOORS, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
+import { FILES_DEFAULTS, type FilesConfig } from '../../files/src/files.ts';
 
 /** What it asks of requests (10 §1): with `read`, reads need authentication. */
 export interface Auth extends StoreAuth {
@@ -32,6 +33,8 @@ export interface Config {
   /** What the relay asks beyond the `work` of `auth` and `publish` (10 §2, §3). */
   challenges: Challenges;
   push: Push;
+  /** What it takes as a file server (15), over `filesOf`'s defaults. `false`: it isn't one, and has only definitions. */
+  files: Partial<FilesConfig> | false;
   /** Seconds between purges of expired records, and between looks at what waits to be pushed again (14 §3). */
   purgeInterval: number;
   /** Seconds a subscription waits with nothing to send before a comment (08 §10). */
@@ -97,9 +100,24 @@ export const DEFAULTS: Config = {
   maxRead: { page: 5_000, set: 50_000 },
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
   push: { loopback: false },
+  files: {},
   purgeInterval: 60,
   heartbeat: 30,
 };
+
+/**
+ * What a relay takes as a file server, or undefined if it isn't one. The files
+ * are beside its database, so one in memory has none unless told where. Unless
+ * told who may upload, it's whoever may publish: if any of its rules has
+ * `authors`, only those who are in one.
+ */
+export function filesOf(c: Pick<Config, 'files' | 'database' | 'publish'>): FilesConfig | undefined {
+  if (c.files === false) return undefined;
+  const dir = c.files.dir ?? (c.database === ':memory:' ? undefined : `${c.database}-files`);
+  if (dir === undefined) return undefined;
+  const lists = c.publish.flatMap((r) => (r.authors ? [r.authors] : []));
+  return { ...FILES_DEFAULTS, ...(lists.length > 0 ? { identities: [...new Set(lists.flat())] } : {}), ...c.files, dir };
+}
 
 /** A base URL in its one form (07 §1.1): no trailing slash, query or fragment. */
 export function baseUrl(s: string): string {

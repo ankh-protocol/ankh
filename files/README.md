@@ -4,6 +4,9 @@ Where people put pictures, videos and other files, and anyone reads them by
 their CIDs ([15](../spec/15-files.md)). Bytes are in a folder, and who keeps what
 is in SQLite beside them. Node 24, no build step.
 
+The [relay](../relay/) does the same at its own URL. This is for files alone, on a
+machine or a domain of their own.
+
 ## Running it
 
 ```sh

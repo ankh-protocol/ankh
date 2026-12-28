@@ -48,9 +48,9 @@ invalid) is part of the design, and worth getting right now.
 | `docs/secret-ankh.md` | How to draw and read the picture that an identity is kept as |
 | `docs/todo.md` | What's open, and only that |
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI documents of relays and file servers |
-| `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
+| `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, with `files/`'s files at the same URL |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
-| `files/` | A file server, on a disk and SQLite |
+| `files/` | A file server, on a disk and SQLite. `src/files.ts` is what the relay has too |
 | `git/` | What Git runs for repositories on Ankh, and a command for issues and pull requests |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
 

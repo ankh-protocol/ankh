@@ -95,7 +95,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
-    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, POST, DELETE');
+    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, HEAD, PUT, POST, DELETE');
     assert.equal((await r.call('/nothing')).status, 404);
     // A subscription is a query asked for as a stream, with no endpoint of its own (08 §10).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
@@ -209,7 +209,7 @@ test('definitions come with every record, and are served at /files/, cached for 
     const unsupported = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Uint8Array(32)]));
     assert.equal((await r.call(`/files/${unsupported}`)).body.error, 'unsupported');
     assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
-    for (const method of ['POST', 'PUT']) assert.equal((await r.call(`/files/${kind}`, { method })).status, 405);
+    assert.equal((await r.call(`/files/${kind}`, { method: 'POST' })).status, 405);
 
     // Together, a request's definitions have a limit of their own.
     const long: Definition = { name: 'long', body: { type: 'object', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } } };

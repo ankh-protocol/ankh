@@ -98,6 +98,11 @@ export class FileStore {
     rmSync(this.path(cid), { force: true });
   }
 
+  /** Whether anything is kept for an identity. */
+  has(identity: string): boolean {
+    return this.sql('SELECT 1 FROM keeps WHERE identity = ? LIMIT 1').get(identity) !== undefined;
+  }
+
   /** Bytes of all that's kept for an identity. */
   used(identity: string): number {
     return (this.sql('SELECT coalesce(sum(f.size), 0) AS used FROM keeps k JOIN files f ON f.cid = k.cid WHERE k.identity = ?').get(identity) as { used: number }).used;

@@ -1,4 +1,4 @@
-// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), scheduled records at /scheduled (07 §7) and push notifications at /push (14).
+// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), and people's files if it's a file server (15), scheduled records at /scheduled (07 §7) and push notifications at /push (14).
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -34,6 +34,7 @@ import {
   Store,
   timestamp,
   type AnkhRecord,
+  type AuthResult,
   type BoundRequest,
   type ErrorBody,
   type LiveQuery,
@@ -42,7 +43,8 @@ import {
   wantsStatus,
   wantsStream,
 } from '../../ref/src/index.ts';
-import { DEFAULTS, type Challenges, type Config } from './config.ts';
+import { createFiles, cutOff, isFilesPath, needsToken, Refusal as FilesRefusal, SILENT_MS, type Files } from '../../files/src/files.ts';
+import { DEFAULTS, filesOf, type Challenges, type Config } from './config.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
 import { SqliteBackend } from './sqlite.ts';
@@ -55,6 +57,8 @@ const COMPRESS_FROM = 1_024;
 /** How long a found record by id may be cached, in seconds: a year, unless it expires sooner. */
 const LONG = 31_536_000;
 const HOUR = 3_600_000;
+/** The longest a request may take to come, in milliseconds, unless it's for files. */
+const REQUEST_MS = 300_000;
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -133,6 +137,8 @@ export interface Relay {
   readonly push: Pusher;
   /** The records it holds until their time comes (07 §7). */
   readonly schedule: Scheduler;
+  /** The files it keeps for people (15), if it's a file server. */
+  readonly files: Files | undefined;
   /** What it challenges (10 §2). */
   readonly gate: Gatekeeper;
   /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (10 §3). */
@@ -198,6 +204,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const bound = new WeakMap<IncomingMessage, BoundRequest>();
   const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
 
+  const filesConfig = filesOf(c);
+  const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf });
+
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
     name: c.name,
@@ -214,7 +223,37 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       ...(authors ? { restricted: true } : {}),
       history: 'forever',
     })),
+    ...(files ? { files: { ...files.info, ...(identities ? { restricted: true } : {}) } } : {}),
   };
+
+  /** Check a request's token for an operation, as `checkAuth` does, unless it was before. Whether it's for the request's body is still to be checked. */
+  function checked(req: IncomingMessage, header: string, operation: string): { ok: true; author: string; request?: BoundRequest } | Exclude<AuthResult, { ok: true }> {
+    const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
+    const cached = auths.get(header);
+    if (cached && cached.expires > now()) {
+      if (cached.request && !isBoundTo(cached.request, line)) return { ok: false, code: 'auth-required', message: 'the auth record is for another request' };
+      if (!covers(cached.kinds, operation)) return { ok: false, code: 'restricted', message: 'the auth record is for other operations' };
+      use(cached.author);
+      return { ok: true, author: cached.author, request: cached.request };
+    }
+    const r = checkAuth(header, store, c.url, line, operation, { address: req.socket.remoteAddress })!;
+    if (!r.ok) return r;
+    if (auths.size > 10_000) auths.clear();
+    auths.set(header, { author: r.author, key: r.record.key!, expires: Date.parse(r.record.expires!), kinds: r.record.body.kinds as string[] | undefined, request: r.request });
+    use(r.author);
+    return { ok: true, author: r.author, request: r.request };
+  }
+
+  /** Who a request for files is by, refused as by any service (15 §8): with `401` for a missing key record too. */
+  function authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest } {
+    const header = req.headers.authorization;
+    if (header === undefined) throw needsToken(c.url, 'this takes a token');
+    const r = checked(req, header, operation);
+    if (r.ok) return { author: r.author, bound: r.request };
+    if (r.code === 'challenge-required') throw refuse(r.code, r.message, { challenges: r.challenges });
+    if (r.code === 'restricted') throw refuse(r.code, r.message);
+    throw r.code === 'auth-required' ? needsToken(c.url, r.message) : needsToken(c.url, r.message, r.code, r.code === 'key-missing' ? r.key : undefined);
+  }
 
   /** Who a request for this operation (09 §8.1) is made by (09 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
   function viewerOf(req: IncomingMessage, operation: string): string | undefined {
@@ -224,34 +263,19 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       if (operation !== RELAY_OPERATIONS.publish && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
-    const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
-    /** Hold a request to what its auth record is bound to: its body once it's read, or now if it has none to read. */
-    const bind = (request: BoundRequest | undefined) => {
-      if (request === undefined) return;
-      if (!isBoundTo(request, line)) throw refuseAuth('the auth record is for another request');
-      const hasBody = req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length'] ?? 0) > 0;
-      if (req.method === 'POST') bound.set(req, request);
-      else if (hasBody || request.cid !== undefined) throw refuseAuth('the auth record is for another body');
-    };
-    const cached = auths.get(header);
-    if (cached && cached.expires > now()) {
-      bind(cached.request);
-      if (!covers(cached.kinds, operation)) throw refuse('restricted', 'the auth record is for other operations');
-      use(cached.author);
-      return cached.author;
-    }
-    const r = checkAuth(header, store, c.url, line, operation, { address: req.socket.remoteAddress });
-    if (!r) return undefined;
+    const r = checked(req, header, operation);
     if (!r.ok) {
       if (r.code === 'key-missing') throw refuse('key-missing', r.message, { key: r.key });
       if (r.code === 'challenge-required') throw refuse('challenge-required', r.message, { challenges: r.challenges });
       if (r.code === 'auth-required') throw refuseAuth(r.message);
       throw refuse(r.code, r.message);
     }
-    bind(r.request);
-    if (auths.size > 10_000) auths.clear();
-    auths.set(header, { author: r.author, key: r.record.key!, expires: Date.parse(r.record.expires!), kinds: r.record.body.kinds as string[] | undefined, request: r.request });
-    use(r.author);
+    // A request is held to the body its auth record is bound to once that's read, or now if it has none to read.
+    if (r.request) {
+      const hasBody = req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length'] ?? 0) > 0;
+      if (req.method === 'POST') bound.set(req, r.request);
+      else if (hasBody || r.request.cid !== undefined) throw refuseAuth('the auth record is for another body');
+    }
     return r.author;
   }
 
@@ -542,12 +566,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers);
   }
 
-  /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of. */
-  function definition(req: IncomingMessage, res: ServerResponse, url: URL, name: string): void {
+  /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (15 §2), if it's a file server. */
+  async function readFile(req: IncomingMessage, res: ServerResponse, url: URL, name: string): Promise<void> {
     // Whatever its extension, a definition is JSON.
     const { cid } = readFileName(name);
     if (url.search !== '') throw refuse('invalid', 'a file\'s URL has no query string');
     const block = store.kindBytes(cid);
+    if (!block && files) return files.handle(req, res, `/files/${name}`);
     if (!block) throw new Refusal(errorResponse('not-found', 'this relay has no definition with this CID'), { 'Cache-Control': 'no-cache' });
     const { headers: asked } = req;
     const { status, headers, start, end } = fileAnswer(cid, { size: block.length, type: DEFINITION_TYPE }, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
@@ -593,15 +618,18 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (!url.pathname.startsWith(base)) throw refuse('invalid', 'no such endpoint');
     const path = url.pathname.slice(base.length) || '/';
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, PREFLIGHT);
+      res.writeHead(204, files ? { ...PREFLIGHT, 'Access-Control-Allow-Methods': 'GET, HEAD, PUT, POST, DELETE' } : PREFLIGHT);
       res.end();
       return;
     }
     const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST'], '/count': ['GET', 'HEAD', 'POST'], '/scheduled': ['GET', 'HEAD', 'POST'], '/push': ['GET', 'HEAD', 'POST'], '/': ['GET', 'HEAD'] };
+    // What's read may be a definition. All else is for a file server.
+    const reads = path.startsWith('/files/') && (req.method === 'GET' || req.method === 'HEAD');
+    if (files && isFilesPath(path) && !reads) return files.handle(req, res, (req.url ?? '').slice(base.length));
     if (path.startsWith('/files/')) {
       const allowed = ['GET', 'HEAD'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/files/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
-      return definition(req, res, url, path.slice('/files/'.length));
+      return readFile(req, res, url, path.slice('/files/'.length));
     }
     if (path.startsWith('/scheduled/')) {
       const allowed = ['GET', 'HEAD', 'DELETE'];
@@ -643,16 +671,31 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
   }
 
-  const server = createServer({ requireHostHeader: false }, (req, res) => {
-    peak = Math.max(peak, ++inFlight);
-    handle(req, res).finally(() => inFlight--).catch((err) => {
-      if (res.headersSent) {
+  const basePath = new URL(c.url).pathname.replace(/\/$/, '');
+  const pathOf = (req: IncomingMessage) => (req.url ?? '').split('?')[0]!.slice(basePath.length);
+
+  // An upload may take hours, so Node's limit on a whole request is off, and all others have one of their own.
+  const server = createServer({ requireHostHeader: false, requestTimeout: 0, headersTimeout: 60_000 }, (req, res) => {
+    const transfer = isFilesPath(pathOf(req));
+    // A connection may have been used for the other before.
+    req.socket.setTimeout(transfer ? SILENT_MS : 0);
+    if (!transfer) {
+      const late = setTimeout(() => req.complete || req.destroy(), REQUEST_MS);
+      late.unref();
+      res.once('close', () => clearTimeout(late));
+    }
+    // Files mostly wait for the network, so however many there are, they don't make the relay busy (10 §4).
+    if (!transfer) peak = Math.max(peak, ++inFlight);
+    handle(req, res).finally(() => transfer || inFlight--).catch((err) => {
+      if (res.headersSent || res.destroyed) {
         res.destroy();
         return;
       }
+      const cut = transfer ? cutOff(req) : {};
       // What only whoever asks may see is never kept, refusals too (07 §7, 14 §1); and queries answer by `Accept` (07 §1.5).
-      const path = (req.url ?? '').split('?')[0]!.slice(new URL(c.url).pathname.replace(/\/$/, '').length);
-      const always: Record<string, string> = /^\/(scheduled|push)(\/|$)/.test(path) ? { 'Cache-Control': 'no-store' } : path === '/query' ? { Vary: 'Accept, Accept-Encoding' } : {};
+      const path = pathOf(req);
+      const always: Record<string, string> = transfer ? { ...cut, ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { 'Cache-Control': 'no-store' }) } : /^\/(scheduled|push)(\/|$)/.test(path) ? { 'Cache-Control': 'no-store' } : path === '/query' ? { Vary: 'Accept, Accept-Encoding' } : {};
+      if (err instanceof FilesRefusal) return send(req, res, err.status, err.body, { 'Cache-Control': 'no-store', ...always, ...err.headers });
       if (err instanceof Refusal) return send(req, res, err.response.status, err.response.body, { ...always, ...err.headers });
       if (err instanceof AnkhError) {
         const r = errorFrom(err);
@@ -661,7 +704,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       // What checks JSON calls itself for each level of it, so this is JSON nested deeper than the stack goes.
       if (err instanceof RangeError && /call stack/.test(err.message)) return send(req, res, 400, { error: 'invalid', message: 'nested too deeply' });
       console.error(err);
-      send(req, res, 500, { error: 'error', message: 'the relay failed' });
+      send(req, res, 500, { error: 'error', message: 'the relay failed' }, always);
     });
   });
 
@@ -675,11 +718,11 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     store.dropOld();
   }
 
-  /** Drop identities with nothing but key records here, nothing scheduled and no registrations for pushes, unused for `idle` seconds (10 §3). */
+  /** Drop identities with nothing but key records here, nothing scheduled, no registrations for pushes and no files, unused for `idle` seconds (10 §3). */
   function dropIdle(force = false): string[] {
     if (c.challenges.idle <= 0 || (!force && now() - swept < HOUR)) return [];
     swept = now();
-    const dropped = store.dropIdle(now() - c.challenges.idle * 1000, (a) => (push.has(a) || schedule.has(a) ? now() : used.get(a)));
+    const dropped = store.dropIdle(now() - c.challenges.idle * 1000, (a) => (push.has(a) || schedule.has(a) || files?.store.has(a) ? now() : used.get(a)));
     if (dropped.length > 0) {
       const gone = new Set(dropped);
       for (const [header, a] of auths) if (gone.has(a.author)) auths.delete(header);
@@ -696,6 +739,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     store,
     push,
     schedule,
+    files,
     gate,
     dropIdle: () => dropIdle(true),
     server,
@@ -717,8 +761,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         schedule.start();
         server.listen(c.port, c.host, () => resolve());
       }),
-    close: () =>
-      new Promise((resolve) => {
+    close: async () => {
+      await files?.stop();
+      await new Promise<void>((resolve) => {
         clearInterval(purge);
         clearInterval(load);
         push.close();
@@ -727,8 +772,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         server.closeAllConnections();
         server.close(() => {
           backend.close();
+          files?.store.close();
           resolve();
         });
-      }),
+      });
+    },
   };
 }

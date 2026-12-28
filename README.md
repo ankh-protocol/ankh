@@ -166,9 +166,9 @@ What social apps are made of, each defined on a page of its own in
 | [`kinds/`](kinds/) | The standard kinds |
 | [`docs/`](docs/) | The guides |
 | [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
-| [`relay/`](relay/) | A relay: `ref/`'s rules over HTTP, in SQLite |
+| [`relay/`](relay/) | A relay, and a file server too: `ref/`'s rules over HTTP, in SQLite |
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
-| [`files/`](files/) | A file server, on a disk and SQLite |
+| [`files/`](files/) | A file server by itself, on a disk and SQLite |
 | [`git/`](git/) | Git over Ankh: a remote helper, and a command for issues and pull requests |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |
 

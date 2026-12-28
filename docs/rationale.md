@@ -2521,6 +2521,10 @@ clashes, as definitions are files too, and errors, tokens and `/info` are the sa
 It's in the specification, not left to each app, as people should be able to
 change apps and still upload where they did.
 
+The relay in this repository is one unless told not to be. Whoever runs a relay for
+themselves or a community needs somewhere for its pictures, and one program, one URL
+and one set of keys is less to run. `files/` is for files on a machine of their own.
+
 **`PUT` at the file's own URL.** The client has the hash before it starts, so the
 request says what the file will be, can be repeated safely, and can have a token
 for that file alone. `POST` to a collection would need all of that in headers.

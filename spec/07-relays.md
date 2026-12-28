@@ -74,7 +74,8 @@ Relays MUST allow cross-origin requests to every endpoint
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
   `Access-Control-Allow-Methods: GET, POST, DELETE`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match`,
-  `Access-Control-Max-Age: 86400`.
+  `Access-Control-Max-Age: 86400`. One that is a file server allows `HEAD` and
+  `PUT` too ([15 §1](15-files.md#1-a-file-server)).
 - No cookies; auth is a header ([09 §7](09-authentication.md#7-relays)). A
   `GET` without it needs no preflight.
 
