@@ -134,10 +134,11 @@ export const SECTIONS: Section[] = [
     href: '/guides/walkthrough/',
     sign: 'P3',
     realm: 'sea',
-    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to moderate an app.',
+    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to add messages to an app and moderate it.',
     contents: [
       { src: 'docs/walkthrough.md', path: '/guides/walkthrough/', sign: 'P3' },
       { src: 'docs/from-nostr.md', path: '/guides/from-nostr/', sign: 'O26', adds: 'stone' },
+      { src: 'docs/messages.md', path: '/guides/messages/', sign: 'G39' },
       { src: 'docs/moderation.md', path: '/guides/moderation/', sign: 'O32' },
     ],
   },

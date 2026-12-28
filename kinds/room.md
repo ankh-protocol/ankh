@@ -38,7 +38,7 @@ To send and get direct messages:
 4. **Send** a signed `message`, encrypted under the key.
 
 The signer opens one wrap for each room, and signs what the user sends. The app
-does the rest.
+does the rest. [Direct messages](../docs/messages.md) goes through it step by step.
 
 ## Fields
 

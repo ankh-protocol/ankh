@@ -43,6 +43,7 @@ invalid) is part of the design, and worth getting right now.
 | `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
+| `docs/messages.md` | How to add direct messages to an app |
 | `docs/moderation.md` | How to build an app that shows only whom its community has let in |
 | `docs/todo.md` | What's open, and only that |
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI documents of relays and file servers |

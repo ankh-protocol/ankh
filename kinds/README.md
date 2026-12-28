@@ -81,6 +81,7 @@ A [Room](room.md) is a direct message or a group chat. One [Wrap](wrap.md) for
 each member starts it, and [Room record](room-record.md)s carry all that is said
 from then on: [Message](message.md)s, [reactions](message-reaction.md) and
 whatever other kinds are [made for rooms](room.md#kinds-for-rooms).
+[Direct messages](../docs/messages.md) says how to add them to an app.
 
 ## Making your own
 
