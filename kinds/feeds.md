@@ -25,7 +25,7 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 - **An app that shows more kinds** adds them to `kind`, such as [articles](article.md) and
   [polls](poll.md). The people on a [List](list-item.md#queries) can take the place of
   those followed.
-- **From several relays**, only one needs to send the records
+- **From several relays**, ask for ids first, and get each record once
   ([Several relays](../docs/several-relays.md)).
 - **What is followed elsewhere** ([Follow](follow.md#reading)) isn't on the relay.
   Naming the `protocol` leaves it out, so it doesn't count towards the relay's

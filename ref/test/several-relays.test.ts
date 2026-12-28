@@ -44,22 +44,33 @@ const relay = (...records: AnkhRecord[]): Store => {
 const ids = (records: { id: string }[]) => records.map((r) => r.id);
 const entry = (r: AnkhRecord): Entry => ({ id: r.id, updated: timeOf(r) });
 
-test('ids from a second relay show what the first lacks, which it then sends', () => {
+test('the first relay to list ids sends its records, and each other only what none before had', () => {
   const [a, b, c] = [post(ivy, 'a', 1), post(ivy, 'b', 2), post(ivy, 'c', 3)];
-  const [first, second] = [relay(a, c), relay(a, b)];
-  const [whole, listed] = guide<Query>('query', '## 2. Ask one for the records, and the others for ids');
-  const have = first.query(whole!);
-  assert.deepEqual(have, [c, a]);
-  const list = second.answer(listed!);
-  assert.deepEqual(list, [{ id: b.id, published: b.published }, { id: a.id, published: a.published }]);
+  const relays = [relay(a, c), relay(a, b), relay(a, c)];
+  const [listed] = guide<Query>('query', '## 2. Ask all for ids, and load from the first');
+  assert.deepEqual(relays[1]!.answer(listed!), [{ id: b.id, published: b.published }, { id: a.id, published: a.published }]);
 
-  const lacks = ids(list).filter((id) => !ids(have).includes(id));
-  const [, , byId] = guide<Query>('query', '## 2. Ask one for the records, and the others for ids', { 'bafkreibbb2…44': lacks[0]!, 'bafkreiccc3…': c.id });
-  assert.deepEqual(second.query(byId!), [b]);
+  const have = new Set<string>();
+  const sent = relays.map((s) => {
+    const lacks = ids(s.answer(listed!)).filter((id) => !have.has(id));
+    for (const id of lacks) have.add(id);
+    const [, byId] = guide<Query>('query', '## 2. Ask all for ids, and load from the first', { 'bafkreibbb2…44': lacks[0] ?? a.id, 'bafkreiccc3…': lacks[1] ?? lacks[0] ?? a.id });
+    return lacks.length === 0 ? [] : s.query(byId!);
+  });
+  assert.deepEqual(sent, [[c, a], [b], []]);
+});
+
+test('on a first load, the profiles and keys come with the records', () => {
+  const theirs = post(ivy, 'a', 1);
+  const profile = record(ivy, { kind: K.profile, slot: '', at: 2, body: { name: 'Ivy' } });
+  const [q] = guide<Query>('query', '### The profiles and keys', { 'bafkreibbb2…44': theirs.id, 'bafkreiccc3…': post(ivy, 'b', 2).id });
+  const page = relay(theirs, profile).page(q!);
+  assert.deepEqual(page.records, [theirs]);
+  assert.deepEqual(page.included, [profile, ivy.issue(0)]);
 });
 
 test('key records are found by the keys that records name', () => {
-  const [q] = guide<Query>('query', '### The profiles and keys', { 'bafkreig3y…3ekm': post(ivy, 'a', 1).key! });
+  const [, q] = guide<Query>('query', '### The profiles and keys', { 'bafkreig3y…3ekm': post(ivy, 'a', 1).key! });
   assert.deepEqual(relay().query(q!), [ivy.issue(0)]);
 });
 
@@ -79,7 +90,7 @@ test('the first of each relay\'s pages merged are the first of all, and the next
   const relays = [relay(...posts.filter((_, i) => i % 3 !== 0)), relay(...posts.filter((_, i) => i % 3 !== 1))];
   // By `published` and then id, as relays sort (08 §5).
   const newest = [...posts].sort((a, b) => (a.published === b.published ? (a.id < b.id ? 1 : -1) : a.published < b.published ? 1 : -1));
-  const [, listed] = guide<Query>('query', '## 2. Ask one for the records, and the others for ids');
+  const [listed] = guide<Query>('query', '## 2. Ask all for ids, and load from the first');
 
   const shown: { id: string; published: string }[] = [];
   let q = listed!;
