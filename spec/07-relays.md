@@ -125,6 +125,34 @@ Clients act on `error`. `message` is optional.
 HTTP's own errors (`405`, `415`…) use `invalid`. Treat unknown codes by
 status.
 
+### 1.7 Schemas
+
+Relays SHOULD link their answers to what describes them, for people who look
+at one and tools that don't know Ankh, in `Link` headers
+([RFC 8288](https://www.rfc-editor.org/rfc/rfc8288)):
+
+```http
+GET /info HTTP/2
+Host: relay.example.com
+
+HTTP/2 200
+Content-Type: application/json
+Link: </ankh.schema.json#/$defs/info>; rel="describedby", </openapi.json>; rel="service-desc"
+```
+
+| `rel` | On | Links to |
+| --- | --- | --- |
+| `describedby` | Every answer whose body is JSON, errors too | The [JSON Schema](https://json-schema.org/) of that body, which may be a part of a file, named after a `#` |
+| `service-desc` ([RFC 8631](https://www.rfc-editor.org/rfc/rfc8631)) | `/info` | The [OpenAPI](https://spec.openapis.org/oas/v3.1.1.html) document of the relay's endpoints |
+
+- The relay SHOULD serve both itself, at paths it chooses, so that they're of
+  the version it runs. They can also describe what it adds, such as its own
+  `meta` fields.
+- They're for anyone: no authentication, and CORS as anywhere (§1.4).
+- **Clients MUST work without them**, and MUST NOT take a schema's word over
+  this specification's. What a schema says is the relay's own text, so a client
+  that shows it shows it as plain text.
+
 ## 2. Publishing records
 
 `POST /records`, body the record, the definitions it's checked against

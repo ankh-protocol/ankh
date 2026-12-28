@@ -64,5 +64,7 @@ It may be running meanwhile. Caches in front of it have to be cleared too.
 - It gets 8 files from elsewhere at once, and 2 for one identity. What waits is
   in memory, so a restart forgets it.
 - Key records are in the database, so a revoked key stays revoked.
+- Its answers link to their schemas ([07 §1.7](../spec/07-relays.md#17-schemas)), at
+  `/ankh.schema.json`, and `/info` to its OpenAPI document at `/openapi.json`.
 - It keeps files until they're deleted, and can't resume uploads yet
   ([to do](../docs/todo.md#files)).

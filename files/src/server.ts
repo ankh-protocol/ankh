@@ -3,6 +3,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { AnkhError, checkToken, errorFrom, isObject, KEY_KIND, publishResponse, ServiceKeys, type BoundRequest, type RelayInfo } from '../../ref/src/index.ts';
+import { descriptions } from '../../ref/src/described.ts';
 import { answer, CORS, createFiles, cutOff, FILES_DEFAULTS, isFilesPath, needsToken, readJson, Refusal, SILENT_MS, type FilesConfig } from './files.ts';
 import type { FileStore } from './store.ts';
 
@@ -48,7 +49,9 @@ export interface FileServer {
 export function createFileServer(config: Partial<Config> = {}, now: () => number = () => Date.now()): FileServer {
   const c: Config = { ...DEFAULTS, ...config };
   const base = new URL(c.url).pathname.replace(/\/$/, '');
-  const files = createFiles(c, { url: c.url, now, authorOf });
+  /** What it says of its answers (07 §1.7). */
+  const described = descriptions(c.url, { files: true });
+  const files = createFiles(c, { url: c.url, now, authorOf, link: described.link });
   const { store } = files;
   const info: RelayInfo = {
     name: c.name,
@@ -84,7 +87,7 @@ export function createFileServer(config: Partial<Config> = {}, now: () => number
     // An older version than the one it has isn't kept.
     if (result.ok && !('duplicate' in result && result.duplicate) && !('current' in result && result.current)) store.saveKey(String(record.author), String(record.slot), body);
     const r = publishResponse(id, result);
-    answer(res, r.status, r.body);
+    answer(res, r.status, r.body, described.link(r.status >= 400 ? 'error' : 'published'));
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -97,17 +100,19 @@ export function createFileServer(config: Partial<Config> = {}, now: () => number
     const path = target.split('?')[0]!;
     if (isFilesPath(path)) return files.handle(req, res, target);
     const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'] };
-    const allowed = Object.hasOwn(methods, path) ? methods[path]! : undefined;
+    const description = described.at(path);
+    const allowed = description ? ['GET', 'HEAD'] : Object.hasOwn(methods, path) ? methods[path]! : undefined;
     if (!allowed) throw new Refusal('invalid', 'no such endpoint', { status: 404 });
     if (!allowed.includes(req.method ?? '')) throw new Refusal('invalid', `this takes ${allowed.join(', ')}`, { status: 405, headers: { Allow: allowed.join(', ') } });
-    if (path === '/info') return answer(res, 200, info, { 'Cache-Control': 'public, max-age=300' });
+    if (description) return answer(res, 200, description.body, { 'Content-Type': description.type, 'Cache-Control': 'public, max-age=300' });
+    if (path === '/info') return answer(res, 200, info, { ...described.link('info'), 'Cache-Control': 'public, max-age=300' });
     return sendKey(req, res);
   }
 
   const server = createServer({ requestTimeout: 0 }, (req, res) => {
     handle(req, res).catch((err: unknown) => {
       if (res.headersSent || res.destroyed) return void res.destroy();
-      const headers = cutOff(req);
+      const headers = { ...described.link('error'), ...cutOff(req) };
       if (err instanceof Refusal) return answer(res, err.status, err.body, { ...headers, ...err.headers });
       if (err instanceof AnkhError) {
         const r = errorFrom(err);

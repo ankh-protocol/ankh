@@ -1353,6 +1353,25 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 Rejected: WebSockets, which can't be cached, need their own framing and
 auth, and push people to build gateways.
 
+### Answers link to their schemas
+
+**A `Link` header on each JSON answer says where its JSON Schema is, and
+relays should send it, but needn't** ([07 §1.7](../spec/07-relays.md#17-schemas)).
+
+- Someone who opens an answer in a browser can be told what each member means,
+  by a viewer that knows nothing of Ankh.
+- JSON Schema recommends this header. It leaves the body alone, so it can be on
+  every answer, errors too.
+- Relays serve the schemas themselves. Software that has them built in is never
+  behind them or ahead, as it could be of a copy elsewhere, and a relay on a
+  private network has them too.
+- It isn't required. It's useful on each relay that has it, whatever others do,
+  and no client may depend on it.
+
+Rejected: `$schema` in `/info`. In JSON Schema it names what a schema is written
+in, and only editors take it as a link from what isn't one. Records couldn't
+have it without signing it, so it would describe one answer out of many.
+
 ### Definitions travel with every record
 
 **A request to publish carries every definition its record is checked against,

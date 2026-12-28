@@ -148,6 +148,8 @@ export interface FilesHost {
   now: () => number;
   /** Who a request is by, which needs a token for the operation (15 §8), and what the token is bound to, whose body is still to be checked. Throws if it has no good one. */
   authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest };
+  /** The header that links an answer to its schema (07 §1.7), by the schema's name. */
+  link(schema: string): Record<string, string>;
 }
 
 export interface Files {
@@ -276,7 +278,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
       throw err;
     }
     const added = store.keep(author, cid, o.now());
-    answer(res, added ? 201 : 200, store.kept(author, cid), added ? { Location: fileAt(o.url, cid) } : {});
+    answer(res, added ? 201 : 200, store.kept(author, cid), { ...o.link('file'), ...(added ? { Location: fileAt(o.url, cid) } : {}) });
   }
 
   /** `POST /files` (15 §4). */
@@ -306,7 +308,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     };
     const states = asked.map(one);
     startFetches();
-    answer(res, 200, { files: states });
+    answer(res, 200, { files: states }, o.link('kept'));
   }
 
   const stop = new AbortController();
@@ -380,7 +382,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     if (bound?.cid !== undefined) throw otherBody(o.url);
     const after = query === undefined ? undefined : /^after=(\d{1,15})$/.exec(query)?.[1];
     if (query !== undefined && after === undefined) throw new Refusal('invalid', 'a list takes only after in its URL, as next gave it');
-    answer(res, 200, { ...store.list(author, PAGE, after === undefined ? undefined : Number(after)), used: store.used(author), ...(c.quota === undefined ? {} : { quota: c.quota }) });
+    answer(res, 200, { ...store.list(author, PAGE, after === undefined ? undefined : Number(after)), used: store.used(author), ...(c.quota === undefined ? {} : { quota: c.quota }) }, o.link('file-list'));
   }
 
   return {

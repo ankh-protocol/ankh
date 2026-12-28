@@ -46,3 +46,23 @@ export function assertAnswer(method: string, path: string, status: number, type:
   const v = ajv.getSchema(pointer(name, 'paths', at, method.toLowerCase(), 'responses', String(status), 'content', media, 'schema'))!;
   assert.ok(v(body), `${what}: ${ajv.errorsText(v.errors)}`);
 }
+
+/** Fails unless an answer in JSON links to a schema that it matches (07 §1.7), and one that isn't has no link. Gives the schema's URL, as the header has it. */
+export function assertDescribed(headers: Headers, body: unknown, what: string): string | undefined {
+  const link = headers.get('link');
+  if (headers.get('content-type') !== 'application/json') {
+    assert.equal(link, null, what);
+    return undefined;
+  }
+  const [, at, name] = /^<([^>]*\/ankh\.schema\.json#\/\$defs\/([a-z-]+))>; rel="describedby"/.exec(link ?? '') ?? [];
+  assert.ok(name, `${what}: no link to its schema`);
+  assertSchema(name, body, what);
+  return at;
+}
+
+/** The validator of the schema that a link names after its `#`, in the file that's served. */
+export function schemaAt(file: unknown, link: string): ValidateFunction {
+  const v = new Ajv2020({ strict: false, allErrors: true, validateFormats: false }).addSchema(file as object, 'served').getSchema(`served${link.slice(link.indexOf('#'))}`);
+  assert.ok(v, `no schema at ${link}`);
+  return v as ValidateFunction;
+}

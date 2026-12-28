@@ -117,6 +117,9 @@ they're in place of these; `"auth": { "work": 0 }` asks none of requests.
   too. Whoever has files here isn't idle, and transfers don't count as `busy`.
 - **Auth records** are cached until they expire.
 - **Definitions** are served in canonical form, rebuilt from storage.
+- **Schemas** ([07 §1.7](../spec/07-relays.md#17-schemas)) are those in
+  [`ref/schemas/`](../ref/schemas/), read as it starts: all at
+  `/ankh.schema.json`, and its OpenAPI document at `/openapi.json`.
 
 ## Tests and measurements
 

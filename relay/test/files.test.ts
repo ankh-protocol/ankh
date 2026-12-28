@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { authHeader, bindRequest, createAuth, DEFAULT_RULES, FILE_OPERATIONS, KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8, workOf } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
-import { assertAnswer } from '../../ref/test/openapi.ts';
+import { assertAnswer, assertDescribed } from '../../ref/test/openapi.ts';
 import { filesOf } from '../src/config.ts';
 import { createRelay } from '../src/server.ts';
 
@@ -41,6 +41,7 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
     const read = path.startsWith('/files/') && method === 'GET' && res.ok;
     const json = type === 'application/json' && body !== '' && !read ? JSON.parse(body) : undefined;
     if (path.startsWith('/files') && relay.files && method !== 'HEAD') assertAnswer(method, path, res.status, type, json, 'files.openapi.json');
+    if (json !== undefined && path !== '/openapi.json') assertDescribed(res.headers, json, `${method} ${path} ${res.status}`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     return { status: res.status, headers: res.headers, text: body, json, error: json?.error };
   };
@@ -54,6 +55,8 @@ const pathOf = (body: string) => `/files/${rawCid(utf8(body))}`;
 test('a relay keeps files, for those whose key records it has', async (t) => {
   const r = await start(t, {}, [ann]);
   assert.deepEqual(readInfo((await r.call('GET', '/info')).json).files, { maxBytes: 104_857_600 });
+  const { paths } = (await r.call('GET', '/openapi.json')).json;
+  assert.ok(paths['/query'] && paths['/files/{cid}'].put);
   const made = await r.put('a picture', { headers: { 'Content-Type': 'image/webp' } });
   assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'image/webp', r.url + pathOf('a picture')]);
   assert.ok(existsSync(join(r.dir, 'relay.db-files', 'files.db')));
@@ -61,6 +64,7 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   const read = await r.call('GET', `${pathOf('a picture')}.webp`, { headers: { Range: 'bytes=2-' } });
   assert.deepEqual([read.status, read.text, read.headers.get('content-security-policy')], [206, 'picture', 'sandbox']);
   assert.equal((await r.call('HEAD', pathOf('a picture'))).headers.get('content-length'), '9');
+  assert.equal(read.headers.get('link'), null);
   const none = await r.call('GET', pathOf('none'));
   assert.deepEqual([none.status, none.error], [404, 'not-found']);
 

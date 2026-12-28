@@ -10,7 +10,7 @@ import { test, type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, KEY_DEFINITION, publishRequest, rawCid, readInfo, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
 import { makeIdentity, T0 } from '../../ref/test/helpers.ts';
-import { assertAnswer } from '../../ref/test/openapi.ts';
+import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { createFileServer, type Config } from '../src/server.ts';
 
 const gus = makeIdentity('files/gus');
@@ -50,6 +50,7 @@ async function start(t: TestContext, config: Partial<Config> = {}, o: { keys?: b
     const type = res.headers.get('content-type');
     const json = type === 'application/json' && !(method === 'GET' && path.startsWith('/files/') && res.ok) ? JSON.parse(bytes.toString()) : undefined;
     if (method !== 'HEAD') assertAnswer(method, path, res.status, type, json, 'files.openapi.json');
+    if (json !== undefined && path !== '/openapi.json') assertDescribed(res.headers, json, `${method} ${path} ${res.status}`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     return { status: res.status, headers: res.headers, bytes, text: bytes.toString(), json };
   };
@@ -316,6 +317,23 @@ test('a server that lets in only some, and what it says of itself (15 §7)', asy
   assert.equal((await s.put('x', { as: hal, headers: { 'Content-Type': 'image/webp' } })).status, 201);
   const { json } = await s.call('GET', '/info');
   assert.deepEqual(readInfo(json).files, { maxBytes: 104_857_600, types: ['image/*'], restricted: true });
+});
+
+test('its answers link to their schemas, which it serves, but the files it gives don\'t (07 §1.7)', async (t) => {
+  const s = await start(t, {}, { path: '/ankh' });
+  const info = await s.call('GET', '/info');
+  assert.equal(info.headers.get('link'), '</ankh/ankh.schema.json#/$defs/info>; rel="describedby", </ankh/openapi.json>; rel="service-desc"');
+  const schema = await s.call('GET', '/ankh.schema.json');
+  assert.equal(schema.headers.get('content-type'), 'application/schema+json');
+  assert.ok(schemaAt(JSON.parse(schema.text), '#/$defs/info')(info.json));
+  const api = await s.call('GET', '/openapi.json');
+  assert.deepEqual(api.json.servers, [{ url: s.url }]);
+  assert.ok(api.json.paths['/files']);
+  assert.match((await s.put('{}', { headers: { 'Content-Type': 'application/json' } })).headers.get('link')!, /#\/\$defs\/file>/);
+  assert.match((await s.call('GET', '/files', { as: gus })).headers.get('link')!, /#\/\$defs\/file-list>/);
+  assert.equal((await s.call('GET', `/files/${cidOf('{}')}`)).headers.get('link'), null);
+  assert.match((await s.call('GET', '/nothing')).headers.get('link')!, /#\/\$defs\/error>/);
+  assert.equal((await s.call('POST', '/ankh.schema.json')).status, 405);
 });
 
 /** Ask until nothing is on its way. */

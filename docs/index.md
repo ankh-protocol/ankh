@@ -228,6 +228,7 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 | `/scheduled`, `/scheduled/<id>` | Records to be published later | [07 §7](../spec/07-relays.md#7-scheduled-records) |
 | `Ankh-Challenge` | A challenge offered early | [10 §2](../spec/10-policy.md#2-challenges) |
 | `Authorization` | Who a request is from | [09 §2](../spec/09-authentication.md#2-the-token) |
+| `Link` | Where the schema of an answer is | [07 §1.7](../spec/07-relays.md#17-schemas) |
 | `WWW-Authenticate` | What a service asks | [09 §5](../spec/09-authentication.md#5-refusals) |
 
 And of a file server ([15 §1](../spec/15-files.md#1-a-file-server)), which has

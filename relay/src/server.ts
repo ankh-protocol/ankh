@@ -43,6 +43,7 @@ import {
   wantsStatus,
   wantsStream,
 } from '../../ref/src/index.ts';
+import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, needsToken, Refusal as FilesRefusal, SILENT_MS, type Files } from '../../files/src/files.ts';
 import { DEFAULTS, filesOf, type Challenges, type Config } from './config.ts';
 import { Pusher } from './push.ts';
@@ -205,7 +206,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const refuseAuth = (message: string) => new Refusal(errorResponse('auth-required', message), { 'WWW-Authenticate': 'Ankh' });
 
   const filesConfig = filesOf(c);
-  const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf });
+  /** What it says of its answers (07 §1.7). */
+  const described = descriptions(c.url, { relay: true, files: filesConfig !== undefined });
+  const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf, link: described.link });
 
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
@@ -323,9 +326,11 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return after === undefined ? { query } : { query, after };
   }
 
-  function send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+  /** Answer with JSON, linked to its schema (07 §1.7): the one named, or an error's. */
+  function send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}, schema?: string): void {
     let bytes: Buffer = Buffer.from(JSON.stringify(body));
-    const out: Record<string, string> = { ...CORS, 'Content-Type': 'application/json', Vary: 'Accept-Encoding', ...headers };
+    const of = status >= 400 ? 'error' : schema;
+    const out: Record<string, string> = { ...CORS, 'Content-Type': 'application/json', Vary: 'Accept-Encoding', ...(of ? described.link(of) : {}), ...headers };
     if (status === 200 && (req.method === 'GET' || req.method === 'HEAD')) {
       const etag = `"${createHash('sha256').update(bytes).digest('base64url').slice(0, 22)}"`;
       out.ETag = etag;
@@ -409,7 +414,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const headers: Record<string, string> = result.ok ? offer(author === NOBODY ? viewer : author) : {};
     if (r.status === 201) headers.Location = c.url + queryTarget('/query', { versions: 'all', where: { id } });
     if (r.status === 401) headers['WWW-Authenticate'] = 'Ankh';
-    send(req, res, r.status, r.body, headers);
+    send(req, res, r.status, r.body, headers, 'published');
     if (r.status === 201 || r.status === 202) published(input as AnkhRecord);
   }
 
@@ -434,14 +439,14 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       maxAge = expires === undefined ? LONG : Math.max(0, Math.min(LONG, Math.floor((Date.parse(expires) - now()) / 1000)));
     }
     // The same URL answers with a stream for Accept: text/event-stream, so caches keep the two apart (07 §1.5).
-    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding', ...offer(viewer) });
+    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding', ...offer(viewer) }, 'page');
   }
 
   async function count(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.count);
     const { query, after } = await readQuery(req, url);
     if (after !== undefined) throw refuse('invalid', 'a count has no pages');
-    send(req, res, 200, await countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) });
+    send(req, res, 200, await countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) }, 'count');
   }
 
   /** What `/count` answers (08 §11): how many match, in ranges of time if the query has `split`. */
@@ -535,9 +540,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       const { body, input } = await readPublish(req);
       const r = publishResponse(isObject(input) ? String(input.id) : '', schedule.schedule(body, viewer, key, req.socket.remoteAddress));
       if (r.status === 201) headers.Location = `${c.url}/scheduled/${(input as AnkhRecord).id}`;
-      return send(req, res, r.status, r.body, headers);
+      return send(req, res, r.status, r.body, headers, 'published');
     }
-    if (id === undefined) return send(req, res, 200, { scheduled: schedule.list(viewer, key) }, headers);
+    if (id === undefined) return send(req, res, 200, { scheduled: schedule.list(viewer, key) }, headers, 'scheduled');
     if (req.method === 'DELETE') {
       if (!schedule.cancel(id, viewer, key)) throw refuse('not-found', 'no such scheduled record');
       res.writeHead(204, { ...CORS, ...headers });
@@ -546,7 +551,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     const request = schedule.get(id, viewer, key);
     if (!request) throw refuse('not-found', 'no such scheduled record');
-    send(req, res, 200, request, headers);
+    send(req, res, 200, request, headers, 'publish');
   }
 
   /** `/push` (14 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
@@ -562,8 +567,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       res.end();
       return;
     }
-    if (req.method !== 'POST') return send(req, res, 200, { registrations: push.list(viewer, key) }, headers);
-    send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers);
+    if (req.method !== 'POST') return send(req, res, 200, { registrations: push.list(viewer, key) }, headers, 'registrations');
+    send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers, 'registered');
   }
 
   /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (15 §2), if it's a file server. */
@@ -584,7 +589,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       // Weak, as these bytes aren't the file's: a range of it can't go on from them (15 §2).
       Object.assign(headers, { ETag: `W/${headers.ETag}`, 'Content-Encoding': encoding, 'Content-Length': String(bytes.length) });
     }
-    res.writeHead(status, { ...CORS, ...headers, Vary: 'Accept-Encoding' });
+    // A range of it isn't JSON.
+    res.writeHead(status, { ...CORS, ...(status === 206 ? {} : described.link('definition')), ...headers, Vary: 'Accept-Encoding' });
     res.end(req.method === 'HEAD' || status === 304 ? undefined : bytes);
   }
 
@@ -599,7 +605,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const answer = gate.status(token);
     const { status } = answer;
     if (req.method !== 'POST' && wantsStatus(req.headers.accept)) {
-      return send(req, res, 200, answer, { 'Cache-Control': 'no-store', Vary: 'Accept, Accept-Encoding', ...(status === 'pending' ? { 'Retry-After': '2' } : {}) });
+      return send(req, res, 200, answer, { 'Cache-Control': 'no-store', Vary: 'Accept, Accept-Encoding', ...(status === 'pending' ? { 'Retry-After': '2' } : {}) }, 'challenge-status');
     }
     const body =
       status === 'pending'
@@ -645,12 +651,14 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/challenges/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
       return challenge(req, res, path.slice('/challenges/'.length));
     }
-    const allowed = methods[path];
+    const description = described.at(path);
+    const allowed = description ? ['GET', 'HEAD'] : methods[path];
     if (!allowed) throw new Refusal({ status: 404, body: { error: 'invalid', message: 'no such endpoint' } });
     if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `${path} takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+    if (description) return send(req, res, 200, description.body, { 'Content-Type': description.type, 'Cache-Control': 'public, max-age=300' });
     switch (path) {
       case '/info':
-        return send(req, res, 200, info, { 'Cache-Control': 'public, max-age=300' });
+        return send(req, res, 200, info, { 'Cache-Control': 'public, max-age=300' }, 'info');
       case '/records':
         return publish(req, res);
       case '/query':

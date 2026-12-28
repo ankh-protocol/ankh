@@ -18,7 +18,10 @@ for editors, validators and code generators.
   ([03 §3.3](../../spec/03-definitions.md#33-body)).
 - Each part has a `description`, and `externalDocs` with the section that
   defines it.
-- Servers needn't serve any of them.
+- Servers should serve them, and link their answers to them
+  ([07 §1.7](../../spec/07-relays.md#17-schemas)). The reference relay and file
+  server have the schemas at `/ankh.schema.json`, and theirs of the OpenAPI
+  documents at `/openapi.json`, by [`src/described.ts`](../src/described.ts).
 
 `npm run schemas` in `ref/` builds them from
 [`src/schemas.ts`](../src/schemas.ts) and [`src/openapi.ts`](../src/openapi.ts).

@@ -9,7 +9,7 @@ import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
 import { CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
-import { assertAnswer } from '../../ref/test/openapi.ts';
+import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
 import { createRelay, type Relay } from '../src/server.ts';
 
@@ -59,7 +59,10 @@ function client(relay: Relay, url: string) {
     const type = res.headers.get('content-type');
     const body = res.status !== 304 && type && /^application\/([\w-]+\+)?json/.test(type) ? await res.json() : await res.text();
     // Against the OpenAPI document, unless the test's relay isn't as the specification says.
-    if (!init.unchecked) assertAnswer(init.method ?? 'GET', path, res.status, type, body);
+    if (!init.unchecked) {
+      assertAnswer(init.method ?? 'GET', path, res.status, type, body);
+      if (init.method !== 'HEAD' && ![206, 304].includes(res.status) && path !== '/openapi.json') assertDescribed(res.headers, body, `${init.method ?? 'GET'} ${path} ${res.status}`);
+    }
     return { status: res.status, headers: res.headers, body: body as Record<string, unknown> & { records: AnkhRecord[] } };
   };
   const send = (body: unknown, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, as });
@@ -104,6 +107,56 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(wrong.body.error, 'invalid');
   } finally {
     await r.close();
+  }
+});
+
+test('every answer links to its schema, which the relay serves, and /info to its OpenAPI document (07 §1.7)', async () => {
+  const port = await freePort();
+  // Its base URL has a path, which the links have too.
+  const url = `http://127.0.0.1:${port}/ankh`;
+  const relay = createRelay({ port, url, database: ':memory:' }, () => NOW);
+  await relay.listen();
+  try {
+    const get = async (path: string, init?: RequestInit) => {
+      const res = await fetch(url + path, init);
+      return { status: res.status, headers: res.headers, body: JSON.parse((await res.text()) || 'null') };
+    };
+    for (const [path, status, schema] of [
+      ['/info', 200, 'info'],
+      [queryTarget('/query', { where: {} }), 200, 'page'],
+      [queryTarget('/count', { where: {} }), 200, 'count'],
+      [`/files/${KEY_KIND}.json`, 200, 'definition'],
+      ['/query?q=x', 400, 'error'],
+      ['/push', 401, 'error'],
+      ['/nothing', 404, 'error'],
+    ] as const) {
+      const answer = await get(path);
+      assert.equal(answer.status, status, path);
+      const at = assertDescribed(answer.headers, answer.body, path);
+      assert.equal(at, `/ankh/ankh.schema.json#/$defs/${schema}`);
+      const served = await get(at!.replace('/ankh/', '/'));
+      assert.equal(served.status, 200);
+      assert.equal(served.headers.get('content-type'), 'application/schema+json');
+      assert.equal(served.headers.get('access-control-allow-origin'), '*');
+      assert.equal(served.headers.get('link'), null);
+      assert.ok(schemaAt(served.body, at!)(answer.body), path);
+    }
+    const info = await get('/info');
+    assert.equal(info.headers.get('link'), '</ankh/ankh.schema.json#/$defs/info>; rel="describedby", </ankh/openapi.json>; rel="service-desc"');
+    assert.equal((await get('/info', { method: 'HEAD' })).headers.get('link'), info.headers.get('link'));
+    const api = await get('/openapi.json');
+    assert.deepEqual(api.body.servers, [{ url }]);
+    assert.ok(api.body.paths['/query']);
+    assert.equal(api.body.components.schemas.info.externalDocs.url, 'https://ankh.social/spec/10-policy/#1-relay-information');
+    assert.equal((await get('/schema.json')).status, 404);
+    assert.equal((await get('/ankh.schema.json', { method: 'POST' })).status, 405);
+    // What isn't one whole JSON body has no link.
+    assert.equal((await fetch(`${url}/files/${KEY_KIND}.json`, { headers: { Range: 'bytes=0-9' } })).headers.get('link'), null);
+    const stream = await fetch(url + queryTarget('/query', { where: {} }), { headers: { Accept: 'text/event-stream' } });
+    assert.equal(stream.headers.get('link'), null);
+    await stream.body!.cancel();
+  } finally {
+    await relay.close();
   }
 });
 

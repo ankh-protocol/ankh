@@ -40,7 +40,9 @@ may others, each for themselves. The server has the bytes once.
   extension (§2.1), nor a query string: that's `invalid` too.
 - **HTTP:** TLS and its key exchange are as a relay's
   ([07 §1.1](07-relays.md#11-relay-urls)), and so are errors
-  ([07 §1.6](07-relays.md#16-errors)), but for those about tokens (§8).
+  ([07 §1.6](07-relays.md#16-errors)), but for those about tokens (§8). Its answers
+  SHOULD link to their schemas as a relay's do ([07 §1.7](07-relays.md#17-schemas)),
+  but not the files it gives.
 - **CORS:** every answer, errors too, has `Access-Control-Allow-Origin: *`, and
   exposes `Location`, `ETag`, `Accept-Ranges`, `Content-Length`,
   `Content-Range`, `Retry-After` and `WWW-Authenticate`. `OPTIONS` gets `204`,
