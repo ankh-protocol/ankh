@@ -132,6 +132,11 @@ const anew = () => new Store(store.now, { backend });
 time('count an author\'s statements', () => ({ count: anew().count({ where: { kind: KIND.statement, author: authors[1]! } }) }), 5);
 time('count all statements', () => ({ count: anew().count({ where: { kind: KIND.statement } }) }), 5);
 time('count all statements again', () => ({ count: store.count({ where: { kind: KIND.statement } }) }));
+time('count who wrote statements', () => ({ count: store.count({ where: { kind: KIND.statement }, distinct: 'author' }) }), 5);
+const lately = { kind: KIND.statement, updated: { $gte: timestamp(t - (N / 30) * 1_000) } };
+time('count the last thirtieth of statements', () => ({ count: anew().count({ where: lately }) }), 5);
+time('count who wrote them', () => ({ count: store.count({ where: lately, distinct: 'author' }) }), 5);
+time('count who reacted to a post or its author\'s others', () => ({ count: store.count({ where: { kind: KIND.reaction, 'body.subject': { $in: { $from: { kind: KIND.statement, author: popular.author }, $select: 'meta.uri' } } }, distinct: 'author' }) }), 5);
 time('full text, 20', () => store.page({ where: { $text: 'lattice falcon' }, limit: 20 }), 5);
 time('full text, best first, 20', () => store.page({ where: { kind: KIND.statement, $text: 'lattice falcon coffee' }, sort: { 'meta.score': -1 }, limit: 20 }), 5);
 time('statements without a topic: read in order, checked one by one, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } }, limit: 50 }));
@@ -151,6 +156,35 @@ time('the next page of the latest statements, 100 deep', () => {
   after = p.next;
   return p;
 });
+
+time('statements without topics, of which there are none: it stops at maxRead', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $not: { $exists: true } } }, limit: 20 }), 5);
+// One of each author (08 §5.1): a page looks up whether each new author on it had one before.
+const oneEach = (name: string, where: object) => {
+  const q = { where, distinct: 'author' as const, limit: 20 };
+  time(name + ', one of each author, 20', () => store.page(q));
+  const ms: number[] = [];
+  const short: number[] = [];
+  let sent = 0;
+  for (let next: string | undefined, i = 0; i === 0 || next !== undefined; i++) {
+    const t0 = performance.now();
+    const p = store.page(q, next === undefined ? {} : { after: next });
+    ms.push(performance.now() - t0);
+    sent += p.records.length;
+    if (p.records.length < 20) short.push(p.records.length);
+    next = p.next;
+  }
+  const total = ms.reduce((a, b) => a + b, 0);
+  console.log(`${(total / ms.length).toFixed(2).padStart(8)} ms  each of all ${ms.length} pages of it, at most ${Math.max(...ms).toFixed(1)} ms, ${short.length} short → ${sent} records`);
+};
+oneEach('the latest statements', { kind: KIND.statement });
+oneEach('a home feed', { kind: KIND.statement, author: { $in: follows } });
+oneEach('statements without a topic', { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } });
+// Someone who wrote the latest 20,000, before whoever else.
+const flood = authors[7]!;
+backend.transaction(() => {
+  for (let i = 0; i < 20_000; i++) store.put(make({ author: flood, kind: KIND.statement, published: timestamp((t += 1)), body: { content: `flood ${i}` } } as never));
+});
+oneEach('statements after 20,000 by one author', { kind: KIND.statement });
 
 // Streams: what each record that arrives costs, with many open at once.
 const STREAMS = 1_000;

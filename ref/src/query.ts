@@ -28,6 +28,8 @@ export interface Query {
   sort?: Record<string, 1 | -1>;
   limit?: number;
   versions?: 'current' | 'all';
+  /** Only the first match of each author, in the query's order (08 §5.1). */
+  distinct?: 'author';
   fields?: Fields;
   accept?: AcceptQuery;
   /** Records to send with the ones it matches, found by values in them (08 §9). */
@@ -460,7 +462,7 @@ function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
-    if (!['where', 'sort', 'limit', 'versions', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
+    if (!['where', 'sort', 'limit', 'versions', 'distinct', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
   const c: Check = { limits, meta, subqueries: { count: 0 }, conditions: { count: 0 } };
@@ -482,6 +484,10 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
   }
   if ('limit' in q && (!Number.isSafeInteger(q.limit) || (q.limit as number) < 0)) fail('invalid', 'limit is a whole number');
   if ('versions' in q && q.versions !== 'current' && q.versions !== 'all') fail('invalid', 'versions is "current" or "all"');
+  if ('distinct' in q) {
+    if (q.distinct !== 'author') fail('invalid', 'distinct is "author"');
+    if (isObject(q.sort) && SCORE in q.sort) fail('invalid', `distinct doesn't go with a sort by ${SCORE}`);
+  }
   if ('fields' in q) checkFields(q.fields, q.where as Filter, meta);
   if ('include' in q) {
     if (!Array.isArray(q.include) || q.include.length === 0) fail('invalid', 'include is an array of at least one include');
@@ -502,14 +508,15 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (08 §11): `where`, `versions` and `accept`, with no `sort`, `limit`, `fields` or `include`; and maybe `split` (08 §11.1). */
-export type CountQuery = Pick<Query, 'where' | 'versions' | 'accept'> & { split?: number };
+/** A query for `/count` (08 §11): `where`, `versions`, `accept` and `distinct`, with no `sort`, `limit`, `fields` or `include`; and maybe `split`, without `distinct` (08 §11.1). */
+export type CountQuery = Pick<Query, 'where' | 'versions' | 'distinct' | 'accept'> & { split?: number };
 
 /** Validate a count query (08 §11). Throws `invalid:` or `unsupported:` errors. */
 export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {
   if (isObject(q)) {
     for (const k of ['sort', 'limit', 'fields', 'include']) if (k in q) fail('invalid', `a count has no ${k}`);
     if ('split' in q) {
+      if ('distinct' in q) fail('invalid', 'a count of authors has no split: one may be in several ranges');
       const { split, ...rest } = q;
       return { ...checkQuery(rest, limits, meta), split: checkSplit(split) };
     }

@@ -50,6 +50,7 @@ Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 | `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([03 §7.4](03-definitions.md#74-sort)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
 | `limit` | no | Capped at `maxLimit` ([10 §1.2](10-policy.md#12-limits)). Default 20 |
 | `versions` | no | `"current"` (default) or `"all"` |
+| `distinct` | no | `"author"`: only one record of each author (§5.1) |
 | `fields` | no | Projection (§6) |
 | `accept` | no | Forms the client can use (§7) |
 | `include` | no | Records to send with the page's (§9) |
@@ -173,6 +174,26 @@ POST /query?after=<cursor>
 - Cursors are opaque, URL-unreserved, valid for their query only. Relays MUST
   make them a position (sort value and `id`), not an offset.
 - Records arriving before the position are missed; streams (§10) miss nothing.
+
+### 5.1 One of each author
+
+`"distinct": "author"` sends only the first match of each author, in the query's
+order. Here, the latest post of everyone who wrote on a topic:
+
+```json query
+{ "where": { "kind": "<post>", "body.topics": "quantum" }, "distinct": "author" }
+```
+
+- **First of all that match,** not of a page: over all the pages, each author is
+  there once. A match with another of its author's before it, on whatever page that
+  is, isn't sent.
+- So if someone gets a new first match after a page was sent, it's missed, as any
+  record that arrives before the position is, and nothing older of theirs is sent.
+- Records by `did:null:null` ([02 §6](02-records.md#6-records-by-nobody)) are left
+  out: nobody is no author.
+- `limit` and `include` (§9) are of the records sent.
+- `invalid`: any other value, with a sort by `meta.score`, or in a subscription
+  (§10), where what's first changes.
 
 ## 6. Fields
 
@@ -392,6 +413,7 @@ How to define a kind that must be read whole and in order is in
 it the same way. It answers `{"count": 42}`.
 
 - Joins allowed. `sort`, `limit`, `fields` or `include`: `invalid`. No pages.
+- `distinct` counts people, as below.
 - Counts what `accept` allows; never deleted or expired records.
 - `"current"`: regular records plus addresses whose current version matches.
   `"all"`: every version. Follows and reactions are one address per author
@@ -409,6 +431,21 @@ relays hold the same records. It may be too low
 - A count is a relay's word. It MUST NOT decide anything, such as a ranking, a
   payment or who gets in: a relay can say what it likes, and one person can have
   many identities.
+
+**To count people, not records,** add `"distinct": "author"`. The count is then of
+the authors of what matches, each once, but for `did:null:null`. Here, who posted
+with an app on one day:
+
+```json count-query
+{ "where": { "kind": "<post>", "client": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern",
+             "updated": { "$gte": "2026-12-27T00:00:00.000Z", "$lt": "2026-12-28T00:00:00.000Z" } },
+  "versions": "all", "distinct": "author" }
+```
+
+- Such counts can't be added up: whoever is in two days is in both. Ask for the
+  month.
+- `"all"` also finds those whose version of that day was replaced since, if the
+  relay keeps it.
 
 ### 11.1 Splitting by time
 
@@ -462,6 +499,7 @@ So whoever keeps the CIDs of its pieces hashes again only those that changed
 
 - Nothing counted: `"ranges": []`.
 - It MUST be exact: no `approximate`.
+- `split` with `distinct`: `invalid`. An author may be in several ranges.
 - What the filter can't find (§2.3) is in neither the counts nor the
   fingerprints.
 - The first time, it takes reading the id and time of every match. Relays SHOULD

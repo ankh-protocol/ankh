@@ -1739,6 +1739,10 @@ function keyVectors() {
     { name: 'an invitation, asked by its code, by the space\'s owner', query: { where: { space: club, kind: K.invitation, 'body.code': 'Uv3xK9aQ0wZr7TnB2cLs1g' } }, as: id },
     { name: 'the same, asked by a member: none', query: { where: { space: club, kind: K.invitation, 'body.code': 'Uv3xK9aQ0wZr7TnB2cLs1g' } }, as: ivy.identity },
     { name: 'replies in a space to an address in it: its address in the space as their parent', query: { where: { space: club, 'body.parent': uriOf(ivyInClub) } }, as: ivy.identity },
+    // One of each author (08 §5.1).
+    { name: 'the latest post of each author', query: { where: { kind: K.post }, distinct: 'author' } },
+    { name: 'the first post of each author', query: { where: { kind: K.post }, sort: { published: 1 }, distinct: 'author' } },
+    { name: 'the latest statement, essay or wrap of each author, asked by Ivy: none by nobody', query: { where: { kind: { $in: [K.statement, K.essay, K.wrap] } }, distinct: 'author' }, as: ivy.identity },
     // Readers (08 §12).
     { name: 'wraps to Ivy, asked by Ivy', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps carrying rooms, asked by Ivy: hers', query: { where: { kind: K.wrap, 'body.kind': K.room } }, as: ivy.identity },
@@ -1796,6 +1800,8 @@ function keyVectors() {
     { name: 'an include with a limit', query: { where: { kind: K.post }, include: [{ ...profiles, limit: 1 }] } },
     { name: 'a sort by meta.work, which relays don\'t read in order', query: { where: { kind: K.post }, sort: { 'meta.work': -1 } } },
     { name: 'a sort by meta.received, which isn\'t an order: meta.seq is', query: { where: { kind: K.post }, sort: { 'meta.received': 1 } } },
+    { name: 'one record of each kind: only author can be distinct', query: { where: {}, distinct: 'kind' } },
+    { name: 'one of each author, by relevance', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, distinct: 'author' } },
     { name: 'no includes', query: { where: { kind: K.post }, include: [] } },
     { name: '$select without $from in a query\'s own where', query: { where: { author: { $in: { $select: 'author' } } } } },
     { name: 'wraps to Ivy, asked anonymously', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },
@@ -1828,7 +1834,10 @@ function keyVectors() {
     { name: 'what is said in a room, counted anonymously by its locator', query: { where: { kind: K['room-record'], 'body.locator': locator } } },
     { name: 'every room record, counted: none', query: { where: { kind: K['room-record'] } } },
     { name: 'wraps, counted for Ivy: hers', query: { where: { kind: K.wrap } }, as: ivy.identity },
-  ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
+    { name: 'the authors of current posts', query: { where: { kind: K.post }, distinct: 'author' } },
+    { name: 'the authors of every version of every essay', query: { where: { kind: K.essay }, versions: 'all', distinct: 'author' } },
+    { name: 'the authors of wraps, counted for Ivy: none, as nobody is no author', query: { where: { kind: K.wrap }, distinct: 'author' }, as: ivy.identity },
+  ].map((q: { name: string; query: { where: Record<string, unknown>; versions?: string; distinct?: string; accept?: Record<string, string[] | undefined> }; as?: string }) => {
     return { ...q, expected: store.count(q.query, undefined, q.as) };
   });
   // Counts in ranges of time (08 §11.1), over the same store.

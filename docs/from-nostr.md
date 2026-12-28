@@ -280,6 +280,7 @@ One canonical URL form, so CDNs cache shared answers
 | `search` | `$text`, `meta.score` |
 | `pow:` | `meta.work` |
 | (none) | `meta.bytes`, `accept`, `fields` |
+| `distinct:author` in `search`, on some relays | `distinct`, on every relay, also in a count ([08 §5.1](../spec/08-queries.md#51-one-of-each-author)) |
 | several filters | `$or` |
 | `until` paging | `next` → `after` |
 | (none) | `$all`, `$nin`, `$ne`, `$not`, `$gt`, `$lt`, `$exists`, `$elemMatch`, `$prefix` |

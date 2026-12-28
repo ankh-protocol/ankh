@@ -350,6 +350,15 @@ test('counts', async () => {
     const c = await r.count({ where: { kind: K.reaction, 'body.subject': target } });
     assert.deepEqual(c.body, { count: 3 });
     assert.match(c.headers.get('cache-control')!, /max-age=60/);
+    // Of authors, and one record of each (08 §5.1).
+    for (const who of [kim, kim, lev]) assert.equal((await r.publish(record(who, { at: (clock += 1_000), body: text('counted'), kind: K.statement }))).status, 201);
+    const where = { kind: K.statement };
+    assert.equal((await r.count({ where })).body.count, 3);
+    assert.equal((await r.count({ where, distinct: 'author' })).body.count, 2);
+    const { records } = (await r.query({ where, distinct: 'author' })).body as { records: AnkhRecord[] };
+    assert.deepEqual(records.map((e) => e.author), [lev.identity, kim.identity]);
+    const stream = await r.call(queryTarget('/query', { where, distinct: 'author' }), { headers: { Accept: 'text/event-stream' } });
+    assert.deepEqual([stream.status, stream.body.error], [400, 'invalid']);
   } finally {
     await r.close();
   }

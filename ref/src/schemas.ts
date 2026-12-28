@@ -352,6 +352,7 @@ const QUERIES: Record<string, Schema> = {
       ),
       'limit?': say(int, 'How many records to send at most.', '08 §1'),
       'versions?': VERSIONS,
+      'distinct?': say({ const: 'author' }, 'Only the first match of each author, in the query’s order.', '08 §5.1'),
       'fields?': FIELDS,
       'accept?': ref('accept'),
       'include?': say(list(ref('include')), 'Records to send with the page’s own, which those lead to.', '08 §9'),
@@ -364,10 +365,11 @@ const QUERIES: Record<string, Schema> = {
     ...obj({
       where: say(ref('filter'), 'The filter: which records to count. `{}` matches all.', '08 §2'),
       'versions?': VERSIONS,
+      'distinct?': say({ const: 'author' }, 'Count who wrote what matches, each once, not the records.', '08 §11'),
       'accept?': ref('accept'),
       'split?': say({ type: 'integer', minimum: 2, maximum: MAX_SPLIT }, 'Into how many ranges of time to split the count, each with a fingerprint.', '08 §11.1'),
     }),
-    description: 'What’s asked of `/count`: how many records match.',
+    description: 'What’s asked of `/count`: how many records match, or how many people wrote them.',
     at: '08 §11',
   },
   filter: {

@@ -108,6 +108,8 @@ export interface Backend {
    * the Store reads the records.
    */
   count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): Counted | undefined;
+  /** Optionally, count the authors of what a filter matches, but for nobody (08 §11). As for `count`, undefined when the backend can't decide the filter exactly. */
+  countAuthors?(o: { where: Filter; versions: 'current' | 'all'; now: string }): number | undefined;
   /**
    * Optionally, the id, `updated` and kind of all that a filter (its
    * subqueries resolved) matches, by `updated` and then id, without the Store

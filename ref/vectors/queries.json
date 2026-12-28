@@ -1856,6 +1856,54 @@
       ]
     },
     {
+      "name": "the latest post of each author",
+      "query": {
+        "where": {
+          "kind": "bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4"
+        },
+        "distinct": "author"
+      },
+      "expected": [
+        "bafkreiaaadvpzkzbriglkrfzc3bxbbhwvwbm75bwwmujusd2h2ddhtpjhy",
+        "bafkreiht6btrs34dlspxaey2peh7nz4q6nxkmyj3ydmxah4p3thpcnwhwa"
+      ]
+    },
+    {
+      "name": "the first post of each author",
+      "query": {
+        "where": {
+          "kind": "bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4"
+        },
+        "sort": {
+          "published": 1
+        },
+        "distinct": "author"
+      },
+      "expected": [
+        "bafkreiht6btrs34dlspxaey2peh7nz4q6nxkmyj3ydmxah4p3thpcnwhwa",
+        "bafkreiay6tahkviw72seat5mtm4umaubszr3co4kishj253gkou3u3hp3e"
+      ]
+    },
+    {
+      "name": "the latest statement, essay or wrap of each author, asked by Ivy: none by nobody",
+      "query": {
+        "where": {
+          "kind": {
+            "$in": [
+              "bafkreibaqu2se2ygyw4spbvfmcgxlobkb4d2bz6ixf2wevos6xhzup5s4u",
+              "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha",
+              "bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy"
+            ]
+          }
+        },
+        "distinct": "author"
+      },
+      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+      "expected": [
+        "bafkreiepjtmaqt5ovydqmflvhjqvzn3rijaywbkm2t7sgb2xtxyloe3pia"
+      ]
+    },
+    {
       "name": "wraps to Ivy, asked by Ivy",
       "query": {
         "where": {
@@ -3961,6 +4009,27 @@
       "error": "invalid"
     },
     {
+      "name": "one record of each kind: only author can be distinct",
+      "query": {
+        "where": {},
+        "distinct": "kind"
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "one of each author, by relevance",
+      "query": {
+        "where": {
+          "$text": "laptop hello"
+        },
+        "sort": {
+          "meta.score": -1
+        },
+        "distinct": "author"
+      },
+      "error": "invalid"
+    },
+    {
       "name": "no includes",
       "query": {
         "where": {
@@ -4198,6 +4267,38 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": 1
+    },
+    {
+      "name": "the authors of current posts",
+      "query": {
+        "where": {
+          "kind": "bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4"
+        },
+        "distinct": "author"
+      },
+      "expected": 2
+    },
+    {
+      "name": "the authors of every version of every essay",
+      "query": {
+        "where": {
+          "kind": "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha"
+        },
+        "versions": "all",
+        "distinct": "author"
+      },
+      "expected": 1
+    },
+    {
+      "name": "the authors of wraps, counted for Ivy: none, as nobody is no author",
+      "query": {
+        "where": {
+          "kind": "bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy"
+        },
+        "distinct": "author"
+      },
+      "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+      "expected": 0
     }
   ],
   "splits": [

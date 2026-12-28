@@ -371,7 +371,8 @@ Every relay MUST support all of this
   has by default ([08 §7](08-queries.md#7-accept)).
 - **Queries:** every member, operator, index mode and `meta` path in
   [08 §2](08-queries.md#2-filters) and
-  [08 §13](08-queries.md#13-what-relays-index), joins
+  [08 §13](08-queries.md#13-what-relays-index), one record of each author
+  ([08 §5.1](08-queries.md#51-one-of-each-author)), joins
   ([08 §8](08-queries.md#8-joins)), subscriptions
   ([08 §10](08-queries.md#10-subscriptions)), counts
   ([08 §11](08-queries.md#11-counts)), also split by time

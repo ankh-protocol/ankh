@@ -7,7 +7,7 @@
 // definitions, which come with records published (07 §2). `put` stores records that have already been validated (02 §8);
 // `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
-import { didMethod, keyTypeName, MULTICODEC_NAME, parseKey, rootOf } from './algs.ts';
+import { didMethod, keyTypeName, MULTICODEC_NAME, NOBODY, parseKey, rootOf } from './algs.ts';
 import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
@@ -150,6 +150,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** What a row that a backend passed over counts for toward `maxRead`: it takes about a tenth of reading a record. */
 const PASSED = 0.1;
+/** What looking up whether an author had an earlier match counts for (08 §5.1), besides what it reads: it takes about as long as reading ten records. */
+const LOOKED_UP = 10;
 
 /** A refusal of what a check threw on. */
 function refusalOf(err: unknown): PutResult {
@@ -229,6 +231,8 @@ interface Read {
   versions: 'current' | 'all';
   sort: string;
   dir: 1 | -1;
+  /** Only the first match of each author (08 §5.1). */
+  distinct?: boolean;
   viewer: string | undefined;
   meta: MetaOf;
   /** What the query's `accept` lets through (08 §7). */
@@ -1001,6 +1005,8 @@ export class Store {
    * or, when the store stopped reading at `maxRead.page`, after the last it read.
    */
   private readPage(r: Read, limit: number, after: Position | undefined): { rows: Row[]; next?: Position } {
+    // Whether each author has had their one match, in this page or before it, with `distinct` (08 §5.1).
+    const had = r.distinct ? new Map<string, boolean>([[NOBODY, true]]) : undefined;
     // A page of none has no last record to go on from.
     if (limit === 0) return { rows: [] };
     const scan = this.backend.scan({ where: r.where, versions: r.versions, sort: r.sort, dir: r.dir, after, now: timestamp(this.now()) });
@@ -1017,9 +1023,19 @@ export class Store {
         }
         if (row.score !== undefined) r.scores.set(row.record.id, row.score);
         if (++read > this.maxRead.page) return { rows: out, next: where(last!) };
+        const before = last;
         last = row;
-        if (!this.admits(row.record, r)) continue;
-        if (out.length === limit) return { rows: out, next: this.position(out.at(-1)!, r) };
+        const { author } = row.record;
+        if (had?.get(author) || !this.admits(row.record, r)) continue;
+        if (had) {
+          // The page reads all that comes after `after`, so only a match before that has to be looked for.
+          const earlier = after === undefined ? { found: false, read: 0 } : this.precedes(author, r, after);
+          if (after !== undefined) read += LOOKED_UP + earlier.read;
+          had.set(author, true);
+          if (earlier.found) continue;
+        }
+        // With `distinct`, after the last one read, not the last sent, so that the next page doesn't read again what this one passed over.
+        if (out.length === limit) return { rows: out, next: had ? where(before!) : this.position(out.at(-1)!, r) };
         out.push(row);
       }
       return { rows: out };
@@ -1029,9 +1045,30 @@ export class Store {
       if (!('passed' in row) && this.admits(row.record, r)) out.push(row);
     }
     let sorted = out.map((row) => ({ row, p: this.position(row, r) })).sort((a, b) => comparePositions(a.p, b.p, r.dir));
+    if (had) sorted = sorted.filter(({ row: { record: { author } } }) => !had.get(author) && had.set(author, true));
     if (after) sorted = sorted.filter((x) => comparePositions(x.p, after, r.dir) > 0);
     const page = sorted.slice(0, limit);
     return { rows: page.map((x) => x.row), next: sorted.length > limit ? page.at(-1)!.p : undefined };
+  }
+
+  /**
+   * Does an author have a match no later in a query's order than a position,
+   * and so in a page before it (08 §5.1)? Also how many records it read to tell.
+   */
+  private precedes(author: string, r: Read, position: Position): { found: boolean; read: number } {
+    // What the filter says of the author holds for this one, as a record of theirs matched.
+    const scan = this.backend.scan({ where: { ...r.where, author }, versions: r.versions, sort: r.sort, dir: r.dir, now: timestamp(this.now()) });
+    let read = 0;
+    for (const row of scan.rows) {
+      if ((read += 'passed' in row ? PASSED : 1) > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
+      const at = 'passed' in row ? row.passed : this.position(row, r);
+      if (comparePositions(at, position, r.dir) > 0) {
+        if (scan.sorted) break;
+        continue;
+      }
+      if (!('passed' in row) && this.admits(row.record, r)) return { found: true, read };
+    }
+    return { found: false, read };
   }
 
   /**
@@ -1108,7 +1145,7 @@ export class Store {
     };
     const versions = q.versions ?? 'current';
     const [sort, dir] = Object.entries(q.sort ?? { [versions === 'all' ? 'updated' : 'published']: -1 })[0]!;
-    return { where, versions, sort, dir: dir as 1 | -1, viewer, meta, accept, scores };
+    return { where, versions, sort, dir: dir as 1 | -1, distinct: q.distinct !== undefined, viewer, meta, accept, scores };
   }
 
   /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (08 §8). */
@@ -1258,6 +1295,7 @@ export class Store {
   /** As `live`, but its subqueries aren't resolved until `refresh`, which may throw: until it succeeds, nothing matches (14 §3.1). */
   watch(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): LiveQuery {
     const q = checkQuery(input, limits, this.meta);
+    if (q.distinct !== undefined) fail('invalid', 'a subscription has no distinct: what is first changes as records arrive');
     return new LiveQuery(this, q, viewer, limits, (joined) => this.prepareAll(q, limits, viewer, joined));
   }
 
@@ -1286,7 +1324,7 @@ export class Store {
   /**
    * Count what a query matches (08 §11): regular records, and addresses
    * whose current version matches; or with `versions: "all"`, records, every
-   * version counted.
+   * version counted. With `distinct`, count who wrote them, but for nobody.
    */
   count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
     const q = checkCountQuery(input, limits, this.meta);
@@ -1299,6 +1337,7 @@ export class Store {
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
     // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (08 §12).
     const simple = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where);
+    if (q.distinct) return (simple ? this.backend.countAuthors?.({ where, versions, now }) : undefined) ?? new Set(this.readAll(where, versions, viewer, accept).filter(isSigned).map((e) => e.author)).size;
     // What a subquery finds changes, and with it everything that matches, so those counts aren't kept.
     const keeps = simple && versions === 'current' && joined.length === 0;
     const kept = keeps ? this.counts.get(where, now) : undefined;

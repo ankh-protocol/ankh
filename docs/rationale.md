@@ -1636,6 +1636,43 @@ without counting anything twice.
 - Relays had to hash every match for each count: 0.3 s of blocking for 70,000,
   and seconds for a million, to answer clients who mostly ask one relay.
 
+### One of each author
+
+**A query can ask for only the first match of each author, and a count for how
+many authors there are** ([08 §5.1](../spec/08-queries.md#51-one-of-each-author),
+[08 §11](../spec/08-queries.md#11-counts)).
+
+- Follows, reactions and votes have one address for each author and target, so
+  counting them counts people. Posts, comments and reports don't. How many people
+  use an app, or write on a topic, took reading every record.
+- A join comes close: the profiles of whoever wrote what matches. But it leaves out
+  those whose profile the relay hasn't got, and a relay may refuse it over
+  `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
+- In a query, one who writes a lot can't fill the page. A client can leave out
+  repeats itself, but may read thousands of records for twenty people.
+- **A page needs no memory of the ones before.** A record is sent if its author has no
+  match before it in the order, which a relay can look up, so the cursor is a
+  position as in any query.
+- Relays needn't keep anything new. Of 70,000 statements by 2,000 people, the
+  reference relay counts the authors in 0.1 s, or in 3 ms those of the last thirtieth
+  by time. A first page takes under 1 ms.
+
+The costs: a later page looks up each author on it who's new to it. In the reference relay, one
+that reads as much as it may takes up to 170 ms, against 66 ms for a query without
+`distinct`. And after someone who wrote 20,000 records in a row, some pages are short.
+
+Rejected:
+
+- **Any field in place of `author`.** That's grouping, and next come sums and the
+  largest groups, which no index answers. Who wrote something is what's asked, and
+  every record has an author.
+- **`distinct` in a subscription.** Each new record would be its author's first in the
+  usual order, so it would leave out nothing, or have to take back what it sent.
+- **With a sort by `meta.score`.** Relays rank all that a search finds, and would
+  again for each author.
+- **With `split`.** Its ranges are to compare records by. The authors of each
+  don't add up to those of all.
+
 ### Relays compare by ranges of time
 
 **A count can be split into ranges of time, each with a fingerprint, and a relay

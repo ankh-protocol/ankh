@@ -77,6 +77,10 @@ they're in place of these; `"auth": { "work": 0 }` asks none of requests.
   times, from an index alone if it can. The hashes of its pieces are kept too
   ([`ref/src/splits.ts`](../ref/src/splits.ts)), so asking again reads only
   those that changed. The first time, others are answered between reads.
+- **One of each author** ([08 §5.1](../spec/08-queries.md#51-one-of-each-author)): a page after
+  the first looks up, for each author new to it, whether they had a match before it. A
+  lookup counts as ten records read. Authors are counted as
+  records are, in SQL if the query names its kinds, but such counts aren't kept.
 - **Includes** ([08 §9](../spec/08-queries.md#9-includes)): each is one
   more query, by the values it selects. A page that finds too much is halved
   until it fits.
@@ -118,5 +122,7 @@ Laptop, 100,000 records:
 | A follow, to 1,000 open feeds joined from it | ~30 ms |
 | Count of 1,500, of 70,000 | ~3 ms, ~60 ms |
 | Either again | under 0.1 ms |
+| Who wrote 70,000, or the last 2,400 of them | ~100 ms, ~3 ms |
+| Latest statements, one of each author | under 1 ms; a deep page ~95 ms, at most ~170 ms |
 | Everything, split in 16 | ~260 ms in steps, then ~15 ms; the same for a million, but ~2 s the first time |
 | Search / best first | ~5 ms / ~20 ms |

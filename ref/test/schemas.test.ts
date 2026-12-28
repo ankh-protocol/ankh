@@ -69,6 +69,7 @@ test('what isn\'t of a form doesn\'t match', () => {
     ['query', { where: { kind: { $like: 'x' } } }],
     ['query', { where: {}, skip: 3 }],
     ['query', { where: {}, split: 16 }],
+    ['query', { where: {}, distinct: 'kind' }],
     ['count-query', { where: {}, split: 1 }],
     ['count-query', { where: {}, limit: 1 }],
     ['query', {}],

@@ -21,6 +21,7 @@ import {
   isAddressable,
   isObject,
   namesSpaces,
+  NOBODY,
   parseRecordUri,
   parseSearch,
   SEQ,
@@ -840,6 +841,21 @@ export class SqliteBackend implements Backend {
    * reads the records.
    */
   count(o: { where: Filter; versions: 'current' | 'all'; now: string }): Counted | undefined {
+    const c = this.counted(o);
+    if (!c) return undefined;
+    const n = c.once ? 'count(*)' : 'count(DISTINCT r.seq)';
+    const row = this.st('SELECT ' + n + ' AS n, json_group_array(json_array(r.id, r.expires)) FILTER (WHERE r.expires IS NOT NULL) AS expiring FROM ' + c.from).get(...c.params) as { n: number; expiring: string };
+    return { count: row.n, expiring: JSON.parse(row.expiring) as [string, string][] };
+  }
+
+  /** As `count`, but of who wrote them, leaving out nobody. */
+  countAuthors(o: { where: Filter; versions: 'current' | 'all'; now: string }): number | undefined {
+    const c = this.counted(o);
+    return c && (this.st('SELECT count(DISTINCT r.author) AS n FROM ' + c.from + ' AND r.author <> ?').get(...c.params, NOBODY) as { n: number }).n;
+  }
+
+  /** The rows of `records` (as `r`) that a count counts, and whether each is there once. */
+  private counted(o: { where: Filter; versions: 'current' | 'all'; now: string }): { from: string; params: SQLInputValue[]; once: boolean } | undefined {
     const exact = new Where();
     if (!exactly(o.where, exact)) return undefined;
     const { conds } = conditions(o.where);
@@ -862,16 +878,16 @@ export class SqliteBackend implements Backend {
         found = measured.params;
         once = true;
       } else {
-        from = `terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${lookup.values.map(() => '?').join(', ')})`;
-        found = [lookup.field, ...lookup.values];
+        // Ranges of time are on `terms` too, whose indexes have both times, so that only what's in them is read.
+        const times = new Where();
+        for (const c of conds) if ('range' in c && (c.field === 'published' || c.field === 'updated')) for (const r of c.range) times.add(`t.${c.field} ${SQL_OP[r.op]} ?`, r.v);
+        from = `terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${lookup.values.map(() => '?').join(', ')})${times.sql}`;
+        found = [lookup.field, ...lookup.values, ...times.params];
         once = lookup.values.length === 1;
       }
     }
     from += w.sql + exact.sql;
-    const params = [...found, ...w.params, ...exact.params];
-    const n = once ? 'count(*)' : 'count(DISTINCT r.seq)';
-    const row = this.st('SELECT ' + n + ' AS n, json_group_array(json_array(r.id, r.expires)) FILTER (WHERE r.expires IS NOT NULL) AS expiring FROM ' + from).get(...params) as { n: number; expiring: string };
-    return { count: row.n, expiring: JSON.parse(row.expiring) as [string, string][] };
+    return { from, params: [...found, ...w.params, ...exact.params], once };
   }
 
   /**

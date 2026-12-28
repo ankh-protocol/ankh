@@ -3575,6 +3575,14 @@
               "url": "../../spec/08-queries.md#4-versions"
             }
           },
+          "distinct": {
+            "const": "author",
+            "description": "Only the first match of each author, in the query’s order.",
+            "externalDocs": {
+              "description": "08 §5.1",
+              "url": "../../spec/08-queries.md#51-one-of-each-author"
+            }
+          },
           "fields": {
             "type": "object",
             "additionalProperties": {
@@ -3651,6 +3659,14 @@
               "url": "../../spec/08-queries.md#4-versions"
             }
           },
+          "distinct": {
+            "const": "author",
+            "description": "Count who wrote what matches, each once, not the records.",
+            "externalDocs": {
+              "description": "08 §11",
+              "url": "../../spec/08-queries.md#11-counts"
+            }
+          },
           "accept": {
             "$ref": "#/components/schemas/accept"
           },
@@ -3669,7 +3685,7 @@
           "where"
         ],
         "additionalProperties": false,
-        "description": "What’s asked of `/count`: how many records match.",
+        "description": "What’s asked of `/count`: how many records match, or how many people wrote them.",
         "externalDocs": {
           "description": "08 §11",
           "url": "../../spec/08-queries.md#11-counts"

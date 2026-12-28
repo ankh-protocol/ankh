@@ -100,8 +100,9 @@ treat it as `other`, and show the word.
   a record on their relay, and a moderator can take it out of the space
   ([12 §4](../spec/12-spaces.md#4-removal)). Neither reaches other relays. A
   turnstile can change someone's standing, in the apps that go by it.
-- **Count people, not records.** One author may have several reports of one
-  thing.
+- **Count people, not records,** with `distinct`
+  ([08 §11](../spec/08-queries.md#11-counts)). One author may have several reports of
+  one thing.
 - **Relays SHOULD NOT hide anything for the number of reports alone.** Identities
   cost little, so anyone can make as many as it takes.
 - **A report is its author's claim.** Look at the subject itself, in the
