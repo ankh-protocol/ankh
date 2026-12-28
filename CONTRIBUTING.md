@@ -145,6 +145,14 @@ read those.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.
+- What the tools know of the user's accounts is in `site/src/scripts/accounts/`.
+  Signing keys stay in the browser and the root isn't kept, so whatever needs it
+  is done while the words are at hand. An account with a signer elsewhere goes
+  through the same calls as one that's here.
+- The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
+  or to be among those that nobody signs by hand: the build fails otherwise.
+- A relay for everyone new to the site would go in `site/src/relays.ts`. There's
+  none yet.
 - Each part of the site is in one of the homepage's realms, given in
   `site.ts`: it's behind the titles, and lights the page under them at night.
   The pictures in `site/src/art/realms/` are of what the homepage's shaders

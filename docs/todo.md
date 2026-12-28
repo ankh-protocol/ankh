@@ -209,7 +209,8 @@ Porting them also tests the schema and its limits.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
   they say a limited key's `allow` in words? The reference implementation has the
   methods every signer has, in a browser, over a Unix socket and over a channel,
-  but not `issue`, `revoke`, Nostr's or Android.
+  but not `issue`, `revoke`, Nostr's or Android. The website's tools are both sides of
+  a remote one, for trying others against.
 - **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering

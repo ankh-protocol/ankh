@@ -1,0 +1,41 @@
+---
+// The user's relays, which every tool that needs one shares: scripts/relays.ts
+// keeps them. `why` is what this tool wants them for.
+
+interface Props {
+  why: string;
+}
+---
+
+<section class="step relays">
+  <h2>Your relays</h2>
+  <p>{Astro.props.why} Kept in this browser, one address to a line.</p>
+  <label class="field-name" for="relays">Relays</label>
+  <textarea id="relays" class="json" rows="2" spellcheck="false" autocapitalize="off" placeholder="https://relay.example.com"></textarea>
+  <p class="note" id="relays-said" aria-live="polite"></p>
+</section>
+
+<script>
+  import { onPage } from '../scripts/page';
+  import { ref, settle } from '../scripts/ref';
+  import { relays, setRelays } from '../scripts/relays';
+
+  onPage('.relays', (place) => {
+    const [typed, said] = [place.querySelector('textarea')!, place.querySelector<HTMLElement>('#relays-said')!];
+    typed.value = relays().join('\n');
+    typed.addEventListener(
+      'input',
+      settle(async () => {
+        const text = typed.value;
+        try {
+          const list = await ref('relayList', text);
+          if (text !== typed.value) return;
+          setRelays(list);
+          said.textContent = 'Kept.';
+        } catch (e) {
+          said.textContent = (e as Error).message;
+        }
+      }, 500),
+    );
+  });
+</script>

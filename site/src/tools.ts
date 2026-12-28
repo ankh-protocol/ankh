@@ -18,11 +18,25 @@ export interface Tool {
 
 export const TOOLS: Tool[] = [
   {
+    slug: 'accounts',
+    title: 'Accounts',
+    sign: 'S34',
+    about: 'Make an account, restore one, or sign in with a signer that’s elsewhere. The other tools sign with them.',
+    rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/13-signers/']],
+  },
+  {
     slug: 'sign',
-    title: 'Sign a post',
+    title: 'Sign a record',
     sign: 'S19',
-    about: 'Make an identity, sign something with it, then change a letter and watch the seal break.',
+    about: 'Write a record of any kind, sign it, change a letter and watch the seal break. Then publish it whole.',
     rules: [['Identities and keys', '/spec/01-keys/'], ['The envelope', '/spec/02-records/#2-the-envelope']],
+  },
+  {
+    slug: 'signer',
+    title: 'Sign in elsewhere',
+    sign: 'D46',
+    about: 'Use your accounts in other apps. They ask this site to sign, it asks you, and your keys stay here.',
+    rules: [['Signers', '/spec/13-signers/'], ['Remote signers', '/kinds/channel-message/#remote-signers']],
   },
   {
     slug: 'check',

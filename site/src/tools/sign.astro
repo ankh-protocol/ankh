@@ -1,98 +1,273 @@
 ---
-// Makes an identity, signs a post with it, and checks the post as it's edited.
+// Signs a record of any kind that people sign, from a template (templates.ts),
+// as one of the user's accounts; checks it as it's edited; and publishes it.
+
+import Relays from '../components/Relays.astro';
+import { TEMPLATES } from '../templates';
+
+const groups = [...new Set(TEMPLATES.map((t) => t.group))];
 ---
 
 <section class="step">
-  <h2>1. Make an identity</h2>
-  <p>A root key, whose only work is to issue other keys, and one key for a phone. They’re real, made here and sent nowhere, and gone when you close the page.</p>
-  <button type="button" class="act" id="make">Make an identity</button>
-  <div id="made" hidden>
-    <p class="field-name">The identity</p>
-    <output class="value" id="identity"></output>
-    <details>
-      <summary>The phone’s key record, signed by the root</summary>
-      <pre id="key-record"></pre>
-    </details>
+  <h2>1. Choose who signs</h2>
+  <div id="someone" hidden>
+    <label class="field-name" for="account">Account</label>
+    <select class="line small" id="account"></select>
+    <p><a href="/tools/accounts/">Add another account</a></p>
+  </div>
+  <div id="nobody" hidden>
+    <p>You have no account in this browser yet. Making one takes a few seconds.</p>
+    <p><a href="/tools/accounts/">Make an account, or sign in</a></p>
   </div>
 </section>
 
-<section class="step" id="write" hidden>
+<section class="step">
   <h2>2. Say something</h2>
-  <label class="field-name" for="words">Post</label>
-  <textarea id="words" rows="2" maxlength="2000">Life, prosperity, health.</textarea>
-  <button type="button" class="act" id="sign">Sign it</button>
+  <label class="field-name" for="kind">Kind</label>
+  <select class="line small" id="kind">
+    {
+      groups.map((g) => (
+        <optgroup label={g}>
+          {TEMPLATES.filter((t) => t.group === g).map((t) => <option value={t.name}>{t.name.replaceAll('-', ' ')}</option>)}
+        </optgroup>
+      ))
+    }
+  </select>
+  <p class="note"><a id="about" href="/kinds/post/">What its fields are</a></p>
+  <label class="field-name" for="body">Body</label>
+  <textarea id="body" class="json" rows="8" spellcheck="false" autocapitalize="off"></textarea>
+  <p class="note" id="encrypted" hidden></p>
+  <div id="slot-row" hidden>
+    <label class="field-name" for="slot">Slot</label>
+    <input class="line small" id="slot" spellcheck="false" autocapitalize="off" autocomplete="off" />
+    <p class="note">Which of your records of this kind it is. Another at the same slot replaces it.</p>
+  </div>
+  <div id="space-row" hidden>
+    <label class="field-name" for="space">Space, if it’s in one</label>
+    <input class="line small" id="space" spellcheck="false" autocapitalize="off" autocomplete="off" />
+  </div>
+  <p class="verdict" id="ready" aria-live="polite"><strong></strong><span></span></p>
+  <div class="acts"><button type="button" class="act" id="sign" disabled>Sign it</button></div>
 </section>
 
-<section class="step" id="break" hidden>
+<section class="step" id="signed" hidden>
   <h2>3. Try to forge it</h2>
   <p>This is the whole record, and anyone can check it. Change a letter anywhere.</p>
   <label class="field-name" for="record">Record</label>
-  <textarea id="record" class="json" rows="16" spellcheck="false"></textarea>
+  <textarea id="record" class="json" rows="16" spellcheck="false" autocapitalize="off"></textarea>
   <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
-  <button type="button" class="act quiet" id="restore">Put it back</button>
+  <div class="acts">
+    <button type="button" class="act quiet" id="restore">Put it back</button>
+    <button type="button" class="act quiet" id="copy">Copy</button>
+  </div>
 </section>
 
+<section class="step" id="publishing" hidden>
+  <h2>4. Publish it</h2>
+  <p id="publish-said"></p>
+  <div class="acts"><button type="button" class="act" id="publish">Publish it as signed</button></div>
+  <ul class="rows" id="answers" aria-live="polite"></ul>
+</section>
+
+<Relays why="Where what you publish goes." />
+
+<script type="application/json" id="templates" set:html={JSON.stringify(TEMPLATES).replaceAll('<', '\\u003c')} />
+
 <script>
-  import { parse, ref, settle, tell } from '../scripts/ref';
+  import { randomSlot } from '../draft';
+  import type { AnkhRecord } from '../../../ref/src/record';
+  import { accounts, short, sign as signAs } from '../scripts/accounts';
+  import { type Account, onChange } from '../scripts/accounts/db';
   import { onPage } from '../scripts/page';
+  import { copies, during, parse, plain, ref, settle, tell } from '../scripts/ref';
+  import { relays, someRelays } from '../scripts/relays';
+  import type { Template } from '../templates';
 
-  onPage('[data-tool=sign]', (_, signal) => {
-    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-    const [make, sign, restore] = [$<HTMLButtonElement>('make'), $<HTMLButtonElement>('sign'), $<HTMLButtonElement>('restore')];
-    const [words, record] = [$<HTMLTextAreaElement>('words'), $<HTMLTextAreaElement>('record')];
-    const [verdict, identity, keyJson, made, write, breaking] = ['verdict', 'identity', 'key-record', 'made', 'write', 'break'].map((id) => $(id)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-    let keyRecord: unknown;
-    let signed = '';
+  /** Stands in a template for whoever signs it, as in templates.ts. */
+  const YOU = '<you>';
 
-    /** Runs what a button does, with the button saying so meanwhile. */
-    const during = async (button: HTMLButtonElement, saying: string, f: () => Promise<void>) => {
-      const label = button.textContent;
-      button.disabled = true;
-      button.textContent = saying;
-      try {
-        await f();
-      } catch (e) {
-        if (!signal.aborted) alert((e as Error).message);
-      }
-      button.disabled = false;
-      button.textContent = label;
+  onPage('[data-tool=sign]', (place, signal) => {
+    const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
+    const templates = JSON.parse($('templates').textContent!) as Template[];
+    const [who, kind] = [$<HTMLSelectElement>('account'), $<HTMLSelectElement>('kind')];
+    const [body, record] = [$<HTMLTextAreaElement>('body'), $<HTMLTextAreaElement>('record')];
+    const [slot, space] = [$<HTMLInputElement>('slot'), $<HTMLInputElement>('space')];
+    const [sign, restore, copy, publish] = ['sign', 'restore', 'copy', 'publish'].map((id) => $<HTMLButtonElement>(id)) as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
+    const [ready, verdict] = [$('ready'), $('verdict')];
+    const template = () => templates.find((t) => t.name === kind.value)!;
+
+    let list: Account[] = [];
+    const account = () => list.find((a) => a.identity === who.value);
+    /** Whose identity is in the fields where the template has the author's. */
+    let written = YOU;
+    let signed: { text: string; record: AnkhRecord; by: Account; definitions: unknown[] } | undefined;
+    /** One for the draft, so that signing it again replaces it, and doesn't add another. */
+    let random = randomSlot();
+
+    /** The draft, as the worker takes it. */
+    const drafted = (author: string) => {
+      const t = template();
+      return { author, kind: t.name, slot: t.slotIs === 'random' ? random : slot.value, space: space.value.trim() || undefined, body: parse(body.value, 'body') };
     };
 
-    make.addEventListener('click', () =>
-      during(make, 'Making the root’s signature…', async () => {
-        const id = await ref('identity');
-        keyRecord = id.keyRecord;
-        identity.textContent = id.identity;
-        keyJson.textContent = JSON.stringify(id.keyRecord, null, 2);
-        made.hidden = write.hidden = false;
-        breaking.hidden = true;
-      }).then(() => (make.textContent = 'Make another')),
-    );
+    const look = async () => {
+      const by = account();
+      const text = [body.value, slot.value, space.value, kind.value, by?.identity];
+      let ok = false;
+      try {
+        if (!by) return tell(ready, '', 'No one to sign it.', 'Choose an account above.');
+        const d = await ref('draft', drafted(by.identity));
+        if (signal.aborted || text.some((x, i) => x !== [body.value, slot.value, space.value, kind.value, account()?.identity][i])) return;
+        ok = true;
+        if (d.deletes > 0) tell(ready, 'unresolved', 'Publishing this deletes something.', `It names ${d.deletes === 1 ? 'one thing' : `${d.deletes} things`} to delete, and relays do, if it’s yours.`);
+        else tell(ready, 'valid', 'Ready to sign.', `About ${d.bytes.toLocaleString('en')} bytes once it is${d.slot && template().slotIs !== 'given' ? `, at ${template().slotIs === 'random' ? 'a random slot' : 'a slot made from its body'}` : ''}.`);
+      } catch (e) {
+        tell(ready, 'invalid', 'Not a valid record yet.', (e as Error).message);
+      } finally {
+        sign.disabled = !ok;
+      }
+    };
+    const soon = settle(() => void look());
+
+    const start = () => {
+      const t = template();
+      const me = account()?.identity ?? YOU;
+      const by = (x: string) => x.replaceAll(YOU, me);
+      written = me;
+      random = randomSlot();
+      body.value = by(JSON.stringify(t.body, null, 2));
+      body.rows = Math.min(20, Math.max(4, body.value.split('\n').length + 1));
+      slot.value = by(t.slot ?? '');
+      space.value = by(t.space ?? '');
+      $('slot-row').hidden = t.slotIs !== 'given';
+      // A space is in itself.
+      $('space-row').hidden = t.name === 'space';
+      $('encrypted').hidden = t.encrypted.length === 0;
+      $('encrypted').textContent = t.encrypted.length === 0 ? '' : `What’s in ${t.encrypted.join(' and ')} is encrypted before it’s signed, for you alone to read.`;
+      $<HTMLAnchorElement>('about').href = t.page;
+      void look();
+    };
+
+    const show = async () => {
+      const now = await accounts();
+      if (signal.aborted) return;
+      const picked = list.some((a) => a.identity === who.value) ? who.value : undefined;
+      const wasCurrent = who.dataset.current;
+      list = now.list;
+      // Whoever is chosen at the top of the page is here too.
+      const chosen = (now.current?.identity === wasCurrent ? list.find((a) => a.identity === picked) : undefined) ?? now.current;
+      who.dataset.current = now.current?.identity ?? '';
+      who.replaceChildren(...list.map((a) => new Option(`${a.name} (${short(a.identity)})`, a.identity, false, a === chosen)));
+      $('someone').hidden = list.length === 0;
+      $('nobody').hidden = list.length > 0;
+      become();
+    };
+    /** Puts whoever signs it now where the last one was. */
+    const become = () => {
+      const me = account()?.identity ?? YOU;
+      for (const field of [body, slot, space]) field.value = field.value.replaceAll(written, me);
+      written = me;
+      void look();
+    };
+    const update = () => void show().catch(() => ($('nobody').hidden = false));
+
+    start();
+    update();
+    onChange(update, signal);
+    who.addEventListener('change', become);
+    kind.addEventListener('change', start);
+    for (const field of [body, slot, space])
+      field.addEventListener('input', () => {
+        sign.disabled = true;
+        soon();
+      });
 
     const check = async () => {
       const text = record.value;
+      if (!signed) return;
       try {
-        const v = await ref('check', parse(text, 'record'), keyRecord);
+        const v = await ref('check', parse(text, 'record'), signed.by.keyRecord, signed.definitions);
         if (text !== record.value) return;
         if (v.state === 'valid') tell(verdict, 'valid', 'The seal holds.', `${v.why} The record is ${v.bytes!.toLocaleString('en')} bytes, 888 of them its signature.`);
         else tell(verdict, 'invalid', 'The seal is broken.', `A relay would refuse this: ${v.why}.`);
       } catch (e) {
-        tell(verdict, 'invalid', 'The seal is broken.', (e as Error).message);
+        if (text === record.value) tell(verdict, 'invalid', 'The seal is broken.', (e as Error).message);
       }
     };
+    const have = async (r: AnkhRecord, by: Account, definitions: unknown[], published: boolean) => {
+      signed = { text: JSON.stringify(r, null, 2), record: r, by, definitions };
+      record.value = signed.text;
+      $('signed').hidden = $('publishing').hidden = false;
+      publish.hidden = !published;
+      $('publish-said').textContent = published ? 'Relays give it to anyone who asks, and may keep it for ever, whatever you delete later.' : 'Relays don’t take this kind on its own: it goes inside something else, or straight to whom it’s for.';
+      $('answers').replaceChildren();
+      await check();
+    };
 
-    sign.addEventListener('click', () =>
-      during(sign, 'Signing…', async () => {
-        signed = JSON.stringify(await ref('post', words.value), null, 2);
-        record.value = signed;
-        breaking.hidden = false;
-        await check();
-      }),
-    );
+    sign.addEventListener('click', () => {
+      const by = account();
+      const published = template().published;
+      if (by)
+        void during(sign, by.via === 'here' ? 'Signing…' : 'Asking your signer…', async () => {
+          const { template: made, definitions } = await ref('prepare', drafted(by.identity), relays());
+          await have(await signAs(by, made, definitions), by, definitions, published);
+          $('signed').scrollIntoView({ block: 'start' });
+        });
+    });
     record.addEventListener('input', settle(() => void check()));
     restore.addEventListener('click', () => {
-      record.value = signed;
+      record.value = signed?.text ?? '';
       void check();
     });
+    copies(copy, () => record.value);
+
+    const send = async () => {
+      const it = signed!;
+      const answers = await Promise.all(
+        someRelays().map(async (relay) => {
+          const answer = await ref('publish', it.record, relay);
+          if (!answer.signIn) return answer;
+          const auth = await ref('signIn', it.by.identity, relay);
+          return ref('publish', it.record, relay, await signAs(it.by, auth.template, auth.definitions));
+        }),
+      );
+      if (it !== signed) return;
+      $('answers').replaceChildren(
+        ...answers.map((a) => {
+          const row = document.createElement('li');
+          row.dataset.state = a.ok ? 'valid' : 'invalid';
+          const about = document.createElement('div');
+          const [title, says] = [document.createElement('strong'), document.createElement('small')];
+          title.textContent = `${a.ok ? '✓' : '✗'} ${a.relay}`;
+          says.textContent = plain(a.message);
+          about.append(title, says);
+          row.append(about);
+          // Only a web page: what a relay sends is its own word.
+          if (a.page && /^https?:\/\//.test(a.page)) {
+            const link = document.createElement('a');
+            link.href = a.page;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Finish on its page, then publish again';
+            about.append(link);
+          } else if (a.work !== undefined) {
+            const work = document.createElement('button');
+            work.type = 'button';
+            work.className = 'act quiet small';
+            work.textContent = `Do ${a.work} bits of work, and sign it again`;
+            work.addEventListener('click', () =>
+              during(work, 'Working…', async () => {
+                const worked = await ref('worked', it.record, a.work!);
+                await have(await signAs(it.by, worked, it.definitions), it.by, it.definitions, true);
+                await send();
+              }),
+            );
+            row.append(work);
+          }
+          return row;
+        }),
+      );
+    };
+    publish.addEventListener('click', () => during(publish, 'Publishing…', send));
   });
 </script>

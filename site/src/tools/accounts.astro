@@ -1,0 +1,201 @@
+---
+// Makes accounts, signs in to those that are elsewhere, and lists them all.
+
+import Relays from '../components/Relays.astro';
+---
+
+<section class="step" id="yours" hidden>
+  <h2>Yours</h2>
+  <ul class="rows" id="list"></ul>
+</section>
+
+<section class="step" id="add">
+  <h2 id="add-title">Add an account</h2>
+  <label class="field-name" for="name">What to call it, here alone</label>
+  <input class="line small" id="name" maxlength="64" autocomplete="off" placeholder="My account" />
+
+  <div class="ways">
+    <details name="way" open>
+      <summary>Make a new one</summary>
+      <p>You get 24 words, which are the account: whoever has them is you, for ever. This browser keeps only keys made from them, that can sign but can’t make other keys.</p>
+      <div class="acts"><button type="button" class="act" id="make">Make an account</button></div>
+      <div id="made" hidden>
+        <p class="field-name">Write these down, in order. They’re shown once.</p>
+        <ol class="words" id="words"></ol>
+        <div class="acts">
+          <button type="button" class="act" id="keep">I’ve kept them</button>
+          <button type="button" class="act quiet" id="copy-words">Copy</button>
+          <button type="button" class="act quiet" id="discard">Throw it away</button>
+        </div>
+      </div>
+    </details>
+
+    <details name="way">
+      <summary>Restore one from its words</summary>
+      <p>Any signer’s, if it makes keys as the specification says. If one of your relays has its encryption keys, what was encrypted to you opens here too.</p>
+      <label class="field-name" for="typed">The words</label>
+      <textarea id="typed" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="acts"><button type="button" class="act" id="restore">Restore it</button></div>
+    </details>
+
+    <details name="way">
+      <summary>Use a signer on another device</summary>
+      <p>Its keys stay there, and it asks you there. If it shows a link that starts with <code>ankh+signer:</code>, paste it.</p>
+      <label class="field-name" for="uri">The signer’s link</label>
+      <textarea id="uri" class="json" rows="2" spellcheck="false" autocapitalize="off"></textarea>
+      <div class="acts"><button type="button" class="act" id="pair">Connect</button></div>
+      <p>Or show it one of this browser’s.</p>
+      <div class="acts"><button type="button" class="act quiet" id="invite">Make a link</button></div>
+      <div id="invitation" hidden>
+        <div class="qr" id="invite-qr"></div>
+        <output class="value" id="invite-uri"></output>
+        <div class="acts"><button type="button" class="act quiet" id="copy-invite">Copy</button></div>
+        <p class="note" aria-live="polite">Waiting for your signer to take it.</p>
+      </div>
+    </details>
+
+    <details name="way">
+      <summary>Use a browser extension</summary>
+      <p id="extension-said"></p>
+      <div class="acts"><button type="button" class="act" id="extension">Connect</button></div>
+    </details>
+  </div>
+</section>
+
+<Relays why="Where a new account’s keys are published, a restored one’s are looked for, and signers on other devices are met." />
+
+<script>
+  import { accounts, extension, face, short, signInWithExtension, use } from '../scripts/accounts';
+  import { change, onChange } from '../scripts/accounts/db';
+  import { qr } from '../scripts/accounts/qr';
+  import { onPage } from '../scripts/page';
+  import { copies, during, ref } from '../scripts/ref';
+  import { relays, someRelays } from '../scripts/relays';
+
+  const VIA = { here: 'Its keys are in this browser', extension: 'In a browser extension', remote: 'With a signer elsewhere' };
+
+  onPage('[data-tool=accounts]', (place, signal) => {
+    const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
+    const button = (id: string) => $<HTMLButtonElement>(id);
+    const name = $<HTMLInputElement>('name');
+    const [typed, uri] = [$<HTMLTextAreaElement>('typed'), $<HTMLTextAreaElement>('uri')];
+
+    const show = async () => {
+      const { list, current } = await accounts();
+      if (signal.aborted) return;
+      $('yours').hidden = list.length === 0;
+      $('add-title').textContent = list.length === 0 ? 'Add an account' : 'Add another';
+      $('list').replaceChildren(
+        ...list.map((a) => {
+          const row = document.createElement('li');
+          const about = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = a.name;
+          const says = document.createElement('small');
+          says.textContent = `${short(a.identity)} · ${VIA[a.via]}`;
+          says.title = a.identity;
+          about.append(title, says);
+          const acts = document.createElement('div');
+          acts.className = 'acts';
+          const act = (text: string, f: (b: HTMLButtonElement) => void) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'act quiet small';
+            b.textContent = text;
+            b.addEventListener('click', () => f(b));
+            acts.append(b);
+            return b;
+          };
+          const using = act(a === current ? 'In use' : 'Use', () => use(a.identity));
+          using.disabled = a === current;
+          copies(act('Copy identity', () => {}), () => a.identity);
+          act('Rename', () => {
+            const to = prompt('What to call it, here alone', a.name)?.trim();
+            if (to) void change('accounts', a.identity, { name: to.slice(0, 64) });
+          });
+          act('Remove', (b) => {
+            const sure = a.via === 'here' ? `Remove ${a.name}? Without its 24 words, it’s gone for good. Apps that use it through this site stop.` : `Remove ${a.name} from this site? Its signer keeps it.`;
+            if (confirm(sure)) void during(b, 'Removing…', () => ref('forget', a.identity));
+          });
+          row.append(face(a), about, acts);
+          return row;
+        }),
+      );
+    };
+    const update = () => void show().catch((e: Error) => {
+      $('yours').hidden = false;
+      $('list').textContent = e.message;
+    });
+    onChange(update, signal);
+    update();
+
+    /** It's the one in use now, and what was typed for it goes. */
+    const added = (identity: string) => {
+      use(identity);
+      name.value = typed.value = uri.value = '';
+      $('yours').scrollIntoView({ block: 'center' });
+    };
+
+    const forgetWords = () => {
+      $('made').hidden = true;
+      $('words').replaceChildren();
+      button('make').hidden = false;
+    };
+    button('make').addEventListener('click', () =>
+      during(button('make'), 'Making its keys…', async () => {
+        const { words } = await ref('create');
+        if (signal.aborted) return;
+        $('words').replaceChildren(
+          ...words.split(' ').map((w) => {
+            const li = document.createElement('li');
+            li.textContent = w;
+            return li;
+          }),
+        );
+        $('made').hidden = false;
+        button('make').hidden = true;
+      }),
+    );
+    copies(button('copy-words'), () => [...$('words').children].map((w) => w.textContent).join(' '));
+    button('discard').addEventListener('click', forgetWords);
+    button('keep').addEventListener('click', () =>
+      during(button('keep'), 'Keeping it…', async () => {
+        added(await ref('keepMade', name.value, relays()));
+        forgetWords();
+      }),
+    );
+    button('restore').addEventListener('click', () => during(button('restore'), 'Making its keys…', async () => added(await ref('restore', typed.value, name.value, relays()))));
+
+    button('pair').addEventListener('click', () => during(button('pair'), 'Waiting for your signer…', async () => added(await ref('pair', uri.value, name.value))));
+    let waiting = false;
+    button('invite').addEventListener('click', () =>
+      during(button('invite'), 'Making a link…', async () => {
+        const { uri: link } = await ref('invite', someRelays());
+        if (signal.aborted) return;
+        waiting = true;
+        $('invite-uri').textContent = link;
+        $('invite-qr').innerHTML = qr(link);
+        $('invitation').hidden = false;
+        void ref('invited')
+          .then(async (take) => {
+            if (take) added(await ref('takeInvited', name.value));
+          })
+          .then(() => ($('invitation').hidden = true))
+          .catch((e: Error) => ($('invitation').querySelector('.note')!.textContent = `${e.message}. Make another link to try again.`))
+          .finally(() => (waiting = false));
+      }),
+    );
+    copies(button('copy-invite'), () => $('invite-uri').textContent);
+    signal.addEventListener('abort', () => waiting && void ref('uninvite').catch(() => {}));
+
+    // An extension may put itself in the page after this has run.
+    const look = () => {
+      const has = extension() !== undefined;
+      button('extension').hidden = !has;
+      $('extension-said').textContent = has ? 'One is here. It asks you which identity to use.' : 'There’s none in this browser that signs for Ankh. None is known yet, but one that does what the specification says works here.';
+    };
+    look();
+    $('extension').closest('details')!.addEventListener('toggle', look);
+    button('extension').addEventListener('click', () => during(button('extension'), 'Asking it…', async () => added(await signInWithExtension(name.value))));
+  });
+</script>

@@ -9,12 +9,12 @@ import { TOOLS } from '../../tools';
 import '../../styles/tools.css';
 ---
 
-<Base title="Tools" description="Make keys, sign a post, and check records and definitions, in your browser." look="tool">
+<Base title="Tools" description="Make accounts, sign and publish records, and check them, in your browser." look="tool">
   <main data-realm="cosmos">
     <header class="title">
       <div class="title-text">
         <h1>Tools</h1>
-        <p>Things to try the protocol with. They run the reference implementation in your browser, and send nothing anywhere.</p>
+        <p>Things to try the protocol with. They run the reference implementation in your browser. Your keys stay in it, and nothing goes to a relay but what you publish, your accounts’ own keys, and what signers say to each other.</p>
       </div>
       <Fragment set:html={titleSignHtml('D46')} />
     </header>

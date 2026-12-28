@@ -90,6 +90,8 @@ const fonts = [
         />
         <ul class="search-results" id="search-results" role="listbox" aria-label="Results" hidden></ul>
       </form>
+      <button type="button" class="icon-button who" popovertarget="who-menu" aria-label="Accounts" set:html={ICONS.person} />
+      <div id="who-menu" popover></div>
       <button type="button" class="icon-button theme-toggle" aria-label="Switch between light and dark" set:html={ICONS.sun + ICONS.moon} />
     </header>
     <div id="content">
@@ -98,5 +100,7 @@ const fonts = [
     <script src="../scripts/router.ts"></script>
     <script src="../scripts/site.ts"></script>
     <script src="../scripts/search.ts"></script>
+    <script src="../scripts/accounts/who.ts"></script>
+    <script src="../scripts/accounts/asks.ts"></script>
   </body>
 </html>
