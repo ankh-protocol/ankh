@@ -1470,6 +1470,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'room-leave': ROOM_LEAVE_DEFINITION,
   'join-request': JOIN_REQUEST_DEFINITION,
   invitation: INVITATION_DEFINITION,
+  'channel-message': CHANNEL_MESSAGE_DEFINITION,
+  'channel-request': CHANNEL_REQUEST_DEFINITION,
   site: SITE_DEFINITION,
   app: APP_DEFINITION,
   release: RELEASE_DEFINITION,
@@ -1478,8 +1480,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   issue: ISSUE_DEFINITION,
   'pull-request': PULL_REQUEST_DEFINITION,
   'issue-status': ISSUE_STATUS_DEFINITION,
-  'channel-message': CHANNEL_MESSAGE_DEFINITION,
-  'channel-request': CHANNEL_REQUEST_DEFINITION,
 };
 
 /** Every kind this repository defines, by name. */

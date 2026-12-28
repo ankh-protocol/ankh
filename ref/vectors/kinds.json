@@ -5767,6 +5767,78 @@
       }
     },
     {
+      "name": "channel-message (the spec's)",
+      "definition": {
+        "name": "channel-message",
+        "expires": "required",
+        "maxLifetime": 86400,
+        "readers": [
+          "body.to"
+        ],
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity",
+              "index": [
+                "exact"
+              ]
+            },
+            "key": {
+              "type": "cid"
+            },
+            "ciphertext": {
+              "type": "ciphertext"
+            }
+          },
+          "required": [
+            "to",
+            "ciphertext"
+          ]
+        }
+      },
+      "id": "bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge",
+      "indexes": {
+        "body.to": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "channel-request (the spec's)",
+      "definition": {
+        "name": "channel-request",
+        "expires": "required",
+        "maxLifetime": 86400,
+        "unlisted": "body.locator",
+        "body": {
+          "type": "object",
+          "fields": {
+            "locator": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_\\-]{43}",
+              "index": [
+                "exact"
+              ]
+            },
+            "ciphertext": {
+              "type": "ciphertext"
+            }
+          },
+          "required": [
+            "locator",
+            "ciphertext"
+          ]
+        }
+      },
+      "id": "bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky",
+      "indexes": {
+        "body.locator": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "site (the spec's)",
       "definition": {
         "name": "site",
@@ -8173,78 +8245,6 @@
           "exact"
         ],
         "body.mentions": [
-          "exact"
-        ]
-      }
-    },
-    {
-      "name": "channel-message (the spec's)",
-      "definition": {
-        "name": "channel-message",
-        "expires": "required",
-        "maxLifetime": 86400,
-        "readers": [
-          "body.to"
-        ],
-        "body": {
-          "type": "object",
-          "fields": {
-            "to": {
-              "type": "identity",
-              "index": [
-                "exact"
-              ]
-            },
-            "key": {
-              "type": "cid"
-            },
-            "ciphertext": {
-              "type": "ciphertext"
-            }
-          },
-          "required": [
-            "to",
-            "ciphertext"
-          ]
-        }
-      },
-      "id": "bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge",
-      "indexes": {
-        "body.to": [
-          "exact"
-        ]
-      }
-    },
-    {
-      "name": "channel-request (the spec's)",
-      "definition": {
-        "name": "channel-request",
-        "expires": "required",
-        "maxLifetime": 86400,
-        "unlisted": "body.locator",
-        "body": {
-          "type": "object",
-          "fields": {
-            "locator": {
-              "type": "string",
-              "pattern": "[A-Za-z0-9_\\-]{43}",
-              "index": [
-                "exact"
-              ]
-            },
-            "ciphertext": {
-              "type": "ciphertext"
-            }
-          },
-          "required": [
-            "locator",
-            "ciphertext"
-          ]
-        }
-      },
-      "id": "bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky",
-      "indexes": {
-        "body.locator": [
           "exact"
         ]
       }

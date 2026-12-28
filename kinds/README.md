@@ -59,6 +59,8 @@ for SHOULD use it, so that apps can read what others write.
 | `room-leave` | That someone left a room | none: regular | [Room leave](room-leave.md) |
 | `join-request` | Asks a space's owner to be let in, known to the two and their relays | none: regular | [Join request](join-request.md) |
 | `invitation` | A code that lets whoever has it into a space | random | [Invitation](invitation.md) |
+| `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
+| `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
 | `app` | A program people use, and the kinds it opens | the app's name | [App](app.md) |
 | `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
@@ -67,8 +69,6 @@ for SHOULD use it, so that apps can read what others write.
 | `issue` | Something to do or discuss about a repository | random | [Issue](issue.md) |
 | `pull-request` | Commits for a repository to take | random | [Pull request](pull-request.md) |
 | `issue-status` | What became of an issue or a pull request, as its repository's author says | made from its subject | [Issue status](issue-status.md) |
-| `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
-| `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
 
 ## Social
 
@@ -110,7 +110,15 @@ whatever other kinds are [made for rooms](room.md#kinds-for-rooms).
 **A space's owner** adds those they know. Others ask with a
 [Join request](join-request.md), and may have been sent an [Invitation](invitation.md).
 
-## Code
+**Between programs**, such as an app and a signer, a channel carries encrypted
+requests and answers, each a [Channel message](channel-message.md). An app that shows a
+URI to pair with leaves what it asks for in a [Channel request](channel-request.md).
+
+## Development
+
+A [Site](site.md) is a static website, whose files are on file servers. An
+[App](app.md) says what a program is and which kinds it opens, and each version of it is
+a [Release](release.md), with its files.
 
 A [Repository](repository.md) is a Git repository whose commits are on file servers,
 so it needs no Git server. Its [Repository state](repository-state.md) says where its
