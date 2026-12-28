@@ -68,8 +68,9 @@ export default function relayDev(): AstroIntegration {
           try {
             // Through Vite, so it has the vectors as they are now.
             const { officialKinds } = await importNow<typeof import('./kinds')>(server, '/src/kinds.ts');
+            const { REPO } = await importNow<typeof import('./paths')>(server, '/src/paths.ts');
             const headers = new Headers(Object.entries(req.headers).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])));
-            const response = definition(new Request(url, { method: req.method, headers }), url, officialKinds());
+            const response = definition(new Request(url, { method: req.method, headers }), url, officialKinds(REPO));
             res.writeHead(response.status, Object.fromEntries(response.headers));
             if (response.body) Readable.fromWeb(response.body as never).pipe(res);
             else res.end();

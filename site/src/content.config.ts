@@ -25,7 +25,7 @@ const PIPELINE = ['markdown.ts', 'diagram.ts', 'glyphs.ts', 'ink.ts', 'facts.ts'
 /** kinds.ts as it is now: a fresh import after it changes, since the one before stays cached. */
 let kindsVersion = 0;
 const kindExamples = async (): Promise<string> =>
-  (await import(/* @vite-ignore */ `./kinds.ts?v=${kindsVersion}`)).kindExamples();
+  (await import(/* @vite-ignore */ `./kinds.ts?v=${kindsVersion}`)).kindExamples(REPO);
 
 /** The pages site.ts lists now. */
 let pagesVersion = 0;

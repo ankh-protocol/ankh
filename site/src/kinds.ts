@@ -1,12 +1,13 @@
 // The kinds this repository defines, from the vectors, each with its definition
 // checked against its id, and a valid record of it from the record vectors:
-// what the All kinds page ends with (kindExamples), and the canonical bytes
-// served at /files/<kind>.json (pages/files/[id].ts).
+// what the All kinds page ends with (kindExamples), the ids that stand with the
+// definitions in the text (kindOf), and the canonical bytes served at
+// /files/<kind>.json (pages/files/[id].ts). Each is given the repository's root, as
+// astro.config.mjs imports this before there's a REPO (paths.ts).
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO } from './paths';
 
 /**
  * JSON in canonical form (05 §1, RFC 8785): members sorted by their names'
@@ -53,12 +54,12 @@ export interface Kind {
   example: unknown;
 }
 
-const vectors = (name: string) => JSON.parse(readFileSync(join(REPO, 'ref/vectors', name), 'utf8'));
+const vectors = (root: string, name: string) => JSON.parse(readFileSync(join(root, 'ref/vectors', name), 'utf8'));
 
 /** The kinds this repository defines. Throws if a definition doesn't hash to its kind. */
-export function officialKinds(): Kind[] {
-  const valid: { name: string; id: string; definition: unknown }[] = vectors('kinds.json').valid;
-  const cases: { record: { kind: string }; expected: { valid: boolean } }[] = vectors('records.json').cases;
+export function officialKinds(root: string): Kind[] {
+  const valid: { name: string; id: string; definition: unknown }[] = vectors(root, 'kinds.json').valid;
+  const cases: { record: { kind: string }; expected: { valid: boolean } }[] = vectors(root, 'records.json').cases;
   const found = valid.flatMap(({ name: title, id, definition }) => {
     const name = /^([a-z-]+) \(the spec's\)$/.exec(title)?.[1];
     if (!name) return [];
@@ -75,9 +76,15 @@ export function officialKinds(): Kind[] {
   return found;
 }
 
+/** The id of the kind that JSON in the text defines, if it's one of this repository's, whole and exact. */
+export function kindOf(definition: unknown, root: string): string | undefined {
+  const bytes = Buffer.from(canonical(definition), 'utf8');
+  return officialKinds(root).find((k) => k.bytes.equals(bytes))?.id;
+}
+
 /** What the All kinds page ends with: each kind's id, and a record of it, in Markdown. */
-export function kindExamples(): string {
-  const each = officialKinds().map(
+export function kindExamples(root: string): string {
+  const each = officialKinds(root).map(
     (k) => `### \`${k.name}\`
 
 <a href="/files/${k.id}.json"><code>${k.id}</code></a>

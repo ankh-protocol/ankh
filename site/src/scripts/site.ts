@@ -13,14 +13,16 @@ document.querySelector('.theme-toggle')?.addEventListener('click', () => {
 });
 
 document.addEventListener('click', async (e) => {
-  const button = (e.target as Element).closest<HTMLButtonElement>('.code .copy');
+  const button = (e.target as Element).closest<HTMLButtonElement>('.copy');
   if (!button) return;
-  const code = button.closest('.code')!.querySelector('pre code')!;
+  // A kind's id, or the code of the block that it's on.
+  const code = button.closest('.kind-id')?.querySelector('code') ?? button.closest('.code')!.querySelector('pre code')!;
+  const label = (button.dataset.label ??= button.textContent ?? '');
   try {
     await navigator.clipboard.writeText(code.textContent ?? '');
     button.textContent = 'Copied';
   } catch {
     button.textContent = 'Failed';
   }
-  setTimeout(() => (button.textContent = 'Copy'), 1500);
+  setTimeout(() => (button.textContent = label), 1500);
 });

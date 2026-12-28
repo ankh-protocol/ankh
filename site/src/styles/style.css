@@ -484,6 +484,16 @@ a code { color: inherit; }
 .code:hover .copy, .copy:focus-visible { opacity: 1; }
 .copy:hover { color: var(--fg); }
 
+/* A kind's id, and its definition's file: in the title of its page, and on its definition. */
+.kind-id { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.kind-id code { flex: 0 1 auto; margin-right: 0.3rem; font-size: 0.82rem; line-height: 1.5; user-select: all; }
+.kind-id :is(.copy, a) { padding: 0.15rem 0.65rem; border-radius: 99px; background: var(--panel); color: var(--fg-soft); font: 600 0.85rem/1.5 var(--sans); text-decoration: none; opacity: 1; }
+.kind-id :is(.copy, a):hover { color: var(--fg); }
+.code .kind-id { padding: 0.8rem 1.6rem 0; }
+.title .kind-id { margin-top: 1.8rem; }
+.title .kind-id :is(.copy, a) { background: rgba(255, 255, 255, 0.14); color: #fff; text-shadow: none; }
+.title .kind-id :is(.copy, a):hover { background: rgba(255, 255, 255, 0.26); }
+
 pre { margin: 0; padding: 0.9rem 1.6rem 1.5rem; overflow-x: auto; color: var(--code-fg); font-size: 0.9rem; line-height: 1.65; scrollbar-width: thin; scrollbar-color: var(--code-line) transparent; }
 pre code { color: inherit; font-size: 1em; overflow-wrap: normal; }
 .code.plain pre { padding-top: 1.5rem; }

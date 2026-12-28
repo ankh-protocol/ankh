@@ -6,11 +6,11 @@
 //   other sites open in a new tab.
 // - rehypeSections: a section of the same page, as in §2, becomes a link to it.
 // - rehypeCode: code blocks in a frame with what they show and a copy button,
-//   and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
+//   a kind's id with its definition, and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
 // - rehypeProse: tables in a scrolling wrapper, section numbers and links on
 //   headings, RFC 2119 key words in small caps.
 // - rehypeChapters: the overview's list of chapters, the Rosetta Stone, and
-//   each page's title in a header with its summary and its hieroglyph.
+//   each page's title in a header with its summary, its kind's id and its hieroglyph.
 
 import { relative, sep } from 'node:path';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
@@ -85,6 +85,15 @@ export function rehypeSections() {
 
 const LANG_LABELS: Record<string, string> = { sh: 'Shell', bash: 'Shell', shell: 'Shell' };
 
+/** A kind's id, to copy, and its definition's file. */
+const kindId = (id: string): Element =>
+  h('div', { className: ['kind-id'] }, [
+    h('code', id),
+    ' ',
+    h('button', { type: 'button', className: ['copy'] }, 'Copy id'),
+    h('a', { href: `/files/${id}.json` }, 'JSON file'),
+  ]);
+
 /** How many characters of an example and its label fit on a line. */
 const LINE = 72;
 
@@ -108,6 +117,7 @@ export function rehypeCode() {
           h('div', { className: ['code-title'] }, head?.children ?? label),
           h('button', { type: 'button', className: ['copy'], ariaLabel: 'Copy code' }, 'Copy'),
         ]),
+        ...(head?.kind ? [kindId(head.kind)] : []),
         node,
       ]);
       return SKIP;
@@ -220,6 +230,9 @@ function title(tree: Root, page: Page) {
   const rest = tree.children.slice(index + 1);
   const end = rest.findIndex((n) => n.type === 'element' && n.tagName !== 'p');
   const lede = rest.slice(0, end < 0 ? rest.length : end).filter((n): n is Element => n.type === 'element');
+  // A kind's page has its id there, from the definition on it.
+  let kind: string | undefined;
+  if (page.src.startsWith('kinds/')) visit(tree, 'element', (n) => void (kind ??= n.data?.head?.kind));
   // One that introduces what's after it stays with that.
   const about = Math.min(LEDE, lede.at(-1) && toString(lede.at(-1)!).trim().endsWith(':') ? lede.length - 1 : lede.length);
   tree.children.splice(
@@ -230,6 +243,7 @@ function title(tree: Root, page: Page) {
         h('p', { className: ['eyebrow'] }, m ? `${section}, chapter ${Number(m[1])}` : section),
         h1,
         ...lede.slice(0, about),
+        ...(kind ? [kindId(kind)] : []),
       ]),
       titleSign(page.sign),
     ]),

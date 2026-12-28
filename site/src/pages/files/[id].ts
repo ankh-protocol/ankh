@@ -6,8 +6,9 @@
 
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { officialKinds } from '../../kinds';
+import { REPO } from '../../paths';
 
-export const getStaticPaths = (() => officialKinds().flatMap((k) => [`${k.id}.json`, k.id].map((id) => ({ params: { id }, props: { bytes: k.bytes } })))) satisfies GetStaticPaths;
+export const getStaticPaths = (() => officialKinds(REPO).flatMap((k) => [`${k.id}.json`, k.id].map((id) => ({ params: { id }, props: { bytes: k.bytes } })))) satisfies GetStaticPaths;
 
 export const GET: APIRoute = ({ props }) =>
   new Response(new Uint8Array(props.bytes), { headers: { 'Content-Type': 'application/json' } });

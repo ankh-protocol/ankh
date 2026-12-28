@@ -12,6 +12,7 @@ import { h } from 'hastscript';
 import type { Code, Root as MdRoot } from 'mdast';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
+import { kindOf } from '../kinds';
 import { anatomy } from './anatomy';
 import { type Definition, type Docs, docsOf } from './docs';
 import { Explainer } from './explain';
@@ -24,6 +25,8 @@ import { renderTip, type Tip } from './tip';
 export interface Head {
   tone: string;
   children: ElementContent[];
+  /** The id of the kind it defines, if it's the whole definition of one that the site serves. */
+  kind?: string;
 }
 
 declare module 'hast' {
@@ -249,6 +252,7 @@ export function rehypeExamples({ root }: { root: string }) {
       const types = type.split(' ').filter(Boolean);
       try {
         let label: Label;
+        let kind: string | undefined;
         if (language === 'http') {
           node.children = page.http(source, types);
           label = httpLabel(source);
@@ -260,10 +264,11 @@ export function rehypeExamples({ root }: { root: string }) {
           node.children = children;
           if (drawing) drawings.set(node, drawing);
           label = jsonLabel(page.docs, types, values);
+          if (type === 'definition') kind = kindOf(toJson(values[0]!), root);
         }
         // `no-highlight` is for the highlighter, and the head for rehypeCode, which puts it above the block.
         node.properties = { className: ['hljs', 'no-highlight', `language-${language}`] };
-        const head: Head = { tone: label.tone, children: page.head(label) };
+        const head: Head = { tone: label.tone, children: page.head(label), kind };
         node.data = Object.assign(node.data ?? {}, { head }) as Element['data'];
       } catch (e) {
         throw new Error(`${file.path}: in a block of ${type || language}: ${(e as Error).message}\n${source.slice(0, 200)}`, { cause: e });
