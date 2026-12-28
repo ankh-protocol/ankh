@@ -1,0 +1,156 @@
+// 02 §4: conditions on a record's size, work and arrival, which SQL checks, find what the reference finds.
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { byteLength, cidOf, MemoryBackend, rawCid, Store, timestamp, workOf, type AnkhRecord } from '../../ref/src/index.ts';
+import { DEFINITIONS, K, makeIdentity, T0, teach } from '../../ref/test/helpers.ts';
+import { SqliteBackend } from '../src/sqlite.ts';
+
+const people = ['ana', 'ben', 'cat'].map((n) => makeIdentity('meta/' + n));
+const KEY = rawCid(new Uint8Array(0));
+
+/** A record with a blank signature, which `put` doesn't check, made over until its id has some work. */
+function make(fields: Record<string, unknown>, work: number): AnkhRecord {
+  for (let i = 0; ; i++) {
+    const f = { ...fields, key: KEY, nonce: String(i) };
+    const id = cidOf(f);
+    if (workOf(id) >= work) return { id, ...f, sig: 'A'.repeat(888) } as unknown as AnkhRecord;
+  }
+}
+
+let now = T0;
+const both = (maxRead?: { page: number; set: number }) => {
+  const backends = [new MemoryBackend(), new SqliteBackend(':memory:')];
+  return backends.map((backend) => {
+    const s = new Store(() => now, { backend, ...(maxRead && backend instanceof SqliteBackend ? { maxRead } : {}) });
+    s.accepts = () => true;
+    for (const d of [DEFINITIONS.statement, DEFINITIONS.article]) teach(s, d);
+    return s;
+  }) as [Store, Store];
+};
+
+const records = Array.from({ length: 240 }, (_, i) => {
+  const time = timestamp(T0 + 1_000 * Math.floor(i / 2));
+  const author = people[i % 3]!.identity;
+  const body = { title: 'x', content: 'x'.repeat((i * 37) % 400), topics: i % 7 === 0 ? ['c', 'd'] : [i % 2 === 0 ? 'a' : 'b'] };
+  const work = i % 30 === 0 ? 9 : i % 47 === 0 ? 11 : 0;
+  // Some are versions of an address.
+  if (i % 5 !== 0) return make({ author, kind: K.statement, published: time, body: { content: body.content, topics: body.topics } }, work);
+  return make({ author, kind: K.article, slot: 's' + (i % 25), published: timestamp(T0), updated: time, body }, work);
+});
+const sizes = records.map(byteLength).sort((a, b) => a - b);
+const middle = sizes[120]!;
+const when = timestamp(T0 + 60_000);
+
+const CONDITIONS: Record<string, unknown>[] = [
+  // Indexed, and few.
+  ...[8, 9, 10, 40].map((n) => ({ 'meta.work': { $gte: n } })),
+  { 'meta.work': { $gt: 8 } },
+  { 'meta.work': { $gt: 7 } },
+  { 'meta.work': { $gte: 2, $lte: 9 } },
+  { 'meta.work': workOf(records[30]!.id) },
+  { 'meta.work': { $in: [0, 9, 10] } },
+  { 'meta.work': { $in: [9, 11] } },
+  { 'meta.work': { $in: [] } },
+  // Not indexed, or not by itself.
+  { 'meta.work': 0 },
+  { 'meta.work': { $gte: 1 } },
+  { 'meta.work': { $lt: 1 } },
+  { 'meta.work': { $ne: 0 } },
+  { 'meta.work': { $not: { $gte: 9 } } },
+  { $or: [{ 'meta.work': { $gte: 9 } }, { 'meta.bytes': { $gt: sizes[230]! } }] },
+  { $and: [{ 'meta.work': { $gte: 1 } }, { 'meta.work': { $lt: 4 } }] },
+  { 'meta.bytes': { $lte: middle } },
+  { 'meta.bytes': { $gt: middle } },
+  { 'meta.bytes': { $gte: middle, $lt: sizes[180]! } },
+  { 'meta.bytes': sizes[3]! },
+  { 'meta.bytes': { $lt: 1 } },
+  { 'meta.bytes': { $gt: middle }, 'meta.work': { $gte: 1 } },
+  { 'meta.received': { $lte: when } },
+  { 'meta.received': { $gt: when }, 'meta.work': { $gte: 2 } },
+  { 'meta.received': when },
+];
+const WITH: Record<string, unknown>[] = [
+  {},
+  { kind: K.statement },
+  { kind: { $in: [K.statement, K.article] } },
+  { author: people[1]!.identity },
+  { 'body.topics': { $in: ['a', 'b'] } },
+  // Each has both.
+  { kind: K.statement, 'body.topics': { $in: ['c', 'd'] } },
+  { kind: K.article, author: { $in: people.slice(0, 2).map((p) => p.identity) } },
+];
+
+/** All that a query finds, page by page, and how many pages that took. */
+function read(s: Store, q: object): { ids: string[]; pages: number } {
+  const ids: string[] = [];
+  let after: string | undefined;
+  let pages = 0;
+  do {
+    const p = s.page(q, after === undefined ? {} : { after });
+    ids.push(...p.records.map((e) => e.id));
+    after = p.next;
+    assert.ok(++pages < 1_000, 'it goes on');
+  } while (after !== undefined);
+  return { ids, pages };
+}
+
+test('conditions on size, work and arrival: the same records, in the same order, and the same counts', () => {
+  const [mem, sql] = both({ page: 3, set: 100_000 });
+  for (const e of records) {
+    now += 500;
+    assert.deepEqual(sql.put(e), mem.put(e));
+  }
+  let found = 0;
+  let short = 0;
+  for (const c of CONDITIONS) {
+    for (const w of WITH) {
+      const where = { ...w, ...c };
+      for (const o of [{}, { versions: 'all' }, { sort: { updated: 1 }, versions: 'all' }, { sort: { 'meta.seq': -1 } }, { sort: { 'meta.seq': 1 }, versions: 'all' }]) {
+        const q = { where, ...o };
+        const want = mem.query(q).map((e) => e.id);
+        const got = read(sql, { ...q, limit: 7 });
+        assert.deepEqual(got.ids, want, JSON.stringify(q));
+        found += want.length;
+        if (got.pages > Math.ceil(want.length / 7) + 1) short++;
+      }
+      for (const versions of ['current', 'all']) {
+        assert.equal(sql.count({ where, versions }), mem.count({ where, versions }), 'count ' + JSON.stringify(where));
+        assert.deepEqual(sql.split({ where, versions, split: 5 }), mem.split({ where, versions, split: 5 }), 'split ' + JSON.stringify(where));
+      }
+    }
+  }
+  assert.ok(found > 10_000);
+  assert.ok(short > 50, 'some pages end at what was passed over, not at a record');
+});
+
+test('few of a size, or with work, are found among many without reading the others', () => {
+  const [, sql] = both({ page: 20, set: 20 });
+  for (const e of records) sql.put(e);
+  // Enough that a kind is no longer rare.
+  for (let i = 0; i < 1_000; i++) sql.put(make({ author: people[0]!.identity, kind: K.statement, published: timestamp(T0 + i), body: { content: 'more' } }, 0));
+  const long = Math.max(...records.filter((e) => e.kind === K.statement).map(byteLength));
+  for (const c of [{ 'meta.work': { $gte: 11 } }, { 'meta.bytes': { $gte: long } }]) {
+    const where = { kind: K.statement, ...c };
+    const { records: page, next } = sql.page({ where });
+    assert.ok(page.length > 0 && page.length < 20);
+    assert.equal(next, undefined, 'in one page');
+    assert.equal(sql.count({ where }), page.length);
+    // As a subquery too, which can't be cut short.
+    assert.ok(sql.query({ where: { 'meta.uri': { $in: { $from: where, $select: 'meta.uri' } } } }).length === page.length);
+  }
+});
+
+test('a page that finds nothing ends too, after reading so many, and the next goes on from there', () => {
+  const [, sql] = both({ page: 5, set: 5 });
+  for (const e of records) sql.put(e);
+  const where = { 'meta.received': { $gt: timestamp(now + 1_000) } };
+  for (const sort of [{ published: -1 }, { updated: 1 }, { 'meta.seq': 1 }]) {
+    const { ids, pages } = read(sql, { where, sort, versions: 'all' });
+    assert.deepEqual(ids, []);
+    // Ten passed over count as one read.
+    assert.ok(pages >= records.length / 60 && pages <= records.length / 40 + 1, pages + ' pages');
+  }
+  // What can't be cut short is refused.
+  assert.throws(() => sql.count({ where, versions: 'all' }), { code: 'unsupported' });
+});

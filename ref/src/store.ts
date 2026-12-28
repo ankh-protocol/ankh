@@ -83,9 +83,9 @@ import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
 import { DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
-import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row } from './backend.ts';
+import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row } from './backend.ts';
 
-export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
+export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
 
 /**
  * A record the store has: just stored, or already there. Of a version just
@@ -147,6 +147,9 @@ const removed = (author: string, space: string) => `${space} ${author}`;
 export const MAX_FUTURE_MS = 10 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** What a row that a backend passed over counts for toward `maxRead`: it takes about a tenth of reading a record. */
+const PASSED = 0.1;
 
 /** A refusal of what a check threw on. */
 function refusalOf(err: unknown): PutResult {
@@ -633,8 +636,7 @@ export class Store {
     if (path === undefined || !isObject(e.body)) return false;
     const value = valueAt(path, e);
     if (typeof value !== 'string') return false;
-    const scan = this.backend.scan({ where: { kind: e.kind, [path]: value }, versions: 'current', sort: 'published', dir: -1, now: timestamp(this.now()) });
-    for (const { record } of scan.rows) if (record.kind === e.kind && valueAt(path, record) === value && !this.isExpired(record)) return true;
+    for (const record of this.candidates({ kind: e.kind, [path]: value }, 'current', 'published')) if (record.kind === e.kind && valueAt(path, record) === value && !this.isExpired(record)) return true;
     return false;
   }
 
@@ -680,11 +682,11 @@ export class Store {
   dropIdle(before: number, used: (author: string) => number | undefined = () => undefined): string[] {
     const now = timestamp(this.now());
     const byAuthor = new Map<string, AnkhRecord[]>();
-    for (const row of this.backend.scan({ where: { kind: KEY_KIND }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
-      if (row.record.kind !== KEY_KIND) continue;
-      const keys = byAuthor.get(row.record.author) ?? [];
-      keys.push(row.record);
-      byAuthor.set(row.record.author, keys);
+    for (const record of this.candidates({ kind: KEY_KIND }, 'all', 'updated')) {
+      if (record.kind !== KEY_KIND) continue;
+      const keys = byAuthor.get(record.author) ?? [];
+      keys.push(record);
+      byAuthor.set(record.author, keys);
     }
     const dropped: string[] = [];
     for (const [author, keys] of byAuthor) {
@@ -702,16 +704,20 @@ export class Store {
 
   /** Does the store hold a record of this author's other than its key records and homes? */
   private hasOtherRecords(author: string, now: string): boolean {
-    for (const row of this.backend.scan({ where: { author, kind: { $nin: [KEY_KIND, HOMES_KIND] } }, versions: 'all', sort: 'updated', dir: -1, now }).rows) {
-      if (row.record.author === author && row.record.kind !== KEY_KIND && row.record.kind !== HOMES_KIND) return true;
+    for (const record of this.candidates({ author, kind: { $nin: [KEY_KIND, HOMES_KIND] } }, 'all', 'updated')) {
+      if (record.author === author && record.kind !== KEY_KIND && record.kind !== HOMES_KIND) return true;
     }
     return false;
   }
 
+  /** The records the backend finds for a filter, latest first, and perhaps others, which whoever asks checks. */
+  private *candidates(where: Filter, versions: 'current' | 'all', sort: 'published' | 'updated'): Generator<AnkhRecord> {
+    for (const row of this.backend.scan({ where, versions, sort, dir: -1, now: timestamp(this.now()) }).rows) if (!('passed' in row)) yield row.record;
+  }
+
   /** Does the store hold a key record of this identity (10 §3)? */
   knows(author: string): boolean {
-    const scan = this.backend.scan({ where: { author, kind: KEY_KIND }, versions: 'all', sort: 'updated', dir: -1, now: timestamp(this.now()) });
-    for (const row of scan.rows) if (row.record.author === author && row.record.kind === KEY_KIND) return true;
+    for (const record of this.candidates({ author, kind: KEY_KIND }, 'all', 'updated')) if (record.author === author && record.kind === KEY_KIND) return true;
     return false;
   }
 
@@ -1001,10 +1007,16 @@ export class Store {
     const out: Row[] = [];
     let read = 0;
     if (scan.sorted) {
-      let last: Row | undefined;
+      let last: Row | Passed | undefined;
+      const where = (row: Row | Passed) => ('passed' in row ? row.passed : this.position(row, r));
       for (const row of scan.rows) {
+        if ('passed' in row) {
+          if ((read += PASSED) > this.maxRead.page) return { rows: out, next: row.passed };
+          last = row;
+          continue;
+        }
         if (row.score !== undefined) r.scores.set(row.record.id, row.score);
-        if (++read > this.maxRead.page) return { rows: out, next: this.position(last!, r) };
+        if (++read > this.maxRead.page) return { rows: out, next: where(last!) };
         last = row;
         if (!this.admits(row.record, r)) continue;
         if (out.length === limit) return { rows: out, next: this.position(out.at(-1)!, r) };
@@ -1013,8 +1025,8 @@ export class Store {
       return { rows: out };
     }
     for (const row of scan.rows) {
-      if (++read > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
-      if (this.admits(row.record, r)) out.push(row);
+      if ((read += 'passed' in row ? PASSED : 1) > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
+      if (!('passed' in row) && this.admits(row.record, r)) out.push(row);
     }
     let sorted = out.map((row) => ({ row, p: this.position(row, r) })).sort((a, b) => comparePositions(a.p, b.p, r.dir));
     if (after) sorted = sorted.filter((x) => comparePositions(x.p, after, r.dir) > 0);
@@ -1053,8 +1065,8 @@ export class Store {
     const out: AnkhRecord[] = [];
     let read = 0;
     for (const row of scan.rows) {
-      if (++read > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
-      if (this.admits(row.record, r)) out.push(row.record);
+      if ((read += 'passed' in row ? PASSED : 1) > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
+      if (!('passed' in row) && this.admits(row.record, r)) out.push(row.record);
     }
     return out;
   }

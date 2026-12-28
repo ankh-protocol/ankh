@@ -19,6 +19,11 @@ export interface Row {
   score?: number;
 }
 
+/** A row a sorted scan read and passed over, as the filter doesn't match it, without its record: where it is in the query's order. */
+export interface Passed {
+  passed: Position;
+}
+
 /** What a store gives a record when it takes it (02 §4.2, §4.3): its `meta.seq` and `meta.received`. */
 export interface Arrival {
   seq: number;
@@ -48,10 +53,11 @@ export interface ScanOptions {
  * Candidates for a query: every record the filter matches, and perhaps others,
  * which the Store checks. `sorted` means they come in the query's order from
  * `after` on, so the Store can stop reading after a page; otherwise they come
- * in any order, and the Store reads them all and sorts them itself.
+ * in any order, and the Store reads them all and sorts them itself. A backend
+ * that passes over many rows says so of each, so that the Store can stop there.
  */
 export interface Scan {
-  rows: Iterable<Row>;
+  rows: Iterable<Row | Passed>;
   sorted: boolean;
 }
 
