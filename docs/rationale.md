@@ -540,8 +540,7 @@ and web links to one host, which would have to stay up for as long as the links 
   nothing new.
 
 The cost: `nonce` sorts last, so each try rehashes about 120 bytes. In
-JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s
-(`npm run measure:work`).
+JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s.
 
 ### Unsupported, not invalid
 
@@ -590,8 +589,8 @@ kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
   would make that kind part of it, and no one could replace it. So what's
   said of `mentions`, or of who gets a comment, is said of kinds, not of
   relays.
-- The specification says it by where things are: `spec/` has what every
-  implementation needs, and `kinds/` what an app picks from.
+- It shows in where things are: the [specification](../spec/README.md) has what every
+  implementation needs, and [the kinds](../kinds/README.md) what an app picks from.
 - Its chapters go from what the rest is built on to what can be done without.
   Identities are first, as every record is by one. Spaces are the last that
   records and relays are built around, and signers and push build on both.
@@ -1741,9 +1740,6 @@ of its own as it lacks. Queries, and answers compressed, without headers:
 The cost: a relay has to be told of every record that comes or goes to keep its
 pieces, and reads every id the first time, or when it doesn't keep them.
 
-`npm run measure:sync` in `ref/` measures following and ranges, and
-`npm run bench` in `relay/` the time.
-
 Rejected:
 
 - **Buckets by hash**, such as by an id's first digit. New records land in all of
@@ -2542,9 +2538,10 @@ clashes, as definitions are files too, and errors, tokens and `/info` are the sa
 It's in the specification, not left to each app, as people should be able to
 change apps and still upload where they did.
 
-The relay in this repository is one unless told not to be. Whoever runs a relay for
+The reference relay is one unless told not to be. Whoever runs a relay for
 themselves or a community needs somewhere for its pictures, and one program, one URL
-and one set of keys is less to run. `files/` is for files on a machine of their own.
+and one set of keys is less to run. The reference file server is for files on a machine
+of their own.
 
 **`PUT` at the file's own URL.** The client has the hash before it starts, so the
 request says what the file will be, can be repeated safely, and can have a token

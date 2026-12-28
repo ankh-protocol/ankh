@@ -21,7 +21,7 @@ import { rehypeDiagrams } from './src/diagram.ts';
 import { rehypeExamples, rehypeInline, remarkExamples } from './src/explain/blocks.ts';
 import { live, livePipeline } from './src/live.ts';
 import relayDev from './src/relay-dev.ts';
-import { rehypeChapters, rehypeCode, rehypeProse, rehypeSections, remarkLinks } from './src/markdown.ts';
+import { rehypeChapters, rehypeCode, rehypeProse, rehypeSections, remarkLinks, remarkReaders } from './src/markdown.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
@@ -44,6 +44,7 @@ export default defineConfig({
       smartypants: false,
       remarkPlugins: [
         [live('markdown.ts', remarkLinks), { root }],
+        [live('markdown.ts', remarkReaders), { root }],
         live('explain/blocks.ts', remarkExamples),
       ],
       rehypePlugins: [

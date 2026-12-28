@@ -19,10 +19,6 @@ This one is an example, and its secret is in the test vectors. Never use it.
 | [`cells.json`](../ref/picture/cells.json) | Where each sign and sun goes, and how large |
 | [`example.svg`](../ref/picture/example.svg) | The ankh above |
 
-The reference implementation is
-[`ref/src/picture/`](../ref/src/picture/index.ts): `drawSecret` makes the SVG, and
-`readPicture` takes the pixels of any image.
-
 ## 1. What must be the same
 
 | | |

@@ -185,10 +185,6 @@ export function realmOf(page: Page): Realm {
   return contents.slice(0, at).findLast((p) => 'part' in p)?.realm ?? realm;
 }
 
-/** The files a page is made from, as its footer names them. */
-export const sources = (page: Page) =>
-  page.adds === 'examples' ? [page.src, 'ref/vectors/kinds.json', 'ref/vectors/records.json'] : [page.src];
-
 /** Where what a page's examples say when pointed at is (pages/tips). */
 export const tipsOf = (page: Page) => `/tips/${slugOf(page)}.json`;
 
@@ -214,7 +210,7 @@ export function resolveLink(href: string, fromSrc: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('#')) return href;
   const [path, hash] = href.split('#');
   const target = posix.normalize(posix.join(posix.dirname(fromSrc), path));
-  const to = bySrc.get(target)?.path ?? ALIASES[target];
+  const to = bySrc.get(target)?.path ?? ALIASES[target] ?? /^ref(\/vectors\/\w+\.json)$/.exec(target)?.[1];
   if (!to) return null;
   return to + (hash ? `#${hash}` : '');
 }

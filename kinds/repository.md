@@ -83,7 +83,7 @@ pushes, says what becomes of issues, and uploads:
 
 ## Cloning
 
-[`git-remote-ankh`](../git/README.md) lets Git use repositories on Ankh, by either of
+`git-remote-ankh` lets Git use repositories on Ankh, by either of
 these:
 
 ```

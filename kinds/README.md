@@ -1,8 +1,8 @@
 # All kinds
 
 A **kind** is the hash of a definition ([03](../spec/03-definitions.md)), so
-anyone can make one, and nobody has to register it. These are the kinds this
-repository defines.
+anyone can make one, and nobody has to register it. These are the kinds
+defined here.
 
 ## The protocol's kinds
 

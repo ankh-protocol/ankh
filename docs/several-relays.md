@@ -25,8 +25,6 @@ This is what a page of 20 posts by 9 people costs, as relays compress it:
 | Only `author`, `published` and `content` | 2.7 |
 | Only ids and times | 1.1 |
 
-`npm run measure:reading` in `ref/` measures it.
-
 In this guide, `<me>` stands for the user's identity.
 
 ## Is it what you need?
@@ -267,7 +265,6 @@ Once a day or so, ask for the fingerprints of what the app has
 If they're the app's own, nothing is missing, and that took one request of about
 1 KB, for 10,000 records too. Where one differs,
 [07 §6.2](../spec/07-relays.md#62-comparing) says how to find which.
-`findMissing` in `ref/src/sync.ts` does it.
 
 - **Fingerprint only what the query can find.** Records in spaces, of kinds with
   `readers`, and unlisted ones aren't in the relay's

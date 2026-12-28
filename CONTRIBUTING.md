@@ -103,6 +103,16 @@ no build step. The others import from `ref/`, so install its dependencies first.
 (cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
 ```
 
+Numbers in the text come from these. Run them again if what they measure changed:
+
+| | Measures |
+| --- | --- |
+| `npm run measure:reading` in `ref/` | What a page of a feed costs ([Several relays](docs/several-relays.md)) |
+| `npm run measure:sync` in `ref/` | Following and comparing ([Relays compare by ranges of time](docs/rationale.md#relays-compare-by-ranges-of-time)) |
+| `npm run measure:work` in `ref/` | Proof of work |
+| `npm run measure` in `ref/` | JSON, compressed, against a binary layout |
+| `npm run bench` in `relay/` | How long the relay takes |
+
 For a protocol change run all six. For Markdown alone, `site/`'s, and
 `ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
 read those.
@@ -118,6 +128,13 @@ read those.
 
 ## Writing
 
+- **What's in `docs/`, `spec/` and `kinds/`, and the READMEs of `ref/vectors/` and
+  `ref/schemas/`, are pages of a website.** Write for someone who reads it there, has
+  never seen this repository, and can't run or open anything in it. So no commands,
+  such as `npm run`, no paths of its files or folders, no "this repository", and
+  nothing on how a page, a number or a file is made: that goes here, or in the README
+  of the code. A link is to another page, or to a file that the site serves. The build
+  fails on a link to anything else, and on commands and paths in the text.
 - Plain, short sentences that say exactly what's required. MUST, SHOULD and
   MAY only as in RFC 2119.
 - State each rule once and link to it elsewhere, as
@@ -128,8 +145,18 @@ read those.
 - **Every `json` code block says what it shows** after the language:
   ```` ```json record ````, `definition`, `query`, `post.body`. Strings of the
   protocol's own are blocks of theirs: `identity`, `uri`, `cid`, `key`. The site
-  explains each name and value from it, and its build fails if it can't.
-  [ref/schemas/README.md](ref/schemas/README.md#on-this-site) lists them.
+  explains each name and value from it, and its build fails if it can't:
+
+  | Block | Shows |
+  | --- | --- |
+  | `json record`, `json definition`, `json query`… | One of those, or some members of one |
+  | `json post.body` | Fields of a kind, or what's in one of them that's encrypted |
+  | `json type.fields` | Fields as a definition has them |
+  | `http publish` | A request or answer whose body is that |
+  | `identity`, `uri`, `cid`, `key`, `timestamp` | One string of that form |
+  | `diagram push` and others | Boxes and arrows, which are a moving picture on the site: the names are in `site/src/sim/index.ts` |
+  | `notation` | A formula of [05](spec/05-encoding.md) or [06](spec/06-encryption.md) |
+
 - **A diagram is a `diagram` block** of boxes and arrows in text, which
   `site/src/diagram.ts` says how to write, with a name after `diagram`. The site
   shows a moving picture of that name instead, and its build fails without one: what's

@@ -269,9 +269,7 @@ what it gets.
 - 2,800 bytes are 3,734 in base64url, which leaves room for the rest in the
   4,096 that Apple and Google take.
 
-How an app subscribes with its own gateway is between the two. A
-[reference gateway](../push/) does it for both, and says how each platform's
-apps receive pushes.
+How an app subscribes with its own gateway is between the two.
 
 ## 6. Security considerations
 

@@ -21,27 +21,11 @@ for editors, validators and code generators.
 - Servers should serve them, and link their answers to them
   ([07 §1.7](../../spec/07-relays.md#17-schemas)). The reference relay and file
   server have the schemas at `/ankh.schema.json`, and theirs of the OpenAPI
-  documents at `/openapi.json`, by [`src/described.ts`](../src/described.ts).
+  documents at `/openapi.json`.
+- The [test vectors](../vectors/) agree with them.
 
-`npm run schemas` in `ref/` builds them from
-[`src/schemas.ts`](../src/schemas.ts) and [`src/openapi.ts`](../src/openapi.ts).
-Tests hold them to the [test vectors](../vectors/), and every answer in the
-tests of the reference relay and file server to the OpenAPI documents.
-
-## On this site
+## In the examples
 
 The examples in these pages are explained by the same schemas: point at a name
 or a value in one, or tap it, to see what it is. Above the example of each kind
-is a drawing of what it's for, whose parts are the record's fields. In the Markdown, a code block
-says what it shows after its language, as a schema's name, or a kind's name and
-a path:
-
-| Block | Shows |
-| --- | --- |
-| `json record`, `json definition`, `json query`… | One of those, or some members of one |
-| `json post.body` | Fields of a kind, or what's in one of them that's encrypted |
-| `json type.fields` | Fields as a definition has them |
-| `http publish` | A request or answer whose body is that |
-| `identity`, `uri`, `cid`, `key`, `timestamp` | One string of that form |
-| `diagram push` and others | Boxes and arrows, which are a moving picture on the site: the names are in `site/src/sim/index.ts` |
-| `notation` | A formula of [05](../../spec/05-encoding.md) or [06](../../spec/06-encryption.md) |
+is a drawing of what it's for, whose parts are the record's fields.

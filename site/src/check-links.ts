@@ -1,6 +1,6 @@
 // Fails the build if a page links to a page or section the site doesn't have,
-// so it gets fixed in the Markdown. Links to files with no page are already
-// text, with a warning (remarkLinks in markdown.ts). What the examples say when
+// so it gets fixed in the Markdown. Links to files the site doesn't serve have
+// failed it already (remarkLinks in markdown.ts). What the examples say when
 // pointed at (pages/tips) is checked too.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

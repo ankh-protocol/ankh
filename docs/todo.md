@@ -108,7 +108,7 @@ way to look it up that no one runs, such as a hash table shared by relays?
 ### Files
 
 - **Resuming uploads** ([15 §3](../spec/15-files.md#3-uploading)) is by a draft of
-  the IETF's, which may still change. `files/` doesn't have it.
+  the IETF's, which may still change. The reference file server doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
 - A key limited to a repository's state may move any of its branches
@@ -202,15 +202,15 @@ Porting them also tests the schema and its limits.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
   they say a limited key's `allow` in words? The reference implementation has the
   methods every signer has, in a browser, over a Unix socket and over a channel,
-  but not `issue`, `revoke`, Nostr's or Android. The website's tools are both sides of
-  a remote one, for trying others against.
+  but not `issue`, `revoke`, Nostr's or Android. The tools on Ankh's site are both
+  sides of a remote one, for trying others against.
 - **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
 - **Repositories** ([Repository state](../kinds/repository-state.md)), beyond what
-  [`git/`](../git/README.md) tests: in a space, with encrypted packs; whether a
+  has been tried: in a space, with encrypted packs; whether a
   browser can clone one, and how a very large one fares; and a gateway that serves
   them as an ordinary Git server, for programs that know only those.
 - **Cheap phones**: proof of work, root signatures and encrypted files.

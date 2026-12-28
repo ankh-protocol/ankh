@@ -2,8 +2,9 @@
 // syntax trees (astro.config.mjs puts them in order):
 //
 // - remarkLinks: links between the repository's files become links between
-//   pages, and links to files with no page become their text. Links to
-//   other sites open in a new tab. Images are where the site has them.
+//   pages. Links to other sites open in a new tab. Images are where the site
+//   has them. A link to a file the site doesn't serve fails the build.
+// - remarkReaders: so does text that only makes sense in the repository.
 // - rehypeSections: a section of the same page, as in §2, becomes a link to it.
 // - rehypeCode: code blocks in a frame with what they show and a copy button,
 //   a kind's id with its definition, and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
@@ -18,7 +19,7 @@ import type {} from './explain/blocks';
 import { fromHtml } from 'hast-util-from-html';
 import { toString } from 'hast-util-to-string';
 import { h } from 'hastscript';
-import type { Image, Link, Root as MdRoot } from 'mdast';
+import type { Image, InlineCode, Link, Root as MdRoot, Text } from 'mdast';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { SIGNS } from './glyphs';
@@ -47,15 +48,24 @@ export function remarkLinks({ root }: { root: string }) {
       if (!to) throw new Error(`${src}: the site hasn't got ${node.url}`);
       node.url = to;
     });
-    visit(tree, 'link', (node: Link, index, parent) => {
+    visit(tree, 'link', (node: Link) => {
       const to = resolveLink(node.url, src);
-      if (to === null) {
-        console.warn(`${src}: no page for ${node.url} (rendered as text)`);
-        parent!.children.splice(index!, 1, ...node.children);
-        return [SKIP, index!];
-      }
+      if (to === null) throw new Error(`${src}: the site hasn't got ${node.url}, so its readers can't open it`);
       node.url = to;
       if (/^https?:/.test(to)) node.data = { ...node.data, hProperties: { target: '_blank', rel: ['noopener'] } };
+    });
+  };
+}
+
+/** Commands, paths and names of the repository, which mean nothing to who reads the site (CONTRIBUTING.md, Writing). */
+const REPOSITORY = /\bnpm (?:run|ci|test|start|install)\b|\bthis repo(?:sitory)?\b|(?<![\w./-])(?:docs|spec|kinds|ref|relay|push|files|git|site)\/(?:$|[\w-]*\/|[\w-]+\.\w)|(?<![\w./-])(?:src|scripts|test)\/|\b(?:README|CONTRIBUTING)\b/;
+
+/** Fails the build on text that only makes sense to who has the repository. */
+export function remarkReaders({ root }: { root: string }) {
+  return (tree: MdRoot, file: VFile) => {
+    visit(tree, ['text', 'inlineCode'], (node) => {
+      const found = REPOSITORY.exec((node as Text | InlineCode).value);
+      if (found) throw new Error(`${srcOf(file, root)}: "${found[0]}" is of the repository, and this is a page of the site (CONTRIBUTING.md, Writing)`);
     });
   };
 }
