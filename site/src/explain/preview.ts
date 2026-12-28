@@ -51,6 +51,7 @@ const ICONS = {
   bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
   program: '<path d="M3 5h18v14H3zM3 9h18"/><path d="M6 7h.01"/>',
   branch: '<circle cx="7" cy="5" r="2.200"/><circle cx="7" cy="19" r="2.200"/><circle cx="17" cy="8" r="2.200"/><path d="M7 7.200v9.600M17 10.200c0 4-10 2.500-10 6"/>',
   dot: '<circle cx="12" cy="12" r="9"/><path d="M12 12h.01"/>',
@@ -610,6 +611,19 @@ const DRAWINGS: Record<string, Drawing> = {
         ),
       ),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), h('span', ['Channel: ', v.part('body/channel', v.text('body/channel'))]), h('span', ['Built from ', v.part('body/commit', mono(v.text('body/commit').slice(0, 7)))])),
+    ],
+  },
+  'container-image': {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged'] }, [icon('layers'), v.person('author'), '/', h('strong', { className: ['pv-title'] }, [v.plain('body/name'), ':', v.plain('body/tag')])]), v.when('updated', day, 'Pushed ')),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div(
+        'pv-facts',
+        fact('Made for', v.part('body/manifest', 'any of several platforms', { note: 'The record has only that its manifest is an index, by its `type`. The index has the platforms, and it’s fetched by its `cid`.' })),
+        fact('Kept on', v.each('body/mirrors').map((p) => v.part(p, [icon('server'), host(v.text(p))], { className: 'pv-tagged' }))),
+      ),
+      line(v.part('body/source', [icon('code'), 'Source'], { className: 'pv-tagged pv-link' })),
     ],
   },
   repository: {

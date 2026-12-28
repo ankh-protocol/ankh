@@ -2,8 +2,8 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkFilesInfo, currentOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MAX_WORK, MIN_FILE_LIMIT, openGitFile, publishRequest, RelayClient, RelayError, sentSize, standardKinds, validateRecord, workFor,
-  type AnkhRecord, type FilesInfo, type GitFile, type KeepState, type Query,
+  checkFilesInfo, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MAX_WORK, MIN_FILE_LIMIT, openGitFile, publishRequest, RelayClient, RelayError, relaysOf, sentSize, standardKinds, timestamp, validateRecord, workFor,
+  type Account, type AnkhRecord, type FilesInfo, type GitFile, type KeepState, type Query,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
 
@@ -14,15 +14,26 @@ const MAX_ANSWER = 16_777_216;
 /** How long one token is used: less than the 10 minutes that it's good for (09 §1). */
 const TOKEN_MS = 8 * 60_000;
 
-/** Reads a body, and no more of it than `limit`. `came` is told whenever some does. */
-async function read(res: Response, limit: number, came: () => void = () => {}): Promise<Uint8Array> {
+export type Say = (line: string) => void;
+
+/** Is this the base URL of a relay or a file server (07 §1.1)? */
+export const isHttps = (x: unknown): x is string => typeof x === 'string' && x.startsWith('https://') && URL.canParse(x) && !/[?#]|\/$/.test(x);
+
+/** When an edit of a record is made: now, but after what it replaces. */
+export const later = (than?: AnkhRecord) => timestamp(Math.max(Date.now(), than ? Date.parse(than.updated!) + 1 : 0));
+
+export function bytes(n: number): string {
+  return n < 1024 ? `${n} bytes` : n < 1024 ** 2 ? `${(n / 1024).toFixed(1)} KiB` : `${(n / 1024 ** 2).toFixed(1)} MiB`;
+}
+
+/** Reads a body, and no more of it than `limit`. */
+export async function read(body: AsyncIterable<Uint8Array>, limit: number): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
   let length = 0;
-  for await (const part of res.body ?? []) {
-    came();
+  for await (const part of body) {
     parts.push(part);
     length += part.length;
-    if (length > limit) throw new Error(`${new URL(res.url).host} sent more than ${limit} bytes`);
+    if (length > limit) throw new Error(`it sent more than ${limit} bytes`);
   }
   return Buffer.concat(parts);
 }
@@ -30,7 +41,7 @@ async function read(res: Response, limit: number, came: () => void = () => {}): 
 /** `fetch`, with an end to how long it takes and how much it reads. */
 const bounded: typeof fetch = async (url, init) => {
   const res = await fetch(url, { ...init, signal: init?.signal === undefined ? AbortSignal.timeout(PATIENCE_MS) : init.signal });
-  return new Response((await read(res, MAX_ANSWER)) as BodyInit, { status: res.status, headers: res.headers });
+  return new Response((await read(res.body ?? new Blob().stream(), MAX_ANSWER)) as BodyInit, { status: res.status, headers: res.headers });
 };
 
 async function ask(url: string, init: RequestInit = {}): Promise<unknown> {
@@ -105,6 +116,72 @@ export async function withMore(refusals: readonly unknown[], { id: _, sig: __, n
   return bits === 0 ? undefined : signer.sign(template, () => bits);
 }
 
+/** The first of `from` that gives something. Throws only if all fail. */
+export async function firstOf<T, R>(from: readonly T[], get: (x: T) => Promise<R | undefined>): Promise<R | undefined> {
+  const failed: unknown[] = [];
+  for (const x of from) {
+    try {
+      const got = await get(x);
+      if (got !== undefined) return got;
+    } catch (e) {
+      failed.push(e);
+    }
+  }
+  if (from.length > 0 && failed.length === from.length) throw failed[0];
+  return undefined;
+}
+
+/** Someone's relays, the one to publish to first, first, and their file servers. */
+export interface Homes {
+  relays: string[];
+  files: string[];
+}
+
+/** Someone's homes (11 §2), as these relays have them. */
+export async function findHomes(identity: string, relays: readonly string[]): Promise<Homes> {
+  const asked = [...new Set(relays)];
+  const found = await firstOf(asked, (url) => new Relay(url).at(identity, HOMES_KIND, ''));
+  const list = (x: unknown) => (Array.isArray(x) ? x.filter(isHttps) : []);
+  const homes = list(found?.body.relays);
+  // Whoever has no homes is read where they were found.
+  return { relays: homes.length ? homes : asked, files: list(found?.body.files) };
+}
+
+type NameAccount = Extract<Account, { type: 'name' }>;
+
+/** Where a domain says whose its names are (kinds/account.md#names). */
+export const namesUrl = ({ local, domain }: NameAccount) => `https://${domain}/.well-known/ankh.json?name=${local}`;
+
+/** Who has a name, by what its domain says, and relays to look on. */
+export function whoIs(account: NameAccount, names: unknown): { identity: string; hints: string[] } {
+  const [identity] = identitiesOf(account, names) ?? [];
+  if (!identity) throw new Error(`${account.domain} has nobody by the name ${account.local}`);
+  return { identity, hints: relaysOf(names, identity) };
+}
+
+/**
+ * Publishes a record in place of the version `replaces`, or `null` if there's none: to the first of its author's
+ * homes, and if that takes it, to the rest. Gives it as it was taken, or undefined if another version came first.
+ */
+export async function publishToHomes(relays: readonly string[], record: AnkhRecord, signer: Signs, replaces: string | null, say: Say): Promise<AnkhRecord | undefined> {
+  const key = await signer.keyRecord();
+  const [first, ...rest] = relays.map((url) => new Relay(url));
+  for (let tries = 0; ; tries++) {
+    try {
+      await first!.publish(record, key, replaces);
+      break;
+    } catch (e) {
+      if (e instanceof RelayError && e.code === 'conflict') return undefined;
+      const more = tries < 3 ? await withMore([e], record, signer) : undefined;
+      if (!more) throw e;
+      record = more;
+    }
+  }
+  // The first has decided which comes next, whatever these have.
+  await Promise.all(rest.map((r) => r.publish(record, key).catch((e) => say(`warning: not on every home: ${reasonOf(e)}`))));
+  return record;
+}
+
 export class FileServer {
   /** Its base URL. */
   readonly url: string;
@@ -146,27 +223,31 @@ export class FileServer {
     return new Set(files.map((f) => f.cid).filter((cid) => !kept.has(cid)));
   }
 
-  async put(cid: string, bytes: Uint8Array, type: string): Promise<void> {
+  async put(cid: string, bytes: Uint8Array | Blob, type: string): Promise<void> {
     // However long it takes: the connection says when it's gone.
     await this.signed(`/files/${cid}`, { method: 'PUT', body: bytes as BodyInit, headers: { 'Content-Type': type }, signal: null });
   }
 }
 
-/** A file from whichever mirror has it, opened, as it was before it was encrypted. */
-export async function download(mirrors: readonly string[], file: GitFile): Promise<Uint8Array> {
+/** What `take` makes of a file, from the first mirror that sends one it doesn't throw at. */
+export async function fromMirrors<T>(mirrors: readonly string[], cid: string, take: (body: AsyncIterable<Uint8Array>) => Promise<T>): Promise<T> {
   const failed: string[] = [];
   for (const mirror of mirrors) {
-    const url = fileUrl(mirror, file.cid);
+    const url = fileUrl(mirror, cid);
     const stop = new AbortController();
     let timer = setTimeout(() => stop.abort(new Error('nothing came')), PATIENCE_MS);
     try {
       const res = await fetch(url, { signal: stop.signal });
       if (!res.ok) throw new Error(`it answered ${res.status}`);
-      const bytes = await read(res, sentSize(file), () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => stop.abort(new Error('nothing more came')), PATIENCE_MS);
-      });
-      return openGitFile(bytes, file);
+      return await take(
+        (async function* () {
+          for await (const part of res.body ?? []) {
+            clearTimeout(timer);
+            timer = setTimeout(() => stop.abort(new Error('nothing more came')), PATIENCE_MS);
+            yield part;
+          }
+        })(),
+      );
     } catch (e) {
       failed.push(`${new URL(url).host}: ${reasonOf(e)}`);
     } finally {
@@ -174,7 +255,12 @@ export async function download(mirrors: readonly string[], file: GitFile): Promi
       stop.abort();
     }
   }
-  throw new Error(`no mirror has ${file.cid} (${failed.join('; ')})`);
+  throw new Error(`no mirror has ${cid} (${failed.join('; ')})`);
+}
+
+/** A file from whichever mirror has it, opened, as it was before it was encrypted. */
+export function download(mirrors: readonly string[], file: GitFile): Promise<Uint8Array> {
+  return fromMirrors(mirrors, file.cid, async (body) => openGitFile(await read(body, sentSize(file)), file));
 }
 
 /** A small JSON file at a URL that mustn't redirect, such as a domain's names (kinds/account.md#names). */

@@ -6785,6 +6785,116 @@
       }
     },
     {
+      "name": "container-image (the spec's)",
+      "definition": {
+        "name": "container-image",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "body.name",
+            "body.tag"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "name": {
+              "type": "string",
+              "max": 128,
+              "pattern": "[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*",
+              "index": [
+                "exact",
+                "prefix"
+              ]
+            },
+            "tag": {
+              "type": "string",
+              "max": 128,
+              "pattern": "[A-Za-z0-9_][A-Za-z0-9_.\\-]*",
+              "index": [
+                "exact"
+              ]
+            },
+            "manifest": {
+              "type": "object",
+              "fields": {
+                "cid": {
+                  "type": "cid",
+                  "index": [
+                    "exact"
+                  ]
+                },
+                "size": {
+                  "type": "integer",
+                  "min": 1
+                },
+                "type": {
+                  "type": "string",
+                  "max": 255,
+                  "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+"
+                }
+              },
+              "required": [
+                "cid",
+                "size",
+                "type"
+              ]
+            },
+            "mirrors": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 2048,
+                "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*"
+              },
+              "min": 1,
+              "max": 8,
+              "unique": true
+            },
+            "summary": {
+              "type": "string",
+              "max": 1000,
+              "index": [
+                "text"
+              ]
+            },
+            "source": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "tag",
+            "manifest",
+            "mirrors"
+          ]
+        }
+      },
+      "id": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+      "indexes": {
+        "body.name": [
+          "exact",
+          "prefix"
+        ],
+        "body.tag": [
+          "exact"
+        ],
+        "body.manifest.cid": [
+          "exact"
+        ],
+        "body.summary": [
+          "text"
+        ],
+        "body.source": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "repository (the spec's)",
       "definition": {
         "name": "repository",

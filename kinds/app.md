@@ -104,7 +104,7 @@ Others may be used. These types are common, and any other may be used too:
 | `application/x-msi` | Windows, `.msi` |
 | `application/x-chrome-extension` | An extension for Chromium's browsers, `.crx` |
 | `application/x-xpinstall` | An extension for Firefox, `.xpi` |
-| `application/vnd.oci.image.manifest.v1+json` | A container's image ([Release](release.md#files)) |
+| `application/vnd.oci.image.manifest.v1+json` | A container's image ([Container image](container-image.md)) |
 | `application/zip`, `application/gzip` | An archive, to unpack |
 
 ## Opening records

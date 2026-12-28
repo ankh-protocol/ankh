@@ -4,47 +4,31 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer as createHttp, request, type RequestListener } from 'node:http';
-import { createServer as createHttps } from 'node:https';
-import { createServer, type AddressInfo } from 'node:net';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer as createHttp } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  AnkhSigner, createKeyRecord, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, KEY_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SocketSigner, standardKinds, timestamp,
+  createKeyRecord, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, KEY_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, standardKinds, timestamp,
   workOf, type AnkhRecord, type Gatekeeper, type GitFile,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
-import { createFileServer } from '../../files/src/server.ts';
 import { createRelay } from '../../relay/src/index.ts';
 import { resolve } from '../src/repository.ts';
+import { Servers } from './servers.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'ankh-git-'));
-const closing: (() => unknown)[] = [];
+const servers = new Servers(dir);
 after(async () => {
-  for (const close of closing.reverse()) await close();
+  await servers.close();
   rmSync(dir, { recursive: true, force: true });
 });
 
 const heidi = makeIdentity('git-helper/heidi');
 const ivy = makeIdentity('git-helper/ivy');
-
-/** Everything on Ankh is over https, so a proxy with a certificate of its own is in front of each server. */
-async function https(to: () => number): Promise<string> {
-  const s = createHttps({ key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) }, (req, res) => {
-    const up = request({ host: '127.0.0.1', port: to(), path: req.url, method: req.method, headers: req.headers }, (answer) => {
-      res.writeHead(answer.statusCode!, answer.headers);
-      answer.pipe(res);
-    });
-    up.on('error', () => res.destroy());
-    req.pipe(up);
-  });
-  await new Promise<void>((done) => s.listen(0, '127.0.0.1', done));
-  closing.push(() => { s.closeAllConnections(); s.close(); });
-  return `https://localhost:${(s.address() as AddressInfo).port}`;
-}
 
 let relays: string[];
 let files: string[];
@@ -86,17 +70,7 @@ const manifestOf = async (state: AnkhRecord) => {
 };
 let filePorts: number[];
 
-/** A signer for the identity given, whose user allows everything. */
-async function signer(who: string, identity: typeof heidi): Promise<void> {
-  const held = { identity: identity.identity, signer: identity.signing(0), keyRecords: [identity.issue(0)] };
-  const host = new SocketSigner(new AnkhSigner([held], { connect: async ({ permissions }) => ({ identity: identity.identity, permissions }), allow: async () => true }), 'Test');
-  const s = createServer((c) => c.on('data', host.accept(who, (line) => c.write(line), () => c.destroy())).on('error', () => {}));
-  await new Promise<void>((done) => s.listen(join(dir, `${who}.sock`), done));
-  closing.push(() => s.close());
-}
-
 before(async () => {
-  execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')], { stdio: 'ignore' });
   mkdirSync(join(dir, 'bin'));
   for (const [name, file] of [['git-remote-ankh', 'remote.ts'], ['git-ankh', 'main.ts']] as const) {
     writeFileSync(join(dir, 'bin', name), `#!/bin/sh\nexec ${process.execPath} ${fileURLToPath(new URL(`../src/${file}`, import.meta.url))} "$@"\n`);
@@ -106,35 +80,22 @@ before(async () => {
   relayPorts = [0, 0];
   relays = [];
   for (const i of [0, 1]) {
-    const url = await https(() => (down.has(i) ? 1 : relayPorts[i]!));
-    const relay = createRelay({ url, port: 0, host: '127.0.0.1', database: ':memory:' });
+    const { url, relay } = await servers.relay(() => (down.has(i) ? 1 : relayPorts[i]!));
     gates.push(relay.gate);
-    // As in relay.test.ts: a test signs for longer than idle connections are kept.
-    relay.server.keepAliveTimeout = 0;
-    await relay.listen();
     relayPorts[i] = relay.address().port;
-    closing.push(() => relay.close());
     relays.push(url);
   }
   filePorts = [0, 0];
   files = [];
   for (const i of [0, 1]) {
-    const url = await https(() => filePorts[i]!);
-    // The proxy's own port isn't the server's, so it's made with one that's free.
-    const free = createHttp(((_, res) => res.end()) as RequestListener);
-    await new Promise<void>((done) => free.listen(0, '127.0.0.1', done));
-    const { port } = free.address() as AddressInfo;
-    await new Promise((done) => free.close(done));
-    const server = createFileServer({ url, port, host: '127.0.0.1', dir: join(dir, `files${i}`), maxBytes: 16_777_216 });
-    await server.listen();
+    const { url, port } = await servers.files(() => filePorts[i]!, { dir: join(dir, `files${i}`), maxBytes: 16_777_216 });
     filePorts[i] = port;
-    closing.push(() => server.close());
     files.push(url);
   }
 
   for (const [who, identity] of [['heidi', heidi], ['ivy', ivy]] as const) {
     mkdirSync(join(dir, who));
-    await signer(who, identity);
+    await servers.signer(who, identity);
     for (const [k, v] of [['user.name', who], ['user.email', `${who}@example.com`], ['init.defaultBranch', 'main'], ['ankh.relay', relays[1]!], ['advice.detachedHead', 'false'], ['gc.auto', '0']] as const) execFileSync('git', ['config', '--global', k, v], { env: environment(who) });
     const now = timestamp(Date.now());
     const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays, files } });
@@ -281,7 +242,7 @@ test('what a clone has seen is never taken back, and a file that was changed is 
   // A relay that shows only the old state, as the only home.
   const fake = createRelay({ url: 'https://localhost', port: 0, host: '127.0.0.1', database: ':memory:' });
   await fake.listen();
-  closing.push(() => fake.close());
+  servers.closing.push(() => fake.close());
   const { port } = fake.address();
   const [keyRecord] = await stored(KEY_KIND, heidi.issue(0).slot!);
   for (const r of [keyRecord!, old!]) await send(port, r);
@@ -309,7 +270,7 @@ test('what a clone has seen is never taken back, and a file that was changed is 
   const at = filePorts.slice();
   const liar = createHttp((_, res) => { downloads++; res.end(Buffer.alloc(packs.at(-1)!.size)); });
   await new Promise<void>((done) => liar.listen(0, '127.0.0.1', done));
-  closing.push(() => liar.close());
+  servers.closing.push(() => liar.close());
   filePorts.fill((liar.address() as AddressInfo).port);
   try {
     await assert.rejects(git('ivy', 'back', 'fetch'), /not the bytes/);

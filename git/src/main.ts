@@ -11,7 +11,7 @@ import {
 import { git, gitSays, gitText, isWhole, present, unpack } from './git.ts';
 import { download, FileServer, reasonOf, Relay, withMore } from './net.ts';
 import { fileServers, homesOf, makePacks, Repository } from './repository.ts';
-import { SocketIdentity, Wire, type Signs } from './signer.ts';
+import { GIT, SocketIdentity, Wire, type Signs } from './signer.ts';
 
 const USAGE = `git ankh <command> [--remote origin]
 
@@ -187,7 +187,7 @@ async function main(): Promise<void> {
   }
   if (command === 'fetch') return fetchRequest(r, argument);
 
-  const wire = new Wire(await fileServers(r.files));
+  const wire = new Wire(GIT, await fileServers(r.files));
   try {
     const word = ({ close: 'closed', reopen: 'open', merged: 'merged' } as const)[command as 'close'];
     if (word) return await status(r, new SocketIdentity(wire, r.author), argument, word);

@@ -10,7 +10,7 @@ import {
   type AnkhRecord, type Body,
 } from '../../ref/src/index.ts';
 
-const data = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'ankh');
+export const data = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'ankh');
 
 /** What a record is made of, before it's signed (13 §3.3). */
 export interface Template {
@@ -40,22 +40,32 @@ interface Saved {
   keys?: Record<string, AnkhRecord>;
 }
 
-const file = join(data, 'git.json');
-function saved(): Saved {
+/** The program that asks for signatures. */
+export interface Program {
+  /** What the signer calls it to the user. */
+  name: string;
+  /** Where what it's known by is kept, in the user's data. */
+  file: string;
+  /** The kinds that it signs. */
+  kinds: readonly string[];
+}
+
+export const GIT: Program = { name: 'Git', file: 'git.json', kinds: [REPOSITORY_KIND, REPOSITORY_STATE_KIND, ISSUE_KIND, PULL_REQUEST_KIND, ISSUE_STATUS_KIND] };
+
+function saved(program: Program): Saved {
   try {
-    return JSON.parse(readFileSync(file, 'utf8')) as Saved;
+    return JSON.parse(readFileSync(join(data, program.file), 'utf8')) as Saved;
   } catch {
     return {};
   }
 }
-function save(x: Saved): void {
+function save(program: Program, x: Saved): void {
+  const file = join(data, program.file);
   mkdirSync(dirname(file), { recursive: true });
   // It's as good as a password for what the user has allowed.
   writeFileSync(file, JSON.stringify(x), { mode: 0o600 });
   chmodSync(file, 0o600);
 }
-
-const KINDS = [REPOSITORY_KIND, REPOSITORY_STATE_KIND, ISSUE_KIND, PULL_REQUEST_KIND, ISSUE_STATUS_KIND];
 
 export class SocketIdentity implements Signs {
   readonly identity: string;
@@ -66,7 +76,7 @@ export class SocketIdentity implements Signs {
   }
 
   async keyRecord(): Promise<AnkhRecord> {
-    return saved().keys?.[this.identity] ?? this.wire.connect(this.identity);
+    return saved(this.wire.program).keys?.[this.identity] ?? this.wire.connect(this.identity);
   }
 
   async sign(template: Template, work: Work = () => 0): Promise<AnkhRecord> {
@@ -104,8 +114,10 @@ export class Wire {
   private socket?: Socket;
   /** The file servers it's to ask to upload to without the user being asked each time. */
   private readonly servers: string[];
+  readonly program: Program;
 
-  constructor(servers: string[] = []) {
+  constructor(program: Program, servers: string[] = []) {
+    this.program = program;
     this.servers = servers;
   }
 
@@ -117,7 +129,7 @@ export class Wire {
       s.once('connect', resolve);
       s.once('error', (e) => reject(new Error(`there's no signer at ${path} (${(e as NodeJS.ErrnoException).code}): start yours, or set ANKH_SIGNER_SOCKET`)));
     });
-    const client = socketClient((line) => s.write(line), saved().secret);
+    const client = socketClient((line) => s.write(line), saved(this.program).secret);
     s.on('data', client.data).on('error', () => {}).on('close', client.closed);
     this.socket = s;
     return (this.client = client);
@@ -133,22 +145,22 @@ export class Wire {
     const answer = (await client.signer({
       method: 'connect',
       params: {
-        client: { name: 'Git' },
-        permissions: [...KINDS.map((kind) => ({ method: 'sign', kind })), ...this.servers.map((url) => ({ method: 'sign', kind: AUTH_KIND, body: { url, kinds: [FILE_OPERATIONS.upload] } }))],
-        definitions: [...KINDS, ...(this.servers.length ? [AUTH_KIND] : [])].map((k) => standardKinds(k)!),
+        client: { name: this.program.name },
+        permissions: [...this.program.kinds.map((kind) => ({ method: 'sign', kind })), ...this.servers.map((url) => ({ method: 'sign', kind: AUTH_KIND, body: { url, kinds: [FILE_OPERATIONS.upload] } }))],
+        definitions: [...this.program.kinds, ...(this.servers.length ? [AUTH_KIND] : [])].map((k) => standardKinds(k)!),
       },
     })) as { identity: string; keyRecord: AnkhRecord };
     const { identity, keyRecord } = answer;
     if (keyRecord.author !== identity || keyRecord.kind !== KEY_KIND) throw new Error('the signer gave a key that isn\'t the identity\'s');
-    const { [identity]: _, ...others } = saved().keys ?? {};
-    save({ secret: client.secret, keys: { ...others, [identity]: keyRecord } });
+    const { [identity]: _, ...others } = saved(this.program).keys ?? {};
+    save(this.program, { secret: client.secret, keys: { ...others, [identity]: keyRecord } });
     if (wanted !== undefined && identity !== wanted) throw new Error(`this takes the identity ${wanted}, and the signer gave another, ${identity}`);
     return keyRecord;
   }
 
   /** The identity that's used for what is the user's own: the one connected last, or one they pick now. */
   async own(): Promise<SocketIdentity> {
-    const last = Object.keys(saved().keys ?? {}).at(-1);
+    const last = Object.keys(saved(this.program).keys ?? {}).at(-1);
     return new SocketIdentity(this, last ?? (await this.connect()).author);
   }
 

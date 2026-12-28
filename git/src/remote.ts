@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline';
 import { reasonOf } from './net.ts';
 import { gitText } from './git.ts';
 import { fileServers, Repository, type Change, type State } from './repository.ts';
-import { SocketIdentity, Wire } from './signer.ts';
+import { GIT, SocketIdentity, Wire } from './signer.ts';
 
 const url = process.argv[3] ?? process.argv[2] ?? '';
 const write = (line = '') => process.stdout.write(line + '\n');
@@ -22,7 +22,7 @@ let state: State | undefined;
 let listed = new Map<string, string>();
 const wire = async () => {
   const { files } = await repository();
-  return new Wire(await fileServers(files));
+  return new Wire(GIT, await fileServers(files));
 };
 
 const options = { atomic: false, dryRun: false };

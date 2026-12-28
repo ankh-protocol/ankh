@@ -560,6 +560,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Tutankhamun’s tomb was robbed twice not long after he was buried: first for metal, and then for the oils, which were as well worth the risk. The thieves’ finger marks are still inside some of the jars.',
     ],
   },
+  W22: {
+    read: 'Read henqet, “beer”, or silent: put after words for beer, jars and tribute.',
+    facts: [
+      'Wages were paid in bread and beer. Lists of who got how much, in loaves and jugs, survive from every period.',
+      'At Abydos, a brewery from around 3000 BC could make some 22,000 liters at a time: beer for thousands of people.',
+    ],
+  },
   W24: {
     read: 'Read nu: a round pot.',
     facts: [

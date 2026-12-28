@@ -74,9 +74,12 @@ someone else's app publishes an app of their own.
 - An `.apk` SHOULD have `minOs`, `appId`, `versionCode` and `certificates`, so
   a client knows before it's fetched whether the system will take it.
 - A container's image has one file for each processor, which is the image's
-  manifest. Its `url` is the manifest's in a registry, by digest:
-  `https://registry.example/v2/lantern/manifests/sha256:7c02…`. What the
-  manifest names is in the same repository, at `/v2/lantern/blobs/<digest>`
+  manifest ([Container image](container-image.md#the-manifest)). What the manifest
+  names is on the same server. If `url` is a file server's, each is at
+  `/files/<cid>`, by the CID that its digest gives
+  ([Digests and CIDs](container-image.md#digests-and-cids)). If it's in a registry, as
+  `https://registry.example/v2/lantern/manifests/sha256:7c02…` is, each is at
+  `/v2/lantern/blobs/<digest>`
   ([OCI](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pull)).
 - The app's `builds` SHOULD have the `type`, `os` and `arches` of each file of
   its latest release.

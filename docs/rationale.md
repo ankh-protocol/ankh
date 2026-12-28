@@ -3475,7 +3475,7 @@ release names by id.
 - A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
   relays take by default.
 - A file has one `url`, and its `cid` finds any other copy. A container's image
-  is many files, but registries already give all of them, by hash.
+  is many files, but its manifest names them all, by hash.
 - What's to be trusted of a file, such as that someone built the same one, can
   be said of its `cid`, which stays as it is wherever the file is listed.
 
@@ -3510,6 +3510,44 @@ Rejected: a regular record, which can't be corrected; a release of a repository,
 not of an app, as many apps have none that is public, and some repositories have
 several; and only packages that need nothing else, as NIP-82 has it, since a
 `.deb` is what people want on Debian.
+
+### A container image's files stay as they are
+
+**A `container-image` record says what a name and tag stand for, and names OCI's own
+manifest** ([Container image](../kinds/container-image.md)). The manifest and layers are
+uploaded without a change.
+
+- OCI already does what a [Site](../kinds/site.md)'s manifest does: a small file names
+  the rest, by SHA-256. A digest and a CID are the same hash, so nothing has to say which
+  file on a server is which layer. A manifest of our own would say it all twice.
+- Digests stay what they are elsewhere, so an image can come from a registry, or go
+  to one, and whoever has written down its digest can still check it.
+- A registry is what OCI needs only to say which manifest a tag is, and to hold files. A
+  signed record does the first, and any file server the second. The registry's word for
+  a tag has no signature, so tools add some of their own, and people have to know whose
+  to expect. Here it's the author's, as with anything else.
+
+**Each tag is a record**, not each image with a list of its tags. Machines that push
+several at once don't wait for each other, an image can have any number of them, and
+a query finds one by its name, or all, by date.
+
+**The slot is made from the name and tag**, as a release's from its app and version. One
+that people can read, such as `lantern:1.4.0`, could disagree with the body, and names
+are longer with their `/`s than a slot in a link should be.
+
+**The manifest's `type` is in the record**, as OCI's own descriptors have it, since
+a manifest needn't say what it is, and one that can be read in two ways could show a
+scanner another image than the one that runs
+([CVE-2021-41190](https://github.com/opencontainers/distribution-spec/security/advisories/GHSA-mc8v-mgrf-8f4m)).
+
+The costs: a layer is one file, so a server that takes only small ones can't have the
+image; and programs that run containers can't pull from a file server by themselves.
+
+Rejected: layers cut into pieces that every file server takes, as packs are, since
+the digest is of the whole, so a second list would be needed, and a program to join them;
+a registry's API on every file server, which would have to know about tags, and so read
+records, and be trusted to say what they name; and an image as the files of a release
+alone, as many images are of no app, and `latest` is no version.
 
 ### A repository's commits are in files
 

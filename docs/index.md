@@ -302,6 +302,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `channel-message` | A request or answer between programs | [Channel message](../kinds/channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | [Channel request](../kinds/channel-request.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
+| `container-image` | What a name and tag of a container's image stand for | [Container image](../kinds/container-image.md) |
 | `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
 | `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
 | `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |

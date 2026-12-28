@@ -8,6 +8,7 @@ import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { encodeRepositoryManifest, isRefName, issueState, packsToMerge, parseRepositoryManifest, type GitFile, type RepositoryManifest } from '../src/git.ts';
+import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, parseImageName, type ImageRef } from '../src/containers.ts';
 import { endsPiece, fingerprint } from '../src/sync.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
@@ -27,6 +28,7 @@ import {
   slotFrom,
   ALL_DEFINITIONS,
   type Definition,
+  CONTAINER_IMAGE_DEFINITION,
   RELEASE_DEFINITION,
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
@@ -56,7 +58,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'tip', 'tip-receipt', 'join-request', 'invitation'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'tip', 'tip-receipt', 'join-request', 'invitation'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -79,6 +81,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   site: ALL_DEFINITIONS.site!,
   app: ALL_DEFINITIONS.app!,
   release: ALL_DEFINITIONS.release!,
+  'container-image': ALL_DEFINITIONS['container-image']!,
   repository: ALL_DEFINITIONS.repository!,
   'repository-state': ALL_DEFINITIONS['repository-state']!,
   issue: ALL_DEFINITIONS.issue!,
@@ -280,6 +283,81 @@ const releaseBody = (app: string, version: string) => ({
     { name: `lantern-${version}.flatpak`, ...mediaFile(`lantern-${version}.flatpak`, FLATPAK, 24_117_248), os: 'linux', arches: ['x86_64'] },
   ],
 });
+
+// Container images (kinds/container-image.md).
+const ociFile = (name: string, mediaType: string, size: number) => ({ mediaType, digest: `sha256:${hex(H(utf8(`vector/image/${name}`)))}`, size });
+const [OCI_INDEX, DOCKER_LIST] = IMAGE_INDEX_TYPES as [string, string];
+const [OCI_MANIFEST, DOCKER_MANIFEST] = IMAGE_MANIFEST_TYPES as [string, string];
+const ociImage = (architecture: string) => ({
+  schemaVersion: 2,
+  mediaType: OCI_MANIFEST,
+  config: ociFile(`${architecture}/config`, 'application/vnd.oci.image.config.v1+json', 1_469),
+  layers: [ociFile(`${architecture}/base`, 'application/vnd.oci.image.layer.v1.tar+gzip', 3_642_247), ociFile(`${architecture}/lantern`, 'application/vnd.oci.image.layer.v1.tar+zstd', 18_350_080)],
+});
+/** A manifest's text, as tools write it: it isn't canonical JSON. */
+const ociText = (x: unknown) => JSON.stringify(x, null, 2);
+const imageRef = (text: string, type: string): ImageRef => ({ cid: rawCid(utf8(text)), size: utf8(text).length, type });
+const OCI_IMAGES = ['amd64', 'arm64'].map((architecture) => {
+  const { cid, size, type } = imageRef(ociText(ociImage(architecture)), OCI_MANIFEST);
+  return { mediaType: type, digest: digestOf(cid), size, platform: { architecture, os: 'linux' } };
+});
+const IMAGE = { schemaVersion: 2, mediaType: OCI_INDEX, manifests: OCI_IMAGES };
+const imageBody = (tag: string) => ({
+  name: 'lantern', tag, manifest: imageRef(ociText(IMAGE), OCI_INDEX), mirrors: ['https://files.example.com/files/{cid}'],
+  summary: 'Read and write posts, by a warm light.', source: 'https://git.example/lantern',
+});
+
+function containerVectors() {
+  const manifest = (name: string, text: string, type: string, other: Partial<ImageRef> = {}) => {
+    const named = { ...imageRef(text, type), ...other };
+    try {
+      return { name, text, manifest: named, expected: parseImageManifest(utf8(text), named) };
+    } catch (e) {
+      const { code, message } = e as AnkhError;
+      return { name, text, manifest: named, error: code, reason: message.slice(code.length + 2) };
+    }
+  };
+  const one = ociImage('amd64');
+  const of = (name: string, more: object) => manifest(name, ociText({ ...one, ...more }), OCI_MANIFEST);
+  const digest = (digest: string) => {
+    try {
+      return { digest, cid: cidOfDigest(digest) };
+    } catch (e) {
+      return { digest, error: (e as AnkhError).code };
+    }
+  };
+  const { cid } = imageBody('1.4.0').manifest;
+  const pinned = digestOf(cid);
+  const sha512 = `sha512:${'ab'.repeat(64)}`;
+  return {
+    description: 'Container images. digests: the CID of what has an OCI digest (kinds/container-image.md#digests-and-cids), or the error. manifests: the text whose UTF-8 bytes were fetched, what names it, and the files it names in turn, or why it is refused (kinds/container-image.md#the-manifest). names: images as people write them, with what each names, or null (kinds/container-image.md#naming-an-image).',
+    digests: [pinned, `sha256:${hex(H(utf8('')))}`, pinned.toUpperCase(), pinned.slice(0, -1), pinned.slice('sha256:'.length), sha512].map(digest),
+    manifests: [
+      manifest('the image in Heidi\'s record in records.json, for two platforms', ociText(IMAGE), OCI_INDEX),
+      manifest('one of the two', ociText(one), OCI_MANIFEST),
+      manifest('one of Docker\'s own format', ociText({ ...one, mediaType: DOCKER_MANIFEST }), DOCKER_MANIFEST),
+      manifest('a list of Docker\'s own format', ociText({ ...IMAGE, mediaType: DOCKER_LIST }), DOCKER_LIST),
+      manifest('one that doesn\'t say its type', ociText(without(one, 'mediaType')), OCI_MANIFEST),
+      of('one with members that OCI may add', { annotations: { 'org.opencontainers.image.version': '1.4.0' }, later: 1 }),
+      manifest('an index that names something else too', ociText({ ...IMAGE, manifests: [...OCI_IMAGES, ociFile('notes', 'application/xml', 12)] }), OCI_INDEX),
+      manifest('another size', ociText(one), OCI_MANIFEST, { size: 1 }),
+      manifest('other bytes', ociText(one), OCI_MANIFEST, { cid }),
+      manifest('one that is named as an index', ociText(one), OCI_INDEX),
+      manifest('an index that also has layers', ociText({ ...IMAGE, layers: one.layers }), OCI_INDEX),
+      manifest('one that also has manifests', ociText({ ...one, manifests: OCI_IMAGES }), OCI_MANIFEST),
+      of('one of an older schema', { schemaVersion: 1 }),
+      of('one without layers', { layers: undefined }),
+      of('a layer named by SHA-512', { layers: [{ ...one.layers[0], digest: sha512 }] }),
+      of('a layer without its size', { layers: [without(one.layers[0]!, 'size')] }),
+      manifest('a type that isn\'t a manifest\'s', '{"schemaVersion":2}', 'application/json'),
+      manifest('not JSON', '<!doctype html>', OCI_MANIFEST),
+    ],
+    names: [
+      'ankh://heidi@heidi.example/lantern:1.4.0', 'ankh://heidi@heidi.example/lantern', 'ankh://heidi.example/tools/lantern:v1.4.0-rc.1', `ankh://heidi@heidi.example/lantern@${pinned}`, `ankh://heidi@heidi.example/lantern:1.4.0@${pinned}`,
+      'heidi.example/lantern:1.4.0', 'ankh://heidi@heidi.example', 'ankh://heidi@heidi.example/Lantern', 'ankh://heidi@heidi.example/lantern:', 'ankh://heidi@heidi.example/lantern:-x', 'ankh://heidi@heidi.example/lantern/', 'ankh://heidi@heidi.example/lantern@sha256:7c02',
+    ].map((text) => ({ text, names: parseImageName(text) ?? null })),
+  };
+}
 
 // Repositories (kinds/repository-state.md).
 const gitObject = (name: string) => hex(H(utf8(`vector/git/${name}`))).slice(0, 40);
@@ -1118,6 +1196,9 @@ function keyVectors() {
   const releaseSlot = (version: string) => slotFrom(RELEASE_DEFINITION, { author: id, body: { app: lantern, version } })!;
   const release13 = addressable(1, { at: 402_100, kind: K.release, slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0') });
   const release14 = addressable(1, { at: 402_200, kind: K.release, slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.4.0') });
+  // Two tags of an image of Heidi's (kinds/container-image.md).
+  const imageSlot = (name: string, tag: string) => slotFrom(CONTAINER_IMAGE_DEFINITION, { author: id, body: { name, tag } })!;
+  const image = (at: number, body: object, slot = imageSlot('lantern', '1.4.0')) => addressable(1, { at, kind: K['container-image'], slot, body: body as Body });
   // A repository of Heidi's, with issues and a pull request by Ivy (kinds/repository.md).
   const ivyWrote = (o: { at: number; kind: string; slot: string; body: Body }) => createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: o.kind, published: at(o.at), updated: at(o.at), slot: o.slot, body: o.body });
   const repository = formatAddress(id, K.repository, 'lantern');
@@ -1230,6 +1311,12 @@ function keyVectors() {
     { name: 'a release at the slot of another version: invalid', record: addressable(1, { at: 402_400, kind: K.release, slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.5.0') }) },
     { name: 'a release without files: invalid', record: addressable(1, { at: 402_500, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [] } }) },
     { name: 'a release that names a processor as others do, with a hyphen: invalid', record: addressable(1, { at: 402_600, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [{ ...releaseBody(lantern, '1.5.0').files[0]!, arches: ['arm64-v8a'] }] } }) },
+    { name: 'a container image, its manifest in containers.json, at the slot made from its name and tag: valid', record: image(402_650, imageBody('1.4.0')) },
+    { name: 'the same image by another tag: valid', record: image(402_652, imageBody('latest'), imageSlot('lantern', 'latest')) },
+    { name: 'a container image at the slot of another tag: invalid', record: image(402_654, imageBody('1.5.0')) },
+    { name: 'a container image whose name has a capital: invalid', record: image(402_656, { ...imageBody('1.4.0'), name: 'Lantern' }, imageSlot('Lantern', '1.4.0')) },
+    { name: 'a container image whose tag starts with a hyphen: invalid', record: image(402_658, imageBody('-x'), imageSlot('lantern', '-x')) },
+    { name: 'a container image that doesn\'t say its manifest\'s type: invalid', record: image(402_660, { ...imageBody('1.4.0'), manifest: without(imageBody('1.4.0').manifest, 'type') }) },
     { name: 'a repository, with where else to clone it: valid', record: addressable(1, { at: 402_700, kind: K.repository, slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', topics: ['social', 'typescript'], license: 'AGPL-3.0-or-later', clone: ['https://git.example/lantern.git'], firstCommit: gitObject('first') } }) },
     { name: 'a repository whose slot has a capital: invalid', record: addressable(1, { at: 402_702, kind: K.repository, slot: 'Lantern', body: { name: 'Lantern' } }) },
     { name: 'a repository\'s state, its manifest in git.json: valid', record: addressable(1, { at: 402_710, kind: K['repository-state'], slot: 'lantern', body: repositoryStateBody }) },
@@ -1712,6 +1799,8 @@ function keyVectors() {
     { name: 'an app\'s releases, the latest first, though the one before was edited since', query: { where: { kind: K.release, author: id, 'body.app': lantern } } },
     { name: 'its withdrawn releases: one stays so, whatever is published after', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.state': 'withdrawn' } } },
     { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },
+    { name: 'an image\'s tags, the last pushed first', query: { where: { kind: K['container-image'], author: id, 'body.name': 'lantern' }, sort: { updated: -1 } } },
+    { name: 'every tag that names one manifest now', query: { where: { kind: K['container-image'], 'body.manifest.cid': imageBody('latest').manifest.cid } } },
     { name: 'issues that are open: neither withdrawn, nor closed by the repository\'s author, whatever others say', query: { where: { kind: K.issue, 'body.repository': repository, 'body.withdrawn': { $ne: true }, 'meta.uri': { $nin: { $from: { kind: K['issue-status'], author: id, 'body.repository': repository, 'body.status': { $in: ['closed', 'merged'] } }, $select: 'body.subject' } } } } },
     { name: 'pull requests for a branch', query: { where: { kind: K['pull-request'], 'body.repository': repository, 'body.branch': 'main' } } },
     { name: 'copies of a project, by the first commit', query: { where: { kind: K.repository, 'body.firstCommit': gitObject('first') } } },
@@ -2648,6 +2737,7 @@ export function buildVectors(): Record<string, unknown> {
     'records.json': recordsFile,
     'queries.json': queriesFile,
     'sites.json': siteVectors(),
+    'containers.json': containerVectors(),
     'git.json': gitVectors(recordsFile.cases as never),
     'files.json': fileServerVectors(),
     'accounts.json': accountVectors(),

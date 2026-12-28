@@ -1,0 +1,22 @@
+{
+  "name": "@ankh/containers",
+  "version": "0.0.0",
+  "description": "Container images over the Ankh protocol (draft 0): a command to push and pull them",
+  "private": true,
+  "license": "Unlicense",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "ankh-image": "./src/main.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

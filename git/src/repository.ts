@@ -6,11 +6,11 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  createFileSecret, encodeGitFile, encodeRepositoryManifest, formatAddress, HOMES_KIND, identitiesOf, packsToMerge, parseAccount, parseAddress, parseLink, parseRepositoryManifest, RelayError, relaysOf, REPOSITORY_KIND, REPOSITORY_STATE_KIND, sentSize, timestamp,
+  createFileSecret, encodeGitFile, encodeRepositoryManifest, formatAddress, packsToMerge, parseAccount, parseAddress, parseLink, parseRepositoryManifest, relaysOf, REPOSITORY_KIND, REPOSITORY_STATE_KIND, sentSize,
   type AnkhRecord, type Body, type GitFile, type GitPack, type RepositoryManifest,
 } from '../../ref/src/index.ts';
 import { git, gitLines, gitSays, gitText, isWhole, objectsIn, present, setting, unpack } from './git.ts';
-import { document, download, FileServer, reasonOf, Relay, withMore } from './net.ts';
+import { bytes, document, download, FileServer, findHomes, firstOf, isHttps, later, namesUrl, publishToHomes, reasonOf, Relay, whoIs, type Homes, type Say } from './net.ts';
 import type { Signs } from './signer.ts';
 
 const PACK_TYPE = 'application/x-git-packed-objects';
@@ -18,8 +18,6 @@ const PACK_TYPE = 'application/x-git-packed-objects';
 const AHEAD = 6;
 /** How often a push starts again because someone else's came first. */
 const MAX_TRIES = 5;
-
-export type Say = (line: string) => void;
 
 /** What the repository is at. */
 export interface State {
@@ -35,9 +33,6 @@ export interface Change {
   force: boolean;
 }
 
-const isHttps = (x: unknown): x is string => typeof x === 'string' && x.startsWith('https://') && URL.canParse(x) && !/[?#]|\/$/.test(x);
-const later = (than?: AnkhRecord) => timestamp(Math.max(Date.now(), than ? Date.parse(than.updated!) + 1 : 0));
-
 /** The relays the user knows, where to look for someone's homes. */
 async function knownRelays(): Promise<string[]> {
   const urls = await setting('ankh.relay');
@@ -52,30 +47,11 @@ export async function fileServers(otherwise: string[]): Promise<string[]> {
   return urls.length ? urls : otherwise;
 }
 
-/** The first of `from` that gives something. Throws only if all fail. */
-async function firstOf<T, R>(from: readonly T[], get: (x: T) => Promise<R | undefined>): Promise<R | undefined> {
-  const failed: unknown[] = [];
-  for (const x of from) {
-    try {
-      const got = await get(x);
-      if (got !== undefined) return got;
-    } catch (e) {
-      failed.push(e);
-    }
-  }
-  if (from.length > 0 && failed.length === from.length) throw failed[0];
-  return undefined;
-}
-
-/** Someone's homes (11 §2), as the relays have them that are known or were hinted at. */
-export async function homesOf(identity: string, hints: readonly string[] = []): Promise<{ relays: string[]; files: string[] }> {
-  const relays = [...new Set([...hints, ...(await knownRelays())])];
+/** Someone's homes, as the relays have them that are known or were hinted at. */
+export async function homesOf(identity: string, hints: readonly string[] = []): Promise<Homes> {
+  const relays = [...hints, ...(await knownRelays())];
   if (relays.length === 0) throw new Error('no relay is known to look on: git config --global --add ankh.relay https://relay.example.com');
-  const found = await firstOf(relays, (url) => new Relay(url).at(identity, HOMES_KIND, ''));
-  const list = (x: unknown) => (Array.isArray(x) ? x.filter(isHttps) : []);
-  const homes = list(found?.body.relays);
-  // Whoever has no homes is read where they were found.
-  return { relays: homes.length ? homes : relays, files: list(found?.body.files) };
+  return findHomes(identity, relays);
 }
 
 /** The address a URL stands for (kinds/repository.md#cloning), and relays to look on. */
@@ -87,18 +63,16 @@ export async function resolve(url: string, get: (url: string) => Promise<unknown
   if (account?.type !== 'name') throw new Error(`${url} is neither ankh:: and an address or a link, nor ankh://name@domain/repository`);
   // Kept once found, as the domain may give the name to someone else (kinds/repository.md#cloning).
   const [kept] = process.env.GIT_DIR ? await setting(`ankh.${url}.address`) : [];
-  const names = get(`https://${account.domain}/.well-known/ankh.json?name=${account.local}`);
+  const names = get(namesUrl(account));
   if (kept !== undefined && parseAddress(kept)) {
     // The domain is then only good for hints, if it still says something of them.
     const hints = await names.then((x) => relaysOf(x, parseAddress(kept)!.author), () => []);
     return { address: kept, hints };
   }
-  const x = await names;
-  const [identity] = identitiesOf(account, x) ?? [];
-  if (!identity) throw new Error(`${account.domain} has nobody by the name ${account.local}`);
+  const { identity, hints } = whoIs(account, await names);
   const address = formatAddress(identity, REPOSITORY_KIND, named![3]!);
   if (process.env.GIT_DIR) await git(['config', `ankh.${url}.address`, address]);
-  return { address, hints: relaysOf(x, identity) };
+  return { address, hints };
 }
 
 export class Repository {
@@ -350,23 +324,9 @@ export class Repository {
 
   /** Publishes to the first home, and if it takes the record, to the rest. False if another version came first. */
   async publish(record: AnkhRecord, signer: Signs, replaces: string | null): Promise<boolean> {
-    const key = await signer.keyRecord();
-    const [first, ...rest] = this.relays.map((url) => new Relay(url));
-    for (let tries = 0; ; tries++) {
-      try {
-        await first!.publish(record, key, replaces);
-        break;
-      } catch (e) {
-        if (e instanceof RelayError && e.code === 'conflict') return false;
-        const more = tries < 3 ? await withMore([e], record, signer) : undefined;
-        if (!more) throw e;
-        record = more;
-      }
-    }
-    if (record.kind === REPOSITORY_STATE_KIND) this.see(record);
-    // The first has decided which comes next, whatever these have.
-    await Promise.all(rest.map((r) => r.publish(record, key).catch((e) => this.say(`warning: not on every home: ${reasonOf(e)}`))));
-    return true;
+    const taken = await publishToHomes(this.relays, record, signer, replaces, this.say);
+    if (taken?.kind === REPOSITORY_STATE_KIND) this.see(taken);
+    return taken !== undefined;
   }
 }
 
@@ -405,7 +365,3 @@ export async function makePacks(want: readonly string[], not: readonly string[],
 
 /** The bytes a server has of a file that was opened: the same again, as its secret makes only one. */
 const encodeAgain = (f: GitFile, plain: Uint8Array) => encodeGitFile(plain, f.secret).bytes;
-
-export function bytes(n: number): string {
-  return n < 1024 ? `${n} bytes` : n < 1024 ** 2 ? `${(n / 1024).toFixed(1)} KiB` : `${(n / 1024 ** 2).toFixed(1)} MiB`;
-}

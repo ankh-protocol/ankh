@@ -75,6 +75,7 @@ const GROUPS: Record<string, Record<string, Start>> = {
     site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
     app: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', url: 'https://lantern.example', license: 'AGPL-3.0-or-later', builds: [{ type: 'text/html' }], opens: [{ kinds: [POST_KIND], url: 'https://lantern.example/open?uri=' }] } },
     release: { body: { app: `ankh:${YOU}/${APP_KIND}/lantern`, version: '1.4.0', channel: 'stable', content: 'Starts twice as fast.', files: [{ name: 'lantern-1.4.0.zip', url: 'https://lantern.example/lantern-1.4.0.zip', type: 'application/zip', cid: FILE, size: 18_350_080 }] } },
+    'container-image': { body: { name: 'lantern', tag: '1.4.0', manifest: { cid: FILE, size: 856, type: 'application/vnd.oci.image.index.v1+json' }, mirrors: ['https://files.example.com/files/{cid}'], summary: 'Read and write posts, by a warm light.' } },
     repository: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', topics: ['social'], license: 'AGPL-3.0-or-later', firstCommit: COMMIT } },
     'repository-state': { slot: 'lantern', body: { manifest: { cid: FILE, size: 1874 }, mirrors: ['https://files.example.com/files/{cid}'], commit: COMMIT } },
     issue: { body: { repository: REPOSITORY, title: 'The light goes out', content: 'When the window is small.', topics: ['bug'], mentions: [IVY] } },

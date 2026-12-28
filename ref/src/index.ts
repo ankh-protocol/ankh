@@ -18,6 +18,7 @@ export * from './files.ts';
 export * from './facets.ts';
 export * from './sites.ts';
 export * from './git.ts';
+export * from './containers.ts';
 export * from './accounts.ts';
 export * from './keys.ts';
 export * from './validate.ts';

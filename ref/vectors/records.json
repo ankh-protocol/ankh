@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, listing, card, correction, account, account-check, known-accounts, payment-methods, encryption-key, channel-message, channel-request, wrap, room, room-record, message, message-reaction, room-leave, site, app, release, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, list-item, label, poll, vote, tip, tip-receipt, join-request, invitation. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, listing, card, correction, account, account-check, known-accounts, payment-methods, encryption-key, channel-message, channel-request, wrap, room, room-record, message, message-reaction, room-leave, site, app, release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, list-item, label, poll, vote, tip, tip-receipt, join-request, invitation. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4",
     "comment": "bafkreie64kkgtpeaffszzg2m3zamkpdlnhnuui6mpxyno7koagubyq6ksm",
@@ -36,6 +36,7 @@
     "site": "bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq",
     "app": "bafkreihhwa6mkdraqekis44iczpnbpdxbrfhddps27r65a4qkxdcswyrie",
     "release": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
+    "container-image": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
     "repository": "bafkreibrqrdyd6fu2ocefeql7rjp3cycfinv553ro2t5e4amdlbio2rvp4",
     "repository-state": "bafkreibxxwhun7prj4jpxuh622xvzyg7xowh2xpe6fmfjoqt57znqo66ge",
     "issue": "bafkreih3tadkoyqupm3a6urpq5lfcmdragzaek4g3ncj657jusbgk3lmvi",
@@ -1259,6 +1260,199 @@
         "valid": false,
         "code": "invalid",
         "reason": "invalid: body.files[0].arches[0]: must match the pattern \"[a-z0-9]+(_[a-z0-9]+)*\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a container image, its manifest in containers.json, at the slot made from its name and tag: valid",
+      "record": {
+        "id": "bafkreidvkkozz4omxptyksp2o764ged4j6wpfq5neujpgpvocugcuyelym",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+        "published": "2025-12-07T00:06:42.650Z",
+        "updated": "2025-12-07T00:06:42.650Z",
+        "slot": "bafkreibzi4yaih6ymxoigxwdhwewbxqm7nnmplehn2cecree34lo5v4dmm",
+        "body": {
+          "name": "lantern",
+          "tag": "1.4.0",
+          "manifest": {
+            "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm",
+            "size": 645,
+            "type": "application/vnd.oci.image.index.v1+json"
+          },
+          "mirrors": [
+            "https://files.example.com/files/{cid}"
+          ],
+          "summary": "Read and write posts, by a warm light.",
+          "source": "https://git.example/lantern"
+        },
+        "sig": "OXLWhsoAb84rlUR6TiDmEC9qZx5JOSTjXRHol7C8iuJeRFWS07dKppAeEKORBtlNEYt_jjum5L30IkRBr9KidQmLbsQ1HLJtNrq43-HXjNwXlj89hFtMgvbR5V9P-m64z2KqgQ5aEbtNaQWi2ohKiUZqmOSwiLEuUvHQ2yB5LFyKyPJwYFan0hrrSzYXosH3g4r_99K7qiSip5NSUNn7lIomKeaxmGZybmsMT9CWUzEOqOn0qdJny6C12-G_p1WqXdhKwowliWnMTN25dCGna_HQeooqZ5nIfO9Qu0Kcb15NFIemz1a_MbFZUexvjbAmRxOlRGk60JSU9ZxyVWHN3AwBGI6VLG2GMImorPWRo9xroftSErrFmRipRCKWNo2Zjbb84tPxtzRE1788eqIId5PFozqtr130vNV0brHLdD55IU9FdQuvCwL7YJk7JQckTgucO2P47bvytRJ9_3vjKZ0FQacg9QtmXH6haTYemIpsXwQRFxboisiLYePGrzouEalU44l-i7LpmusqdakZ9KmyeKHs66_rrcIc3FGR5OJufBtuxcnO48rYhZM0AaWEUoyEu0zeyTsbstnJaDL-x99LdJx0C90DNQY3KT0ORMIu3gYUoOXotPg3P3lL4DMvNAnmVaoIiZ_OehwP1OjZ78-M6X7J3bAOHUXgyU17TnnQlse1OZbmcYuNNtYaF8kRirLw0IRsvxFSQ6Ij14hjlsM8tKNbAnG2e2jhrP3zclChLW0U31cy9IZj0PbwZjm7ZyJFP5I2GRY2EU2V9BIOtdNBc6FwotFoXjI8TMrDdLVhBrfr-7m_3WgNc4PQawtejVkwqdJcllcWjGvPTGUNuq2jT5sumOpp2eZjU0v-c4QAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "the same image by another tag: valid",
+      "record": {
+        "id": "bafkreigch2sptsljndoui77oiqw6oueagbxlnbaszqwxtwljqxhvmexrqq",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+        "published": "2025-12-07T00:06:42.652Z",
+        "updated": "2025-12-07T00:06:42.652Z",
+        "slot": "bafkreibt3t6lzlyje7jh6lx5pxcl5ukik6xk7vq3633xfwgzho7kpnrawm",
+        "body": {
+          "name": "lantern",
+          "tag": "latest",
+          "manifest": {
+            "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm",
+            "size": 645,
+            "type": "application/vnd.oci.image.index.v1+json"
+          },
+          "mirrors": [
+            "https://files.example.com/files/{cid}"
+          ],
+          "summary": "Read and write posts, by a warm light.",
+          "source": "https://git.example/lantern"
+        },
+        "sig": "OSLzckiiNFKgjVWR3y9HSChkUCcoG7X3P9pKcajzTL4PVOn5wUVKWyW--yJEI3GiyucyBU1XsyPLB3KM5GRndkp3GkzQdfD0NTsa0lBMqRkwDgKxAUiKhg1FpcduMUmHQns6-ykeolRLMRJqHk9tBCSdpEXYvHQlDn_buVnw5XOujkIXuEsWeASjaELZlB4po7On0jbB2kErxbydVaH8CPkOzWfXKv_pW0xnrUFvELRu9StWfatW81-MfbapnAI-ZpWE8WVdm_g3uaDtXiZQdaMcxL6SnLqZc1H3jE7YahZZBzpwlEx-P3RO8NJ8v_n9IgKEu62Kk1dvrp_HoQGaIF2VB1PA4AhN1oVekmEXCnsfrmSlEPYVLOwx8g72RIQ6OiRNK8A4TaGTxaM6qx5cido28i_Cb0-1kXTLlpceXLETxj7R4jaOEVRRiGCn8D9bzNRA6SmU7ZdT5HADMkNKIaT4Q4erj6Pcd2UlCRPWIbjcbJ8LDGNxTUaH3uoidmruHeiLSzHLPOrF6u5Lfu-Nplydu9G0beUz8FjsRgyrNF7ZouvfeGqcvnPH6P1Qc4kqF0s_ipxuuR-AWVgn--CYUdBSk1z20O2RqnYzoHfZ8jjhGUTKZQ1h1Vwvl6-Rc3lIkqMSYa6f5C4QmsR7SznepzVZPzs-zy8dJyOFLX21WVS7ebEuTsvyqtRmqZJvDS_qGoejQI29lojlXi8Mza7nct3zVEFLa6Ns6ZNX2NDI3LBErx_tw6hx7VWprYBWfZZU2YtHigRBJNVpMLj0RwRolSqB9shVa7_ZLR3j9bTrr7D90FF-ZkxmaNAXG1UtLbEoCvn1Spx4JXMdxokj-54GBfQdTfzpjMyzDU2vtwAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "a container image at the slot of another tag: invalid",
+      "record": {
+        "id": "bafkreifhn544m2hdfamhocp3v2raxrfvuucrtfijty4mlok7xtq55mhdoy",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+        "published": "2025-12-07T00:06:42.654Z",
+        "updated": "2025-12-07T00:06:42.654Z",
+        "slot": "bafkreibzi4yaih6ymxoigxwdhwewbxqm7nnmplehn2cecree34lo5v4dmm",
+        "body": {
+          "name": "lantern",
+          "tag": "1.5.0",
+          "manifest": {
+            "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm",
+            "size": 645,
+            "type": "application/vnd.oci.image.index.v1+json"
+          },
+          "mirrors": [
+            "https://files.example.com/files/{cid}"
+          ],
+          "summary": "Read and write posts, by a warm light.",
+          "source": "https://git.example/lantern"
+        },
+        "sig": "OWz5oLwn-vli9_RLO_xfLC5GHaMndGDiKfyC59cYAewZpnwgH4JgSIauwCAq7b8EM0m58H69tFhSnnXfJ6oAIkd72NC7nH2yUP3qWPJsU9m0zzb0Gka7VKxep8h6Ossi8ol9UxBdofhu_6sz5eDV2Pi9dUQ4yaTuDZEyr-vVu5TxiX6i1mCbHiPm9mxbSS8n4eDl57TwQ2CmlInSAWdFZTjY9ieNINCTJU6OhRDD-WXYvtNQzDZLpMccI-h5ycAY8dZpdPcSvTx441l_VLGQXyMR7xdVYoHR8mdsvaa-VhiHuKz7dwVt03NovHhX7WqeyWdnzVEm6kVQBVr7bj1bqe6ssd2fTjOh-enu40tPnIbE0OnkldtamHFPbFBMpOtcWznuBTcQQ3Ijr2k3zMFC0jl8JIpUVlixXmR6iHo_JirYyjyNgiZ8mETaqrM7bSZFgf9HtNYBhb1xyrF3Ybv57Yq_a88qHMQermoWvN-ylQ5D_nNfWeaOk74XfaC1Q9LYD31ALJCBio93VGQzWoRe4kTol8myqQumXs5aFo8hS4W7VrC5VsaWCysjERqlFknUIRUvEe_ZatMI5OIBUWPjTHmF8qW6RTt__ygXG9lYIdBRAELzOHQKjfPD_QpLZo_WXAIi6EqskI__hiO8aVn8hlKmgcJN7Q2EGkXyOysohGYoiT6ZAQIxuMKs6NURkg7AMLhMat7LeBF1tYp6OqxsYTswUVgxjqk4Ofn8RoCBvTNKkcxmHB998a-HNRb0kkMXEOUGnwtR9tl0HQNhTGq23FBU2ENmsM0F08friGntMIKRt3bnCBP9PE4if3x0SZ7X8LSvniqr77EWzEM_z1mnU9U6V6SikG2-F13N05XUIEnwTxI2QAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: slot must be the CID of the record's body.name, body.tag",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a container image whose name has a capital: invalid",
+      "record": {
+        "id": "bafkreihalxqpy7ngoir7hwdbf3b7iklchzkuglaktalypbkbppq73nadu4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+        "published": "2025-12-07T00:06:42.656Z",
+        "updated": "2025-12-07T00:06:42.656Z",
+        "slot": "bafkreifs5k5sbl4bormapteumoxt4ajljohkf27te7e6txaf5qrcrbulai",
+        "body": {
+          "name": "Lantern",
+          "tag": "1.4.0",
+          "manifest": {
+            "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm",
+            "size": 645,
+            "type": "application/vnd.oci.image.index.v1+json"
+          },
+          "mirrors": [
+            "https://files.example.com/files/{cid}"
+          ],
+          "summary": "Read and write posts, by a warm light.",
+          "source": "https://git.example/lantern"
+        },
+        "sig": "OU4LEeAz2CHmyIBHRcvSvJYJ86X8AOGNUPxA8PtGmBGk20R_cCdUwatLVKaEpfZI1WYFL0utqVOL9NbMyOuRBWrafXKHNekjxA0GdX1dxmdnd9u4ZLVdllk6GbZNUo6SPB8UV_gdBRHJ91seSh8vT8WdxvitFAIFy_orXdaHBMg5XB-SYfT-_Bmc7ELllXK2-O4B-77pEkVu1fQ18en0FWh9I8fuEc6bTzlpDMeKqbD-zTFfyb5NYSn69L8Nhw3cOC_1eUSP76aXNWnq3FhQYzcmsBg9q80VZS3axppNrmdYPMPLcc0RtH5lHfR7pfPDE8hTP7AyY5TtEg7Emfv6u1Jbng2EYiuSRXWb1mOre8sfchepvuR6TI9QlynTS7bpO1Gt_I80i1NROwzibtxCCBmegBj4In35gKrMLUbxaSTQZGd8kifTfAqZs2OjzqeiHPnleEr-ePnASMLPGmPwnQgKLcDtb7ibShKqhT5FZygsSds-yB8U44r4K2vaLMNoWpZcxGTIWjRAudTsbojmiZN1O7inh3o6wKroXyNr331PFwEYd92-No2M4EdRkkgj1-w7IWul5pqqHC9VzzrSCdYdA6RJcSsRWNKq6YZCBoYMWamN45wFgcnR25PtIyFpfaAMXt2CgCHctOkIc_eqjSPZrO9ge_vUys-_Y_aDi3tSvEY6FFI7HH1-ShDcxx8d5GM24PEStEiAE9Zt3UAI5SnEiDe52DWvXJkjbqEcpv_PS3C5zCPrIxXzyKknYuDSz7nRKFbTMHS63vSpxolEEJzYgiKfNUaI00YZq8KUhCH_WDPlz82kblpvzd_P2G0sAkMGh1b5taR1cnLfzNIeQT_5OMVdJJAbc4yT0MdiAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.name: must match the pattern \"[a-z0-9]+((\\\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\\\.|_|__|-+)[a-z0-9]+)*)*\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a container image whose tag starts with a hyphen: invalid",
+      "record": {
+        "id": "bafkreicpchsytxy4dggyjgw6wfa4n6arog6qh46pfbwrw7xbs6yqvg44na",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+        "published": "2025-12-07T00:06:42.658Z",
+        "updated": "2025-12-07T00:06:42.658Z",
+        "slot": "bafkreiglfidtre53s3f74yulv2mosr4ecmwlrb4472cvez2nq5m6k22tj4",
+        "body": {
+          "name": "lantern",
+          "tag": "-x",
+          "manifest": {
+            "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm",
+            "size": 645,
+            "type": "application/vnd.oci.image.index.v1+json"
+          },
+          "mirrors": [
+            "https://files.example.com/files/{cid}"
+          ],
+          "summary": "Read and write posts, by a warm light.",
+          "source": "https://git.example/lantern"
+        },
+        "sig": "OQzXz9RQDqxQqcdTUoZE87GV8ToaleD30QTAE5YE4Obww4ufjo5WCvrNdkmJRt36MeYVGDvFkgzD2BmNBkQYZAI8mmOrDOqEkJj2DKw5DB1J-bjut1Q56jDBZKLr57pC2u0ZddMbAsnb8TfWUcpiC94tOcr6E5MHJPCtC26uDQlbMI8s9SuKFMgRHFGYJhqpQ2L38Oi7xV5DZlT3UOjILASpRa6ZsqsYM7Y0RNF9PFVvbpW__0F99xNCwJv5lJH9ZFe5tAsEIu80QWP0ehHOySqMSlylNS0umMZdNrph7pYuKt7hbGr71jPNME8oBkBF5To2jyWYpprmCbqdoGohJHRlSdIIykzTceebsq1-2c6DtYwiifGiHL6u2JNE0ff-MvTKGAPZPO40jMTB_2JXFrhmNardzMi2tH9-dnc_qG1Kx9b9uWLFPE_x-Wr-z50Ud-e7oypwqptHpd0--2x6TRaCyZnXuLmxUqbPNzuX69Nyt3ySqEzynkJLfIne6cFUbedxdL6kM1jRRkAeDvEOzbXTSFrgXmIDo7FIsndy3RZjeteMAp3qPVGWqFL50ps3Bo-67XEGOMtH0W65rrFFC9J12JVoJ82_lri5Ih2tAQbGHexclfTvmAYNL4Om5-Te4J-DAHd6NUk2mcx3mYRvT8joOnktXOJYjvOSH6NfWZLAnLUryQnnOc-RjPQ-SHTu-6jbIrAxJuJEt1PHXsjFVqV4tYuAuMCiTSRtSEoaG2XHfw9hZvIk1kvZ86qs8gKrLPNbEvb2Mk4ShK_iSrZofLS0vgIvClOOp8MCXEoR0j4fy2rkcRlBV6ucqHkaJXZlRwc2mt0jn-mz4PVU4ZOEdLvnLnqQkohkUcs_iJaAyNixyUVIgAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.tag: must match the pattern \"[A-Za-z0-9_][A-Za-z0-9_.\\\\-]*\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "a container image that doesn't say its manifest's type: invalid",
+      "record": {
+        "id": "bafkreih7yo7y4mruvx3s7pveqei26srfdrrp24dhuvi27wpkdcykvccdri",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+        "published": "2025-12-07T00:06:42.660Z",
+        "updated": "2025-12-07T00:06:42.660Z",
+        "slot": "bafkreibzi4yaih6ymxoigxwdhwewbxqm7nnmplehn2cecree34lo5v4dmm",
+        "body": {
+          "name": "lantern",
+          "tag": "1.4.0",
+          "manifest": {
+            "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm",
+            "size": 645
+          },
+          "mirrors": [
+            "https://files.example.com/files/{cid}"
+          ],
+          "summary": "Read and write posts, by a warm light.",
+          "source": "https://git.example/lantern"
+        },
+        "sig": "ObtokUEYnydrSYPjfcCv3bP2Fu8rMfJBF7V2W72sQYDZjBIFreUY9V8Jo-NhlTlfCM46U2oL6329R6wKXJCFX4n_L6mWSW6oOVkR4fN1c_6vxuTiZRhDaZL_7CaZaFUjR4BpTpePR5hHpM8EwgL6t9VlEJVEScPvrx5b1-idMPoZvpuN-EM3Wha4UzTzuIlCrqlOPe9Le9O_9V2NWpyFMYusDxaQ5fcxCAn6UwmNIlIpfiOpp9HMsPUPD6tzb4p4YcW2GuGhpPlHXFz0vLg3WgUdF7vb8xEsMxagMOhFUJOjvLUbCMTXbrM4BWPjOm-f7Pog69S08itLyVco__-EZRWNP6zfp3rkbOJnVeSwyXM7yuEgJ_pjPzj9mldeopvE1GJTaK4P4a4U7It1RI7L1NgMkiBIpcyBNh-tejeq0tEbYMbD0zvtrhx1ZcbJLHUfhenhtzz7NJMG4CKskyDz5FApWb6ERvOsuoyIEVT-fx7CWV1aCZRy4Hbf_EGDbxTVZNjO08J2Sdd5dYSlkYRyLsszzS8IvWZ1sdFOsllrDMeNHvdZ8VHSUQQaUgUqMLl64UDIt1kre48bwhbbfp4f8EHr3BnpAapw7FwaAiMr0zjemX7acT_htoiilpFHjawMPxQB036zs3axt-HHWVjtstLrKvqkhmpF4V0bxdIt2GqRBqGBzzyGe9BpcRgFGyBeXKvrMEZ9fXoL6uhc6XOm3iCfXLL2lPfLqaPVvjjfuq0X1GR5k26rhm8pk4JQbKpaKWTqWmcNMizUJohKResrKaYiAsWtsKx7WnVhfXWNC09z9C8MMrq8tAeBFzbl28_5jBklVoZ0GvVAiEw1Rip9YJhRWyJUhXF1ZDWqZKpcUlDsoAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.manifest: missing type",
         "unresolved": false
       }
     },

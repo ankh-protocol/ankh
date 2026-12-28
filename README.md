@@ -140,6 +140,7 @@ What social apps are made of, each defined on a page of its own in
 [message](kinds/message.md) ·
 [site](kinds/site.md) ·
 [app](kinds/app.md) ·
+[container image](kinds/container-image.md) ·
 [repository](kinds/repository.md) ·
 [issue](kinds/issue.md) ·
 [and more](kinds/README.md).
@@ -171,6 +172,7 @@ What social apps are made of, each defined on a page of its own in
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
 | [`files/`](files/) | A file server by itself, on a disk and SQLite |
 | [`git/`](git/) | Git over Ankh: a remote helper, and a command for issues and pull requests |
+| [`containers/`](containers/) | Container images over Ankh: a command to push and pull them |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |
 
 Everything runs on Node 24 with no build step. Install `ref/` first, as the

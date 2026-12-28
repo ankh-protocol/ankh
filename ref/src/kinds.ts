@@ -1301,6 +1301,38 @@ export const REPOSITORY_STATE_DEFINITION: Definition = {
   },
 };
 
+/** kinds/container-image.md: an image's name and its tag, as OCI's registries have them. */
+export const IMAGE_NAME_PATTERN = '[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*';
+export const MAX_IMAGE_NAME = 128;
+export const IMAGE_TAG_PATTERN = '[A-Za-z0-9_][A-Za-z0-9_.\\-]*';
+export const MAX_IMAGE_TAG = 128;
+
+/** kinds/container-image.md: what a name and tag of a container's image stand for: a manifest of OCI's (see containers.ts). */
+export const CONTAINER_IMAGE_DEFINITION: Definition = {
+  name: 'container-image',
+  slot: { type: 'cid', from: ['body.name', 'body.tag'] },
+  body: {
+    type: 'object',
+    fields: {
+      name: { type: 'string', max: MAX_IMAGE_NAME, pattern: IMAGE_NAME_PATTERN, index: ['exact', 'prefix'] },
+      tag: { type: 'string', max: MAX_IMAGE_TAG, pattern: IMAGE_TAG_PATTERN, index: ['exact'] },
+      manifest: {
+        type: 'object',
+        fields: {
+          cid: { type: 'cid', index: ['exact'] },
+          size: { type: 'integer', min: 1 },
+          type: { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN },
+        },
+        required: ['cid', 'size', 'type'],
+      },
+      mirrors: MIRRORS,
+      summary: { type: 'string', max: 1000, index: ['text'] },
+      source: { type: 'url', max: 2048, index: ['exact'] },
+    },
+    required: ['name', 'tag', 'manifest', 'mirrors'],
+  },
+};
+
 /** What an issue and a pull request both say (kinds/issue.md). */
 const ISSUE_FIELDS: Record<string, Type> = {
   repository: { type: 'address', index: ['exact'] },
@@ -1418,6 +1450,7 @@ export const INVITATION_KIND = kindOf(INVITATION_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const APP_KIND = kindOf(APP_DEFINITION);
 export const RELEASE_KIND = kindOf(RELEASE_DEFINITION);
+export const CONTAINER_IMAGE_KIND = kindOf(CONTAINER_IMAGE_DEFINITION);
 export const REPOSITORY_KIND = kindOf(REPOSITORY_DEFINITION);
 export const REPOSITORY_STATE_KIND = kindOf(REPOSITORY_STATE_DEFINITION);
 export const ISSUE_KIND = kindOf(ISSUE_DEFINITION);
@@ -1475,6 +1508,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   site: SITE_DEFINITION,
   app: APP_DEFINITION,
   release: RELEASE_DEFINITION,
+  'container-image': CONTAINER_IMAGE_DEFINITION,
   repository: REPOSITORY_DEFINITION,
   'repository-state': REPOSITORY_STATE_DEFINITION,
   issue: ISSUE_DEFINITION,

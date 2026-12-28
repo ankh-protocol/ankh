@@ -137,6 +137,7 @@ export const SECTIONS: Section[] = [
       kind('site', 'O24'),
       kind('app', 'Y5'),
       kind('release', 'N28'),
+      kind('container-image', 'W22'),
       kind('repository', 'M1'),
       kind('repository-state', 'M4'),
       kind('issue', 'L3'),

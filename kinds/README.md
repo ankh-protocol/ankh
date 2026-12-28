@@ -64,6 +64,7 @@ for SHOULD use it, so that apps can read what others write.
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
 | `app` | A program people use, and the kinds it opens | the app's name | [App](app.md) |
 | `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
+| `container-image` | What a name and tag of a container's image stand for | made from its name and tag | [Container image](container-image.md) |
 | `repository` | A Git repository | the repository's name | [Repository](repository.md) |
 | `repository-state` | Where a repository's branches and tags are, and the packs that have its commits | the repository's name | [Repository state](repository-state.md) |
 | `issue` | Something to do or discuss about a repository | random | [Issue](issue.md) |
@@ -118,7 +119,8 @@ URI to pair with leaves what it asks for in a [Channel request](channel-request.
 
 A [Site](site.md) is a static website, whose files are on file servers. An
 [App](app.md) says what a program is and which kinds it opens, and each version of it is
-a [Release](release.md), with its files.
+a [Release](release.md), with its files. A [Container image](container-image.md) is what a
+name and tag stand for, with its layers on file servers, so it needs no registry.
 
 A [Repository](repository.md) is a Git repository whose commits are on file servers,
 so it needs no Git server. Its [Repository state](repository-state.md) says where its
