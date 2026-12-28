@@ -40,7 +40,7 @@ file in [Media and emoji](../kinds/media.md).
 | Target | Where to push, and the keys for it | [14 §2](../spec/14-push.md#2-targets) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [02 §8](../spec/02-records.md#8-validation) |
 | Unlisted | Of a record: found only by who knows a value in it | [08 §12.1](../spec/08-queries.md#121-unlisted-records) |
-| Work | The leading zero bits of a record's id | [02 §7](../spec/02-records.md#7-proof-of-work) |
+| Work | The leading zero bits of a hash of a record and its `nonce` | [02 §7](../spec/02-records.md#7-proof-of-work) |
 
 ## In a record
 

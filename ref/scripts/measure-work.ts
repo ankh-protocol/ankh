@@ -1,85 +1,51 @@
-// Measures what proof of work costs (02 §7; rationale, "Proof of work on
-// the id"): tries per second hashing from SHA-256's saved state, in pure
-// JavaScript (@noble/hashes, as a browser runs it) and in Node's native
-// SHA-256, against rehashing the whole record each try; how many bytes each
-// try hashes with `nonce` where it sorts and with a member that would sort
-// last; and the time for 16, 20 and 24 bits next to a Falcon signature.
+// Measures what proof of work costs (02 §7; rationale, "Proof of work that
+// graphics cards do little faster"): tries per second on one core, by how many
+// nonces a hash function serves for, compiled to WebAssembly and interpreted;
+// the time for 8, 16, 20 and 24 bits; and what checking a record's work takes,
+// next to its signature.
 //
 //   node scripts/measure-work.ts
 
-import { createHash } from 'node:crypto';
-import { sha256 } from '@noble/hashes/sha2.js';
-import { CONTEXT, signer } from '../src/algs.ts';
-import { canonical, cidOf, utf8 } from '../src/codec.ts';
-import { formatAddress } from '../src/address.ts';
+import { CONTEXT, signer, verify } from '../src/algs.ts';
+import { cidOf } from '../src/codec.ts';
+import { compileHashWX, interpretHashWX, makeHashWX } from '../src/hashwx.ts';
+import { NONCES_PER_FUNCTION, workOf } from '../src/work.ts';
 import { at, K, makeIdentity } from '../test/helpers.ts';
 
 const ivy = makeIdentity('measure/ivy');
+const seed = (n: number) => {
+  const s = new Uint8Array(32);
+  new DataView(s.buffer).setUint32(0, n);
+  return s;
+};
 
-/** A comment on a post, as 02 §3 shows it, at a random slot, without id and sig. */
-function post(content: string): Record<string, unknown> {
-  const to = formatAddress(ivy.identity, K.post, 'nhtbebcwhozq4');
-  return {
-    author: ivy.identity,
-    key: ivy.signing(0).id,
-    kind: K.comment,
-    published: at(1),
-    updated: at(1),
-    slot: 'p6yqcueapkm3x',
-    body: { content, topics: ['quantum'], parent: to, ancestors: [to], depth: 1, refs: [{ uri: to, id: cidOf({ x: 1 }) }] },
-  };
-}
-
-/** The canonical form split around a member's value, as `mine` does for `nonce`. */
-function split(fields: Record<string, unknown>, member: string): { prefix: Uint8Array; suffix: Uint8Array } {
-  const c = canonical({ ...fields, [member]: 0 });
-  const marker = `"${member}":`;
-  const i = c.lastIndexOf(marker) + marker.length;
-  return { prefix: utf8(c.slice(0, i)), suffix: utf8(c.slice(i + 1)) };
-}
-
-/** SHA-256 compressions per try: the bytes after the last whole block of the prefix, the nonce's digits, the suffix and padding. */
-function blocksPerTry(prefix: Uint8Array, suffix: Uint8Array, digits = 7): number {
-  return Math.ceil(((prefix.length % 64) + digits + suffix.length + 9) / 64);
-}
-
-function rate(f: (n: number) => void, ms = 1500): number {
-  for (let n = 0; n < 2000; n++) f(n); // warm up
+/** Milliseconds that one call takes, once warm. */
+function cost(f: (n: number) => void, ms = 1500): number {
+  for (let n = 0; n < 50; n++) f(n);
   let n = 0;
   const start = performance.now();
-  let now = start;
-  while (now - start < ms) {
-    for (let i = 0; i < 1000; i++) f(1_000_000 + n++);
-    now = performance.now();
-  }
-  return (n / (now - start)) * 1000;
+  while (performance.now() - start < ms) f(1_000 + n++);
+  return (performance.now() - start) / n;
 }
 
-function measure(name: string, fields: Record<string, unknown>) {
-  const full = utf8(canonical({ ...fields, nonce: 0 }));
-  const { prefix, suffix } = split(fields, 'nonce');
-  const last = split(fields, 'zz');
-  const noble = sha256.create().update(prefix);
-  const native = createHash('sha256').update(prefix);
-  const nobleLast = sha256.create().update(last.prefix);
-  const rates = {
-    'noble, whole record': rate((n) => sha256(utf8(canonical({ ...fields, nonce: n })))),
-    'noble, from saved state': rate((n) => noble.clone().update(utf8(String(n))).update(suffix).digest()),
-    'noble, member sorting last': rate((n) => nobleLast.clone().update(utf8(String(n))).update(last.suffix).digest()),
-    'native, from saved state': rate((n) => native.copy().update(String(n)).update(suffix).digest()),
-  };
-  console.log(`\n${name}: ${full.length} bytes`);
-  console.log(`  per try: ${blocksPerTry(prefix, suffix)} blocks with nonce where it sorts (${suffix.length} bytes after it), ${blocksPerTry(last.prefix, last.suffix)} with a member sorting last`);
-  for (const [k, v] of Object.entries(rates)) {
-    const t = (bits: number) => (2 ** bits / v).toFixed(bits < 20 ? 2 : 1).padStart(6) + ' s';
-    console.log(`  ${k.padEnd(26)} ${Math.round(v).toLocaleString('en').padStart(11)} tries/s   16 bits ${t(16)}   20 bits ${t(20)}   24 bits ${t(24)}`);
-  }
+function report(name: string, perSecond: number) {
+  const t = (bits: number) => `${bits} bits ${((2 ** bits / perSecond) * 1000).toFixed(bits < 16 ? 1 : 0)} ms`;
+  console.log(`  ${name.padEnd(34)} ${Math.round(perSecond).toLocaleString('en').padStart(9)} tries/s   ${[8, 16, 20, 24].map(t).join('   ')}`);
 }
 
-measure('a short post', post('Falcon signatures are 666 bytes. Worth it.'));
-measure('a post of 10,000 characters', post('x'.repeat(10_000)));
+console.log('trying nonces');
+for (const nonces of [463, 4_096, NONCES_PER_FUNCTION]) {
+  // 64 bits are never found, so every nonce is tried.
+  const ms = cost((n) => compileHashWX(makeHashWX(seed(n))).find(0n, BigInt(nonces), 64), 3_000);
+  report(`compiled, ${nonces.toLocaleString('en')} to a function`, (nonces / ms) * 1000);
+}
+const f = makeHashWX(seed(0));
+report('interpreted', 1000 / cost((n) => interpretHashWX(f, BigInt(n))));
 
+console.log('\nchecking a record');
+const record = { author: ivy.identity, key: ivy.signing(0).id, kind: K.statement, published: at(1), body: { content: 'Falcon signatures are 666 bytes. Worth it.' } };
+console.log(`  its work       ${cost((nonce) => workOf({ ...record, nonce })).toFixed(2)} ms`);
 const falcon = signer('falcon512');
-const id = cidOf(post('x'));
-const signs = rate(() => falcon.sign(id, CONTEXT.record), 1500);
-console.log(`\nFalcon-512 signature: ${(1000 / signs).toFixed(2)} ms`);
+const id = cidOf(record);
+const sig = falcon.sign(id, CONTEXT.record);
+console.log(`  its signature  ${cost(() => verify(falcon.key, sig, id, CONTEXT.record)).toFixed(2)} ms`);

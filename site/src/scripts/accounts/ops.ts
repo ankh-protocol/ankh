@@ -15,9 +15,9 @@ import { formatSecret, newSeed, parseSecret } from '../../../../ref/src/seed.ts'
 import { AnkhSigner, type Grants, type Held, type Permission, type Question, type SignerAnswer, type SignerRequest } from '../../../../ref/src/signer.ts';
 import { validateRecord } from '../../../../ref/src/validate.ts';
 import type { NotFound, Pixels } from '../../../../ref/src/picture/index.ts';
-import { mine } from '../../../../ref/src/work.ts';
 import { type Draft, draft, type DraftOf, encryptedFields } from '../../draft';
 import * as db from './db';
+import { nonceFor } from './work';
 
 const now = () => Date.now();
 const random = (length: number) => crypto.getRandomValues(new Uint8Array(length));
@@ -567,7 +567,7 @@ export const accountOps = {
     const made = draft({ ...of, now: now(), encryptionKey: encryptedFields(d).length > 0 ? await encryptionKeyOf(account, relays) : undefined });
     const fields = { ...made.template, author: of.author, key: account.keyRecord.slot! };
     const bits = await workFor(fields, relays.map((url) => new RelayClient(url)), standardKinds, { most: MAX_WORK });
-    return bits === 0 ? made : { ...made, template: { ...fields, nonce: mine(fields, bits).nonce } };
+    return bits === 0 ? made : { ...made, template: { ...fields, nonce: await nonceFor(fields, bits) } };
   },
   /** Publishes a record to a relay, with its author's key record if it lacks that. With a signed `auth` record, as its author. */
   async publish(record: AnkhRecord, relay: string, auth?: AnkhRecord): Promise<Published> {
@@ -580,12 +580,11 @@ export const accountOps = {
     const { work = 0 } = await new RelayClient(relay).info({ signal: AbortSignal.timeout(PATIENCE) }).then((info) => info.auth, () => ({}) as { work?: number });
     if (!account || work === 0 || work > MAX_WORK) return made;
     const fields = { ...made.template, author, key: account.keyRecord.slot! };
-    return { ...made, template: { ...fields, nonce: mine(fields, work).nonce } };
+    return { ...made, template: { ...fields, nonce: await nonceFor(fields, work) } };
   },
   /** A signed record as a template with work done, to be signed again (02 §7). */
-  worked({ id: _, sig: __, ...record }: AnkhRecord, bits: number): Record<string, unknown> {
-    const { nonce } = mine(record, bits);
-    return { ...record, nonce };
+  async worked({ id: _, sig: __, ...record }: AnkhRecord, bits: number): Promise<Record<string, unknown>> {
+    return { ...record, nonce: await nonceFor(record, bits) };
   },
   /** Whether a key record is one, for an extension's account. */
   isKeyOf(identity: string, keyRecord: AnkhRecord): boolean {

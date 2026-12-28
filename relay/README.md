@@ -58,9 +58,8 @@ meanwhile. Caches in front of it have to be cleared too.
 
 **By default it asks 8 bits of work** of every record and auth record. That's some
 256 hashes, which cost nobody anything, and is there so that every client can do work
-([02 §7](../spec/02-records.md#7-proof-of-work)) before a relay needs it to. One
-in 256 records has as much by chance, so a client that does none has nearly all of
-its requests refused. Give rules of your own in `publish` with the `work` they ask, as
+([02 §7](../spec/02-records.md#7-proof-of-work)) before a relay needs it to. A
+client that does none has all of its requests refused. Give rules of your own in `publish` with the `work` they ask, as
 they're in place of these; `"auth": { "work": 0 }` asks none of requests.
 
 ## How it works

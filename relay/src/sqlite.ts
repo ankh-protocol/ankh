@@ -113,7 +113,7 @@ const META: Readonly<Record<string, { column: string; type: 'number' | 'string' 
   'meta.work': { column: 'work', type: 'number' },
   'meta.received': { column: 'received', type: 'string' },
 };
-/** The least work that is indexed: one id in 256 has it by chance. */
+/** The least work that is indexed: what this relay asks unless told otherwise, and more than most have on others. */
 const INDEXED_WORK = 8;
 const AUTHOR_KIND = 'author+kind';
 /** What a record deletes, its `meta.deletes` (02 §4.6). */
@@ -142,7 +142,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 21;
+const SCHEMA_VERSION = 22;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -432,8 +432,8 @@ export class SqliteBackend implements Backend {
     return this.row(this.st('SELECT seq, json FROM records WHERE id = ?').get(id) as { seq: number; json: string } | undefined);
   }
 
-  arrival(id: string): Arrival | undefined {
-    return this.st('SELECT seq, received FROM records WHERE id = ?').get(id) as Arrival | undefined;
+  arrival(id: string): (Arrival & { work: number }) | undefined {
+    return this.st('SELECT seq, received, work FROM records WHERE id = ?').get(id) as (Arrival & { work: number }) | undefined;
   }
 
   versions(address: string): AnkhRecord[] {
@@ -446,7 +446,7 @@ export class SqliteBackend implements Backend {
       const updated = e.updated ?? e.published;
       this.st(
         'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, received, bytes, work, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, byteLength(e), workOf(e.id), step, e.id, JSON.stringify(e));
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, byteLength(e), workOf(e), step, e.id, JSON.stringify(e));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];

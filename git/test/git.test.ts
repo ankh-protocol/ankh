@@ -218,7 +218,7 @@ test('many pushes are merged into few packs, and whoever is behind fetches only 
 
 test('it does the work that a relay says it asks, and more if one refuses it for that', async () => {
   await repository('work');
-  const works = async () => (await Promise.all(relayPorts.map((port) => stored(REPOSITORY_STATE_KIND, 'work', port)))).map(([state]) => workOf(state!.id));
+  const works = async () => (await Promise.all(relayPorts.map((port) => stored(REPOSITORY_STATE_KIND, 'work', port)))).map(([state]) => workOf(state!));
   for (const work of await works()) assert.ok(work >= 8);
   // More than /info says, as under load.
   gates[0]!.options.extra = () => 4;

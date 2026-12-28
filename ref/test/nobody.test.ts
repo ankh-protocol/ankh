@@ -141,7 +141,7 @@ test('challenges for a record by nobody are asked of the request\'s identity, an
   const cheap = (label: string) => {
     for (let n = 0; ; n++) {
       const w = wrap(ivy.identity, label, { nonce: n });
-      if (workOf(w.id) < 10) return w;
+      if (workOf(w) < 10) return w;
     }
   };
   const first = cheap('c1');

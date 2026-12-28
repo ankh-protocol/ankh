@@ -9,12 +9,11 @@ import { SqliteBackend } from '../src/sqlite.ts';
 const people = ['ana', 'ben', 'cat'].map((n) => makeIdentity('meta/' + n));
 const KEY = rawCid(new Uint8Array(0));
 
-/** A record with a blank signature, which `put` doesn't check, made over until its id has some work. */
+/** A record with a blank signature, which `put` doesn't check, made over until it has some work. */
 function make(fields: Record<string, unknown>, work: number): AnkhRecord {
   for (let i = 0; ; i++) {
-    const f = { ...fields, key: KEY, nonce: String(i) };
-    const id = cidOf(f);
-    if (workOf(id) >= work) return { id, ...f, sig: 'A'.repeat(888) } as unknown as AnkhRecord;
+    const f = { ...fields, key: KEY, nonce: i };
+    if (workOf(f) >= work) return { id: cidOf(f), ...f, sig: 'A'.repeat(888) } as unknown as AnkhRecord;
   }
 }
 
@@ -48,7 +47,7 @@ const CONDITIONS: Record<string, unknown>[] = [
   { 'meta.work': { $gt: 8 } },
   { 'meta.work': { $gt: 7 } },
   { 'meta.work': { $gte: 2, $lte: 9 } },
-  { 'meta.work': workOf(records[30]!.id) },
+  { 'meta.work': workOf(records[30]!) },
   { 'meta.work': { $in: [0, 9, 10] } },
   { 'meta.work': { $in: [9, 11] } },
   { 'meta.work': { $in: [] } },

@@ -100,7 +100,7 @@ the same for every kind:
 ```
 
 - `slot` tells this post from her others. The app made it at random.
-- `nonce` was tried until the id had 16 bits of work, which the relay asks.
+- `nonce` was tried until the post had 16 bits of work, which the relay asks.
 
 Her **signer** gets that, with the kind's definition, so it can check the post,
 and say what it is if it has to ask her. It adds `id`, the hash of all that, and

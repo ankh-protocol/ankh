@@ -524,23 +524,56 @@ waits until its user opens it, as with any web link.
 Rejected: the version seen as a parameter, since a link is to what a thing is now;
 and web links to one host, which would have to stay up for as long as the links do.
 
-### Proof of work on the id
+### Proof of work that graphics cards do little faster
 
-**NIP-13's leading zero bits, with `nonce` as a member**
+**The leading zero bits of a HashWX hash, with `nonce` as a member**
 ([02 §7](../spec/02-records.md#7-proof-of-work)).
 
-- No committed target. Spam is about averages, and lucky ids average out.
-- The client does the work, since the id covers the author, key and time.
+- Work keeps a relay up under load, and makes a new identity cost something. It
+  isn't what holds back spam: whom people follow and
+  [standings](moderation.md) are.
+- NIP-13 counts the zeros of the id's SHA-256. A graphics card tries billions of
+  those a second and a browser a few hundred thousand, so no number of bits
+  both hinders a spammer and spares a phone.
+- HashWX runs small random programs, with the branches and memory reads that
+  processors are good at. Its author [measured](https://github.com/tevador/hashwx/blob/v1.0.0/doc/design.md)
+  a graphics card at about twice a processor running WebAssembly on all its cores,
+  against 150 times for SHA-256.
+- WebAssembly has all its operations, so a browser gets most of a native
+  program's speed.
+- 65,536 nonces to a function, as its author advises for browsers. With the 463
+  advised for native programs, a browser spends most of its time compiling.
+- No committed target. Spam is about averages, and lucky hashes average out.
+- The client does the work, since the function covers the author, key and time.
 - The work is bound to the record, not to a relay. Records dated in the
   future are refused, so work can't be stockpiled, but for the few that an
   identity may schedule.
+- Without a `nonce` there's no work, so no record has some by chance.
 - Relays publish their minimums, and a `work` challenge names the number. A
   query filters on work with `meta.work`.
 - Requests carry work in their `auth` record, so work on requests needs
   nothing new.
 
-The cost: `nonce` sorts last, so each try rehashes about 120 bytes. In
-JavaScript, 16 bits take about 0.2 s and 20 bits about 3 s.
+The cost: whoever does or checks work needs HashWX, some hundreds of lines, where they had
+SHA-256 already, and the id alone no longer shows the work. HashWX is from 2026, and
+few have looked for a faster way to run it. A server's processor still outdoes a
+phone's.
+
+On a laptop, Chromium tries some 300,000 nonces a second on one core, about what it did
+with SHA-256: 16 bits take 0.2 s and 20 bits 3 s. To check a record's work takes
+0.02 ms, and its signature 0.4. [Cap](https://trycap.dev/guide/hashwx),
+a captcha that uses HashWX, measured 456,000 a second on all cores of a cheap phone
+of 2022, so 16 bits take it 0.15 s and 20 bits 2.3 s.
+
+Tor Browser's safer levels and Safari's Lockdown Mode have no WebAssembly, and
+plain JavaScript is some 100 times slower: 8 bits take 0.1 s, and 16 bits 20 s. So a relay
+that asks for more offers a page as well.
+
+Rejected: RandomX, which takes 256 MiB and 15 ms to check, or 2 GiB and 2 ms, and
+doesn't run well in browsers; Argon2, slower to check, and faster on a graphics card;
+Equihash, up to 100 times faster on one; SHA-256 for browsers without WebAssembly,
+which whoever has a graphics card would ask for; and Equi-X, which its author has replaced
+with HashWX.
 
 ### Unsupported, not invalid
 

@@ -225,6 +225,9 @@ Porting them also tests the schema and its limits.
   browser can clone one, and how a very large one fares; and a gateway that serves
   them as an ordinary Git server, for programs that know only those.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
+- **HashWX** ([02 §7](../spec/02-records.md#7-proof-of-work)): whether someone other
+  than its author can run it much faster on a graphics card, and how fast an iPhone
+  app is, which may have to interpret it.
 - **A conformance suite** that checks any relay over HTTP against
   [07 §5](../spec/07-relays.md#5-what-every-relay-supports), whose limits
   should then be tuned on real feeds.

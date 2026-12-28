@@ -3445,9 +3445,9 @@
       }
     },
     {
-      "name": "a post with a nonce that gives its id at least 16 bits of work (16, its hash starting 0000eafc): valid",
+      "name": "a post with a nonce that gives it at least 16 bits of work (18): valid",
       "record": {
-        "id": "bafkreiaaadvpzkzbriglkrfzc3bxbbhwvwbm75bwwmujusd2h2ddhtpjhy",
+        "id": "bafkreiflaznzzmxag35uqbwye6b24kp5qgc3lhhxvw5qogacghf6t3k5ju",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
         "kind": "bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4",
@@ -3457,8 +3457,8 @@
         "body": {
           "content": "Worth 16 bits."
         },
-        "nonce": 131580,
-        "sig": "OddO4m6wgA23hdnrceSEI9fAMjQP6wY7fAKqQ7BaQpq98G1W-qKxxK3A7xke7j6giyxTBymM7pRMDXYPEdtnc66KYYteIaacu2yRlXNOwff6GvybQ4qhPjL-9fHWQrkXPF2czuZ0RQmM2UC5EVhT_x6z17n1TFEuy2Nt7Npsif1y3nzRJXCNi3V21vPwjCdxNFqu0R0H95ClKMxidLTGZFh18drh6dJ2tUF3YNKYx569Jfud7gYHM4VYbh6Y3iSZlrxowXCMGwUfa-g6Tr89k7d-6Ccm1djw0ZG7DW5CkFZh1_TOD4c5KeMk_iBjsmVx5wKVlMP-0ptAn-PuesUxmugaTqesjUFabAvv5RjdC1E9UWVUPUHt6q0Wyi4l7byTbKtXlCIT6YjTKm_UMNRepLSF0einqbvbtnswyTmJgycSp2tcJhI3kKNsIxX5T3radD4HUa1wPQXTJUTvo0vqNbAgrPbBGe9F8U9SdwqnFclh05cgN9KmwMvKczf385Xem3sGnTqTkqJRnSpjyuhB1qxaGHzkGd8layLNHvr3Y5MhjOBg9MqskwLfyDpTHzOK7BZMVMMd4I_8uvDVbYfymU1jUrPMb9B9o6eBI8zb3VEqZeMwt8hUgmUV2hdo08-LoiHmb__aee86SH4ghCy2CYSWi4W_8JF2LM4pD_fluW37ZBSiv1KUmPbbLw4Vpm_zEyIS8q8u58tJAs6qeyrrz7WnTBknGo_V4DQJ-eNXcp7mwN3E8ogNGziDpSptqULWq8z995k_HapVEG102PH1KA7EAIev88O6IyxXRwc6iRjYdSdRUIGfyIJcU_fFxpHZy6k634nbs9b1VKqSvcuN-2KU5PDdyiPtdK6IiTWIAAAAAAAAAAAAAAAA"
+        "nonce": 7390,
+        "sig": "OZZxpf4YykfMao4BKOMM1dhsbAaFVOTDMGg-xob1heZlGUx4qVuOi8crt_tXHw5en6EXBboqR7tm6Sjxe-fRaC2CHYnGtaiGW1E8jKH-uQEkiC3EKneUgm_MZUrydpg4aQNr3YQ-h8Gj_KeYjZmIaokafMizsfqZRqU2fu-WaVo3XcTlKl-WPDfCK-qer2UdlGMaGdZ8uUGwNfp7CZ2Q4XPLvD2Kdrf_y4c1DYmXaRTSQxU4ZP_EKGkqrxhvmBhDH8BVOo8VkjthSTnG1bmb9BIUd91pjak4XR2joFBy2cbhJHDHm5VqyLKUffnfYaDtXSN-iXJeZf4kJ80Mn7d7mR2FaoEKOHq-xIMM3727qbKBxUldtuocdggEliq7QaRKTg6pAscw23xf79vzmLht04_4u0gTFk9Z-tnIdgRs1zbtsy8HpjacLQLbmbdH0ZuqszXuDDknW6JlEW9kC6io3TxZ51cTF24zpXYnNsh-YKtKHcvd8LlVqS3mZVSx23jIa9yvnEjyiKGuFibjrI9umZXTtSw27nOmLejtB3-xh6Myz9SDy0rzTxbY-wfwnlwyq_0Ve-BVovDIHw5FBEXQRLUNPGNz2kH6mETg195LalWLcXKoCuamQx0mEbOcP2jrB9BZdTNpc0jQEtJ5A8AcjPbHCwdCMaiM7d26eJXspFj-vHjUyztF1c7dSgtLFEAxVlq8bSeLXPmUxvOulcuRdAYJRsxB-bhiFqngbQ4o8XlTmFHO3wwJjxjcl0Zri_hCZHKnpTA9aGYzSu0vtcdEusqSyotqSHL_7vREqxNts-83Wfu_-s8Q1_qq0917RbSBH8WWZdlxyV_Bu8ZFIdtezIo_B9G-VmuvTjogEFgAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,

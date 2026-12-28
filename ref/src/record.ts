@@ -432,7 +432,7 @@ function build(fields: Record<string, unknown>, signer: Signer | undefined, work
 /**
  * A record by nobody (02 §6), of a kind with `key` `null`: regular,
  * made at `published`, its key and sig null. With `work`, it finds a
- * `nonce` that gives the id at least that many bits of work (02 §7).
+ * `nonce` that gives it at least that many bits of work (02 §7).
  */
 export function createNobodyRecord(o: { kind: string; published: string; expires?: string; nonce?: number; work?: number; body?: Body }): AnkhRecord {
   return build({ author: NOBODY, key: null, kind: o.kind, published: o.published, expires: o.expires, nonce: o.nonce, body: o.body ?? {} }, undefined, o.work);

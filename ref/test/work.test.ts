@@ -1,18 +1,17 @@
 // 02 §7 and 07 §1.6, 08 §1, 10 §1: proof of work.
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { canonical, cidFromHash, cidOf } from '../src/codec.ts';
+import { canonical, cidOf } from '../src/codec.ts';
+import { interpretHashWX, makeHashWX } from '../src/hashwx.ts';
 import { checkEnvelope } from '../src/record.ts';
 import { checkQuery } from '../src/query.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody } from '../src/http.ts';
-import { mine, splitAtNonce, workOf } from '../src/work.ts';
+import { mine, NONCES_PER_FUNCTION, workOf } from '../src/work.ts';
 import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
 const ivy = makeIdentity('work/ivy');
-const zero = (n: number) => '0'.repeat(n);
-/** The id with this hash, given in hex. */
-const id = (hash: string) => cidFromHash(Buffer.from(hash, 'hex'));
 
 const err = (f: () => unknown) => {
   try {
@@ -23,46 +22,68 @@ const err = (f: () => unknown) => {
   return 'no error';
 };
 
-test('work is the leading zero bits of the hash in the id, after the prefix of its CID', () => {
-  assert.equal(workOf(id('f' + zero(63))), 0);
-  assert.equal(workOf(id('8' + zero(63))), 0);
-  assert.equal(workOf(id('4' + zero(63))), 1);
-  assert.equal(workOf(id('1' + zero(63))), 3);
-  assert.equal(workOf(id('00007' + zero(59))), 17);
-  // The spec's example: a hash starting 0000071f… is 21 bits.
-  assert.equal(workOf(id('0000071f' + zero(56))), 21);
-  assert.equal(workOf(id(zero(64))), 256);
-  assert.equal(workOf(cidFromHash(Buffer.from('0000071f' + zero(56), 'hex'))), 21, 'of any CID');
-  assert.throws(() => workOf('1220' + zero(64)), /not a CID/);
+test('work is the leading zero bits of HashWX of the nonce, by a function made from the record without its id, sig and nonce', () => {
+  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: { content: 'worth it' } };
+  const sha256 = (...parts: Uint8Array[]) => new Uint8Array(createHash('sha256').update(Buffer.concat(parts)).digest());
+  for (const [nonce, of] of [[0, 0], [65_535, 0], [65_536, 1], [Number.MAX_SAFE_INTEGER, 2 ** 37 - 1]] as const) {
+    const number = Buffer.alloc(8);
+    number.writeBigUInt64LE(BigInt(of));
+    const hash = interpretHashWX(makeHashWX(sha256(sha256(Buffer.from(canonical(fields))), number)), BigInt(nonce));
+    const bits = 64 - hash.toString(2).length;
+    assert.equal(workOf({ ...fields, nonce }), bits);
+    assert.equal(workOf({ ...fields, nonce, id: 'any', sig: 'any' } as { nonce: number }), bits, 'whatever its id and sig');
+  }
+  assert.equal(workOf(fields as { nonce?: number }), 0, 'none without a nonce');
+  assert.throws(() => workOf({ ...fields, nonce: -1 }), /nonce must be an integer/);
 });
 
-test('mining finds a nonce whose id has the work, and the record is signed after', () => {
+test('mining finds a nonce that has the work, and the record is signed after', () => {
   const r = record(ivy, { at: 1, body: text('worth it'), work: 12 });
-  assert.ok(workOf(r.id) >= 12, r.id);
+  assert.ok(workOf(r) >= 12, r.id);
   assert.equal(typeof r.nonce, 'number');
   assert.equal(r.id, cidOf(r as unknown as Record<string, unknown>, 'id', 'sig'));
   assert.deepEqual(storeWith(T0 + 1_000_000, [ivy]).publish(r), { ok: true }, 'valid, signature and all');
 });
 
-test('the midstate split puts the nonce\'s digits exactly where the canonical form has them, even with a body member called nonce', () => {
-  const fields = { author: ivy.identity, key: cidFromHash(new Uint8Array(32)), kind: K.statement, published: at(1), body: { nonce: 'not this one', z: { nonce: 7 } }, nonce: 12345 };
-  const { prefix, suffix } = splitAtNonce(fields);
-  const dec = new TextDecoder();
-  assert.equal(dec.decode(prefix) + '0' + dec.decode(suffix), canonical({ ...fields, nonce: 0 }));
-  assert.match(dec.decode(prefix), /"body":\{.*\}.*"nonce":$/);
-  // A record with a slot and updated, which come after the nonce.
-  const addressable = { ...fields, updated: at(2), slot: 'a"nonce":1' };
-  const split = splitAtNonce(addressable);
-  assert.equal(dec.decode(split.prefix) + '0' + dec.decode(split.suffix), canonical({ ...addressable, nonce: 0 }));
-  const found = mine(addressable, 8);
-  assert.equal(found.id, cidOf({ ...addressable, nonce: found.nonce }));
-  assert.ok(workOf(found.id) >= 8);
+test('mining goes on from one hash function to the next, and counts its tries', () => {
+  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: { nonce: 'not this one' } };
+  const start = NONCES_PER_FUNCTION - 3;
+  const works = Array.from({ length: 2_000 }, (_, i) => workOf({ ...fields, nonce: start + i }));
+  const best = Math.max(...works.slice(3));
+  const first = works.findIndex((w) => w >= best);
+  assert.ok(first >= 3, 'past the first function');
+  const found = mine({ ...fields, nonce: 7 }, best, { start });
+  assert.deepEqual(found, { nonce: start + first, id: cidOf({ ...fields, nonce: start + first }), tries: first + 1 });
+});
+
+test('threads that share the hash functions out try every nonce once between them', () => {
+  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: {} };
+  const alone = mine(fields, 17);
+  const shares = [0, 1, 2].map((of) => mine(fields, 17, { share: { of, among: 3 } }));
+  for (const [of, { nonce }] of shares.entries()) {
+    assert.equal(Math.floor(nonce / NONCES_PER_FUNCTION) % 3, of);
+    assert.ok(workOf({ ...fields, nonce }) >= 17);
+  }
+  assert.equal(Math.min(...shares.map((s) => s.nonce)), alone.nonce);
+  assert.match(err(() => mine(fields, 64, { limit: 100, share: { of: 1, among: 3 } })), /within the tries allowed/);
+});
+
+test('where WebAssembly isn\'t allowed, mining finds the same without it', () => {
+  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: {} };
+  const found = mine(fields, 6);
+  const real = WebAssembly.Module;
+  WebAssembly.Module = class { constructor() { throw new Error('refused by the page\'s policy'); } } as unknown as typeof real;
+  try {
+    assert.deepEqual(mine(fields, 6), found);
+  } finally {
+    WebAssembly.Module = real;
+  }
 });
 
 test('mining gives up after the tries allowed', () => {
   const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: {} };
   assert.match(err(() => mine(fields, 64, { limit: 100 })), /^unsupported: no nonce gives 64 bits/);
-  assert.match(err(() => mine(fields, 257)), /^invalid: work is from 0 to 256 bits/);
+  assert.match(err(() => mine(fields, 65)), /^invalid: work is from 0 to 64 bits/);
   assert.equal(mine(fields, 0).nonce, 0);
 });
 
@@ -82,7 +103,7 @@ test('nonce is an integer from 0 to 2^53 - 1, covered by the id', () => {
 test('a relay that asks for work refuses records with less, says how much, and takes them once done', () => {
   const s = storeWith(T0 + 1_000_000, [ivy], { rules: [{ where: { kind: K.statement }, work: 10 }, { where: {} }] });
   let lazy = record(ivy, { at: 1, body: text('cheap') });
-  for (let n = 0; workOf(lazy.id) >= 10; n++) lazy = record(ivy, { at: 1, body: text('cheap'), nonce: n });
+  for (let n = 0; workOf(lazy) >= 10; n++) lazy = record(ivy, { at: 1, body: text('cheap'), nonce: n });
   const { status, body } = publishResponse(lazy.id, s.publish(lazy));
   assert.equal(status, ERROR_STATUS['challenge-required']);
   assert.equal(status, 403);
@@ -93,9 +114,9 @@ test('a relay that asks for work refuses records with less, says how much, and t
   assert.deepEqual(s.publish(record(ivy, { slot: 'a', at: 2 })), { ok: true });
 });
 
-test('meta.work finds records by their work, read from their ids; the nonce can\'t be queried', () => {
+test('meta.work finds records by their work, worked out from each; the nonce can\'t be queried', () => {
   const s = storeWith(T0 + 1_000_000, [ivy]);
-  const cheap = [1, 2, 3].map((i) => record(ivy, { at: i, body: text(`cheap ${i}`), nonce: 0 })).filter((r) => workOf(r.id) < 8);
+  const cheap = [1, 2, 3].map((i) => record(ivy, { at: i, body: text(`cheap ${i}`), nonce: 0 })).filter((r) => workOf(r) < 8);
   const costly = record(ivy, { at: 4, body: text('costly'), work: 8 });
   for (const r of [...cheap, costly]) assert.deepEqual(s.publish(r), { ok: true });
   assert.deepEqual(s.query({ where: { kind: K.statement, 'meta.work': { $gte: 8 } } }).map((r) => r.id), [costly.id]);
@@ -104,7 +125,7 @@ test('meta.work finds records by their work, read from their ids; the nonce can\
   const first = cheap.filter((r) => r.published === at(1));
   assert.deepEqual(s.query({ where: { kind: K.statement, $or: [{ 'meta.work': { $gte: 8 } }, { published: at(1) }] } }).map((r) => r.id).sort(), [costly, ...first].map((r) => r.id).sort());
   assert.equal(s.query({ where: { kind: K.statement, 'meta.work': { $gte: 0 } } }).length, cheap.length + 1);
-  assert.deepEqual(s.answer({ where: { id: costly.id }, fields: { id: 1, 'meta.work': 1 } }), [{ id: costly.id, meta: { work: workOf(costly.id) } }]);
+  assert.deepEqual(s.answer({ where: { id: costly.id }, fields: { id: 1, 'meta.work': 1 } }), [{ id: costly.id, meta: { work: workOf(costly) } }]);
   assert.match(err(() => checkQuery({ where: { id: { $work: 8 } } })), /unknown operator \$work/);
   assert.match(err(() => checkQuery({ where: { nonce: 1 } })), /unknown field nonce/);
   assert.match(err(() => checkQuery({ where: { work: { $gte: 8 } } })), /unknown field work/);

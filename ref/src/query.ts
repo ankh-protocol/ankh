@@ -135,7 +135,7 @@ export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefine
     case 'bytes':
       return byteLength(e);
     case 'work':
-      return workOf(e.id);
+      return workOf(e);
   }
   return undefined;
 }

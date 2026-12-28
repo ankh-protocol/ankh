@@ -217,7 +217,7 @@ limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
 ```
 
 A number from `0` to `2^53 - 1` that means nothing itself. Clients try one
-after another until the `id` has the proof of work a relay asks for (§7).
+after another until the record has the proof of work a relay asks for (§7).
 
 ### 2.12 `sig`
 
@@ -361,8 +361,7 @@ they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 "work": 17
 ```
 
-The proof of work it has (§7), in bits. `0` or little for a record made without
-trying.
+The proof of work it has (§7), in bits. `0` for a record without a `nonce`.
 
 ### 4.6 `meta.deletes`
 
@@ -513,17 +512,29 @@ a kind.
 
 ## 7. Proof of work
 
-**Work** is the number of leading zero bits of the id's SHA-256 digest
-([05 §2](05-encoding.md#2-hashing)). Clients vary `nonce` (§2.11) before
-signing.
+**Work** is the number of leading zero bits, from `0` to `64`, of a hash of the
+record and its `nonce` (§2.11). Clients try one `nonce` after another, before
+signing. A record without a `nonce` has no work.
+
+The hash is [HashWX 1.0](https://github.com/tevador/hashwx/blob/v1.0.0/doc/specification.md),
+which graphics cards run little faster than processors do. With `H` as in
+[05 §2](05-encoding.md#2-hashing):
+
+```
+base = H( canonical form of the record without id, sig and nonce )
+seed = H( base ‖ floor(nonce / 65536) as 8 bytes, little-endian )
+hash = HashWX(seed, nonce), a 64-bit number
+```
+
+- A seed makes a hash function, which serves for 65,536 nonces in a row. Checking
+  a record takes making one, and one hash. Threads that look for a `nonce`
+  together can each take functions of their own.
 
 - It isn't validity. Relays may demand some, refusing less with a `work`
   challenge ([10 §2](10-policy.md#2-challenges)). An `auth` record's work
   is its request's.
 - Each version needs its own work. Relays refuse future-dated records, but for
   those they're asked to hold until then ([07 §7](07-relays.md#7-scheduled-records)).
-- `nonce` sorts after `author`, `body`, `client`, `expires`, `key` and `kind`, so
-  the hash of that prefix can be reused.
 - Query it as `meta.work`:
 
 ```json query

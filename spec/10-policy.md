@@ -237,6 +237,8 @@ identity, from an address, or under load. Clients learn it from the refusal.
   that kind in the last 10 minutes, so work done while the price rose isn't
   lost.
 - It SHOULD change what it asks by at most 1 bit a minute.
+- Where it asks more than 10 bits, it SHOULD offer a `url` challenge too. Some browsers,
+  set to be safer, have no WebAssembly, and do work some 100 times slower.
 
 Work refused costs little: each bit doubles the work, so 16 bits refused is
 a sixteenth of the 20 then done.

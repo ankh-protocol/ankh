@@ -83,6 +83,7 @@ import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
 import { DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
+import { workOf } from './work.ts';
 import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row } from './backend.ts';
 
 export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
@@ -851,6 +852,7 @@ export class Store {
     // A record's meta values are the whole record's, even where a filter sees only what is indexed.
     const e = this.wholes.get(x) ?? x;
     if (name === 'seq' || name === 'received') return this.backend.arrival(e.id)?.[name];
+    if (name === 'work') return this.backend.arrival(e.id)?.work ?? workOf(e);
     return recordMeta(e, name, this.definition(e.kind));
   };
 

@@ -612,15 +612,11 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     assert.equal((await r.publish(kim.issue(0))).status, 201);
     const lev0 = lev.issue(0);
     const levRefused = await r.publish(lev0);
-    if (workOf(lev0.id) < 1) assert.deepEqual((levRefused.body.challenges as Challenge[])[0], { type: 'work', id: lev0.id, bits: 1 });
+    assert.deepEqual((levRefused.body.challenges as Challenge[])[0], { type: 'work', id: lev0.id, bits: 1 });
     assert.equal((await r.publish(createKeyRecord({ root: lev.root, key: lev.signing(0).key, updated: at(5), work: 1 }))).status, 201);
     const q = queryTarget('/query', { where: { kind: K.statement } });
     // An auth record without the work asked.
-    let lazy = auth(kim);
-    for (let n = 1; workOf(parseAuthToken(lazy.Authorization.slice(5)).id) >= 10; n++) {
-      now += 1;
-      lazy = auth(kim);
-    }
+    const lazy = auth(kim);
     const refused = await r.call(q, { headers: lazy });
     assert.equal(refused.status, 403);
     assert.equal(refused.body.error, 'challenge-required');
@@ -699,8 +695,7 @@ test('under load every work challenge asks a bit more (10 §4)', async () => {
   try {
     // A request was in flight since the last check: busy, at a request at once.
     assert.equal(r.relay.checkLoad(), 1);
-    let auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW });
-    for (let lifetime = 599_000; workOf(auth.id) >= 1; lifetime -= 1_000) auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW, lifetime });
+    const auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW });
     const refused = await r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(auth) } });
     assert.equal(refused.status, 403);
     assert.deepEqual(refused.body.challenges, [{ type: 'work', id: auth.id, bits: 1 }]);
@@ -918,13 +913,8 @@ test('by default it asks 8 bits of work, of records and of requests, whatever el
     assert.deepEqual(info.auth, { work: 8, read: true });
     assert.deepEqual(info.publish.map((rule) => rule.work), [8, 8]);
     const signer = kim.signing(0);
-    /** One with the work asked, and one without, which one in 256 has by chance. */
-    const both = (make: (o: { n: number; work?: number }) => AnkhRecord): [AnkhRecord, AnkhRecord] => {
-      let n = 0;
-      let lazy = make({ n });
-      while (workOf(lazy.id) >= 8) lazy = make({ n: ++n });
-      return [make({ n, work: 8 }), lazy];
-    };
+    /** One with the work asked, and one without. */
+    const both = (make: (o: { n: number; work?: number }) => AnkhRecord): [AnkhRecord, AnkhRecord] => [make({ n: 0, work: 8 }), make({ n: 0 })];
     const [key, lazyKey] = both(({ n, work }) => createKeyRecord({ root: kim.root, key: signer.key, updated: at(n), work }));
     const [worked, lazy] = both(({ work }) => post(kim, 'hello', { work }));
     const refused = await r.publish(lazyKey);

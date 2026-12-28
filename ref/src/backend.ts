@@ -64,8 +64,8 @@ export interface Scan {
 export interface Backend {
   /** A record by id, expired or not. */
   get(id: string): Row | undefined;
-  /** What a record was given when it was taken. */
-  arrival(id: string): Arrival | undefined;
+  /** What a record was given when it was taken, and its work (02 §7), if that's kept: it takes long to work out. */
+  arrival(id: string): (Arrival & { work?: number }) | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
   /**

@@ -12,6 +12,7 @@ import {
   rawCid,
   cidOf,
   kindOf,
+  mine,
   POST_DEFINITION,
   FOLLOW_DEFINITION,
   REACTION_DEFINITION,
@@ -66,8 +67,18 @@ const following = (subject: string) => {
   return { slot: slotFrom(FOLLOW_DEFINITION, { author: '', body })!, body };
 };
 
+let made = 0;
+let mining = 0;
 function make(fields: Omit<AnkhRecord, 'id' | 'sig' | 'key'>): AnkhRecord {
   const f = { ...fields, key: KEY } as Record<string, unknown>;
+  // Few do work. The time it takes them isn't the relay's.
+  const bits = made % 4_000 === 0 ? 12 : made % 64 === 0 ? 6 : 0;
+  made++;
+  if (bits > 0) {
+    const t0 = performance.now();
+    f.nonce = mine(f, bits).nonce;
+    mining += performance.now() - t0;
+  }
   return { id: cidOf(f), ...f, sig: SIG } as unknown as AnkhRecord;
 }
 
@@ -94,7 +105,7 @@ backend.transaction(() => {
     }
   }
 });
-const loaded = performance.now() - start;
+const loaded = performance.now() - start - mining;
 console.log(`stored ${N} records in ${(loaded / 1000).toFixed(1)} s: ${Math.round(N / (loaded / 1000))} a second`);
 
 // The heaviest poster, and someone who follows a few hundred people.

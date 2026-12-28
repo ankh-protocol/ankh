@@ -178,7 +178,7 @@ const RECORDS: Record<string, Schema> = {
         'seq?': say(int, 'Its place in the order this relay stored records.', '02 §4.2'),
         'received?': say(ref('timestamp'), 'When this relay stored it.', '02 §4.3'),
         'bytes?': say(int, 'Its size, in canonical form.', '02 §4.4'),
-        'work?': say(int, 'Its proof of work: the leading zero bits of its `id`.', '02 §4.5'),
+        'work?': say(int, 'Its proof of work, in bits.', '02 §4.5'),
         'deletes?': say(list(str), 'What it deletes: ids, addresses and identities.', '02 §4.6'),
         'score?': say(int, 'How well it matches a text search, on this relay.', '02 §4.7'),
       },

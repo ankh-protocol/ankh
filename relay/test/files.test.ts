@@ -6,7 +6,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { authHeader, bindRequest, createAuth, DEFAULT_RULES, FILE_OPERATIONS, KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8, workOf } from '../../ref/src/index.ts';
+import { authHeader, bindRequest, createAuth, DEFAULT_RULES, FILE_OPERATIONS, KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed } from '../../ref/test/openapi.ts';
 import { filesOf } from '../src/config.ts';
@@ -139,12 +139,7 @@ test('who may upload is who may publish, unless files say otherwise', async (t) 
 
 test('uploads meet the relay\'s challenge, and whoever has files isn\'t idle (10 §2, §3)', async (t) => {
   const r = await start(t, { auth: { work: 6 }, challenges: { idle: 60 } });
-  // One in 64 tokens has the work by chance, so this one is made not to.
-  let weak = '';
-  for (let nonce = 0; weak === ''; nonce++) {
-    const auth = createAuth({ author: ann.identity, signer: ann.signing(0), url: r.url, now: r.clock.now, nonce });
-    if (workOf(auth.id) < 6) weak = authHeader(auth);
-  }
+  const weak = authHeader(createAuth({ author: ann.identity, signer: ann.signing(0), url: r.url, now: r.clock.now }));
   assert.deepEqual([(await r.put('x', { auth: weak })).status, (await r.put('x', { auth: weak })).error], [403, 'challenge-required']);
   assert.equal((await r.put('x', { auth: r.token(ann, { work: 6 }) })).status, 201);
   r.clock.now += 3_600_000;

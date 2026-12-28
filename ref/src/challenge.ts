@@ -140,7 +140,8 @@ export class Gatekeeper implements Gate {
   challenge(a: Asking): Challenge[] | undefined {
     if (this.granted(a.identity)) return undefined;
     const bits = this.bits(a);
-    const work = workOf(a.record.id);
+    if (bits <= 0) return undefined;
+    const work = workOf(a.record);
     if (work >= bits) return undefined;
     // Work that meets what was asked of the identity for the kind in the last 10 minutes is taken (10 §4).
     const key = `${a.identity} ${a.record.kind}`;

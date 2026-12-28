@@ -1412,7 +1412,7 @@ function keyVectors() {
       record: addressable(1, { at: 403_585, kind: K.comment, slot: 'qcgdf5l3x4tbo', body: { content: 'Agreed.', parent: formatAddress(id, K.comment, 'mhlyb7qkmzmjd'), ancestors: ['https://example.com/why-ankh', formatAddress(id, K.comment, 'mhlyb7qkmzmjd')], depth: 2 } }),
     },
     { name: 'a comment on a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.comment, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', parent: 'example.com/why-ankh', ancestors: ['example.com/why-ankh'], depth: 1 } }) },
-    { name: `a post with a nonce that gives its id at least 16 bits of work (${workOf(worked.id)}, its hash starting ${hex(cidHash(worked.id)).slice(0, 8)}): valid`, record: worked },
+    { name: `a post with a nonce that gives it at least 16 bits of work (${workOf(worked)}): valid`, record: worked },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a statement naming the app that made it, by its address: valid', record: madeWith(404_600, formatAddress(id, K.app, 'lantern')) },
     { name: 'a statement naming an app at an address of an identity this version doesn\'t support: valid, as only its form is checked', record: madeWith(404_610, `ankh:did:web:example.com/${K.app}/lantern`) },
@@ -1758,7 +1758,7 @@ function keyVectors() {
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
     { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
     { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
-    { name: 'records with at least 16 bits of work: meta.work, read from the id', query: { where: { 'meta.work': { $gte: 16 } } } },
+    { name: 'records with at least 16 bits of work: meta.work, worked out from the record', query: { where: { 'meta.work': { $gte: 16 } } } },
     { name: 'posts with less than 16 bits of work', query: { where: { kind: K.post, 'meta.work': { $lt: 16 } } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { 'meta.score': -1 } } },
     { name: 'records of at most 2,000 bytes in canonical form, signature and all: meta.bytes', query: { where: { 'meta.bytes': { $lte: 2_000 } }, limit: 100 } },
@@ -2061,11 +2061,10 @@ function keyVectors() {
   for (const e of [...keyRecords, judyKey]) gated.put(e);
   const judyPost = (o: { nonce?: number; work?: number }) =>
     createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_000_000), slot: 'wx4qp7bnm2ckd', ...o, body: { content: 'Worth the wait.' } });
-  const judyAuth = (o: { lifetime?: number; work?: number }) => createAuth({ author: judy.identity, signer: judy.signing(0), url: VECTOR_RELAY, now: gatedNow - 60_000, ...o });
-  let lazyPost = judyPost({ nonce: 0 });
-  for (let n = 1; workOf(lazyPost.id) >= 16; n++) lazyPost = judyPost({ nonce: n });
-  let lazyAuth = judyAuth({});
-  for (let lifetime = 599_000; workOf(lazyAuth.id) >= 8; lifetime -= 1_000) lazyAuth = judyAuth({ lifetime });
+  const judyAuth = (o: { work?: number }) => createAuth({ author: judy.identity, signer: judy.signing(0), url: VECTOR_RELAY, now: gatedNow - 60_000, ...o });
+  let lazyPost = judyPost({ nonce: 1 });
+  for (let n = 2; workOf(lazyPost) === 0 || workOf(lazyPost) >= 16; n++) lazyPost = judyPost({ nonce: n });
+  const lazyAuth = judyAuth({});
   const judyDeletesLazily = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(19_999_500_000), body: { ids: [lazyPost.id] } });
   const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.receive(publishRequest(record, lookup))) });
   const authStep = (name: string, record: AnkhRecord) => {
@@ -2073,13 +2072,13 @@ function keyVectors() {
     return { name, request: 'auth', record, expected: r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {}) };
   };
   const challenges = [
-    publishStep(`a post with ${workOf(lazyPost.id)} bits of work, to a relay asking 16 of posts: a work challenge naming it`, lazyPost),
-    publishStep(`the post remade with ${workOf(judyPost({ work: 16 }).id)} bits: taken`, judyPost({ work: 16 })),
-    publishStep(`a deletion with ${workOf(judyDeletesLazily.id)} bits: taken, whatever the rules say, and not challenged`, judyDeletesLazily),
+    publishStep(`a post with ${workOf(lazyPost)} bits of work, to a relay asking 16 of posts: a work challenge naming it`, lazyPost),
+    publishStep(`the post remade with ${workOf(judyPost({ work: 16 }))} bits: taken`, judyPost({ work: 16 })),
+    publishStep(`a deletion with ${workOf(judyDeletesLazily)} bits: taken, whatever the rules say, and not challenged`, judyDeletesLazily),
     publishStep('a profile, which no rule takes: refused', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.profile, slot: '', updated: at(19_999_100_000), body: { name: 'Judy' } })),
     publishStep('a post over the 4,096 bytes its rule allows: too large, before any challenge', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_200_000), slot: 'wx4qp7bnm2cke', body: { content: 'Long. '.repeat(500) } })),
-    authStep(`an auth record with ${workOf(lazyAuth.id)} bits of work, to a relay asking 8 of requests: a work challenge naming it`, lazyAuth),
-    authStep(`the auth record remade with ${workOf(judyAuth({ work: 8 }).id)} bits: the request is Judy's`, judyAuth({ work: 8 })),
+    authStep(`an auth record with ${workOf(lazyAuth)} bits of work, to a relay asking 8 of requests: a work challenge naming it`, lazyAuth),
+    authStep(`the auth record remade with ${workOf(judyAuth({ work: 8 }))} bits: the request is Judy's`, judyAuth({ work: 8 })),
   ];
 
   // Scheduling (07 §7), in order, to a store that knows only the protocol's own kinds.
