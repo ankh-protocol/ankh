@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readInfo } from '../src/info.ts';
 import { fileUrl } from '../src/sites.ts';
-import { checkFileCid, fileAnswer, fileAt, readKeepRequest, takesType } from '../src/uploads.ts';
+import { checkFileCid, FILE_EXTENSIONS, fileAnswer, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
 import { rawCid, utf8 } from '../src/codec.ts';
 import { assertSchema, schemaOf } from './openapi.ts';
 
@@ -13,9 +13,20 @@ const v = JSON.parse(readFileSync(new URL('../vectors/files.json', import.meta.u
 
 test('a file is at its CID under the server, as a site\'s mirror has it (15 §1)', () => {
   for (const f of v.files) {
-    assert.equal(fileAt(f.base, f.cid), f.url);
-    assert.equal(fileUrl(`${f.base}/files/{cid}`, f.cid), f.url);
+    assert.equal(fileAt(f.base, f.cid, f.type), f.url);
+    if (!f.type) assert.equal(fileUrl(`${f.base}/files/{cid}`, f.cid), f.url);
   }
+});
+
+test('an extension says a file\'s type, if it\'s listed (15 §2.1)', () => {
+  for (const { name, text, valid, error, ...read } of v.names) {
+    if (valid) assert.deepEqual(readFileName(text), read, name);
+    else assert.throws(() => readFileName(text), { code: error }, name);
+  }
+  // The specification's table is this one, in its order.
+  const section = readFileSync(new URL('../../spec/15-files.md', import.meta.url), 'utf8').split('### 2.1')[1]!.split('\n## ')[0]!;
+  const listed = [...section.matchAll(/^\| (`[^|]+`) \| `([^`]+)` \|$/gm)].flatMap(([, names, type]) => [...names!.matchAll(/`([^`]+)`/g)].map(([, x]) => [x, type]));
+  assert.deepEqual(listed, Object.entries(FILE_EXTENSIONS));
 });
 
 test('requests to keep files are read, or refused as a whole (15 §4)', () => {

@@ -15,7 +15,7 @@ Something said. A post starts a thread and answers nothing: what answers is a
     "mentions": ["did:key:uoCQ1CJy…dKsw", "nostr:npub180cvv07t…jh6w6"],
     "topics": ["quantum"],
     "media": [{
-      "variant": "image", "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 900,
+      "variant": "image", "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 900,
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "The ankh on a whiteboard"
     }],
     "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],

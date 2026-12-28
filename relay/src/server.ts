@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { Transform } from 'node:stream';
 import * as zlib from 'node:zlib';
 import {
-  checkFileCid,
+  readFileName,
   DEFINITION_TYPE,
   fileAnswer,
   AnkhError,
@@ -542,9 +542,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   /** `/files/<kind>` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of. */
-  function definition(req: IncomingMessage, res: ServerResponse, url: URL, cid: string): void {
-    checkFileCid(cid);
-    if (url.search !== '') throw refuse('invalid', 'a file\'s URL ends with its CID');
+  function definition(req: IncomingMessage, res: ServerResponse, url: URL, name: string): void {
+    // Whatever its extension, a definition is JSON.
+    const { cid } = readFileName(name);
+    if (url.search !== '') throw refuse('invalid', 'a file\'s URL has no query string');
     const block = store.kindBytes(cid);
     if (!block) throw new Refusal(errorResponse('not-found', 'this relay has no definition with this CID'), { 'Cache-Control': 'no-cache' });
     const { headers: asked } = req;

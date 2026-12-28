@@ -32,7 +32,7 @@ export function assertSchema(name: string, x: unknown, what = name): void {
 /** Fails unless the document has this answer to this request, and its body matches. Methods and paths the document leaves out are let by. */
 export function assertAnswer(method: string, path: string, status: number, type: string | null, body: unknown, name: DocName = 'openapi.json'): void {
   const doc = built[name] as Doc;
-  const at = path.split('?')[0]!.replace(/^\/(push|scheduled)\/[^/]+$/, '/$1/{id}').replace(/^\/files\/[^/]+$/, '/files/{cid}');
+  const at = path.split('?')[0]!.replace(/^\/(push|scheduled)\/[^/]+$/, '/$1/{id}').replace(/^\/files\/[^/.]+$/, '/files/{cid}').replace(/^\/files\/[^/]+\.[^/]+$/, '/files/{cid}.{ext}');
   const operation = doc.paths[at]?.[method.toLowerCase()];
   if (!operation || status === 415) return;
   const what = `${method} ${at} ${status}`;

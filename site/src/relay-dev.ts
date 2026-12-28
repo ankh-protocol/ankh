@@ -6,8 +6,8 @@
 
 import { Readable } from 'node:stream';
 import type { AstroIntegration } from 'astro';
-import { isCid, isWellFormedCid } from '../../ref/src/codec.ts';
-import { DEFINITION_TYPE, fileAnswer } from '../../ref/src/uploads.ts';
+import { AnkhError } from '../../ref/src/codec.ts';
+import { DEFINITION_TYPE, fileAnswer, readFileName } from '../../ref/src/uploads.ts';
 import type { Kind } from './kinds';
 import { importNow } from './live.ts';
 
@@ -39,10 +39,14 @@ function definition(request: Request, url: URL, kinds: Kind[]): Response {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return fail(405, 'invalid', '/files/ takes GET, HEAD', { Allow: 'GET, HEAD' });
   }
-  const cid = url.pathname.slice('/files/'.length);
-  if (!isWellFormedCid(cid)) return fail(400, 'invalid', 'not a CID in the form 05 §2 allows');
-  if (!isCid(cid)) return fail(400, 'unsupported', 'a file is named by a CID of raw and sha2-256');
-  if (url.search !== '') return fail(400, 'invalid', 'a file\'s URL ends with its CID');
+  let cid: string;
+  try {
+    ({ cid } = readFileName(url.pathname.slice('/files/'.length)));
+  } catch (err) {
+    if (!(err instanceof AnkhError)) throw err;
+    return fail(400, err.code, err.message);
+  }
+  if (url.search !== '') return fail(400, 'invalid', 'a file\'s URL has no query string');
   const kind = kinds.find((k) => k.id === cid);
   if (!kind) return fail(404, 'not-found', 'this site has no definition with this CID', { 'Cache-Control': 'no-cache' });
   const asked = (name: string) => request.headers.get(name) ?? undefined;

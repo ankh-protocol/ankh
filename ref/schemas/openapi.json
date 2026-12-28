@@ -1196,6 +1196,224 @@
         }
       }
     },
+    "/files/{cid}.{ext}": {
+      "get": {
+        "operationId": "getDefinitionByName",
+        "summary": "The same, whatever the extension",
+        "externalDocs": {
+          "description": "07 §4.1",
+          "url": "../../spec/07-relays.md#41-serving-definitions"
+        },
+        "security": [
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "description": "The file’s CID.",
+            "schema": {
+              "$ref": "#/components/schemas/cid"
+            }
+          },
+          {
+            "name": "ext",
+            "in": "path",
+            "required": true,
+            "description": "An extension, which changes nothing.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{1,8}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All of it. It never changes.",
+            "headers": {
+              "ETag": {
+                "description": "The CID, in quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Accept-Ranges": {
+                "description": "`bytes`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "`public, max-age=31536000, immutable`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Security-Policy": {
+                "description": "`sandbox`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "`nosniff`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cross-Origin-Resource-Policy": {
+                "description": "`cross-origin`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/definition"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The range that `Range` asks for.",
+            "headers": {
+              "ETag": {
+                "description": "The CID, in quotes.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Accept-Ranges": {
+                "description": "`bytes`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "`public, max-age=31536000, immutable`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Security-Policy": {
+                "description": "`sandbox`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "`nosniff`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cross-Origin-Resource-Policy": {
+                "description": "`cross-origin`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Range": {
+                "description": "Which bytes these are, and of how many.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The client has it, by its `If-None-Match`."
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not-found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "The file has no such range.",
+            "headers": {
+              "Content-Range": {
+                "description": "How many bytes it has.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/scheduled": {
       "get": {
         "operationId": "listScheduled",

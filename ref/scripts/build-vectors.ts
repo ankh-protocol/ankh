@@ -44,7 +44,7 @@ import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
 import { channelRequestLocator, createChannelRequest, openChannelRequest } from '../src/channels.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
-import { FILE_OPERATIONS, fileAt, readKeepRequest, takesType } from '../src/uploads.ts';
+import { FILE_OPERATIONS, FILE_EXTENSIONS, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
 import { p256 } from '@noble/curves/nist.js';
 import { at, DEFINITIONS, kem, key, makeIdentity, following, reacting, root, seed, subjectSlot, T0 } from '../test/helpers.ts';
@@ -2340,10 +2340,33 @@ function fileServerVectors() {
       return { name, request: body, valid: false, error: (err as AnkhError).code };
     }
   };
+  const name = (what: string, text: string) => {
+    try {
+      return { name: what, text, valid: true, ...readFileName(text) };
+    } catch (err) {
+      return { name: what, text, valid: false, error: (err as AnkhError).code };
+    }
+  };
   return {
     description:
-      'File servers (15). In files, where the server at a base URL has a file. In requests, bodies of POST /files, valid or refused as a whole with the error (15 §4). In types, whether a server whose types in /info are these takes an upload of a media type (15 §7).',
-    files: files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
+      'File servers (15). In files, where the server at a base URL has a file, with the extension of its type, if one is given that has any (15 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (15 §4). In types, whether a server whose types in /info are these takes an upload of a media type (15 §7).',
+    files: [
+      ...files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
+      ...['image/webp', 'image/jpeg', 'text/html'].map((type) => ({ base: 'https://files.example.com/v1', cid: files[1]!.cid, type, url: fileAt('https://files.example.com/v1', files[1]!.cid, type) })),
+    ],
+    names: [
+      name('no extension', files[1]!.cid),
+      ...Object.keys(FILE_EXTENSIONS).map((x) => name('an extension that\'s listed', `${files[1]!.cid}.${x}`)),
+      ...['html', 'svg', 'later123'].map((x) => name('an extension that isn\'t listed, which says nothing', `${files[1]!.cid}.${x}`)),
+      name('an extension in capitals', `${files[1]!.cid}.WEBP`),
+      name('a dot with nothing after it', `${files[1]!.cid}.`),
+      name('an extension of nine characters', `${files[1]!.cid}.extension`),
+      name('two extensions', `${files[1]!.cid}.tar.zip`),
+      name('an extension that\'s percent-encoded', `${files[1]!.cid}.%77ebp`),
+      name('a path under the CID', `${files[1]!.cid}/picture.webp`),
+      name('an extension alone', '.webp'),
+      name('a CID of a type that isn\'t supported', `${unsupported}.webp`),
+    ],
     requests: [
       request('files, one of them empty', { files }),
       request('files, and where to get them', { files, from }),

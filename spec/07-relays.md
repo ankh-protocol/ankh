@@ -338,8 +338,9 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```
 
-- Its type is always `application/json`, whatever an uploader said if the relay
-  is a file server too.
+- Its type is always `application/json`, whatever the extension
+  ([15 §2.1](15-files.md#21-extensions)), or an uploader if the relay is a file
+  server too.
 - **Uploading one teaches a relay nothing.** It learns kinds only from records
   (§2).
 - MUST keep the definitions a record came with while it holds the record:

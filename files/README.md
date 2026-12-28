@@ -56,7 +56,8 @@ It may be running meanwhile. Caches in front of it have to be cleared too.
 
 - An upload is hashed as it's written to `new/`, and moves to its place, named
   by its CID, only once that's right.
-- A file has the media type of whoever uploaded it first.
+- A file has the media type of whoever uploaded it first, unless its URL has an
+  extension that says another ([15 §2.1](../spec/15-files.md#21-extensions)).
 - It gets 8 files from elsewhere at once, and 2 for one identity. What waits is
   in memory, so a restart forgets it.
 - Key records are in the database, so a revoked key stays revoked.

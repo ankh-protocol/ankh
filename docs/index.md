@@ -234,6 +234,7 @@ And of a file server ([15 §1](../spec/15-files.md#1-a-file-server)), which has
 | --- | --- | --- |
 | `/files` | The files it keeps for someone | [15 §4](../spec/15-files.md#4-keeping-files-without-sending-them), [15 §5](../spec/15-files.md#5-listing) |
 | `/files/<cid>` | A file | [15 §2](../spec/15-files.md#2-reading), [15 §3](../spec/15-files.md#3-uploading), [15 §6](../spec/15-files.md#6-deleting) |
+| `/files/<cid>.<ext>` | A file, read as the type its extension says | [15 §2.1](../spec/15-files.md#21-extensions) |
 
 ## Errors
 

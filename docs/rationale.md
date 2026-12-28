@@ -2329,6 +2329,26 @@ from an upload that was cut off.
 any server, in any cache and in any backup. With tokens, a picture couldn't be an
 `<img>`, and no CDN could be in front.
 
+**An extension in the URL says the type** ([15 §2.1](../spec/15-files.md#21-extensions)).
+A server has a file once, so it has one type for all who keep it, from whoever was
+first. If that was someone who called your picture a web page, browsers would be
+told so, and may not show it. With `.webp`, the type is in the URL that your record
+signs. A file that's saved has a name that opens, too.
+
+- The table is in the specification, so every server answers alike.
+- One that isn't in it is ignored, not refused. Otherwise each new one would fail
+  on every server that is older.
+- `html`, `svg`, `js` and `css` aren't in it. A server that takes only pictures
+  would else show a web page at its own address to whoever adds `.html` to a file
+  that is both. `sandbox` stops its scripts, but not what it says.
+- Only reading takes one, so a file still has one name to upload, keep and delete.
+
+The cost: caches have a file once for each extension it's asked for by, and
+strangers can make up more.
+
+Rejected: a type for each identity that keeps the file, as readers don't say whose
+they want; and the type in a query string, which many caches leave out.
+
 **The files are kept for people**, so deleting one takes it only from whoever
 deletes it. Otherwise whoever uploaded the same picture as you could delete yours.
 

@@ -51,13 +51,57 @@ const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as nu
 /** A media type, or all of one top-level type. */
 const TYPES = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/(\*|[a-z0-9][a-z0-9!#$&^_.+-]*)$/;
 
-/** Where the server at a base URL has a file (15 §1). */
-export const fileAt = (base: string, cid: string): string => `${base}/files/${cid}`;
+/** The media types that extensions in a file's URL stand for (15 §2.1). For a type with several, the first is the one to use. */
+export const FILE_EXTENSIONS: Readonly<Record<string, string>> = {
+  avif: 'image/avif',
+  gif: 'image/gif',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  jxl: 'image/jxl',
+  png: 'image/png',
+  webp: 'image/webp',
+  mov: 'video/quicktime',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  flac: 'audio/flac',
+  m4a: 'audio/mp4',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  opus: 'audio/ogg',
+  wav: 'audio/wav',
+  apk: 'application/vnd.android.package-archive',
+  bin: 'application/octet-stream',
+  flatpak: 'application/vnd.flatpak',
+  json: 'application/json',
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  vtt: 'text/vtt',
+  zip: 'application/zip',
+};
+
+/**
+ * Where the server at a base URL has a file (15 §1), with the extension of its media type, if that's given and has one
+ * (15 §2.1). Leave out the type of what's in an encrypted file: its server isn't to know (06 §3).
+ */
+export function fileAt(base: string, cid: string, type?: string): string {
+  const extension = Object.keys(FILE_EXTENSIONS).find((x) => FILE_EXTENSIONS[x] === type);
+  return `${base}/files/${cid}${extension === undefined ? '' : `.${extension}`}`;
+}
 
 /** Check the CID that names a file: `unsupported` if it's only well-formed (15 §1). */
 export function checkFileCid(cid: unknown): asserts cid is string {
   if (!isWellFormedCid(cid)) fail('invalid', 'not a CID in the form 05 §2 allows');
   if (!isCid(cid)) fail('unsupported', 'a file is named by a CID of raw and sha2-256');
+}
+
+/**
+ * Read what a `GET` has after `/files/`: a CID, and maybe an extension (15 §2.1), with the media type that stands for
+ * if it's one of those listed. Throws `invalid:` or `unsupported:`.
+ */
+export function readFileName(name: string): { cid: string; type?: string } {
+  const [, cid, extension] = /^([^.]*)(?:\.([a-z0-9]{1,8}))?$/.exec(name) ?? fail('invalid', 'a file\'s URL ends with its CID, or with an extension after it, of 1 to 8 of a-z and 0-9');
+  checkFileCid(cid);
+  return extension !== undefined && Object.hasOwn(FILE_EXTENSIONS, extension) ? { cid, type: FILE_EXTENSIONS[extension]! } : { cid };
 }
 
 /** Read the body of `POST /files` (15 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */

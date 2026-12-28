@@ -29,6 +29,7 @@ import {
   MAX_KEEP,
   parseJson,
   publishResponse,
+  readFileName,
   readKeepRequest,
   ServiceKeys,
   takesType,
@@ -257,12 +258,13 @@ export function createFileServer(config: Partial<Config> = {}, now: () => number
     res.end(res.req.method === 'HEAD' ? undefined : bytes);
   };
 
-  /** `GET /files/<cid>` (15 §2). */
-  async function read(req: IncomingMessage, res: ServerResponse, cid: string): Promise<void> {
+  /** `GET /files/<cid>` (15 §2), as the type its extension stands for, if it has one that does. */
+  async function read(req: IncomingMessage, res: ServerResponse, name: string): Promise<void> {
+    const { cid, type } = readFileName(name);
     const file = store.get(cid);
     if (!file) throw new Refusal('not-found', 'this server doesn\'t have the file', { headers: { 'Cache-Control': 'public, max-age=5' } });
     const { headers: asked } = req;
-    const { status, headers, start, end } = fileAnswer(cid, file, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
+    const { status, headers, start, end } = fileAnswer(cid, { size: file.size, type: type ?? file.type }, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
     if (status === 416) throw new Refusal('invalid', 'the file has no such range', { status, headers });
     if (req.method === 'HEAD' || start === end) {
       res.writeHead(status, { ...CORS, ...headers });
@@ -402,16 +404,17 @@ export function createFileServer(config: Partial<Config> = {}, now: () => number
       return;
     }
     const [path, query] = ((req.url ?? '/').startsWith(base) ? (req.url ?? '/').slice(base.length) : '').split('?') as [string, string?];
-    const cid = path.startsWith('/files/') ? path.slice('/files/'.length) : undefined;
+    const name = path.startsWith('/files/') ? path.slice('/files/'.length) : undefined;
     const methods: Record<string, string[]> = { '/files': ['GET', 'HEAD', 'POST'], '/info': ['GET', 'HEAD'], '/records': ['POST'] };
-    const allowed = cid === undefined ? (Object.hasOwn(methods, path) ? methods[path]! : undefined) : ['GET', 'HEAD', 'PUT', 'DELETE'];
+    const allowed = name === undefined ? (Object.hasOwn(methods, path) ? methods[path]! : undefined) : ['GET', 'HEAD', 'PUT', 'DELETE'];
     if (!allowed) throw new Refusal('invalid', 'no such endpoint', { status: 404 });
     if (!allowed.includes(req.method ?? '')) throw new Refusal('invalid', `this takes ${allowed.join(', ')}`, { status: 405, headers: { Allow: allowed.join(', ') } });
-    if (cid !== undefined) {
+    if (name !== undefined) {
+      if (query !== undefined) throw new Refusal('invalid', 'a file\'s URL has no query string');
+      if (req.method === 'GET' || req.method === 'HEAD') return read(req, res, name);
+      const cid = name;
       checkFileCid(cid);
-      if (query !== undefined) throw new Refusal('invalid', 'a file\'s URL ends with its CID');
       if (req.method === 'PUT') return upload(req, res, cid);
-      if (req.method !== 'DELETE') return read(req, res, cid);
       const { author, bound } = authorOf(req, FILE_OPERATIONS.delete);
       if (bound?.cid !== undefined) throw otherBody();
       if (!store.release(author, cid)) throw new Refusal('not-found', 'the file isn\'t kept for this identity');

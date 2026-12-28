@@ -193,10 +193,16 @@ test('definitions come with every record, and are served at /files/, cached for 
     const small = await fetch(`${r.url}/files/${biggest}`, { headers: { 'Accept-Encoding': 'gzip' } });
     assert.deepEqual([small.headers.get('content-encoding'), small.headers.get('etag')], ['gzip', `W/"${biggest}"`]);
     assert.equal(cidOf(await small.json()), biggest);
+    // An extension may follow, and a definition is JSON whatever it is.
+    for (const extension of ['json', 'webp', 'else']) {
+      const named = await fetch(`${r.url}/files/${kind}.${extension}`);
+      assert.deepEqual([named.status, named.headers.get('content-type'), new Uint8Array(await named.arrayBuffer())], [200, 'application/json', bytes]);
+    }
+    assert.equal((await r.call(`/files/${kind}.tar.zip`)).status, 400);
     // The protocol's own kinds are served too.
     for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/files/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
-    // One URL for each kind: nothing in the query string, and nothing under it.
+    // Nothing in the query string, and nothing under it.
     assert.deepEqual([(await r.call(`/files/${kind}?format=raw`)).status, (await r.call(`/files/${kind}?format=raw`)).body.error], [400, 'invalid']);
     assert.deepEqual([(await r.call('/files/nope')).status, (await r.call('/files/nope')).body.error], [400, 'invalid']);
     assert.deepEqual([(await r.call(`/files/${kind}/fields`)).status, (await r.call(`/files/${kind}/fields`)).body.error], [400, 'invalid']);

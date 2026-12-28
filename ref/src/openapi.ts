@@ -74,6 +74,7 @@ const ENCODING = { 415: { description: 'The relay doesn’t take bodies in this 
 const SAME = { 304: { description: 'The client has it, by its `If-None-Match`.' } };
 
 const FILE_CID = [{ name: 'cid', in: 'path', required: true, description: 'The file’s CID.', schema: schema('cid') }];
+const FILE_EXTENSION = { name: 'ext', in: 'path', required: true, description: 'An extension. One that’s listed says the `Content-Type`, and any other changes nothing.', schema: { type: 'string', pattern: '^[a-z0-9]{1,8}$' } };
 const BYTES = { '*/*': { schema: { type: 'string', format: 'binary' } } };
 const FILE_HEADERS = {
   ETag: header('The CID, in quotes.'),
@@ -85,12 +86,12 @@ const FILE_HEADERS = {
 };
 
 /** Reading a file, from a file server, or a definition from a relay. */
-const readFile = (operationId: string, summary: string, at: string, content: Json): Json => ({
+const readFile = (operationId: string, summary: string, at: string, content: Json, more: Json[] = []): Json => ({
   operationId,
   summary,
   at,
   security: [{}],
-  parameters: FILE_CID,
+  parameters: [...FILE_CID, ...more],
   responses: {
     200: { description: 'All of it. It never changes.', headers: FILE_HEADERS, content },
     206: { description: 'The range that `Range` asks for.', headers: { ...FILE_HEADERS, 'Content-Range': header('Which bytes these are, and of how many.') }, content: BYTES },
@@ -151,6 +152,9 @@ const PATHS: Json = {
   },
   '/files/{cid}': {
     get: readFile('getDefinition', 'A kind’s definition, which is the file that its id is the CID of', '07 §4.1', json('definition')),
+  },
+  '/files/{cid}.{ext}': {
+    get: readFile('getDefinitionByName', 'The same, whatever the extension', '07 §4.1', json('definition'), [{ ...FILE_EXTENSION, description: 'An extension, which changes nothing.' }]),
   },
   '/scheduled': {
     get: {
@@ -293,6 +297,9 @@ const FILE_PATHS: Json = {
       parameters: FILE_CID,
       responses: { 204: { description: 'It isn’t kept for the identity any more.' }, ...fileErrors('invalid', 'not-found', 'unsupported') },
     },
+  },
+  '/files/{cid}.{ext}': {
+    get: readFile('getFileByName', 'The same file, as the media type its extension stands for', '15 §2.1', BYTES, [FILE_EXTENSION]),
   },
 };
 

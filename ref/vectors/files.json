@@ -1,5 +1,5 @@
 {
-  "description": "File servers (15). In files, where the server at a base URL has a file. In requests, bodies of POST /files, valid or refused as a whole with the error (15 §4). In types, whether a server whose types in /info are these takes an upload of a media type (15 §7).",
+  "description": "File servers (15). In files, where the server at a base URL has a file, with the extension of its type, if one is given that has any (15 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (15 §4). In types, whether a server whose types in /info are these takes an upload of a media type (15 §7).",
   "files": [
     {
       "base": "https://files.example.com/v1",
@@ -15,6 +15,266 @@
       "base": "https://files.example.com/v1",
       "cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
       "url": "https://files.example.com/v1/files/bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
+    },
+    {
+      "base": "https://files.example.com/v1",
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/webp",
+      "url": "https://files.example.com/v1/files/bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.webp"
+    },
+    {
+      "base": "https://files.example.com/v1",
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/jpeg",
+      "url": "https://files.example.com/v1/files/bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.jpg"
+    },
+    {
+      "base": "https://files.example.com/v1",
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "text/html",
+      "url": "https://files.example.com/v1/files/bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm"
+    }
+  ],
+  "names": [
+    {
+      "name": "no extension",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.avif",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/avif"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.gif",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/gif"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.jpg",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/jpeg"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.jpeg",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/jpeg"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.jxl",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/jxl"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.png",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/png"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.webp",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "image/webp"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.mov",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "video/quicktime"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.mp4",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "video/mp4"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.webm",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "video/webm"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.flac",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "audio/flac"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.m4a",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "audio/mp4"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.mp3",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "audio/mpeg"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.ogg",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "audio/ogg"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.opus",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "audio/ogg"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.wav",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "audio/wav"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.apk",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "application/vnd.android.package-archive"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.bin",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "application/octet-stream"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.flatpak",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "application/vnd.flatpak"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.json",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "application/json"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.pdf",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "application/pdf"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.txt",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "text/plain"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.vtt",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "text/vtt"
+    },
+    {
+      "name": "an extension that's listed",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.zip",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
+      "type": "application/zip"
+    },
+    {
+      "name": "an extension that isn't listed, which says nothing",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.html",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm"
+    },
+    {
+      "name": "an extension that isn't listed, which says nothing",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.svg",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm"
+    },
+    {
+      "name": "an extension that isn't listed, which says nothing",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.later123",
+      "valid": true,
+      "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm"
+    },
+    {
+      "name": "an extension in capitals",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.WEBP",
+      "valid": false,
+      "error": "invalid"
+    },
+    {
+      "name": "a dot with nothing after it",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.",
+      "valid": false,
+      "error": "invalid"
+    },
+    {
+      "name": "an extension of nine characters",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.extension",
+      "valid": false,
+      "error": "invalid"
+    },
+    {
+      "name": "two extensions",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.tar.zip",
+      "valid": false,
+      "error": "invalid"
+    },
+    {
+      "name": "an extension that's percent-encoded",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm.%77ebp",
+      "valid": false,
+      "error": "invalid"
+    },
+    {
+      "name": "a path under the CID",
+      "text": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm/picture.webp",
+      "valid": false,
+      "error": "invalid"
+    },
+    {
+      "name": "an extension alone",
+      "text": ".webp",
+      "valid": false,
+      "error": "invalid"
+    },
+    {
+      "name": "a CID of a type that isn't supported",
+      "text": "bafkrmiaha4dqobyha4dqobyha4dqobyha4dqobyha4dqobyha4dqobyha4.webp",
+      "valid": false,
+      "error": "unsupported"
     }
   ],
   "requests": [

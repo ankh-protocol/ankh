@@ -36,8 +36,8 @@ may others, each for themselves. The server has the bytes once.
 
 - **Its name is its CID**, which MUST be supported
   ([05 §2](05-encoding.md#2-hashing)): `unsupported` if it's only well-formed,
-  `invalid` if it isn't that. Nothing may follow it in the URL, nor a query string:
-  that's `invalid` too.
+  `invalid` if it isn't that. Nothing may follow it in the URL but, to read it, an
+  extension (§2.1), nor a query string: that's `invalid` too.
 - **HTTP:** TLS and its key exchange are as a relay's
   ([07 §1.1](07-relays.md#11-relay-urls)), and so are errors
   ([07 §1.6](07-relays.md#16-errors)), but for those about tokens (§8).
@@ -77,14 +77,54 @@ Cross-Origin-Resource-Policy: cross-origin
   from those bytes, and ranges themselves are never compressed.
 - **The bytes never change**, so answers can be cached for good, as above. A
   server MUST NOT resize, convert or strip a file.
-- **`Content-Type` is what an uploader said**, or `application/octet-stream`.
-  Only the CID is sure. Clients go by the type in the record, and by its `size`
+- **`Content-Type` is what the extension says** (§2.1), or else what an uploader
+  said, or `application/octet-stream`. Only the CID is sure. Clients go by the type in the record, and by its `size`
   ([Media and emoji](../kinds/media.md#reading)).
 - **A file is someone else's**, and may be a web page. Every answer with one
   MUST have the last three headers above, so that a browser that opens it runs
   no script in the server's origin.
 - A file it doesn't have is `not-found`. That MUST NOT be cached for more than a
   minute, as it may be uploaded yet. A server MUST NOT look for it elsewhere.
+
+### 2.1 Extensions
+
+`GET` and `HEAD` also take a file's CID with an extension: a `.`, and 1 to 8 of
+`a`–`z` and `0`–`9`. One in this table says what `Content-Type` the answer MUST
+have, whatever an uploader said:
+
+| Extension | `Content-Type` |
+| --- | --- |
+| `avif` | `image/avif` |
+| `gif` | `image/gif` |
+| `jpg`, `jpeg` | `image/jpeg` |
+| `jxl` | `image/jxl` |
+| `png` | `image/png` |
+| `webp` | `image/webp` |
+| `mov` | `video/quicktime` |
+| `mp4` | `video/mp4` |
+| `webm` | `video/webm` |
+| `flac` | `audio/flac` |
+| `m4a` | `audio/mp4` |
+| `mp3` | `audio/mpeg` |
+| `ogg`, `opus` | `audio/ogg` |
+| `wav` | `audio/wav` |
+| `apk` | `application/vnd.android.package-archive` |
+| `bin` | `application/octet-stream` |
+| `flatpak` | `application/vnd.flatpak` |
+| `json` | `application/json` |
+| `pdf` | `application/pdf` |
+| `txt` | `text/plain` |
+| `vtt` | `text/vtt` |
+| `zip` | `application/zip` |
+
+- **Any other changes nothing**: the answer is as without it. A server MUST NOT
+  give it a meaning of its own.
+- The rest of the answer is the same with any extension, `ETag` too. The server
+  doesn't check that the file is what the extension says.
+- A kind's definition is `application/json` with any
+  ([07 §4.1](07-relays.md#41-serving-definitions)).
+- Everything else goes by the CID alone: uploading, deleting, `Location`, and
+  requests to keep files.
 
 ## 3. Uploading
 
@@ -302,7 +342,9 @@ servers ([11 §1](11-homes.md#1-the-homes-record)). To upload to them:
 
 1. Ask the first to keep the file (§4), and upload it if it's `missing`. If it's
    refused, go on to the next.
-2. Publish the record, with the file's URL there: `<base URL>/files/<cid>`.
+2. Publish the record, with the file's URL there: `<base URL>/files/<cid>`, and
+   SHOULD add the extension of its `type`, the first if §2.1 has two. Not if it's
+   encrypted ([06 §3](06-encryption.md#3-encrypted-files)).
 3. Ask each of the others to keep it, `from` the first, and upload it to those
    that don't fetch it.
 
@@ -311,7 +353,7 @@ In that order, no reader finds a record whose file isn't there yet.
 - A user without `files` uploads where the app suggests, and the client SHOULD
   offer to add that to their homes.
 - **Finding a file whose URL is dead:** its author's `files`, in order, each at
-  `/files/<cid>`. That's for authors of the record that names it, not for who
+  `/files/<cid>`, with an extension as in 2. That's for authors of the record that names it, not for who
   first uploaded it.
 - **To move**, ask the new server to keep all that the old one lists (§5), `from`
   the old one, then publish the new `homes`. Records still name the old URL, and
