@@ -112,7 +112,7 @@ runs, such as a hash table shared by relays?
 
 - What takes uploads: Blossom, a server of Ankh's own that goes by CID, or
   relays. Reading needs none of them in particular
-  ([File servers](../kinds/site.md#file-servers)).
+  ([Mirrors](../kinds/site.md#mirrors)).
 - Authorization: Blossom servers that take `auth` records
   ([Uploading](../kinds/media.md#uploading)). None does yet, and a key can be
   limited to uploads, but not to one site's files. Blossom's own takes a Nostr
@@ -122,7 +122,7 @@ runs, such as a hash table shared by relays?
 - Where someone's files go, for the apps they use to upload to, and for readers
   to look in by `cid` when a `url` is dead. It could be in
   [homes](../spec/11-homes.md), which every relay that has the author's keys
-  keeps. A site's `fileServers` say only how to read, so it needs more.
+  keeps. A site's `mirrors` say only how to read, so it needs more.
 
 ### Messages
 

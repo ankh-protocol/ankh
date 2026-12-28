@@ -3,7 +3,7 @@
 
 import { canonical, cidHash, fail, hex, isCid, isObject, isWellFormedCid, rawCid, utf8 } from './codec.ts';
 import { percentEncode } from './http.ts';
-import { FILE_SERVER_PATTERN, FILE_TYPE_PATTERN } from './kinds.ts';
+import { FILE_TYPE_PATTERN, MIRROR_PATTERN } from './kinds.ts';
 import { compilePattern } from './iregexp.ts';
 
 /** A file of a site: what its bytes are, whatever the server they come from says. */
@@ -38,7 +38,7 @@ export const REDIRECTS_PATH = '/_redirects';
 export const MAX_REDIRECTS_BYTES = 65_536;
 
 const FILE_TYPE = compilePattern(FILE_TYPE_PATTERN);
-const FILE_SERVER = compilePattern(FILE_SERVER_PATTERN);
+const MIRROR = compilePattern(MIRROR_PATTERN);
 const isSize = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
 
 /** Is this a path a manifest may list (kinds/site.md#the-manifest)? */
@@ -68,11 +68,11 @@ export function encodeManifest(manifest: Manifest): { bytes: Uint8Array; manifes
   return { bytes, manifest: { cid: rawCid(bytes), size: bytes.length } };
 }
 
-/** Where one of a site's `fileServers` has the file with this CID (kinds/site.md#file-servers). */
-export function fileUrl(fileServer: string, cid: string): string {
-  if (!FILE_SERVER.matches(fileServer)) fail('invalid', 'fileServers: must be an https URL with one {sha256} or {cid}');
+/** Where one of a site's `mirrors` has the file with this CID (kinds/site.md#mirrors). */
+export function fileUrl(mirror: string, cid: string): string {
+  if (!MIRROR.matches(mirror)) fail('invalid', 'mirrors: must be an https URL with one {sha256} or {cid}');
   if (!isCid(cid)) fail('unsupported', 'cid: not of a type this version supports');
-  return fileServer.replace('{sha256}', hex(cidHash(cid))).replace('{cid}', cid);
+  return mirror.replace('{sha256}', hex(cidHash(cid))).replace('{cid}', cid);
 }
 
 /** Are these the bytes a record says its manifest has, or a manifest says a file has (kinds/site.md#fetching)? */

@@ -16,19 +16,19 @@ const parse = (text: string) => parseManifest(utf8(text), refOfBytes(utf8(text))
 
 const check = (slot: string, body: unknown) => validateRecord(record(dan, { kind: SITE_KIND, slot, body: body as Body }), [dan.issue(0)], testKinds).valid;
 
-test('a site record names its manifest and file servers, at "" or a name of up to 64 characters (kinds/site.md)', () => {
+test('a site record names its manifest and mirrors, at "" or a name of up to 64 characters (kinds/site.md)', () => {
   assert.equal(kindOf(SITE_DEFINITION), SITE_KIND);
   assert.equal(ALL_DEFINITIONS.site, SITE_DEFINITION);
-  const body = { manifest: encodeManifest({ files: { '/index.html': file('hi') } }).manifest, fileServers: ['https://blossom.example/{sha256}'] };
+  const body = { manifest: encodeManifest({ files: { '/index.html': file('hi') } }).manifest, mirrors: ['https://blossom.example/{sha256}'] };
   for (const slot of ['', 'blog', 'my-game-2', 'a'.repeat(64)]) assert.equal(check(slot, body), true, slot);
   for (const slot of ['Blog', '-blog', 'blog-', 'my--game', 'my game', 'blog/2', 'a'.repeat(65)]) assert.equal(check(slot, body), false, slot);
-  assert.equal(check('blog', { manifest: body.manifest }), false, 'no file servers');
-  assert.equal(check('blog', { ...body, fileServers: [] }), false, 'empty file servers');
+  assert.equal(check('blog', { manifest: body.manifest }), false, 'no mirrors');
+  assert.equal(check('blog', { ...body, mirrors: [] }), false, 'empty mirrors');
   assert.equal(check('blog', { ...body, manifest: { cid: body.manifest.cid } }), false, 'no size');
   assert.equal(check('blog', { ...body, manifest: body.manifest.cid }), false, 'only a CID');
 });
 
-test('a file server is an https URL with one {sha256} or {cid} after its host (kinds/site.md#file-servers)', () => {
+test('a mirror is an https URL with one {sha256} or {cid} after its host (kinds/site.md#mirrors)', () => {
   const { manifest } = encodeManifest({ files: { '/index.html': file('hi') } });
   const { cid } = file('hi');
   const sha256 = createHash('sha256').update('hi').digest('hex');
@@ -38,7 +38,7 @@ test('a file server is an https URL with one {sha256} or {cid} after its host (k
     ['https://ipfs.example/ipfs/{cid}', `https://ipfs.example/ipfs/${cid}`],
     ['https://files.example/get?hash={cid}&raw=1', `https://files.example/get?hash=${cid}&raw=1`],
   ] as const) {
-    assert.equal(check('blog', { manifest, fileServers: [server] }), true, server);
+    assert.equal(check('blog', { manifest, mirrors: [server] }), true, server);
     assert.equal(fileUrl(server, cid), url);
     assert.equal(new URL(url).href, url);
   }
@@ -47,8 +47,8 @@ test('a file server is an https URL with one {sha256} or {cid} after its host (k
     'https://a.example/{sha256}/{cid}', 'https://a.example/{cid}{cid}', 'https://a.example/{md5}', 'https://a.example/{+cid}', 'https://a.example/%7Bcid%7D',
     'https://a.example/#{cid}', 'https://me@a.example/{cid}', 'https://a.example/a b/{cid}',
   ]) {
-    assert.equal(check('blog', { manifest, fileServers: [server] }), false, server);
-    assert.throws(() => fileUrl(server, cid), /fileServers/, server);
+    assert.equal(check('blog', { manifest, mirrors: [server] }), false, server);
+    assert.throws(() => fileUrl(server, cid), /mirrors/, server);
   }
   assert.throws(() => fileUrl('https://ipfs.example/ipfs/{cid}', 'bafkqaaa'), /cid/);
 });
@@ -65,7 +65,7 @@ test('a manifest may list more files than fit in a record (kinds/site.md#the-man
   const { bytes, manifest } = encodeManifest({ files });
   assert.ok(bytes.length > 65_536);
   assert.equal(Object.keys(parseManifest(bytes, manifest).files).length, 5000);
-  assert.equal(check('docs', { manifest, fileServers: ['https://blossom.example/{sha256}'] }), true);
+  assert.equal(check('docs', { manifest, mirrors: ['https://blossom.example/{sha256}'] }), true);
 });
 
 test('paths are absolute, with no empty, . or .. segments, written as they read (kinds/site.md#the-manifest)', () => {
@@ -169,6 +169,6 @@ test('site vectors verify (kinds/site.md)', () => {
     if (redirects) assert.ok(isFile(redirects, s.manifest.files[REDIRECTS_PATH]), s.name);
     for (const r of s.requests) assert.deepEqual(resolveSitePath(s.manifest, r.target, redirects), r.expected, `${s.name}: ${r.target}`);
   }
-  for (const f of v.fileUrls) assert.equal(fileUrl(f.fileServer, f.cid), f.url, f.fileServer);
+  for (const f of v.fileUrls) assert.equal(fileUrl(f.mirror, f.cid), f.url, f.mirror);
   for (const r of v.invalidRedirects) assert.throws(() => parseRedirects(utf8(r.text)), (e: Error) => e.message === `invalid: ${r.reason}`, r.name);
 });

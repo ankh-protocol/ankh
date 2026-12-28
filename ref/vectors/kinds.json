@@ -4332,7 +4332,7 @@
                 "size"
               ]
             },
-            "fileServers": {
+            "mirrors": {
               "type": "array",
               "of": {
                 "type": "string",
@@ -4377,11 +4377,11 @@
           },
           "required": [
             "manifest",
-            "fileServers"
+            "mirrors"
           ]
         }
       },
-      "id": "bafkreide6milpk5nrp44fwquqosailfbf7xcborofoa2ssi3jubhzkyvoa",
+      "id": "bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq",
       "indexes": {
         "body.manifest.cid": [
           "exact"

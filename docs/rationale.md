@@ -2938,7 +2938,7 @@ lists them in the event.
   aren't. As an array, a path could be given twice.
 
 **A site says once where its files are, by hash; other files have a `url`
-each** ([File servers](../kinds/site.md#file-servers)).
+each** ([Mirrors](../kinds/site.md#mirrors)).
 
 - A URL for each file would add about 100 bytes to its 140 in the manifest, and
   moving the site would change the manifest, and so its CID, though no file had
@@ -2951,7 +2951,10 @@ each** ([File servers](../kinds/site.md#file-servers)).
   do for any later hash function.
 - Two variables and no more of RFC 6570, so filling one in is replacing a
   string. Not in the host, as each file would then need a connection of its own.
-- `fileServers`, not `servers`, which could be of anything.
+- `mirrors`, as each has the same files, and any of them will do. `servers`
+  could be of anything, and a plain directory or a gateway isn't much of a
+  *file server*. There's no original: the manifest's CID says what the files
+  are, wherever they're from.
 
 Rejected: file servers in every record, in place of `url`. A post with one
 picture gains nothing, a borrowed emoji has to be copied or its server listed
@@ -2962,7 +2965,7 @@ there are files.
 
 - With its size, a reader knows what a file costs, and when to stop reading.
 - With its type, a file is what the author says, not what its server or its
-  extension suggests. File servers often guess, or don't know. `/about` can be
+  extension suggests. Servers often guess, or don't know. `/about` can be
   a page, with no `.html`.
 
 **Unknown paths are answered by `_redirects`**, as on IPFS

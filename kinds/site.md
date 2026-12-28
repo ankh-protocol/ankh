@@ -9,8 +9,8 @@ all of it.
 site record ──CID──▶ manifest ──CIDs──▶ files
 ```
 
-The record is on relays. The manifest and the files are on file
-servers ([below](#file-servers)).
+The record is on relays. The manifest and the files are on its
+mirrors ([below](#mirrors)).
 
 ```json record
 {
@@ -21,7 +21,7 @@ servers ([below](#file-servers)).
   "updated": "2026-12-23T12:00:00.000Z",
   "body": {
     "manifest": { "cid": "bafkrei…", "size": 4210 },
-    "fileServers": ["https://blossom.example/{sha256}", "https://ipfs.example/ipfs/{cid}"],
+    "mirrors": ["https://blossom.example/{sha256}", "https://ipfs.example/ipfs/{cid}"],
     "title": "Notes on signatures",
     "summary": "What it takes to sign things for good.",
     "icon": {
@@ -39,7 +39,7 @@ servers ([below](#file-servers)).
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `manifest` | object | yes | The manifest's `cid`, and its `size` in bytes, exactly ([The manifest](#the-manifest)) |
-| `fileServers` | `array` of `string` | yes | Where its manifest and files are, 1 to 8 URLs to put a hash in, the best first ([File servers](#file-servers)) |
+| `mirrors` | `array` of `string` | yes | Where its manifest and files are, 1 to 8 URLs to put a hash in, the best first ([Mirrors](#mirrors)) |
 | `title`, `summary` | `string` | no | As in [Shared fields](fields.md) |
 | `icon` | `avatar` | no | Its picture, to show without opening it ([Media and emoji](media.md)) |
 | `source` | `url` | no | Where its source code is: a repository or an archive |
@@ -110,11 +110,11 @@ and MUST be ignored, so later versions can add some.
 Relays can't check a manifest: a record whose manifest is invalid or missing
 is still valid.
 
-## File servers
+## Mirrors
 
-A **file server** is anything that gives a file by its hash. Each of
-`fileServers` is an `https:` URL with one variable, after its host. With the
-variable replaced, it's where that server has the file:
+A **mirror** is anywhere that gives a site's files by their hashes. Each of
+`mirrors` is an `https:` URL with one variable, after its host. With the
+variable replaced, it's where that mirror has the file:
 
 | Variable | Replaced by | Such as |
 | --- | --- | --- |
@@ -125,14 +125,14 @@ These are URI templates ([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)),
 of which nothing else is allowed.
 
 - Each SHOULD have the manifest and every file, so one that answers is enough.
-- Browsers need the server to allow requests from other origins
+- Browsers need the mirror to allow requests from other origins
   ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)).
 - IPFS has a file by this CID only if it was added as a single block, and many
   gateways and peers take none over 2 MiB.
 
 ## Fetching
 
-Clients try `fileServers` in order, and go on to the next if one fails or sends
+Clients try `mirrors` in order, and go on to the next if one fails or sends
 the wrong bytes. If none has a file, they MAY get it from anywhere else that
 does, by its CID.
 
@@ -141,7 +141,7 @@ does, by its CID.
 2. **Check the CID.** Clients MUST check that the bytes have the `cid` named
    before using them. They MAY show an image, or play a sound or video, as it
    arrives, and MUST stop if it turns out wrong.
-3. **Believe the manifest.** A file's type is its `type`, whatever the server
+3. **Believe the manifest.** A file's type is its `type`, whatever the mirror
    says.
 
 A file whose CID is of a type the client doesn't support can't be checked, so
@@ -243,7 +243,7 @@ A site is someone else's code.
 
 ## Publishing
 
-1. Upload the files, then the manifest, to each of `fileServers`.
+1. Upload the files, then the manifest, to each of `mirrors`.
 2. Publish the record, with the manifest's CID and size.
 
 In that order, no reader finds a site whose files aren't there yet.
@@ -256,9 +256,9 @@ In that order, no reader finds a site whose files aren't there yet.
   ([04 §2](../spec/04-versions.md#2-storing-versions)) show which
   the author published, and when.
 - **To copy a site**, publish a record of your own that names the same
-  manifest, with `copiedFrom`, and SHOULD put the files on servers you chose.
+  manifest, with `copiedFrom`, and SHOULD put the files on mirrors you chose.
 - **Deleting the record** ([04 §5](../spec/04-versions.md#5-deletion)) takes the site
-  down, but not its files from their servers.
+  down, but not its files from their mirrors.
 
 ## Definition
 
@@ -296,14 +296,14 @@ The exact definition, whose hash is the kind's id
         },
         "required": ["cid", "size"]
       },
-      "fileServers": { "type": "array", "of": { "type": "string", "max": 2048, "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*" }, "min": 1, "max": 8, "unique": true },
+      "mirrors": { "type": "array", "of": { "type": "string", "max": 2048, "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*" }, "min": 1, "max": 8, "unique": true },
       "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
       "summary": { "type": "string", "max": 1000, "index": ["text"] },
       "icon": { "type": "ref", "to": "avatar" },
       "source": { "type": "url", "max": 2048 },
       "copiedFrom": { "type": "url", "max": 2048, "index": ["exact"] }
     },
-    "required": ["manifest", "fileServers"]
+    "required": ["manifest", "mirrors"]
   }
 }
 ```
