@@ -2039,6 +2039,10 @@ they are** ([13](../spec/13-signers.md)).
 - `derive` gives apps secrets.
 - Remote signers run over channels ([Channel message](../kinds/channel-message.md)), one
   envelope for signers, wallets and services, with one identity per side.
+- What a channel encrypts is bound to its author
+  ([Encryption](../kinds/channel-message.md#encryption)). Otherwise a relay could copy
+  a client's first message, with the pairing URI's secret in it, into a record of its
+  own, and get the answer, while the client got none.
 
 The cost: a page writes `signer({ method: 'sign', params })`, not `sign(…)`, unless
 it uses a library.
