@@ -47,7 +47,7 @@ may others, each for themselves. The server has the bytes once.
 ## 2. Reading
 
 ```http
-GET /files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y HTTP/2
+GET /files/bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4 HTTP/2
 Host: files.example.com
 Range: bytes=0-65535
 
@@ -57,7 +57,7 @@ Content-Length: 65536
 Content-Range: bytes 0-65535/183412
 Accept-Ranges: bytes
 Cache-Control: public, max-age=31536000, immutable
-ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
+ETag: "bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4"
 X-Content-Type-Options: nosniff
 Content-Security-Policy: sandbox
 Cross-Origin-Resource-Policy: cross-origin
@@ -83,7 +83,7 @@ Cross-Origin-Resource-Policy: cross-origin
 ## 3. Uploading
 
 ```http
-PUT /files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y HTTP/2
+PUT /files/bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4 HTTP/2
 Host: files.example.com
 Authorization: Ankh eyJpZCI6ImJhZmty…
 Content-Type: image/webp
@@ -94,7 +94,7 @@ The body is the file, as it is: with `Content-Encoding` it's refused, with `415`
 
 ```json file
 {
-  "cid": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y",
+  "cid": "bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4",
   "size": 183412,
   "type": "image/webp",
   "uploaded": "2026-12-27T15:20:00.000Z"
@@ -138,8 +138,8 @@ publish a site of which few files changed:
 ```json keep-request
 {
   "files": [
-    { "cid": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y", "size": 183412 },
-    { "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm", "size": 2210 }
+    { "cid": "bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4", "size": 183412 },
+    { "cid": "bafkreifo7whj2czoiu75cp73diegwew2wlgtg6pdj5fnnlqgj6hmsqyzcu", "size": 2210 }
   ],
   "from": ["https://files.example.org/files/{cid}"]
 }
@@ -155,8 +155,8 @@ It answers `200`, with every file in the order asked:
 ```json kept
 {
   "files": [
-    { "cid": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y", "state": "kept" },
-    { "cid": "bafkreiguhwrlfqb6khgozgqyc34fik4elql463dv2cs4hejfv7rvdm4kgm", "state": "missing" }
+    { "cid": "bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4", "state": "kept" },
+    { "cid": "bafkreifo7whj2czoiu75cp73diegwew2wlgtg6pdj5fnnlqgj6hmsqyzcu", "state": "missing" }
   ]
 }
 ```
@@ -193,7 +193,7 @@ first:
 {
   "files": [
     {
-      "cid": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y",
+      "cid": "bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4",
       "size": 183412,
       "type": "image/webp",
       "uploaded": "2026-12-27T15:20:00.000Z"
