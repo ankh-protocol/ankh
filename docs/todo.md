@@ -208,18 +208,14 @@ Porting them also tests the schema and its limits.
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
   they say a limited key's `allow` in words? The reference implementation has the
-  methods every signer has, in a browser and over a Unix socket, but not
-  `issue`, `revoke`, Nostr's, Android or channels.
+  methods every signer has, in a browser, over a Unix socket and over a channel,
+  but not `issue`, `revoke`, Nostr's or Android.
 - **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
-- **Channels** in the reference implementation: sealing and requests
-  are done, but not session keys
-  ([Encryption](../kinds/channel-message.md#encryption)), and the vectors have
-  stand-in bytes for a message.
 - **A conformance suite** that checks any relay over HTTP against
   [07 §5](../spec/07-relays.md#5-what-every-relay-supports), whose limits
   should then be tuned on real feeds.

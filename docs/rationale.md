@@ -2059,6 +2059,9 @@ they are** ([13](../spec/13-signers.md)).
   ([Encryption](../kinds/channel-message.md#encryption)). Otherwise a relay could copy
   a client's first message, with the pairing URI's secret in it, into a record of its
   own, and get the answer, while the client got none.
+- A side whose first message expired unanswered seals its next one too. Messages
+  last ten minutes, so a signer that was off for longer never had the first, and
+  could open nothing that came after it: the channel would be dead before it began.
 
 The cost: a page writes `signer({ method: 'sign', params })`, not `sign(…)`, unless
 it uses a library.

@@ -1,13 +1,21 @@
 // 13 §3.5 and §6.3: secrets from an identity's derivation key, for its apps and
-// its Nostr key. Each use has a label of its own, so none can ask for another's.
+// its Nostr key, and the seeds of its own keys (01 §10). Each use has a label of its own, so none can ask for another's.
 
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { schnorr } from '@noble/curves/secp256k1.js';
+import { KEM_SEED_LENGTH, SEED_LENGTH } from './algs.ts';
 import { concat, fail, hex, utf8 } from './codec.ts';
 
 const NUL = new Uint8Array(1);
 const secret = (ikm: Uint8Array, info: Uint8Array) => hkdf(sha256, ikm, undefined, info, 32);
+
+/** 01 §10: what an identity's keys are made from, each from its one seed: the root, and signing and encryption key `n`. */
+export const keySeeds = {
+  root: (seed: Uint8Array) => hkdf(sha256, seed, undefined, utf8('ankh/v1/root'), SEED_LENGTH.slh128s),
+  signing: (seed: Uint8Array, n: number) => hkdf(sha256, seed, undefined, utf8(`ankh/v1/key/${n}`), SEED_LENGTH.falcon512),
+  encryption: (seed: Uint8Array, n: number) => hkdf(sha256, seed, undefined, utf8(`ankh/v1/encryption/${n}`), KEM_SEED_LENGTH),
+};
 
 /** 01 §10: the derivation key of a seed. */
 export function derivationKey(seed: Uint8Array): Uint8Array {

@@ -41,6 +41,8 @@ export const MULTICODEC_NAME: Record<Alg, string> = {
 };
 
 export const SEED_LENGTH: Record<SigAlg, number> = { slh128s: 48, falcon512: 48 };
+/** The bytes of an ML-KEM-768 seed, d ‖ z (FIPS 203). */
+export const KEM_SEED_LENGTH = 64;
 
 export const ROLES: Record<Role, readonly Alg[]> = {
   root: ['slh128s'],

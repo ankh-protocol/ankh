@@ -332,6 +332,13 @@ encryption n = ML-KEM.keygen(  HKDF-SHA256(seed, info = "ankh/v1/encryption/" �
 derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 ```
 
+- `n` counts from 0, and is written in decimal: `ankh/v1/encryption/0`.
+- Each HKDF has an empty salt, and gives as many bytes as what follows takes: 48
+  for SLH-DSA and Falcon, 64 for ML-KEM (`d ‖ z`), and 32 for the derivation key.
+- With BIP-39, `seed` is the 64 bytes it makes of the words, with an empty
+  passphrase unless the user sets one. Whoever has the words then has the same
+  identity in any signer that does this, and can open what was encrypted to it.
+
 Every signer gets the same derivation key, for apps' secrets
 ([13 §3.5](13-signers.md#35-derive)) and the default Nostr key
 ([13 §6.3](13-signers.md#63-the-nostr-key)), and every encryption key's decapsulation

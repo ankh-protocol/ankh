@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, formatRecordUri, parseAddress, parseRecordUri } from '../src/address.ts';
-import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem768, MULTICODEC, kemKeyPair, parseKey, rootOf, verify, type Context } from '../src/algs.ts';
+import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem768, MULTICODEC, kemKeyPair, parseKey, rootOf, signer, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, H, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
 import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
+import { derivationKey, deriveSecret, keySeeds, nostrKeyPair } from '../src/derive.ts';
 import { publishRequest } from '../src/publish.ts';
 import { fingerprint } from '../src/sync.ts';
 import { ALL_DEFINITIONS, checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
@@ -249,10 +249,14 @@ test('query vectors return the same records, in the same order', () => {
   for (const c of read('queries.json').counts) assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
 });
 
-test('signer vectors derive the same secrets and Nostr keys (13 §3.5, §6.3)', () => {
+test('signer vectors make the same keys from a seed (01 §10), and derive the same secrets and Nostr keys (13 §3.5, §6.3)', () => {
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const i of read('signers.json').identities) {
-    const dk = derivationKey(bytes(i.seedHex));
+    const s = bytes(i.seedHex);
+    assert.equal(signer('slh128s', keySeeds.root(s)).identity, i.keys.identity, i.name);
+    i.keys.signing.forEach((k: string, n: number) => assert.equal(signer('falcon512', keySeeds.signing(s, n)).key, k, `${i.name}: signing ${n}`));
+    i.keys.encryption.forEach((k: string, n: number) => assert.equal(kemKeyPair(keySeeds.encryption(s, n)).key, k, `${i.name}: encryption ${n}`));
+    const dk = derivationKey(s);
     assert.equal(hex(dk), i.derivationKeyHex, i.name);
     for (const d of i.derived) assert.equal(hex(deriveSecret(dk, d.namespace, d.info)), d.secretHex, `${i.name}: ${d.namespace} ${d.info}`);
     const { secretKey, publicKey } = nostrKeyPair(dk);

@@ -114,6 +114,9 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
   nobody can send another's message as their own.
 - **Send nothing after your first message until you receive the other's.**
   Hold boxes that arrive before the sealed message they need.
+- **If your first message expires unanswered**, the other side may never have had
+  it, so seal the next one too. A side's shared secret is that of its latest
+  sealed message, by `published`.
 - One stolen decapsulation key reveals only the first message sealed to it.
 
 ## Pairing

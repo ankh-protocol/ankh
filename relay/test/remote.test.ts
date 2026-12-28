@@ -1,0 +1,115 @@
+// Remote signers (kinds/channel-message.md#remote-signers), over a real relay:
+// an app and a signer that have nothing in common but it and a pairing URI.
+
+import assert from 'node:assert/strict';
+import { createServer } from 'node:net';
+import { after, test } from 'node:test';
+import { AnkhSigner, ALL_DEFINITIONS, keySlot, POST_KIND, RemoteSigner, SignerError, SignerHost, validateRecord, type ChannelState, type Grants, type HostState, type Permission, type Question } from '../../ref/src/index.ts';
+import { kem, makeIdentity } from '../../ref/test/helpers.ts';
+import { createRelay } from '../src/server.ts';
+
+const heidi = makeIdentity('heidi');
+const POST = ALL_DEFINITIONS.post!;
+const closing: (() => unknown)[] = [];
+after(async () => {
+  for (const close of closing.reverse()) await close();
+});
+
+async function relay(config: Parameters<typeof createRelay>[0] = {}) {
+  const port = await new Promise<number>((done) => {
+    const s = createServer().listen(0, '127.0.0.1', () => {
+      const p = (s.address() as { port: number }).port;
+      s.close(() => done(p));
+    });
+  });
+  const url = `http://127.0.0.1:${port}`;
+  const r = createRelay({ port, url, database: ':memory:', ...config });
+  // As in relay.test.ts: a test signs for longer than idle connections are kept.
+  r.server.keepAliveTimeout = 0;
+  await r.listen();
+  closing.push(() => r.close());
+  return url;
+}
+
+/** A signer that holds Heidi, and what its user was asked. */
+function signerFor(o: { answers?: boolean; permissions?: Permission[]; grants?: Grants } = {}) {
+  const asked: Question[] = [];
+  const grants: Grants = o.grants ?? new Map();
+  const held = { identity: heidi.identity, signer: heidi.signing(0), keyRecords: [heidi.issue(0)], secrets: (k: string) => (k === keySlot(heidi.identity, kem('heidi').key) ? kem('heidi').secretKey : undefined) };
+  const user = {
+    connect: async () => (o.answers === false ? undefined : { identity: heidi.identity, permissions: o.permissions ?? [] }),
+    allow: async (q: Question) => (asked.push(q), true),
+  };
+  return { signer: new AnkhSigner([held], user, Date.now, grants), asked, grants };
+}
+
+const params = { client: { name: 'Example' } };
+const signs = (content: string) => {
+  const now = new Date().toISOString();
+  return { method: 'sign', params: { identity: heidi.identity, record: { kind: POST_KIND, slot: 'p6yqcueapkm3x', published: now, updated: now, body: { content } }, definitions: [POST] } };
+};
+const isPost = (e: unknown, content: string) => {
+  assert.equal((e as { body: { content: string } }).body.content, content);
+  assert.ok(validateRecord(e, [heidi.issue(0)]).valid);
+};
+
+test('an app takes a signer\'s pairing URI, and has posts signed; both go on from what they kept', { timeout: 60_000 }, async () => {
+  const relays = [await relay()];
+  const { signer, asked, grants } = signerFor();
+  let kept: HostState;
+  const { uri, host } = await SignerHost.offer(relays, signer, { save: (s) => void (kept = structuredClone(s)) });
+  closing.push(() => host.stop());
+  let app: ChannelState;
+  const { remote, connected } = await RemoteSigner.pair(uri, params, { save: (s) => void (app = structuredClone(s)) });
+  assert.equal(connected.identity, heidi.identity);
+  assert.deepEqual(connected.methods, []);
+  isPost(await remote.signer(signs('one')), 'one');
+  // Two at once, each with its own answer.
+  const [two, three] = await Promise.all([remote.signer(signs('two')), remote.signer(signs('three'))]);
+  isPost(two, 'two');
+  isPost(three, 'three');
+  assert.equal(asked.length, 3);
+  assert.equal(asked[0]!.record!.body.content, 'one');
+  await assert.rejects(remote.signer({ method: 'dance', params: {} }), (e: SignerError) => e.code === 'unsupported');
+
+  host.stop();
+  const later = new SignerHost(kept!, signerFor({ grants }).signer);
+  closing.push(() => later.stop());
+  later.start();
+  isPost(await new RemoteSigner(app!).signer(signs('four')), 'four');
+  assert.equal(asked.length, 3, 'what was answered before isn\'t asked again');
+
+  // The URI was for one client.
+  const other = RemoteSigner.pair(uri, params).then(() => 'paired', () => 'refused');
+  assert.equal(await Promise.race([other, new Promise((done) => setTimeout(() => done('no answer'), 3_000))]), 'no answer');
+});
+
+test('a signer takes an app\'s pairing URI, or its user declines', { timeout: 60_000 }, async () => {
+  const relays = [await relay()];
+  const invited = await RemoteSigner.invite(relays, { ...params, permissions: [{ method: 'sign', kind: POST_KIND }], definitions: [POST] });
+  assert.match(invited.uri, /^ankh\+connect:did:key:/);
+  const { signer, asked } = signerFor({ permissions: [{ method: 'sign', kind: POST_KIND }] });
+  const host = await SignerHost.accept(invited.uri, signer);
+  closing.push(() => host!.stop());
+  assert.equal((await invited.connected).identity, heidi.identity);
+  isPost(await invited.remote.signer(signs('hello')), 'hello');
+  assert.equal(asked.length, 0, 'the user allowed it for good');
+  assert.equal(await invited.remote.signer({ method: 'disconnect', params: { identity: heidi.identity } }), true);
+  await assert.rejects(invited.remote.signer(signs('more')), (e: SignerError) => e.code === 'not-found');
+  await invited.remote.end();
+  await assert.rejects(invited.remote.signer(signs('more')), (e: SignerError) => e.code === 'unavailable', 'the relay refuses a key that was retired');
+
+  const declined = await RemoteSigner.invite(relays, params);
+  const refused = assert.rejects(declined.connected, (e: SignerError) => e.code === 'not-allowed');
+  assert.equal(await SignerHost.accept(declined.uri, signerFor({ answers: false }).signer), undefined);
+  await refused;
+});
+
+test('it does the work a relay asks, and one relay of two is enough', { timeout: 60_000 }, async () => {
+  const url = await relay({ challenges: { newIdentity: 6 } });
+  const { signer } = signerFor();
+  const { uri, host } = await SignerHost.offer(['http://127.0.0.1:9', url], signer);
+  closing.push(() => host.stop());
+  const { remote } = await RemoteSigner.pair(uri, params);
+  isPost(await remote.signer(signs('worked for')), 'worked for');
+});

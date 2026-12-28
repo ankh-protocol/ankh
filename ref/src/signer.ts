@@ -74,7 +74,12 @@ export interface Question {
   /** How many records and addresses it deletes, or `everything` of an identity's in a space. */
   deletes: number | 'everything';
   info?: string;
+  /** With `sign`: the whole record, but for its signature. */
+  record?: AnkhRecord;
 }
+
+/** What each client holds, by its name and then by identity: what a signer keeps of them. */
+export type Grants = Map<string, Map<string, { permissions: Permission[]; url?: string }>>;
 
 /** The user. */
 export interface User {
@@ -171,13 +176,14 @@ function definitionsOf(given: unknown) {
 const TEMPLATE = ['author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'nonce', 'body'];
 
 export class AnkhSigner {
-  /** What each client holds, by its name and then by identity. */
-  private readonly clients = new Map<string, Map<string, { permissions: Permission[]; url?: string }>>();
+  private readonly clients: Grants;
   private readonly identities: Held[];
   private readonly user: User;
   private readonly now: () => number;
 
-  constructor(identities: Held[], user: User, now: () => number = Date.now) {
+  /** `clients` is what was kept from before, and is kept up to date. */
+  constructor(identities: Held[], user: User, now: () => number = Date.now, clients: Grants = new Map()) {
+    this.clients = clients;
     this.identities = identities;
     this.user = user;
     this.now = now;
@@ -256,7 +262,7 @@ export class AnkhSigner {
     const everything = deleted.identities.length > 0;
     if (everything || !this.permissions(client, held).some((p) => covers(p, record))) {
       const scope = Object.fromEntries((d.scope ?? []).map((path) => [path, valueAt(path, record)] as const).filter(([, v]) => v !== undefined));
-      await this.ask({ client: client.name, method: 'sign', identity: held.identity, kinds: [d.name], scope, deletes: everything ? 'everything' : deleted.ids.length + deleted.addresses.length });
+      await this.ask({ client: client.name, method: 'sign', identity: held.identity, kinds: [d.name], scope, deletes: everything ? 'everything' : deleted.ids.length + deleted.addresses.length, record });
     }
     const signed = { ...record, sig: held.signer.sign(record.id, CONTEXT.record) };
     const valid = validateRecord(signed, held.keyRecords, definitions.lookup);

@@ -12,6 +12,8 @@ export * from './encrypted.ts';
 export * from './derive.ts';
 export * from './signer.ts';
 export * from './transports.ts';
+export * from './client.ts';
+export * from './remote.ts';
 export * from './files.ts';
 export * from './facets.ts';
 export * from './sites.ts';

@@ -1,9 +1,10 @@
 // Secrets from the derivation key: apps' (13 §3.5) and the default Nostr key (13 §6.3).
 
 import assert from 'node:assert/strict';
+import { hkdfSync } from 'node:crypto';
 import { test } from 'node:test';
 import { hex } from '../src/codec.ts';
-import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
+import { derivationKey, deriveSecret, keySeeds, nostrKeyPair } from '../src/derive.ts';
 import { seed } from './helpers.ts';
 
 const dk = derivationKey(seed('derive/ivy', 32));
@@ -30,4 +31,12 @@ test('the Nostr key is stable, one per identity, and no client can derive it', (
   for (const [namespace, info] of [['', 'ankh/v1/nostr'], ['ankh/v1/nostr', 'nostr'], ['https://app.example', 'ankh/v1/nostr']] as const) {
     assert.notEqual(derive(namespace, info), hex(secretKey));
   }
+});
+
+test('an identity\'s keys are made from its seed, each from a label of its own with its number in decimal (01 §10)', () => {
+  const s = seed('derive/ivy', 32);
+  const hkdfOf = (info: string, length: number) => hex(new Uint8Array(hkdfSync('sha256', s, '', info, length)));
+  assert.equal(hex(keySeeds.root(s)), hkdfOf('ankh/v1/root', 48));
+  assert.equal(hex(keySeeds.signing(s, 12)), hkdfOf('ankh/v1/key/12', 48));
+  assert.equal(hex(keySeeds.encryption(s, 0)), hkdfOf('ankh/v1/encryption/0', 64));
 });

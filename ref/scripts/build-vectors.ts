@@ -1,7 +1,7 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { formatAddress, formatRecordUri } from '../src/address.ts';
-import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, keyTypeName, MULTICODEC, parseKey, type Alg } from '../src/algs.ts';
+import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, signer as createSigner, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
@@ -39,10 +39,10 @@ import { base64, bech32, bech32m } from '@scure/base';
 import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
-import { derivationKey, deriveSecret, nostrKeyPair } from '../src/derive.ts';
+import { derivationKey, deriveSecret, keySeeds, nostrKeyPair } from '../src/derive.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
-import { channelRequestLocator, createChannelRequest, openChannelRequest } from '../src/channels.ts';
+import { Channel, channelRequestLocator, createChannelRequest, formatPairing, openChannelRequest, type ChannelState } from '../src/channels.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator } from '../src/rooms.ts';
 import { FILE_OPERATIONS, FILE_EXTENSIONS, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
@@ -1001,21 +1001,8 @@ function keyVectors() {
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   /** Who runs a relay, whom reports are to (kinds/report.md). */
   const operator = makeIdentity('vector/operator').identity;
-  // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption). This
-  // implementation doesn't seal, so the ciphertext is SHA-256("vector/sealed:<i>")
-  // blocks as long as a seal of the request, after its type: c (1,088), the
-  // request and the tag (16) (06 §2).
-  const request = utf8(JSON.stringify({ id: '1', method: 'sign', params: { identity: id, record: {} } }));
-  const sealedLength = 1_088 + request.length + 16;
-  const sealed = concat(...Array.from({ length: Math.ceil(sealedLength / 32) }, (_, i) => H(utf8(`vector/sealed:${i}`)))).slice(0, sealedLength);
-  const channelMessage = createRecord({
-    author: app.identity,
-    signer: app.signing(0),
-    kind: K['channel-message'],
-    published: at(700_100),
-    expires: at(1_300_100),
-    body: { to: signer.identity, key: keySlot(signer.identity, kem('vector/signer').key), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, sealed)) },
-  });
+  // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption).
+  const channelMessage = channelVectors().messages[0]!.record;
   /** A record of Heidi's about an account elsewhere, at the slot its kind makes from its body. */
   const from = (kind: 'account' | 'account-check', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
@@ -1337,7 +1324,7 @@ function keyVectors() {
     { name: 'a profile signed by the root, which its kind doesn\'t say: invalid', record: addressable('root', { at: 681_900, kind: K.profile, slot: '', body: { name: 'Heidi' } }) },
     { name: 'a signing key as an encryption key: invalid', record: addressable('root', { at: 682_000, kind: K['encryption-key'], slot: keySlot(id, heidi.signing(1).key), body: { publicKey: heidi.signing(1).key } }) },
     {
-      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to, its ciphertext stand-in bytes the length a sealed sign request would be: valid',
+      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to (encryption.json opens it): valid',
       record: channelMessage,
     },
     { name: 'what the app asks for in its pairing URI, encrypted with the URI\'s secret (encryption.json opens it): valid', record: pairing().record },
@@ -1908,6 +1895,47 @@ function lunch() {
   return { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy };
 }
 
+/** What an app and a signer say to each other once the signer has shown its pairing URI (kinds/channel-message.md#encryption). */
+function channelVectors() {
+  const secret = b64u.encode(seed('vector/channel/signer-secret', 32));
+  const heidi = makeIdentity('vector/heidi');
+  const side = (role: 'client' | 'service', name: string, other: string) => {
+    const [me, them] = [makeIdentity(name), makeIdentity(other)];
+    const state: ChannelState = { role, me: { root: '', signing: '', encryption: '', keyRecord: me.issue(0, { at: 700_000 }), encryptionKeyRecord: me.issue(0, { at: 700_000 }) }, relays: [], them: them.identity, theirKey: kem(other).key };
+    return new Channel(state, { identity: me.identity, root: me.root, signer: me.signing(0), kem: kem(name) });
+  };
+  const client = side('client', 'vector/app', 'vector/signer');
+  const service = side('service', 'vector/signer', 'vector/app');
+  const messages: { name: string; from: 'client' | 'service'; holds: unknown; record: AnkhRecord }[] = [];
+  const say = (from: 'client' | 'service', name: string, holds: unknown) => {
+    const n = messages.length;
+    const [me, them] = from === 'client' ? [client, service] : [service, client];
+    const record = me.send(holds, T0 + 700_100 + 1_000 * n, { random: randomness(`channel/${n}`), salt: seed(`vector/channel/message/${n}`, 24) });
+    if (them.receive(record).length !== 1) throw new Error(`${name}: doesn't open`);
+    messages.push({ name, from, holds, record });
+    return record;
+  };
+  const first = say('client', 'the app\'s first, sealed: connect, with the secret of the signer\'s URI beside its params', { id: '1', method: 'connect', params: { client: { name: 'Example' } }, secret });
+  say('service', 'the signer\'s first, sealed', { id: '1', result: { identity: heidi.identity, keyRecord: heidi.issue(1, { at: 1_000 }), methods: [] } });
+  const boxed = say('client', 'the app\'s next, in a box', { id: '2', method: 'disconnect', params: { identity: heidi.identity } });
+  say('service', 'the signer\'s next, in a box', { id: '2', result: true });
+  const ivy = makeIdentity('vector/ivy');
+  const app = makeIdentity('vector/app');
+  const copied = (e: AnkhRecord, who = ivy, body = e.body) => createRecord({ author: who.identity, signer: who.signing(0), kind: e.kind, published: at(710_000), expires: at(1_310_000), body });
+  const { key: _, ...unnamed } = first.body;
+  const hexOf = (s: string) => hex(b64u.decode(s));
+  return {
+    client: { identity: client.keys.identity, encryptionSeedHex: hex(seed('mlkem768/vector/app', 64)), sharedSecretHex: hexOf(client.state.sent!.ss) },
+    service: { identity: service.keys.identity, encryptionSeedHex: hex(seed('mlkem768/vector/signer', 64)), sharedSecretHex: hexOf(service.state.sent!.ss) },
+    messages,
+    refused: [
+      { name: 'the first, sent again by another identity as its own', record: copied(first) },
+      { name: 'the third, the same', record: copied(boxed) },
+      { name: 'the first without key, so it\'s no box either', record: copied(first, app, unnamed) },
+    ],
+  };
+}
+
 /** An app's pairing URI, and what it asks a signer for (kinds/channel-request.md). */
 function pairing() {
   const app = makeIdentity('vector/app');
@@ -1922,7 +1950,7 @@ function pairing() {
     },
   };
   const make = (holds: unknown) => createChannelRequest(holds as typeof request, { author: app.identity, signer: app.signing(0), secret, published: at(700_050), expires: at(1_300_050), salt: seed('vector/channel/salt', 24) });
-  const uri = `ankh+connect:${app.identity}?protocol=signer&relay=${encodeURIComponent('https://relay.example.com')}&secret=${secret}`;
+  const uri = formatPairing({ by: 'client', protocol: 'signer', identity: app.identity, relays: ['https://relay.example.com'], secret });
   return { uri, identity: app.identity, secret, request, make, record: make(request) };
 }
 
@@ -2105,7 +2133,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid.',
+    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In channelMessages, the start of a channel (kinds/channel-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -2138,6 +2166,7 @@ function encryptionVectors() {
     files: fileVectors(),
     rooms: roomVectors(),
     channelRequests: channelRequestVectors(),
+    channelMessages: channelVectors(),
   };
 }
 
@@ -2155,10 +2184,11 @@ function signerVectors() {
       ['https://app.example', 'é🦀'],
       ['https://app.example', 'ankh/v1/nostr'],
     ].map(([namespace, info]) => ({ namespace, info, secretHex: hex(deriveSecret(dk, namespace!, info)) }));
-    return { name, seedHex: hex(s), derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
+    const keys = { identity: createSigner('slh128s', keySeeds.root(s)).identity, signing: [0, 1].map((n) => createSigner('falcon512', keySeeds.signing(s, n)).key), encryption: [0, 1].map((n) => kemKeyPair(keySeeds.encryption(s, n)).key) };
+    return { name, seedHex: hex(s), keys, derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
   };
   return {
-    description: 'What signers derive from an identity\'s derivation key, itself derived from a seed (01 §10): the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
+    description: 'An identity\'s seed, and the keys made from it (01 §10): the identity, its first two signing keys and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
     identities: [identity('heidi'), identity('ivy')],
   };
 }
