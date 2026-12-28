@@ -45,6 +45,7 @@ invalid) is part of the design, and worth getting right now.
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/messages.md` | How to add direct messages to an app |
 | `docs/moderation.md` | How to build an app that shows only whom its community has let in |
+| `docs/secret-ankh.md` | How to draw and read the picture that an identity is kept as |
 | `docs/todo.md` | What's open, and only that |
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI documents of relays and file servers |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite |
@@ -76,6 +77,8 @@ A change to the protocol is one commit that leaves everything agreeing:
    to see that only what you meant to change did. Update its README if what
    the vectors cover changed. If JSON other than a kind's body changed, change
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
+   The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
+   `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
 4. **`relay/`**, **`push/`**, **`files/`** and **`git/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
@@ -149,14 +152,14 @@ read those.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.
 - What the tools know of the user's accounts is in `site/src/scripts/accounts/`.
-  Keys and recovery words stay in the browser, in IndexedDB. The user can take the
-  words off it, so what needs the root says so when they aren't there. An account
+  Keys and secrets stay in the browser, in IndexedDB. The user can take an
+  account's secret off it, so what needs the root says so when it isn't there. An account
   with a signer elsewhere goes through the same calls as one that's here.
 - Whatever the site asks or says over a page is a dialog of its own, from
   `scripts/dialog.ts`: never `alert`, `confirm` or `prompt`.
 - Signing up and logging in are in `scripts/accounts/join.ts`, and any button with
   `data-join` opens them. What a dialog calls things is what other sites do: sign up,
-  log in, recovery phrase.
+  log in, log out. An account's secret is its secret ankh, or as text its code.
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.
 - The relay that everyone new to the site starts with is in `site/src/relays.ts`.

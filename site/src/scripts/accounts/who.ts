@@ -4,8 +4,9 @@
 import { ICONS } from '../../icons';
 import { el } from '../dialog';
 import { type Account, onChange } from './db';
-import { logOut, phrase } from './dialogs';
+import { logOut } from './dialogs';
 import { accounts, face, short, use } from './index';
+import { showSecret } from './secret';
 
 const button = document.querySelector<HTMLButtonElement>('.who')!;
 const menu = document.getElementById('who-menu')!;
@@ -29,7 +30,7 @@ function link(icon: string, text: string, href: string) {
 }
 
 /** Whether losing this browser would lose the account. */
-export const unsaved = (a: Account) => a.words !== undefined && !a.saved;
+export const unsaved = (a: Account) => a.secret !== undefined && !a.saved;
 
 async function show() {
   const { list, current } = await accounts();
@@ -48,7 +49,7 @@ async function show() {
   const said = el('span');
   said.append(el('strong', current.name), el('small', short(current.identity)));
   me.append(face(current), said);
-  const save = item('button', ICONS.key, 'Save your recovery phrase', () => phrase(current));
+  const save = item('button', ICONS.key, 'Save your secret ankh', () => showSecret(current));
   save.className = 'due';
   const add = item('button', ICONS.plus, 'Add an account');
   add.dataset.join = 'login';

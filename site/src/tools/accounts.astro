@@ -26,13 +26,13 @@ import { ICONS } from '../icons';
 
   <div class="nudge" id="nudge" hidden>
     <Fragment set:html={ICONS.key} />
-    <p><strong>Save your recovery phrase</strong> If you lose this browser, it’s the only way back into your account.</p>
+    <p><strong>Save your secret ankh</strong> If you lose this browser, it’s the only way back into your account.</p>
     <button type="button" class="act" id="save">Save it now</button>
   </div>
 
   <div class="choices">
     <button type="button" id="rename"><span>Name</span><small id="is-name"></small><Fragment set:html={ICONS.chevron} /></button>
-    <button type="button" id="phrase"><span>Recovery phrase</span><small id="is-phrase"></small><Fragment set:html={ICONS.chevron} /></button>
+    <button type="button" id="secret"><span>Secret ankh</span><small id="is-secret"></small><Fragment set:html={ICONS.chevron} /></button>
     <p id="via"><span>Signs with</span><small id="is-via"></small></p>
     <a href="/tools/signer/"><span>Connected apps</span><small id="is-apps"></small><Fragment set:html={ICONS.chevron} /></a>
     <button type="button" class="danger" id="log-out"><span>Log out</span></button>
@@ -48,7 +48,8 @@ import { ICONS } from '../icons';
   import { ICONS } from '../icons';
   import { accounts, face, short, use } from '../scripts/accounts';
   import { type Account, all, onChange } from '../scripts/accounts/db';
-  import { logOut, phrase, rename } from '../scripts/accounts/dialogs';
+  import { logOut, rename } from '../scripts/accounts/dialogs';
+  import { showSecret } from '../scripts/accounts/secret';
   import { button, el } from '../scripts/dialog';
   import { onPage } from '../scripts/page';
   import { copies } from '../scripts/ref';
@@ -69,10 +70,10 @@ import { ICONS } from '../icons';
       $('face').replaceChildren(face(current));
       $('name').textContent = $('is-name').textContent = current.name;
       $('copy').textContent = short(current.identity);
-      const unsaved = current.words !== undefined && !current.saved;
+      const unsaved = current.secret !== undefined && !current.saved;
       $('nudge').hidden = !unsaved;
-      $('phrase').hidden = current.via !== 'here';
-      $('is-phrase').textContent = unsaved ? 'Not saved yet' : current.words === undefined ? 'Not in this browser' : 'Saved';
+      $('secret').hidden = current.via !== 'here';
+      $('is-secret').textContent = unsaved ? 'Not saved yet' : current.secret === undefined ? 'Not in this browser' : 'Saved';
       $('via').hidden = current.via === 'here';
       $('is-via').textContent = VIA[current.via];
       const apps = hosts.filter((h) => h.grants.some(([id]) => id === current.identity)).length;
@@ -102,7 +103,7 @@ import { ICONS } from '../icons';
 
     copies($<HTMLButtonElement>('copy'), () => me!.identity);
     $('rename').addEventListener('click', () => rename(me!));
-    for (const id of ['phrase', 'save']) $(id).addEventListener('click', () => phrase(me!));
+    for (const id of ['secret', 'save']) $(id).addEventListener('click', () => showSecret(me!));
     $('log-out').addEventListener('click', () => logOut(me!));
   });
 </script>

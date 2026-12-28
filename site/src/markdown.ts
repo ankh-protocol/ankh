@@ -3,7 +3,7 @@
 //
 // - remarkLinks: links between the repository's files become links between
 //   pages, and links to files with no page become their text. Links to
-//   other sites open in a new tab.
+//   other sites open in a new tab. Images are where the site has them.
 // - rehypeSections: a section of the same page, as in §2, becomes a link to it.
 // - rehypeCode: code blocks in a frame with what they show and a copy button,
 //   a kind's id with its definition, and pairs in a <div class="rosetta"> labelled Nostr and Ankh.
@@ -18,7 +18,7 @@ import type {} from './explain/blocks';
 import { fromHtml } from 'hast-util-from-html';
 import { toString } from 'hast-util-to-string';
 import { h } from 'hastscript';
-import type { Link, Root as MdRoot } from 'mdast';
+import type { Image, Link, Root as MdRoot } from 'mdast';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { SIGNS } from './glyphs';
@@ -42,6 +42,11 @@ const hasClass = (node: RootContent | ElementContent, name: string): node is Ele
 export function remarkLinks({ root }: { root: string }) {
   return (tree: MdRoot, file: VFile) => {
     const src = srcOf(file, root);
+    visit(tree, 'image', (node: Image) => {
+      const to = resolveLink(node.url, src);
+      if (!to) throw new Error(`${src}: the site hasn't got ${node.url}`);
+      node.url = to;
+    });
     visit(tree, 'link', (node: Link, index, parent) => {
       const to = resolveLink(node.url, src);
       if (to === null) {

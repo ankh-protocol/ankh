@@ -2,8 +2,6 @@
 // signers of those that aren't here, and is a signer itself, for apps
 // elsewhere. Pages ask for it by `ref` (scripts/ref.ts).
 
-import { generateMnemonic, mnemonicToSeedSync, validateMnemonic } from '@scure/bip39';
-import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createSigningKey, KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, signer } from '../../../../ref/src/algs.ts';
 import { CHANNEL_MESSAGE_MS, createEncryptionKeyRecord, isRelayUrl } from '../../../../ref/src/channels.ts';
 import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
@@ -13,8 +11,10 @@ import { derivationKey, keySeeds } from '../../../../ref/src/derive.ts';
 import { ALL_DEFINITIONS, AUTH_KIND, ENCRYPTION_KEY_KIND, PROFILE_KIND, standardKinds } from '../../../../ref/src/kinds.ts';
 import { type AnkhRecord, createKeyRecord } from '../../../../ref/src/record.ts';
 import { type Connected, RemoteSigner, SignerHost } from '../../../../ref/src/remote.ts';
+import { formatSecret, newSeed, parseSecret } from '../../../../ref/src/seed.ts';
 import { AnkhSigner, type Grants, type Held, type Permission, type Question, type SignerAnswer, type SignerRequest } from '../../../../ref/src/signer.ts';
 import { validateRecord } from '../../../../ref/src/validate.ts';
+import type { NotFound, Pixels } from '../../../../ref/src/picture/index.ts';
 import { mine } from '../../../../ref/src/work.ts';
 import { type Draft, draft, type DraftOf, encryptedFields } from '../../draft';
 import * as db from './db';
@@ -73,12 +73,11 @@ const introduction =
     return { ...account, keyRecord, keys: { ...keys, encryptionKeyRecord } };
   };
 
-const rootOf = (words: string): RootSigner => signer('slh128s', keySeeds.root(mnemonicToSeedSync(words)));
+const rootOf = (seed: Uint8Array): RootSigner => signer('slh128s', keySeeds.root(seed));
 
-/** An account from its words (01 §10), with a signing key of this browser's own. */
-async function fromWords(words: string, relays: string[]): Promise<{ account: db.Account; introduce: Introduce }> {
-  const seed = mnemonicToSeedSync(words);
-  const root = rootOf(words);
+/** An account from its seed (01 §10), with a signing key of this browser's own. */
+async function fromSeed(seed: Uint8Array, relays: string[]): Promise<{ account: db.Account; introduce: Introduce }> {
+  const root = rootOf(seed);
   const { identity } = root;
   const signing = createSigningKey();
   const key = signer('falcon512', signing).key;
@@ -94,7 +93,7 @@ async function fromWords(words: string, relays: string[]): Promise<{ account: db
   });
   const had = [...new Set(published.map((e) => e.slot!))].flatMap((slot) => own.filter((k) => k.key === slot));
   const current = published.find((e) => e.body.revoked === undefined && own.some((k) => k.key === e.slot));
-  // One that was revoked is never used again, so the next is, though only words that made others have one.
+  // One that was revoked is never used again, so the next is, though only a seed that made others has one.
   const first = had.find((k) => k.key === current?.slot) ?? own.find((k) => !had.includes(k))!;
   const encryption = [first, ...had.filter((k) => k !== first)].map(({ key: k, seed: s }) => ({ key: k, seed: s }));
   const account: db.Account = {
@@ -102,7 +101,7 @@ async function fromWords(words: string, relays: string[]): Promise<{ account: db
     name: '',
     added: updated,
     via: 'here',
-    words,
+    secret: formatSecret(seed),
     keyRecord: createKeyRecord({ root, key, updated }),
     keys: { signing: b64u.encode(signing), derivation: b64u.encode(derivationKey(seed)), encryption, encryptionKeyRecord: current ?? createEncryptionKeyRecord(root, first.publicKey, updated) },
   };
@@ -144,12 +143,23 @@ async function signHere(identity: string, request: SignerRequest): Promise<Signe
   return new AnkhSigner(here, { connect: async () => ({ identity, permissions: [] }), allow: async () => true }, now, grants).answer({ name: 'here' }, request);
 }
 
-/** The words in what the user typed. */
-function wordsIn(typed: string): string {
-  const words = typed.trim().toLowerCase().split(/\s+/).join(' ');
-  if (!validateMnemonic(words, wordlist)) throw new Error('That isn’t a recovery phrase. Check each word, and their order.');
-  return words;
+/** The seed in what the user typed. */
+function seedIn(typed: string): Uint8Array {
+  try {
+    return parseSecret(typed);
+  } catch {
+    throw new Error('That isn’t a secret code. Check that it’s all there, and as it was.');
+  }
 }
+
+/** What draws and reads secret ankhs, which few visits need. */
+const picture = () => import('../../../../ref/src/picture/index.ts');
+
+const UNREAD: Record<NotFound['why'], string> = {
+  'no-suns': 'There’s no secret ankh in that picture.',
+  'too-little': 'Too much of the ankh is cut off. About two thirds of its signs must be there.',
+  unreadable: 'That ankh is too unclear to read. Try the picture you saved, not a copy that was sent or edited.',
+};
 
 /** A new account, until it's kept. */
 let made: { account: db.Account; introduce: Introduce } | undefined;
@@ -405,9 +415,9 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
       if (account.keys) await relay.publish(account.keys.encryptionKeyRecord, standardKinds);
     } catch (e) {
       if (!(e instanceof RelayError) || e.work === undefined || e.work > MAX_WORK || e.page) throw e;
-      // Only the root can do work on it, and that's in the words.
-      if (account.words === undefined) return { ...to, ok: false, message: account.via === 'here' ? 'It wants work on the record of your key, which takes your recovery phrase. Add it in your account’s settings.' : 'It wants work on the record of your key, which only your signer can do.' };
-      const { keyRecord, keys } = await introduction(rootOf(account.words), signer('falcon512', b64u.decode(account.keys!.signing)).key, account)([url]);
+      // Only the root can do work on it, and that's in the secret.
+      if (account.secret === undefined) return { ...to, ok: false, message: account.via === 'here' ? 'It wants work on the record of your key, which takes your secret ankh. Add it in your account’s settings.' : 'It wants work on the record of your key, which only your signer can do.' };
+      const { keyRecord, keys } = await introduction(rootOf(parseSecret(account.secret)), signer('falcon512', b64u.decode(account.keys!.signing)).key, account)([url]);
       await db.change('accounts', account.identity, { keyRecord, keys });
     }
     await relay.publish(record, standardKinds, { auth });
@@ -436,7 +446,7 @@ async function encryptionKeyOf(account: db.Account, relays: string[]): Promise<s
 export const accountOps = {
   /** Makes an account, and gives its identity. It isn't kept until `keepMade`. */
   async create(): Promise<string> {
-    made = await fromWords(generateMnemonic(wordlist, 256), []);
+    made = await fromSeed(newSeed(), []);
     return made.account.identity;
   },
   async keepMade(name: string, relays: string[]): Promise<string> {
@@ -447,8 +457,7 @@ export const accountOps = {
     return identity;
   },
   async restore(typed: string, relays: string[]): Promise<string> {
-    const words = wordsIn(typed);
-    const { account, introduce } = await fromWords(words, relays);
+    const { account, introduce } = await fromSeed(seedIn(typed), relays);
     await isNew(account.identity);
     return add({ ...(await introduce(relays)), name: await nameOr(), saved: true });
   },
@@ -461,11 +470,21 @@ export const accountOps = {
       .sort((a, b) => (a.updated! > b.updated! ? -1 : 1));
     return (profile?.body.name as string | undefined)?.trim().slice(0, 64) || undefined;
   },
-  /** Keeps the words of an account that's here without them. */
-  async keepWords(identity: string, typed: string): Promise<void> {
-    const words = wordsIn(typed);
-    if (rootOf(words).identity !== identity) throw new Error('That’s the phrase of another account.');
-    await db.change('accounts', identity, { words, saved: true });
+  /** Keeps the secret of an account that's here without it. */
+  async keepSecret(identity: string, typed: string): Promise<void> {
+    const seed = seedIn(typed);
+    if (rootOf(seed).identity !== identity) throw new Error('That’s the secret of another account.');
+    await db.change('accounts', identity, { secret: formatSecret(seed), saved: true });
+  },
+  /** A secret as a picture: an SVG. */
+  async drawSecret(secret: string): Promise<string> {
+    return (await picture()).drawSecret(parseSecret(secret));
+  },
+  /** The secret in a picture of one. */
+  async readSecret(pixels: Pixels): Promise<string> {
+    const found = (await picture()).readPicture(pixels);
+    if (!found.ok) throw new Error(UNREAD[found.why]);
+    return formatSecret(found.seed);
   },
   /** Signs in with a signer's `ankh+signer:` link. */
   async pair(uri: string): Promise<string> {

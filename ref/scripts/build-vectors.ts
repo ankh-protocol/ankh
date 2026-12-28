@@ -41,6 +41,9 @@ import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
 import { derivationKey, deriveSecret, keySeeds, nostrKeyPair } from '../src/derive.ts';
+import { inscribe } from '../src/picture/code.ts';
+import { formatSecret, SEED_BYTES } from '../src/seed.ts';
+import { EXAMPLE } from './build-picture.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
 import { Channel, channelRequestLocator, createChannelRequest, formatPairing, openChannelRequest, type ChannelState } from '../src/channels.ts';
@@ -2379,7 +2382,7 @@ function encryptionVectors() {
 /** Secrets from derivation keys: apps' (13 §3.5) and default Nostr keys (13 §6.3). */
 function signerVectors() {
   const identity = (name: string) => {
-    const s = seed(`vector/signer/${name}`, 32);
+    const s = name === 'example' ? EXAMPLE : seed(`vector/signer/${name}`, SEED_BYTES);
     const dk = derivationKey(s);
     const nostr = nostrKeyPair(dk);
     const derived = [
@@ -2391,11 +2394,11 @@ function signerVectors() {
       ['https://app.example', 'ankh/v1/nostr'],
     ].map(([namespace, info]) => ({ namespace, info, secretHex: hex(deriveSecret(dk, namespace!, info)) }));
     const keys = { identity: createSigner('slh128s', keySeeds.root(s)).identity, encryption: [0, 1].map((n) => kemKeyPair(keySeeds.encryption(s, n)).key) };
-    return { name, seedHex: hex(s), keys, derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
+    return { name, seedHex: hex(s), secret: formatSecret(s), signs: inscribe(s), keys, derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
   };
   return {
-    description: 'An identity\'s seed, and the keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
-    identities: [identity('heidi'), identity('ivy')],
+    description: 'An identity\'s seed, as text (01 §10.1), and as the signs of a picture, each by its number, from cell 1 to cell 60 (docs/secret-ankh.md): example is the one in ref/picture/example.svg. The keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
+    identities: [identity('heidi'), identity('ivy'), identity('example')],
   };
 }
 

@@ -5,9 +5,10 @@ import { button, el, type Sheet, sheet, type Step } from '../dialog';
 import { copies, during, ref } from '../ref';
 import { relays, setRelays } from '../relays';
 import { change, get } from './db';
-import { enter, nameField, phraseStep, wordsField } from './dialogs';
+import { enter, nameField } from './dialogs';
 import { extension, face, signInWithExtension, use } from './index';
 import { qr } from './qr';
+import { pictureStep, secretStep } from './secret';
 
 /** Opens either, which leads to the other. */
 export function join(at: 'signup' | 'login'): void {
@@ -47,7 +48,7 @@ function signUp(s: Sheet): Step {
       const id = await ref('keepMade', input.value, relays());
       use(id);
       const account = (await get('accounts', id))!;
-      s.show(phraseStep(account, account.words!, () => s.show(done(s, account))));
+      s.show(secretStep(account, account.secret!, () => s.show(done(s, account))));
     }),
   );
   go.disabled = true;
@@ -87,7 +88,7 @@ function login(s: Sheet): Step {
     b.insertAdjacentHTML('beforeend', ICONS.chevron);
     ways.append(b);
   };
-  way(ICONS.key, 'Recovery phrase', 'The 24 words you saved', () => s.show(restore(s)));
+  way(ICONS.key, 'Secret ankh', 'The picture you saved, or its code', () => s.show(restore(s)));
   way(ICONS.phone, 'Another device', 'Scan a code with the app that has your account', () => s.show(device(s)));
   if (extension()) way(ICONS.puzzle, 'Browser extension', 'It asks you which account to use', (b) => during(b, 'Waiting for your extension…', async () => entered(s, await signInWithExtension())));
   return { art: night(), title: 'Log in', body: [ways], acts: [instead('New to Ankh?', 'Sign up', () => s.show(signUp(s)))] };
@@ -103,12 +104,15 @@ function entered(s: Sheet, identity: string): void {
   s.close();
 }
 
-function restore(s: Sheet): Step {
-  const typed = wordsField();
-  const go = button('Log in', (b) => during(b, 'Logging in…', async () => entered(s, await ref('restore', typed.value, relays()))));
-  enter(typed, go);
-  return { title: 'Enter your recovery phrase', says: 'The 24 words you saved when you created your account, in order.', body: [typed], acts: [go], focus: typed, back: () => s.show(login(s)) };
-}
+const restore = (s: Sheet): Step =>
+  pictureStep(s, {
+    title: 'Open your secret ankh',
+    says: 'The picture you saved when you created your account. It’s read here, and goes nowhere.',
+    go: 'Log in',
+    going: 'Logging in…',
+    take: async (secret) => entered(s, await ref('restore', secret, relays())),
+    back: () => s.show(login(s)),
+  });
 
 /** Shows a code for a signer to scan, which both meet at a relay for. */
 function device(s: Sheet): Step {

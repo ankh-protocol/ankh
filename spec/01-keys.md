@@ -321,9 +321,10 @@ Undoing what a thief did is up to the author, with another key:
    then retire or revoke every signing key (§7).
 3. Destroy the root secret.
 
-## 10. Managing keys (non-normative)
+## 10. The seed
 
-Derive what the identity can't do without from one seed (e.g. BIP-39):
+Everything that an identity can't do without is made from its **seed**, 24 random
+bytes. Software that makes an identity from a seed, or takes one, MUST do it so:
 
 ```notation
 root key     = SLH-DSA.keygen( HKDF-SHA256(seed, info = "ankh/v1/root") )
@@ -338,12 +339,38 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
   ([rationale](../docs/rationale.md#signing-keys-are-random)). Each device or app
   makes its own at random, and the root issues it (§4). If one is lost, what it
   signed stays valid, and the root issues another.
-- With BIP-39, `seed` is the 64 bytes it makes of the words, with an empty
-  passphrase unless the user sets one. Whoever has the words then has the same
-  identity in any signer that does this, and can open what was encrypted to it.
 
-Every signer gets the same derivation key, for apps' secrets
+So whoever has the seed has the same identity in any app, and can open what was
+encrypted to it. Every signer gets the same derivation key, for apps' secrets
 ([13 §3.5](13-signers.md#35-derive)) and the default Nostr key
 ([13 §6.3](13-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
-key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)). Keep the seed
-offline.
+key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)).
+
+Keep the seed offline. An identity needn't have one: a root made another way is as
+valid, and nobody else can tell.
+
+### 10.1 As text
+
+What people keep, and move between apps, is the seed with a check of 3 bytes:
+
+```notation
+check = first 3 bytes of SHA-256( "ankh/v1/seed" ‖ seed )
+text  = "ankh-secret:" ‖ base64url( seed ‖ check )
+```
+
+That's 36 characters after the colon, with no padding. For example:
+
+```
+ankh-secret:SLEjtR5x4Y0nfsjKoG5_5v1bYyAWQw5NtzwC
+```
+
+- Software MUST refuse a text whose check doesn't agree, or that's of another length.
+- When someone types or pastes one, it SHOULD take it with white space in it, and
+  without `ankh-secret:`.
+- It MUST NOT be in a record, or sent to a server.
+
+### 10.2 As a picture
+
+Each of the 36 characters is also a hieroglyph, on a golden ankh with 24 more that
+repair it if it's damaged. [The secret ankh](../docs/secret-ankh.md) says how to draw
+one and read one. Software that takes the text SHOULD take the picture too.

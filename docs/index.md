@@ -32,6 +32,8 @@ file in [Media and emoji](../kinds/media.md).
 | Root key | What signs the identity's other keys, and is the identity | [01 §2](../spec/01-keys.md#2-keys) |
 | Rule | Which records a relay takes, and on what terms | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
 | Scheduled | Of a record: held by a relay until its time comes | [07 §7](../spec/07-relays.md#7-scheduled-records) |
+| Secret | An identity's seed, as text or as a picture | [01 §10.1](../spec/01-keys.md#101-as-text), [The secret ankh](secret-ankh.md) |
+| Seed | The 24 bytes that an identity's root and encryption keys are made from | [01 §10](../spec/01-keys.md#10-the-seed) |
 | Signer | What holds someone's keys and signs for apps | [13](../spec/13-signers.md) |
 | Space | Records that aren't public | [12](../spec/12-spaces.md) |
 | Subscription | A query that stays open | [08 §10](../spec/08-queries.md#10-subscriptions) |

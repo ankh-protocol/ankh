@@ -512,7 +512,7 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
 the one way in which a method's result depends on the transport.
 
 **The signer** uses the identity's derivation key
-([01 §10](01-keys.md#10-managing-keys-non-normative)). None: `unsupported`.
+([01 §10](01-keys.md#10-the-seed)). None: `unsupported`.
 
 - A client reaches only what is under `ankh/v1/derive`. Every other label
   starting `ankh/v1/` is this specification's, such as `ankh/v1/nostr` (§6.3).

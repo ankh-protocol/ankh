@@ -538,6 +538,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Taweret, a hippopotamus who looked after mothers, rests her paw on one.',
     ],
   },
+  V39: {
+    read: 'Read tyet.',
+    facts: [
+      'It looks like an ankh with its arms folded down, and nobody is sure what it shows: a knotted cloth or a belt, perhaps.',
+      'The Book of the Dead has a spell to say over one of red jasper, to be put at the neck of the dead, so that Isis protects them.',
+    ],
+  },
   W1: {
     read: 'Read merhet: “oil”, “ointment”.',
     facts: [

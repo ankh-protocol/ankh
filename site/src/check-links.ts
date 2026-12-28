@@ -3,7 +3,7 @@
 // text, with a warning (remarkLinks in markdown.ts). What the examples say when
 // pointed at (pages/tips) is checked too.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
@@ -26,6 +26,7 @@ export default function checkLinks(): AstroIntegration {
             if (/^[a-z][a-z0-9+.-]*:/i.test(href) || /^\/files\/b[a-z2-7]{58}\.json$/.test(href) || /^\/[\w.]+\.json$/.test(href)) continue;
             const [path, hash] = href.split('#');
             const target = path || page;
+            if (/\.(svg|json)$/.test(target) && existsSync(join(dist, target))) continue;
             if (!html.has(target)) broken.push(`${page}: no page ${target}`);
             else if (hash && !ids.get(target)!.has(decodeURIComponent(hash))) broken.push(`${page}: no #${hash} in ${target}`);
           }

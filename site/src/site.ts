@@ -151,12 +151,13 @@ export const SECTIONS: Section[] = [
     href: '/guides/walkthrough/',
     sign: 'P3',
     realm: 'sea',
-    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to add messages to an app and moderate it.',
+    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, how to add messages to an app and moderate it, and accounts kept as a picture.',
     contents: [
       { src: 'docs/walkthrough.md', path: '/guides/walkthrough/', sign: 'P3' },
       { src: 'docs/from-nostr.md', path: '/guides/from-nostr/', sign: 'O26', adds: 'stone' },
       { src: 'docs/messages.md', path: '/guides/messages/', sign: 'N31' },
       { src: 'docs/moderation.md', path: '/guides/moderation/', sign: 'V17' },
+      { src: 'docs/secret-ankh.md', path: '/guides/secret-ankh/', sign: 'V39' },
     ],
   },
   {
@@ -203,6 +204,7 @@ const ALIASES: Record<string, string> = {
   'ref/schemas/ankh.schema.json': '/ankh.schema.json',
   'ref/schemas/openapi.json': '/openapi.json',
   'ref/schemas/files.openapi.json': '/files.openapi.json',
+  ...Object.fromEntries(['template.svg', 'example.svg', 'cells.svg', 'signs.svg', 'signs.json', 'cells.json'].map((f) => [`ref/picture/${f}`, `/secret-ankh/${f}`])),
 };
 
 const bySrc = new Map(pages.map((p) => [p.src, p]));

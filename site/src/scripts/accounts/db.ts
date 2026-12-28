@@ -17,9 +17,9 @@ export interface Account {
   via: 'here' | 'extension' | 'remote';
   /** The record of the key that signs for it (13 §3.1). */
   keyRecord: AnkhRecord;
-  /** The words that one that's here is made from, which its root is too, unless the user took them off this browser. */
-  words?: string;
-  /** Whether the user says that they have the words elsewhere. */
+  /** The seed of one that's here, as text (01 §10.1), which its root is made from too, unless the user took it off this browser. */
+  secret?: string;
+  /** Whether the user says that they have it elsewhere. */
   saved?: boolean;
   /** The keys of one that's here, in base64url. */
   keys?: { signing: string; derivation: string; encryption: { key: string; seed: string }[]; encryptionKeyRecord: AnkhRecord };

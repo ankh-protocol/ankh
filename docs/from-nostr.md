@@ -9,7 +9,7 @@ keys, and the wire is plain HTTP. Examples: Nostr first.
 | --- | --- |
 | event | record ([rationale](rationale.md#records-not-events)) |
 | pubkey, npub | identity, `did:key:uoC…` ([01](../spec/01-keys.md)) |
-| nsec | root seed, kept offline ([01 §10](../spec/01-keys.md#10-managing-keys-non-normative)) |
+| nsec | seed, kept offline as text, `ankh-secret:…`, or as a picture ([The secret ankh](secret-ankh.md)) ([01 §10](../spec/01-keys.md#10-the-seed)) |
 | signing key | per-device key in a key record ([01](../spec/01-keys.md)) |
 | kind number | CID of a definition ([03](../spec/03-definitions.md)) |
 | NIP | definition ([03](../spec/03-definitions.md)), and a page that says what its fields mean, as those of [All kinds](../kinds/README.md) do |

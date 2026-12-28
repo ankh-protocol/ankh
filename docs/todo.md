@@ -29,7 +29,7 @@ can add later isn't on it.
 ### Where the root lives
 
 The root is meant to be offline
-([01 §10](../spec/01-keys.md#10-managing-keys-non-normative)), yet a key's
+([01 §10](../spec/01-keys.md#10-the-seed)), yet a key's
 `until` is suggested to be 90 days away
 ([01 §7](../spec/01-keys.md#7-changing-and-revoking-keys)), and only the root
 renews it. If that is a chore, people will keep the seed on their phone. Work
