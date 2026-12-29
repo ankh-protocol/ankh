@@ -39,9 +39,9 @@ A post, as a relay sends it to someone who asked for all of its `meta`:
 }
 ```
 
-| Part | Members | Defined by | Signed |
+| Part | Members | Defined by | Hashed, and so signed |
 | --- | --- | --- | --- |
-| Envelope (§2) | all but `body` and `meta` | this chapter | yes, but for `work` |
+| Envelope (§2) | all but `body` and `meta` | this chapter | yes, but for `id`, `work` and `sig` |
 | Body (§3) | `body` | the record's kind ([03](03-definitions.md)) | yes |
 | Meta (§4) | `meta` | this chapter, and the relay that sends it | **no** |
 
@@ -57,29 +57,32 @@ whose it is, what it is, when it was made and with what, and who signed it.
   edit is another version at the same address
   ([04 §1](04-versions.md#1-addresses-and-versions)). A record's kind says
   which it is ([03 §3.2](03-definitions.md#32-slot)).
-- **Members are closed.** Relays refuse unknown ones
-  ([10 §1](10-policy.md#1-relay-information)). `meta` is never part of a
+- **Everything at the top level is hashed, but `id`, `work`, `sig` and `meta`.**
+  The first three can be checked against what is. `meta` isn't part of the
   record: one signed or published with it is invalid.
+- **Members are closed.** A record with any other is unsupported, as a later
+  version may have added it (§2.14).
 - **`null` is only for records by nobody** (§6), and only as their `key` and
   `sig`.
 
-| Member | Type | What it is | Required |
-| --- | --- | --- | --- |
-| `id` (§2.1) | CID | Its hash | yes |
-| `author` (§2.2) | identity | Whose it is | yes |
-| `key` (§2.3) | CID or null | The name of the key that signed it | yes |
-| `kind` (§2.4) | CID | What kind of record it is | yes |
-| `slot` (§2.5) | string | Which of its author's records of the kind it is | if addressable |
-| `published` (§2.6) | timestamp | When it was first published | yes |
-| `updated` (§2.7) | timestamp | When this version was made | if addressable |
-| `space` (§2.8) | address | The space it's in | no |
-| `expires` (§2.9) | timestamp | When it stops being valid | no |
-| `client` (§2.10) | address | The app that made it | no |
-| `work` (§2.11) | object | Proofs of work done on it | no |
-| `sig` (§2.12) | base64url or null | The signature of its `id` | yes |
+| Member | Type | What it is | Required | Hashed |
+| --- | --- | --- | --- | --- |
+| `id` (§2.1) | CID | Its hash | yes | **no** |
+| `author` (§2.2) | identity | Whose it is | yes | yes |
+| `key` (§2.3) | CID or null | The name of the key that signed it | yes | yes |
+| `kind` (§2.4) | CID | What kind of record it is | yes | yes |
+| `slot` (§2.5) | string | Which of its author's records of the kind it is | if addressable | yes |
+| `published` (§2.6) | timestamp | When it was first published | yes | yes |
+| `updated` (§2.7) | timestamp | When this version was made | if addressable | yes |
+| `space` (§2.8) | address | The space it's in | no | yes |
+| `expires` (§2.9) | timestamp | When it stops being valid | no | yes |
+| `client` (§2.10) | address | The app that made it | no | yes |
+| `source` (§2.11) | URI | What it's a copy of | no | yes |
+| `work` (§2.12) | object | Proofs of work done on it | no | **no** |
+| `sig` (§2.13) | base64url or null | The signature of its `id` | yes | **no** |
 
 A regular record never has the two marked addressable. `body` is the one
-other member, and always required (§3).
+other member, always required (§3), and hashed.
 
 ### 2.1 `id`
 
@@ -210,7 +213,29 @@ limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
   add it SHOULD let people turn it off.
 - A record by nobody never has it (§6).
 
-### 2.11 `work`
+### 2.11 `source`
+
+```json record
+"source": "nostr:note1w4rtufgajx5wdn5vyrqzllyhlgtslrxu8sdeqeu7kegjwuqwzx7qlqj5a2"
+```
+
+**What the record is a copy of**, by its URI (§5.2): the post on another network
+that a bridge brought here, or the page that someone's old article was on. Queries
+find copies of a thing by it, and clients can lead to the original.
+
+- **It's the author's own claim**, and proves neither that the original says the
+  same nor that its author agreed to the copy. A client MAY fetch it to compare.
+- **Of an original and its copy, a client SHOULD show one: the original.** It MUST
+  NOT hide the original for a copy, or anyone could hide a thing by claiming it.
+- It's for the same thing in another place. What began as a copy and went on as
+  something else, or only answers or quotes a thing, says so in its body.
+- It's at most 2,048 characters, in the one form of
+  [03 §5.10](03-definitions.md#510-url). Relays check only that: what's there may
+  be gone.
+- Each version says it for itself, so a client that edits a copy SHOULD keep it.
+- A record by nobody never has it (§6).
+
+### 2.12 `work`
 
 ```json record
 "work": { "hashwx": 48213 }
@@ -226,7 +251,7 @@ record.
   characters. Its algorithm says which, and a proof by a known one that isn't
   in its form makes the record invalid.
 
-### 2.12 `sig`
+### 2.13 `sig`
 
 ```json record
 "sig": "…666 bytes…"
@@ -236,6 +261,29 @@ The signature of `id` by the key that `key` names, in base64url
 ([05 §3](05-encoding.md#3-binary-values)), with the context `ankh/v1/record`
 ([05 §6](05-encoding.md#6-signatures)). Its length depends on the key's
 algorithm. `null` in a record by nobody (§6).
+
+### 2.14 Members added later
+
+What's new goes in the first of these that fits:
+
+| What it is | Where it goes |
+| --- | --- |
+| Something that kinds say | A field of theirs, in `body` (§3) |
+| Something that a relay knows | `meta` (§4) |
+| Work proved by another algorithm | `work`, under its name (§7) |
+| Something that its author says, meaning the same whatever the kind | A new member |
+
+Only a later version of this specification adds members, named as a body field is (§3).
+
+- **A new member is hashed**, unless it can only be added once the record is
+  signed. Then it MUST be one that can be checked against the `id`, and without
+  which the record is as valid. So it can be left out for software that doesn't take it.
+- **A record with a member that a relay or client doesn't know is unsupported**
+  (§8), not invalid. They can't tell whether it's hashed, so they look for one before
+  they check the `id`. They MUST NOT drop it and go on, as it may say who can read the
+  record, as `space` does.
+- Relays list the members they take, if they take more than the ones above, as
+  `members` in `accept` ([10 §1](10-policy.md#1-relay-information)).
 
 ## 3. The body
 
@@ -517,7 +565,7 @@ a kind.
   else may delete it, if anyone (`deleters`,
   [03 §3.6](03-definitions.md#36-deleters)).
 - It's never in a space ([12 §2](12-spaces.md#2-records-in-a-space)), and never
-  has a `client`, which would help tell who made it. A record sealed inside it
+  has a `client` or `source`, which would help tell who made it. A record sealed inside it
   can.
 - It is for what a signature would only give away, such as who sent a
   sealed record ([Wrap](../kinds/wrap.md)), or wrote in a private conversation
@@ -526,7 +574,7 @@ a kind.
 ## 7. Proof of work
 
 **Work** is computing that someone did for one record, and a proof in its `work`
-(§2.11) shows how much, in **bits**: each more is twice the work. Each
+(§2.12) shows how much, in **bits**: each more is twice the work. Each
 **algorithm** has proofs of its own. This version has one, `hashwx` (§7.1).
 
 - It isn't validity. Relays may demand some, refusing less with a `work`
@@ -595,9 +643,9 @@ A record is **valid** when:
 | State | When | Handling |
 | --- | --- | --- |
 | **unresolved** | key record missing, or the definition of its kind or of an address it deletes | fetch it ([07 §3](07-relays.md#3-keys), [07 §4](07-relays.md#4-kinds)) |
-| **unsupported** | `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
+| **unsupported** | it has a member that this version doesn't, named as one may be (§2.14); `id`, `kind` or `key` is a CID of an unsupported type; `author` or the space owner an unsupported identity; `space` of an unsupported kind; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 
-Body values and `client` never make a record unsupported, though relays refuse encryption keys
+Body values, `client` and `source` never make a record unsupported, though relays refuse encryption keys
 of types they don't support ([07 §2](07-relays.md#2-publishing-records)). Records signed by a revoked key
 stay valid ([01 §8](01-keys.md#8-what-relays-and-clients-do)).

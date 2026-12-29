@@ -48,7 +48,7 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
 | `auth` | What it asks of requests: see below | nothing |
 | `publish` | Which records it takes, and on what terms (§1.1) | every record |
 | `meta` | The relay's own `meta` fields ([02 §4](02-records.md#4-meta)): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description` | none |
-| `accept` | The forms it takes: `did`, `root`, `alg`, `encryption` and `cid` as in [08 §7](08-queries.md#7-accept), `members` of a record ([02 §2](02-records.md#2-the-envelope)) and `indexModes` ([03 §7](03-definitions.md#7-indexes)). Each lists all it takes. Records in others are `unsupported`, but index modes are only skipped ([08 §13](08-queries.md#13-what-relays-index)) | what every relay takes ([07 §5](07-relays.md#5-what-every-relay-supports)) |
+| `accept` | The forms it takes: `did`, `root`, `alg`, `encryption` and `cid` as in [08 §7](08-queries.md#7-accept), `members` of a record ([02 §2.14](02-records.md#214-members-added-later)) and `indexModes` ([03 §7](03-definitions.md#7-indexes)). Each lists all it takes. Records in others are `unsupported`, but index modes are only skipped ([08 §13](08-queries.md#13-what-relays-index)) | what every relay takes ([07 §5](07-relays.md#5-what-every-relay-supports)) |
 
 `auth` has:
 

@@ -321,7 +321,7 @@ a revocation only in the rarest case.
 
 Rejected: tags, and ActivityPub's free-for-all.
 
-### Thirteen members, seven of them in a public regular record
+### Fourteen members, seven of them in a public regular record
 
 **Nostr's hidden protocol fields become members**
 ([02 §2](../spec/02-records.md#2-the-envelope)).
@@ -335,6 +335,7 @@ Rejected: tags, and ActivityPub's free-for-all.
 | `nonce` tag | `work` | Work without reading tags, or signing again, by an algorithm that can change |
 | `h` tag | `space` | Access control |
 | `client` tag | `client` | Every kind has it, and the app fills it in |
+| `proxy` tag | `source` | Copies of any kind are found by it |
 | `tags`, `content` | `body` | A structured, queryable body |
 
 - `id` stays: everything names records by it.
@@ -388,6 +389,69 @@ Rejected:
 - Relays refuse unknown members rather than store what they can't enforce.
 
 Rejected: top-level common fields, in the style of ActivityStreams.
+
+### All is hashed, but for four members by name
+
+**Everything at a record's top level is in its `id`, except `id`, `work`, `sig` and
+`meta`** ([02 §2](../spec/02-records.md#2-the-envelope)).
+
+- What matters to a reader is what they can believe. `id`, `work` and `sig` aren't
+  hashed but can be checked against what is. Only `meta` holds what must be taken on
+  a relay's word, so that has an object of its own, and is never part of a record.
+- A list is safe where a rule wouldn't be: nobody can put something of their own
+  on another's record and have it pass as the author's.
+- A new member is hashed unless that's impossible, so whoever adds one needn't
+  think about it.
+- One that isn't hashed can be left out for old software. One that is can't, so
+  old software refuses every record that has it
+  ([02 §2.14](../spec/02-records.md#214-members-added-later)). For one that restricts
+  something, as `space` does, that's right. For one that only tells something, it's
+  a loss, so those are best there from the start: `client`, and `source`.
+- An unknown member is unsupported, not invalid, and looked for before the `id` is
+  checked. Old software can't tell a wrong `id` from a member that isn't in it.
+
+Rejected:
+
+- **Names that start with `_` for what isn't hashed**: `_id`, `_work`, `_sig`,
+  `_meta`. They'd put what proves itself together with what doesn't, and `_id` would
+  look the least certain, though it's what the signature signs. Software would let
+  through any name with the sign, so anyone could add to others' records. And every
+  query and app would carry it.
+- **An object for whatever is added after signing**, whose unknown members old software
+  drops. `work` is one for the only such thing there is. A second signature or
+  a proof of time is better as a record that names this one: it has an author, and
+  can be found.
+- **An object for whatever apps like to add.** Everything would end up there,
+  unchecked and unindexed. A kind can be open instead
+  ([Unions, and open kinds](#unions-and-open-kinds)).
+
+### A copy names its original
+
+**`source` is the URI of what a record is a copy of**
+([02 §2.11](../spec/02-records.md#211-source)).
+
+- People follow accounts of other networks from here, and bridges copy what those
+  post. Without it, both turn up in a feed, and nothing tells that they're one.
+- It's in the envelope since it means the same whatever the kind: posts, profiles and
+  articles are all copied. As a field, closed kinds that hadn't thought of it
+  couldn't have it, and every definition would repeat it.
+- It's a URI in one form, so a filter finds every copy of a thing, and a join finds
+  those of what's here.
+- The original is what's shown if both are there, never the copy. So claiming to be
+  a copy of something gets a record hidden, and not the thing.
+
+The costs: nobody checks it, and it can only lead to an original that's still there.
+
+Rejected:
+
+- The original's id as the slot, alone. It doesn't say of which network it is, and
+  regular records have no slot.
+- Its protocol beside it, as NIP-48 has. A URI is enough to compare, and to open.
+- A signature by the original, or by its author. Most networks have none to give.
+  Who has an account elsewhere is for an [Account](../kinds/account.md) to say.
+- `copiedFrom`, which [Site](../kinds/site.md) and
+  [Repository](../kinds/repository.md) have, for this too. That's what a thing began
+  as a copy of, and it's its own thing since.
 
 ### An app is named by its address
 
@@ -657,8 +721,8 @@ Rejected:
 
 - Otherwise every new form would make later records malformed to older
   software.
-- Only the forms that must be checked count: the record's own id, kind, key,
-  author and space. Anywhere else a value need only be well-formed.
+- Only the forms that must be checked count: which members the record has, and its
+  own id, kind, key, author and space. Anywhere else a value need only be well-formed.
 - Well-formed values are bounded in size, so unknown ones stay cheap.
 
 ## Kind definitions

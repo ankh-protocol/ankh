@@ -191,7 +191,7 @@ storing or relaying it, copies from other relays included.
 
 | Situation | Answer |
 | --- | --- |
-| Unsupported forms (hash, DID method, key algorithm) | `unsupported`, not `invalid` |
+| Unsupported forms (member of a record, hash, DID method, key algorithm) | `unsupported`, not `invalid` |
 | An `encryption-key` record whose `publicKey` is of an unsupported type, which it couldn't tell clients' `accept` applies to ([08 §7](08-queries.md#7-accept)) | `unsupported` |
 | Definitions missing or not needed (checked first) | `invalid` |
 | No key record (records signed by a root, or by `did:null:null`, need none) | `key-missing` |
@@ -391,7 +391,7 @@ Every relay MUST support all of this
 ([rationale](../docs/rationale.md#a-high-floor)):
 
 - **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
-- **Records:** publishing (§2), kinds and their definitions (§4), key records
+- **Records:** every member of one ([02 §2](02-records.md#2-the-envelope)), publishing (§2), kinds and their definitions (§4), key records
   (§3.1), records by nobody
   ([02 §6](02-records.md#6-records-by-nobody)), replacing a version (§2.1),
   expiration and deletion ([04 §4](04-versions.md#4-expiration), [04 §5](04-versions.md#5-deletion)),

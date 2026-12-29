@@ -3,9 +3,10 @@
 
 import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, NOBODY, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, byteLength, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
+import { AnkhError, byteLength, cidOf, describeCid, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
   checkValue,
+  FIELD_NAME,
   standardKinds,
   DELETION_KIND,
   deletersOf,
@@ -16,6 +17,7 @@ import {
   isOfSpace,
   isPublicOnly,
   isRootSigned,
+  isUrl,
   KEY_KIND,
   MAX_INDEXED_VALUES,
   MEMBER_KIND,
@@ -62,6 +64,8 @@ export interface AnkhRecord {
   expires?: string;
   /** The app that made this version, by its address, as it claims (02 §2.10). Never in a record by nobody. */
   client?: string;
+  /** The URI of what this record is a copy of, as it claims (02 §2.11). Never in a record by nobody. */
+  source?: string;
   /** Proofs of work done on the record, by algorithm (02 §7). Neither `id` nor `sig` covers them, so anyone may change them. */
   work?: Proofs;
   body: Body;
@@ -80,12 +84,14 @@ export function isSigned<T extends Pick<AnkhRecord, 'author'>>(e: T): e is T & {
   return e.author !== NOBODY;
 }
 
-export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'work', 'body', 'sig'];
+export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'source', 'work', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
 /** The members of a record other than its body, which queries name directly (08 §2). */
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
 
 export const MAX_BODY_DEPTH = 8;
+/** 02 §2.11: the most characters of a `source`. */
+export const MAX_SOURCE_LENGTH = 2048;
 
 /** Why a key is revoked (01 §7). One no longer used isn't: its `until` has passed. */
 export type Revocation = 'compromised';
@@ -350,12 +356,28 @@ export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
 }
 
 /**
+ * 02 §8: a member that a later version may have added is `unsupported`, not `invalid`. What it means,
+ * and whether the id covers it, can't be known, so this goes before the id is checked.
+ * `meta` is a relay's and never a record's, and a name in no form for one is nobody's.
+ */
+export function checkMembers(x: Record<string, unknown>, known: readonly string[], what: string): void {
+  for (const k of Object.keys(x)) {
+    if (known.includes(k)) continue;
+    if (k === 'meta') fail('invalid', `${what}: meta is no part of a record`);
+    if (!FIELD_NAME.test(k)) fail('invalid', `${what}: unknown member ${k}`);
+    fail('unsupported', `${what}: this version doesn't support the member ${k}`);
+  }
+}
+
+/**
  * Check a record's envelope and id (02 §2): its members, their forms, regular
  * or addressable, and the body's names and depth. Does not need its kind.
  */
 export function checkEnvelope(x: unknown): AnkhRecord {
   if (!isObject(x)) fail('invalid', 'record must be an object');
-  expectMembers(x, REQUIRED, MEMBERS.filter((m) => !REQUIRED.includes(m)), 'record');
+  // Without what every record has, it's none. With more, it may be a later version's.
+  for (const m of REQUIRED) if (!(m in x)) fail('invalid', `record: missing ${m}`);
+  checkMembers(x, MEMBERS, 'record');
   // A record by nobody has no key or signature, so both are null, and nothing else's are (02 §2, §6).
   const nobody = x.author === NOBODY;
   if (nobody && (x.key !== null || x.sig !== null)) fail('invalid', `a record by ${NOBODY} has null key and sig`);
@@ -388,6 +410,10 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     // Only its form: what's there may be missing, or of a form a later version adds (02 §8).
     if (nobody) fail('invalid', `a record by ${NOBODY} has no client`);
     if (!parseAddress(x.client)) fail('invalid', 'client must be the address of a record about the app');
+  }
+  if ('source' in x) {
+    if (nobody) fail('invalid', `a record by ${NOBODY} has no source`);
+    if (!isUrl(x.source) || [...x.source].length > MAX_SOURCE_LENGTH) fail('invalid', `source must be a URI of at most ${MAX_SOURCE_LENGTH} characters, in its one form`);
   }
   if ('work' in x) checkProofs(x.work);
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
@@ -466,6 +492,7 @@ export function createRecord(o: {
   space?: string;
   expires?: string;
   client?: string;
+  source?: string;
   work?: Proofs;
   bits?: Bits;
   body?: Body;
@@ -486,6 +513,7 @@ export function createRecord(o: {
       space: o.space,
       expires: o.expires,
       client: o.client,
+      source: o.source,
       work: o.work,
       body: o.body ?? {},
     },

@@ -311,7 +311,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  */
 export function record(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; edits?: AnkhRecord; body?: Body; expires?: number; client?: string; n?: number; signer?: Signer; work?: Proofs; bits?: Bits } = {},
+  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; edits?: AnkhRecord; body?: Body; expires?: number; client?: string; source?: string; n?: number; signer?: Signer; work?: Proofs; bits?: Bits } = {},
 ): AnkhRecord {
   const addressable = o.slot !== undefined;
   return createRecord({
@@ -324,6 +324,7 @@ export function record(
     space: o.space,
     expires: o.expires === undefined ? undefined : at(o.expires),
     client: o.client,
+    source: o.source,
     work: o.work,
     bits: o.bits,
     body: o.body ?? (addressable ? {} : { content: '' }),

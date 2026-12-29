@@ -121,8 +121,8 @@ UTF-8 JSON:
 
 - `invalid` is for anything malformed, or a known param of the wrong type, with
   `id` `null` if it had none.
-- `unsupported` is for an unknown method, or an optional one (§3) the signer
-  doesn't have.
+- `unsupported` is for an unknown method, an optional one (§3) the signer
+  doesn't have, or a form of record it doesn't know (§3.3).
 - `not-found` is for any method but `connect`, without asking the user.
 - Unknown codes mean `unavailable`.
 
@@ -315,9 +315,9 @@ Signs a record. The client writes it, and publishes it once it's signed.
 | --- | --- |
 | `kind`, `published`, `body` | Required |
 | `updated`, `slot` | Required if addressable, else forbidden |
-| `space`, `expires`, `client` | As in the record |
+| `space`, `expires`, `client`, `source` | As in the record |
 | `author`, `key` | Optional: filled if absent, checked if present |
-| `id`, `work`, `sig` | Forbidden |
+| `id`, `work`, `sig`, `meta` | Forbidden |
 
 The result is the signed record.
 
@@ -330,7 +330,9 @@ The result is the signed record.
 
 **The signer**:
 
-1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`.
+1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`, and with
+   `unsupported` a member it doesn't know
+   ([02 §2.14](02-records.md#214-members-added-later)).
 2. Picks a signing key for the identity: issued, unrevoked, not past its
    `until`, and if limited, allowing this record
    ([01 §4.1](01-keys.md#41-limited-keys)). None: `unavailable`. If the

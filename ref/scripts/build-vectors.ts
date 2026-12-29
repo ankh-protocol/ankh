@@ -1105,6 +1105,8 @@ function keyVectors() {
   const wrongKey = regular(1, { at: 410_000, body: { content: 'Wrong key.' } });
   // Facets (kinds/fields.md#facets): offsets in code points, so the emoji before them counts one.
   const FIATJAF = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
+  /** A note on Nostr, by its URI. */
+  const NOSTR_NOTE = 'nostr:note1w4rtufgajx5wdn5vyrqzllyhlgtslrxu8sdeqeu7kegjwuqwzx7qlqj5a2';
   const GARGRON = 'https://mastodon.social/users/Gargron';
   const facetedContent = '🚀 Thanks @ivy, @fiatjaf and @Gargron@mastodon.social: ankh.dev/why #Quantum';
   const facetAt = (text: string) => { const i = [...facetedContent.slice(0, facetedContent.indexOf(text))].length; return { start: i, end: i + [...text].length }; };
@@ -1160,6 +1162,16 @@ function keyVectors() {
   // Statements that name the app that made them (02 §2.10).
   const madeWith = (ms: number, client: string) =>
     createRecord({ author: id, signer: heidi.signing(1), kind: K.statement, published: at(ms), client, body: { content: 'Which app made this?' } });
+  // Statements that say what they're a copy of (02 §2.11).
+  const copyOf = (ms: number, source: string) =>
+    createRecord({ author: id, signer: heidi.signing(1), kind: K.statement, published: at(ms), source, body: { content: 'I said this elsewhere first.' } });
+  // Statements with a member of no version (02 §8), covered by the id or not.
+  const extended = (ms: number, more: Record<string, unknown>, hashed = true) => {
+    const { id: was, sig: _s, ...rest } = regular(1, { at: ms, body: { content: 'With another member.' } });
+    const all = { ...rest, ...more };
+    const recordId = hashed ? cidOf(all) : was;
+    return { id: recordId, ...all, sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as AnkhRecord;
+  };
   const unknownKind: Definition = { name: 'riddle', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
   // A space Heidi owns, with Ivy a writer in it (12).
@@ -1418,6 +1430,10 @@ function keyVectors() {
     { name: 'a statement naming the app that made it, by its address: valid', record: madeWith(404_600, formatAddress(id, K.app, 'lantern')) },
     { name: 'a statement naming an app at an address of an identity this version doesn\'t support: valid, as only its form is checked', record: madeWith(404_610, `ankh:did:web:example.com/${K.app}/lantern`) },
     { name: 'a statement naming an app by its website: invalid, as a client is an address', record: madeWith(404_620, 'https://lantern.example') },
+    { name: 'a statement that is a copy of a Nostr note, by its URI: valid', record: copyOf(404_630, NOSTR_NOTE) },
+    { name: 'a statement that is a copy of a web page: valid', record: copyOf(404_640, 'https://heidi.example/notes/1') },
+    { name: 'a statement whose source has no scheme: invalid, as it\'s no URI', record: copyOf(404_650, 'heidi.example/notes/1') },
+    { name: 'a statement whose source has more than 2,048 characters: invalid', record: copyOf(404_660, `https://heidi.example/${'x'.repeat(2_048)}`) },
     { name: 'a post without a slot: invalid', record: regular(1, { at: 403_600, kind: K.post, body: { content: 'x' } }) },
     { name: 'a post with a mention facet giving its protocol: invalid, as a protocol goes in refs', record: addressable(1, { at: 403_612, kind: K.post, slot: 'pr6tocolfacet', body: { content: '@Gargron', mentions: [GARGRON], facets: [{ start: 0, end: 8, feature: { variant: 'mention', uri: GARGRON, protocol: 'activitypub' } }] } }) },
     { name: 'a post with facets: an emoji, a mention of Ivy, of a Nostr account with a relay in refs and of an ActivityPub actor, its protocol in refs, a link and a topic: valid', record: addressable(1, { at: 403_610, kind: K.post, slot: 'f4cetsk7wq2ma', body: facetedBody }) },
@@ -1623,6 +1639,13 @@ function keyVectors() {
         return { id: cidOf(named), ...named, sig: null };
       })(wrapToIvy),
     },
+    {
+      name: 'a wrap to Ivy that says what it\'s a copy of: invalid, as a record by nobody has no source',
+      record: (({ id: _i, sig: _s, ...rest }) => {
+        const copied = { ...rest, source: NOSTR_NOTE };
+        return { id: cidOf(copied), ...copied, sig: null };
+      })(wrapToIvy),
+    },
     { name: 'a wrap to Ivy with a sig: invalid, as a record by nobody\'s is null', record: { ...wrapToIvy, sig: heidi.signing(1).sign(wrapToIvy.id, CONTEXT.record) } },
     { name: 'a wrap to Ivy whose sig is an empty string: invalid, as it is null', record: { ...wrapToIvy, sig: '' } },
     { name: 'a wrap to Ivy without key and sig: invalid, as every record has both', record: (({ key: _k, sig: _s, ...rest }) => rest)(wrapToIvy) },
@@ -1705,6 +1728,11 @@ function keyVectors() {
       name: 'a statement whose id is a CID SHA3-256 made: unsupported',
       record: { ...regular(1, { at: 626_000, body: { content: 'A later id.' } }), id: SHA3_CID },
     },
+    { name: 'a statement with a member a later version may add: unsupported', record: extended(626_100, { later: 'x' }) },
+    { name: 'a statement with a member a later version may add, which its id doesn\'t cover: unsupported, not invalid, as this version can\'t know that', record: extended(626_200, { later: 'x' }, false) },
+    { name: 'a statement with a member whose name is in no form for one: invalid', record: extended(626_300, { _later: 'x' }) },
+    { name: 'a statement signed with meta in it: invalid, as meta is never part of a record', record: extended(626_400, { meta: { seq: 1 } }) },
+    { name: 'a statement with a relay\'s meta left on it, which its id doesn\'t cover: invalid', record: extended(626_500, { meta: { seq: 1 } }, false) },
     { name: 'a statement signed by the ML-DSA-44 key: unsupported', record: createRecord({ author: id, signer: mldsa, kind: K.statement, published: at(627_000), body: { content: 'Signed with ML-DSA.' } }) },
     { name: 'a statement in a space a did:web identity owns: unsupported', record: inClub(1, { at: 628_000, kind: K.statement, space: formatAddress(WEB_ALICE, SPACE_KIND, 'club'), body: { content: 'x' } }) },
   ];
@@ -1797,6 +1825,8 @@ function keyVectors() {
     { name: 'apps with a Flatpak for Android, which no one build is: nothing', query: { where: { kind: K.app, 'body.builds': { $elemMatch: { os: 'android', type: FLATPAK } } } } },
     { name: 'apps that open posts', query: { where: { kind: K.app, 'body.opens.kinds': K.post } } },
     { name: 'what was made with an app, as each record says: client', query: { where: { client: lantern } } },
+    { name: 'copies of a Nostr note, as each says: source', query: { where: { source: NOSTR_NOTE } } },
+    { name: 'statements that are a copy of nothing', query: { where: { kind: K.statement, source: { $exists: false } } } },
     { name: 'an app\'s releases, the latest first, though the one before was edited since', query: { where: { kind: K.release, author: id, 'body.app': lantern } } },
     { name: 'its withdrawn releases: one stays so, whatever is published after', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.state': 'withdrawn' } } },
     { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },

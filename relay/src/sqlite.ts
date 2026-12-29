@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS records (
   updated TEXT NOT NULL,
   expires TEXT,
   client TEXT,
+  source TEXT,
   received TEXT NOT NULL,
   bytes INTEGER NOT NULL,
   step INTEGER NOT NULL,
@@ -105,9 +106,9 @@ CREATE INDEX IF NOT EXISTS scheduled_failed ON scheduled (failed) WHERE failed I
 `;
 
 /** Members kept as terms, looked up by value. */
-const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space', 'client'] as const;
+const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space', 'client', 'source'] as const;
 /** Members kept as columns of `records`, which a condition can be checked on in SQL. */
-const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space', 'client']);
+const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space', 'client', 'source']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 /** `meta` values that SQL checks: what they are for a row of `records` (as `r`), and the type of what they're compared with. */
@@ -145,7 +146,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 24;
+const SCHEMA_VERSION = 25;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -270,7 +271,7 @@ interface Lookup {
 /** Fields of `terms` by how few records each value usually has, fewest first. */
 function selectivity(field: string): number {
   if (field === AUTHOR_KIND) return 0;
-  if (field === 'slot' || field === 'key' || field === DELETES) return 1;
+  if (field === 'slot' || field === 'key' || field === 'source' || field === DELETES) return 1;
   if (field.startsWith('body.')) return 2;
   if (field === 'author') return 3;
   if (field === 'space' || field === 'client') return 4;
@@ -452,8 +453,8 @@ export class SqliteBackend implements Backend {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
       this.st(
-        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, received, bytes, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, sizeOf(e), step, e.id, JSON.stringify(e));
+        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, source, received, bytes, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, e.source ?? null, received, sizeOf(e), step, e.id, JSON.stringify(e));
       for (const alg of Object.keys(e.work ?? {})) this.putWork(seq, alg, workOf(e, alg));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {

@@ -27,6 +27,9 @@ In short:
   (`post`, `reaction`, `repost`, `article`).
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
   what they hold (`image`, `poll`, `link`).
+- `source` isn't a field for what a record is a copy of, as every record can say that
+  itself ([02 §2.11](../spec/02-records.md#211-source)). In a body it's where the source
+  code is, as in an [App](app.md).
 - Members added to open bodies or objects: names that won't collide
   (`dittoTheme`, not `theme`).
 

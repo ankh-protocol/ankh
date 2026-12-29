@@ -169,6 +169,35 @@ test('client: any well-formed address, and the claim of each version for itself 
   for (const client of [null, { name: 'Lantern' }, [app]]) assert.match(reason(check(reid({ ...ev, client }))), /client must be the address/);
 });
 
+test('source: any URI in its one form, and the claim of each version for itself (02 §2.11)', () => {
+  const note = 'nostr:note1w4rtufgajx5wdn5vyrqzllyhlgtslrxu8sdeqeu7kegjwuqwzx7qlqj5a2';
+  const ev = record(dave, { slot: 's', source: note });
+  assert.equal(check(ev).valid, true);
+  assert.match(reason(check({ ...ev, source: 'https://example.com/1' })), /wrong id/, 'the id covers it');
+  assert.equal(check(record(dave, { slot: 's', at: 1, edits: ev })).valid, true, 'an edit without it');
+  for (const source of [dave.identity, uri(ev), 'https://example.com', 'urn:isbn:9780131103627']) assert.equal(check(record(dave, { source })).valid, true, source);
+  const long = (n: number) => 'https://example.com/'.padEnd(n, 'x');
+  assert.equal(check(record(dave, { source: long(2_048) })).valid, true);
+  for (const source of ['', 'example.com/1', 'HTTPS://example.com/1', 'https://example.com/', long(2_049)]) assert.match(reason(check(record(dave, { source }))), /source must be a URI/, source);
+  for (const source of [null, 7, [note], { uri: note }]) assert.match(reason(check(reid({ ...ev, source }))), /source must be a URI/);
+});
+
+test('a member of a later version is unsupported, whether the id covers it or not; meta and names of no form are invalid (02 §8)', () => {
+  const ev = record(dave);
+  const verdict = (x: unknown) => {
+    const v = check(x);
+    return v.valid ? 'valid' : v.code;
+  };
+  assert.equal(verdict(reid({ ...ev, later: 1 })), 'unsupported');
+  assert.equal(verdict({ ...ev, later: 1 }), 'unsupported', 'before the id is checked');
+  assert.equal(verdict({ later: 1 }), 'invalid', 'no record at all');
+  assert.equal(verdict({ ...ev, later: { a: null, b: 1.5 } }), 'unsupported', 'whatever is in it');
+  for (const more of [{ meta: {} }, { _later: 1 }, { created_at: 1 }, { Later: 1 }]) {
+    assert.equal(verdict({ ...ev, ...more }), 'invalid', Object.keys(more)[0]);
+    assert.equal(verdict(reid({ ...ev, ...more })), 'invalid', Object.keys(more)[0]);
+  }
+});
+
 test('published and updated: one form, and a version is never updated before it was published', () => {
   const ev = record(dave, { slot: 'a' });
   assert.equal(ev.published, at(0));
@@ -179,7 +208,7 @@ test('published and updated: one form, and a version is never updated before it 
   assert.match(reason(check(reid({ ...edit, updated: at(-1) }))), /earlier than published/);
   assert.match(reason(check(reid({ ...ev, published: 1765065600000, updated: 1765065600000 }))), /published: must be a timestamp/);
   assert.match(reason(check(reid({ ...ev, created_at: 1 }))), /unknown member created_at/);
-  assert.match(reason(check(reid({ ...ev, index: { content: 'text' } }))), /unknown member index/, 'indexes are the kind\'s');
+  assert.match(reason(check(reid({ ...ev, index: { content: 'text' } }))), /unsupported: record: this version doesn't support the member index/, 'indexes are the kind\'s');
 });
 
 test('the body: named fields with no null, at most 8 levels deep', () => {

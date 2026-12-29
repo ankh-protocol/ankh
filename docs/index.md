@@ -56,11 +56,12 @@ The envelope, the same for every kind ([02 §2](../spec/02-records.md#2-the-enve
 | `key` | The name of the key that signed it | [02 §2.3](../spec/02-records.md#23-key) |
 | `kind` | The hash of its definition | [02 §2.4](../spec/02-records.md#24-kind) |
 | `published` | When it was first published | [02 §2.6](../spec/02-records.md#26-published) |
-| `sig` | The signature of its id | [02 §2.12](../spec/02-records.md#212-sig) |
+| `sig` | The signature of its id | [02 §2.13](../spec/02-records.md#213-sig) |
 | `slot` | Which of its author's records of the kind it is | [02 §2.5](../spec/02-records.md#25-slot) |
+| `source` | What it's a copy of | [02 §2.11](../spec/02-records.md#211-source) |
 | `space` | The space it is in | [02 §2.8](../spec/02-records.md#28-space) |
 | `updated` | When this version was made | [02 §2.7](../spec/02-records.md#27-updated) |
-| `work` | Proofs of work done on it, by algorithm | [02 §2.11](../spec/02-records.md#211-work) |
+| `work` | Proofs of work done on it, by algorithm | [02 §2.12](../spec/02-records.md#212-work) |
 
 ## In `meta`
 

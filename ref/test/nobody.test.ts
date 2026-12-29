@@ -128,10 +128,12 @@ test('a relay takes a record by nobody from an authenticated request, and limits
   assert.equal(s.publish(deletion, eve.identity).ok, false);
 });
 
-test('a record by nobody names no client, which would help tell who made it (02 §6)', () => {
+test('a record by nobody names no client and no source, which would help tell who made it (02 §6)', () => {
   const { id: _, sig: __, ...fields } = wrap(ivy.identity);
   const named = { ...fields, client: formatAddress(ivy.identity, K.essay, 'lantern') };
   assert.match(err(() => checkRecord({ ...named, id: cidOf(named), sig: null })), /has no client/);
+  const copied = { ...fields, source: 'https://example.com/1' };
+  assert.match(err(() => checkRecord({ ...copied, id: cidOf(copied), sig: null })), /has no source/);
 });
 
 test('challenges for a record by nobody are asked of the request\'s identity, and what one passes lets only it through (10 §2)', () => {

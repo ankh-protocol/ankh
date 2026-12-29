@@ -1260,6 +1260,16 @@
               "url": "../../spec/02-records.md#210-client"
             }
           },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "What it’s a copy of, by its URI: a post on another network, say. It’s the author’s own claim.",
+            "externalDocs": {
+              "description": "02 §2.11",
+              "url": "../../spec/02-records.md#211-source"
+            }
+          },
           "work": {
             "type": "object",
             "additionalProperties": {
@@ -1276,8 +1286,8 @@
               ],
               "description": "A proof by another algorithm, which whoever doesn’t have it ignores.",
               "externalDocs": {
-                "description": "02 §2.11",
-                "url": "../../spec/02-records.md#211-work"
+                "description": "02 §2.12",
+                "url": "../../spec/02-records.md#212-work"
               }
             },
             "properties": {
@@ -1299,8 +1309,8 @@
             "maxProperties": 8,
             "description": "Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.",
             "externalDocs": {
-              "description": "02 §2.11",
-              "url": "../../spec/02-records.md#211-work"
+              "description": "02 §2.12",
+              "url": "../../spec/02-records.md#212-work"
             }
           },
           "body": {
@@ -1322,8 +1332,8 @@
             ],
             "description": "The signature of its `id`, by `key`. `null` only in a record by nobody.",
             "externalDocs": {
-              "description": "02 §2.12",
-              "url": "../../spec/02-records.md#212-sig"
+              "description": "02 §2.13",
+              "url": "../../spec/02-records.md#213-sig"
             }
           }
         },
@@ -1443,6 +1453,16 @@
               "url": "../../spec/02-records.md#210-client"
             }
           },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "What it’s a copy of, by its URI: a post on another network, say. It’s the author’s own claim.",
+            "externalDocs": {
+              "description": "02 §2.11",
+              "url": "../../spec/02-records.md#211-source"
+            }
+          },
           "work": {
             "type": "object",
             "additionalProperties": {
@@ -1459,8 +1479,8 @@
               ],
               "description": "A proof by another algorithm, which whoever doesn’t have it ignores.",
               "externalDocs": {
-                "description": "02 §2.11",
-                "url": "../../spec/02-records.md#211-work"
+                "description": "02 §2.12",
+                "url": "../../spec/02-records.md#212-work"
               }
             },
             "properties": {
@@ -1482,8 +1502,8 @@
             "maxProperties": 8,
             "description": "Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.",
             "externalDocs": {
-              "description": "02 §2.11",
-              "url": "../../spec/02-records.md#211-work"
+              "description": "02 §2.12",
+              "url": "../../spec/02-records.md#212-work"
             }
           },
           "body": {
@@ -1505,8 +1525,8 @@
             ],
             "description": "The signature of its `id`, by `key`. `null` only in a record by nobody.",
             "externalDocs": {
-              "description": "02 §2.12",
-              "url": "../../spec/02-records.md#212-sig"
+              "description": "02 §2.13",
+              "url": "../../spec/02-records.md#213-sig"
             }
           },
           "meta": {
@@ -1716,6 +1736,16 @@
             "externalDocs": {
               "description": "02 §2.10",
               "url": "../../spec/02-records.md#210-client"
+            }
+          },
+          "source": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "What it’s a copy of, by its URI: a post on another network, say. It’s the author’s own claim.",
+            "externalDocs": {
+              "description": "02 §2.11",
+              "url": "../../spec/02-records.md#211-source"
             }
           },
           "body": {
@@ -5359,6 +5389,16 @@
                           "url": "../../spec/02-records.md#210-client"
                         }
                       },
+                      "source": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 2048,
+                        "description": "What it’s a copy of, by its URI: a post on another network, say. It’s the author’s own claim.",
+                        "externalDocs": {
+                          "description": "02 §2.11",
+                          "url": "../../spec/02-records.md#211-source"
+                        }
+                      },
                       "work": {
                         "type": "object",
                         "additionalProperties": {
@@ -5375,8 +5415,8 @@
                           ],
                           "description": "A proof by another algorithm, which whoever doesn’t have it ignores.",
                           "externalDocs": {
-                            "description": "02 §2.11",
-                            "url": "../../spec/02-records.md#211-work"
+                            "description": "02 §2.12",
+                            "url": "../../spec/02-records.md#212-work"
                           }
                         },
                         "properties": {
@@ -5398,8 +5438,8 @@
                         "maxProperties": 8,
                         "description": "Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.",
                         "externalDocs": {
-                          "description": "02 §2.11",
-                          "url": "../../spec/02-records.md#211-work"
+                          "description": "02 §2.12",
+                          "url": "../../spec/02-records.md#212-work"
                         }
                       },
                       "body": {
@@ -5421,8 +5461,8 @@
                         ],
                         "description": "The signature of its `id`, by `key`. `null` only in a record by nobody.",
                         "externalDocs": {
-                          "description": "02 §2.12",
-                          "url": "../../spec/02-records.md#212-sig"
+                          "description": "02 §2.13",
+                          "url": "../../spec/02-records.md#213-sig"
                         }
                       },
                       "meta": {

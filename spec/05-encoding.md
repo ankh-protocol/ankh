@@ -16,7 +16,8 @@ hashes cover `C(x)`, the wire needn't be canonical. MUST reject:
 - numbers other than integers `0`…`2^53 - 1`, except `-1` as a direction in a
   query's `sort` ([08 §1](08-queries.md#1-a-query));
 - duplicate members, lone surrogates;
-- unknown members, unless the spec allows them.
+- unknown members, unless the spec allows them. Those of a record are unsupported
+  instead ([02 §2.14](02-records.md#214-members-added-later)).
 
 Times are timestamp strings (§7).
 

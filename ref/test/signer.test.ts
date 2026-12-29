@@ -129,6 +129,8 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     assert.deepEqual(await sign(post(), [POST_DEFINITION, POST_DEFINITION]), invalid, 'with it twice');
     assert.deepEqual(await sign({ ...post(), id: KEY }), invalid);
     assert.deepEqual(await sign({ ...post(), sig: '' }), invalid);
+    assert.deepEqual(await sign({ ...post(), meta: {} }), invalid);
+    assert.deepEqual(await sign({ ...post(), later: 1 }), { code: 'unsupported' }, 'a member of a later version');
     assert.deepEqual(await sign({ ...post(), author: makeIdentity('ivy').identity }), invalid);
     assert.deepEqual(await sign({ ...post(), body: {} }), invalid, 'a post without content');
     assert.deepEqual(await sign({ kind: KEY_KIND, slot: KEY, published: at(1), updated: at(1), body: { publicKey: signerOf.key } }, [KEY_DEFINITION]), invalid, 'what the root signs');

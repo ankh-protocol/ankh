@@ -34,7 +34,7 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   const pick = <T>(xs: T[], i: number) => xs[i % xs.length]!;
   for (let i = 0; i < 60; i++) {
     const who = pick(people, i * 7);
-    publish(record(who, { at: at(), client: i % 3 === 0 ? pick(APPS, i / 3) : undefined, body: text(`statement ${i} about ${pick(TOPICS, i)} and ${pick(TOPICS, i * 3)}`, { topics: [...new Set([pick(TOPICS, i), pick(TOPICS, i * 3)])] }) }));
+    publish(record(who, { at: at(), client: i % 3 === 0 ? pick(APPS, i / 3) : undefined, source: i % 4 === 0 ? `https://example.com/${i % 8}` : undefined, body: text(`statement ${i} about ${pick(TOPICS, i)} and ${pick(TOPICS, i * 3)}`, { topics: [...new Set([pick(TOPICS, i), pick(TOPICS, i * 3)])] }) }));
   }
   const articles: AnkhRecord[] = [];
   for (let i = 0; i < 12; i++) {
@@ -83,6 +83,11 @@ const QUERIES: unknown[] = [
   { where: { client: { $exists: true }, 'body.topics': 'go' } },
   { where: { kind: K.statement, client: { $exists: false } } },
   { where: { kind: K.statement, client: { $ne: APPS[1]! } } },
+  // What is a copy of something (02 §2.11), and what isn't.
+  { where: { source: 'https://example.com/4' } },
+  { where: { source: { $in: ['https://example.com/0', 'https://example.com/4'] }, author: people[0]!.identity }, sort: { published: 1 } },
+  { where: { source: { $exists: true }, 'body.topics': 'go' } },
+  { where: { kind: K.statement, source: { $exists: false } } },
   // In the order they arrived, each numbered one more than the last, as the clock stands still.
   { where: {}, sort: { 'meta.seq': 1 } },
   { where: {}, sort: { 'meta.seq': -1 }, versions: 'all' },

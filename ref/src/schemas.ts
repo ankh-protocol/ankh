@@ -12,6 +12,7 @@ import { LIMIT_FLOORS, MAX_RECORD_BYTES } from './info.ts';
 import { DEFINITION_SCHEMA, FIELD_NAME, GIT_OBJECT_PATTERN, type Type } from './kinds.ts';
 import { MAX_SPLIT } from './sync.ts';
 import { MAX_KEEP, MIN_FILE_LIMIT } from './uploads.ts';
+import { MAX_SOURCE_LENGTH } from './record.ts';
 import { MAX_PROOF_LENGTH, MAX_PROOFS } from './work.ts';
 
 export type Schema = {
@@ -151,16 +152,17 @@ const RECORD = {
   'space?': say(ref('address'), 'The space it is in, by its address. Absent: it’s public.', '02 §2.8'),
   'expires?': say(ref('timestamp'), 'When it ends.', '02 §2.9'),
   'client?': say(ref('address'), 'The app that made it, by the address of a record about it. It’s the app’s own claim.', '02 §2.10'),
+  'source?': say({ type: 'string', format: 'uri', maxLength: MAX_SOURCE_LENGTH }, 'What it’s a copy of, by its URI: a post on another network, say. It’s the author’s own claim.', '02 §2.11'),
   'work?': say(
     map(
-      { ...say({ anyOf: [int, { type: 'string', maxLength: MAX_PROOF_LENGTH }] }, 'A proof by another algorithm, which whoever doesn’t have it ignores.', '02 §2.11') },
+      { ...say({ anyOf: [int, { type: 'string', maxLength: MAX_PROOF_LENGTH }] }, 'A proof by another algorithm, which whoever doesn’t have it ignores.', '02 §2.12') },
       { properties: { hashwx: say(int, 'The nonce that proves work by HashWX.', '02 §7.1') }, propertyNames: { pattern: FIELD_NAME.source }, minProperties: 1, maxProperties: MAX_PROOFS },
     ),
     'Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.',
-    '02 §2.11',
+    '02 §2.12',
   ),
   body: say({ type: 'object' }, 'What it says. Its kind’s definition is its schema.', '02 §3'),
-  sig: say({ anyOf: [ref('base64url'), { type: 'null' }] }, 'The signature of its `id`, by `key`. `null` only in a record by nobody.', '02 §2.12'),
+  sig: say({ anyOf: [ref('base64url'), { type: 'null' }] }, 'The signature of its `id`, by `key`. `null` only in a record by nobody.', '02 §2.13'),
 };
 
 const optional = (members: Record<string, Schema>) => Object.fromEntries(Object.entries(members).map(([n, s]) => [n.endsWith('?') ? n : `${n}?`, s]));

@@ -9,7 +9,7 @@ import { decryptRecord, type DecapsulationKeys } from './encrypted.ts';
 import { AUTH_KIND, checkValue, isRootSigned, isSealable, valueAt, type Definition } from './kinds.ts';
 import { keyAllows, resolveKey } from './keys.ts';
 import { readDefinitions } from './publish.ts';
-import { checkRecord, deletedTargets, KindMissing, type AnkhRecord } from './record.ts';
+import { checkMembers, checkRecord, deletedTargets, KindMissing, type AnkhRecord } from './record.ts';
 import { validateRecord } from './validate.ts';
 
 /** 13 §2.1: the longest message every signer and client takes, in bytes. */
@@ -173,7 +173,7 @@ function definitionsOf(given: unknown) {
   };
 }
 
-const TEMPLATE = ['author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'body'];
+const TEMPLATE = ['author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'source', 'body'];
 
 export class AnkhSigner {
   private readonly clients: Grants;
@@ -241,7 +241,8 @@ export class AnkhSigner {
   private async sign(client: SignerClient, held: Held, params: Record<string, unknown>): Promise<unknown> {
     const { record: template } = params;
     if (!isObject(template)) return fail('invalid', 'record must be an object');
-    for (const m of Object.keys(template)) if (!TEMPLATE.includes(m)) fail('invalid', `record: a template has no ${m}`);
+    for (const m of ['id', 'work', 'sig']) if (m in template) fail('invalid', `record: a template has no ${m}`);
+    checkMembers(template, TEMPLATE, 'record');
     if (template.author !== undefined && template.author !== held.identity) fail('invalid', 'author: not the identity that signs');
     const key = keySlot(held.identity, held.signer.key, held.signer.allow);
     const fields = { ...template, author: held.identity, key: template.key ?? key };
