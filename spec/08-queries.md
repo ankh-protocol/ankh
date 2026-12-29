@@ -89,6 +89,12 @@ indexes the path (`prefix` for `$prefix`, `exact` otherwise,
 `NULL` (three-valued `$and`, `$or`, `$not`). A record matches only
 when the filter is true, so neither `{"body.topics": "x"}` nor its `$ne`
 matches unindexed kinds. In `$elemMatch` the joined path must be indexed.
+
+**An error if nothing could match:** a filter whose top-level `kind` condition names
+only kinds the relay knows, by value, `$eq` or `$in`, with a condition or sort
+on a body path that none of them indexes for it, is `invalid`. So a misspelt path
+isn't taken for an empty answer. That goes for subqueries and includes too.
+
 Sorts include only records indexed `sort` with a value; integers before
 strings.
 
@@ -521,6 +527,8 @@ authenticated ([09 §7](09-authentication.md#7-relays)) as
 - **A filter matches them only if it names their kind**, with a top-level
   `kind` condition: the kind, or `$eq` or `$in` with it. So no other
   filter's answer depends on who asked.
+- To name one that the relay knows only in a filter's `$and` or `$or` is `invalid`,
+  as it would find none of them.
 - Answers to filters that name such a kind depend on who asked
   ([07 §1.5](07-relays.md#15-caching)).
 - If a query isn't authenticated, and any filter in it names a kind that the

@@ -123,7 +123,7 @@ const QUERIES: unknown[] = [
   { where: { kind: { $in: [K.listing, K.essay] } }, sort: { 'body.price': -1 } },
   { where: { kind: K.listing, 'body.price': { $gte: 200, $lte: 400 } }, sort: { 'body.price': -1 } },
   { where: { author: people[0]!.identity, kind: K.listing }, sort: { 'body.price': 1 } },
-  { where: { kind: K.essay }, sort: { 'body.image.width': -1 } },
+  { where: { author: people[0]!.identity }, sort: { 'body.image.width': -1 } },
   { where: { kind: K.essay, 'body.title': { $prefix: 'tit' } } },
   { where: { kind: K.essay, 'body.title': { $prefix: 'the tit' } } },
   { where: { 'body.topics': { $exists: true } } },

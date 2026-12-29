@@ -976,7 +976,7 @@
       "name": "cards by a member their kind doesn't name: never decided, as nothing indexes it",
       "query": {
         "where": {
-          "kind": "bafkreibsm53b2shr52xpn6cwrisna4tvlcebrxnsialrz3ljq5i5dmoxku",
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
           "body.mood": "happy"
         }
       },
@@ -4020,6 +4020,88 @@
               "$select": "author"
             }
           }
+        }
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "a page of none",
+      "query": {
+        "where": {
+          "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu"
+        },
+        "limit": 0
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "cards by a member their kind doesn't name, so nothing could match",
+      "query": {
+        "where": {
+          "kind": "bafkreibsm53b2shr52xpn6cwrisna4tvlcebrxnsialrz3ljq5i5dmoxku",
+          "body.mood": "happy"
+        }
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "the same, in $or, beside what could match",
+      "query": {
+        "where": {
+          "kind": "bafkreibsm53b2shr52xpn6cwrisna4tvlcebrxnsialrz3ljq5i5dmoxku",
+          "$or": [
+            {
+              "body.mood": "happy"
+            },
+            {
+              "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+            }
+          ]
+        }
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "a sort by a path that no kind it names indexes sort",
+      "query": {
+        "where": {
+          "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu"
+        },
+        "sort": {
+          "body.topics": 1
+        }
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "a subquery on a path that the kind it names doesn't index",
+      "query": {
+        "where": {
+          "author": {
+            "$in": {
+              "$from": {
+                "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+                "body.name": "x"
+              },
+              "$select": "body.subject"
+            }
+          }
+        }
+      },
+      "error": "invalid"
+    },
+    {
+      "name": "wraps named only in $or, where no filter finds them",
+      "query": {
+        "where": {
+          "$or": [
+            {
+              "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu"
+            },
+            {
+              "kind": "bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy"
+            }
+          ]
         }
       },
       "error": "invalid"

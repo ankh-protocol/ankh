@@ -43,6 +43,7 @@ import {
   CORE_META,
   DEFAULT_ACCEPT,
   DEFAULT_LIMITS,
+  hopeless,
   indexes,
   kindsAsked,
   lookupFilter,
@@ -386,6 +387,16 @@ export class Store {
     if (viewer === undefined && asked.some((k) => this.hasReaders(k))) {
       fail('auth-required', 'only their readers can read records of a kind it names: authenticate as one');
     }
+  }
+
+  /** A query, unless no record could match what it asks of the kinds it names, as far as the store knows them (08 §2.1, §12). */
+  private checked<T extends Pick<Query, 'where' | 'sort' | 'include'>>(q: T): T {
+    const problem = hopeless(q, (kind) => {
+      const d = this.definition(kind);
+      return d && { index: checkDefinition(d), readers: d.readers !== undefined };
+    });
+    if (problem !== undefined) fail('invalid', problem);
+    return q;
   }
 
   /**
@@ -1154,7 +1165,7 @@ export class Store {
    */
   page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number; maxLimit?: number } = {}): Page {
     const limits = o.limits ?? DEFAULT_LIMITS;
-    const q = checkQuery(input, limits, this.meta);
+    const q = this.checked(checkQuery(input, limits, this.meta));
     if (q.limit === 0) fail('invalid', 'a page has a limit of at least 1; 0 is for a subscription to what arrives');
     const { read: r, includes } = this.prepareAll(q, limits, o.viewer);
     const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
@@ -1176,7 +1187,7 @@ export class Store {
 
   /** The records of a query's first page, whole, whatever its `fields`. */
   query(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): AnkhRecord[] {
-    const q = checkQuery(input, limits, this.meta);
+    const q = this.checked(checkQuery(input, limits, this.meta));
     this.checkReaders(q, viewer);
     return this.readPage(this.prepare(q, limits, viewer), q.limit ?? Infinity, undefined).rows.map((row) => row.record);
   }
@@ -1199,7 +1210,7 @@ export class Store {
 
   /** As `live`, but its subqueries aren't resolved until `refresh`, which may throw: until it succeeds, nothing matches (13 §3.1). */
   watch(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): LiveQuery {
-    const q = checkQuery(input, limits, this.meta);
+    const q = this.checked(checkQuery(input, limits, this.meta));
     if (q.distinct !== undefined) fail('invalid', 'a subscription has no distinct: what is first changes as records arrive');
     return new LiveQuery(this, q, viewer, limits, (joined) => this.prepareAll(q, limits, viewer, joined));
   }
@@ -1232,7 +1243,7 @@ export class Store {
    * version counted. With `distinct`, count who wrote them, but for nobody.
    */
   count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
-    const q = checkCountQuery(input, limits, this.meta);
+    const q = this.checked(checkCountQuery(input, limits, this.meta));
     this.checkReaders(q, viewer);
     const accept = acceptOf(q);
     const joined: Joined[] = [];
@@ -1265,7 +1276,7 @@ export class Store {
 
   /** As `split`, yielding now and then while it reads much, so that others can be answered, and records stored, in between. */
   *splitting(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Generator<void, SplitCount> {
-    const q = checkCountQuery(input, limits, this.meta);
+    const q = this.checked(checkCountQuery(input, limits, this.meta));
     if (q.split === undefined) fail('invalid', 'a count is split only if it says into how many');
     this.checkReaders(q, viewer);
     const joined: Joined[] = [];

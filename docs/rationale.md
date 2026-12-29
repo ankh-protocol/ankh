@@ -1693,6 +1693,10 @@ Rejected:
 - **Records that tie by a value or score go by `published`**, and only then by id. An
   order by hash means nothing to people, and many comments share a depth. Relays keep
   the time beside each value they sort by, so it takes no more reading.
+- **What could match nothing is an error**, if the relay can tell: a path that no kind
+  the filter names indexes, or a kind with readers named in `$or`. An empty answer
+  looks the same as nobody having written anything, and developers would believe it.
+  With kinds the relay doesn't know, it can't tell, and finds nothing.
 
 Rejected:
 

@@ -823,18 +823,71 @@ function kindsNamed(f: Filter): string[] {
 
 /** Every kind the filters of a query name, its subqueries' and includes' too: those that may be of records with readers (08 §12). */
 export function kindsAsked(q: Pick<Query, 'where' | 'include'>): string[] {
-  const out: string[] = [];
+  return filtersOf(q).flatMap(kindsNamed);
+}
+
+/** The body paths (without `body.`) that a filter has conditions on, and the mode each needs, but for its subqueries'; `any` for one that needs something at or under the path. */
+function* pathsAsked(f: Filter, under?: string): Generator<[path: string, mode: IndexMode | 'any']> {
+  const ofOperators = function* (path: string, ops: Record<string, unknown>): Generator<[string, IndexMode | 'any']> {
+    for (const [op, v] of Object.entries(ops)) {
+      if (op === '$not') yield* ofOperators(path, v as Record<string, unknown>);
+      else if (op === '$elemMatch') {
+        const x = v as Filter;
+        const keys = Object.keys(x);
+        if (keys.length === 0) yield [path, 'any'];
+        else if (keys.every((k) => k.startsWith('$') && !LOGIC.has(k))) yield* ofOperators(path, x);
+        else yield* pathsAsked(x, path);
+      } else yield [path, op === '$prefix' ? 'prefix' : 'exact'];
+    }
+  };
+  for (const [k, v] of Object.entries(f)) {
+    if (LOGIC.has(k)) for (const x of v as Filter[]) yield* pathsAsked(x, under);
+    else if (under !== undefined || k.startsWith('body.')) yield* ofOperators(under === undefined ? k.slice('body.'.length) : `${under}.${k}`, isObject(v) ? v : { $eq: v });
+  }
+}
+
+/** The kinds that filters inside a filter's `$and` and `$or` name, but for its subqueries'. */
+function kindsWithin(f: Filter): string[] {
+  return [f.$and, f.$or].flatMap((fs) => (Array.isArray(fs) ? (fs as Filter[]).flatMap((x) => [...kindsNamed(x), ...kindsWithin(x)]) : []));
+}
+
+/** Every filter of a query, each apart: its own, its includes', and their subqueries'. */
+function filtersOf(q: Pick<Query, 'where' | 'include'>): Filter[] {
+  const out: Filter[] = [];
   const subqueries = (x: unknown): void => {
     if (Array.isArray(x)) x.forEach(subqueries);
     if (!isObject(x)) return;
-    if (isSubquery(x)) out.push(...kindsNamed(x.$from));
+    if (isSubquery(x)) out.push(x.$from);
     Object.values(x).forEach(subqueries);
   };
   for (const where of [q.where, ...(q.include ?? []).map((i) => i.where)]) {
-    out.push(...kindsNamed(where));
+    out.push(where);
     subqueries(where);
   }
   return out;
+}
+
+/**
+ * Why a query, though well-formed, asks for what no record can match, by what
+ * the relay knows of the kinds it names (08 §2.1, §12): a condition or sort on
+ * a body path that none of them indexes for it, or a kind with readers named
+ * where that finds none of its records. Undefined if it doesn't.
+ */
+export function hopeless(q: Pick<Query, 'where' | 'sort' | 'include'>, kind: (kind: string) => { index: IndexMap; readers: boolean } | undefined): string | undefined {
+  for (const f of filtersOf(q)) {
+    const named = kindsNamed(f);
+    const hidden = kindsWithin(f).find((k) => !named.includes(k) && kind(k)?.readers);
+    if (hidden !== undefined) return `${hidden} is a kind with readers, whose records only a filter that names it at its top level matches, not in $and or $or`;
+    const kinds = named.map(kind);
+    if (kinds.length === 0 || !kinds.every((x) => x !== undefined)) continue;
+    const asked = [...pathsAsked(f)];
+    const sort = f === q.where ? Object.keys(q.sort ?? {}).find((s) => s.startsWith('body.')) : undefined;
+    if (sort !== undefined) asked.push([sort.slice('body.'.length), 'sort']);
+    for (const [path, mode] of asked) {
+      if (!kinds.some(({ index }) => (mode === 'any' ? indexesUnder(index, path) : indexes(index, path, mode)))) return `no kind it names indexes body.${path}${mode === 'any' ? '' : ` ${mode}`}, so it could find nothing`;
+    }
+  }
+  return undefined;
 }
 
 /**

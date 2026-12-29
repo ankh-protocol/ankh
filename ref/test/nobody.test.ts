@@ -228,6 +228,10 @@ test('records of a kind with readers are served only to them, and only for filte
   assert.equal(s.count({ where: { kind: WRAP_KIND, key: { $exists: false } } }, undefined, ivy.identity), 2);
   assert.deepEqual(s.answer({ where: { kind: WRAP_KIND, id: toIvy.id }, fields: { key: 1, sig: 1 } }, undefined, ivy.identity), [{ id: toIvy.id, key: null, sig: null }]);
   // Counts and subqueries see what the asker may.
+  // Named only where no filter finds them, which says so rather than finding nothing.
+  for (const where of [{ $or: [{ kind: WRAP_KIND }, { kind: K.statement }] }, { $and: [{ $or: [{ kind: { $in: [WRAP_KIND] } }] }] }, { id: { $in: { $from: { $and: [{ kind: WRAP_KIND }] }, $select: 'id' } } }]) {
+    assert.throws(() => s.query({ where }, undefined, ivy.identity), /invalid: .* kind with readers/);
+  }
   assert.equal(s.count({ where: { kind: WRAP_KIND } }, undefined, ivy.identity), 2);
   assert.equal(s.count({ where: { kind: WRAP_KIND } }, undefined, eve.identity), 0);
   anonymous(() => s.count({ where: { kind: WRAP_KIND } }));

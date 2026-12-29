@@ -97,7 +97,7 @@ test('ranges, nested paths, $exists and $not', () => {
   assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.image.width': { $gt: 500, $lt: 1000 } } })), ids([narrow]));
   assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.image.width': { $exists: false } } })), ids([plain]));
   // image itself holds an object, which can't be indexed, so a condition on it is never decided.
-  assert.deepEqual(s.query({ where: { kind: K.essay, 'body.image': { $exists: false } } }), []);
+  assert.deepEqual(s.query({ where: { author: ana.identity, 'body.image': { $exists: false } } }), []);
   assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.labels': { $exists: false } } })), ids([wide, narrow]));
   assert.deepEqual(ids(s.query({ where: { kind: K.essay, 'body.image.width': { $not: { $gte: 1200 } } } })), ids([narrow, plain]));
   // A range never matches another type: a string is not greater than a number.
@@ -240,7 +240,25 @@ test('a body path is found only in records whose kinds index it, even by negatio
   // $or is true if any part is true, so a header condition can carry a record.
   assert.deepEqual(ids(s.query({ where: { kind, $or: [{ 'body.topics': 'nostr' }, { author: ben.identity }] } })), ids([indexed, unindexed]));
   // A sort on a body path is only on one its kinds index sort.
-  assert.equal(s.query({ where: { kind }, sort: { 'body.topics': 1 } }).length, 0);
+  assert.equal(s.query({ where: {}, sort: { 'body.topics': 1 } }).length, 0);
+});
+
+test('a query is refused if what it asks of the kinds it names is what none of them indexes (08 §2.1)', () => {
+  const s = world();
+  const refused = (q: object, path: string) => {
+    for (const ask of [() => s.page(q), () => s.live(q), ...('sort' in q ? [] : [() => s.count(q)])]) assert.match(err(ask), new RegExp(`^invalid: no kind it names indexes ${path.replaceAll('.', '\\.')},`), JSON.stringify(q));
+  };
+  refused({ where: { kind: K.statement, 'body.topic': 'x' } }, 'body.topic exact');
+  refused({ where: { kind: { $in: [K.statement, K.note] }, 'body.topics': { $prefix: 'x' } } }, 'body.topics prefix');
+  refused({ where: { kind: K.statement, $or: [{ $and: [{ 'body.topic': { $not: { $exists: true } } }] }, { author: ana.identity }] } }, 'body.topic exact');
+  refused({ where: { kind: K.essay, 'body.image': { $elemMatch: { with: 5 } } } }, 'body.image.with exact');
+  refused({ where: { kind: K.statement }, sort: { 'body.topics': 1 } }, 'body.topics sort');
+  refused({ where: { author: { $in: { $from: { kind: K.statement, 'body.topic': 'x' }, $select: 'author' } } } }, 'body.topic exact');
+  // Not if one of them does, if it names none, or if one isn't known here.
+  const unknown = K.statement.replace(/.$/, K.statement.endsWith('a') ? 'i' : 'a');
+  for (const where of [{ kind: { $in: [K.statement, K.note] }, 'body.topics': 'x' }, { 'body.topic': 'x' }, { kind: { $ne: K.note }, 'body.topic': 'x' }, { kind: { $in: [K.statement, unknown] }, 'body.topic': 'x' }]) {
+    assert.deepEqual(s.query({ where }), [], JSON.stringify(where));
+  }
 });
 
 test('sorting on a body path its kind indexes sort: records without a value there, or of kinds that don\'t, are left out', () => {
@@ -489,7 +507,7 @@ test('an include is a lookup: each value finds one address or record (08 §9)', 
   bad({ where: { author: ana.identity, 'body.subject': page } }, /names one kind/);
   bad({ where: { kind: POST_KIND, author: ana.identity, 'body.quote': page } }, /post's aren't made so from body.quote/);
   bad({ where: { kind: K.reaction, author: ana.identity, 'body.mentions': page } }, /reaction's aren't made so from body.mentions/);
-  bad({ where: { kind: KEY_KIND, author: ana.identity, 'body.publicKey': page } }, /key's aren't made so from body.publicKey/);
+  bad({ where: { kind: KEY_KIND, author: ana.identity, 'body.publicKey': page } }, /no kind it names indexes body.publicKey exact/);
   bad({ where: { kind: POST_KIND, 'meta.bytes': page } }, /not meta.bytes/);
   bad({ where: { kind: K.nickname, slot: page } }, /names one author/);
   bad({ where: { kind: PROFILE_KIND } }, /has one condition/);
