@@ -161,24 +161,47 @@ nobody in charge, and this is for the rest. It would be kinds of its own. A sket
 - **What only some may write is signed by a key they share**: what the community is (its
   channels, roles and bans), and channels for announcements. Readers ask only for what
   that key signed, so members can't bury it in junk. Who did what is signed inside.
-- **What someone did counts by the powers they had then.** Time is cut into terms. Each
-  opens with a list of the staff and what they may do, signed by someone whom the term
-  before allowed to, and any change of the staff opens another. So nothing has to be judged
-  again when someone loses a role. Of two terms that follow the same one, the branch
-  that the highest in rank signed counts, so nobody who was removed can go on from
-  before they were.
+- **What someone did counts by the powers they had then.** Each act of the staff (a
+  channel made, a role given, a ban) names the latest acts its author had seen, and so all
+  before those. Clients decide acts by their authors' ranks, the highest first. One counts if:
+  - its author could do it, by the acts that count among those it had seen;
+  - no act that counts, and that neither had seen the other of, put its author lower; and
+  - none such raised whom it's about to its author's rank, or above.
+
+  So what someone did stands when they lose a role, and nothing they date back to before it
+  does. Of acts on one thing that hadn't seen each other, the one by the higher in rank
+  stands. But of those on someone's rank, the one that leaves them lowest does, or
+  whoever was put out could choose what to have seen, so that they weren't.
 - **A ban** has every client leave someone out at once. Then the secrets change, and each
-  member who remains fetches theirs, not everyone's.
+  member who remains fetches theirs, not everyone's. Each shares a key with the staff from
+  when they join, under which new secrets go. With ML-KEM for each it would be some 1.5 kB a
+  member, 15 MB for 10,000, and with such a key 64 bytes. ML-KEM is for when someone who
+  has those keys is put out.
 - **An invitation** is a link that works while nobody is there, and can be withdrawn.
 
-To find out first:
+Acts were tried in simulated communities, whose relays held things back, whose staff were
+often offline, and where those put out worked together to undo it. None of what they
+forged counted. Time cut into terms was tried too, each a list of the staff that
+follows one other: of two that followed the same one, all done since in the other was lost, up
+to 30% of what honest staff did.
 
-- **Whether terms hold**: with staff who act at once, relays that hold something back, and
-  dates that lie. A simulation should try to break them.
-- **What a new secret costs** in a community of 1,000 and of 10,000, as ML-KEM takes over a
-  kilobyte for each member. Perhaps each could share a key with the staff once, and
-  later ones go under that.
-- What [Concord](https://github.com/concord-protocol/concord) has learned of each.
+To find out:
+
+- **Whether acts hold with roles.** In what was simulated, each act gave one person a rank.
+  Moving a role, or changing what it may do, does that to all who have it.
+- **What a new member fetches.** All acts, for years, may be some megabytes. A summary
+  signed by the community itself would do instead, but its root is seldom at hand, and one by
+  anyone else is their word until the acts are checked.
+- **A channel that only some may write in.** They sign with a key they share, which is
+  revoked when one of them goes, so relays take no more from it
+  ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)). Is that enough, or does a reader
+  have to notice what a dishonest relay took later?
+- **What relays keep only for those who listen**, such as who is typing or in a call: a room
+  record that isn't kept.
+- **Members' key records**, at 12 KB each, fetched one at a time where the community is, so that
+  no other relay learns who is in it.
+- **Deleting a room record** without a `deleter`, whose key record is 12 KB: it could hold the
+  hash of a secret, and whoever shows the secret deletes it.
 
 ### Comparing relays
 
