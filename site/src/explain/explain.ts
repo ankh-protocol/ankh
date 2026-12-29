@@ -520,7 +520,7 @@ export class Explainer {
         if (m.value?.type === 'scalar') this.tips.set(m.value.token, this.path(String(m.value.value), from ? this.filterKind(from) : {}));
         else if (m.value?.type === 'placeholder') this.tips.set(m.value.token, tip);
       } else if (m.name === '$exists') this.schema(m.value, p, within, tip);
-      else if (m.name === '$elemMatch' && m.value?.type === 'object' && m.value.members.some((x) => !x.name.startsWith('$') || /^\$(and|or|nor)$/.test(x.name))) this.filter(m.value, within, tip, path);
+      else if (m.name === '$elemMatch' && m.value?.type === 'object' && m.value.members.some((x) => !x.name.startsWith('$') || /^\$(and|or)$/.test(x.name))) this.filter(m.value, within, tip, path);
       else this.condition(m.value, about, within, tip, path);
     }
   }

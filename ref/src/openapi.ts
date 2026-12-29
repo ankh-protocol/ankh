@@ -40,8 +40,6 @@ const Q = {
   content: json('query'),
 };
 const COUNT_Q = { ...Q, content: json('count-query') };
-const JSON_Q = { name: 'json', in: 'query', description: 'The query in any spacing and order, instead of `q`. Answered with a redirect to the URL that has `q`.', content: json('query') };
-const COUNT_JSON_Q = { ...JSON_Q, content: json('count-query') };
 const AFTER = { name: 'after', in: 'query', description: 'The `next` of the page before. Not with a stream.', schema: { type: 'string', pattern: '^[A-Za-z0-9._~-]+$' } };
 
 const ANSWER = {
@@ -62,9 +60,6 @@ const ANSWER = {
   ...errors('invalid', 'too-large', 'unsupported', ...ACCESS),
 };
 const COUNTED = { 200: { description: 'How many match.', headers: OFFER, content: json('count') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS) };
-
-/** The answer to a `GET` with its query in `json` (08 §1). */
-const ELSEWHERE = { 308: { description: 'The query was in `json`: the same one, by its one URL.', headers: { Location: header('The URL, with `q`.', { type: 'string', format: 'uri' }) } } };
 
 /** The answer to a body compressed in a way the relay doesn't take (07 §1.4). */
 const ENCODING = { 415: { description: 'The relay doesn’t take bodies in this encoding.', headers: { 'Accept-Encoding': header('What it takes.') }, content: json('error') } };
@@ -127,7 +122,7 @@ const PATHS: Json = {
     },
   },
   '/query': {
-    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '08 §1', security: ANYONE, parameters: [Q, JSON_Q, AFTER], responses: { ...ANSWER, ...SAME, ...ELSEWHERE } },
+    get: { operationId: 'query', summary: 'Records that match, as a page or a stream', at: '08 §1', security: ANYONE, parameters: [Q, AFTER], responses: { ...ANSWER, ...SAME } },
     post: {
       operationId: 'queryByBody',
       summary: 'The same, for a query too long for a URL',
@@ -139,7 +134,7 @@ const PATHS: Json = {
     },
   },
   '/count': {
-    get: { operationId: 'count', summary: 'How many records match', at: '08 §11', security: ANYONE, parameters: [COUNT_Q, COUNT_JSON_Q], responses: { ...COUNTED, ...SAME, ...ELSEWHERE } },
+    get: { operationId: 'count', summary: 'How many records match', at: '08 §11', security: ANYONE, parameters: [COUNT_Q], responses: { ...COUNTED, ...SAME } },
     post: {
       operationId: 'countByBody',
       summary: 'The same, for a query too long for a URL',

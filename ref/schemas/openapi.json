@@ -310,18 +310,6 @@
             }
           },
           {
-            "name": "json",
-            "in": "query",
-            "description": "The query in any spacing and order, instead of `q`. Answered with a redirect to the URL that has `q`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/query"
-                }
-              }
-            }
-          },
-          {
             "name": "after",
             "in": "query",
             "description": "The `next` of the page before. Not with a stream.",
@@ -364,18 +352,6 @@
           },
           "304": {
             "description": "The client has it, by its `If-None-Match`."
-          },
-          "308": {
-            "description": "The query was in `json`: the same one, by its one URL.",
-            "headers": {
-              "Location": {
-                "description": "The URL, with `q`.",
-                "schema": {
-                  "type": "string",
-                  "format": "uri"
-                }
-              }
-            }
           },
           "400": {
             "description": "`invalid`",
@@ -683,18 +659,6 @@
                 }
               }
             }
-          },
-          {
-            "name": "json",
-            "in": "query",
-            "description": "The query in any spacing and order, instead of `q`. Answered with a redirect to the URL that has `q`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/count-query"
-                }
-              }
-            }
           }
         ],
         "responses": {
@@ -718,18 +682,6 @@
           },
           "304": {
             "description": "The client has it, by its `If-None-Match`."
-          },
-          "308": {
-            "description": "The query was in `json`: the same one, by its one URL.",
-            "headers": {
-              "Location": {
-                "description": "The URL, with `q`.",
-                "schema": {
-                  "type": "string",
-                  "format": "uri"
-                }
-              }
-            }
           },
           "400": {
             "description": "`invalid`",
@@ -4426,17 +4378,6 @@
               "$ref": "#/components/schemas/filter"
             },
             "description": "Matches at least one of these filters.",
-            "externalDocs": {
-              "description": "08 §2",
-              "url": "../../spec/08-queries.md#2-filters"
-            }
-          },
-          "$nor": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/filter"
-            },
-            "description": "Matches none of these filters.",
             "externalDocs": {
               "description": "08 §2",
               "url": "../../spec/08-queries.md#2-filters"

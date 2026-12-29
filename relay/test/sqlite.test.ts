@@ -131,7 +131,7 @@ const QUERIES: unknown[] = [
   { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity }, $select: 'body.subject' } } } },
   { where: { kind: K.statement, author: { $in: { $from: { kind: K.follow, author: people[0]!.identity, 'body.protocol': 'ankh' }, $select: 'body.subject' } } } },
   { where: { kind: K.statement, $or: [{ author: people[3]!.identity }, { 'body.topics': 'go' }] } },
-  { where: { $nor: [{ kind: K.statement }, { kind: K.reaction }] } },
+  { where: { $or: [{ kind: { $ne: K.statement }, author: people[0]!.identity }, { kind: { $nin: [K.statement, K.reaction] } }] } },
   { where: { kind: K.statement, published: { $gte: new Date(T0 + 10_000).toISOString(), $lt: new Date(T0 + 30_000).toISOString() } } },
   { where: { kind: K.statement, 'meta.bytes': { $lte: 2_000 } } },
   { where: { slot: { $exists: true }, kind: { $ne: K.reaction } } },

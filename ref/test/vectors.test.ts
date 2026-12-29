@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, formatLink, formatRecordUri, parseAddress, parseLink, parseRecordUri } from '../src/address.ts';
 import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem768, MULTICODEC, kemKeyPair, parseKey, rootOf, signer, verify, type Context } from '../src/algs.ts';
-import { b64u, canonical, cidOf, cidType, concat, H, hex, isCid, isTimestamp, isWellFormedCid, varint } from '../src/codec.ts';
-import { errorResponse, parseQueryString, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
+import { b64u, canonical, cidOf, cidType, concat, H, hex, isCid, isTimestamp, isWellFormedCid, parseQueryJson, varint } from '../src/codec.ts';
+import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
@@ -109,9 +109,9 @@ test('encoding vectors verify', () => {
       assert.throws(() => parseQueryString(u.search), /^AnkhError: invalid: |invalid: /, u.name);
     }
   }
-  for (const u of v.queryRedirects) {
-    if (u.valid) assert.equal(redirectTarget('/query', u.search), u.target, u.name);
-    else assert.throws(() => redirectTarget('/query', u.search), { code: 'invalid', message: `invalid: ${u.reason}` }, u.name);
+  for (const u of v.queryBodies) {
+    if (u.valid) assert.equal(queryTarget('/query', parseQueryJson(u.body)), u.target, u.name);
+    else assert.throws(() => parseQueryJson(u.body), { code: 'invalid', message: `invalid: ${u.reason}` }, u.name);
   }
 });
 

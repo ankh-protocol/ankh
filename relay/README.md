@@ -12,11 +12,11 @@ curl http://127.0.0.1:8787/info
 curl http://127.0.0.1:8787/files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y.json   # the key kind
 ```
 
-To query by hand, give the query in `json`, in any form. It's redirected to its
-one URL ([08 §1](../spec/08-queries.md#1-a-query)):
+To query by hand, `POST` the query, in any form
+([08 §1](../spec/08-queries.md#1-a-query)):
 
 ```sh
-curl -LG http://127.0.0.1:8787/query --data-urlencode 'json={"where": {}, "limit": 5}'
+curl http://127.0.0.1:8787/query --json '{"where": {}, "limit": 5}'
 ```
 
 ## Configuration

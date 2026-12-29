@@ -3,14 +3,14 @@
 import { formatAddress, formatRecordUri } from '../src/address.ts';
 import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, signer as createSigner, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
-import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
+import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, parseQueryJson, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { encodeRepositoryManifest, gitFile, isRefName, issueState, packsToMerge, parseRepositoryManifest, type RepositoryManifest } from '../src/git.ts';
 import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, parseImageName, type ImageRef } from '../src/containers.ts';
 import { endsPiece, fingerprint } from '../src/sync.ts';
-import { errorResponse, percentEncode, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
+import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
@@ -728,31 +728,26 @@ function encodingVectors() {
     badUrl('after before q', `after=c2FtcGxl&q=${percentEncode(canonical(topics))}`),
     badUrl('another parameter', `q=${percentEncode(canonical(topics))}&limit=5`),
   ];
-  // Queries in `json` (08 §1), and the one URL each is redirected to.
-  const redirect = (name: string, search: string) => {
+  // Queries as the body of a POST, in any form, and the one URL each has (08 §1).
+  const queryBody = (name: string, body: string) => {
     try {
-      return { name, valid: true, search, target: redirectTarget('/query', search)! };
+      return { name, valid: true, body, target: queryTarget('/query', parseQueryJson(body)) };
     } catch (e) {
-      return { name, valid: false, search, reason: (e as Error).message.replace(/^invalid: /, '') };
+      return { name, valid: false, body, reason: (e as Error).message.replace(/^invalid: /, '') };
     }
   };
-  const queryRedirects = [
-    redirect('percent-encoded', `json=${percentEncode(JSON.stringify(topics))}`),
-    redirect('the same in another order, with spaces as +, as curl writes them: the same URL', `json=${encodeURIComponent(`{ "limit": 20, "where": { "body.topics": "ankh", "kind": "${post}" } }`).replaceAll('%20', '+')}`),
-    redirect('a plus sign, escaped', `json=${percentEncode(JSON.stringify({ where: { $text: 'a+b' } }))}`),
-    redirect('the next page', `json=${percentEncode(JSON.stringify(topics))}&after=c2FtcGxl`),
-    redirect('a descending sort', `json=${percentEncode(JSON.stringify({ ...topics, sort: { published: -1 } }))}`),
-    redirect('not JSON', 'json=%7B'),
-    redirect('escapes that are not UTF-8', 'json=%7B%22where%22%3A%7B%22%24text%22%3A%22%C3%22%7D%7D'),
-    redirect('a % that two hex digits don\'t follow', 'json=%7B%22where%22%3A%7B%22%24text%22%3A%22100%zz%22%7D%7D'),
-    redirect('a member twice', `json=${percentEncode('{"where":{},"where":{"author":"x"}}')}`),
-    redirect('a member twice, once with an escape', `json=${percentEncode('{"where":{},"\\u0077here":{"author":"x"}}')}`),
-    redirect('a lone surrogate in a member\'s name', `json=${percentEncode('{"where":{},"accept":{"\\ud800":["x"]}}')}`),
-    redirect('a lone surrogate in the name of what to sort by', `json=${percentEncode('{"where":{},"sort":{"\\ud800":-1}}')}`),
-    redirect('a fraction', `json=${percentEncode('{"where":{},"limit":1.5}')}`),
-    redirect('a negative number outside sort', `json=${percentEncode('{"where":{},"limit":-1}')}`),
-    redirect('a negative number in sort other than -1', `json=${percentEncode('{"where":{},"sort":{"published":-2}}')}`),
-    redirect('q as well', `json=${percentEncode('{"where":{}}')}&q=${percentEncode('{"where":{}}')}`),
+  const queryBodies = [
+    queryBody('without spaces', JSON.stringify(topics)),
+    queryBody('the same in another order, with spaces: the same URL', `{ "limit": 20, "where": { "body.topics": "ankh", "kind": "${post}" } }`),
+    queryBody('a descending sort', JSON.stringify({ ...topics, sort: { published: -1 } })),
+    queryBody('not JSON', '{'),
+    queryBody('a member twice', '{"where":{},"where":{"author":"x"}}'),
+    queryBody('a member twice, once with an escape', '{"where":{},"\\u0077here":{"author":"x"}}'),
+    queryBody('a lone surrogate in a member\'s name', '{"where":{},"accept":{"\\ud800":["x"]}}'),
+    queryBody('a lone surrogate in the name of what to sort by', '{"where":{},"sort":{"\\ud800":-1}}'),
+    queryBody('a fraction', '{"where":{},"limit":1.5}'),
+    queryBody('a negative number outside sort', '{"where":{},"limit":-1}'),
+    queryBody('a negative number in sort other than -1', '{"where":{},"sort":{"published":-2}}'),
   ];
   // Real ids, some of which end a piece (08 §11.1).
   const cut: string[] = [];
@@ -772,7 +767,7 @@ function encodingVectors() {
   ].map((x) => ({ ...x, fingerprint: fingerprint(x.ids.map((id) => ({ id, updated: '' }))) }));
   return {
     description:
-      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries as bodies in any form, with the one URL each has (08 §1), and fingerprints of ids in order (08 §11.1).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -789,7 +784,7 @@ function encodingVectors() {
     identities,
     keys,
     queryUrls: queryUrls,
-    queryRedirects,
+    queryBodies,
     fingerprints,
   };
 }

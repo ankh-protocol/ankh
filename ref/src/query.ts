@@ -183,7 +183,7 @@ const UNINDEXED = new Set(['sig', 'work']);
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
 const isSingleValued = (field: string) => (field.startsWith(META) && field !== DELETES) || (singleValued ??= new Set(HEADER)).has(field);
-const LOGIC = new Set(['$and', '$or', '$nor']);
+const LOGIC = new Set(['$and', '$or']);
 const RANGE = new Set(['$gt', '$gte', '$lt', '$lte']);
 
 function isScalar(x: unknown): x is Scalar {
@@ -313,7 +313,7 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
     if (k === '$text') {
       countCondition(c);
       if (c.standalone) fail('invalid', 'a filter on one record has no $text');
-      if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or, $nor or $elemMatch');
+      if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or or $elemMatch');
       if (typeof v !== 'string') fail('invalid', '$text takes text');
       parseSearch(v);
       continue;
@@ -779,7 +779,6 @@ function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boole
     Object.entries(f).map(([k, v]): Tri => {
       if (k === '$and') return and((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$or') return or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
-      if (k === '$nor') return not(or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement))));
       if (k === '$text') return matchesText(c.record, c.index, v as string);
       const values = valuesOf(doc, k, inElement, c.meta);
       const path = inElement ? `${c.path}.${k}` : k.startsWith('body.') ? k.slice('body.'.length) : undefined;

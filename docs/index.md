@@ -180,7 +180,6 @@ In filters ([08 §2](../spec/08-queries.md#2-filters)).
 | `$lte` | Is less, or equal | [08 §2](../spec/08-queries.md#2-filters) |
 | `$ne` | Doesn't equal | [08 §2](../spec/08-queries.md#2-filters) |
 | `$nin` | Equals none of several | [08 §2](../spec/08-queries.md#2-filters) |
-| `$nor` | Matches none of the filters | [08 §2](../spec/08-queries.md#2-filters) |
 | `$not` | Doesn't match the operators | [08 §2](../spec/08-queries.md#2-filters) |
 | `$or` | Matches one of the filters | [08 §2](../spec/08-queries.md#2-filters) |
 | `$prefix` | Has a word that starts so | [08 §2](../spec/08-queries.md#2-filters) |

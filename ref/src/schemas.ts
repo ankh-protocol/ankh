@@ -387,7 +387,6 @@ const QUERIES: Record<string, Schema> = {
     properties: {
       $and: say(list(ref('filter')), 'Matches every one of these filters.', '08 §2'),
       $or: say(list(ref('filter')), 'Matches at least one of these filters.', '08 §2'),
-      $nor: say(list(ref('filter')), 'Matches none of these filters.', '08 §2'),
       $text: say(str, 'Full text search of everything indexed `text`.', '08 §3'),
     },
     patternProperties: { '^[^$]': ref('condition') },

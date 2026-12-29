@@ -20,23 +20,12 @@ app ── query ──▶ relay ── matching records ──▶ app
   `encodeURIComponent` and `curl` need fixing up.
 - `q` first, then optional `after`. Nothing else.
 
-**By hand:** `GET /query?json=<query>` takes the query in any spacing and
-order, then optional `after`. It's percent-encoded as HTML forms are, so a
-space may be `+`, as `curl --data-urlencode` writes it. A relay MUST answer it
-with `308` and the `q` URL in `Location`, before it checks the query itself, or
-with an error. Apps SHOULD use `q`, which saves a request.
+The [test vectors](../ref/vectors/) have valid and invalid URLs.
 
-- `invalid`: it isn't percent-encoded UTF-8, such as with a `%` that two hex digits
-  don't follow, it isn't JSON, or it has a number, a string or a member given twice
-  that [05 §1](05-encoding.md#1-json-and-canonical-form) rejects.
-- `too-large`: the request target with `q` would be over 8,000 bytes. `POST` the
-  query instead.
-
-The [test vectors](../ref/vectors/) have valid and invalid URLs of both.
-
-Over 8,000 bytes ([07 §1.3](07-relays.md#13-requests-and-responses)): `POST`
-the query as the body, any JSON form. A relay MUST take shorter ones too, but
-no cache answers them.
+**`POST /query` takes the query as the body**, in any spacing and order: for one
+whose URL would be over 8,000 bytes
+([07 §1.3](07-relays.md#13-requests-and-responses)), or one written by hand. A
+relay MUST take short ones too, but no cache answers them.
 
 Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 
@@ -77,7 +66,7 @@ operators. This section, not MongoDB, defines the semantics.
 | `$not` | doesn't match the operators |
 | `$prefix` | has a word starting with the text |
 
-`$and`, `$or`, `$nor` take arrays of filters, at top level and in
+`$and` and `$or` take arrays of filters, at top level and in
 `$elemMatch`. A condition on an array matches if any element does, but range
 bounds in **one** condition must hold for one value: against `[5, 25]`,
 `{"$gte": 10, "$lte": 20}` fails, two conditions in `$and` match. Use
@@ -96,7 +85,7 @@ Example, follows at any work and strangers with 20 bits:
 A body-path condition is decided only where the kind
 indexes the path (`prefix` for `$prefix`, `exact` otherwise,
 [03 §7](03-definitions.md#7-indexes)); elsewhere it's **unknown**, like SQL
-`NULL` (three-valued `$and`, `$or`, `$not`, `$nor`). A record matches only
+`NULL` (three-valued `$and`, `$or`, `$not`). A record matches only
 when the filter is true, so neither `{"body.topics": "x"}` nor its `$ne`
 matches unindexed kinds. In `$elemMatch` the joined path must be indexed.
 Sorts include only records indexed `sort` with a value; integers before

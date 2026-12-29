@@ -31,7 +31,6 @@ import {
   parseQueryString,
   publishResponse,
   queryTarget,
-  redirectTarget,
   RELAY_OPERATIONS,
   Store,
   timestamp,
@@ -423,15 +422,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (r.status === 201 || r.status === 202) published(input as AnkhRecord);
   }
 
-  /** Send a query given in `json` to its one URL (08 §1). Whether to answer it is decided there. */
-  function redirected(req: IncomingMessage, res: ServerResponse, url: URL): boolean {
-    const target = req.method === 'GET' || req.method === 'HEAD' ? redirectTarget(url.pathname, url.search.slice(1)) : undefined;
-    if (target === undefined) return false;
-    res.writeHead(308, { ...CORS, Location: new URL(c.url).origin + target, 'Cache-Control': 'public, max-age=300', 'Content-Length': '0' });
-    res.end();
-    return true;
-  }
-
   async function query(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.query);
     const { query, after } = await readQuery(req, url);
@@ -665,14 +655,12 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       case '/records':
         return publish(req, res);
       case '/query':
-        if (redirected(req, res, url)) return;
         return req.method !== 'HEAD' && wantsStream(req.headers.accept) ? subscribe(req, res, url) : query(req, res, url);
       case '/scheduled':
         return scheduled(req, res, url);
       case '/push':
         return registrations(req, res, url);
       case '/count':
-        if (redirected(req, res, url)) return;
         return count(req, res, url);
       default: {
         const text = `${c.name}\n\n${c.description}\n\nAn Ankh relay. Its information document is at ${c.url}/info.\n`;

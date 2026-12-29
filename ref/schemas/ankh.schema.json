@@ -1434,17 +1434,6 @@
             "url": "../../spec/08-queries.md#2-filters"
           }
         },
-        "$nor": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/filter"
-          },
-          "description": "Matches none of these filters.",
-          "externalDocs": {
-            "description": "08 §2",
-            "url": "../../spec/08-queries.md#2-filters"
-          }
-        },
         "$text": {
           "type": "string",
           "description": "Full text search of everything indexed `text`.",

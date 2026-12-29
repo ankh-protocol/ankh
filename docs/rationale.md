@@ -1496,8 +1496,7 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 
 - `GET` queries can be cached by browsers and CDNs, with one canonical URL
   per query. Proxies and logs see requests.
-- A query typed by hand, for `curl` say, is redirected to that URL. So it
-  needn't be in canonical form, and still shares the cache.
+- A query typed by hand, for `curl` say, is a `POST`, which takes any form.
 - Always over TLS, though records are signed: a signature doesn't hide tokens,
   private follows, push secrets or what someone reads, nor show that a revocation was
   left out. Its key exchange must be post-quantum at the relay, whose operator
@@ -1687,8 +1686,15 @@ Rejected:
   be met by the same value, so an index can use both.
 - Relays bound costs with limits, short pages and refusals.
 
-Rejected: MongoDB's aggregation pipeline. Its results aren't signed, its
-cost is unbounded and it can't be kept live.
+Rejected:
+
+- MongoDB's aggregation pipeline. Its results aren't signed, its
+  cost is unbounded and it can't be kept live.
+- `$nor`. Every condition has its opposite, such as `$ne` for `$eq`, so
+  none of several is those side by side, and `$nor` would be a second way to
+  say it.
+- A URL that takes a query in any form, and redirects to its one URL. Every
+  relay would have to do it, to spare whoever types one by hand a `POST`.
 
 ### Clients say what they can check
 

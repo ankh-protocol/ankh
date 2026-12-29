@@ -1,5 +1,5 @@
 {
-  "description": "Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).",
+  "description": "Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, and with an identity and a kind of forms a later version may add, regular records' URIs (01, 02), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries as bodies in any form, with the one URL each has (08 §1), and fingerprints of ids in order (08 §11.1).",
   "seedDerivation": "seed(label, n) = first n bytes of SHA-256(\"<label>:0\") || SHA-256(\"<label>:1\") ...; keys use label \"<alg>/<label>\"",
   "canonical": [
     {
@@ -767,102 +767,72 @@
       "search": "q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%7D%7D&limit=5"
     }
   ],
-  "queryRedirects": [
+  "queryBodies": [
     {
-      "name": "percent-encoded",
+      "name": "without spaces",
       "valid": true,
-      "search": "json=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D",
+      "body": "{\"where\":{\"kind\":\"bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu\",\"body.topics\":\"ankh\"},\"limit\":20}",
       "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%7D%7D"
     },
     {
-      "name": "the same in another order, with spaces as +, as curl writes them: the same URL",
+      "name": "the same in another order, with spaces: the same URL",
       "valid": true,
-      "search": "json=%7B+%22limit%22%3A+20%2C+%22where%22%3A+%7B+%22body.topics%22%3A+%22ankh%22%2C+%22kind%22%3A+%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22+%7D+%7D",
+      "body": "{ \"limit\": 20, \"where\": { \"body.topics\": \"ankh\", \"kind\": \"bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu\" } }",
       "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%7D%7D"
-    },
-    {
-      "name": "a plus sign, escaped",
-      "valid": true,
-      "search": "json=%7B%22where%22%3A%7B%22%24text%22%3A%22a%2Bb%22%7D%7D",
-      "target": "/query?q=%7B%22where%22%3A%7B%22%24text%22%3A%22a%2Bb%22%7D%7D"
-    },
-    {
-      "name": "the next page",
-      "valid": true,
-      "search": "json=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%7D&after=c2FtcGxl",
-      "target": "/query?q=%7B%22limit%22%3A20%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%7D%7D&after=c2FtcGxl"
     },
     {
       "name": "a descending sort",
       "valid": true,
-      "search": "json=%7B%22where%22%3A%7B%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%2C%22body.topics%22%3A%22ankh%22%7D%2C%22limit%22%3A20%2C%22sort%22%3A%7B%22published%22%3A-1%7D%7D",
+      "body": "{\"where\":{\"kind\":\"bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu\",\"body.topics\":\"ankh\"},\"limit\":20,\"sort\":{\"published\":-1}}",
       "target": "/query?q=%7B%22limit%22%3A20%2C%22sort%22%3A%7B%22published%22%3A-1%7D%2C%22where%22%3A%7B%22body.topics%22%3A%22ankh%22%2C%22kind%22%3A%22bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu%22%7D%7D"
     },
     {
       "name": "not JSON",
       "valid": false,
-      "search": "json=%7B",
+      "body": "{",
       "reason": "not JSON"
-    },
-    {
-      "name": "escapes that are not UTF-8",
-      "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%22%24text%22%3A%22%C3%22%7D%7D",
-      "reason": "json is not percent-encoded UTF-8"
-    },
-    {
-      "name": "a % that two hex digits don't follow",
-      "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%22%24text%22%3A%22100%zz%22%7D%7D",
-      "reason": "json is not percent-encoded UTF-8"
     },
     {
       "name": "a member twice",
       "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%2C%22where%22%3A%7B%22author%22%3A%22x%22%7D%7D",
+      "body": "{\"where\":{},\"where\":{\"author\":\"x\"}}",
       "reason": "a member is given twice"
     },
     {
       "name": "a member twice, once with an escape",
       "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%2C%22%5Cu0077here%22%3A%7B%22author%22%3A%22x%22%7D%7D",
+      "body": "{\"where\":{},\"\\u0077here\":{\"author\":\"x\"}}",
       "reason": "a member is given twice"
     },
     {
       "name": "a lone surrogate in a member's name",
       "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%2C%22accept%22%3A%7B%22%5Cud800%22%3A%5B%22x%22%5D%7D%7D",
+      "body": "{\"where\":{},\"accept\":{\"\\ud800\":[\"x\"]}}",
       "reason": "$.accept: lone surrogate in a member's name"
     },
     {
       "name": "a lone surrogate in the name of what to sort by",
       "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%2C%22sort%22%3A%7B%22%5Cud800%22%3A-1%7D%7D",
+      "body": "{\"where\":{},\"sort\":{\"\\ud800\":-1}}",
       "reason": "$.sort: lone surrogate in a member's name"
     },
     {
       "name": "a fraction",
       "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%2C%22limit%22%3A1.5%7D",
+      "body": "{\"where\":{},\"limit\":1.5}",
       "reason": "$.limit: numbers must be integers from 0 to 2^53-1"
     },
     {
       "name": "a negative number outside sort",
       "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%2C%22limit%22%3A-1%7D",
+      "body": "{\"where\":{},\"limit\":-1}",
       "reason": "$.limit: numbers must be integers from 0 to 2^53-1"
     },
     {
       "name": "a negative number in sort other than -1",
       "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%2C%22sort%22%3A%7B%22published%22%3A-2%7D%7D",
+      "body": "{\"where\":{},\"sort\":{\"published\":-2}}",
       "reason": "$.sort.published: numbers must be integers from 0 to 2^53-1"
-    },
-    {
-      "name": "q as well",
-      "valid": false,
-      "search": "json=%7B%22where%22%3A%7B%7D%7D&q=%7B%22where%22%3A%7B%7D%7D",
-      "reason": "a query URL has q or json, then optionally after, and nothing else"
     }
   ],
   "fingerprints": [

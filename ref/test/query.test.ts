@@ -45,7 +45,7 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.statement, K.bookmark] } } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { kind: notCore, $or: [{ author: ana.identity }, { kind: K.bookmark }] } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { author: { $nin: [ana.identity] }, kind: notCore } })), ids([b, c]));
-  assert.deepEqual(ids(s.query({ where: { $nor: [{ author: ana.identity }, { kind: KEY_KIND }] } })), ids([b, c]));
+  assert.deepEqual(ids(s.query({ where: { author: { $ne: ana.identity }, kind: { $ne: KEY_KIND } } })), ids([b, c]));
   // A regular record has no slot or updated, so conditions on them don't match it.
   assert.deepEqual(ids(s.query({ where: { kind: notCore, slot: { $exists: true } } })), ids([b]));
   // ...except updated, which in a regular record is its published (08 §1).
@@ -196,7 +196,7 @@ test('a body path is found only in records whose kinds index it, even by negatio
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $ne: 'nostr' } } }), []);
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $nin: ['nostr'] } } }), []);
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $exists: false } } }), []);
-  assert.deepEqual(s.query({ where: { kind, $nor: [{ 'body.topics': 'nostr' }] } }), []);
+  assert.deepEqual(s.query({ where: { kind, 'body.topics': { $not: { $eq: 'nostr' } } } }), []);
   assert.deepEqual(s.query({ where: { kind, 'body.topics': { $not: { $eq: 'quantum' } } } }).map((e) => e.id), [indexed.id]);
   // $or is true if any part is true, so a header condition can carry a record.
   assert.deepEqual(ids(s.query({ where: { kind, $or: [{ 'body.topics': 'nostr' }, { author: ben.identity }] } })), ids([indexed, unindexed]));
