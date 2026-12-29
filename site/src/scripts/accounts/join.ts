@@ -134,6 +134,7 @@ function device(s: Sheet): Step {
     return { title: 'Choose a relay', says: 'Your two devices meet at a relay, and this browser has none yet. Use one that you trust.', body: [url], acts: [go], focus: url, back };
   }
   const code = el('div', '', 'qr');
+  code.ariaBusy = 'true';
   const said = el('p', 'Making a code…', 'aside');
   said.ariaLive = 'polite';
   const copy = button('Copy the link', () => {}, 'quiet');
@@ -147,6 +148,7 @@ function device(s: Sheet): Step {
       link = (await ref('invite', relays())).uri;
       if (!here) return void ref('uninvite');
       code.innerHTML = qr(link);
+      code.ariaBusy = 'false';
       copy.disabled = false;
       said.textContent = 'Waiting for your other device…';
       if (!(await ref('invited')) || !here) return;
@@ -154,6 +156,7 @@ function device(s: Sheet): Step {
       waiting = false;
       if (here) entered(s, identity);
     } catch (e) {
+      code.hidden = link === '';
       said.className = 'wrong';
       said.textContent = (e as Error).message;
     }
