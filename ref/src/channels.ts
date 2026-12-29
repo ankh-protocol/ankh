@@ -144,7 +144,7 @@ export interface ConnectionKeys {
   kem: KemKeyPair;
 }
 
-export function connectionKeys(c: Pick<Connection, 'root' | 'signing' | 'encryption'>): ConnectionKeys {
+export function connectionKeys(c: ConnectionSeeds): ConnectionKeys {
   const root = signer('slh128s', b64u.decode(c.root));
   return { identity: root.identity, root, signer: signer('falcon512', b64u.decode(c.signing)), kem: kemKeyPair(b64u.decode(c.encryption)) };
 }
@@ -154,12 +154,32 @@ export function createEncryptionKeyRecord(root: RootSigner, key: string, updated
   return createRecord({ author: root.identity, signer: root, kind: ENCRYPTION_KEY_KIND, slot: keySlot(root.identity, key), updated, work, body: { publicKey: key } });
 }
 
+/** The seeds of a connection, which its records are made from. */
+export type ConnectionSeeds = Pick<Connection, 'root' | 'signing' | 'encryption'>;
+
+export const createConnectionSeeds = (): ConnectionSeeds => ({ root: b64u.encode(randomBytes(ROOT_SEED_LENGTH)), signing: b64u.encode(createSigningKey()), encryption: b64u.encode(randomBytes(KEM_SEED_LENGTH)) });
+
+/** One of the records that a connection publishes. */
+export interface ConnectionRecordOf {
+  seeds: ConnectionSeeds;
+  which: 'keyRecord' | 'encryptionKeyRecord';
+  updated: string;
+  /** Bits of work to give it (02 §7). */
+  work?: number;
+}
+
+/** Makes one of a connection's records. It takes a second or more, as its root signs. `sign: false` leaves out the signature, to see what work it needs. */
+export function createConnectionRecord({ seeds, which, updated, work }: ConnectionRecordOf, { sign = true } = {}): AnkhRecord {
+  const { root, signer: { key }, kem } = connectionKeys(seeds);
+  const by = sign ? root : { ...root, sign: () => '' };
+  return which === 'keyRecord' ? createKeyRecord({ root: by, key, updated, work }) : createEncryptionKeyRecord(by, kem.key, updated, work);
+}
+
 /** A new identity, for one channel alone. It takes seconds, as its root signs twice. */
 export function createConnection(now: number): Connection {
-  const secrets = { root: b64u.encode(randomBytes(ROOT_SEED_LENGTH)), signing: b64u.encode(createSigningKey()), encryption: b64u.encode(randomBytes(KEM_SEED_LENGTH)) };
-  const { root, signer: key, kem } = connectionKeys(secrets);
+  const seeds = createConnectionSeeds();
   const updated = timestamp(now);
-  return { ...secrets, keyRecord: createKeyRecord({ root, key: key.key, updated }), encryptionKeyRecord: createEncryptionKeyRecord(root, kem.key, updated) };
+  return { ...seeds, keyRecord: createConnectionRecord({ seeds, which: 'keyRecord', updated }), encryptionKeyRecord: createConnectionRecord({ seeds, which: 'encryptionKeyRecord', updated }) };
 }
 
 // ---------------------------------------------------------------------------

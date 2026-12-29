@@ -17,6 +17,7 @@ import { validateRecord } from '../../../../ref/src/validate.ts';
 import type { NotFound, Pixels } from '../../../../ref/src/picture/index.ts';
 import { type Draft, draft, type DraftOf, encryptedFields } from '../../draft';
 import * as db from './db';
+import { createRecord } from './connection';
 import { nonceFor } from './work';
 
 const now = () => Date.now();
@@ -498,7 +499,7 @@ export const accountOps = {
   async invite(relays: string[]): Promise<{ uri: string; expires: string }> {
     invitation?.remote.close();
     const keep = keeper();
-    const { uri, expires, remote, connected } = await RemoteSigner.invite(relays, CLIENT(), { save: keep.save });
+    const { uri, expires, remote, connected } = await RemoteSigner.invite(relays, CLIENT(), { save: keep.save, createRecord });
     connected.catch(() => {});
     invitation = { remote, connected };
     keepers.set(remote, keep);
@@ -557,7 +558,7 @@ export const accountOps = {
   /** Takes an app's `ankh+signer:` link. False if the user declined. */
   async accept(uri: string): Promise<boolean> {
     await refresh();
-    const host = await SignerHost.accept(uri, forApps, { save: (s) => keepHost(running.get(SignerHost.nameOf(s)), s) });
+    const host = await SignerHost.accept(uri, forApps, { save: (s) => keepHost(running.get(SignerHost.nameOf(s)), s), createRecord });
     if (!host) return false;
     running.set(host.name, host);
     await keepHost(host, host.state);

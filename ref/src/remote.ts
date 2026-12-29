@@ -10,7 +10,8 @@ import {
   CHANNEL_MESSAGE_MS,
   channelRequestLocator,
   createChannelRequest,
-  createConnection,
+  createConnectionRecord,
+  createConnectionSeeds,
   createEncryptionKeyRecord,
   createPairingSecret,
   formatPairing,
@@ -18,8 +19,10 @@ import {
   parsePairing,
   type ChannelRequest,
   type ChannelState,
+  type Connection,
+  type ConnectionRecordOf,
 } from './channels.ts';
-import { MAX_WORK, RelayClient, RelayError } from './client.ts';
+import { MAX_WORK, RelayClient, RelayError, workFor } from './client.ts';
 import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, standardKinds } from './kinds.ts';
 import { createKeyRecord, reworked, type AnkhRecord } from './record.ts';
 import type { AnkhSigner, SignerAnswer } from './signer.ts';
@@ -34,6 +37,8 @@ export interface ChannelOptions {
   save?: (state: ChannelState) => void | Promise<void>;
   now?: () => number;
   fetch?: typeof fetch;
+  /** Makes a connection's records. They're asked for together, so one that has threads can make each on its own. */
+  createRecord?: (of: ConnectionRecordOf) => AnkhRecord | Promise<AnkhRecord>;
 }
 
 const failure = (e: unknown) => (e instanceof AnkhError || e instanceof RelayError ? { code: 'unavailable', message: e.message } : { code: 'unavailable', message: (e as Error).message });
@@ -239,7 +244,21 @@ class Line {
   }
 }
 
-const newState = (role: ChannelState['role'], relays: string[], now: number): ChannelState => ({ role, me: createConnection(now), relays });
+/** A new identity for a channel, with the work that its relays say they ask done before its root signs, as that takes seconds. */
+async function newConnection(relays: string[], now: number, o: ChannelOptions): Promise<Connection> {
+  const seeds = createConnectionSeeds();
+  const updated = timestamp(now);
+  const clients = relays.map((url) => new RelayClient(url, o.fetch));
+  const make = async (which: ConnectionRecordOf['which']) => {
+    const { id: _, sig: __, ...fields } = createConnectionRecord({ seeds, which, updated }, { sign: false });
+    const work = (await workFor(fields, clients, standardKinds)) || undefined;
+    return (o.createRecord ?? createConnectionRecord)({ seeds, which, updated, work });
+  };
+  const [keyRecord, encryptionKeyRecord] = await Promise.all([make('keyRecord'), make('encryptionKeyRecord')]);
+  return { ...seeds, keyRecord, encryptionKeyRecord };
+}
+
+const newState = async (role: ChannelState['role'], relays: string[], now: number, o: ChannelOptions): Promise<ChannelState> => ({ role, me: await newConnection(relays, now, o), relays });
 
 /** What `connect` gave over a channel (13 §3.1). */
 export interface Connected {
@@ -273,7 +292,7 @@ export class RemoteSigner {
   /** Makes an `ankh+signer:` URI for a signer to take. `connected` settles once one has, or with `unavailable` when the URI expires. */
   static async invite(relays: string[], params: Record<string, unknown>, o: ChannelOptions = {}): Promise<{ uri: string; expires: string; remote: RemoteSigner; connected: Promise<Connected> }> {
     const now = (o.now ?? Date.now)();
-    const remote = new RemoteSigner(newState('client', relays, now), o);
+    const remote = new RemoteSigner(await newState('client', relays, now, o), o);
     const { line } = remote;
     const { identity, signer } = line.channel.keys;
     const secret = createPairingSecret();
@@ -378,7 +397,7 @@ export class SignerHost {
   static async accept(uri: string, signer: AnkhSigner, o: ChannelOptions = {}): Promise<SignerHost | undefined> {
     const p = parsePairing(uri);
     if (p.protocol !== 'signer') fail('invalid', 'not a pairing link for signers: one starts with ankh+signer:');
-    const host = new SignerHost({ ...newState('service', p.relays, (o.now ?? Date.now)()), them: p.identity }, signer, o);
+    const host = new SignerHost({ ...(await newState('service', p.relays, (o.now ?? Date.now)(), o)), them: p.identity }, signer, o);
     const request = await host.line.request(p.identity, p.secret);
     if (request.method !== 'connect') fail('invalid', 'the app asked for something other than to connect');
     await host.line.announce();
