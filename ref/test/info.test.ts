@@ -36,6 +36,7 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
     { auth: { read: 'yes' } }, { auth: { restricted: [ann.identity] } }, { auth: { work: { hashwx: -1 } } }, { auth: { work: 8 } }, { auth: { work: {} } }, { auth: { work: { 'no name': 8 } } },
     { publish: {} }, { publish: [{}] }, { publish: [{ where: { 'meta.bytes': 1 } }] }, { publish: [{ where: { $text: 'x' } }] },
     { publish: [{ where: {}, restricted: 'yes' }] }, { publish: [{ where: {}, keep: 0 }] }, { publish: [{ where: {}, history: 'always' }] }, { accept: [] }, { accept: { signing: 'x' } },
+    { meta: [] }, { meta: { hot: 'integer' } }, { meta: { hot: { type: 'float' } } }, { meta: { hot: { type: 'integer', sort: -1 } } }, { meta: { pinned: { type: 'boolean', sort: true } } },
   ];
   for (const x of bad) assert.throws(() => readInfo(x), { code: 'invalid' }, JSON.stringify(x));
 });
@@ -44,6 +45,7 @@ test('the spec\'s example is a document, and its table has these limits and floo
   const example = /^## 1\. Relay information[\s\S]*?```json info\n([\s\S]*?)```/m.exec(SPEC)![1]!;
   const info = readInfo(JSON.parse(example));
   assert.ok(info.publish.length >= 3);
+  assert.equal(info.meta!.hot!.sort, true);
   const table = SPEC.slice(SPEC.indexOf('### 1.2'), SPEC.indexOf('## 2. '));
   const floors = Object.fromEntries([...table.matchAll(/^\| `(\w+)` \| .* \| ([\d,]+) \|$/gm)].map((m) => [m[1], Number(m[2]!.replaceAll(',', ''))]));
   assert.deepEqual(floors, { ...LIMIT_FLOORS });

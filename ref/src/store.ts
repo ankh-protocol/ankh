@@ -20,6 +20,7 @@ import {
   PROTOCOL_DEFINITIONS,
   definitionBytes,
   definitionFromBytes,
+  FIELD_NAME,
   INDEX_MODES,
   publishOf,
   stepOf,
@@ -45,6 +46,7 @@ import {
   DEFAULT_LIMITS,
   hopeless,
   indexes,
+  isOwnMeta,
   kindsAsked,
   lookupFilter,
   lookupOf,
@@ -69,6 +71,7 @@ import {
   type Lookup,
   type MetaFields,
   type MetaOf,
+  type OwnMeta,
   type Query,
   type QueryLimits,
   type Scalar,
@@ -79,7 +82,7 @@ import { isStale, Joins, rulesOut, type Found as Joined } from './joins.ts';
 import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
-import { DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
+import { checkOwnMeta, DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
 import { withKnownWork, workOf, type Bits } from './work.ts';
 import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row } from './backend.ts';
 
@@ -155,7 +158,14 @@ export interface StoreAuth {
   identities?: readonly string[];
 }
 
+/** A `meta` field of a store's own (02 §4.8): what it tells of a record, or undefined if nothing. It may change at any time, so nothing found by it is kept. */
+export interface OwnField extends OwnMeta {
+  of(e: AnkhRecord): Scalar | undefined;
+}
+
 export interface StoreOptions {
+  /** The `meta` fields it gives besides the core ones, by name (10 §1). None by default. */
+  meta?: Readonly<Record<string, OwnField>>;
   /** Which records it takes, on what terms (10 §1.1); every one by default. */
   rules?: readonly StoreRule[];
   auth?: StoreAuth;
@@ -256,8 +266,9 @@ export class Store {
   readonly gate: Gate;
   readonly backend: Backend;
   readonly maxRead: { page: number; set: number };
-  /** The `meta` fields the store gives (02 §4, 10 §1): every core one. */
-  readonly meta: MetaFields = CORE_META;
+  /** The `meta` fields the store gives (02 §4, 10 §1): every core one, and those of its own. */
+  readonly meta: MetaFields;
+  private readonly own: Readonly<Record<string, OwnField>>;
   /** What the store supports (10 §1), as a query's `accept` names it: what this version defines, and nothing else. */
   readonly supports: Readonly<Record<AcceptMember, readonly string[]>> = DEFAULT_ACCEPT;
   /** The kinds the store knows: the protocol's own, and those it was given definitions of, once looked up (07 §2, §4). */
@@ -279,6 +290,10 @@ export class Store {
 
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
+    this.own = options.meta ?? {};
+    checkOwnMeta(this.own);
+    for (const name of Object.keys(this.own)) if (!FIELD_NAME.test(name) || !isOwnMeta(`meta.${name}`)) fail('invalid', `meta.${name} can't be a field of a relay's own`);
+    this.meta = { ...CORE_META, ...this.own };
     this.indexModes = options.indexModes ?? INDEX_MODES;
     this.rules = options.rules ?? (DEFAULT_RULES as readonly StoreRule[]);
     this.auth = options.auth ?? {};
@@ -807,6 +822,7 @@ export class Store {
   readonly metaOf: MetaOf = (x, name) => {
     // A record's meta values are the whole record's, even where a filter sees only what is indexed.
     const e = this.wholes.get(x) ?? x;
+    if (Object.hasOwn(this.own, name)) return this.own[name]!.of(e);
     if (name === 'seq' || name === 'received') return (this.backend.arrival(e.id) ?? this.departures.get(e.id))?.[name];
     if (name.startsWith('work.')) return this.backend.work?.(e.id, name.slice('work.'.length)) ?? recordMeta(e, name);
     return recordMeta(e, name, this.definition(e.kind));
@@ -879,9 +895,11 @@ export class Store {
    * prepared query matched, and doesn't match another version of now (08 §10).
    */
   departedFrom(r: Read): string[] {
+    // It goes by the filter alone, as a relay may have dropped what it told of a deleted record by a field of its own.
+    const was = isOwnMeta(r.sort) ? { ...r, sort: 'published' } : r;
     return this.departed.filter(({ record: e, current, deleted }) => {
       if (r.versions === 'all' ? !deleted : !current) return false;
-      if (rulesOut(r.where, e) || !this.admits(e, r)) return false;
+      if (rulesOut(r.where, e) || !this.admits(e, was)) return false;
       const now = r.versions === 'current' && isAddressable(e) ? this.current(addressOf(e)) : undefined;
       return now === undefined || !this.admits(now, r);
     }).map(({ record }) => record.id);
@@ -964,14 +982,15 @@ export class Store {
     // Nor does one of an unlisted kind, but by a filter that also names the value it's found by (08 §12.1).
     const unlisted = this.definition(e.kind)?.unlisted;
     if (unlisted !== undefined && !(namesKind(r.where, e.kind) && namesValue(r.where, unlisted, valueAt(unlisted, e)))) return false;
-    // Sorting on a body path considers only records whose kinds index it sort, and that have a value there (08 §2.1).
+    // Sorting on a field of the store's own considers only records with a value there, and on a body path only those whose kinds also index it sort (08 §2.1).
+    if (isOwnMeta(r.sort)) return sortValue(view, r.sort, r.meta) !== undefined;
     return !r.sort.startsWith('body.') || (indexes(this.indexOf(e), r.sort.slice('body.'.length), 'sort') && sortValue(view, r.sort, r.meta) !== undefined);
   }
 
   private position(row: Row, r: Read): Position {
     const { id, published } = row.record;
     if (r.sort === SCORE) return { value: r.meta(row.record, 'score') as Scalar | undefined, published, id };
-    return { value: sortValue(this.indexedView(row.record), r.sort, r.meta), id, ...(r.sort.startsWith('body.') ? { published } : {}) };
+    return { value: sortValue(this.indexedView(row.record), r.sort, r.meta), id, ...(r.sort.startsWith('body.') || isOwnMeta(r.sort) ? { published } : {}) };
   }
 
   /**
@@ -1087,7 +1106,7 @@ export class Store {
     const run = (from: Filter, select: string) => {
       // Who asks matters only where it decides what they may read (08 §12).
       const whose = kindsAsked({ where: from }).some((k) => this.hasReaders(k)) ? viewer : undefined;
-      const found = this.joins.get(from, select, JSON.stringify([q.accept, whose]), this.now(), timestamp, () => {
+      const read = () => {
         const values = new Set<Scalar>();
         let until: string | undefined;
         for (const e of this.readAll(from, 'current', viewer, accept)) {
@@ -1095,7 +1114,13 @@ export class Store {
           for (const v of selected(this.indexedView(e), select, this.metaOf)) values.add(v);
         }
         return { values: [...values], ...(until === undefined ? {} : { until }) };
-      });
+      };
+      // What depends on a field of the store's own may change with no record to tell, so it's read each time.
+      if (isOwnMeta(select) || this.namesOwn(from)) {
+        joined.push({ values: [], changed: true });
+        return read().values;
+      }
+      const found = this.joins.get(from, select, JSON.stringify([q.accept, whose]), this.now(), timestamp, read);
       joined.push(found);
       if (found.error) throw found.error;
       return found.values;
@@ -1359,8 +1384,8 @@ export class Store {
     // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (08 §12).
     if (!this.acceptsAll(accept) || !this.namesOnlyPublicKinds(where)) return undefined;
     if (q.distinct) return this.backend.countAuthors?.({ where, versions, now });
-    // What a subquery finds changes, and with it everything that matches, so those counts aren't kept. Nor are those by work, which a record may get more of.
-    const keeps = versions === 'current' && !joined && !namesWork(where);
+    // What a subquery finds changes, and with it everything that matches, so those counts aren't kept. Nor are those by work, which a record may get more of, or by a field of the store's own.
+    const keeps = versions === 'current' && !joined && !namesWork(where) && !this.namesOwn(where);
     const kept = keeps ? this.counts.get(where, now) : undefined;
     if (kept !== undefined) return kept;
     const counted = this.backend.count?.({ where, versions, now });
@@ -1385,8 +1410,8 @@ export class Store {
     this.checkReaders(q, viewer);
     const joined: Joined[] = [];
     const { where, versions, accept } = this.prepare(q, limits, viewer, undefined, joined);
-    // As with counts, what subqueries find changes, and records' work, so it isn't kept.
-    if (this.backend.entries && this.acceptsAll(accept) && versions === 'current' && joined.length === 0 && !namesWork(where)) {
+    // As with counts, what subqueries find changes, and records' work, and fields of the store's own, so it isn't kept.
+    if (this.backend.entries && this.acceptsAll(accept) && versions === 'current' && joined.length === 0 && !namesWork(where) && !this.namesOwn(where)) {
       const read = (now: string): ReadEntries => (o) => this.entries(withoutTimes(where).base, versions, accept, { ...o, now });
       const kept = yield* this.splits.split(where, q.split, read, () => timestamp(this.now()), this.keepCountsFrom);
       if (kept) return kept;
@@ -1413,6 +1438,12 @@ export class Store {
     const conds = k !== null && typeof k === 'object' && !Array.isArray(k) ? Object.keys(k) : [];
     if (named.length === 0 || conds.some((c) => c !== '$eq' && c !== '$in')) return false;
     return named.every((x) => typeof x === 'string' && this.definition(x) !== undefined && !this.hasReaders(x) && this.definition(x)!.unlisted === undefined);
+  }
+
+  /** Does a filter ask for a field of the store's own, whose values may change (02 §4.8)? */
+  private namesOwn(where: Filter): boolean {
+    const text = JSON.stringify(where);
+    return Object.keys(this.own).some((name) => text.includes(`"meta.${name}"`));
   }
 
   /** Does an `accept` let through every form the store supports, and so every record it holds (10 §1)? */

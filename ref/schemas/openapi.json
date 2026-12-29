@@ -5825,6 +5825,14 @@
                     "description": "10 §1",
                     "url": "../../spec/10-policy.md#1-relay-information"
                   }
+                },
+                "sort": {
+                  "type": "boolean",
+                  "description": "Whether queries can sort by it.",
+                  "externalDocs": {
+                    "description": "02 §4.8",
+                    "url": "../../spec/02-records.md#48-a-relays-own"
+                  }
                 }
               },
               "required": [

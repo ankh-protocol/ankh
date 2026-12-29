@@ -1915,6 +1915,7 @@ function keyVectors() {
     { name: 'an include with a limit', query: { where: { kind: K.post }, include: [{ ...profiles, limit: 1 }] } },
     { name: 'a sort by meta.work.hashwx, which relays don\'t read in order', query: { where: { kind: K.post }, sort: { 'meta.work.hashwx': -1 } } },
     { name: 'a sort by meta.received, which isn\'t an order: meta.seq is', query: { where: { kind: K.post }, sort: { 'meta.received': 1 } } },
+    { name: 'a sort by a field of a relay\'s own that this one doesn\'t give', query: { where: { kind: K.post }, sort: { 'meta.hot': -1 } } },
     { name: 'one record of each kind: only author can be distinct', query: { where: {}, distinct: 'kind' } },
     { name: 'one of each author, by relevance', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, distinct: 'author' } },
     { name: 'no includes', query: { where: { kind: K.post }, include: [] } },

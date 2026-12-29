@@ -4,7 +4,7 @@
 
 import { fail, isObject } from './codec.ts';
 import { DELETION_KIND, ERASURE_KIND, HOMES_KIND, KEY_KIND, type Definition } from './kinds.ts';
-import { checkRecordFilter, matchesRecord, type Filter, type MetaType, type QueryLimits } from './query.ts';
+import { checkRecordFilter, matchesRecord, type Filter, type OwnMeta, type QueryLimits } from './query.ts';
 import { revocationOf, type AnkhRecord } from './record.ts';
 import { checkFilesInfo, type FilesInfo } from './uploads.ts';
 import { isWorkName, type Bits } from './work.ts';
@@ -85,7 +85,7 @@ export interface RelayInfo {
   limits?: Partial<RelayLimits>;
   auth?: AuthPolicy;
   publish?: PublishRule[];
-  meta?: Record<string, { type: MetaType; description?: string }>;
+  meta?: Record<string, OwnMeta>;
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
   /** What files it takes, if it stores any (14 §7). */
   files?: FilesInfo;
@@ -104,6 +104,16 @@ function checkAsks(x: Record<string, unknown>, where: string): void {
     fail('invalid', `${where}: work is an object of bits, by algorithm`);
   }
   if ('restricted' in x && typeof x.restricted !== 'boolean') fail('invalid', `${where}: restricted is true or false`);
+}
+
+/** Validate the `meta` fields of a relay's own (10 §1). Throws `invalid:`. */
+export function checkOwnMeta(meta: unknown): void {
+  if (!isObject(meta)) fail('invalid', 'meta is an object of fields');
+  for (const [name, f] of Object.entries(meta)) {
+    if (!isObject(f) || !['integer', 'string', 'boolean', 'timestamp'].includes(f.type as string)) fail('invalid', `meta: ${name} has a type`);
+    if ('sort' in f && typeof f.sort !== 'boolean') fail('invalid', `meta: ${name}: sort is true or false`);
+    if (f.sort === true && f.type === 'boolean') fail('invalid', `meta: ${name}: nothing is sorted true or false`);
+  }
 }
 
 /** Validate a relay's rules (10 §1.1). Members it doesn't know are ignored. Throws `invalid:`. */
@@ -137,6 +147,7 @@ export function readInfo(x: unknown): FullInfo {
   if ('read' in auth && typeof auth.read !== 'boolean') fail('invalid', 'auth: read is true or false');
   if (!isObject(accept)) fail('invalid', 'accept is an object');
   for (const m of ACCEPTS) if (m in accept && !isStrings(accept[m])) fail('invalid', `accept: ${m} is an array of strings`);
+  if ('meta' in x) checkOwnMeta(x.meta);
   if ('files' in x) checkFilesInfo(x.files);
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }

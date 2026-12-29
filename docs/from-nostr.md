@@ -302,6 +302,7 @@ One canonical URL form, so CDNs cache shared answers
 | `since`, `until` | `published` with `$gte`, `$lte`; for what a relay got since, `meta.seq` |
 | `search` | `$text`, `meta.score` |
 | `pow:` | `meta.work.hashwx` |
+| `sort:hot`, `sort:top` and such in `search`, on some relays | `sort` by a field of the relay's own, such as `meta.hot`, which its `/info` lists ([02 §4.8](../spec/02-records.md#48-a-relays-own)) |
 | (none) | `meta.bytes`, `accept`, `fields` |
 | `distinct:author` in `search`, on some relays | `distinct`, on every relay, also in a count ([08 §5.1](../spec/08-queries.md#51-one-of-each-author)) |
 | several filters | `$or` |

@@ -687,6 +687,7 @@ const RELAYS: Record<string, Schema> = {
               {
                 type: say({ type: 'string', enum: ['integer', 'string', 'boolean', 'timestamp'] }, 'What the field holds.', '10 §1'),
                 'description?': say(str, 'What the field says, for people.', '10 §1'),
+                'sort?': say(bool, 'Whether queries can sort by it.', '02 §4.8'),
               },
               { open: true, description: 'A `meta` field of the relay’s own.', at: '10 §1' },
             ),

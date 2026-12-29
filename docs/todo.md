@@ -251,6 +251,10 @@ Porting them also tests the schema and its limits.
 - **Linked accounts** ([Account](../kinds/account.md)): which wallets show the
   text to sign as it is; how many fediverse servers let a browser read an actor;
   and a verifier that reads X and Instagram, if their sites let it.
+- **Ranking by a relay's own field** ([02 §4.8](../spec/02-records.md#48-a-relays-own)):
+  a relay that has one, over many records. How often does a record come twice, or go
+  missing, as scores change between pages? And do relays come to use the same names, so that an
+  app can offer what's popular on any of them?
 - **A client**, against the relay behind a CDN. It shows whether feeds,
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can

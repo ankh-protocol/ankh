@@ -1801,6 +1801,42 @@ Rejected:
 - A search that only excludes is refused, since it needs a scan.
 - Autocomplete stays per field.
 
+### Relays rank by fields of their own
+
+**A relay can say of a `meta` field of its own that queries may sort by it**
+([02 §4.8](../spec/02-records.md#48-a-relays-own)).
+
+- What's popular, or whose name to suggest first, takes knowing who reacted to what,
+  and whom to believe. Only a relay has all that at hand, and it can't be told from
+  the records of one page.
+- **How to rank isn't in the protocol.** Any formula would be gamed, and would have to
+  change. Each relay has its own, says what it means, and people choose the relay.
+- As a sort, it goes with every filter, search, join and include there is. So one
+  field gives what's popular on a topic, among those someone follows, or for some
+  words.
+- `/info` says which fields can be sorted by, as a relay needs an index for each.
+  Others can still be filtered by, or sent.
+- **What favors the new needn't change with time.** A score that halves every day,
+  `score × 2^(−age ÷ day)`, puts records in the same order as
+  `log2(score) + published ÷ day`, which changes only with the score. So pages
+  don't move by themselves, and an index holds. As an integer, it's that times a
+  million, say.
+
+The costs: a record whose score changes between two pages may come twice, or be missed.
+And an app that wants a ranked feed needs a relay that has one.
+
+Rejected:
+
+- **An endpoint for feeds.** It would need filters, pages and includes of its own, and
+  couldn't search.
+- **Standard fields, such as `meta.hot` on every relay.** Each would mean something else
+  anyway, and a small relay would have to work out what nobody asks it for.
+- **Records by the relay with a score each,** joined to what they're of. That works
+  already, for a list that all can check who made. But a join gives no order, so it
+  can't rank what a filter or a search finds.
+- **Sorting by any `meta` field.** `meta.bytes` or `meta.work` would need an index on
+  every relay, and nobody reads in that order.
+
 ### Subscriptions are queries
 
 **A subscription is `/query` with `Accept: text/event-stream`**

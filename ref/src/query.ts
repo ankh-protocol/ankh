@@ -115,8 +115,15 @@ export const CORE_META: Readonly<Record<string, MetaType>> = {
   ...Object.fromEntries(Object.keys(WORK_ALGORITHMS).map((alg) => [WORK + alg, 'integer' as const])),
 };
 
+/** A `meta` field of a relay's own, as its information document lists it (10 §1). With `sort`, queries can sort by it (02 §4.8). */
+export interface OwnMeta {
+  type: MetaType;
+  description?: string;
+  sort?: boolean;
+}
+
 /** A relay's `meta` fields: those it gives, with their types. The reference store gives every core one. */
-export type MetaFields = Readonly<Record<string, MetaType>>;
+export type MetaFields = Readonly<Record<string, MetaType | OwnMeta>>;
 
 /** A `meta` value of a record, or undefined if it has none (what it deletes, for one that deletes nothing). */
 export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefined;
@@ -200,6 +207,13 @@ function checkMeta(path: string, meta: MetaFields): void {
   if (!FIELD_NAME.test(name.startsWith(WORK) ? name.slice(WORK.length) : name)) fail('invalid', `not a meta field: ${path}`);
   if (!Object.hasOwn(meta, name)) fail('unsupported', `this relay doesn't give ${path}`);
 }
+
+/** Is this a path to a `meta` field that only some relays have, and not one this specification defines (02 §4.8)? */
+export function isOwnMeta(path: string): boolean {
+  return path.startsWith(META) && !`${path}.`.startsWith(META + WORK) && !Object.hasOwn(CORE_META, path.slice(META.length));
+}
+
+const sortsBy = (field: MetaType | OwnMeta | undefined) => typeof field === 'object' && field.sort === true;
 
 /** A field a filter can name: a header member, a body path or a `meta` path (08 §2). */
 function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'standalone'>): void {
@@ -477,11 +491,13 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
       if (!('$text' in (q.where as Filter))) fail('invalid', `sort by ${SCORE} needs $text`);
       if (dir !== -1) fail('invalid', `${SCORE} sorts -1: best matches first`);
     } else {
-      // Only what can be read in order: the times, the order of arrival, and body paths kinds index `sort` (08 §1).
-      if (field !== 'published' && field !== 'updated' && field !== SEQ && !field.startsWith('body.')) {
-        fail('invalid', `sort is by published, updated, ${SEQ}, a body path, or ${SCORE} with $text, not ${field}`);
+      // Only what can be read in order: the times, the order of arrival, body paths kinds index `sort`, and what the relay says so of among its own (08 §1).
+      const own = isOwnMeta(field);
+      if (field !== 'published' && field !== 'updated' && field !== SEQ && !field.startsWith('body.') && !own) {
+        fail('invalid', `sort is by published, updated, ${SEQ}, a body path, a meta field of the relay's own, or ${SCORE} with $text, not ${field}`);
       }
       checkPath(field, false, { meta });
+      if (own && !sortsBy(meta[field.slice(META.length)])) fail('unsupported', `this relay doesn't sort by ${field}`);
       if (dir !== 1 && dir !== -1) fail('invalid', 'sort is 1 (ascending) or -1 (descending)');
     }
   }

@@ -31,7 +31,7 @@ export interface Arrival {
   received: string;
 }
 
-/** Where a page ends: the last record's sort value, and what breaks ties: with a sort by a body path or score its `published`, and then its id (08 §5). */
+/** Where a page ends: the last record's sort value, and what breaks ties: with a sort by a body path, score or field of the store's own its `published`, and then its id (08 §5). */
 export interface Position {
   value: Scalar | undefined;
   published?: string;
@@ -42,7 +42,7 @@ export interface ScanOptions {
   /** The filter, its subqueries already replaced by the sets they produce. */
   where: Filter;
   versions: 'current' | 'all';
-  /** A field to sort by, and its direction. Ties go by `published`, with a body path or score, and then by id, in the same direction (08 §5). */
+  /** A field to sort by, and its direction. Ties go by `published`, with a body path, score or field of the store's own, and then by id, in the same direction (08 §5). */
   sort: string;
   dir: 1 | -1;
   /** Start after this position, in a sorted scan. */

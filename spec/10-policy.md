@@ -34,7 +34,8 @@ stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
     { "where": {}, "work": { "hashwx": 8 }, "keep": 30 }
   ],
   "meta": {
-    "lang": { "type": "string", "description": "The language of the record's text, as a BCP 47 tag, when the relay can tell" }
+    "lang": { "type": "string", "description": "The language of the record's text, as a BCP 47 tag, when the relay can tell" },
+    "hot": { "type": "integer", "sort": true, "description": "How many people reacted to it or commented on it, and how new it is" }
   },
   "https://example.com/translation": { "languages": ["en", "pt"] }
 }
@@ -48,7 +49,7 @@ stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
 | `limits` | §1.2 | the least §1.2 allows |
 | `auth` | What it asks of requests: see below | nothing |
 | `publish` | Which records it takes, and on what terms (§1.1) | every record |
-| `meta` | The relay's own `meta` fields ([02 §4](02-records.md#4-meta)): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description` | none |
+| `meta` | The relay's own `meta` fields ([02 §4](02-records.md#4-meta)): `type` (`integer`, `string`, `boolean`, `timestamp`), `description`, and `sort`, `true` if queries can sort by it, which none of type `boolean` can | none |
 | `accept` | The forms it takes: `did`, `root`, `signing`, `encryption` and `cid` as in [08 §7](08-queries.md#7-accept), `members` of a record ([02 §2.13](02-records.md#213-members-added-later)) and `indexModes` ([03 §7](03-definitions.md#7-indexes)). Each lists all it takes. Records in others are `unsupported`, but index modes are only skipped ([08 §13](08-queries.md#13-what-relays-index)) | what every relay takes ([07 §5](07-relays.md#5-what-every-relay-supports)) |
 
 `auth` has:

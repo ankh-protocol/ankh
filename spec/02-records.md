@@ -316,8 +316,8 @@ nothing in it is signed.
   Each record then comes whole, with `"meta": { "seq": …, "received": … }`.
 - **Filters and `$select` reach it** by the same paths, asked for or not:
   `{ "meta.work.hashwx": { "$gte": 16 } }` ([08 §2](08-queries.md#2-filters)). Only
-  `published`, `updated`, `meta.seq`, `meta.score` and body paths can be
-  sorted by ([08 §1](08-queries.md#1-a-query)).
+  `published`, `updated`, `meta.seq`, `meta.score`, body paths and what a relay
+  says so of among its own (§4.8) can be sorted by ([08 §1](08-queries.md#1-a-query)).
 - Clients MUST take it out before they check, keep or pass on the record.
 
 | Path | Type | What it is | Same on every relay |
@@ -442,6 +442,25 @@ for `sort` and `fields`, never in a condition ([08 §3](08-queries.md#3-full-tex
 Relays may add their own, named as body members are (§3) and listed in `/info`
 with their types ([10 §1](10-policy.md#1-relay-information)). A path the relay
 doesn't give is `unsupported`.
+
+**This is how a relay ranks.** Queries can sort by a field that `/info` marks with
+`sort`. Here, posts on a topic, by how popular one relay thinks they are:
+
+```json query
+{ "where": { "kind": "<post>", "body.topics": "quantum" }, "sort": { "meta.hot": -1 } }
+```
+
+- **It's the relay's word**, and `description` says what it means. Two relays may mean
+  different things by one name, so clients MUST NOT compare or merge records by it
+  across relays.
+- It goes with any filter, `$text` too. Records that have no value there are left out.
+- A value MAY change while the relay holds the record, as when someone likes it. What
+  that does to pages and streams is in [08 §5](08-queries.md#5-paging) and
+  [08 §10](08-queries.md#10-subscriptions).
+- A field to sort by SHOULD NOT change only because time passes, or all of them
+  change while someone reads. One that favors what's new can add the time it was
+  published to the logarithm of its score
+  ([rationale](../docs/rationale.md#relays-rank-by-fields-of-their-own)).
 
 ## 5. URIs and references
 

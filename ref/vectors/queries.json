@@ -4222,6 +4222,18 @@
       "error": "invalid"
     },
     {
+      "name": "a sort by a field of a relay's own that this one doesn't give",
+      "query": {
+        "where": {
+          "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu"
+        },
+        "sort": {
+          "meta.hot": -1
+        }
+      },
+      "error": "unsupported"
+    },
+    {
       "name": "one record of each kind: only author can be distinct",
       "query": {
         "where": {},

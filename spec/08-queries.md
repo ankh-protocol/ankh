@@ -36,7 +36,7 @@ Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 | Member | Req. | Meaning |
 | --- | --- | --- |
 | `where` | yes | Filter (§2); `{}` matches all |
-| `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([03 §7.4](03-definitions.md#74-sort)), in order `1` or `-1`; or `{"meta.score": -1}`, with `$text`, best first. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
+| `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([03 §7.4](03-definitions.md#74-sort)), or a `meta` field of the relay's own that it marks with `sort` ([02 §4.8](02-records.md#48-a-relays-own)), in order `1` or `-1`; or `{"meta.score": -1}`, with `$text`, best first. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
 | `limit` | no | At least 1, but for a subscription, where `0` skips what's stored (§10). Capped at `maxLimit` ([10 §1.2](10-policy.md#12-limits)). Default 20 |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `distinct` | no | `"author"`: only one record of each author (§5.1) |
@@ -44,7 +44,9 @@ Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 | `accept` | no | Forms the client can use (§7) |
 | `include` | no | Records to send with the page's (§9) |
 
-Other members, or other `sort` fields, are `invalid`.
+Other members, or other `sort` fields, are `invalid`. A `meta` field that this
+specification doesn't define, and that the relay doesn't give or doesn't mark with
+`sort`, is `unsupported`, as another relay may.
 
 ## 2. Filters
 
@@ -95,8 +97,8 @@ only kinds the relay knows, by value, `$eq` or `$in`, with a condition or sort
 on a body path that none of them indexes for it, is `invalid`. So a misspelt path
 isn't taken for an empty answer. That goes for subqueries and includes too.
 
-Sorts include only records indexed `sort` with a value; integers before
-strings.
+Sorts by a body path include only records indexed `sort` with a value; integers
+before strings. Those by a relay's own field include only records with a value.
 
 ### 2.2 Values
 
@@ -167,13 +169,16 @@ POST /query?after=<cursor>
 ```
 
 - Records that tie are in this order on every relay, in the sort's direction: by
-  `published`, if they're sorted by a body path or `meta.score`, and then by `id`, as
-  strings. So the comments of one level (`"sort": {"body.depth": 1}`) are the oldest
-  first.
+  `published`, if they're sorted by a body path, `meta.score` or a relay's own field,
+  and then by `id`, as strings. So the comments of one level
+  (`"sort": {"body.depth": 1}`) are the oldest first.
 - No `next` means the end. Short or empty pages may still have `next`.
 - Cursors are opaque, URL-unreserved, valid for their query only. Relays MUST
   make them a position (sort value, `published` and `id`), not an offset.
 - Records arriving before the position are missed; streams (§10) miss nothing.
+- Sorted by a relay's own field ([02 §4.8](02-records.md#48-a-relays-own)), a record
+  whose value changed since the last page may come again, or be missed. Clients leave
+  out those they have.
 
 ### 5.1 One of each author
 
@@ -385,6 +390,9 @@ data: {}
   unsorted.
 - After `live`, stored records are sent in the order of `meta.seq`,
   whatever the query's `sort`.
+- Sorted by a relay's own field ([02 §4.8](02-records.md#48-a-relays-own)), only
+  records that have a value as they're stored are sent after `live`, and nothing is
+  sent when a value changes. To see a new order, ask again.
 - One `data` line per message, and no `id` lines. Relays MUST send a `:`
   comment after 30 s idle, and SHOULD send `X-Accel-Buffering: no`.
 - Ended without `closed`: reopen it. It starts over, and clients leave out the
