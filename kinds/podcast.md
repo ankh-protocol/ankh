@@ -38,7 +38,7 @@ and doesn't change when there's a new episode.
 | `title` | `string` | yes | What it's called |
 | `image` | `image` | yes | Its cover, which is shown for every episode without one. SHOULD be a square |
 | `summary` | `string` | no | A sentence or two about it |
-| `content` | `string` | no | All about it, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |
 | `credits` | `array` of credits | no | Its hosts, and who else makes it, up to 32 ([Credits](fields.md#credits)) |
 | `identifiers` | `array` of URI | no | What it's known by elsewhere: the URL of its RSS feed, and its GUID as `urn:uuid:…` ([Identifiers](fields.md#identifiers)) |
 | `links` | `array` of `{url, title}` | no | Web pages, the main one first |

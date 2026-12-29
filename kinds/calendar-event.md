@@ -44,11 +44,11 @@ coming is in [RSVP](rsvp.md)s.
 | `links` | `array` of `{url, title}` | no | Web pages, the main one first: where to join it online, get a ticket, or read more |
 | `cancelled` | `boolean` | no | `true` if it won't happen ([Changing it](#changing-it)) |
 | `summary` | `string` | no | A sentence or two, to show in a list |
-| `content` | `string` | no | All about it, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |
 | `image` | `image` | no | The one picture that stands for it ([Media and emoji](media.md)) |
 | `mentions` | `array` of URI | no | Who is invited, or has a part in it, up to 128. They're told ([Mentions](fields.md#mentions)) |
 | `topics` | `array` of `string` | no | What it's about: lowercase, no `#` |
-| `media` | `array` of `media` | no | The files in the text, up to 20 ([Pictures](article.md#pictures)) |
+| `media` | `array` of `media` | no | The files in the text, up to 20 ([Pictures](fields.md#pictures)) |
 | `languages` | `array` of `string` | no | What it's held in, the main one first |
 | `labels` | `array` of `string` | no | What to hide it for, or mark it as ([Labels](fields.md#labels)) |
 | `refs` | `array` of refs | no | What else it knows of the URIs it names ([References](fields.md#references)) |

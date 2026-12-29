@@ -40,7 +40,7 @@ someone has one record of each torrent.
 | `files` | `array` of `{path, size}` | no | What's in it, up to 500: each one's path, its folders separated by `/`, and bytes |
 | `trackers` | `array` of `url` | no | Up to 32 servers that know who has it, the best first |
 | `torrentFile` | `{url, cid, size}` | no | Its `.torrent` file, on any server. SHOULD be there |
-| `content` | `string` | no | About it, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | About it, in [Markdown](fields.md#markdown) |
 | `image` | `image` | no | The one picture that stands for it ([Media and emoji](media.md)) |
 | `identifiers` | `array` of URI | no | What the work in it is known by ([Identifiers](fields.md#identifiers)) |
 | `license` | `string` | no | How it may be used, as an [SPDX](https://spdx.org/licenses/) expression: `CC0-1.0` |

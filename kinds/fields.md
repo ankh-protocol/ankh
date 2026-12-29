@@ -9,10 +9,10 @@ Use these names, types and indexes for these meanings, and not for others:
 
 | Field | Type | Index | Meaning |
 | --- | --- | --- | --- |
-| `content` | `string` | `text` | Main text. Plain, unless its kind says Markdown. |
-| `title` | `string` | `prefix`, `text` | Title of a work. |
+| `content` | `string` | `text` | Main text. Plain, unless its kind says [Markdown](#markdown). |
+| `title` | `string` | `prefix`, `text` | Title of a work. Always plain. |
 | `name` | `string` | `prefix`, `text` | Name of a person, group or thing; a file's, with its extension ([Media and emoji](media.md)). |
-| `summary` | `string` | `text` | A sentence or two about it. |
+| `summary` | `string` | `text` | A sentence or two about it. Always plain. |
 | `mentions` | `array` of URI, `unique` | `exact` | People named, by URI ([Mentions](#mentions)); clients notify them. |
 | `facets` | `array` of facets ([Facets](#facets)) | | Mentions, links, topics, custom emoji and styles in `content`, by code points. |
 | `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name, or that a pack has. |
@@ -255,6 +255,62 @@ that breaks them is valid.
 - **Apps may add features and styles** without a new kind, as those a client
   doesn't know are only text to it. Give them names that won't collide
   ([Names](design.md#names)).
+
+## Markdown
+
+A `content` that its kind calls Markdown is [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/),
+with the four extensions of [GitHub's specification](https://github.github.com/gfm/)
+that add to it, and **without HTML**:
+
+| | |
+| --- | --- |
+| **All of CommonMark but HTML** | Headings, emphasis, lists, quotes, code, rules, links, pictures |
+| **[Tables](https://github.github.com/gfm/#tables-extension-)** | |
+| **[Task lists](https://github.github.com/gfm/#task-list-items-extension-)** | `- [x] done`. Readers can't check them: the author edits the text |
+| **[Strikethrough](https://github.github.com/gfm/#strikethrough-extension-)** | `~so~` or `~~so~~` |
+| **[Bare links](https://github.github.com/gfm/#autolinks-extension-)** | `https://ankh.dev/why`, `www.example.com` and `heidi@example.com` |
+
+Clients MUST support all of it, and MUST NOT read anything else as markup, such as
+footnotes, alerts, formulas, diagrams, `:emoji:`, `@name`, `#topic` or front matter. Those are
+what CommonMark makes of them: mostly text, and a diagram is a block of code.
+
+- **A line break alone is a space.** Two spaces or a `\` before it break the line.
+- Clients MAY color code by the language it names.
+- There are no facets: Markdown says what they would.
+
+### HTML
+
+**HTML is shown as text, exactly as it's written.** Clients MUST find it as CommonMark
+does ([blocks](https://spec.commonmark.org/0.31.2/#html-blocks),
+[in a line](https://spec.commonmark.org/0.31.2/#raw-html)), and MUST NOT put it in a page,
+or leave any of it out: not tags thought harmless, such as `<br>`, nor comments.
+
+- `a <b>*word*</b>` is the text `a <b>`, the word in italics, and the text `</b>`.
+- A block of HTML is a paragraph of text, with its line breaks. Markdown in it isn't read.
+- `&amp;` and `<https://ankh.dev/why>` aren't HTML but Markdown, for a character and a link.
+
+### Links
+
+- **A link is to an `https:`, `http:`, `mailto:`, `ankh:`, `did:`, `nostr:` or `acct:` URI.**
+  Clients MUST show any other as only its text, such as one to `javascript:`. So too
+  one that isn't whole, such as `/about` or `#sizes`: a record isn't at any one
+  address that it could start from.
+- **A person** is mentioned by a link to their URI in `mentions`: `[Heidi](did:key:…)`.
+  A client shows any other link to a person as a link.
+- **To compare one** with what's in `mentions` or `media`, a client first undoes Markdown's
+  own escapes, and writes it as a `url` is ([03 §5.10](../spec/03-definitions.md#510-url)).
+  Of one with relays, it compares the URI alone ([02 §5.3](../spec/02-records.md#53-links)).
+
+### Pictures
+
+Pictures, videos and sounds are written `![what it shows](URL)`. **A client loads
+one only if its URL is that of an entry in the record's `media`**, which says its size, type and
+hash, and shows it as that entry's `variant` is ([Media and emoji](media.md)). So a text
+can't make its readers' clients fetch from a server it doesn't say.
+
+Any other is a link with what it shows as its text, or its URL if that's
+empty. It's only that text if it's in a link already, or if its URL can't be a link.
+In a kind without `media`, no picture loads.
 
 ## Money
 

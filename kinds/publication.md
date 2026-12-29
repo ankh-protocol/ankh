@@ -45,7 +45,7 @@ that its address reads well. It stays when the title changes.
 | `files` | `array` of files | no | What there is to read, 1 to 16 ([Files](#files)) |
 | `image` | `image` | no | Its cover ([Media and emoji](media.md)) |
 | `summary` | `string` | no | A sentence or two about it |
-| `content` | `string` | no | All about it, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |
 | `released` | `timestamp` | no | When it first came out, at midnight UTC of its date |
 | `identifiers` | `array` of URI | no | What it's known by elsewhere: its ISBN or DOI ([Identifiers](fields.md#identifiers)) |
 | `license` | `string` | no | How it may be used, as an [SPDX](https://spdx.org/licenses/) expression: `CC-BY-4.0` |

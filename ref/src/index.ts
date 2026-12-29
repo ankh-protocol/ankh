@@ -16,6 +16,7 @@ export * from './client.ts';
 export * from './remote.ts';
 export * from './files.ts';
 export * from './facets.ts';
+export * from './markdown.ts';
 export * from './sites.ts';
 export * from './git.ts';
 export * from './containers.ts';

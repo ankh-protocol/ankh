@@ -38,14 +38,14 @@ that its address reads well. It stays when the title changes.
 | --- | --- | --- | --- |
 | `title` | `string` | yes | What it's for |
 | `summary` | `string` | no | A sentence or two about it |
-| `content` | `string` | no | The whole story, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | The whole story, in [Markdown](fields.md#markdown) |
 | `goal` | `integer` | no | How much it takes, in the unit of `currency` ([Money](fields.md#money)) |
 | `raised` | `integer` | no | How much has come in, by every means, as its author counts ([What was raised](#what-was-raised)) |
 | `currency` | `string` | no | Of what `goal` and `raised` are: `CHF`, `msat`. MUST be there with either |
 | `end` | `timestamp` | no | When it ends or ended |
 | `methods` | `array` of URI | no | How to give, 1 to 16 ways, as in [Payment methods](payment-methods.md). Without it, its author's own |
 | `image` | `image` | no | The one picture that stands for it ([Media and emoji](media.md)) |
-| `media` | `array` of `media` | no | The files in the text, up to 20 ([Pictures](article.md#pictures)) |
+| `media` | `array` of `media` | no | The files in the text, up to 20 ([Pictures](fields.md#pictures)) |
 | `location` | `string` | no | Where it is, in words |
 | `geohash` | `string` | no | Where that is on a map, as a [geohash](https://en.wikipedia.org/wiki/Geohash) |
 | `links` | `array` of `{url, title}` | no | Web pages, the main one first |

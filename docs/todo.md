@@ -223,6 +223,8 @@ what other networks have that Nostr's common kinds don't:
 - That whoever holds an Android certificate is who publishes the app.
 - For [Pull request](../kinds/pull-request.md)s: comments on a line, approvals, and
   what tests of a commit found.
+- A block of code, a list or a quote in a [Comment](../kinds/comment.md), which has only
+  facets, though what it answers may be an issue or a pull request in Markdown.
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.

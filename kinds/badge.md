@@ -33,7 +33,7 @@ It stays when `name` changes.
 | `icon` | `avatar` | yes | What it looks like, always shown small ([Media and emoji](media.md)) |
 | `image` | `image` | no | The same, or more of it, for whoever opens it |
 | `summary` | `string` | no | What it's for, in a sentence or two |
-| `content` | `string` | no | All about it, and what it takes to earn one, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | All about it, and what it takes to earn one, in [Markdown](fields.md#markdown) |
 | `labels` | `array` of `string` | no | What to hide it for, or mark it as ([Labels](fields.md#labels)) |
 
 ## What it's worth

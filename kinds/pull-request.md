@@ -34,7 +34,7 @@ The slot is random ([Storage and slots](design.md#storage-and-slots)).
 | --- | --- | --- | --- |
 | `repository` | `address` | yes | The [Repository](repository.md) that is to take it, by its address |
 | `title` | `string` | yes | What it does, in a line |
-| `content` | `string` | yes | Why, and how, in Markdown; `""` if the title says it all |
+| `content` | `string` | yes | Why, and how, in [Markdown](fields.md#markdown); `""` if the title says it all |
 | `branch` | `string` | yes | The branch that is to take it, without `refs/heads/`: `main` |
 | `base` | `string` | yes | The last commit that it and the branch have in common |
 | `commit` | `string` | yes | The last of its commits |

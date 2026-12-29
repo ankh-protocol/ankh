@@ -40,7 +40,7 @@ What's agreed on is between the people.
 | --- | --- | --- | --- |
 | `title` | `string` | yes | What it is |
 | `type` | `string` | yes | What sort of offer ([Types](#types)) |
-| `content` | `string` | no | All about it, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |
 | `media` | `array` of `media` | no | Pictures and other files, up to 20. The first stands for it ([Media and emoji](media.md)) |
 | `amount` | `integer` | no | What's asked, or in one of type `wanted` offered, in the unit of `currency` ([Money](fields.md#money)). `0` is for nothing. Without it, it's to be agreed on |
 | `currency` | `string` | no | Of what: `CHF`, `msat` ([Money](fields.md#money)) |

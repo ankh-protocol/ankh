@@ -31,7 +31,7 @@ people.
 | --- | --- | --- | --- |
 | `subject` | URI | yes | What it's of ([What to name](#what-to-name)) |
 | `rating` | `integer` | no | 1 to 10, in half stars: 9 is four and a half of five |
-| `content` | `string` | no | What they think, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | What they think, in [Markdown](fields.md#markdown) |
 | `media` | `array` of `media` | no | Pictures and other files, up to 20 ([Media and emoji](media.md)) |
 | `mentions` | `array` of URI | no | Up to 8. SHOULD have whoever made it, if known, so they are told ([Mentions](fields.md#mentions)) |
 | `languages` | `array` of `string` | no | What the text is in, the main one first |

@@ -43,7 +43,7 @@ when the title is mended.
 | `credits` | `array` of credits | yes | Who made it, 1 to 32. Those with the role `artist` are shown beside the title ([Credits](fields.md#credits)) |
 | `audio` | `audio` | yes | The sound: `url`, `type`, `cid`, `size` and `durationMs`, and its words, timed, as `captions` ([Media and emoji](media.md)) |
 | `image` | `image` | no | Its cover |
-| `content` | `string` | no | About it, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | About it, in [Markdown](fields.md#markdown) |
 | `released` | `timestamp` | no | When it first came out, at midnight UTC of its date |
 | `identifiers` | `array` of URI | no | What the recording is known by elsewhere ([Identifiers](fields.md#identifiers)) |
 | `license` | `string` | no | How it may be used, as an [SPDX](https://spdx.org/licenses/) expression: `CC-BY-4.0` |

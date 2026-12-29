@@ -41,7 +41,7 @@ is short and has no title is a [Post](post.md).
 | `image` | `image` | no | The one picture that stands for it, shown with its title ([Media and emoji](media.md)) |
 | `mentions` | `array` of URI | no | The people named, on Ankh or elsewhere, up to 128 ([Mentions](fields.md#mentions)) |
 | `topics` | `array` of `string` | no | What it's about: lowercase, no `#` |
-| `media` | `array` of `media` | no | The files in the text, up to 20 ([Pictures](#pictures)) |
+| `media` | `array` of `media` | no | The files in the text, up to 20 ([Pictures](fields.md#pictures)) |
 | `languages` | `array` of `string` | no | What the text is in, the main one first: `pt-BR` |
 | `labels` | `array` of `string` | no | What to hide it for, or mark it as ([Labels](fields.md#labels)) |
 | `refs` | `array` of refs | no | What else it knows of the URIs it names: versions, relays ([References](fields.md#references)) |
@@ -50,26 +50,12 @@ Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fi
 
 ## The text
 
-`content` is [CommonMark](https://spec.commonmark.org/), with the tables and
-strikethrough of [GitHub's](https://github.github.com/gfm/).
+`content` is Markdown, as [Shared fields](fields.md#markdown) says: without HTML, and with
+only the pictures in `media`.
 
-- **No HTML.** Clients MUST show any in it as text, or leave it out. They MUST NOT
-  put it in a page.
-- **Links** are to `https:`, `http:`, `mailto:` and `ankh:` URIs, and people's.
-  Clients MUST NOT open any other, such as `javascript:`.
-- **A person** is mentioned by a link to their URI in `mentions`, as Heidi is
-  above: `[Heidi](did:key:…)`. A client shows any other link to a person as a link.
-- **A record** is linked to by its `ankh:` URI. One that's alone in a paragraph
-  SHOULD be shown as the record itself.
-- Headings start at `##`, since the title is the first. There are no facets:
-  Markdown says what they would.
-
-### Pictures
-
-Pictures, videos and sounds are written `![what it shows](URL)`. A client loads
-one only if its URL is that of an entry in `media`, which says its size, type and
-hash, and shows the rest as links. So a text can't make its readers' clients fetch
-from a server it doesn't say.
+- Headings start at `##`, since the title is the first.
+- A link to a record, by its `ankh:` URI, that's alone in a paragraph SHOULD be
+  shown as the record itself.
 
 ## Writing
 

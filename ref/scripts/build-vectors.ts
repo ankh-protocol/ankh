@@ -6,6 +6,8 @@ import { base58 } from '@scure/base';
 import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, parseQueryJson, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
+import { shownMarkdown } from '../src/markdown.ts';
+import { parseMarkdown } from './parse-markdown.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
 import { encodeRepositoryManifest, gitFile, isRefName, issueState, packsToMerge, parseRepositoryManifest, type RepositoryManifest } from '../src/git.ts';
 import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, parseImageName, type ImageRef } from '../src/containers.ts';
@@ -2759,6 +2761,48 @@ function uploadVectors() {
   };
 }
 
+/** Texts in Markdown, with what a client shows of them (kinds/fields.md#markdown): what's Ankh's own to say, as CommonMark has tests of its own. */
+function markdownVectors() {
+  const ivy = makeIdentity('markdown/ivy').identity;
+  const npub = 'nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6';
+  const address = formatAddress(ivy, kindOf(ALL_DEFINITIONS.article!), 'why-ankh');
+  const file = (variant: string, name: string) => ({ variant, url: `https://files.example.com/${name}` });
+  const shown = (name: string, content: string, body: Body = {}) => ({ name, body: { ...body, content }, expected: shownMarkdown(parseMarkdown(content), body) });
+  return {
+    description: 'Texts in Markdown, with what a client shows of them (kinds/fields.md#markdown), as a tree of blocks and what is in them. Of each body there is only what matters: content, mentions, and the variant and url of each of its media, which index counts from 0. A list has a start if it is numbered, and an item is checked, or not, if it is a task. What CommonMark says is in the tests that come with it, and not here.',
+    cases: [
+      shown('all of CommonMark but HTML', '## Sizes\n\nA *signature* is **small**, `n = 512`.\\\nNext line\n\n3. one\n4. two\n\n> quoted\n\n---\n\n```ts\nlet x = 1;\n```'),
+      shown('a table', '| Key | Bytes |\n| --- | ---: |\n| Falcon | 666 |'),
+      shown('strikethrough, by one tilde or two', '~one~ ~~two~~ ~~~three~~~'),
+      shown('tasks', '- [x] done\n- [ ] to do\n- neither'),
+      shown('links that are only written out', 'See https://ankh.dev/why, www.example.com and heidi@example.com.'),
+      shown('a line break alone is a space', 'one\ntwo'),
+      shown('HTML in a line is text, and what is between tags is still Markdown', 'a <b>*bold*</b><br>and <!-- a note --> all'),
+      shown('a block of HTML is text, and Markdown in it is not read', '<div onclick="alert(1)">\n  *not read*\n</div>\n\n*read*'),
+      shown('a script', '<script>\nalert(1)\n\nalert(2)\n</script>'),
+      shown('a comment', '<!-- Describe the bug -->\n\nIt broke.'),
+      shown('HTML in a quote and an item', '> <p>quoted</p>\n\n- <hr>'),
+      shown('a picture in HTML is text too, even if it is in media', '<img src="https://files.example.com/a.webp">', { media: [file('image', 'a.webp')] }),
+      shown('what looks like HTML but is Markdown: characters by name, and a link in brackets', '&lt;b&gt; &amp; &copy; <https://ankh.dev/why>'),
+      shown('footnotes are text', 'Small.[^1]\n\n[^1]: By 90 %.'),
+      shown('alerts are quotes, and formulas, emoji, names and numbers are text', '> [!NOTE]\n> Read this.\n\n$x^2$ :tada: @ivy #123'),
+      shown('front matter is what Markdown makes of it', '---\ntitle: No\n---'),
+      shown('links by each scheme that may be one', `[a](https://ankh.dev) [b](http://ankh.dev/) [c](mailto:heidi@example.com) [d](${address}) [e](${ivy}) [f](${npub}) [g](acct:ivy@ivy.example)`),
+      shown('links that are only their text', '[a](javascript:alert(1)) [b](JavaScript:alert(1)) [c](data:text/html,hi) [d](file:///etc/passwd) [e](/about) [f](#sizes) [g](about.md) [h](//example.com) [*i*]()'),
+      shown('a link is written as a url is', '[a](HTTPS://Example.com:443/ü?a=1&amp;b=2)'),
+      shown('a link by a definition, of which the first counts', '[a][x]\n\n[x]: https://example.com/1\n[x]: https://example.com/2'),
+      shown('people in mentions, and one who is not', `[Ivy](${ivy}) and [Alex](${npub})`, { mentions: [ivy] }),
+      shown('a person in mentions, by a link that says where to find them', `[Ivy](ankh:${ivy}?relay=https://relay.example.com)`, { mentions: [ivy] }),
+      shown('a person in mentions, by a web address written in another way', '[Gargron](https://Mastodon.social/users/Gargron)', { mentions: ['https://mastodon.social/users/Gargron'] }),
+      shown('files in media, whatever they are', '![A chart](https://files.example.com/a.webp) ![A talk](https://files.example.com/b.mp4)', { media: [file('image', 'a.webp'), file('video', 'b.mp4')] }),
+      shown('a file in media, written in another way', '![A chart](HTTPS://files.example.com/a%20b\\_c.webp)', { media: [file('image', 'a%20b_c.webp')] }),
+      shown('a picture that is not in media is a link', '![A chart](https://tracker.example/a.webp) ![](https://tracker.example/b.webp)', { media: [file('image', 'a.webp')] }),
+      shown('a picture that is not in media and may not be a link is text', '![A chart](data:image/png;base64,AAAA) ![](a.webp)'),
+      shown('a picture in a link: in media, and not', '[![A chart](https://files.example.com/a.webp)](https://ankh.dev/why) [![A badge](https://tracker.example/b.svg)](https://ankh.dev/why)', { media: [file('image', 'a.webp')] }),
+    ],
+  };
+}
+
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
@@ -2771,6 +2815,7 @@ export function buildVectors(): Record<string, unknown> {
     'containers.json': containerVectors(),
     'git.json': gitVectors(recordsFile.cases as never),
     'files.json': uploadVectors(),
+    'markdown.json': markdownVectors(),
     'accounts.json': accountVectors(),
     'encryption.json': encryptionVectors(),
     'signers.json': signerVectors(),

@@ -45,7 +45,7 @@ when a title or a number is mended.
 | `season`, `number` | `integer` | no | Which it is, to show and to sort by |
 | `chapters` | `array` of `{startMs, title, url}` | no | Its parts, 1 to 200, by where they start, and a web page for one if there is any |
 | `summary` | `string` | no | A sentence or two, to show in a list |
-| `content` | `string` | no | Its notes, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | Its notes, in [Markdown](fields.md#markdown) |
 | `image` | `image` | no | Its picture, if not the podcast's |
 | `credits` | `array` of credits | no | Who is in this one, up to 32: guests, and hosts if they aren't the podcast's ([Credits](fields.md#credits)) |
 | `identifiers` | `array` of URI | no | What it's known by elsewhere, such as the GUID in its RSS feed, if that's a URL ([Identifiers](fields.md#identifiers)) |

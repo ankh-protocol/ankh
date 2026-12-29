@@ -30,7 +30,7 @@ bridge can use an issue's number on another site.
 | --- | --- | --- | --- |
 | `repository` | `address` | yes | The [Repository](repository.md) it's about, by its address |
 | `title` | `string` | yes | What it's about, in a line |
-| `content` | `string` | yes | The rest, in Markdown; `""` if the title says it all |
+| `content` | `string` | yes | The rest, in [Markdown](fields.md#markdown); `""` if the title says it all |
 | `topics` | `array` of `string` | no | What sort of issue its author says it is, lowercase, no `#`: `bug` |
 | `mentions` | `array` of URI | no | SHOULD have the repository's author, so they are told, and anyone the text names ([Mentions](fields.md#mentions)) |
 | `media` | `array` of `media` | no | Screenshots and other files, up to 20 ([Media and emoji](media.md)) |
@@ -47,9 +47,8 @@ delete it.
   ([11 §3](../spec/11-homes.md#3-publishing)), or they may never find it.
 - **What answers it is a [Comment](comment.md)**, whose first ancestor is the
   issue's address. Agreeing is a [Reaction](reaction.md).
-- Markdown is someone else's. Clients MUST NOT run HTML that's in it, and SHOULD
-  NOT fetch images it names until asked, as their servers would learn who reads.
-  Those in `media` are named by their CIDs.
+- **Files in `media` that the text doesn't show** ([Pictures](fields.md#pictures)) are shown
+  after it, in order.
 
 ## Queries
 

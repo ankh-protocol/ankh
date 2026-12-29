@@ -45,7 +45,7 @@ version, and whoever knows both knows its address.
 | `app` | `address` | yes | The [App](app.md) it's a version of, by its address |
 | `version` | `string` | yes | What the version is called, without a `v`: `1.4.0`, `2.0.0-rc.1` |
 | `channel` | `string` | yes | Whom it's for ([Channels](#channels)) |
-| `content` | `string` | no | What's new in it, in Markdown |
+| `content` | `string` | no | What's new in it, in [Markdown](fields.md#markdown). Its pictures are only links, as a release has no `media` |
 | `state` | `string` | no | `withdrawn`: nobody should use it any more ([Withdrawing one](#withdrawing-one)) |
 | `commit` | `string` | no | The Git commit it was built from, in full, in the app's `source` |
 | `files` | `array` of files | yes | What there is to install, 1 to 64 ([below](#files)) |

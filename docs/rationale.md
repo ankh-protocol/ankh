@@ -3247,12 +3247,40 @@ word, as Nostr's `L` tags have. Whose word it is already says how to take it.
   format of our own that no editor writes.
 - Writers have Markdown already, and it's readable as it is, so `$text` and clients
   that know none of it still work.
-- CommonMark says exactly how it's read, unlike the Markdown before it. HTML is left out as
-  someone else's code in a reader's page.
+- Its slot is a name, as links to an article are read by people and last for years.
+
+### One Markdown, without HTML
+
+**Every kind with Markdown has the same: CommonMark, GitHub's four extensions, and HTML
+shown as text** ([Markdown](../kinds/fields.md#markdown)).
+
+- One client shows articles, issues and releases, and what works in one should in all.
+- CommonMark says exactly how it's read, unlike the Markdown before it, and comes with tests.
+  It's named by its version, so a later one can't change what a signed text says.
+- GitHub's extensions are the only ones that are specified as exactly, and most libraries
+  have them. Footnotes, alerts and formulas have no such text: GitHub itself has them, but
+  not in its specification, and each library reads them a little differently.
+- **HTML is someone else's code in a reader's page.** Cleaning it is a list of tags and
+  attributes that has to be right in every client, and holes in such lists are
+  found every year. An app without a browser in it couldn't show it at all.
+- **It's shown, not dropped**, so that readers see what was signed. If some clients left it out,
+  a comment could tell one reader what another never sees.
+- It's found as CommonMark does and then shown, as any library's tree has it. To have none
+  to find would read better, as Markdown in a `<div>` would still work, but many libraries
+  can't turn it off.
 - **Only pictures in `media` load.** Otherwise a text could name any server, which would learn
   who reads it. It also gives each a size, a hash and a place on the page before
   it's there.
-- Its slot is a name, as links to an article are read by people and last for years.
+- **Links have a list of schemes**, not a list of those that are refused, which would miss
+  the next one. Those within a page would need every client to name headings alike, and
+  CommonMark doesn't say how.
+- A line break alone is a space, so a text wrapped at 80 columns, as commit messages
+  and changelogs are, isn't ragged on a phone.
+
+The costs: a `<br>` in a table, or a comment left from a template, is there to see. Who
+types a line break in an issue may have meant one. And an essay's footnotes
+have to be links or a list at its end. Rejected: a few safe tags, since each brings
+attributes and nesting with it, and a dialect of our own, which no editor writes.
 
 ### A list is a record for each thing on it
 

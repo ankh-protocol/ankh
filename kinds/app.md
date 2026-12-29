@@ -45,7 +45,7 @@ its releases and updates go by.
 | --- | --- | --- | --- |
 | `name` | `string` | yes | What it's called |
 | `summary` | `string` | no | What it does, in a sentence or two |
-| `content` | `string` | no | All about it, in Markdown |
+| `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |
 | `icon` | `avatar` | no | Its icon ([Media and emoji](media.md)) |
 | `media` | `array` of `media` | no | Screenshots and videos of it, the best first ([Media and emoji](media.md)) |
 | `topics` | `array` of `string` | no | What it's for: lowercase, no `#` |

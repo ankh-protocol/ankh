@@ -41,7 +41,7 @@ before it starts, and stay once it's over, with its recording.
 | `recording` | URI | no | Where to watch it afterwards: a web page, a video file, or a [Post](post.md) or an [Episode](episode.md) that has it |
 | `viewers` | `integer` | no | How many are watching, as its author counts |
 | `summary` | `string` | no | A sentence or two, to show in a list |
-| `content` | `string` | no | All about it, in Markdown, as an [Article](article.md#the-text) has it |
+| `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |
 | `image` | `image` | no | The one picture that stands for it ([Media and emoji](media.md)) |
 | `links` | `array` of `{url, title}` | no | Web pages, the main one first |
 | `mentions` | `array` of URI | no | Who is in it, up to 128. They're told ([Mentions](fields.md#mentions)) |

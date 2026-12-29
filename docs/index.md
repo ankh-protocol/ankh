@@ -22,6 +22,7 @@ file in [Media and emoji](../kinds/media.md).
 | Limited key | One that may sign only some records | [01 §4.1](../spec/01-keys.md#41-limited-keys) |
 | Locator | Where relays keep what is said in a room | [The secret](../kinds/room.md#the-secret) |
 | Name of a key | The CID by which records name it | [01 §4](../spec/01-keys.md#4-key-records) |
+| Markdown | What the text of articles, issues and some others is written in | [Markdown](../kinds/fields.md#markdown) |
 | Nobody | `did:null:null`, the author of unsigned records | [01 §1.1](../spec/01-keys.md#11-nobody) |
 | Operation | Something a service does, which a token can be limited to | [09 §8](../spec/09-authentication.md#8-operations) |
 | Readers | The only ones relays serve a record to | [08 §12](../spec/08-queries.md#12-readers) |
