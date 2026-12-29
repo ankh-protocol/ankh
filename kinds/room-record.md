@@ -48,20 +48,19 @@ aad = UTF-8(C(the body without ciphertext))
   `locator` is this one's.
 - `padding`: as a sealed field's ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
 
-The room's secret is all it takes, so clients do it, not signers.
+The room is all it takes, so clients do it, not signers.
 
-**Opening:** find the version of the room whose locator it has, open it, strip
+**Opening:** find the room whose locator it has, open it, strip
 trailing spaces, and parse the rest, which MUST be the canonical form of a
 record. Ignore it unless that record:
 
 1. is well formed, with a correct `id`, and follows its kind, one with `publish`
    `refuse`;
 2. has this `locator`;
-3. is by a member of that version of the room;
-4. has the same `expires`, or neither has one;
+3. is by a member of the room;
+4. has the same `expires`, or neither has one; and
 5. is valid ([02 §8](../spec/02-records.md#8-validation)), its author's key
-   record fetched as for any record; and
-6. counts now ([Changing it](room.md#changing-it)).
+   record fetched as for any record.
 
 Two that hold the same record are one. Relays can't see who signed it, so they
 take one from a compromised key. Clients freeze it, as with a

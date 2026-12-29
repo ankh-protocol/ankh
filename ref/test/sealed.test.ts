@@ -11,7 +11,7 @@ import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '
 import { createRoomSecret } from '../src/rooms.ts';
 import { box, createWrap, seal, sealRecord, unbox, unseal } from '../src/sealed.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, kem, makeIdentity, seed } from './helpers.ts';
+import { at, kem, makeIdentity, membersSlot, seed } from './helpers.ts';
 
 const ivy = makeIdentity('nobody/ivy');
 const jon = makeIdentity('nobody/jon');
@@ -19,7 +19,7 @@ const IVY = kem('sealed/ivy');
 const key = keySlot(ivy.identity, IVY.key);
 const JON = kem('sealed/jon');
 const secrets = (k: string) => (k === key ? IVY.secretKey : k === keySlot(jon.identity, JON.key) ? JON.secretKey : undefined);
-const roomOf = (members: string[], name = 'Lunch') => createRecord({ author: jon.identity, signer: jon.signing(0), kind: ROOM_KIND, slot: 'q7f2', updated: at(5), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'], name } });
+const roomOf = (members: string[], name = 'Lunch') => createRecord({ author: jon.identity, signer: jon.signing(0), kind: ROOM_KIND, slot: membersSlot(members), updated: at(5), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'], name } });
 const room = roomOf([jon.identity, ivy.identity]);
 
 test('what is sealed opens with the key it was sealed to, for the same use and associated data, and unchanged', () => {
@@ -88,7 +88,7 @@ test('a wrap is valid, and its reader opens the record in it, which is still sig
   assert.throws(() => decryptRecord(w, kinds(), ivy.identity, () => undefined), /unsupported: .*doesn't have/);
   const { expires: _, ...lasting } = ROOM_DEFINITION;
   const brief: Definition = { ...lasting, name: 'brief' };
-  const expiring = createRecord({ author: jon.identity, signer: jon.signing(0), kind: kindOf(brief), slot: 'q7f2', updated: at(5), expires: at(90), body: room.body, lookup: kinds(brief) } as Parameters<typeof createRecord>[0]);
+  const expiring = createRecord({ author: jon.identity, signer: jon.signing(0), kind: kindOf(brief), slot: room.slot, updated: at(5), expires: at(90), body: room.body, lookup: kinds(brief) } as Parameters<typeof createRecord>[0]);
   assert.equal(createWrap(expiring, ivy.identity, IVY.key, at(1)).expires, at(90));
 });
 
@@ -154,7 +154,7 @@ test('what\'s inside must be a record of a kind for sealing, known to the signer
   assert.throws(() => open(holding(toJon)), /readers don't include/);
   assert.throws(() => open(holding(w, WRAP_KIND)), /isn't for sealing/, 'a wrap in a wrap');
   const INVOICE: Definition = { ...ROOM_DEFINITION, name: 'invoice' };
-  const invoice = createRecord({ author: jon.identity, signer: jon.signing(0), kind: kindOf(INVOICE), slot: 'q7f2', updated: at(5), body: room.body, lookup: kinds(INVOICE) } as Parameters<typeof createRecord>[0]);
+  const invoice = createRecord({ author: jon.identity, signer: jon.signing(0), kind: kindOf(INVOICE), slot: room.slot, updated: at(5), body: room.body, lookup: kinds(INVOICE) } as Parameters<typeof createRecord>[0]);
   assert.throws(() => open(holding(invoice, invoice.kind)), (e: Error) => /unsupported: .*no definition/.test(e.message) && !e.message.includes(invoice.kind), 'the client isn\'t told which kind');
   assert.deepEqual(open(holding(invoice, invoice.kind), INVOICE).kinds, [invoice.kind]);
 });

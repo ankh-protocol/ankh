@@ -29,7 +29,6 @@ export const SIGNS = {
   G26: ['𓅝', 'The ibis of Thoth, on his standard'],
   G36: ['𓅨', 'A swallow'],
   G39: ['𓅭', 'A pintail duck, a bird of passage'],
-  G40: ['𓅮', 'A pintail duck, taking off'],
   H6: ['𓆄', 'A feather, which hearts were weighed against'],
   H8: ['𓆇', 'An egg, not hatched yet'],
   L1: ['𓆣', 'The scarab: to become'],

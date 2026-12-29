@@ -7,10 +7,10 @@ import { test } from 'node:test';
 import { keySlot } from '../src/algs.ts';
 import { ENCRYPTION_KEY_KIND, kindOf, kinds, MESSAGE_KIND, ROOM_KIND, STANDARD_DEFINITIONS } from '../src/kinds.ts';
 import type { Query } from '../src/query.ts';
-import { checkRoom, createRoomRecord, createRoomSecret, isDirect, openRoomRecord, roomLocator } from '../src/rooms.ts';
+import { checkRoom, createRoomRecord, createRoomSecret, openRoomRecord, roomLocator, roomMembers } from '../src/rooms.ts';
 import { createWrap } from '../src/sealed.ts';
 import type { AnkhRecord } from '../src/record.ts';
-import { kem, makeIdentity, record, storeWith, T0, at, type TestIdentity } from './helpers.ts';
+import { kem, makeIdentity, membersSlot, record, storeWith, T0, at, type TestIdentity } from './helpers.ts';
 
 const heidi = makeIdentity('heidi');
 const ivy = makeIdentity('ivy');
@@ -36,11 +36,12 @@ function guide<T>(sort: string, heading: string, me: TestIdentity, locators: str
   });
 }
 
-const room = (by: TestIdentity, other: TestIdentity, ms = 1) =>
-  record(by, { kind: ROOM_KIND, slot: other.identity, at: ms, body: { secret: createRoomSecret(), members: [by.identity, other.identity], relays: ['https://relay.example.com'] } });
-const locatorOf = (r: AnkhRecord) => roomLocator(r.body.secret as string);
+const room = (by: TestIdentity, other: TestIdentity, ms = 1) => {
+  const members = roomMembers([by.identity, other.identity]);
+  return record(by, { kind: ROOM_KIND, slot: membersSlot(members), at: ms, body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'] } });
+};
 const say = (by: TestIdentity, r: AnkhRecord, content: string, ms: number) =>
-  createRoomRecord(record(by, { kind: MESSAGE_KIND, slot: `s${ms}`, at: ms, body: { locator: locatorOf(r), content } }), r);
+  createRoomRecord(record(by, { kind: MESSAGE_KIND, slot: `s${ms}`, at: ms, body: { locator: roomLocator(r), content } }), r);
 
 test('the guide finds wraps of rooms to the reader, for them alone, and goes on from the last', () => {
   const s = storeWith(NOW, [heidi, ivy, eve]);
@@ -63,16 +64,13 @@ test('the guide finds wraps of rooms to the reader, for them alone, and goes on 
 test('the guide reads several rooms at once, or the latest of one, as nobody', () => {
   const s = storeWith(NOW, [heidi, ivy, eve]);
   const [one, two, other] = [room(heidi, ivy), room(eve, heidi), room(eve, ivy)] as const;
-  for (const r of [one, two, other]) {
-    checkRoom(r);
-    assert.ok(isDirect(r));
-  }
+  for (const r of [one, two, other]) checkRoom(r);
   const said = [say(heidi, one, 'Lunch?', 10), say(eve, two, 'Hi', 20), say(ivy, one, 'Yes!', 30), say(eve, other, 'Psst', 40)];
   for (const e of said) assert.deepEqual(s.publish(e, eve.identity), { ok: true });
-  const [all, latest] = guide<Query>('query', '## 3. Read the messages', heidi, [locatorOf(one), locatorOf(two)]);
+  const [all, latest] = guide<Query>('query', '## 3. Read the messages', heidi, [roomLocator(one), roomLocator(two)]);
   assert.deepEqual(s.query(all!).map((e) => e.id), said.slice(0, 3).map((e) => e.id));
   assert.deepEqual(s.query(latest!).map((e) => openRoomRecord(e, one, lookup).body.content), ['Yes!', 'Lunch?']);
-  const [, push] = guide<Record<string, Query>>('push-queries', '## 6. Notify', heidi, [locatorOf(one), locatorOf(two)]);
+  const [, push] = guide<Record<string, Query>>('push-queries', '## 6. Notify', heidi, [roomLocator(one), roomLocator(two)]);
   const live = s.live(push!.rooms!);
   assert.deepEqual(said.map((e) => live.matches(e)), [true, true, true, false]);
 });

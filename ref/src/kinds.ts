@@ -1132,11 +1132,12 @@ const LOCATOR: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' };
 /**
  * kinds/room.md: a room, a conversation of up to 64 people: who is in it, and
  * the secret that opens it. It goes to each of them in a wrap, never published
- * by itself. Its slot is the other person of a chat between two, or random.
+ * by itself. Its slot is made from who is in it, so the same people's rooms have
+ * the same one, whoever made them.
  */
 export const ROOM_DEFINITION: Definition = {
   name: 'room',
-  slot: { type: 'string', min: 1, max: 256 },
+  slot: { type: 'cid', from: ['body.members'] },
   publish: 'refuse',
   expires: 'forbidden',
   readers: ['body.members'],
@@ -1236,13 +1237,6 @@ export const MESSAGE_REACTION_DEFINITION: Definition = {
     },
     required: ['locator', 'subject', 'reactions'],
   },
-};
-
-/** kinds/room-leave.md: that its author has left a room, or, by its owner, that the group has ended. */
-export const ROOM_LEAVE_DEFINITION: Definition = {
-  name: 'room-leave',
-  publish: 'refuse',
-  body: { type: 'object', fields: { locator: LOCATOR }, required: ['locator'] },
 };
 
 /** kinds/repository.md: the name of an object of Git's, by SHA-1 or SHA-256. */
@@ -1437,7 +1431,6 @@ export const ROOM_KIND = kindOf(ROOM_DEFINITION);
 export const ROOM_RECORD_KIND = kindOf(ROOM_RECORD_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
-export const ROOM_LEAVE_KIND = kindOf(ROOM_LEAVE_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const APP_KIND = kindOf(APP_DEFINITION);
 export const RELEASE_KIND = kindOf(RELEASE_DEFINITION);
@@ -1492,7 +1485,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'room-record': ROOM_RECORD_DEFINITION,
   message: MESSAGE_DEFINITION,
   'message-reaction': MESSAGE_REACTION_DEFINITION,
-  'room-leave': ROOM_LEAVE_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
   'channel-request': CHANNEL_REQUEST_DEFINITION,
   site: SITE_DEFINITION,

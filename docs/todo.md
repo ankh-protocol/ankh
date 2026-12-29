@@ -146,25 +146,39 @@ which.
 
 ### Communities
 
-What Discord and Slack do: many channels, roles, thousands of people, and staff
-who aren't always the owner. It would be kinds of its own, on what
-[rooms](../kinds/room.md) use. A sketch:
+What Discord and Slack do: many channels, roles, and people who come and go, from a
+family to thousands. A [Room](../kinds/room.md) is for people who don't change, with
+nobody in charge, and this is for the rest. It would be kinds of its own. A sketch:
 
-- **A channel is a room's secret**: messages in it are the same room records, so
-  relays can't tell a community from a group chat, nor who is in it. Who can
-  read a channel is who has its secret.
-- **What a community is** (its channels, roles, members and bans) can't be in
-  records by nobody that any member could write: one of them could bury it in
-  junk. It would be in a kind that is `unlisted` too, but signed by an
-  identity made for the community, so relays refuse everyone else's. Staff
-  hold limited keys of it ([01 §4.1](../spec/01-keys.md#41-limited-keys)), which
-  the owner can revoke, and what they sign inside says who did what.
-- **Members don't get a wrap for every change.** New secrets go out in one
-  record that has them for each remaining member, or for each role.
-- Open: how a ban takes effect in channels of thousands, how often secrets then
-  change, invitations by link, whether staff's order of changes needs one
-  relay's `meta.seq` ([02 §4.2](../spec/02-records.md#42-metaseq)), and what
-  [Concord](https://github.com/concord-protocol/concord) has learned of each.
+- **A channel is read and written as a room is.** What's said in it are the same
+  [Room record](../kinds/room-record.md)s and [Message](../kinds/message.md)s, so relays
+  can't tell one from a group chat, nor who is in it. Only where the secret comes from
+  differs, and whose messages count.
+- **Its identity is its own**, whose root the founder keeps and seldom uses, so that a
+  community can be handed on. The founder acts as themselves, in its highest role.
+- **Members share a secret.** The key of a channel that all may read is made from it, and
+  another has a secret of its own, sent to those whose roles let them in.
+- **What only some may write is signed by a key they share**: what the community is (its
+  channels, roles and bans), and channels for announcements. Readers ask only for what
+  that key signed, so members can't bury it in junk. Who did what is signed inside.
+- **What someone did counts by the powers they had then.** Time is cut into terms. Each
+  opens with a list of the staff and what they may do, signed by someone whom the term
+  before allowed to, and any change of the staff opens another. So nothing has to be judged
+  again when someone loses a role. Of two terms that follow the same one, the branch
+  that the highest in rank signed counts, so nobody who was removed can go on from
+  before they were.
+- **A ban** has every client leave someone out at once. Then the secrets change, and each
+  member who remains fetches theirs, not everyone's.
+- **An invitation** is a link that works while nobody is there, and can be withdrawn.
+
+To find out first:
+
+- **Whether terms hold**: with staff who act at once, relays that hold something back, and
+  dates that lie. A simulation should try to break them.
+- **What a new secret costs** in a community of 1,000 and of 10,000, as ML-KEM takes over a
+  kilobyte for each member. Perhaps each could share a key with the staff once, and
+  later ones go under that.
+- What [Concord](https://github.com/concord-protocol/concord) has learned of each.
 
 ### Comparing relays
 

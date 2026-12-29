@@ -1,20 +1,21 @@
 # Room
 
-A **room** is a private conversation, of two people or a group of up
-to 64. Its record holds a secret, and goes to each of them once, in a
-[Wrap](wrap.md). From then on, all they say is encrypted under that secret, and
-kept once on the room's relays, which can't tell who is in it.
+A **room** is a private conversation: a direct message, a group chat of up to
+64, or notes to oneself. It is between the people in it, who never change and
+are all alike: nobody owns it. Its record holds a secret, and goes to each of
+them once, in a [Wrap](wrap.md). From then on, all they say is encrypted under
+that secret, and kept once on the room's relays, which can't tell who is in it.
 
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<room>",
-  "slot": "did:key:uoCQ1CJy…dKsw",
+  "slot": "bafkreif4…",
   "published": "2026-12-20T11:02:40.000Z",
   "updated": "2026-12-20T11:02:40.000Z",
   "body": {
     "secret": "n3Vb…",
-    "members": ["did:key:uoCQVf6g…tppw", "did:key:uoCQ1CJy…dKsw"],
+    "members": ["did:key:uoCQ1CJy…dKsw", "did:key:uoCQVf6g…tppw"],
     "relays": ["https://relay.example.com"]
   },
   …
@@ -22,19 +23,18 @@ kept once on the room's relays, which can't tell who is in it.
 ```
 
 What people say in it is in [Room record](room-record.md)s, each holding a
-[Message](message.md), a [Message reaction](message-reaction.md), a
-[Room leave](room-leave.md), or a record of
+[Message](message.md), a [Message reaction](message-reaction.md), or a record of
 [any other kind made for rooms](#kinds-for-rooms).
 
 ## The least an app needs
 
-To send and get direct messages:
+To send and get private messages:
 
 1. **Read** the user's wraps of kind `room` from their homes, and have the
    signer decrypt them. Keep them: that's every conversation.
 2. **For each**, [derive](#the-secret) the locator and the key, and subscribe
    to the locator on the room's relays.
-3. **To write** to someone there's no room with, [make one](#starting).
+3. **To write** to people there's no room with, [make one](#starting).
 4. **Send** a signed `message`, encrypted under the key.
 
 The signer opens one wrap for each room, and signs what the user sends. The app
@@ -45,7 +45,7 @@ does the rest. [Direct messages](../docs/messages.md) goes through it step by st
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `secret` | `base64url` | yes | 32 random bytes, which open the room ([below](#the-secret)) |
-| `members` | `array` of `identity` | yes | Everyone in it, its author too |
+| `members` | `array` of `identity` | yes | Everyone in it, its author too, in the order of their characters' code points |
 | `relays` | `array` of `url` | yes | Base URLs ([07 §1.1](../spec/07-relays.md#11-relay-urls)) of the 1–3 relays that keep it. Each holds all of it |
 | `name` | `string` | no | What a group is called |
 | `avatar` | `avatar` | no | A group's picture, encrypted ([Media and emoji](media.md)) |
@@ -53,37 +53,46 @@ does the rest. [Direct messages](../docs/messages.md) goes through it step by st
 The body is open, so an app can add settings of its own
 ([Names](design.md#names)).
 
-- **A slot that is an identity** makes the room one between it and the author,
-  who are its only members. With the author's own, it's for notes to
-  themselves. Such a room has no `name` or `avatar`.
-- **Any other slot** makes it a **group**, its author the **owner**. Slots are
-  random ([Storage and slots](design.md#storage-and-slots)).
-- A room whose author isn't a member, or that breaks the first rule, is
-  ignored. Relays never see it, so clients check.
+**The slot is made from `members`** ([03 §3.2](../spec/03-definitions.md#32-slot)),
+so rooms of the same people have the same one, whoever made them. **They are one
+conversation**, and its name is the slot.
+
+| Members | It is |
+| --- | --- |
+| Its author | notes to themselves |
+| Two | a direct message |
+| 3 to 64 | a **group** |
+
+A room is ignored if its author isn't a member, if `members` isn't in order, or
+if it has a `name` or an `avatar` and isn't a group: a person goes by their own.
+Relays never see it, so clients check.
 
 ## The secret
 
 ```notation
-locator = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/room/locator", 32)
-key     = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/room/key", 32)
+locator = HKDF-SHA256(ikm = secret, salt = UTF-8(slot), info = "ankh/v1/room/locator", 32)
+key     = HKDF-SHA256(ikm = secret, salt = UTF-8(slot), info = "ankh/v1/room/key", 32)
 ```
 
 - `locator`, in base64url, is where relays keep what is said
   ([Room record](room-record.md)). It tells nothing of the key.
 - `key` encrypts it.
-- The secret is made at random for each room, and never used for another.
+- The secret MUST be made at random for each conversation.
+- The slot is the room's, so what is said among some people can't be shown as
+  said among others, even by one of them who gives another room the same secret.
 
 ## Starting
 
-1. Choose the relays: the author's homes will do ([11](../spec/11-homes.md)).
-2. **Open the room on each**: publish a room record there, authenticated. From
+1. Look for a room of the same people first. If there's one, write there.
+2. Choose the relays: the author's homes will do ([11](../spec/11-homes.md)).
+3. **Open the room on each**: publish a room record there, authenticated. From
    then on, the relay takes others from anyone who knows the locator
    ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)). If there's
    nothing to say yet, its `ciphertext` is a type
    ([06 §2](../spec/06-encryption.md#2-sealing)) and 2,088 random bytes, as long as
    a short message's. It looks like any other, and readers skip it, as it doesn't
    open.
-3. Have the signer sign the `room`, and send each member, the author too, a
+4. Have the signer sign the `room`, and send each member, the author too, a
    wrap of it ([Sending](wrap.md#sending)).
 
 Messages can follow at once: nobody has to answer first.
@@ -93,63 +102,61 @@ Clients SHOULD ask before they show it among the others, and MUST NOT connect
 to its relays until the user opens it: whoever made it chose them, and would
 learn the user's network address.
 
-## The current version
+## The current room
 
-A conversation may have several versions of its room, each with a secret. The
-**current** one is where people write:
+A conversation may have many rooms: each member may make one, and any number of
+versions of it. The **current** one is the one that [04 §1](../spec/04-versions.md#1-addresses-and-versions)
+would choose if they were all versions at one address. It says where people write,
+and what the conversation is called.
 
-| Conversation | Its versions | Current |
-| --- | --- | --- |
-| A group | those at its address, all by its owner | by [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
-| Between two | those of either person's room with the other | the same rule, over both addresses |
+So if two people start a conversation at once, both write to the later room as
+soon as they have both, and lose nothing said in the other.
 
-So if two people start a room with each other at once, both write to the later
-one as soon as they have both, and lose nothing said in the other.
-
-- Clients show all versions of a conversation as one.
-- **Keep every version.** An old secret still opens what was said under it, and
+- Clients show what is said in all of a conversation's rooms as one.
+- **Keep every room.** An old secret still opens what was said under it, and
   nothing else does. Clients MUST NOT delete a wrap of a `room` for having read
   it: it's how the user's next device gets it.
 - One dated in the future doesn't count until then.
 
 ## Changing it
 
-The owner of a group publishes a new version
-([04 §1.1](../spec/04-versions.md#11-editing)), and sends it to each member in
-a wrap, as at the start.
+**Any member may change the secret, the relays, the name or the picture.** They
+publish their own room with these people, a first one or a new version of it
+([04 §1.1](../spec/04-versions.md#11-editing)), and send it to each member in a
+wrap, as at the start.
 
-- **If `members` changes, `secret` MUST too**, whether someone joins or leaves.
-  So who is removed can't read what follows, and who joins can't read what
-  came before.
-- If only `name`, `avatar` or `relays` changes, the secret MAY stay.
-- New relays are opened first, as at the start.
-- To let someone who joins read what came before, the owner sends them the
-  older versions too. `readers` lets signers open only those that name them, so
-  that takes new versions with old secrets, which clients SHOULD NOT make
-  unless the user asks.
-- Between two, either person makes a new version, of their own room with the
-  other: when a secret has leaked, or a relay is gone.
+- **It has everything**, not only what changed: what stays is copied from the
+  current room, the secret too.
+- Change the `secret` when it may have leaked. It protects only what's said after.
+- A new locator, or new relays, are opened first, as at the start.
+- `updated` MUST be later than the current room's, or it changes nothing.
 
-**Only the owner** changes a group. If the owner is gone, a member starts
-another. Several people changing one at once would need a way to agree on whose
-change counts ([rationale](../docs/rationale.md#a-group-has-one-owner)).
+**Others go on writing to the old room until they have the new one**, so clients
+SHOULD keep subscribing to it for a day, and then stop.
 
-**After a change**, others go on writing to the old version until they have the
-new one:
+What the user has scheduled ([07 §7](../spec/07-relays.md#7-scheduled-records))
+would be published under the old secret, where nobody looks by then. Clients
+SHOULD cancel it, and schedule it again in the new room.
 
-- Clients SHOULD keep subscribing to an old version's locator for a day, and
-  then stop.
-- What is found there by someone who isn't in the current version, dated after
-  it, doesn't count. They still have the old secret, and may write.
-- What the user has scheduled ([07 §7](../spec/07-relays.md#7-scheduled-records))
-  would be published under the old secret, where nobody looks by then. Clients
-  SHOULD cancel it, and schedule it again in the new version.
+## Other people
 
-## Leaving
+**Who is in a conversation never changes.** With one more, or one less, it's
+another conversation, with a secret of its own. To add someone, or to go on
+without someone, start one with those who should be in it.
 
-A member publishes a [Room leave](room-leave.md), and their client stops
-reading. The owner's client SHOULD then make a version without them, since they
-still have the secret. The owner's own ends the group.
+- Clients SHOULD offer that where people look for how to add or remove someone,
+  with the name and picture filled in, and say that what was said before stays
+  where it is. Whoever is new can't read it.
+- If there was one of the same people before, it goes on there.
+- **To leave**, the user's client stops reading, and remembers that
+  ([Private data](design.md#private-data)). Others aren't told, unless the user
+  tells them. They can go on writing where the user has the secret, or start one
+  without them.
+- Whoever won't stop renaming a group, or fills it with junk, is left out the same
+  way.
+
+A group that people join and leave, with someone to say who may, needs more than
+this ([to do](../docs/todo.md#communities)).
 
 ## Reading
 
@@ -188,7 +195,8 @@ An app that isn't running hears of a room by registering its locator
 - The relay can't tell a message from an edit, a reaction, or what the user
   sent from another device. The app opens it to know, and then updates what it
   shows for the room rather than say that a message is new.
-- When a room gets a new version, or the user leaves, the app registers again.
+- When a room's secret or relays change, or the user leaves, the app registers
+  again.
 
 ## Kinds for rooms
 
@@ -197,8 +205,8 @@ Anyone can make a kind to be used in rooms, such as a poll. It has:
 - `publish` `refuse` ([03 §3.9](../spec/03-definitions.md#39-publish)), so a
   member who hands one to relays bare is refused;
 - a required field `locator`, a `string` with the pattern `[A-Za-z0-9_\-]{43}`,
-  that says which room, and which version, the record is for. It's signed, so
-  nobody can move what someone said to another room.
+  that says which room the record is for. It's signed, so nobody can move what
+  someone said to another room.
 
 What clients do with records applies to those in rooms:
 
@@ -213,7 +221,7 @@ What clients do with records applies to those in rooms:
 ## What a room doesn't protect
 
 - **From a leak.** Whoever has a secret reads all that was said under it. A new
-  version protects what follows. Whoever has a member's decapsulation key opens
+  secret protects what follows. Whoever has a member's decapsulation key opens
   their wraps, and so every room they were sent
   ([06 §1](../spec/06-encryption.md#1-encryption-keys)). What should be gone by
   then has `expires`.
@@ -236,7 +244,7 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "room",
-  "slot": { "type": "string", "min": 1, "max": 256 },
+  "slot": { "type": "cid", "from": ["body.members"] },
   "publish": "refuse",
   "expires": "forbidden",
   "readers": ["body.members"],

@@ -57,7 +57,6 @@ const ICONS = {
   dot: '<circle cx="12" cy="12" r="9"/><path d="M12 12h.01"/>',
   mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   flag: '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>',
-  leave: '<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>',
   bookmark: '<path d="M6 3h12v18l-6-5-6 5z"/>',
   pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
   tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8 8h.01"/>',
@@ -531,7 +530,7 @@ const DRAWINGS: Record<string, Drawing> = {
   room: {
     caption: 'As an app might show it, to those in the room',
     draw: (v) => [
-      div('pv-head', v.person('slot', { note: 'The slot is a person, so this room is between them and its author.' }), v.part('body/members', [...v.each('body/members').map((p) => avatar(nameOf(v.text(p)))), `${v.each('body/members').length} people`], { className: 'pv-stack' })),
+      div('pv-head', v.part('body/members', [...v.each('body/members').map((p) => avatar(nameOf(v.text(p)))), `${v.each('body/members').length} people`], { className: 'pv-stack' })),
       div(
         'pv-facts',
         fact('Started', v.person('author'), v.when('published')),
@@ -560,13 +559,6 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-room', icon('lock'), ' Room ', v.plain('body/locator')),
       div('pv-chat', v.fetched('body/subject', 'Lunch?'), line(v.each('body/reactions').map((p) => v.part(p, v.text(p), { className: 'pv-reaction' })), v.person('author'), v.when('published', time))),
-    ],
-  },
-  'room-leave': {
-    caption: 'As an app might show it, to those in the room',
-    draw: (v) => [
-      div('pv-room', icon('lock'), ' Room ', v.plain('body/locator')),
-      div('pv-event', icon('leave'), v.person('author'), 'left the room', v.when('published')),
     ],
   },
   site: {

@@ -59,10 +59,9 @@ const GROUPS: Record<string, Record<string, Start>> = {
     'private-follow': { body: { subject: IVY, protocol: 'ankh' } },
     'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
     draft: { body: { draft: { kind: POST_KIND, body: { content: 'Life, prosperity,' } } } },
-    room: { slot: IVY, body: { secret: SECRET, members: [YOU, IVY], relays: ['https://relay.example.com'] } },
+    room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com'] } },
     message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
     'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },
-    'room-leave': { body: { locator: LOCATOR } },
   },
   Development: {
     site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },

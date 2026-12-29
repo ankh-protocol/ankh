@@ -53,11 +53,10 @@ for SHOULD use it, so that apps can read what others write.
 | `tip` | That its author paid someone, by whatever means | none: regular | [Tip](tip.md) |
 | `tip-receipt` | That a tip arrived, as whoever it was to says | made from its subject | [Tip receipt](tip-receipt.md) |
 | `wrap` | A record sealed to one reader, from nobody | none: regular | [Wrap](wrap.md) |
-| `room` | A private conversation, of two people or a group, and the secret that opens it | the other person, or random | [Room](room.md) |
+| `room` | A private conversation, of two people or a group, and the secret that opens it | made from its members | [Room](room.md) |
 | `room-record` | What relays see of anything said in a room | none: regular | [Room record](room-record.md) |
 | `message` | Something said in a room | random | [Message](message.md) |
 | `message-reaction` | Someone's reactions to one message | made from its subject | [Message reaction](message-reaction.md) |
-| `room-leave` | That someone left a room | none: regular | [Room leave](room-leave.md) |
 | `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |

@@ -4463,9 +4463,10 @@
       "definition": {
         "name": "room",
         "slot": {
-          "type": "string",
-          "min": 1,
-          "max": 256
+          "type": "cid",
+          "from": [
+            "body.members"
+          ]
         },
         "publish": "refuse",
         "expires": "forbidden",
@@ -4577,7 +4578,7 @@
           "open": true
         }
       },
-      "id": "bafkreiebchs3b4275lck6ad6yi77sinaa3vykbojv7nxqvilwoc5hsvcp4",
+      "id": "bafkreifeexr7qykakcetrax2e4zwxz3udtyknu2dcm2j5amelxa6egqegy",
       "indexes": {
         "body.members": [
           "exact"
@@ -5376,27 +5377,6 @@
         }
       },
       "id": "bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q",
-      "indexes": {}
-    },
-    {
-      "name": "room-leave (the spec's)",
-      "definition": {
-        "name": "room-leave",
-        "publish": "refuse",
-        "body": {
-          "type": "object",
-          "fields": {
-            "locator": {
-              "type": "string",
-              "pattern": "[A-Za-z0-9_\\-]{43}"
-            }
-          },
-          "required": [
-            "locator"
-          ]
-        }
-      },
-      "id": "bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm",
       "indexes": {}
     },
     {

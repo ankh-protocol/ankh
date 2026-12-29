@@ -43,7 +43,6 @@ import {
   MESSAGE_KIND,
   MESSAGE_REACTION_KIND,
   ROOM_KIND,
-  ROOM_LEAVE_KIND,
   ROOM_RECORD_KIND,
   WRAP_KIND,
   slotFrom,
@@ -92,10 +91,9 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(CHANNEL_REQUEST_KIND, 'bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky');
   assert.equal(WRAP_KIND, 'bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy');
   assert.equal(MESSAGE_KIND, 'bafkreidtndzwqfovrt3k3bqtircvqbmlqiux66qcqv34w2hpfpsix7t6rq');
-  assert.equal(ROOM_KIND, 'bafkreiebchs3b4275lck6ad6yi77sinaa3vykbojv7nxqvilwoc5hsvcp4');
+  assert.equal(ROOM_KIND, 'bafkreifeexr7qykakcetrax2e4zwxz3udtyknu2dcm2j5amelxa6egqegy');
   assert.equal(ROOM_RECORD_KIND, 'bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm');
   assert.equal(MESSAGE_REACTION_KIND, 'bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q');
-  assert.equal(ROOM_LEAVE_KIND, 'bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm');
   assert.equal(POST_KIND, 'bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu');
   assert.equal(COMMENT_KIND, 'bafkreieskyusubijfcz3diiodxgtn4qa7gp5t22nno4kxadc5y3x3dmuai');
   assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');

@@ -332,7 +332,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `repository-state` | Where a repository's branches are, and its packs | [Repository state](../kinds/repository-state.md) |
 | `repost` | Something passed on | [Repost](../kinds/repost.md) |
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
-| `room-leave` | That someone left a room | [Room leave](../kinds/room-leave.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `site` | A website | [Site](../kinds/site.md) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |

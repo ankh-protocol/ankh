@@ -3382,8 +3382,8 @@ each, under that secret** ([Room](../kinds/room.md)).
 
 ### A room has one secret, not a ratchet
 
-**Everyone in a room, on every device, has the same secret until its members
-change** ([The secret](../kinds/room.md#the-secret)). There is no forward
+**Everyone in a room, on every device, has the same secret, until one of them
+replaces it** ([The secret](../kinds/room.md#the-secret)). There is no forward
 secrecy.
 
 - A ratchet, as Signal's or MLS's, gives each device keys of its own that change
@@ -3396,30 +3396,43 @@ secrecy.
   history. `expires` protects both.
 - An app needs HKDF, one cipher and a hash to take part. Private messages that
   few apps can do are ones that people send elsewhere, unencrypted.
-- A new version with a new secret does what matters most: who has left stops
-  reading, and a leak is ended.
+- A new secret does what matters most: it ends a leak. And other people are another
+  conversation, with a secret that whoever was left out never had.
 - Encryption is as post-quantum as the wraps that carry the secret: with no
   public keys in it, a room record gives a quantum computer nothing.
 
 Rejected: a secret for each message, made from the last by hashing, which needs
 all to be read in order and gives little when the first secret is kept.
 
-### A group has one owner
+### The people are the conversation
 
-**Only whoever made a group changes it**
-([Changing it](../kinds/room.md#changing-it)).
+**A room is named by who is in it, and who is in it never changes**
+([Other people](../kinds/room.md#other-people)).
 
-- It's a record at an address, whose versions already have one author and an
-  order. Everyone who has the same versions agrees which is current.
-- If several could change it, two could at once, each removing the other, or one
-  adding whom another removes. Each answer to that is a protocol of its own:
-  roles, an order all accept, and a way to show who was allowed what, when.
-  Groups that need it are communities ([to do](todo.md#communities)).
-- The cost: when the owner is gone, nobody can be added or removed. A new group
-  with the same people takes one tap.
+- **There's nothing to decide, so nobody has to.** No one can remove another, so it
+  doesn't matter who may, or what happens when two try at once. What members can
+  change (the name, the picture, the relays, the secret) harms nobody for long, as any
+  other can change it back, and the latest counts.
+- **One rule does for all.** Notes to oneself, two people and a group are the same
+  record, read and written alike. Two who start a conversation at once have started the
+  same one.
+- **Nobody can be lost.** A group doesn't depend on whoever started it.
+- Little is given up. Whoever joined later couldn't have read what came before, and
+  whoever was removed had to lose the secret. So it was another conversation, whatever
+  it was called.
 
-Between two people there's no owner. Each may make a room with the other, and
-the later counts, so neither waits for the other, nor loses anything.
+The costs: with someone new, a chat starts afresh, and the same people can't have two.
+
+Rejected:
+
+- **An owner, who alone adds and removes.** When the owner is gone, nobody can. Clients
+  would need rules for one who leaves, for what those who were removed say under the old
+  secret, and for whether a room is one person's or two people's.
+- **Several who may.** Two could remove each other, or one add whom another removes. Each
+  answer to that is a protocol of its own: roles, an order all accept, and a way to show
+  who was allowed what, when. Groups that need it are communities
+  ([to do](todo.md#communities)), however few are in them, and an app can show a
+  small one as it does a room.
 
 ### What is said in a room is signed
 
@@ -3429,7 +3442,9 @@ the later counts, so neither waits for the other, nor loses anything.
 - All members have the key, so only a signature says which of them wrote
   something.
 - It's checked like any other, edits are versions, and any kind can be made for
-  rooms. The `locator` in it keeps members from moving it to another room.
+  rooms. The `locator` in it keeps members from moving it to another room, and is
+  made from who is in it as well as the secret. From the secret alone, a member could
+  start a room with others under the same one, and show them there what was said here.
 - So it can be shown to others, as with wraps. Relays see no signature.
 
 **Members' names aren't on the outside**, nor a count of them: a record is by

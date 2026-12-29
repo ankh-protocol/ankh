@@ -358,6 +358,8 @@ nothing on Ankh, but it can show others that both are you, if you want that
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([Wrap](../kinds/wrap.md)) |
 | NIP-17: a gift wrap for each message and reader | one `wrap` for each reader starts a [Room](../kinds/room.md), and carries its secret. Each message is then one [Room record](../kinds/room-record.md), whoever reads it |
+| NIP-17: a chat is named by the people in it, and others are another chat | the same: a room's slot is made from its `members` ([rationale](rationale.md#the-people-are-the-conversation)) |
+| NIP-17's `subject`, changed by anyone | `name`, changed by a room of one's own with the same people ([Changing it](../kinds/room.md#changing-it)) |
 | NIP-17 kind 14 | `message` ([Message](../kinds/message.md)), which can be edited, deleted and reacted to |
 | NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([06 §3](../spec/06-encryption.md#3-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
 | `p` tag on a wrap | `to` |
@@ -367,7 +369,7 @@ nothing on Ankh, but it can show others that both are you, if you want that
 | recipient deletes a wrap | `deleters` `["body.to"]` ([04 §5](../spec/04-versions.md#5-deletion)) |
 | NIP-42 AUTH to read wraps | `readers` ([08 §12](../spec/08-queries.md#12-readers)) |
 | kind 10050 inbox relays | the reader's homes ([11 §3](../spec/11-homes.md#3-publishing)) to start a room, then the room's relays |
-| Marmot (MLS) | none, on purpose: a [Room](../kinds/room.md) has one secret for all its devices, and a new one when its members change ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)) |
+| Marmot (MLS) | none, on purpose: a [Room](../kinds/room.md) has one secret for all its members' devices ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)) |
 | Concord, communities | not yet ([to do](todo.md#communities)) |
 
 A wrap is one layer, not two, and carries no key or signature: about 4.7 KB,

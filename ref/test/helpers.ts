@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { createSigningKey, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, rawCid, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
-import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, MUTE_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, REPOST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, MUTE_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, ROOM_DEFINITION, REPOST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
 
@@ -341,6 +341,8 @@ export function on(to: AnkhRecord | string, above: (AnkhRecord | string)[] = [])
   return { parent: u(to), ancestors: [...above.map(u), u(to)], depth: above.length + 1 };
 }
 
+/** kinds/room.md: the slot of a room with these members. */
+export const membersSlot = (members: string[]) => slotFrom(ROOM_DEFINITION, { author: '', body: { members } })!;
 /** The slot of a reaction to a subject, a repost or a follow of it: made from its URI (kinds/reaction.md, kinds/repost.md, kinds/follow.md). */
 export function subjectSlot(subject: string): string {
   return slotFrom(REACTION_DEFINITION, { author: '', body: { subject } })!;

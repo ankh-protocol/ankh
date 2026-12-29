@@ -25,7 +25,7 @@ In this guide, `<me>` stands for the user's identity. Heidi is
 | To | Use |
 | --- | --- |
 | Let two people talk in private | A room: this guide |
-| Let up to 64 talk in private | A room too, with [a few differences](#8-groups) |
+| Let up to 64 talk in private | A room too, with [a name and a picture](#8-groups) |
 | Keep notes to oneself on every device | A room with only its author in it |
 | Send someone one sealed record, and no more | A [Wrap](../kinds/wrap.md) |
 
@@ -100,9 +100,9 @@ conversation by it.
 ### One conversation, several rooms
 
 Heidi and Ivy may have started a room with each other at the same time, or one
-of them replaced a secret that leaked. So gather the rooms between the same two
-people, whoever made each, and show them as one conversation. Read from all, and
-write to the [current one](../kinds/room.md#the-current-version).
+of them replaced a secret that leaked. So gather the rooms with the same `slot`,
+whoever made each, and show them as one conversation. Read from all, and write to
+the [current one](../kinds/room.md#the-current-room).
 
 ### From someone new
 
@@ -121,7 +121,7 @@ in an `encrypted` field ([Private data](../kinds/design.md#private-data)).
 
 ## 3. Read the messages
 
-Make the locator and the key from each room's `secret`
+Make the locator and the key from each room's `secret` and `slot`
 ([The secret](../kinds/room.md#the-secret)). Then subscribe on the room's
 `relays`, for all the rooms on one relay at once:
 
@@ -175,19 +175,19 @@ write there. If not:
 If there is none, or it's `revoked`, they can't be written to. Tell the user, and
 never fall back on an older key. Get the user's own in the same way.
 
-**Make the room**, and have the signer sign it. Its slot is the other person's
-identity, which makes it a room between two:
+**Make the room**, and have the signer sign it. Its slot is made from its
+`members` ([Fields](../kinds/room.md#fields)):
 
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<room>",
-  "slot": "did:key:uoCQ1CJy…dKsw",
+  "slot": "bafkreif4…",
   "published": "2026-12-27T10:00:00.000Z",
   "updated": "2026-12-27T10:00:00.000Z",
   "body": {
     "secret": "n3Vb…",
-    "members": ["did:key:uoCQVf6g…tppw", "did:key:uoCQ1CJy…dKsw"],
+    "members": ["did:key:uoCQ1CJy…dKsw", "did:key:uoCQVf6g…tppw"],
     "relays": ["https://relay.example.com"]
   },
   …
@@ -195,6 +195,7 @@ identity, which makes it a room between two:
 ```
 
 - `secret` is 32 new random bytes.
+- `members` is in order, which makes the slot the same for both of them.
 - `relays` can be the user's homes. Since they know the user, they can guess from
   the network address who writes there. Others know less.
 
@@ -309,27 +310,26 @@ relay, and with a push target of its own:
 
 | What happened | Do |
 | --- | --- |
-| The secret leaked, or a relay is gone | Make a new version of the user's room with that person, with a new secret or other relays, and send the wraps again ([Changing it](../kinds/room.md#changing-it)) |
+| The secret leaked, or a relay is gone | Make the user's own room with those people, or a new version of it, with a new secret or other relays, and send the wraps ([Changing it](../kinds/room.md#changing-it)) |
 | The user wants no more of someone | Mute them, and stop reading the room. The other person isn't told |
 | The signer can't open a wrap | It lacks the key: say that there's a conversation this device can't open |
 | A signing key was `compromised` | Show what it signed as unverified, unless the app had it before ([Reading](../kinds/wrap.md#reading)) |
-| The user's decapsulation key leaked | Have their signer change it ([06 §1](../spec/06-encryption.md#1-encryption-keys)), then give every room that the user can change a new secret |
+| The user's decapsulation key leaked | Have their signer change it ([06 §1](../spec/06-encryption.md#1-encryption-keys)), then give every conversation a new secret |
 
 A new secret protects only what's said after it.
 
 ## 8. Groups
 
-A group is the same room, with these differences:
+A group is the same room, of more people. Everything above holds: rooms with the
+same `slot` are one conversation, and the latest is where to write. Besides:
 
-- Its slot is random, it may have a `name` and an `avatar`, and each member gets
-  a wrap.
-- **Only its owner changes it**, by a new version sent to all its members.
-- **When the members change, so does the secret**, so that whoever left can't
-  read on, and whoever joins can't read back.
-- After a change, keep reading at the old locator for a day, for those who don't
-  have the new version yet, and
-  [leave out](../kinds/room.md#changing-it) what someone removed says there.
-- Members leave with a [Room leave](../kinds/room-leave.md).
+- It may have a `name` and an `avatar`, which **any member may change**, by a room
+  of their own with the same people ([Changing it](../kinds/room.md#changing-it)).
+- Each member gets a wrap.
+- **Nobody is added or removed.** To do either, start another conversation, of those
+  who should be in it ([Other people](../kinds/room.md#other-people)). Offer it
+  where users look for "Add someone", and say that it starts afresh.
+- To leave is to stop reading, and nobody is told.
 
 ## What it doesn't do
 

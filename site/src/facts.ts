@@ -206,14 +206,6 @@ export const FACTS: Record<SignName, Facts> = {
       'A duck beside a sun reads “Son of Ra”. Look for the pair just before a cartouche: it introduces the name the king was born with.',
     ],
   },
-  G40: {
-    read: 'Read pa: “to fly”.',
-    facts: [
-      'It’s the same kind of duck as the one that sits and means “son”. Opening its wings makes it another word.',
-      'Later on it was mostly the word “the”, which had the same sounds.',
-      'When a king died, he was said to have flown up to the sky.',
-    ],
-  },
   H6: {
     read: 'Read shu, and also maat: “truth”, “order”.',
     facts: [

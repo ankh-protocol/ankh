@@ -130,7 +130,6 @@ export const SECTIONS: Section[] = [
       kind('room-record', 'W1'),
       kind('message', 'G39'),
       kind('message-reaction', 'A32'),
-      kind('room-leave', 'G40'),
       kind('channel-message', 'N36'),
       kind('channel-request', 'U17'),
       { part: 'Development' },

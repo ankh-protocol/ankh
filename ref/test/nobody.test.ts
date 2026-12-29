@@ -16,7 +16,7 @@ import { createRoomSecret } from '../src/rooms.ts';
 import { validateRecord } from '../src/validate.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
 import { workOf } from '../src/work.ts';
-import { at, K, kem, makeIdentity, record, seed, storeWith, T0, teach, text } from './helpers.ts';
+import { at, K, kem, makeIdentity, membersSlot, record, seed, storeWith, T0, teach, text } from './helpers.ts';
 
 const ivy = makeIdentity('nobody/ivy');
 const jon = makeIdentity('nobody/jon');
@@ -253,7 +253,7 @@ test('a record by nobody passes accept\'s did, root and alg (08 §7)', () => {
 
 test('what wraps hold is signed, and never published by itself (kinds/room.md)', () => {
   const s = storeWith(NOW, [ivy, jon]);
-  const room = (members: string[]) => createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: ROOM_KIND, slot: jon.identity, updated: at(1), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'] } });
+  const room = (members: string[]) => createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: ROOM_KIND, slot: membersSlot(members), updated: at(1), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'] } });
   const keyRecords = [ivy.issue(0)];
   const m = room([ivy.identity, jon.identity]);
   assert.equal(validateRecord(m, keyRecords).valid, true);
