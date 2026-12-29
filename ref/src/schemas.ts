@@ -9,9 +9,10 @@
 
 import { ERROR_STATUS } from './http.ts';
 import { LIMIT_FLOORS, MAX_RECORD_BYTES } from './info.ts';
-import { DEFINITION_SCHEMA, GIT_OBJECT_PATTERN, type Type } from './kinds.ts';
+import { DEFINITION_SCHEMA, FIELD_NAME, GIT_OBJECT_PATTERN, type Type } from './kinds.ts';
 import { MAX_SPLIT } from './sync.ts';
 import { MAX_KEEP, MIN_FILE_LIMIT } from './uploads.ts';
+import { MAX_PROOF_LENGTH, MAX_PROOFS } from './work.ts';
 
 export type Schema = {
   $ref?: string;
@@ -140,7 +141,7 @@ const VALUES: Record<string, Schema> = {
 // Records
 
 const RECORD = {
-  id: say(ref('cid'), 'Its hash: the CID of everything in it but `id`, `nonce` and `sig`.', '02 §2.1'),
+  id: say(ref('cid'), 'Its hash: the CID of everything in it but `id`, `work` and `sig`.', '02 §2.1'),
   author: say(ref('identity'), 'Whose record it is.', '02 §2.2'),
   key: say({ anyOf: [ref('cid'), { type: 'null' }] }, 'The name of the key that signed it. `null` only in a record by nobody.', '02 §2.3'),
   kind: say(ref('kind'), 'What kind of record it is: the hash of its definition.', '02 §2.4'),
@@ -150,7 +151,14 @@ const RECORD = {
   'space?': say(ref('address'), 'The space it is in, by its address. Absent: it’s public.', '02 §2.8'),
   'expires?': say(ref('timestamp'), 'When it ends.', '02 §2.9'),
   'client?': say(ref('address'), 'The app that made it, by the address of a record about it. It’s the app’s own claim.', '02 §2.10'),
-  'nonce?': say(int, 'What gives it proof of work. Nothing else depends on it: the `id` and `sig` leave it out.', '02 §2.11'),
+  'work?': say(
+    map(
+      { ...say({ anyOf: [int, { type: 'string', maxLength: MAX_PROOF_LENGTH }] }, 'A proof by another algorithm, which whoever doesn’t have it ignores.', '02 §2.11') },
+      { properties: { hashwx: say(int, 'The nonce that proves work by HashWX.', '02 §7.1') }, propertyNames: { pattern: FIELD_NAME.source }, minProperties: 1, maxProperties: MAX_PROOFS },
+    ),
+    'Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.',
+    '02 §2.11',
+  ),
   body: say({ type: 'object' }, 'What it says. Its kind’s definition is its schema.', '02 §3'),
   sig: say({ anyOf: [ref('base64url'), { type: 'null' }] }, 'The signature of its `id`, by `key`. `null` only in a record by nobody.', '02 §2.12'),
 };
@@ -177,8 +185,8 @@ const RECORDS: Record<string, Schema> = {
         'uri?': say(ref('uri'), 'The record’s one URI, by which others refer to it.', '02 §4.1'),
         'seq?': say(int, 'Its place in the order this relay stored records.', '02 §4.2'),
         'received?': say(ref('timestamp'), 'When this relay stored it.', '02 §4.3'),
-        'bytes?': say(int, 'Its size, in canonical form without `nonce`.', '02 §4.4'),
-        'work?': say(int, 'Its proof of work, in bits, by the `nonce` this relay has.', '02 §4.5'),
+        'bytes?': say(int, 'Its size, in canonical form without `work`.', '02 §4.4'),
+        'work?': say(map({ ...int, description: 'Its work by this algorithm, in bits.', at: '02 §7' }, { properties: { hashwx: say(int, 'Its work by HashWX, in bits.', '02 §7.1') } }), 'Its proof of work, in bits, by algorithm, from the proofs this relay has.', '02 §4.5'),
         'deletes?': say(list(str), 'What it deletes: ids, addresses and identities.', '02 §4.6'),
         'score?': say(int, 'How well it matches a text search, on this relay.', '02 §4.7'),
       },
@@ -190,11 +198,11 @@ const RECORDS: Record<string, Schema> = {
   template: {
     title: 'Record to sign',
     ...obj({ ...optional(RECORD), kind: RECORD.kind, published: RECORD.published, body: RECORD.body }),
-    description: 'A record without `nonce`, and without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.',
+    description: 'A record without `work`, and without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.',
     at: '13 §3.3',
   },
 };
-for (const absent of ['id', 'nonce', 'sig']) delete RECORDS.template!.properties![absent];
+for (const absent of ['id', 'work', 'sig']) delete RECORDS.template!.properties![absent];
 
 // ---------------------------------------------------------------------------
 // Definitions: the schema of 03 §8.2, with what each part says
@@ -527,7 +535,15 @@ const LIMIT_WORDS: Record<keyof typeof LIMIT_FLOORS, [string, string]> = {
   maxPushBytes: ['Bytes of a registration.', '14 §1.1'],
 };
 
-const WORK = (what: string) => say(int, `The least proof of work ${what} needs, in bits.`, '10 §4');
+const WORK = (what: string) =>
+  say(
+    map(
+      { ...int, description: 'The least work by this algorithm, in bits.', at: '02 §7' },
+      { properties: { hashwx: say(int, 'The least work by HashWX, in bits.', '02 §7.1') }, propertyNames: { pattern: FIELD_NAME.source }, minProperties: 1 },
+    ),
+    `The least proof of work ${what} needs, in bits, by algorithm. Enough by any one of them will do.`,
+    '10 §1.1',
+  );
 const days = { anyOf: [{ type: 'integer', minimum: 1 }, { const: 'forever' }] };
 
 const RELAYS: Record<string, Schema> = {
@@ -598,6 +614,7 @@ const RELAYS: Record<string, Schema> = {
       obj(
         {
           type: say({ const: 'work' }, 'Proof of work: give the record more, and send again.', '10 §2'),
+          alg: say({ type: 'string', pattern: FIELD_NAME.source }, 'The algorithm to do it by.', '02 §7'),
           id: say(ref('cid'), 'The record that is short of work.', '10 §2'),
           bits: say(int, 'How much work it needs.', '02 §7'),
         },

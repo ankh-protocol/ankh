@@ -14,6 +14,7 @@ import { type Connected, RemoteSigner, SignerHost } from '../../../../ref/src/re
 import { formatSecret, newSeed, parseSecret } from '../../../../ref/src/seed.ts';
 import { AnkhSigner, type Grants, type Held, type Permission, type Question, type SignerAnswer, type SignerRequest } from '../../../../ref/src/signer.ts';
 import { validateRecord } from '../../../../ref/src/validate.ts';
+import { type Bits, leastWork, mostWork } from '../../../../ref/src/work.ts';
 import type { NotFound, Pixels } from '../../../../ref/src/picture/index.ts';
 import { type Draft, draft, type DraftOf, encryptedFields } from '../../draft';
 import * as db from './db';
@@ -22,8 +23,8 @@ import { withWork } from './work';
 
 const now = () => Date.now();
 const random = (length: number) => crypto.getRandomValues(new Uint8Array(length));
-/** The most work done for a relay, in bits: some seconds of it. */
-const MAX_WORK = 20;
+/** The most work done for a relay, in bits by algorithm: some seconds of it. */
+const MAX_WORK: Bits = { hashwx: 20 };
 
 // ---------------------------------------------------------------------------
 // Accounts whose keys are here
@@ -46,22 +47,22 @@ async function introduce(account: db.Account, relays: string[]): Promise<db.Acco
     for (const record of records) await new RelayClient(url).publish(record, standardKinds, { signal: AbortSignal.timeout(PATIENCE) });
   };
   const failed: string[] = [];
-  let bits = 0;
+  const asked: Bits[] = [];
   await Promise.all(
     relays.map(async (url) => {
       try {
         await publish(url);
       } catch (e) {
-        const work = e instanceof RelayError ? e.work : undefined;
-        if (work === undefined || work > MAX_WORK) return;
+        const work = e instanceof RelayError ? e.work(MAX_WORK) : undefined;
+        if (!work) return;
         failed.push(url);
-        bits = Math.max(bits, work);
+        asked.push(work);
       }
     }),
   );
   if (failed.length > 0) {
     // The most that any asks does for all of them, and for those added later.
-    records = await Promise.all(records.map((r) => withWork(r, bits)));
+    records = await Promise.all(records.map((r) => withWork(r, mostWork(asked))));
     await Promise.allSettled(failed.map(publish));
   }
   const [keyRecord, encryptionKeyRecord] = records;
@@ -392,8 +393,8 @@ export interface Published {
   message: string;
   /** A page to finish first (10 §2). */
   page?: string;
-  /** Bits of work it wants of the record (10 §2). */
-  work?: number;
+  /** Work it wants of the record (10 §2). */
+  work?: Bits;
   /** It takes this only from its author, signed in (09), as what's in a private space. */
   signIn?: true;
 }
@@ -413,7 +414,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
       await relay.publish(account.keyRecord, standardKinds);
       if (account.keys) await relay.publish(account.keys.encryptionKeyRecord, standardKinds);
     } catch (e) {
-      if (!(e instanceof RelayError) || e.work === undefined || e.work > MAX_WORK || e.page) throw e;
+      if (!(e instanceof RelayError) || !e.work(MAX_WORK) || e.page) throw e;
       const { keyRecord, keys } = await introduce(account, [url]);
       await db.change('accounts', account.identity, { keyRecord, keys });
     }
@@ -421,7 +422,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
     return { ...to, ok: true, message: 'It has it, and the record of your key.' };
   } catch (e) {
     const signIn = e instanceof RelayError && auth === undefined && (e.code === 'auth-required' || e.code === 'space-missing') ? true : undefined;
-    if (e instanceof RelayError) return { ...to, ok: false, message: e.message, signIn, page: e.page, work: e.work !== undefined && e.work <= MAX_WORK && e.challenges.some((c) => c.type === 'work' && c.id === record.id) ? e.work : undefined };
+    if (e instanceof RelayError) return { ...to, ok: false, message: e.message, signIn, page: e.page, work: e.challenges.some((c) => c.type === 'work' && c.id === record.id) ? e.work(MAX_WORK) : undefined };
     return { ...to, ok: false, message: (e as Error).message };
   }
 }
@@ -575,13 +576,13 @@ export const accountOps = {
     return publishTo(relay, record, await db.get('accounts', record.author), auth && authHeader(auth));
   },
   /** What signs an account in to a relay, to publish (09 §1), and the work it says it asks of that once it's signed. */
-  async signIn(author: string, relay: string): Promise<Draft & { work: number }> {
+  async signIn(author: string, relay: string): Promise<Draft & { work: Bits }> {
     const made = draft({ author, kind: 'auth', body: { url: relay, kinds: [RELAY_OPERATIONS.publish] }, now: now() });
-    const { work = 0 } = await new RelayClient(relay).info({ signal: AbortSignal.timeout(PATIENCE) }).then((info) => info.auth, () => ({}) as { work?: number });
-    return { ...made, work: work > MAX_WORK ? 0 : work };
+    const { work = {} } = await new RelayClient(relay).info({ signal: AbortSignal.timeout(PATIENCE) }).then((info) => info.auth, () => ({}) as { work?: Bits });
+    return { ...made, work: leastWork(work, MAX_WORK) ?? {} };
   },
   /** A record with at least this much work (02 §7). */
-  worked: (record: AnkhRecord, bits: number): Promise<AnkhRecord> => withWork(record, bits),
+  worked: (record: AnkhRecord, bits: Bits): Promise<AnkhRecord> => withWork(record, bits),
   /** Whether a key record is one, for an extension's account. */
   isKeyOf(identity: string, keyRecord: AnkhRecord): boolean {
     return keyRecord.author === identity && validateRecord(keyRecord).valid;

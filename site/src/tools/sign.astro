@@ -55,7 +55,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
 
 <section class="step" id="signed" hidden>
   <h2>3. Try to forge it</h2>
-  <p>This is the whole record, and anyone can check it. Change a letter anywhere. Only <code>nonce</code> isn’t sealed.</p>
+  <p>This is the whole record, and anyone can check it. Change a letter anywhere. Only <code>work</code> isn’t sealed.</p>
   <label class="field-name" for="record">Record</label>
   <textarea id="record" class="json" rows="16" spellcheck="false" autocapitalize="off"></textarea>
   <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
@@ -261,7 +261,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
             const work = document.createElement('button');
             work.type = 'button';
             work.className = 'act quiet small';
-            work.textContent = `Do ${a.work} bits of work, and publish again`;
+            work.textContent = `Do ${Object.values(a.work)[0]} bits of work, and publish again`;
             work.addEventListener('click', () =>
               during(work, 'Working…', async () => {
                 await have(await ref('worked', it.record, a.work!), it.by, it.definitions, true);

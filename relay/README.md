@@ -32,8 +32,8 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `name`, `description`, `icon`, `operator`, `contact`, `terms` | | | As in `/info` ([10 §1](../spec/10-policy.md#1-relay-information)). |
 | `limits` | | the least allowed, but `maxLimit` 500 and `maxSubscriptions` 50 | As in `/info` ([10 §1.2](../spec/10-policy.md#12-limits)). It doesn't start with one under the least. |
 | `maxRead` | | `{ "page": 5000, "set": 50000 }` | Most records read per page (then a short page with a cursor) and per set (then `unsupported`, [08 §13](../spec/08-queries.md#13-what-relays-index)). Ten passed over by SQL count as one. A count that is only counted or split in SQL reads none. |
-| `auth` | | `{ "work": 1 }` | As in `/info`, but `identities`, an array of those let in, is in place of `restricted`, and `/info` doesn't show it. |
-| `publish` | | every record, with 8 bits of work | The rules for records ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), but `authors`, an array of those let in, is in place of `restricted`. Have one that takes `key` records, or nobody can publish. Records kept as long as `keep` says are dropped hourly, which reads all that are older than the shortest one. Old versions stay as long as their address. |
+| `auth` | | `{ "work": { "hashwx": 8 } }` | As in `/info`, but `identities`, an array of those let in, is in place of `restricted`, and `/info` doesn't show it. |
+| `publish` | | every record, with 8 bits of work by `hashwx` | The rules for records ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), but `authors`, an array of those let in, is in place of `restricted`. Have one that takes `key` records, or nobody can publish. Records kept as long as `keep` says are dropped hourly, which reads all that are older than the shortest one. Old versions stay as long as their address. |
 | `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([10 §2](../spec/10-policy.md#2-challenges), [10 §3](../spec/10-policy.md#3-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([10 §4](../spec/10-policy.md#4-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([14](../spec/14-push.md)) to private addresses, and over `http`, for trying it out. |
 | `files` | | on, for whoever may publish | What it takes as a file server: `dir`, `maxBytes`, `types`, `identities`, `quota`, `fetch` and `loopback`, as in [`files/`](../files/README.md#running-it). `dir` is `<database>-files` unless given, so with `:memory:` and no `dir` there are no files. Without `identities`, if any rule of `publish` has `authors`, only those in one may upload. `auth.identities` holds for files too. `false`: it isn't a file server, and has only definitions. |
@@ -60,7 +60,7 @@ meanwhile. Caches in front of it have to be cleared too.
 256 hashes, which cost nobody anything, and is there so that every client can do work
 ([02 §7](../spec/02-records.md#7-proof-of-work)) before a relay needs it to. A
 client that does none has all of its requests refused. Give rules of your own in `publish` with the `work` they ask, as
-they're in place of these; `"auth": { "work": 0 }` asks none of requests.
+they're in place of these; `"auth": { "work": { "hashwx": 0 } }` asks none of requests.
 
 ## How it works
 
@@ -74,9 +74,9 @@ they're in place of these; `"auth": { "work": 0 }` asks none of requests.
 - **Arrival:** `meta.seq` ([02 §4.2](../spec/02-records.md#42-metaseq)) is the
   row number: the clock in microseconds, or one more than the last given,
   which the database keeps.
-- **Size, work and arrival:** `meta.bytes`, `meta.work` and `meta.received` are
-  columns. Under 1,000 matches of a size, or of 8 bits of work or more, are
-  found by an index. Otherwise SQL passes over what doesn't match, without
+- **Size, work and arrival:** `meta.bytes` and `meta.received` are columns, and `work` is a
+  table, with a row for each record and algorithm, so another algorithm takes no other
+  schema. Under 1,000 matches of a size, or of some bits of work, are found by an index. Otherwise SQL passes over what doesn't match, without
   loading it, and says so, as that counts toward `maxRead`.
 - **Pages:** cursor = last sort value + id, so nothing repeats or skips. Each
   starts in the index where the last ended, so a deep one costs the same.

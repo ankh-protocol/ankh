@@ -82,7 +82,7 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `d` tag | `slot` (random for posts) |
 | `expiration` | `expires` ([04 §4](../spec/04-versions.md#4-expiration)) |
 | `client` tag | `client`, only its address ([02 §2.10](../spec/02-records.md#210-client)) |
-| `nonce` | `nonce`, which the id leaves out, so anyone can add work to a record that's signed already ([02 §7](../spec/02-records.md#7-proof-of-work)) |
+| `nonce` | `work`, with a proof under the name of its algorithm. The id leaves it out, so anyone can add work to a record that's signed already ([02 §7](../spec/02-records.md#7-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |
 
 **No other members**: kinds add only to `body`
@@ -278,7 +278,7 @@ One canonical URL form, so CDNs cache shared answers
 | `#d` | `slot` |
 | `since`, `until` | `published` with `$gte`, `$lte`; for what a relay got since, `meta.seq` |
 | `search` | `$text`, `meta.score` |
-| `pow:` | `meta.work` |
+| `pow:` | `meta.work.hashwx` |
 | (none) | `meta.bytes`, `accept`, `fields` |
 | `distinct:author` in `search`, on some relays | `distinct`, on every relay, also in a count ([08 §5.1](../spec/08-queries.md#51-one-of-each-author)) |
 | several filters | `$or` |

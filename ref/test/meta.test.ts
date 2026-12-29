@@ -242,7 +242,7 @@ test('fields: what is refused', () => {
   assert.match(bad({ 'body.Title': 1 }), /unknown path/);
   assert.match(bad({ 'meta.score': 1 }), /needs \$text/);
   assert.equal(bad({ 'meta.score': 1 }, { $text: 'x' }), 'no error');
-  assert.equal(bad({ nonce: 0, sig: 0, 'body.content': 0, 'meta.bytes': 1 }), 'no error');
+  assert.equal(bad({ work: 0, sig: 0, 'body.content': 0, 'meta.bytes': 1 }), 'no error');
   assert.match(err(() => checkCountQuery({ where: {}, fields: { id: 1 } })), /a count has no fields/);
 });
 

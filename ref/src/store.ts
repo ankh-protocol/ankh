@@ -83,7 +83,7 @@ import { readPublishRequest, type PublishRequest } from './publish.ts';
 import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
 import { DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
-import { workOf } from './work.ts';
+import { withKnownWork, workOf, type Bits } from './work.ts';
 import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row } from './backend.ts';
 
 export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
@@ -169,7 +169,7 @@ export interface StoreRule extends Pick<PublishRule, 'where' | 'work' | 'maxByte
 
 /** What a store asks of requests (10 §1), with the identities let in, if not everyone. */
 export interface StoreAuth {
-  work?: number;
+  work?: Bits;
   identities?: readonly string[];
 }
 
@@ -566,7 +566,9 @@ export class Store {
   }
 
   /** `publish`, for a record whose envelope has been checked. */
-  private take(e: AnkhRecord, viewer: string | undefined, { address, replaces, hold, due }: Sent): PutResult {
+  private take(sent: AnkhRecord, viewer: string | undefined, { address, replaces, hold, due }: Sent): PutResult {
+    // It keeps no proof that it can't check (02 §7).
+    const e = withKnownWork(sent);
     if (hold !== undefined && isSigned(e) && e.author !== viewer) return { ok: false, code: 'restricted', message: 'a record is scheduled by its author' };
     // In a space, whether the relay has the record is told only to those who may see the space (12 §6.1).
     const had = e.space === undefined ? this.had(e) : undefined;
@@ -646,10 +648,10 @@ export class Store {
     return false;
   }
 
-  /** The least work asked of a record published (10 §1.1). */
-  workFor(e: AnkhRecord): number {
+  /** The least work asked of a record published, by algorithm (10 §1.1). */
+  workFor(e: AnkhRecord): Bits | undefined {
     const d = this.definition(e.kind);
-    return (d && ruleFor(this.rules, e, d)?.work) ?? 0;
+    return d && ruleFor(this.rules, e, d)?.work;
   }
 
   /**
@@ -737,11 +739,11 @@ export class Store {
   challenge(e: AnkhRecord, request: Asking['request'], address?: string, identity: string = e.author): Extract<PutResult, { code: 'challenge-required' }> | undefined {
     const known = this.knows(identity);
     if (known && isAlwaysTaken(e)) return undefined;
-    const work = request === 'auth' ? (this.auth.work ?? 0) : this.workFor(e);
-    const challenges = this.gate.challenge({ record: e, identity, request, known, work, ...(address === undefined ? {} : { address }) });
+    const work = request === 'auth' ? this.auth.work : this.workFor(e);
+    const challenges = this.gate.challenge({ record: e, identity, request, known, ...(work === undefined ? {} : { work }), ...(address === undefined ? {} : { address }) });
     if (!challenges) return undefined;
-    const asked = challenges.find((c) => c.type === 'work');
-    const message = asked ? `this relay asks for ${asked.bits} ${asked.bits === 1 ? 'bit' : 'bits'} of work` : 'this relay asks for a challenge to be met';
+    const asked = challenges.flatMap((c) => (c.type === 'work' ? [`${c.bits} ${c.bits === 1 ? 'bit' : 'bits'} of work by ${c.alg}`] : []));
+    const message = asked.length > 0 ? `this relay asks for ${asked.join(', or ')}` : 'this relay asks for a challenge to be met';
     return { ok: false, code: 'challenge-required', challenges, message };
   }
 
@@ -770,16 +772,16 @@ export class Store {
     return d !== undefined && canDelete(d) && named(deleter(e.author, undefined));
   }
 
-  /** What the store answers to a record it has. If it came with more work this time, it keeps that `nonce` (02 §7). */
+  /** What the store answers to a record it has. If it came with more work by an algorithm this time, it keeps that proof (02 §7). */
   private had(e: AnkhRecord): PutResult | undefined {
     const row = this.backend.get(e.id);
     if (!row) return undefined;
-    if (e.nonce !== undefined && e.nonce !== row.record.nonce) {
-      const work = workOf(e);
-      if (work > (this.metaOf(row.record, 'work') as number)) {
-        this.backend.setNonce(e.id, e.nonce, work);
-        this.changed(e);
-      }
+    for (const [alg, proof] of Object.entries(e.work ?? {})) {
+      if (proof === row.record.work?.[alg]) continue;
+      const bits = workOf(e, alg);
+      if (bits <= (this.metaOf(row.record, `work.${alg}`) as number)) continue;
+      this.backend.setProof(e.id, alg, proof, bits);
+      this.changed(e);
     }
     return { ok: true, duplicate: true };
   }
@@ -811,7 +813,8 @@ export class Store {
   }
 
   /** Store a record that is already known to be valid (04 §2, §4, 04 §5), in place of the version `replaces` says (07 §2.1). */
-  put(e: AnkhRecord, replaces?: string | null): PutResult {
+  put(sent: AnkhRecord, replaces?: string | null): PutResult {
+    const e = withKnownWork(sent);
     const untaken = this.untaken(e);
     if (untaken) return untaken;
     const d = this.definition(e.kind);
@@ -868,7 +871,7 @@ export class Store {
     // A record's meta values are the whole record's, even where a filter sees only what is indexed.
     const e = this.wholes.get(x) ?? x;
     if (name === 'seq' || name === 'received') return this.backend.arrival(e.id)?.[name];
-    if (name === 'work') return this.backend.arrival(e.id)?.work ?? workOf(e);
+    if (name.startsWith('work.')) return this.backend.work?.(e.id, name.slice('work.'.length)) ?? recordMeta(e, name);
     return recordMeta(e, name, this.definition(e.kind));
   };
 
@@ -1521,7 +1524,7 @@ export class LiveQuery {
 
 /** Does a filter ask for records' work, which may grow (02 §7)? */
 function namesWork(where: Filter): boolean {
-  return JSON.stringify(where).includes('"meta.work"');
+  return JSON.stringify(where).includes('"meta.work.');
 }
 
 /** The one kind a filter names at its top level, if it does. */

@@ -77,7 +77,7 @@ function make(fields: Omit<AnkhRecord, 'id' | 'sig' | 'key'>): AnkhRecord {
   made++;
   if (bits > 0) {
     const t0 = performance.now();
-    f.nonce = mine(id, bits).nonce;
+    f.work = { hashwx: mine('hashwx', id, bits).proof };
     mining += performance.now() - t0;
   }
   return { id, ...f, sig: SIG } as unknown as AnkhRecord;
@@ -152,8 +152,8 @@ time('count who reacted to a post or its author\'s others', () => ({ count: stor
 time('full text, 20', () => store.page({ where: { $text: 'lattice falcon' }, limit: 20 }), 5);
 time('full text, best first, 20', () => store.page({ where: { kind: KIND.statement, $text: 'lattice falcon coffee' }, sort: { 'meta.score': -1 }, limit: 20 }), 5);
 time('statements without a topic: read in order, checked one by one, 50', () => store.page({ where: { kind: KIND.statement, 'body.topics': { $nin: ['ankh', 'nostr', 'relay'] } }, limit: 50 }));
-time('statements with 12 bits of work, 50', () => store.page({ where: { kind: KIND.statement, 'meta.work': { $gte: 12 } }, limit: 50 }));
-time('statements with 6 bits of work, 50', () => store.page({ where: { kind: KIND.statement, 'meta.work': { $gte: 6 } }, limit: 50 }));
+time('statements with 12 bits of work, 50', () => store.page({ where: { kind: KIND.statement, 'meta.work.hashwx': { $gte: 12 } }, limit: 50 }));
+time('statements with 6 bits of work, 50', () => store.page({ where: { kind: KIND.statement, 'meta.work.hashwx': { $gte: 6 } }, limit: 50 }));
 time('records with more than 1,250 bytes, 50', () => store.page({ where: { kind: KIND.statement, 'meta.bytes': { $gt: 1_250 } }, limit: 50 }));
 time('statements since halfway, in the order they arrived, 100', () => store.page({ where: { kind: KIND.statement, 'meta.seq': { $gt: (T0 + 1e12) * 1_000 + N / 2 } }, sort: { 'meta.seq': 1 }, limit: 100 }));
 time('everything, split in 16 ranges', () => anew().split({ where: {}, split: 16 }), 3);

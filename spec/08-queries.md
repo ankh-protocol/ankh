@@ -88,7 +88,7 @@ Example, follows at any work and strangers with 20 bits:
 ```json query
 { "where": { "kind": "<post>", "$or": [
     { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } },
-    { "meta.work": { "$gte": 20 } } ] } }
+    { "meta.work.hashwx": { "$gte": 20 } } ] } }
 ```
 
 ### 2.1 Unindexed paths
@@ -568,7 +568,7 @@ at its top level:
 ## 13. What relays index
 
 What each kind's definition says ([03 §7](03-definitions.md#7-indexes)), every
-envelope member but `sig` and `nonce`, `meta.uri` and `meta.deletes`. A
+envelope member but `sig` and `work`, `meta.uri` and `meta.deletes`. A
 relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
 record's definition has a mode it doesn't know, it takes the record, and its
 answer ([07 §2](07-relays.md#2-publishing-records)) lists what it skips, by path:

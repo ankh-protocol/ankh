@@ -45,7 +45,7 @@ report('interpreted', 1000 / cost((n) => interpretHashWX(f, BigInt(n))));
 console.log('\nchecking a record');
 const record = { author: ivy.identity, key: ivy.signing(0).id, kind: K.statement, published: at(1), body: { content: 'Falcon signatures are 666 bytes. Worth it.' } };
 const id = cidOf(record);
-console.log(`  its work       ${cost((nonce) => workOf({ id, nonce })).toFixed(2)} ms`);
+console.log(`  its work       ${cost((nonce) => workOf({ id, work: { hashwx: nonce } }, 'hashwx')).toFixed(2)} ms`);
 const falcon = signer('falcon512');
 const sig = falcon.sign(id, CONTEXT.record);
 console.log(`  its signature  ${cost(() => verify(falcon.key, sig, id, CONTEXT.record)).toFixed(2)} ms`);

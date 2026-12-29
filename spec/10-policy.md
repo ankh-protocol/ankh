@@ -25,12 +25,12 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
   "contact": "mailto:relay@example.com",
   "terms": "https://relay.example.com/terms",
   "limits": { "maxLimit": 500, "maxSubscriptions": 50 },
-  "auth": { "read": false, "work": 8 },
+  "auth": { "read": false, "work": { "hashwx": 8 } },
   "publish": [
-    { "where": { "kind": "<key>" }, "work": 16 },
-    { "where": { "kind": "<post>" }, "work": 16, "maxBytes": 8192, "history": "forever" },
+    { "where": { "kind": "<key>" }, "work": { "hashwx": 16 } },
+    { "where": { "kind": "<post>" }, "work": { "hashwx": 16 }, "maxBytes": 8192, "history": "forever" },
     { "where": { "space": { "$exists": true } }, "restricted": true },
-    { "where": {}, "work": 8, "keep": 30 }
+    { "where": {}, "work": { "hashwx": 8 }, "keep": 30 }
   ],
   "meta": {
     "lang": { "type": "string", "description": "The language of the record's text, as a BCP 47 tag, when the relay can tell" }
@@ -56,7 +56,7 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
 | --- | --- | --- |
 | `read` | Whether queries, streams and counts need authentication | `false` |
 | `restricted` | Whether only those it lets in may authenticate; others get `restricted` | `false` |
-| `work` | The least work an `auth` record needs (§4) | `0` |
+| `work` | The least work an `auth` record needs, as for a record (§1.1, §4) | none |
 
 - **A relay that anyone may read SHOULD NOT set `read`.** It has readers sign
   for what's public, ties all they read there to one identity, rooms too
@@ -85,7 +85,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 | --- | --- | --- |
 | `where` | A filter on one record ([03 §5.17](03-definitions.md#517-filter)) | required |
 | `restricted` | Whether only from authors it lets in; others get `restricted`. Of a record by nobody, who sends it ([07 §2](07-relays.md#2-publishing-records)) | `false` |
-| `work` | The least work the record needs (§4) | `0` |
+| `work` | The least work the record needs (§4), in bits by algorithm ([02 §7](02-records.md#7-proof-of-work)), at least one | none |
 | `maxBytes` | The largest, as `meta.bytes`; over it, `too-large`. It may be more than 65,536, or less | 65,536 |
 | `keep` | Days it keeps them after they arrive, at least, or `"forever"` | `"forever"` |
 | `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | it doesn't say |
@@ -93,6 +93,11 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 - As anywhere, a filter that names no space matches only public records
   ([08 §2.3](08-queries.md#23-spaces-readers-and-unlisted-records)). A relay that takes records
   in spaces has rules that name them.
+- **Where `work` names several algorithms, enough by any one is enough.** Each has bits of its own,
+  as those of two don't compare. A client does whichever it can do fastest, and
+  ignores those it doesn't know.
+- A relay SHOULD name more than one only while clients move to a new one, as it's as cheap to
+  flood as the cheapest it takes.
 - **Whatever its rules say**, a relay takes these from an identity whose key
   records it holds: records of kinds `deletion`, `erasure` and `homes`
   ([11 §2](11-homes.md#2-finding-them)), and key records that revoke a key, each
@@ -150,7 +155,7 @@ without auth that would be challenged gets `auth-required` first.
 {
   "error": "challenge-required",
   "challenges": [
-    { "type": "work", "id": "bafkreiccc3…", "bits": 22 },
+    { "type": "work", "alg": "hashwx", "id": "bafkreiccc3…", "bits": 22 },
     { "type": "url", "url": "https://relay.example.com/challenges/9f3kq2…", "expires": "2026-12-14T18:10:00.000Z",
       "description": "30 days of access" }
   ]
@@ -162,7 +167,7 @@ know.
 
 | Type | Members | Met by |
 | --- | --- | --- |
-| `work` | `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again, with a `nonce` that gives that record `bits` of work ([02 §7](02-records.md#7-proof-of-work)). It isn't signed again |
+| `work` | `alg`, the algorithm; `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again, with a proof by `alg` that gives that record `bits` of work ([02 §7](02-records.md#7-proof-of-work)). It isn't signed again. Clients ignore an `alg` they don't know, as they do a type. A relay that takes several has a challenge for each |
 | `url` | `url`; `expires`; optional `description`, what meeting it gives, for people | Doing whatever the page asks (a captcha, an invite code, the relay's rules, a payment in Monero), then sending again |
 
 A `url` challenge:
@@ -233,11 +238,11 @@ the user, whether or not they have an identity.
 `work` (§1, §1.1) is the least a relay asks. A `work` challenge may ask more: of an
 identity, from an address, or under load. Clients learn it from the refusal.
 
-- A relay MUST take work that meets any `bits` it asked of that identity for
+- A relay MUST take work that meets any `bits` it asked of that identity, by that `alg`, for
   that kind in the last 10 minutes, so work done while the price rose isn't
   lost.
-- It SHOULD change what it asks by at most 1 bit a minute.
-- Where it asks more than 10 bits, it SHOULD offer a `url` challenge too. Some browsers,
+- It SHOULD change what it asks by at most 1 bit a minute, by each algorithm.
+- Where it asks more than 10 bits by `hashwx`, it SHOULD offer a `url` challenge too. Some browsers,
   set to be safer, have no WebAssembly, and do work some 100 times slower.
 
 Work refused costs little: each bit doubles the work, so 16 bits refused is

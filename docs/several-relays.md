@@ -444,7 +444,7 @@ the app wouldn't notice. So let the user decide, and turn it off.
 
 That's 3.4 KB in place of 17.3, and no key records at all.
 
-**The `id` can still be checked**, as it's the hash of everything but itself, `nonce`
+**The `id` can still be checked**, as it's the hash of everything but itself, `work`
 and `sig` ([02 §2](../spec/02-records.md#2-the-envelope)). It shows that nothing was changed
 since the id was made, not who wrote it. That's worth doing, as it makes two more
 things possible:

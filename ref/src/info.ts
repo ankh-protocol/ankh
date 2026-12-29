@@ -7,6 +7,7 @@ import { DELETION_KIND, ERASURE_KIND, HOMES_KIND, KEY_KIND, type Definition } fr
 import { checkRecordFilter, matchesRecord, type Filter, type MetaType, type QueryLimits } from './query.ts';
 import { revocationOf, type AnkhRecord } from './record.ts';
 import { checkFilesInfo, type FilesInfo } from './uploads.ts';
+import { isWorkName, type Bits } from './work.ts';
 
 /** How long a relay keeps something (10 §1.1). */
 export type Days = number | 'forever';
@@ -17,8 +18,8 @@ export const MAX_RECORD_BYTES = 65_536;
 /** What a relay asks of the records a filter matches, and does with them (10 §1.1). */
 export interface PublishRule {
   where: Filter;
-  /** The least work asked, in bits. */
-  work?: number;
+  /** The least work asked, by algorithm: that of any one is enough. */
+  work?: Bits;
   /** Only authors the relay lets in. */
   restricted?: boolean;
   /** The largest record: `MAX_RECORD_BYTES` if absent. */
@@ -33,7 +34,7 @@ export interface AuthPolicy {
   read?: boolean;
   /** Only identities the relay lets in may authenticate. */
   restricted?: boolean;
-  work?: number;
+  work?: Bits;
 }
 
 export interface RelayLimits extends QueryLimits {
@@ -99,7 +100,9 @@ const isStrings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s ==
 
 /** Check what `publish` and `auth` have in common. */
 function checkAsks(x: Record<string, unknown>, where: string): void {
-  if ('work' in x && !isCount(x.work)) fail('invalid', `${where}: work is a number of bits`);
+  if ('work' in x && !(isObject(x.work) && Object.keys(x.work).length > 0 && Object.entries(x.work).every(([alg, bits]) => isWorkName(alg) && isCount(bits)))) {
+    fail('invalid', `${where}: work is an object of bits, by algorithm`);
+  }
   if ('restricted' in x && typeof x.restricted !== 'boolean') fail('invalid', `${where}: restricted is true or false`);
 }
 

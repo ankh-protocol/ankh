@@ -34,7 +34,7 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
   assert.doesNotThrow(() => readInfo({ motd: 'hi', limits: { maxWishes: 3 }, auth: { mood: 1 }, publish: [{ where: {}, tea: true }], accept: { alg: ['x'], hue: 1 }, 'https://example.com/push': { maxTargets: 5 } }));
   const bad: unknown[] = [
     null, [], { limits: [] }, { limits: { maxLimit: 99 } }, { limits: { maxQueryValues: 1e3 + 0.5 } },
-    { auth: { read: 'yes' } }, { auth: { restricted: [ann.identity] } }, { auth: { work: -1 } },
+    { auth: { read: 'yes' } }, { auth: { restricted: [ann.identity] } }, { auth: { work: { hashwx: -1 } } }, { auth: { work: 8 } }, { auth: { work: {} } }, { auth: { work: { 'no name': 8 } } },
     { publish: {} }, { publish: [{}] }, { publish: [{ where: { 'meta.bytes': 1 } }] }, { publish: [{ where: { $text: 'x' } }] },
     { publish: [{ where: {}, restricted: 'yes' }] }, { publish: [{ where: {}, keep: 0 }] }, { publish: [{ where: {}, history: 'always' }] }, { accept: [] }, { accept: { alg: 'x' } },
   ];

@@ -10,6 +10,7 @@ import type { Counted } from './counts.ts';
 import type { ExpiringEntry } from './splits.ts';
 import type { Entry } from './sync.ts';
 import { stepOf, type Definition, type IndexMap } from './kinds.ts';
+import { withProof, type Proof } from './work.ts';
 
 /** A record as a backend holds it, with its place in the order the store took them: its `meta.seq` (02 §4.2). */
 export interface Row {
@@ -64,8 +65,10 @@ export interface Scan {
 export interface Backend {
   /** A record by id, expired or not. */
   get(id: string): Row | undefined;
-  /** What a record was given when it was taken, and its work (02 §7), if that's kept: it takes long to work out. */
-  arrival(id: string): (Arrival & { work?: number }) | undefined;
+  /** What a record was given when it was taken. */
+  arrival(id: string): Arrival | undefined;
+  /** Optionally, a record's work by an algorithm, in bits (02 §7), kept as it takes long to work out. Undefined if it isn't. */
+  work?(id: string, alg: string): number | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
   /**
@@ -79,8 +82,8 @@ export interface Backend {
    * version is current before `updated` does.
    */
   insert(e: AnkhRecord, arrival: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
-  /** Give a record it holds another `nonce`, which gives it this much work (02 §7). Nothing else of it changes. */
-  setNonce(id: string, nonce: number, work: number): void;
+  /** Give a record it holds another proof by an algorithm, which gives it this much work (02 §7). Nothing else of it changes. */
+  setProof(id: string, alg: string, proof: Proof, bits: number): void;
   delete(id: string): void;
   /** Delete everything in a space but the records that delete others (12 §5). */
   deleteSpace(space: string): void;
@@ -226,9 +229,9 @@ export class MemoryBackend implements Backend {
     this.addresses.set(address, set);
   }
 
-  setNonce(id: string, nonce: number): void {
+  setProof(id: string, alg: string, proof: Proof): void {
     const row = this.records.get(id);
-    if (row) this.records.set(id, { ...row, record: { ...row.record, nonce } });
+    if (row) this.records.set(id, { ...row, record: withProof(row.record, alg, proof) });
   }
 
   delete(id: string): void {

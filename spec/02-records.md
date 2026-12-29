@@ -22,7 +22,7 @@ A post, as a relay sends it to someone who asked for all of its `meta`:
   "slot": "p6yqcueapkm3x",
   "published": "2026-12-14T18:09:58.412Z",
   "updated": "2026-12-14T18:09:58.412Z",
-  "nonce": 48213,
+  "work": { "hashwx": 48213 },
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"]
@@ -34,14 +34,14 @@ A post, as a relay sends it to someone who asked for all of its `meta`:
     "seq": 1797271800000000,
     "received": "2026-12-14T18:10:00.000Z",
     "bytes": 1353,
-    "work": 17
+    "work": { "hashwx": 17 }
   }
 }
 ```
 
 | Part | Members | Defined by | Signed |
 | --- | --- | --- | --- |
-| Envelope (§2) | all but `body` and `meta` | this chapter | yes, but for `nonce` |
+| Envelope (§2) | all but `body` and `meta` | this chapter | yes, but for `work` |
 | Body (§3) | `body` | the record's kind ([03](03-definitions.md)) | yes |
 | Meta (§4) | `meta` | this chapter, and the relay that sends it | **no** |
 
@@ -75,7 +75,7 @@ whose it is, what it is, when it was made and with what, and who signed it.
 | `space` (§2.8) | address | The space it's in | no |
 | `expires` (§2.9) | timestamp | When it stops being valid | no |
 | `client` (§2.10) | address | The app that made it | no |
-| `nonce` (§2.11) | integer | What gives it proof of work | no |
+| `work` (§2.11) | object | Proofs of work done on it | no |
 | `sig` (§2.12) | base64url or null | The signature of its `id` | yes |
 
 A regular record never has the two marked addressable. `body` is the one
@@ -87,7 +87,7 @@ other member, and always required (§3).
 "id": "bafkreiaaab7…q4"
 ```
 
-`D(record; id, nonce, sig)`: the CID of the record without its `id`, `nonce` and
+`D(record; id, work, sig)`: the CID of the record without its `id`, `work` and
 `sig` ([05 §2](05-encoding.md#2-hashing)). Everything else is hashed, so a record
 with anything else changed is another record, with another id. In an addressable
 record it names one version; the address names whichever is current.
@@ -210,16 +210,21 @@ limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
   add it SHOULD let people turn it off.
 - A record by nobody never has it (§6).
 
-### 2.11 `nonce`
+### 2.11 `work`
 
 ```json record
-"nonce": 48213
+"work": { "hashwx": 48213 }
 ```
 
-A number from `0` to `2^53 - 1` that means nothing itself. Clients try one
-after another until the record has the proof of work a relay asks for (§7).
-Neither `id` nor `sig` covers it, so anyone can give a record another, and it's
-still the same record.
+Proofs of work done on the record, each under the name of its algorithm (§7).
+Neither `id` nor `sig` covers it, so anyone can add one, and it's still the same
+record.
+
+- It has from 1 to 8 proofs. A record that nobody did work on has no `work`.
+- Names are in the form of a body field's (§3).
+- A proof is an integer from `0` to `2^53 - 1`, or a string of at most 1,024
+  characters. Its algorithm says which, and a proof by a known one that isn't
+  in its form makes the record invalid.
 
 ### 2.12 `sig`
 
@@ -273,7 +278,7 @@ nothing in it is signed.
 
   Each record then comes whole, with `"meta": { "seq": …, "received": … }`.
 - **Filters and `$select` reach it** by the same paths, asked for or not:
-  `{ "meta.work": { "$gte": 16 } }` ([08 §2](08-queries.md#2-filters)). Only
+  `{ "meta.work.hashwx": { "$gte": 16 } }` ([08 §2](08-queries.md#2-filters)). Only
   `published`, `updated`, `meta.seq`, `meta.score` and body paths can be
   sorted by ([08 §1](08-queries.md#1-a-query)).
 - Clients MUST take it out before they check, keep or pass on the record.
@@ -284,7 +289,7 @@ nothing in it is signed.
 | `meta.seq` (§4.2) | integer | Its place in the order this relay stored records | no |
 | `meta.received` (§4.3) | timestamp | When this relay stored it | no |
 | `meta.bytes` (§4.4) | integer | Its size | yes |
-| `meta.work` (§4.5) | integer | Its proof of work | no |
+| `meta.work` (§4.5) | object | Its proof of work, by algorithm | no |
 | `meta.deletes` (§4.6) | array of strings | What it deletes | yes |
 | `meta.score` (§4.7) | integer | How well it matches a text search | no |
 
@@ -354,19 +359,22 @@ the relay holds the record, and doesn't compare across relays.
 ```
 
 The size of its canonical form
-([05 §1](05-encoding.md#1-json-and-canonical-form)), `sig` included, and `nonce`
+([05 §1](05-encoding.md#1-json-and-canonical-form)), `sig` included, and `work`
 and `meta` not. The protocol sets no limit on a record's size, so clients bound what
 they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 
 ### 4.5 `meta.work`
 
 ```json result.meta
-"work": 17
+"work": { "hashwx": 17 }
 ```
 
-The proof of work it has (§7), in bits, by the `nonce` this relay has. `0` for a
-record without one. It's the one path here that can change while a relay holds
-the record, and then only rises.
+The proof of work it has (§7), in bits, by each algorithm that the relay knows,
+from the proofs it has. `0` for one that the record has no proof by. It's the one
+value here that can change while a relay holds the record, and then only rises.
+
+Queries name one algorithm's, as `meta.work.hashwx`, in conditions and `fields`.
+One the relay doesn't know is `unsupported`.
 
 ### 4.6 `meta.deletes`
 
@@ -489,7 +497,7 @@ ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com
 A record of a kind with `key` `null`
 ([03 §3.11](03-definitions.md#311-key)) is by **`did:null:null`**
 ([01 §1.1](01-keys.md#11-nobody)), and its `key` and `sig` are `null`. Its
-`id` is still `D(record; id, nonce, sig)`. Every record by `did:null:null` is of such
+`id` is still `D(record; id, work, sig)`. Every record by `did:null:null` is of such
 a kind.
 
 ```json record
@@ -517,9 +525,44 @@ a kind.
 
 ## 7. Proof of work
 
-**Work** is the number of leading zero bits, from `0` to `64`, of a hash of the
-record's `id` and its `nonce` (§2.11). Clients try one `nonce` after another. A
-record without a `nonce` has no work.
+**Work** is computing that someone did for one record, and a proof in its `work`
+(§2.11) shows how much, in **bits**: each more is twice the work. Each
+**algorithm** has proofs of its own. This version has one, `hashwx` (§7.1).
+
+- It isn't validity. Relays may demand some, refusing less with a `work`
+  challenge ([10 §2](10-policy.md#2-challenges)). An `auth` record's work
+  is its request's.
+- **Anyone can give a record more work**, at any time, without signing it again. So its author can bring an old one to a relay that asks for more, and so
+  can whoever else has it. It shows that someone did the work, not that the
+  author did.
+- **The most work wins**, for each algorithm by itself. A relay that is sent a record it holds, with a proof
+  that gives it more work by that algorithm, MUST keep that proof, and answers `duplicate` as
+  ever ([07 §2](07-relays.md#2-publishing-records)). It keeps everything else as
+  it has it, `sig` too. Otherwise nothing changes. Clients that keep records
+  SHOULD do the same.
+- **Bits of two algorithms are never compared or added up.** 16 of one may take
+  far longer than 16 of another.
+- **A name stands for all of its algorithm**: the hash, what goes into it, the
+  form of the proof and how bits are counted. One that differs in any of these
+  has another name.
+- **Proofs by algorithms that a relay or client doesn't know are ignored.** They MUST NOT
+  make a record invalid or refused, and relays MUST leave them out of what they
+  keep and send, as they can't check them.
+- More work isn't news: the record keeps its `meta.seq`, and isn't sent to
+  subscriptions again. Whoever follows a relay by its work doesn't hear of a
+  record that comes to match later.
+- Each version needs its own work, as it has its own `id`.
+- Query it by algorithm, as `meta.work.<algorithm>` (§4.5):
+
+```json query
+{ "where": { "kind": "<post>", "meta.work.hashwx": { "$gte": 16 } } }
+```
+
+### 7.1 HashWX
+
+The proof by `hashwx` is a **nonce**, an integer from `0` to `2^53 - 1` that means
+nothing itself. Its work is the number of leading zero bits, from `0` to `64`, of
+a hash of the record's `id` and the nonce. Clients try one nonce after another.
 
 The hash is [HashWX 1.0](https://github.com/tevador/hashwx/blob/v1.0.0/doc/specification.md),
 which graphics cards run little faster than processors do. With `H` and CIDs as
@@ -530,30 +573,9 @@ seed = H( the 36 bytes of the CID id ‖ floor(nonce / 65536) as 8 bytes, little
 hash = HashWX(seed, nonce), a 64-bit number
 ```
 
-- A seed makes a hash function, which serves for 65,536 nonces in a row. Checking
-  a record takes making one, and one hash. Threads that look for a `nonce`
-  together can each take functions of their own.
-
-- It isn't validity. Relays may demand some, refusing less with a `work`
-  challenge ([10 §2](10-policy.md#2-challenges)). An `auth` record's work
-  is its request's.
-- **Anyone can give a record more work**, at any time, without signing it again. So its author can bring an old one to a relay that asks for more, and so
-  can whoever else has it. It shows that someone did the work, not that the
-  author did.
-- **The most work wins.** A relay that is sent a record it holds, with a `nonce`
-  that gives it more work, MUST keep that `nonce`, and answers `duplicate` as
-  ever ([07 §2](07-relays.md#2-publishing-records)). It keeps everything else as
-  it has it, `sig` too. Otherwise nothing changes. Clients that keep records
-  SHOULD do the same.
-- More work isn't news: the record keeps its `meta.seq`, and isn't sent to
-  subscriptions again. Whoever follows a relay by `meta.work` doesn't hear of a
-  record that comes to match later.
-- Each version needs its own work, as it has its own `id`.
-- Query it as `meta.work`:
-
-```json query
-{ "where": { "kind": "<post>", "meta.work": { "$gte": 16 } } }
-```
+A seed makes a hash function, which serves for 65,536 nonces in a row. Checking
+a record takes making one, and one hash. Threads that look for a nonce
+together can each take functions of their own.
 
 ## 8. Validation
 

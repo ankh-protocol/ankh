@@ -200,7 +200,7 @@ With `request`, a token is good for one request and no other:
 - The same request sent twice carries the same token. To stop that, a service
   MAY refuse a record's `id` it has taken before, until it expires. A client
   that means to send a request again signs again, with a later `published`: two
-  that are the same but for their `nonce` have one `id`.
+  that are the same but for their `work` have one `id`.
 
 ## 5. Refusals
 

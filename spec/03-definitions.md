@@ -633,7 +633,7 @@ The protocol's own such kinds are `deletion`
 
 ## 7. Indexes
 
-Relays index every envelope member but `sig` and `nonce`, and in the body
+Relays index every envelope member but `sig` and `work`, and in the body
 only what `index` marks. A query on anything else in the body finds nothing
 ([08 §2.1](08-queries.md#21-unindexed-paths)).
 

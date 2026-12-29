@@ -42,6 +42,7 @@ import {
   type Response,
   wantsStatus,
   wantsStream,
+  withKnownWork,
 } from '../../ref/src/index.ts';
 import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, needsToken, Refusal as FilesRefusal, SILENT_MS, type Files } from '../../files/src/files.ts';
@@ -376,7 +377,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   /** What follows from taking a record, however it came: what it cancels of what is scheduled (07 §7.3), and who hears of it. */
-  function published(e: AnkhRecord): void {
+  function published(sent: AnkhRecord): void {
+    // Without what the store left out of it.
+    const e = withKnownWork(sent);
     schedule.took(e);
     broadcast(e);
   }

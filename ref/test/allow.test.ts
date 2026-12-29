@@ -164,7 +164,7 @@ test('meta.deletes limits what a key deletes, whichever kind it deletes by (01 Â
   assert.equal(by(only, K.statement, { content: 'hi' }), 'invalid');
 
   // No other meta: what relays alone know, or may compute otherwise.
-  for (const m of ['meta.work', 'meta.bytes', 'meta.uri', 'meta.received', 'meta.seq', 'meta.deletes.x']) assert.throws(withAllow([{ [m]: 1 }]), /no meta but meta.deletes/, m);
+  for (const m of ['meta.work.hashwx', 'meta.bytes', 'meta.uri', 'meta.received', 'meta.seq', 'meta.deletes.x']) assert.throws(withAllow([{ [m]: 1 }]), /no meta but meta.deletes/, m);
 });
 
 test('a relay refuses what a limited key\'s allow doesn\'t match with invalid', () => {

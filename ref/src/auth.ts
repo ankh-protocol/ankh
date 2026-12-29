@@ -12,6 +12,7 @@ import { validateRecord } from './validate.ts';
 import { conflict, conflicts, isAhead } from './backend.ts';
 import { MAX_FUTURE_MS, type PutResult, type Store } from './store.ts';
 import type { Challenge } from './challenge.ts';
+import type { Bits } from './work.ts';
 
 /** How long an auth record lasts unless asked otherwise: the most its kind allows, ten minutes (09 §1). */
 export const AUTH_WINDOW_MS = 10 * 60 * 1000;
@@ -50,12 +51,12 @@ export function bindRequest(method: string, target: string, body?: Uint8Array): 
 /**
  * An auth record for the service at `url`, good for `lifetime` milliseconds,
  * at most ten minutes (09 §1), for some operations if `kinds` is given (09 §8)
- * and one request if `request` is (09 §4), with `work` bits of work if asked
+ * and one request if `request` is (09 §4), with `bits` of work if asked
  * (02 §7, 10 §2).
  */
-export function createAuth(o: { author: string; signer: Signer; url: string; kinds?: string[]; request?: BoundRequest; now: number; lifetime?: number; work?: number }): AnkhRecord {
+export function createAuth(o: { author: string; signer: Signer; url: string; kinds?: string[]; request?: BoundRequest; now: number; lifetime?: number; bits?: Bits }): AnkhRecord {
   return createRecord({
-    work: o.work,
+    bits: o.bits,
     author: o.author,
     signer: o.signer,
     kind: AUTH_KIND,

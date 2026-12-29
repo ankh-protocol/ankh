@@ -25,7 +25,7 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
   });
   const clock = { now: T0 + 100_000_000 };
   const url = `http://127.0.0.1:${port}/ankh`;
-  const relay = createRelay({ port, url, database: join(dir, 'relay.db'), publish: DEFAULT_RULES, ...config, auth: { work: 0, ...config.auth } }, () => clock.now);
+  const relay = createRelay({ port, url, database: join(dir, 'relay.db'), publish: DEFAULT_RULES, ...config, auth: { work: { hashwx: 0 }, ...config.auth } }, () => clock.now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
   t.after(async () => {
@@ -138,10 +138,10 @@ test('who may upload is who may publish, unless files say otherwise', async (t) 
 });
 
 test('uploads meet the relay\'s challenge, and whoever has files isn\'t idle (10 §2, §3)', async (t) => {
-  const r = await start(t, { auth: { work: 6 }, challenges: { idle: 60 } });
+  const r = await start(t, { auth: { work: { hashwx: 6 } }, challenges: { idle: 60 } });
   const weak = authHeader(createAuth({ author: ann.identity, signer: ann.signing(0), url: r.url, now: r.clock.now }));
   assert.deepEqual([(await r.put('x', { auth: weak })).status, (await r.put('x', { auth: weak })).error], [403, 'challenge-required']);
-  assert.equal((await r.put('x', { auth: r.token(ann, { work: 6 }) })).status, 201);
+  assert.equal((await r.put('x', { auth: r.token(ann, { bits: { hashwx: 6 } }) })).status, 201);
   r.clock.now += 3_600_000;
   assert.deepEqual(r.relay.dropIdle(), [ben.identity]);
 });

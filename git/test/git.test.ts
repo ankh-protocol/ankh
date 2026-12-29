@@ -99,7 +99,7 @@ before(async () => {
     for (const [k, v] of [['user.name', who], ['user.email', `${who}@example.com`], ['init.defaultBranch', 'main'], ['ankh.relay', relays[1]!], ['advice.detachedHead', 'false'], ['gc.auto', '0']] as const) execFileSync('git', ['config', '--global', k, v], { env: environment(who) });
     const now = timestamp(Date.now());
     const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays, files } });
-    const keyRecord = createKeyRecord({ root: identity.root, key: identity.signing(0).key, updated: now, work: 8 });
+    const keyRecord = createKeyRecord({ root: identity.root, key: identity.signing(0).key, updated: now, bits: { hashwx: 8 } });
     for (const port of relayPorts) {
       await send(port, keyRecord);
       await send(port, homes);
@@ -218,7 +218,7 @@ test('many pushes are merged into few packs, and whoever is behind fetches only 
 
 test('it does the work that a relay says it asks, and more if one refuses it for that', async () => {
   await repository('work');
-  const works = async () => (await Promise.all(relayPorts.map((port) => stored(REPOSITORY_STATE_KIND, 'work', port)))).map(([state]) => workOf(state!));
+  const works = async () => (await Promise.all(relayPorts.map((port) => stored(REPOSITORY_STATE_KIND, 'work', port)))).map(([state]) => workOf(state!, 'hashwx'));
   for (const work of await works()) assert.ok(work >= 8);
   // More than /info says, as under load.
   gates[0]!.options.extra = () => 4;

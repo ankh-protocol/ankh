@@ -8,6 +8,7 @@ import { readInfo, ruleFor, type FullInfo } from './info.ts';
 import type { KindLookup } from './kinds.ts';
 import { publishRequest } from './publish.ts';
 import type { AnkhRecord } from './record.ts';
+import { leastWork, mostWork, type Bits } from './work.ts';
 
 /** What a relay refused a request with (07 §1.6), or `unavailable` if it gave no answer. */
 export class RelayError extends Error {
@@ -24,10 +25,10 @@ export class RelayError extends Error {
     if (body.current !== undefined) this.current = body.current;
   }
 
-  /** The bits of work that would do instead of anything else, if it asks for that (10 §2). */
-  get work(): number | undefined {
-    const bits = this.challenges.flatMap((c) => (c.type === 'work' ? [c.bits] : []));
-    return bits.length > 0 ? Math.min(...bits) : undefined;
+  /** The work that would do instead of anything else, if it asks for some that this version can do, of no more than `most` (10 §2). */
+  work(most: Bits = MAX_WORK): Bits | undefined {
+    const asked = this.challenges.flatMap((c) => (c.type === 'work' ? [[c.alg, c.bits] as const] : []));
+    return leastWork(Object.fromEntries(asked), most);
   }
 
   /** The page that would (10 §2), if it asks for that. */
@@ -42,8 +43,8 @@ export interface RelayRequest {
   signal?: AbortSignal;
 }
 
-/** The most work a client does for a relay on its own, in bits (10 §2): a minute or so of it. */
-export const MAX_WORK = 24;
+/** The most work a client does for a relay on its own, in bits by algorithm (10 §2): a minute or so of it. */
+export const MAX_WORK: Bits = { hashwx: 24 };
 
 /** The longest request target with a query in it (08 §1). */
 const MAX_TARGET = 8_000;
@@ -133,13 +134,13 @@ export class RelayClient {
 }
 
 /**
- * The work to do on a record so that all of these relays take it: the most that any says it asks (10 §1.1), but for more
- * than `most`. A relay that doesn't answer in `patience` milliseconds is
+ * The work to do on a record so that all of these relays take it: the most that any says it asks (10 §1.1), but for what's
+ * more than `most`, or by algorithms this version doesn't have. A relay that doesn't answer in `patience` milliseconds is
  * passed over: one that asks for more than it says does so when it refuses (10 §4).
  */
-export async function workFor(record: AnkhRecord, relays: readonly RelayClient[], lookup: KindLookup, { most = MAX_WORK, patience = 3_000 } = {}): Promise<number> {
+export async function workFor(record: AnkhRecord, relays: readonly RelayClient[], lookup: KindLookup, { most = MAX_WORK, patience = 3_000 } = {}): Promise<Bits> {
   const d = lookup(record.kind);
-  if (!d) return 0;
-  const asked = await Promise.all(relays.map((r) => r.info({ signal: AbortSignal.timeout(patience) }).then((info) => ruleFor(info.publish, record, d)?.work ?? 0).catch(() => 0)));
-  return Math.max(0, ...asked.filter((bits) => bits <= most));
+  if (!d) return {};
+  const asked = await Promise.all(relays.map((r) => r.info({ signal: AbortSignal.timeout(patience) }).then((info) => ruleFor(info.publish, record, d)?.work).catch(() => undefined)));
+  return mostWork(asked.map((bits) => bits && leastWork(bits, most)));
 }

@@ -1,7 +1,7 @@
 // What a relay is told: where it listens, where it keeps records and files, its limits (10 §1.2), which records it takes (10 §1.1) and what it challenges (10 §2).
 
 import { readFileSync } from 'node:fs';
-import { checkRules, DEFAULT_LIMITS, LIMIT_FLOORS, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
+import { checkRules, DEFAULT_LIMITS, knowsWork, LIMIT_FLOORS, readInfo, WORK_ALGORITHMS, type Bits, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
 import { FILES_DEFAULTS, type FilesConfig } from '../../files/src/files.ts';
 
 /** What it asks of requests (10 §1): with `read`, reads need authentication. */
@@ -78,9 +78,9 @@ export interface Challenges {
  * The least work asked of every record and auth record, unless told otherwise.
  * It's some 256 hashes, which cost nobody anything, but a client that can't do
  * work fails here at once, not on the day that a relay is flooded and asks for
- * more. With fewer bits, one that only sets a `nonce` would often seem to work.
+ * more. With fewer bits, one that only sets a proof would often seem to work.
  */
-const WORK = 8;
+const WORK: Bits = { hashwx: 8 };
 
 export const DEFAULTS: Config = {
   url: 'http://127.0.0.1:8787',
@@ -162,5 +162,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     if (!Number.isSafeInteger(given) || given < least) throw new Error(`limits: ${name} is at least ${least} (10 §1.2)`);
   }
   checkRules(c.publish.map(({ authors: _, ...r }) => r));
+  readInfo({ auth: c.auth });
+  for (const r of [c.auth, ...c.publish]) for (const alg of Object.keys(r.work ?? {})) if (!knowsWork(alg)) throw new Error(`work: this relay has no algorithm ${alg}: it has ${Object.keys(WORK_ALGORITHMS).join(', ')}`);
   return c;
 }

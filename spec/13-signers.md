@@ -317,14 +317,14 @@ Signs a record. The client writes it, and publishes it once it's signed.
 | `updated`, `slot` | Required if addressable, else forbidden |
 | `space`, `expires`, `client` | As in the record |
 | `author`, `key` | Optional: filled if absent, checked if present |
-| `id`, `nonce`, `sig` | Forbidden |
+| `id`, `work`, `sig` | Forbidden |
 
 The result is the signed record.
 
 - The client sets time and slot
   ([Storage and slots](../kinds/design.md#storage-and-slots)).
 - The client does proof of work ([02 §7](02-records.md#7-proof-of-work)) once the
-  record is signed, as the signature doesn't cover its `nonce`.
+  record is signed, as the signature doesn't cover its `work`.
 - To know the `id` beforehand, it sets `author` and `key` too. If the signer would
   use another key, it answers `key-changed`, with the right one in `key`.
 

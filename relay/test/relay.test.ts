@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -34,7 +34,7 @@ async function freePort(): Promise<number> {
 async function start(o: { database?: string; people?: TestIdentity[]; config?: Parameters<typeof createRelay>[0] } = {}) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const relay = createRelay({ port, url, database: o.database ?? join(dir, `${port}.db`), publish: DEFAULT_RULES, ...o.config, auth: { work: 0, ...o.config?.auth } }, () => NOW);
+  const relay = createRelay({ port, url, database: o.database ?? join(dir, `${port}.db`), publish: DEFAULT_RULES, ...o.config, auth: { work: { hashwx: 0 }, ...o.config?.auth } }, () => NOW);
   await relay.listen();
   const r = client(relay, url);
   try {
@@ -92,7 +92,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(info.headers.get('access-control-allow-origin'), '*');
     assert.equal(readInfo(info.body).limits.maxLimit, 500);
     // Only what differs from every other relay: it takes everything, and asks nothing.
-    assert.deepEqual(info.body.auth, { work: 0 });
+    assert.deepEqual(info.body.auth, { work: { hashwx: 0 } });
     assert.deepEqual(info.body.publish, [{ where: {}, history: 'forever' }, { where: { space: { $exists: true } }, history: 'forever' }]);
     for (const m of ['accept', 'meta', 'operator']) assert.ok(!(m in info.body), m);
     const pre = await r.call('/query', { method: 'OPTIONS' });
@@ -334,7 +334,7 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
       const answers = [await r.query(sorted), await r.call('/query', { method: 'POST', body }), await r.call(`/query?json=${encodeURIComponent(body)}`)];
       for (const a of answers) assert.deepEqual([a.status, a.body.records?.length], [200, 3], body);
     }
-    for (const body of ['{"where":{},"limit":-1}', '{"where":{"meta.work":-1}}', '{"where":{},"sort":{"published":-2}}', '{"where":{},"sort":{"published":-1,"published":-1}}']) {
+    for (const body of ['{"where":{},"limit":-1}', '{"where":{"meta.work.hashwx":-1}}', '{"where":{},"sort":{"published":-2}}', '{"where":{},"sort":{"published":-1,"published":-1}}']) {
       const res = await r.call('/query', { method: 'POST', body });
       assert.deepEqual([res.status, res.body.error], [400, 'invalid'], body);
     }
@@ -481,7 +481,7 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
   try {
     const info = await r.call('/info', { unchecked: true }); // Its maxQueryBytes is less than one may be.
     assert.deepEqual(info.body.publish, [{ where: { kind: KEY_KIND }, history: 'forever' }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000, history: 'forever' }, { where: { kind: K.statement }, restricted: true, maxBytes: 4_000, keep: 30, history: 'forever' }]);
-    assert.deepEqual(info.body.auth, { work: 0, restricted: true });
+    assert.deepEqual(info.body.auth, { work: { hashwx: 0 }, restricted: true });
     assert.ok(!JSON.stringify(info.body).includes(kim.identity));
     const answer = async (e: AnkhRecord) => {
       const { status, body } = await r.publish(e);
@@ -599,21 +599,21 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const relay = createRelay(
-    { port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: 10 }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
+    { port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: { hashwx: 10 } }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
     () => now,
   );
   await relay.listen();
   const r = client(relay, url);
-  const auth = (who: TestIdentity, work?: number) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now, work })) });
+  const auth = (who: TestIdentity, hashwx = 0) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now, bits: { hashwx } })) });
   try {
     const info = await r.call('/info');
-    assert.deepEqual(info.body.auth, { work: 10 });
+    assert.deepEqual(info.body.auth, { work: { hashwx: 10 } });
     // Each identity made from this address costs a bit more than the last.
     assert.equal((await r.publish(kim.issue(0))).status, 201);
     const lev0 = lev.issue(0);
     const levRefused = await r.publish(lev0);
-    assert.deepEqual((levRefused.body.challenges as Challenge[])[0], { type: 'work', id: lev0.id, bits: 1 });
-    assert.equal((await r.publish(createKeyRecord({ root: lev.root, key: lev.signing(0).key, updated: at(5), work: 1 }))).status, 201);
+    assert.deepEqual((levRefused.body.challenges as Challenge[])[0], { type: 'work', alg: 'hashwx', id: lev0.id, bits: 1 });
+    assert.equal((await r.publish(createKeyRecord({ root: lev.root, key: lev.signing(0).key, updated: at(5), bits: { hashwx: 1 } }))).status, 201);
     const q = queryTarget('/query', { where: { kind: K.statement } });
     // An auth record without the work asked.
     const lazy = auth(kim);
@@ -657,7 +657,7 @@ test('answers offer another url challenge before what let an identity through en
   let now = NOW;
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const relay = createRelay({ port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: 0 }, challenges: { url: true, grant: 3_600, early: 600 } }, () => now);
+  const relay = createRelay({ port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, challenges: { url: true, grant: 3_600, early: 600 } }, () => now);
   await relay.listen();
   const r = client(relay, url);
   const auth = (who: TestIdentity) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now })) });
@@ -698,7 +698,7 @@ test('under load every work challenge asks a bit more (10 §4)', async () => {
     const auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW });
     const refused = await r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(auth) } });
     assert.equal(refused.status, 403);
-    assert.deepEqual(refused.body.challenges, [{ type: 'work', id: auth.id, bits: 1 }]);
+    assert.deepEqual(refused.body.challenges, [{ type: 'work', alg: 'hashwx', id: auth.id, bits: 1 }]);
     assert.equal((await r.query({ where: { kind: K.statement } })).status, 200, 'anonymous requests carry no work to ask');
   } finally {
     await r.close();
@@ -902,6 +902,35 @@ test('a relay doesn\'t start with a limit under the least (10 §1.2)', () => {
   for (const maxLimit of [99, 100.5, '100', null]) assert.throws(() => load({ maxLimit }), /maxLimit is at least 100/);
 });
 
+test('a relay doesn\'t start with work that it can\'t check (02 §7)', () => {
+  const file = join(dir, 'config.json');
+  const load = (config: object) => {
+    writeFileSync(file, JSON.stringify(config));
+    return loadConfig(['--config', file], {});
+  };
+  assert.deepEqual(load({ auth: { work: { hashwx: 4 } } }).auth.work, { hashwx: 4 });
+  for (const work of [8, {}, { hashwx: -1 }]) {
+    assert.throws(() => load({ auth: { work } }), /work is an object of bits, by algorithm/);
+    assert.throws(() => load({ publish: [{ where: {}, work }] }), /work is an object of bits, by algorithm/);
+  }
+  for (const c of [{ auth: { work: { later: 8 } } }, { publish: [{ where: {}, work: { hashwx: 8, later: 8 } }] }]) assert.throws(() => load(c), /this relay has no algorithm later: it has hashwx/);
+});
+
+test('a proof of work that the relay can\'t check is sent to nobody (02 §7)', async () => {
+  const r = await start();
+  try {
+    const where = { kind: K.statement };
+    const stream = await fetch(r.url + queryTarget('/query', { where }), { headers: { Accept: 'text/event-stream' } });
+    const seen = events(stream, (all) => all.some((e) => e.event === 'record'));
+    const e = post(kim, 'worked on', { work: { hashwx: 7 } });
+    assert.equal((await r.publish({ ...e, work: { later: 'proof', hashwx: 7 } })).status, 201);
+    assert.deepEqual((await seen).find((x) => x.event === 'record')!.data, e);
+    assert.deepEqual((await r.query({ where })).body.records, [e]);
+  } finally {
+    await r.close();
+  }
+});
+
 test('by default it asks 8 bits of work, of records and of requests, whatever else auth has; and says so (10 §1)', async () => {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
@@ -910,19 +939,19 @@ test('by default it asks 8 bits of work, of records and of requests, whatever el
   const r = client(relay, url);
   try {
     const info = readInfo((await r.call('/info')).body);
-    assert.deepEqual(info.auth, { work: 8, read: true });
-    assert.deepEqual(info.publish.map((rule) => rule.work), [8, 8]);
+    assert.deepEqual(info.auth, { work: { hashwx: 8 }, read: true });
+    assert.deepEqual(info.publish.map((rule) => rule.work), [{ hashwx: 8 }, { hashwx: 8 }]);
     const signer = kim.signing(0);
     /** One with the work asked, and one without. */
-    const both = (make: (o: { n: number; work?: number }) => AnkhRecord): [AnkhRecord, AnkhRecord] => [make({ n: 0, work: 8 }), make({ n: 0 })];
-    const [key, lazyKey] = both(({ n, work }) => createKeyRecord({ root: kim.root, key: signer.key, updated: at(n), work }));
-    const [worked, lazy] = both(({ work }) => post(kim, 'hello', { work }));
+    const both = (make: (o: { n: number; bits?: Bits }) => AnkhRecord): [AnkhRecord, AnkhRecord] => [make({ n: 0, bits: { hashwx: 8 } }), make({ n: 0 })];
+    const [key, lazyKey] = both(({ n, bits }) => createKeyRecord({ root: kim.root, key: signer.key, updated: at(n), bits }));
+    const [worked, lazy] = both(({ bits }) => post(kim, 'hello', { bits }));
     const refused = await r.publish(lazyKey);
-    assert.deepEqual([refused.status, refused.body], [403, { error: 'challenge-required', message: 'this relay asks for 8 bits of work', challenges: [{ type: 'work', id: lazyKey.id, bits: 8 }] }]);
+    assert.deepEqual([refused.status, refused.body], [403, { error: 'challenge-required', message: 'this relay asks for 8 bits of work by hashwx', challenges: [{ type: 'work', alg: 'hashwx', id: lazyKey.id, bits: 8 }] }]);
     assert.equal((await r.publish(key)).status, 201);
     assert.equal((await r.publish(lazy)).body.error, 'challenge-required');
     assert.equal((await r.publish(worked)).status, 201);
-    const [auth, lazyAuth] = both(({ n, work }) => createAuth({ author: kim.identity, signer, url, now: NOW + n, work }));
+    const [auth, lazyAuth] = both(({ n, bits }) => createAuth({ author: kim.identity, signer, url, now: NOW + n, bits }));
     const ask = (e: AnkhRecord) => r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(e) } });
     assert.equal((await ask(lazyAuth)).body.error, 'challenge-required');
     assert.deepEqual(ids((await ask(auth)).body.records), [worked.id]);

@@ -19,19 +19,19 @@ const MINUTE = 60_000;
 /** A record by `who` with less than `bits` of work. */
 function cheap(who: typeof ida, bits: number, content = 'cheap') {
   for (let n = 0; ; n++) {
-    const r = record(who, { at: 1, body: text(content), nonce: n });
-    if (workOf(r) < bits) return r;
+    const r = record(who, { at: 1, body: text(content), work: { hashwx: n } });
+    if (workOf(r, 'hashwx') < bits) return r;
   }
 }
 
 test('the auth record\'s work is the request\'s: too little gets a work challenge naming it', () => {
   const now = T0 + 1_000_000;
-  const s = storeWith(() => now, [ida], { auth: { work: 8 } });
+  const s = storeWith(() => now, [ida], { auth: { work: { hashwx: 8 } } });
   const lazy = createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now });
   const r = checkAuth(authHeader(lazy), s, RELAY, LINE, RELAY_OPERATIONS.query);
-  assert.deepEqual(r, { ok: false, code: 'challenge-required', challenges: [{ type: 'work', id: lazy.id, bits: 8 }], message: 'this relay asks for 8 bits of work' });
-  const done = createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now, work: 8 });
-  assert.ok(workOf(done) >= 8);
+  assert.deepEqual(r, { ok: false, code: 'challenge-required', challenges: [{ type: 'work', alg: 'hashwx', id: lazy.id, bits: 8 }], message: 'this relay asks for 8 bits of work by hashwx' });
+  const done = createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now, bits: { hashwx: 8 } });
+  assert.ok(workOf(done, 'hashwx') >= 8);
   assert.deepEqual(checkAuth(authHeader(done), s, RELAY, LINE, RELAY_OPERATIONS.query), { ok: true, author: ida.identity, record: done });
   // Records published ask only what their kind does: none here.
   assert.deepEqual(s.publish(cheap(ida, 1)), { ok: true });
@@ -44,14 +44,14 @@ test('a new identity\'s key record is asked more than one the store knows, and m
   const s = storeWith(() => now, [], { gate });
   const plain = jon.issue(0);
   const refused = s.publish(plain, undefined, { address: '192.0.2.1' });
-  assert.deepEqual(refused, { ok: false, code: 'challenge-required', challenges: [{ type: 'work', id: plain.id, bits: 6 }], message: 'this relay asks for 6 bits of work' });
+  assert.deepEqual(refused, { ok: false, code: 'challenge-required', challenges: [{ type: 'work', alg: 'hashwx', id: plain.id, bits: 6 }], message: 'this relay asks for 6 bits of work by hashwx' });
   made.set('192.0.2.1', 2);
   const kit = makeIdentity('challenge/kit');
-  const kitKey = createKeyRecord({ root: kit.root, key: kit.signing(0).key, updated: at(1), work: 6 });
+  const kitKey = createKeyRecord({ root: kit.root, key: kit.signing(0).key, updated: at(1), bits: { hashwx: 6 } });
   const r = s.publish(kitKey, undefined, { address: '192.0.2.1' });
-  if (workOf(kitKey) < 8) assert.ok(!r.ok && r.code === 'challenge-required' && (r.challenges[0] as { bits?: number }).bits === 8, 'two identities made there already: 2 bits more');
+  if (workOf(kitKey, 'hashwx') < 8) assert.ok(!r.ok && r.code === 'challenge-required' && (r.challenges[0] as { bits?: number }).bits === 8, 'two identities made there already: 2 bits more');
   // Jon's key record with the 6 asked of it is taken, though 8 are asked from there now (10 §4).
-  assert.deepEqual(s.publish(createKeyRecord({ root: jon.root, key: jon.signing(0).key, updated: at(2), work: 6 }), undefined, { address: '192.0.2.1' }), { ok: true });
+  assert.deepEqual(s.publish(createKeyRecord({ root: jon.root, key: jon.signing(0).key, updated: at(2), bits: { hashwx: 6 } }), undefined, { address: '192.0.2.1' }), { ok: true });
   // Known now: its next key asks nothing more.
   assert.ok(s.knows(jon.identity));
   assert.deepEqual(s.publish(jon.issue(1), undefined, { address: '192.0.2.1' }), { ok: true });
@@ -60,15 +60,15 @@ test('a new identity\'s key record is asked more than one the store knows, and m
 test('a url challenge is offered beside work; once its page is done, the identity gets through without work until the grant ends', () => {
   let now = T0 + 1_000_000;
   const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, description: 'An hour' } });
-  const s = storeWith(() => now, [], { gate, rules: [{ where: {}, work: 12 }] });
+  const s = storeWith(() => now, [], { gate, rules: [{ where: {}, work: { hashwx: 12 } }] });
   // Ida's key record is asked for work too.
-  const key = createKeyRecord({ root: ida.root, key: ida.signing(0).key, updated: at(1), work: 12 });
+  const key = createKeyRecord({ root: ida.root, key: ida.signing(0).key, updated: at(1), bits: { hashwx: 12 } });
   assert.deepEqual(s.publish(key), { ok: true });
   const lazy = cheap(ida, 12);
   const refused = s.publish(lazy);
   assert.ok(!refused.ok && refused.code === 'challenge-required');
   const [work, url] = refused.challenges as [Challenge & { type: 'work' }, Challenge & { type: 'url' }];
-  assert.deepEqual(work, { type: 'work', id: lazy.id, bits: 12 });
+  assert.deepEqual(work, { type: 'work', alg: 'hashwx', id: lazy.id, bits: 12 });
   assert.equal(url.type, 'url');
   assert.match(url.url, /^https:\/\/relay\.example\.com\/challenges\/[a-z2-7]{26}$/);
   assert.equal(url.description, 'An hour');
@@ -83,7 +83,7 @@ test('a url challenge is offered beside work; once its page is done, the identit
   assert.ok(gate.complete(token));
   assert.deepEqual(gate.status(token), { status: 'done' });
   assert.deepEqual(s.publish(lazy), { ok: true });
-  assert.deepEqual(publishResponse(lazy.id, refused).body, { error: 'challenge-required', message: 'this relay asks for 12 bits of work', challenges: [work, url] });
+  assert.deepEqual(publishResponse(lazy.id, refused).body, { error: 'challenge-required', message: 'this relay asks for 12 bits of work by hashwx', challenges: [work, url] });
   // Finishing it again gives nothing more.
   now += 30 * MINUTE;
   assert.ok(gate.complete(token));
@@ -128,9 +128,9 @@ test('an identity let through is offered another url challenge before that ends,
 test('revocations by identities the store knows, and deletions, are never challenged', () => {
   const now = T0 + 1_000_000;
   const s = storeWith(() => now, [ida]);
-  const rule = { where: {}, work: 0 };
+  const rule = { where: {}, work: { hashwx: 0 } };
   const strict = storeWith(() => now, [ida], { rules: [rule] });
-  rule.work = 30;
+  rule.work = { hashwx: 30 };
   for (const store of [s, strict]) {
     const deletion = createRecord({ author: ida.identity, signer: ida.signing(0), kind: DELETION_KIND, published: at(2), body: { ids: [cheap(ida, 30).id] } });
     assert.deepEqual(store.publish(deletion), { ok: true });
@@ -170,12 +170,12 @@ test('identities with nothing but key records, unused, are dropped, unless a key
 test('under load what is asked rises a bit a minute at most, and work meeting what was asked of the identity for the kind in the last 10 minutes is taken (10 §4)', () => {
   let now = T0 + 1_000_000;
   const gate = new Gatekeeper(() => now, { maxSurcharge: 3 });
-  const s = storeWith(() => now, [ida], { gate, auth: { work: 4 }, rules: [{ where: { kind: K.statement }, work: 4 }, { where: {} }] });
+  const s = storeWith(() => now, [ida], { gate, auth: { work: { hashwx: 4 } }, rules: [{ where: { kind: K.statement }, work: { hashwx: 4 } }, { where: {} }] });
   /** A record by ida with exactly `bits` of work. */
   const exactly = (bits: number, content: string) => {
     for (let n = 0; ; n++) {
-      const r = record(ida, { at: 1, body: text(content), nonce: n });
-      if (workOf(r) === bits) return r;
+      const r = record(ida, { at: 1, body: text(content), work: { hashwx: n } });
+      if (workOf(r, 'hashwx') === bits) return r;
     }
   };
   assert.equal(gate.adjust(true), 1);
@@ -191,8 +191,8 @@ test('under load what is asked rises a bit a minute at most, and work meeting wh
   // Not for another kind, which wasn't asked of 6.
   const auth = (() => {
     for (let lifetime = 600_000; ; lifetime -= 1_000) {
-      const a = createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now, lifetime, work: 6 });
-      if (workOf(a) === 6) return a;
+      const a = createAuth({ author: ida.identity, signer: ida.signing(0), url: RELAY, now, lifetime, bits: { hashwx: 6 } });
+      if (workOf(a, 'hashwx') === 6) return a;
     }
   })();
   const r = checkAuth(authHeader(auth), s, RELAY, LINE, RELAY_OPERATIONS.query);

@@ -332,7 +332,7 @@ Rejected: tags, and ActivityPub's free-for-all.
 | `created_at` | `published`, `updated` | Addressable records are edited |
 | `d` tag | `slot` | Addressable records have an address |
 | `expiration` tag | `expires` | Relays enforce it |
-| `nonce` tag | `nonce` | Work without reading tags, or signing again |
+| `nonce` tag | `work` | Work without reading tags, or signing again, by an algorithm that can change |
 | `h` tag | `space` | Access control |
 | `client` tag | `client` | Every kind has it, and the app fills it in |
 | `tags`, `content` | `body` | A structured, queryable body |
@@ -344,9 +344,9 @@ Rejected: tags, and ActivityPub's free-for-all.
 - A record by nobody has the same seven, its `key` and `sig` `null`
   ([02 §6](../spec/02-records.md#6-records-by-nobody)).
 
-### A nonce outside the id
+### Work outside the id
 
-**Neither `id` nor `sig` covers `nonce`, so anyone can add work to a record**
+**Neither `id` nor `sig` covers `work`, so anyone can add work to a record**
 ([02 §7](../spec/02-records.md#7-proof-of-work)).
 
 - People move, and take years of records with them. A relay that asks for more work
@@ -356,23 +356,23 @@ Rejected: tags, and ActivityPub's free-for-all.
   record gets it without the root, which signs slowly and is put away.
 - It costs as much: each `id` takes a search of its own. The hash covers the `id`,
   so nobody can have one search do for many records.
-- The most work wins, so relays that hold a record come to agree. Each `nonce` a
+- The most work wins, so relays that hold a record come to agree. Each proof a
   relay takes has to beat the last, which bounds how often it changes.
 - `sig` was outside the `id` already, so two copies of a record could differ before.
 - `meta.bytes` leaves it out, so a record's size is still the same everywhere, and
   work never makes one too large.
 
 The cost: work no longer says that the author did it, so it's a price for a relay
-to ask, and not a sign of how much an author cares. A relay can drop a `nonce` or
+to ask, and not a sign of how much an author cares. A relay can drop a proof or
 send a worse one, and whoever copies a record from there may have to do the work
-again. And `meta.work` can rise after a record arrived, which who follows by it
+again. And its `meta.work` can rise after a record arrived, which who follows by it
 isn't told.
 
 Rejected:
 
-- `nonce` in the `id`, as in NIP-13. An old record could never get more work, and
+- A nonce in the `id`, as in NIP-13. An old record could never get more work, and
   one refused for too little had to be signed again.
-- A second `nonce`, in the request to publish, for more work than the record's own.
+- A second proof, in the request to publish, for more work than the record's own.
   Two places for one thing, and work added so would be lost on the next relay.
 - Work on a token bound to the one request
   ([09 §4](../spec/09-authentication.md#4-one-request)) counting for its record.
@@ -562,8 +562,8 @@ and web links to one host, which would have to stay up for as long as the links 
 
 ### Proof of work that graphics cards do little faster
 
-**The leading zero bits of a HashWX hash of the `id` and a `nonce`**
-([02 §7](../spec/02-records.md#7-proof-of-work)).
+**The leading zero bits of a HashWX hash of the `id` and a nonce**
+([02 §7.1](../spec/02-records.md#71-hashwx)).
 
 - Work keeps a relay up under load, and makes a new identity cost something. It
   isn't what holds back spam: whom people follow and
@@ -584,9 +584,9 @@ and web links to one host, which would have to stay up for as long as the links 
   counts on the next.
 - Work can be done long before it's used, on a record dated back. That's no
   cheaper, and dating back can't be told from bringing an old record.
-- Without a `nonce` there's no work, so no record has some by chance.
+- Without a proof there's no work, so no record has some by chance.
 - Relays publish their minimums, and a `work` challenge names the number. A
-  query filters on work with `meta.work`.
+  query filters on work with `meta.work.hashwx`.
 - Requests carry work in their `auth` record, so work on requests needs
   nothing new. It doesn't count for the record a request publishes: one token does
   for 10 minutes of requests, and so would pay for any number of records.
@@ -611,6 +611,44 @@ doesn't run well in browsers; Argon2, slower to check, and faster on a graphics 
 Equihash, up to 100 times faster on one; SHA-256 for browsers without WebAssembly,
 which whoever has a graphics card would ask for; and Equi-X, which its author has replaced
 with HashWX.
+
+### Work names its algorithm
+
+**A record's `work` has a proof under the name of each algorithm, and relays say how
+many bits they ask by which** ([02 §7](../spec/02-records.md#7-proof-of-work)).
+
+- HashWX is new, and may turn out to be easy on some hardware. Then relays have to
+  ask for something else, while the records of years stay as they are. Proofs are
+  outside the `id` already, so a record can be given another.
+- A nonce alone doesn't say what it's for. Under two algorithms, the same number is a
+  proof of two different things, and a relay would have to try both.
+- One can take over from another with nothing broken in between. Relays ask for either.
+  Clients move to the new one, and add its proof to old records. Then relays stop
+  asking for the old.
+- A relay that takes several takes any one, since each client knows some, and asking
+  for all would shut out those that haven't changed yet.
+- Bits don't compare: each algorithm's hash takes its own time, on each kind of
+  hardware. So each has its own number, and its own most.
+- Whoever doesn't know an algorithm ignores its proofs, from the first version on. If
+  they made a record invalid, no client could use a new one until every relay knew it.
+- Relays drop the proofs they can't check. Kept, they would be room for anyone to
+  put anything in anyone's record.
+- A proof may be a string, as some algorithms need more than a number for one.
+
+The cost: a few bytes more in each record, and a relay that learns an algorithm lacks
+the proofs by it that it was sent before.
+
+Only one for now. Whoever floods a relay picks the algorithm that's cheapest for
+them, so a relay is as strong as the weakest it takes, and every client and relay
+has to have each.
+
+Rejected:
+
+- An algorithm beside one nonce, as `"alg"`. A record could have work by one only,
+  so a new proof would put out the old, and relays that ask for different ones would
+  replace each other's.
+- Rates between algorithms, to compare their bits. They differ on every device, and
+  change with hardware.
 
 ### Unsupported, not invalid
 

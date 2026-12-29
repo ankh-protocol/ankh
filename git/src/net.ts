@@ -2,7 +2,7 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkFilesInfo, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MAX_WORK, MIN_FILE_LIMIT, openGitFile, publishRequest, RelayClient, RelayError, relaysOf, sentSize, standardKinds, timestamp, validateRecord, withWork, workFor,
+  checkFilesInfo, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, openGitFile, publishRequest, RelayClient, RelayError, relaysOf, sentSize, standardKinds, timestamp, validateRecord, withWork, workFor,
   type Account, type AnkhRecord, type FilesInfo, type GitFile, type KeepState, type Query,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
@@ -113,8 +113,8 @@ export class Relay {
 
 /** The record with more work, if that's what any relay refused it for (10 §4), or undefined. */
 export function withMore(refusals: readonly unknown[], record: AnkhRecord): AnkhRecord | undefined {
-  const bits = Math.max(0, ...refusals.flatMap((e) => (e instanceof RelayError && e.work !== undefined && e.work <= MAX_WORK ? [e.work] : [])));
-  return bits === 0 ? undefined : withWork(record, bits);
+  const bits = mostWork(refusals.map((e) => (e instanceof RelayError ? e.work() : undefined)));
+  return Object.keys(bits).length === 0 ? undefined : withWork(record, bits);
 }
 
 /** The first of `from` that gives something. Throws only if all fail. */

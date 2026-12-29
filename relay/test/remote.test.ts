@@ -129,5 +129,5 @@ test('its root signs each record once, whatever work the relay asks, more than i
   const { keyRecord, encryptionKeyRecord } = remote.state.me;
   const found = await new RelayClient(url).query({ where: { author: keyRecord.author, kind: { $in: [keyRecord.kind, encryptionKeyRecord.kind] } } });
   assert.deepEqual(found.map((e) => e.id).sort(), [keyRecord.id, encryptionKeyRecord.id].sort());
-  for (const e of found) assert.ok(workOf(e) >= 8);
+  for (const e of found) assert.ok(workOf(e, 'hashwx') >= 8);
 });

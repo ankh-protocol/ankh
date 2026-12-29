@@ -105,10 +105,10 @@ and say what it is if it has to ask her. It adds `id`, the hash of all that, and
 `sig`, her phone key's signature of the id. The app never sees the key.
 
 Her relay asks for 16 bits of work. So the app tries one number after another until
-the post has that, and adds it. The id and the signature stay as they are:
+the post has that, and adds it, under the name of the way that it did the work, HashWX. The id and the signature stay as they are:
 
 ```json record
-"nonce": 48213
+"work": { "hashwx": 48213 }
 ```
 
 *Rules: [02 §2](../spec/02-records.md#2-the-envelope),
@@ -161,7 +161,7 @@ apart, in **`meta`**:
   "seq": 1797271800000000,
   "received": "2026-12-14T18:10:00.000Z",
   "bytes": 1353,
-  "work": 16,
+  "work": { "hashwx": 16 },
   …
 }
 ```

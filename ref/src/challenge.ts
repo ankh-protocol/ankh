@@ -6,12 +6,12 @@
 
 import { b32, timestamp } from './codec.ts';
 import { namesRoot, type AnkhRecord } from './record.ts';
-import { workOf } from './work.ts';
+import { workOf, type Bits } from './work.ts';
 
 /** A challenge, as a `challenge-required` refusal lists it (10 §2). */
 export type Challenge =
-  /** Send again with record `id` remade to `bits` of work (02 §7). */
-  | { type: 'work'; id: string; bits: number }
+  /** Send record `id` again with `bits` of work by the algorithm `alg` (02 §7). */
+  | { type: 'work'; alg: string; id: string; bits: number }
   /**
    * Do what the page at `url` asks, then send again. `description` says what
    * that gives.
@@ -35,8 +35,8 @@ export interface Asking {
   /** Who is asked: the record's author, or for a record by nobody, the identity the request authenticates as (07 §2). */
   identity: string;
   request: 'publish' | 'auth';
-  /** The least work asked of it, by the rule it goes by, or of requests (10 §1). */
-  work: number;
+  /** The least work asked of it, by the rule it goes by, or of requests (10 §1), any one algorithm's. Undefined if they ask none. */
+  work?: Bits;
   /** Whether the store holds a key record of the identity asked (10 §3). */
   known: boolean;
   /** Where the request came from, for limits by network address (10 §3). */
@@ -71,6 +71,9 @@ export interface GatekeeperOptions {
   maxSurcharge?: number;
 }
 
+/** What a gate asks work by, on top of a rule that asks none. */
+const NO_WORK: Bits = { hashwx: 0 };
+
 /** 10 §4: how long work asked of an identity is still taken, in milliseconds. */
 export const GRACE_MS = 10 * 60 * 1000;
 /** 10 §4: how often what is asked may change by a bit, in milliseconds. */
@@ -98,8 +101,8 @@ export class Gatekeeper implements Gate {
   private readonly latest = new Map<string, string>();
   /** Identities let through, until when. */
   private readonly grants = new Map<string, number>();
-  /** The bits asked of each identity for each kind in the last 10 minutes, and when (10 §4). */
-  private readonly asked = new Map<string, { bits: number; at: number }[]>();
+  /** The work asked of each identity for each kind in the last 10 minutes, and when (10 §4). */
+  private readonly asked = new Map<string, { alg: string; bits: number; at: number }[]>();
   /** Bits load adds to everything asked (10 §4). */
   private extraForLoad = 0;
   /** When the surcharge last changed. */
@@ -110,10 +113,11 @@ export class Gatekeeper implements Gate {
     this.options = options;
   }
 
-  /** The bits asked of this record now. */
-  bits(a: Asking): number {
+  /** The bits asked of this record now, by algorithm: what's asked on top is asked of each. */
+  bits(a: Asking): Bits {
     const fresh = !a.known && namesRoot(a.record) ? (this.options.newIdentity ?? 0) : 0;
-    return a.work + fresh + (this.options.extra?.(a) ?? 0) + this.extraForLoad;
+    const more = fresh + (this.options.extra?.(a) ?? 0) + this.extraForLoad;
+    return Object.fromEntries(Object.entries(a.work ?? NO_WORK).map(([alg, least]) => [alg, least + more]));
   }
 
   /** The bits load adds now (10 §4). */
@@ -139,18 +143,17 @@ export class Gatekeeper implements Gate {
 
   challenge(a: Asking): Challenge[] | undefined {
     if (this.granted(a.identity)) return undefined;
-    const bits = this.bits(a);
-    if (bits <= 0) return undefined;
-    const work = workOf(a.record);
-    if (work >= bits) return undefined;
+    const asked = Object.entries(this.bits(a));
+    // Enough by any one algorithm is enough (10 §1.1).
+    if (asked.some(([alg, bits]) => bits <= 0 || workOf(a.record, alg) >= bits)) return undefined;
     // Work that meets what was asked of the identity for the kind in the last 10 minutes is taken (10 §4).
     const key = `${a.identity} ${a.record.kind}`;
     const now = this.now();
     const recent = (this.asked.get(key) ?? []).filter((x) => now - x.at < GRACE_MS);
-    if (recent.some((x) => work >= x.bits)) return undefined;
+    if (recent.some((x) => workOf(a.record, x.alg) >= x.bits)) return undefined;
     if (this.asked.size > 100_000) this.forgetAsked();
-    this.asked.set(key, [...recent.filter((x) => x.bits !== bits), { bits, at: now }]);
-    const out: Challenge[] = [{ type: 'work', id: a.record.id, bits }];
+    this.asked.set(key, [...recent.filter((x) => !asked.some(([alg, bits]) => x.alg === alg && x.bits === bits)), ...asked.map(([alg, bits]) => ({ alg, bits, at: now }))]);
+    const out: Challenge[] = asked.map(([alg, bits]) => ({ type: 'work', alg, id: a.record.id, bits }));
     if (this.options.url) out.push(this.issue(a.identity));
     return out;
   }

@@ -10,7 +10,7 @@ import { CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
 import { deletedTargets, HEADER, MEMBERS, sizeOf, uriOf, valuesAt, type AnkhRecord } from './record.ts';
 import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
 import { checkSplit } from './sync.ts';
-import { workOf } from './work.ts';
+import { WORK_ALGORITHMS, workOf } from './work.ts';
 
 export type Scalar = string | number | boolean;
 export type Filter = { [key: string]: unknown };
@@ -92,14 +92,18 @@ function checkAccept(a: unknown): void {
   }
 }
 
-/** What a relay knows about a record, by name, which queries reach as `meta.<name>` (02 §4). */
-export type Meta = Record<string, Scalar | string[]>;
+/** What a relay knows about a record, by name, which queries reach as `meta.<name>` (02 §4). `work` has a member for each algorithm. */
+export type Meta = Record<string, Scalar | string[] | Record<string, number>>;
 export type MetaType = 'integer' | 'string' | 'boolean' | 'timestamp';
+
+/** Before the name of an algorithm, a record's work by it (02 §4.5). */
+const WORK = 'work.';
 
 /**
  * The `meta` fields this specification defines (02 §4), and their types.
  * Every relay gives them all. `deletes` is an array of strings. A relay may
- * give fields of its own besides (10 §1). What forms a record has is for `accept`, not `meta` (02 §4).
+ * give fields of its own besides (10 §1). A record's work is a field for each
+ * algorithm the relay has (02 §4.5). What forms a record has is for `accept`, not `meta` (02 §4).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {
   bytes: 'integer',
@@ -108,7 +112,7 @@ export const CORE_META: Readonly<Record<string, MetaType>> = {
   score: 'integer',
   seq: 'integer',
   uri: 'string',
-  work: 'integer',
+  ...Object.fromEntries(Object.keys(WORK_ALGORITHMS).map((alg) => [WORK + alg, 'integer' as const])),
 };
 
 /** A relay's `meta` fields: those it gives, with their types. The reference store gives every core one. */
@@ -119,11 +123,12 @@ export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefi
 
 /**
  * The `meta` values read from the record alone: its URI, its size in bytes
- * of canonical form without `nonce`, and its work; and from it and its kind's
+ * of canonical form without `work`, and its work by each algorithm; and from it and its kind's
  * definition, `d`, what it deletes (02 §4). `seq`, `received` and `score`
  * need the relay.
  */
 export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefined = standardKinds(e.kind)): Scalar | string[] | undefined {
+  if (name.startsWith(WORK)) return workOf(e, name.slice(WORK.length));
   switch (name) {
     case 'deletes': {
       const { ids, addresses, identities } = d ? deletedTargets(e, d) : { ids: [], addresses: [], identities: [] };
@@ -134,8 +139,6 @@ export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefine
       return uriOf(e);
     case 'bytes':
       return sizeOf(e);
-    case 'work':
-      return workOf(e);
   }
   return undefined;
 }
@@ -174,8 +177,8 @@ const META = 'meta.';
 /** What a record deletes (02 §4.6): the one `meta` path with several values, and the one a filter on one record may use, as its kind fixes it (03 §5.17). */
 const DELETES = 'meta.deletes';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
-/** Members a filter can't name: `sig` and `nonce` aren't indexed (08 §13). */
-const UNINDEXED = new Set(['sig', 'nonce']);
+/** Members a filter can't name: `sig` and `work` aren't indexed (08 §13). */
+const UNINDEXED = new Set(['sig', 'work']);
 /** Members with one value, where `$all` could never match: all of them. */
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
@@ -194,7 +197,7 @@ export function isSubquery(x: unknown): x is Subquery {
 /** A `meta` path the relay gives (08 §2): `invalid` if it isn't a field name, `unsupported` if the relay doesn't give it. */
 function checkMeta(path: string, meta: MetaFields): void {
   const name = path.slice(META.length);
-  if (!FIELD_NAME.test(name)) fail('invalid', `not a meta field: ${path}`);
+  if (!FIELD_NAME.test(name.startsWith(WORK) ? name.slice(WORK.length) : name)) fail('invalid', `not a meta field: ${path}`);
   if (!Object.hasOwn(meta, name)) fail('unsupported', `this relay doesn't give ${path}`);
 }
 
@@ -967,7 +970,9 @@ export function project(e: AnkhRecord, fields: Fields | undefined, meta: MetaOf 
   const values: Meta = {};
   for (const name of metaNames) {
     const v = meta(e, name);
-    if (v !== undefined) values[name] = v;
+    if (v === undefined) continue;
+    if (name.startsWith(WORK)) values.work = { ...(values.work as Record<string, number> | undefined), [name.slice(WORK.length)]: v as number };
+    else values[name] = v;
   }
   if (metaNames.length > 0) out.meta = values;
   return out;

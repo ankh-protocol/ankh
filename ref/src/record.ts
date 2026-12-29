@@ -27,7 +27,7 @@ import {
   type Named,
 } from './kinds.ts';
 import type { Filter } from './query.ts';
-import { isNonce, mine } from './work.ts';
+import { checkProofs, withWork, type Bits, type Proofs } from './work.ts';
 
 /** A body value (02 §3): no null, no floats. */
 export type Value = string | number | boolean | Value[] | Body;
@@ -62,8 +62,8 @@ export interface AnkhRecord {
   expires?: string;
   /** The app that made this version, by its address, as it claims (02 §2.10). Never in a record by nobody. */
   client?: string;
-  /** What gives the record work (02 §7). Neither `id` nor `sig` covers it, so anyone may change it. */
-  nonce?: number;
+  /** Proofs of work done on the record, by algorithm (02 §7). Neither `id` nor `sig` covers them, so anyone may change them. */
+  work?: Proofs;
   body: Body;
   /** `null` in a record by nobody (02 §6). */
   sig: string | null;
@@ -80,7 +80,7 @@ export function isSigned<T extends Pick<AnkhRecord, 'author'>>(e: T): e is T & {
   return e.author !== NOBODY;
 }
 
-export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'nonce', 'body', 'sig'];
+export const MEMBERS = ['id', 'author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'work', 'body', 'sig'];
 const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
 /** The members of a record other than its body, which queries name directly (08 §2). */
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
@@ -308,14 +308,14 @@ function checkSpace(x: Record<string, unknown>): void {
   }
 }
 
-/** A record's id (02 §2.1): the CID of all of it but `id`, `nonce` and `sig`. */
+/** A record's id (02 §2.1): the CID of all of it but `id`, `work` and `sig`. */
 export function idOf(x: object): string {
-  return cidOf(x as Record<string, unknown>, 'id', 'nonce', 'sig');
+  return cidOf(x as Record<string, unknown>, 'id', 'work', 'sig');
 }
 
-/** A record's size (02 §4.4), its `meta.bytes`: that of its canonical form without `nonce`, which may differ from relay to relay. */
+/** A record's size (02 §4.4), its `meta.bytes`: that of its canonical form without `work`, which may differ from relay to relay. */
 export function sizeOf(x: object): number {
-  const { nonce: _, ...rest } = x as { nonce?: unknown };
+  const { work: _, ...rest } = x as { work?: unknown };
   return byteLength(rest);
 }
 
@@ -389,7 +389,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     if (nobody) fail('invalid', `a record by ${NOBODY} has no client`);
     if (!parseAddress(x.client)) fail('invalid', 'client must be the address of a record about the app');
   }
-  if ('nonce' in x && !isNonce(x.nonce)) fail('invalid', 'nonce must be an integer from 0 to 2^53 - 1');
+  if ('work' in x) checkProofs(x.work);
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
   checkBody(x.body, 'body', 1);
   if (!nobody && typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
@@ -433,20 +433,19 @@ export class KindMissing extends AnkhError {
   }
 }
 
-function build(fields: Record<string, unknown>, signer: Signer | undefined, work?: number): AnkhRecord {
+function build(fields: Record<string, unknown>, signer: Signer | undefined, bits: Bits = {}): AnkhRecord {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
   const id = idOf(fields);
-  if (work !== undefined) fields.nonce = mine(id, work).nonce;
-  return { id, ...fields, sig: signer ? signer.sign(id, CONTEXT.record) : null } as AnkhRecord;
+  return withWork({ id, ...fields, sig: signer ? signer.sign(id, CONTEXT.record) : null } as AnkhRecord, bits);
 }
 
 /**
  * A record by nobody (02 §6), of a kind with `key` `null`: regular,
- * made at `published`, its key and sig null. With `work`, it finds a
- * `nonce` that gives it at least that many bits of work (02 §7).
+ * made at `published`, its key and sig null. With `bits`, it does at least
+ * that much work on it (02 §7).
  */
-export function createNobodyRecord(o: { kind: string; published: string; expires?: string; nonce?: number; work?: number; body?: Body }): AnkhRecord {
-  return build({ author: NOBODY, key: null, kind: o.kind, published: o.published, expires: o.expires, nonce: o.nonce, body: o.body ?? {} }, undefined, o.work);
+export function createNobodyRecord(o: { kind: string; published: string; expires?: string; work?: Proofs; bits?: Bits; body?: Body }): AnkhRecord {
+  return build({ author: NOBODY, key: null, kind: o.kind, published: o.published, expires: o.expires, work: o.work, body: o.body ?? {} }, undefined, o.bits);
 }
 
 /**
@@ -454,8 +453,8 @@ export function createNobodyRecord(o: { kind: string; published: string; expires
  * `key` `root` (03 §3.11), its root (02 §2). With `slot`
  * it is addressable: `updated` is when this version is made, and
  * `published` defaults to it, as on an address's first version. Without, it is regular,
- * made at `published`. With `work`, it finds a `nonce` that gives it at
- * least that many bits of work (02 §7); or `nonce` gives one.
+ * made at `published`. With `bits`, it does at least that much work on it
+ * (02 §7); or `work` gives proofs.
  */
 export function createRecord(o: {
   author: string;
@@ -467,8 +466,8 @@ export function createRecord(o: {
   space?: string;
   expires?: string;
   client?: string;
-  nonce?: number;
-  work?: number;
+  work?: Proofs;
+  bits?: Bits;
   body?: Body;
 }): AnkhRecord {
   const addressable = o.slot !== undefined;
@@ -487,11 +486,11 @@ export function createRecord(o: {
       space: o.space,
       expires: o.expires,
       client: o.client,
-      nonce: o.nonce,
+      work: o.work,
       body: o.body ?? {},
     },
     o.signer,
-    o.work,
+    o.bits,
   );
 }
 
@@ -506,8 +505,8 @@ export function createKeyRecord(o: {
   until?: string;
   /** What the key may sign (01 §4.1); every version of its key record has the same. */
   allow?: Filter[];
-  /** Bits of work to give it, as a relay may ask of a new identity's (10 §3). */
-  work?: number;
+  /** Work to do on it, as a relay may ask of a new identity's (10 §3). */
+  bits?: Bits;
 }): AnkhRecord {
   const body: Body = { publicKey: o.key };
   if (o.allow !== undefined) body.allow = o.allow as Body[];
@@ -524,6 +523,6 @@ export function createKeyRecord(o: {
       body,
     },
     o.root,
-    o.work,
+    o.bits,
   );
 }

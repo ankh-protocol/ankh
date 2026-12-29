@@ -12,7 +12,7 @@ const KEY = rawCid(new Uint8Array(0));
 /** A record with a blank signature, which `put` doesn't check, and at least some work. */
 function make(fields: Record<string, unknown>, work: number): AnkhRecord {
   const f = { ...fields, key: KEY };
-  return withWork({ id: cidOf(f), ...f, nonce: 0, sig: 'A'.repeat(888) } as unknown as AnkhRecord, work);
+  return withWork({ id: cidOf(f), ...f, work: { hashwx: 0 }, sig: 'A'.repeat(888) } as unknown as AnkhRecord, { hashwx: work });
 }
 
 let now = T0;
@@ -41,30 +41,30 @@ const when = timestamp(T0 + 60_000);
 
 const CONDITIONS: Record<string, unknown>[] = [
   // Indexed, and few.
-  ...[8, 9, 10, 40].map((n) => ({ 'meta.work': { $gte: n } })),
-  { 'meta.work': { $gt: 8 } },
-  { 'meta.work': { $gt: 7 } },
-  { 'meta.work': { $gte: 2, $lte: 9 } },
-  { 'meta.work': workOf(records[30]!) },
-  { 'meta.work': { $in: [0, 9, 10] } },
-  { 'meta.work': { $in: [9, 11] } },
-  { 'meta.work': { $in: [] } },
+  ...[8, 9, 10, 40].map((n) => ({ 'meta.work.hashwx': { $gte: n } })),
+  { 'meta.work.hashwx': { $gt: 8 } },
+  { 'meta.work.hashwx': { $gt: 7 } },
+  { 'meta.work.hashwx': { $gte: 2, $lte: 9 } },
+  { 'meta.work.hashwx': workOf(records[30]!, 'hashwx') },
+  { 'meta.work.hashwx': { $in: [0, 9, 10] } },
+  { 'meta.work.hashwx': { $in: [9, 11] } },
+  { 'meta.work.hashwx': { $in: [] } },
   // Not indexed, or not by itself.
-  { 'meta.work': 0 },
-  { 'meta.work': { $gte: 1 } },
-  { 'meta.work': { $lt: 1 } },
-  { 'meta.work': { $ne: 0 } },
-  { 'meta.work': { $not: { $gte: 9 } } },
-  { $or: [{ 'meta.work': { $gte: 9 } }, { 'meta.bytes': { $gt: sizes[230]! } }] },
-  { $and: [{ 'meta.work': { $gte: 1 } }, { 'meta.work': { $lt: 4 } }] },
+  { 'meta.work.hashwx': 0 },
+  { 'meta.work.hashwx': { $gte: 1 } },
+  { 'meta.work.hashwx': { $lt: 1 } },
+  { 'meta.work.hashwx': { $ne: 0 } },
+  { 'meta.work.hashwx': { $not: { $gte: 9 } } },
+  { $or: [{ 'meta.work.hashwx': { $gte: 9 } }, { 'meta.bytes': { $gt: sizes[230]! } }] },
+  { $and: [{ 'meta.work.hashwx': { $gte: 1 } }, { 'meta.work.hashwx': { $lt: 4 } }] },
   { 'meta.bytes': { $lte: middle } },
   { 'meta.bytes': { $gt: middle } },
   { 'meta.bytes': { $gte: middle, $lt: sizes[180]! } },
   { 'meta.bytes': sizes[3]! },
   { 'meta.bytes': { $lt: 1 } },
-  { 'meta.bytes': { $gt: middle }, 'meta.work': { $gte: 1 } },
+  { 'meta.bytes': { $gt: middle }, 'meta.work.hashwx': { $gte: 1 } },
   { 'meta.received': { $lte: when } },
-  { 'meta.received': { $gt: when }, 'meta.work': { $gte: 2 } },
+  { 'meta.received': { $gt: when }, 'meta.work.hashwx': { $gte: 2 } },
   { 'meta.received': when },
 ];
 const WITH: Record<string, unknown>[] = [
@@ -127,7 +127,7 @@ test('few of a size, or with work, are found among many without reading the othe
   // Enough that a kind is no longer rare.
   for (let i = 0; i < 1_000; i++) sql.put(make({ author: people[0]!.identity, kind: K.statement, published: timestamp(T0 + i), body: { content: 'more' } }, 0));
   const long = Math.max(...records.filter((e) => e.kind === K.statement).map(sizeOf));
-  for (const c of [{ 'meta.work': { $gte: 11 } }, { 'meta.bytes': { $gte: long } }]) {
+  for (const c of [{ 'meta.work.hashwx': { $gte: 11 } }, { 'meta.bytes': { $gte: long } }]) {
     const where = { kind: K.statement, ...c };
     const { records: page, next } = sql.page({ where });
     assert.ok(page.length > 0 && page.length < 20);
@@ -157,12 +157,28 @@ test('a record sent again with more work is found by that, and nothing else of i
     for (const e of records.slice(0, 20)) s.put(e);
     const e = records[3]!;
     const before = s.backend.arrival(e.id)!;
-    const more = withWork(e, 12);
+    const more = withWork(e, { hashwx: 12 });
     assert.deepEqual(s.put(more), { ok: true, duplicate: true });
-    assert.deepEqual(s.query({ where: { 'meta.work': { $gte: 12 } } }), [more]);
+    assert.deepEqual(s.query({ where: { 'meta.work.hashwx': { $gte: 12 } } }), [more]);
     s.put(e);
     assert.deepEqual(s.backend.get(e.id), { seq: before.seq, record: more }, 'less work changes nothing');
-    assert.equal(s.metaOf(more, 'work'), workOf(more));
+    assert.equal(s.metaOf(more, 'work.hashwx'), workOf(more, 'hashwx'));
     assert.equal(s.backend.arrival(e.id)!.received, before.received);
   }
+});
+
+test('work is kept for each record and algorithm, but not by one the relay doesn\'t have, and goes with its record', () => {
+  const sql = new SqliteBackend(':memory:');
+  const s = new Store(() => T0 + 1e9, { backend: sql });
+  const kept = () => sql.db.prepare('SELECT alg, bits FROM work').all().map((r) => ({ ...r }));
+  const [e, plain] = [withWork(records[3]!, { hashwx: 9 }), records[4]!];
+  s.put({ ...e, work: { later: 'proof', ...e.work } });
+  const { work: _, ...none } = plain;
+  s.put({ ...none, work: { later: 7 } });
+  assert.deepEqual(kept(), [{ alg: 'hashwx', bits: workOf(e, 'hashwx') }]);
+  assert.deepEqual(sql.get(e.id)!.record, e);
+  assert.deepEqual(sql.get(plain.id)!.record, none);
+  assert.deepEqual([e, plain].map((r) => sql.work(r.id, 'hashwx')), [workOf(e, 'hashwx'), 0]);
+  sql.delete(e.id);
+  assert.deepEqual(kept(), []);
 });

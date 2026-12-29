@@ -2,6 +2,7 @@
 // kinds with readers, served only to the identities a field names. kinds/wrap.md–4:
 // wraps, which are both, and the rooms they carry.
 
+import type { Bits, Proofs } from '../src/work.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
@@ -29,8 +30,8 @@ const sealed = (label: string) => b64u.encode(concat(CIPHERTEXT_TYPE, seed(`wrap
 const keyOf = (label: string, who = ivy) => keySlot(who.identity, kem(label).key);
 
 /** A wrap to `to` (kinds/wrap.md). */
-function wrap(to: string, label = 'a', o: { at?: number; nonce?: number; work?: number; key?: string } = {}): AnkhRecord {
-  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), nonce: o.nonce, work: o.work, body: { to, kind: ROOM_KIND, key: o.key ?? keyOf('now'), ciphertext: sealed(label) } });
+function wrap(to: string, label = 'a', o: { at?: number; work?: Proofs; bits?: Bits; key?: string } = {}): AnkhRecord {
+  return createNobodyRecord({ kind: WRAP_KIND, published: at(o.at ?? 1), work: o.work, bits: o.bits, body: { to, kind: ROOM_KIND, key: o.key ?? keyOf('now'), ciphertext: sealed(label) } });
 }
 
 const err = (f: () => unknown) => {
@@ -137,18 +138,18 @@ test('challenges for a record by nobody are asked of the request\'s identity, an
   let now = NOW;
   const MINUTE = 60_000;
   const gate = new Gatekeeper(() => now, { url: { base: 'https://relay.example.com/challenges', lifetime: 10 * MINUTE, grant: 60 * MINUTE } });
-  const s = storeWith(() => now, [ivy, jon, eve], { gate, rules: [{ where: { kind: WRAP_KIND }, work: 10 }, { where: {} }] });
+  const s = storeWith(() => now, [ivy, jon, eve], { gate, rules: [{ where: { kind: WRAP_KIND }, work: { hashwx: 10 } }, { where: {} }] });
   const cheap = (label: string) => {
     for (let n = 0; ; n++) {
-      const w = wrap(ivy.identity, label, { nonce: n });
-      if (workOf(w) < 10) return w;
+      const w = wrap(ivy.identity, label, { work: { hashwx: n } });
+      if (workOf(w, 'hashwx') < 10) return w;
     }
   };
   const first = cheap('c1');
   const refused = s.publish(first, eve.identity);
   assert.ok(!refused.ok && refused.code === 'challenge-required', JSON.stringify(refused));
   const [work, url] = refused.challenges as [Challenge & { type: 'work' }, Challenge & { type: 'url' }];
-  assert.deepEqual(work, { type: 'work', id: first.id, bits: 10 });
+  assert.deepEqual(work, { type: 'work', alg: 'hashwx', id: first.id, bits: 10 });
   // Eve finishes the page: she gets through, and Jon, sending a wrap too, still doesn't.
   assert.ok(gate.complete(url.url.split('/').at(-1)!));
   assert.deepEqual(s.publish(first, eve.identity), { ok: true });
@@ -156,7 +157,7 @@ test('challenges for a record by nobody are asked of the request\'s identity, an
   const jons = s.publish(cheap('c3'), jon.identity);
   assert.ok(!jons.ok && jons.code === 'challenge-required');
   // Work does it too.
-  assert.deepEqual(s.publish(wrap(ivy.identity, 'c3', { work: 10 }), jon.identity), { ok: true });
+  assert.deepEqual(s.publish(wrap(ivy.identity, 'c3', { bits: { hashwx: 10 } }), jon.identity), { ok: true });
 });
 
 test('readers may name the author, who then reads the record too, and its other versions (08 §12)', () => {

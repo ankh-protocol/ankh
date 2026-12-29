@@ -106,7 +106,7 @@ before(async () => {
   }
   await servers.signer('heidi', heidi);
   const now = timestamp(Date.now());
-  await send(relayPort, createKeyRecord({ root: heidi.root, key: heidi.signing(0).key, updated: now, work: 8 }));
+  await send(relayPort, createKeyRecord({ root: heidi.root, key: heidi.signing(0).key, updated: now, bits: { hashwx: 8 } }));
   await send(relayPort, createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays: [relay], files } }));
 });
 
@@ -186,7 +186,7 @@ test('a relay can\'t take a tag back to a version from before one that was seen'
   await run('pull', address, 'pulled');
   const { url, relay: fake } = await servers.relay(() => fakePort);
   const fakePort = fake.address().port;
-  await send(fakePort, createKeyRecord({ root: heidi.root, key: heidi.signing(0).key, updated: timestamp(Date.now()), work: 8 }));
+  await send(fakePort, createKeyRecord({ root: heidi.root, key: heidi.signing(0).key, updated: timestamp(Date.now()), bits: { hashwx: 8 } }));
   await send(fakePort, old);
   const real = relayPort;
   relayPort = fakePort;

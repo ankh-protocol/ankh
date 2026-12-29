@@ -27,6 +27,8 @@ import {
   sizeOf,
   valuesAt,
   words,
+  WORK_ALGORITHMS,
+  withProof,
   workOf,
   type AnkhRecord,
   type Arrival,
@@ -39,6 +41,7 @@ import {
   type IndexMap,
   type Passed,
   type Position,
+  type Proof,
   type Row,
   type Scan,
   type ScanOptions,
@@ -62,7 +65,6 @@ CREATE TABLE IF NOT EXISTS records (
   client TEXT,
   received TEXT NOT NULL,
   bytes INTEGER NOT NULL,
-  work INTEGER NOT NULL,
   step INTEGER NOT NULL,
   current INTEGER NOT NULL,
   tie TEXT NOT NULL,
@@ -74,7 +76,8 @@ CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS
 CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
 CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, space, expires);
 CREATE INDEX IF NOT EXISTS records_bytes ON records (bytes);
-CREATE INDEX IF NOT EXISTS records_work ON records (work) WHERE work >= 8;
+CREATE TABLE IF NOT EXISTS work (seq INTEGER NOT NULL, alg TEXT NOT NULL, bits INTEGER NOT NULL, PRIMARY KEY (seq, alg)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS work_bits ON work (alg, bits, seq);
 CREATE TABLE IF NOT EXISTS terms (
   field TEXT NOT NULL,
   value NOT NULL,
@@ -107,14 +110,14 @@ const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space', 'client'] as con
 const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space', 'client']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
-/** `meta` values kept as columns, which SQL checks, by the type of what they're compared with. */
-const META: Readonly<Record<string, { column: string; type: 'number' | 'string' }>> = {
-  'meta.bytes': { column: 'bytes', type: 'number' },
-  'meta.work': { column: 'work', type: 'number' },
-  'meta.received': { column: 'received', type: 'string' },
+/** `meta` values that SQL checks: what they are for a row of `records` (as `r`), and the type of what they're compared with. */
+const META: Readonly<Record<string, { sql: string; type: 'number' | 'string' }>> = {
+  'meta.bytes': { sql: 'r.bytes', type: 'number' },
+  'meta.received': { sql: 'r.received', type: 'string' },
+  // A record without a proof by an algorithm has no row for it, and no work.
+  ...Object.fromEntries(Object.keys(WORK_ALGORITHMS).map((alg) => ['meta.work.' + alg, { sql: "coalesce((SELECT k.bits FROM work k WHERE k.seq = r.seq AND k.alg = '" + alg + "'), 0)", type: 'number' as const }])),
 };
-/** The least work that is indexed: what this relay asks unless told otherwise, and more than most have on others. */
-const INDEXED_WORK = 8;
+const WORK = 'meta.work.';
 const AUTHOR_KIND = 'author+kind';
 /** What a record deletes, its `meta.deletes` (02 §4.6). */
 const DELETES = 'deletes';
@@ -142,7 +145,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 23;
+const SCHEMA_VERSION = 24;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -358,8 +361,8 @@ function exactly(f: Filter, w: Where): boolean {
       const meta = META[k];
       if (meta) {
         // SQLite would take a number in text for the number, so only values of the column's type are compared.
-        if (values !== undefined && op !== '$all' && values.every((y) => typeof y === meta.type)) w.in('r.' + meta.column, values as Value[]);
-        else if (op in SQL_OP && typeof x === meta.type) w.add('r.' + meta.column + ' ' + SQL_OP[op as keyof typeof SQL_OP] + ' ?', x as Value);
+        if (values !== undefined && op !== '$all' && values.every((y) => typeof y === meta.type)) w.in(meta.sql, values as Value[]);
+        else if (op in SQL_OP && typeof x === meta.type) w.add(meta.sql + ' ' + SQL_OP[op as keyof typeof SQL_OP] + ' ?', x as Value);
         else return false;
         continue;
       }
@@ -432,8 +435,12 @@ export class SqliteBackend implements Backend {
     return this.row(this.st('SELECT seq, json FROM records WHERE id = ?').get(id) as { seq: number; json: string } | undefined);
   }
 
-  arrival(id: string): (Arrival & { work: number }) | undefined {
-    return this.st('SELECT seq, received, work FROM records WHERE id = ?').get(id) as (Arrival & { work: number }) | undefined;
+  arrival(id: string): Arrival | undefined {
+    return this.st('SELECT seq, received FROM records WHERE id = ?').get(id) as Arrival | undefined;
+  }
+
+  work(id: string, alg: string): number | undefined {
+    return (this.st('SELECT coalesce(k.bits, 0) AS bits FROM records r LEFT JOIN work k ON k.seq = r.seq AND k.alg = ? WHERE r.id = ?').get(alg, id) as { bits: number } | undefined)?.bits;
   }
 
   versions(address: string): AnkhRecord[] {
@@ -445,8 +452,9 @@ export class SqliteBackend implements Backend {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
       this.st(
-        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, received, bytes, work, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, sizeOf(e), workOf(e), step, e.id, JSON.stringify(e));
+        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, received, bytes, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, sizeOf(e), step, e.id, JSON.stringify(e));
+      for (const alg of Object.keys(e.work ?? {})) this.putWork(seq, alg, workOf(e, alg));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];
@@ -497,14 +505,23 @@ export class SqliteBackend implements Backend {
     });
   }
 
-  setNonce(id: string, nonce: number, work: number): void {
-    const row = this.get(id);
-    if (row) this.st('UPDATE records SET work = ?, json = ? WHERE seq = ?').run(work, JSON.stringify({ ...row.record, nonce }), row.seq);
+  setProof(id: string, alg: string, proof: Proof, bits: number): void {
+    this.transaction(() => {
+      const row = this.get(id);
+      if (!row) return;
+      this.st('UPDATE records SET json = ? WHERE seq = ?').run(JSON.stringify(withProof(row.record, alg, proof)), row.seq);
+      this.putWork(row.seq, alg, bits);
+    });
+  }
+
+  private putWork(seq: number, alg: string, bits: number): void {
+    this.st('INSERT OR REPLACE INTO work (seq, alg, bits) VALUES (?, ?, ?)').run(seq, alg, bits);
   }
 
   private deleteSeq(seq: number): void {
     this.st('DELETE FROM records WHERE seq = ?').run(seq);
     this.st('DELETE FROM terms WHERE seq = ?').run(seq);
+    this.st('DELETE FROM work WHERE seq = ?').run(seq);
     this.st('DELETE FROM fts WHERE rowid = ?').run(seq);
   }
 
@@ -702,8 +719,8 @@ export class SqliteBackend implements Backend {
     for (const c of conds) {
       const meta = META[c.field];
       if (!meta) continue;
-      if ('eq' in c && c.eq.length <= 1_000 && c.eq.every((v) => typeof v === meta.type)) w.in('r.' + meta.column, c.eq);
-      if ('range' in c) for (const r of c.range) if (typeof r.v === meta.type) w.add('r.' + meta.column + ' ' + SQL_OP[r.op] + ' ?', r.v);
+      if ('eq' in c && c.eq.length <= 1_000 && c.eq.every((v) => typeof v === meta.type)) w.in(meta.sql, c.eq);
+      if ('range' in c) for (const r of c.range) if (typeof r.v === meta.type) w.add(meta.sql + ' ' + SQL_OP[r.op] + ' ?', r.v);
     }
     return w;
   }
@@ -712,17 +729,18 @@ export class SqliteBackend implements Backend {
   private measured(conds: Cond[]): { from: string; params: SQLInputValue[]; estimate: number }[] {
     const out: { from: string; params: SQLInputValue[]; estimate: number }[] = [];
     for (const c of conds) {
-      if (c.field !== 'meta.bytes' && c.field !== 'meta.work') continue;
+      const worked = c.field.startsWith(WORK);
+      if (c.field !== 'meta.bytes' && !worked) continue;
       const w = this.checks([c]);
       if (w.parts.length === 0) continue;
-      let from = 'records r INDEXED BY records_bytes WHERE 1';
-      if (c.field === 'meta.work') {
-        const enough = 'eq' in c ? c.eq.length > 0 && c.eq.every((v) => (v as number) >= INDEXED_WORK) : 'range' in c && c.range.some((r) => (r.op === '$gte' || r.op === '$gt') && (r.v as number) >= INDEXED_WORK);
-        if (!enough) continue;
-        // As the index says it, which is how SQLite knows that it has them all.
-        from = 'records r INDEXED BY records_work WHERE r.work >= ' + INDEXED_WORK;
+      let from = 'records r INDEXED BY records_bytes WHERE 1' + w.sql;
+      if (worked) {
+        // Records without work have no row to find, so only what they don't meet is looked up.
+        const some = 'eq' in c ? c.eq.length > 0 && c.eq.every((v) => (v as number) > 0) : 'range' in c && c.range.some((r) => (r.op === '$gte' && (r.v as number) > 0) || (r.op === '$gt' && (r.v as number) >= 0));
+        if (!some) continue;
+        from = 'work w INDEXED BY work_bits CROSS JOIN records r ON r.seq = w.seq WHERE w.alg = ?' + w.sql.replaceAll(META[c.field]!.sql, 'w.bits');
+        w.params.unshift(c.field.slice(WORK.length));
       }
-      from += w.sql;
       const { n } = this.st('SELECT count(*) AS n FROM (SELECT 1 FROM ' + from + ' LIMIT ' + ESTIMATE_CAP + ')').get(...w.params) as { n: number };
       out.push({ from, params: w.params, estimate: n });
     }

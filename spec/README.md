@@ -41,7 +41,7 @@ This is a whole record, a post:
   "slot": "p6yqcueapkm3x",
   "published": "2026-12-14T18:09:58.412Z",
   "updated": "2026-12-14T18:09:58.412Z",
-  "nonce": 48213,
+  "work": { "hashwx": 48213 },
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"]

@@ -33,7 +33,7 @@ import {
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
-import { withWork, workOf } from '../src/work.ts';
+import { withWork, workOf, type Proofs } from '../src/work.ts';
 import { accountStatement, bip322TaprootHash, bip322WpkhHash, checkAccountProof, ethereumAddress, ethereumMessageHash, identitiesOf, nostrAccountEventId, parseAccount, type AccountProof } from '../src/accounts.ts';
 import { schnorr, secp256k1 } from '@noble/curves/secp256k1.js';
 import { ripemd160 } from '@noble/hashes/legacy.js';
@@ -1153,13 +1153,10 @@ function keyVectors() {
   ];
   const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: 'dl4h5ttapvxwb', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
   const ivyPostAddress = formatAddress(ivy.identity, K.post, ivyPost.slot!);
-  // A post with 16 bits of work (02 §7), and a statement whose nonce is a string, signed as it is.
-  const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'p6cqveylwlvmb', work: 16, body: { content: 'Worth 16 bits.' } });
-  const stringNonce = (() => {
-    const { id: _, sig: __, ...fields } = regular(1, { at: 404_500, body: { content: 'A nonce in quotes.' } });
-    const recordId = cidOf(fields);
-    return { id: recordId, ...fields, nonce: '7', sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
-  })();
+  // A post with 16 bits of work (02 §7), and statements with proofs of some form, signed as they are.
+  const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'p6cqveylwlvmb', bits: { hashwx: 16 }, body: { content: 'Worth 16 bits.' } });
+  const proving = regular(1, { at: 404_500, body: { content: 'With a proof of work.' } });
+  const proved = (work: unknown) => ({ ...proving, work }) as AnkhRecord;
   // Statements that name the app that made them (02 §2.10).
   const madeWith = (ms: number, client: string) =>
     createRecord({ author: id, signer: heidi.signing(1), kind: K.statement, published: at(ms), client, body: { content: 'Which app made this?' } });
@@ -1411,9 +1408,13 @@ function keyVectors() {
       record: addressable(1, { at: 403_585, kind: K.comment, slot: 'qcgdf5l3x4tbo', body: { content: 'Agreed.', parent: formatAddress(id, K.comment, 'mhlyb7qkmzmjd'), ancestors: ['https://example.com/why-ankh', formatAddress(id, K.comment, 'mhlyb7qkmzmjd')], depth: 2 } }),
     },
     { name: 'a comment on a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.comment, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', parent: 'example.com/why-ankh', ancestors: ['example.com/why-ankh'], depth: 1 } }) },
-    { name: `a post with a nonce that gives it at least 16 bits of work (${workOf(worked)}): valid`, record: worked },
-    { name: 'the same with another nonce, that gives it less work: valid, as neither its id nor its signature covers it', record: { ...worked, nonce: 7 } },
-    { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
+    { name: `a post with a proof by hashwx that gives it at least 16 bits of work (${workOf(worked, 'hashwx')}): valid`, record: worked },
+    { name: 'the same with another proof, that gives it less work: valid, as neither its id nor its signature covers it', record: { ...worked, work: { hashwx: 7 } } },
+    { name: 'a statement with a proof of work by an algorithm that no version has yet: valid, as such a proof is ignored', record: proved({ later: 'c29tZSBwcm9vZg' }) },
+    { name: 'a statement whose proof by hashwx is a string: invalid', record: proved({ hashwx: '7' }) },
+    { name: 'a statement whose work is a number, not proofs by algorithm: invalid', record: proved(7) },
+    { name: 'a statement whose work has no proof: invalid, as it has no work then', record: proved({}) },
+    { name: 'a statement with a proof of more than 1,024 characters: invalid', record: proved({ later: 'x'.repeat(1_025) }) },
     { name: 'a statement naming the app that made it, by its address: valid', record: madeWith(404_600, formatAddress(id, K.app, 'lantern')) },
     { name: 'a statement naming an app at an address of an identity this version doesn\'t support: valid, as only its form is checked', record: madeWith(404_610, `ankh:did:web:example.com/${K.app}/lantern`) },
     { name: 'a statement naming an app by its website: invalid, as a client is an address', record: madeWith(404_620, 'https://lantern.example') },
@@ -1758,8 +1759,8 @@ function keyVectors() {
     { name: 'full text: the same words in another order are not the phrase', query: { where: { $text: '"ankh testing"' } } },
     { name: 'full text: a word excluded with -, here the typo of an earlier version', query: { where: { $text: 'laptop -helo' } } },
     { name: 'full text: a phrase excluded', query: { where: { $text: 'laptop -"hello from"' } } },
-    { name: 'records with at least 16 bits of work: meta.work, worked out from the record', query: { where: { 'meta.work': { $gte: 16 } } } },
-    { name: 'posts with less than 16 bits of work', query: { where: { kind: K.post, 'meta.work': { $lt: 16 } } } },
+    { name: 'records with at least 16 bits of work by hashwx: meta.work.hashwx, worked out from the record', query: { where: { 'meta.work.hashwx': { $gte: 16 } } } },
+    { name: 'posts with less than 16 bits of work', query: { where: { kind: K.post, 'meta.work.hashwx': { $lt: 16 } } } },
     { name: 'full text, with an exact condition, best matches first', query: { where: { 'body.topics': 'ankh', $text: 'laptop hello' }, sort: { 'meta.score': -1 } } },
     { name: 'records of at most 2,000 bytes in canonical form, signature and all: meta.bytes', query: { where: { 'meta.bytes': { $lte: 2_000 } }, limit: 100 } },
     { name: 'posts mentioning a did:web identity, a value like any other identity', query: { where: { kind: K.post, 'body.mentions': WEB_ALICE } } },
@@ -1855,7 +1856,7 @@ function keyVectors() {
   const answers = [
     { name: 'posts without their signatures', query: { where: { kind: K.post }, fields: { sig: 0 } } },
     { name: 'the titles of articles, with their URIs', query: { where: { kind: K.essay }, fields: { published: 1, 'body.title': 1, 'meta.uri': 1 } } },
-    { name: 'whole records with meta values: their size and work', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.work': 1 } } },
+    { name: 'whole records with meta values: their size and work', query: { where: { kind: K.post }, fields: { 'meta.bytes': 1, 'meta.work.hashwx': 1 } } },
     { name: 'ids and relevance of a full-text search, best first', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } } },
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
   // Pages with what their includes find (08 §9), as ids: the records', and the included ones', in the order sent.
@@ -1887,7 +1888,7 @@ function keyVectors() {
     { name: 'an include that selects nothing', query: { where: { kind: K.post }, include: [{ where: { kind: K.profile, slot: '', author: id } }] } },
     { name: 'an include that selects inside $and', query: { where: { kind: K.post }, include: [{ where: { $and: [{ id: { $in: { $select: 'body.quote' } } }] } }] } },
     { name: 'an include with a limit', query: { where: { kind: K.post }, include: [{ ...profiles, limit: 1 }] } },
-    { name: 'a sort by meta.work, which relays don\'t read in order', query: { where: { kind: K.post }, sort: { 'meta.work': -1 } } },
+    { name: 'a sort by meta.work.hashwx, which relays don\'t read in order', query: { where: { kind: K.post }, sort: { 'meta.work.hashwx': -1 } } },
     { name: 'a sort by meta.received, which isn\'t an order: meta.seq is', query: { where: { kind: K.post }, sort: { 'meta.received': 1 } } },
     { name: 'one record of each kind: only author can be distinct', query: { where: {}, distinct: 'kind' } },
     { name: 'one of each author, by relevance', query: { where: { $text: 'laptop hello' }, sort: { 'meta.score': -1 }, distinct: 'author' } },
@@ -2056,14 +2057,14 @@ function keyVectors() {
 
   // Challenges (10 §2): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
   const gatedNow = T0 + 20_000_000_000;
-  const gatedInfo = { auth: { work: 8 }, publish: [{ where: { kind: K.post }, work: 16, maxBytes: 4_096 }, { where: { kind: { $in: [KEY_KIND, K.essay] } } }] };
+  const gatedInfo = { auth: { work: { hashwx: 8 } }, publish: [{ where: { kind: K.post }, work: { hashwx: 16 }, maxBytes: 4_096 }, { where: { kind: { $in: [KEY_KIND, K.essay] } } }] };
   const gated = new Store(() => gatedNow, { auth: gatedInfo.auth, rules: gatedInfo.publish });
   for (const e of [...keyRecords, judyKey]) gated.put(e);
-  const judyPost = (o: { nonce?: number }) =>
+  const judyPost = (o: { work?: Proofs }) =>
     createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_000_000), slot: 'wx4qp7bnm2ckd', ...o, body: { content: 'Worth the wait.' } });
   const lazyAuth = createAuth({ author: judy.identity, signer: judy.signing(0), url: VECTOR_RELAY, now: gatedNow - 60_000 });
-  let lazyPost = judyPost({ nonce: 1 });
-  for (let n = 2; workOf(lazyPost) === 0 || workOf(lazyPost) >= 16; n++) lazyPost = judyPost({ nonce: n });
+  let lazyPost = judyPost({ work: { hashwx: 1 } });
+  for (let n = 2; workOf(lazyPost, 'hashwx') === 0 || workOf(lazyPost, 'hashwx') >= 16; n++) lazyPost = judyPost({ work: { hashwx: n } });
   const judyDeletesLazily = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(19_999_500_000), body: { ids: [lazyPost.id] } });
   const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.receive(publishRequest(record, lookup))) });
   const authStep = (name: string, record: AnkhRecord) => {
@@ -2071,14 +2072,15 @@ function keyVectors() {
     return { name, request: 'auth', record, expected: r.ok ? { author: r.author } : errorResponse(r.code, r.message, 'challenges' in r ? { challenges: r.challenges } : {}) };
   };
   const challenges = [
-    publishStep(`a post with ${workOf(lazyPost)} bits of work, to a relay asking 16 of posts: a work challenge naming it`, lazyPost),
-    publishStep(`the same post, with a nonce that gives it ${workOf(withWork(lazyPost, 16))} bits: taken`, withWork(lazyPost, 16)),
-    publishStep('the first again: duplicate, as the relay has it, and it keeps the nonce with more work', lazyPost),
-    publishStep(`a deletion with ${workOf(judyDeletesLazily)} bits: taken, whatever the rules say, and not challenged`, judyDeletesLazily),
+    publishStep(`a post with ${workOf(lazyPost, 'hashwx')} bits of work, to a relay asking 16 of posts: a work challenge naming it`, lazyPost),
+    publishStep(`the same post, with a proof that gives it ${workOf(withWork(lazyPost, { hashwx: 16 }), 'hashwx')} bits: taken`, withWork(lazyPost, { hashwx: 16 })),
+    publishStep('the first again: duplicate, as the relay has it, and it keeps the proof with more work', lazyPost),
+    publishStep('the same with a proof by an algorithm that no version has yet, and no other: duplicate too', { ...lazyPost, work: { later: 7 } }),
+    publishStep(`a deletion with ${workOf(judyDeletesLazily, 'hashwx')} bits: taken, whatever the rules say, and not challenged`, judyDeletesLazily),
     publishStep('a profile, which no rule takes: refused', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.profile, slot: '', updated: at(19_999_100_000), body: { name: 'Judy' } })),
     publishStep('a post over the 4,096 bytes its rule allows: too large, before any challenge', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_200_000), slot: 'wx4qp7bnm2cke', body: { content: 'Long. '.repeat(500) } })),
-    authStep(`an auth record with ${workOf(lazyAuth)} bits of work, to a relay asking 8 of requests: a work challenge naming it`, lazyAuth),
-    authStep(`the same auth record, with a nonce that gives it ${workOf(withWork(lazyAuth, 8))} bits: the request is Judy's`, withWork(lazyAuth, 8)),
+    authStep(`an auth record with ${workOf(lazyAuth, 'hashwx')} bits of work, to a relay asking 8 of requests: a work challenge naming it`, lazyAuth),
+    authStep(`the same auth record, with a proof that gives it ${workOf(withWork(lazyAuth, { hashwx: 8 }), 'hashwx')} bits: the request is Judy's`, withWork(lazyAuth, { hashwx: 8 })),
   ];
 
   // Scheduling (07 §7), in order, to a store that knows only the protocol's own kinds.

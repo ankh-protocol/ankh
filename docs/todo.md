@@ -227,7 +227,8 @@ Porting them also tests the schema and its limits.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
 - **HashWX** ([02 §7](../spec/02-records.md#7-proof-of-work)): whether someone other
   than its author can run it much faster on a graphics card, and how fast an iPhone
-  app is, which may have to interpret it.
+  app is, which may have to interpret it. If it fails, another algorithm can take its
+  place ([Work names its algorithm](rationale.md#work-names-its-algorithm)).
 - **Less work for those let in**: a relay's rules
   ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)) ask the same of everyone, as
   they see only the record. One could ask less of whoever has a

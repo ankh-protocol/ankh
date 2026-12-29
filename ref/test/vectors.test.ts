@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { Bits } from '../src/work.ts';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, formatLink, formatRecordUri, parseAddress, parseLink, parseRecordUri } from '../src/address.ts';
@@ -186,7 +187,7 @@ test('publishing vectors answer the same, step by step', () => {
 test('challenge vectors answer the same, step by step (10 §2)', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');
-  const store = newStore(() => Date.parse(qv.now), { auth: readInfo(qv.relayInfo).auth as { work: number }, rules: readInfo(qv.relayInfo).publish as StoreRule[] });
+  const store = newStore(() => Date.parse(qv.now), { auth: readInfo(qv.relayInfo).auth as { work: Bits }, rules: readInfo(qv.relayInfo).publish as StoreRule[] });
   for (const e of [...kv.keyRecords, qv.judyKey]) store.put(e);
   assert.ok(qv.challenges.length >= 5);
   for (const step of qv.challenges) {

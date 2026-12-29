@@ -219,13 +219,16 @@ test('03 has a heading for every member and type of a definition, and tables tha
   for (const [n, h] of headings.filter(([n]) => n.startsWith('5.'))) assert.ok(text.includes(`| ${h} (§${n}) |`), `${h} in the table of types`);
 });
 
+/** What `meta` has, its work once, whatever the algorithms. */
+const metaNames = [...new Set(Object.keys(CORE_META).map((m) => `meta.${m.split('.')[0]}`))].sort();
+
 test('02 has a heading for every member of a record and path of meta, and tables that name them all', () => {
   const text = read('spec/02-records.md');
   const under = (n: string) => [...text.matchAll(/^### (\d\.\d+) `([\w.]+)`$/gm)].filter((m) => m[1]!.startsWith(n)).map((m) => [m[1]!, m[2]!] as const);
   const envelope = under('2.');
   const meta = under('4.');
   assert.deepEqual(envelope.map(([, name]) => name).sort(), MEMBERS.filter((m) => m !== 'body').sort());
-  assert.deepEqual(meta.map(([, name]) => name).sort(), Object.keys(CORE_META).map((m) => `meta.${m}`).sort());
+  assert.deepEqual(meta.map(([, name]) => name).sort(), metaNames);
   for (const [n, name] of [...envelope, ...meta]) assert.ok(text.includes(`| \`${name}\` (§${n}) |`), `${name} in its table`);
 });
 
@@ -239,7 +242,7 @@ test('the index has every member, type, operator, error, limit and kind (docs/in
   };
   const same = (heading: string, names: Iterable<string>) => assert.deepEqual(under(heading), [...names].sort(), heading);
   same('In a record', MEMBERS);
-  same('In `meta`', Object.keys(CORE_META).map((m) => `meta.${m}`));
+  same('In `meta`', metaNames);
   same('In a definition', Object.keys(DEFINITION_SCHEMA.body.fields));
   same('Types', TYPE_NAMES);
   same('On a type', Object.keys(DEFINITION_SCHEMA.types.type!.fields!).filter((m) => m !== 'type'));

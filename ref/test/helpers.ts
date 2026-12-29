@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import type { Bits, Proofs } from '../src/work.ts';
 import { pathToFileURL } from 'node:url';
 import { createSigningKey, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
 import { concat, H, rawCid, timestamp, utf8 } from '../src/codec.ts';
@@ -310,7 +311,7 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  */
 export function record(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; edits?: AnkhRecord; body?: Body; expires?: number; client?: string; n?: number; signer?: Signer; nonce?: number; work?: number } = {},
+  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; edits?: AnkhRecord; body?: Body; expires?: number; client?: string; n?: number; signer?: Signer; work?: Proofs; bits?: Bits } = {},
 ): AnkhRecord {
   const addressable = o.slot !== undefined;
   return createRecord({
@@ -323,8 +324,8 @@ export function record(
     space: o.space,
     expires: o.expires === undefined ? undefined : at(o.expires),
     client: o.client,
-    nonce: o.nonce,
     work: o.work,
+    bits: o.bits,
     body: o.body ?? (addressable ? {} : { content: '' }),
   });
 }

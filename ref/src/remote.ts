@@ -21,13 +21,13 @@ import {
   type Connection,
   type ConnectionRecordOf,
 } from './channels.ts';
-import { MAX_WORK, RelayClient, RelayError, workFor } from './client.ts';
+import { RelayClient, RelayError, workFor } from './client.ts';
 import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, standardKinds } from './kinds.ts';
 import { createKeyRecord, type AnkhRecord } from './record.ts';
 import type { AnkhSigner, SignerAnswer } from './signer.ts';
 import { SignerError, type CallSigner } from './transports.ts';
 import { validateRecord } from './validate.ts';
-import { withWork } from './work.ts';
+import { withWork, type Bits } from './work.ts';
 
 /** How long to wait before opening a stream again, in milliseconds: at first, and at most. */
 const RETRY_MS = [500, 30_000] as const;
@@ -60,7 +60,7 @@ class Line {
   private readonly relays: RelayClient[];
   private readonly theirKeys = new Map<string, Promise<AnkhRecord>>();
   /** The work each relay asks of auth records. */
-  private readonly work = new Map<string, number>();
+  private readonly work = new Map<string, Bits>();
   private readonly seen = new Set<string>();
 
   constructor(state: ChannelState, o: ChannelOptions) {
@@ -88,14 +88,14 @@ class Line {
     for (const record of [me.keyRecord, me.encryptionKeyRecord]) await this.publish(relay, record);
   }
 
-  /** Publishes a record, with the work a relay asks for, if it's no more than `MAX_WORK`. */
+  /** Publishes a record, with the work a relay asks for, if it's no more than a client does. */
   private async publish(relay: RelayClient, record: AnkhRecord): Promise<void> {
     try {
       await relay.publish(record, standardKinds);
     } catch (e) {
-      const work = e instanceof RelayError ? e.work : undefined;
-      if (work === undefined || work > MAX_WORK) throw e;
-      await relay.publish(withWork(record, work), standardKinds);
+      const bits = e instanceof RelayError ? e.work() : undefined;
+      if (!bits) throw e;
+      await relay.publish(withWork(record, bits), standardKinds);
     }
   }
 
@@ -109,8 +109,9 @@ class Line {
             return;
           } catch (e) {
             if (!(e instanceof RelayError) || tries === 3) throw e;
+            const bits = e.work();
             if (e.code === 'key-missing') await this.introduce(r);
-            else if (e.work !== undefined && e.work <= MAX_WORK) sent = withWork(record, e.work);
+            else if (bits) sent = withWork(record, bits);
             else throw e;
           }
         }
@@ -206,14 +207,16 @@ class Line {
       const { them } = this.state;
       const query = { where: { kind: CHANNEL_MESSAGE_KIND, 'body.to': identity, ...(them === undefined ? {} : { author: them }) }, limit: 100 };
       try {
-        const auth = authHeader(createAuth({ author: identity, signer, url: relay.url, kinds: [RELAY_OPERATIONS.query], now: this.now(), work: this.work.get(relay.url) }));
+        const auth = authHeader(createAuth({ author: identity, signer, url: relay.url, kinds: [RELAY_OPERATIONS.query], now: this.now(), bits: this.work.get(relay.url) }));
         await relay.follow(query, take, { auth, signal, live: () => (wait = RETRY_MS[0]) });
       } catch (e) {
         if (signal.aborted) return;
+        const bits = e instanceof RelayError ? e.work() : undefined;
         if (e instanceof RelayError && e.code === 'key-missing') await this.introduce(relay).catch(() => {});
-        else if (e instanceof RelayError && e.work !== undefined && e.work <= MAX_WORK) {
-          const more = e.work > (this.work.get(relay.url) ?? 0);
-          this.work.set(relay.url, e.work);
+        else if (bits) {
+          const before = this.work.get(relay.url);
+          const more = Object.entries(bits).some(([alg, n]) => n > (before?.[alg] ?? 0));
+          this.work.set(relay.url, bits);
           // With that done, at once.
           if (more) continue;
         }

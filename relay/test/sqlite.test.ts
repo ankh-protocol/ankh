@@ -207,7 +207,7 @@ test('a database keeps the last meta.seq it gave, though its record is gone and 
     const again = new SqliteBackend(path);
     const b = record(people[0]!, { at: 2, body: text('second') });
     new Store(() => NOW - 5_000, { backend: again }).put(b);
-    assert.deepEqual({ ...again.arrival(b.id) }, { seq: NOW * 1_000 + 1, received: timestamp(NOW - 5_000), work: 0 });
+    assert.deepEqual({ ...again.arrival(b.id) }, { seq: NOW * 1_000 + 1, received: timestamp(NOW - 5_000) });
     again.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });

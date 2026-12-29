@@ -9,7 +9,7 @@
       "properties": {
         "id": {
           "$ref": "#/$defs/cid",
-          "description": "Its hash: the CID of everything in it but `id`, `nonce` and `sig`.",
+          "description": "Its hash: the CID of everything in it but `id`, `work` and `sig`.",
           "externalDocs": {
             "description": "02 §2.1",
             "url": "../../spec/02-records.md#21-id"
@@ -95,14 +95,47 @@
             "url": "../../spec/02-records.md#210-client"
           }
         },
-        "nonce": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "What gives it proof of work. Nothing else depends on it: the `id` and `sig` leave it out.",
+        "work": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "maxLength": 1024
+              }
+            ],
+            "description": "A proof by another algorithm, which whoever doesn’t have it ignores.",
+            "externalDocs": {
+              "description": "02 §2.11",
+              "url": "../../spec/02-records.md#211-work"
+            }
+          },
+          "properties": {
+            "hashwx": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The nonce that proves work by HashWX.",
+              "externalDocs": {
+                "description": "02 §7.1",
+                "url": "../../spec/02-records.md#71-hashwx"
+              }
+            }
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+          },
+          "minProperties": 1,
+          "maxProperties": 8,
+          "description": "Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.",
           "externalDocs": {
             "description": "02 §2.11",
-            "url": "../../spec/02-records.md#211-nonce"
+            "url": "../../spec/02-records.md#211-work"
           }
         },
         "body": {
@@ -159,7 +192,7 @@
       "properties": {
         "id": {
           "$ref": "#/$defs/cid",
-          "description": "Its hash: the CID of everything in it but `id`, `nonce` and `sig`.",
+          "description": "Its hash: the CID of everything in it but `id`, `work` and `sig`.",
           "externalDocs": {
             "description": "02 §2.1",
             "url": "../../spec/02-records.md#21-id"
@@ -245,14 +278,47 @@
             "url": "../../spec/02-records.md#210-client"
           }
         },
-        "nonce": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "What gives it proof of work. Nothing else depends on it: the `id` and `sig` leave it out.",
+        "work": {
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "string",
+                "maxLength": 1024
+              }
+            ],
+            "description": "A proof by another algorithm, which whoever doesn’t have it ignores.",
+            "externalDocs": {
+              "description": "02 §2.11",
+              "url": "../../spec/02-records.md#211-work"
+            }
+          },
+          "properties": {
+            "hashwx": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The nonce that proves work by HashWX.",
+              "externalDocs": {
+                "description": "02 §7.1",
+                "url": "../../spec/02-records.md#71-hashwx"
+              }
+            }
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+          },
+          "minProperties": 1,
+          "maxProperties": 8,
+          "description": "Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.",
           "externalDocs": {
             "description": "02 §2.11",
-            "url": "../../spec/02-records.md#211-nonce"
+            "url": "../../spec/02-records.md#211-work"
           }
         },
         "body": {
@@ -326,17 +392,37 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Its size, in canonical form without `nonce`.",
+          "description": "Its size, in canonical form without `work`.",
           "externalDocs": {
             "description": "02 §4.4",
             "url": "../../spec/02-records.md#44-metabytes"
           }
         },
         "work": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "Its proof of work, in bits, by the `nonce` this relay has.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Its work by this algorithm, in bits.",
+            "externalDocs": {
+              "description": "02 §7",
+              "url": "../../spec/02-records.md#7-proof-of-work"
+            }
+          },
+          "properties": {
+            "hashwx": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Its work by HashWX, in bits.",
+              "externalDocs": {
+                "description": "02 §7.1",
+                "url": "../../spec/02-records.md#71-hashwx"
+              }
+            }
+          },
+          "description": "Its proof of work, in bits, by algorithm, from the proofs this relay has.",
           "externalDocs": {
             "description": "02 §4.5",
             "url": "../../spec/02-records.md#45-metawork"
@@ -482,7 +568,7 @@
         "body"
       ],
       "additionalProperties": false,
-      "description": "A record without `nonce`, and without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.",
+      "description": "A record without `work`, and without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.",
       "externalDocs": {
         "description": "13 §3.3",
         "url": "../../spec/13-signers.md#33-sign"
@@ -2319,6 +2405,15 @@
                 "url": "../../spec/10-policy.md#2-challenges"
               }
             },
+            "alg": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]{0,63}$",
+              "description": "The algorithm to do it by.",
+              "externalDocs": {
+                "description": "02 §7",
+                "url": "../../spec/02-records.md#7-proof-of-work"
+              }
+            },
             "id": {
               "$ref": "#/$defs/cid",
               "description": "The record that is short of work.",
@@ -2340,6 +2435,7 @@
           },
           "required": [
             "type",
+            "alg",
             "id",
             "bits"
           ]
@@ -2696,13 +2792,37 @@
               }
             },
             "work": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
-              "description": "The least proof of work an `auth` record needs, in bits.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The least work by this algorithm, in bits.",
+                "externalDocs": {
+                  "description": "02 §7",
+                  "url": "../../spec/02-records.md#7-proof-of-work"
+                }
+              },
+              "properties": {
+                "hashwx": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "The least work by HashWX, in bits.",
+                  "externalDocs": {
+                    "description": "02 §7.1",
+                    "url": "../../spec/02-records.md#71-hashwx"
+                  }
+                }
+              },
+              "propertyNames": {
+                "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+              },
+              "minProperties": 1,
+              "description": "The least proof of work an `auth` record needs, in bits, by algorithm. Enough by any one of them will do.",
               "externalDocs": {
-                "description": "10 §4",
-                "url": "../../spec/10-policy.md#4-work-under-load"
+                "description": "10 §1.1",
+                "url": "../../spec/10-policy.md#11-which-records-it-takes"
               }
             }
           },
@@ -2952,13 +3072,37 @@
           }
         },
         "work": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991,
-          "description": "The least proof of work a record needs, in bits.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The least work by this algorithm, in bits.",
+            "externalDocs": {
+              "description": "02 §7",
+              "url": "../../spec/02-records.md#7-proof-of-work"
+            }
+          },
+          "properties": {
+            "hashwx": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The least work by HashWX, in bits.",
+              "externalDocs": {
+                "description": "02 §7.1",
+                "url": "../../spec/02-records.md#71-hashwx"
+              }
+            }
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+          },
+          "minProperties": 1,
+          "description": "The least proof of work a record needs, in bits, by algorithm. Enough by any one of them will do.",
           "externalDocs": {
-            "description": "10 §4",
-            "url": "../../spec/10-policy.md#4-work-under-load"
+            "description": "10 §1.1",
+            "url": "../../spec/10-policy.md#11-which-records-it-takes"
           }
         },
         "maxBytes": {
@@ -3964,7 +4108,7 @@
                   "properties": {
                     "id": {
                       "$ref": "#/$defs/cid",
-                      "description": "Its hash: the CID of everything in it but `id`, `nonce` and `sig`.",
+                      "description": "Its hash: the CID of everything in it but `id`, `work` and `sig`.",
                       "externalDocs": {
                         "description": "02 §2.1",
                         "url": "../../spec/02-records.md#21-id"
@@ -4050,14 +4194,47 @@
                         "url": "../../spec/02-records.md#210-client"
                       }
                     },
-                    "nonce": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991,
-                      "description": "What gives it proof of work. Nothing else depends on it: the `id` and `sig` leave it out.",
+                    "work": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 1024
+                          }
+                        ],
+                        "description": "A proof by another algorithm, which whoever doesn’t have it ignores.",
+                        "externalDocs": {
+                          "description": "02 §2.11",
+                          "url": "../../spec/02-records.md#211-work"
+                        }
+                      },
+                      "properties": {
+                        "hashwx": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "The nonce that proves work by HashWX.",
+                          "externalDocs": {
+                            "description": "02 §7.1",
+                            "url": "../../spec/02-records.md#71-hashwx"
+                          }
+                        }
+                      },
+                      "propertyNames": {
+                        "pattern": "^[a-z][a-zA-Z0-9]{0,63}$"
+                      },
+                      "minProperties": 1,
+                      "maxProperties": 8,
+                      "description": "Proofs of work done on it, by algorithm. Nothing else depends on them: the `id` and `sig` leave them out.",
                       "externalDocs": {
                         "description": "02 §2.11",
-                        "url": "../../spec/02-records.md#211-nonce"
+                        "url": "../../spec/02-records.md#211-work"
                       }
                     },
                     "body": {

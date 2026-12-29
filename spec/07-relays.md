@@ -229,7 +229,7 @@ Location: https://relay.example.com/query?q=%7B%22versions%22%3A%22all%22%2C%22w
 | Member | Meaning |
 | --- | --- |
 | `id` | Always |
-| `duplicate` | `true` if already held (status `200`; no `current`), even if this one's `nonce` is kept, for its work ([02 §7](02-records.md#7-proof-of-work)) |
+| `duplicate` | `true` if already held (status `200`; no `current`), even if a proof of this one's is kept, for its work ([02 §7](02-records.md#7-proof-of-work)) |
 | `current` | Current version, when this isn't it (kept as an old version) |
 | `unindexed` | Indexes its kind asks for that the relay skips ([08 §13](08-queries.md#13-what-relays-index)) |
 

@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
   AUTH_KIND, authHeader, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord, withWork,
-  type AnkhRecord, type Body,
+  type AnkhRecord, type Bits, type Body,
 } from '../../ref/src/index.ts';
 
 export const data = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'ankh');
@@ -22,8 +22,8 @@ export interface Template {
   body: Body;
 }
 
-/** The bits of work to do on a record, once it's signed (02 §7). */
-export type Work = (record: AnkhRecord) => number | Promise<number>;
+/** The work to do on a record, once it's signed (02 §7). */
+export type Work = (record: AnkhRecord) => Bits | Promise<Bits>;
 
 /** What signs, as one identity. */
 export interface Signs {
@@ -79,7 +79,7 @@ export class SocketIdentity implements Signs {
     return saved(this.wire.program).keys?.[this.identity] ?? this.wire.connect(this.identity);
   }
 
-  async sign(template: Template, work: Work = () => 0): Promise<AnkhRecord> {
+  async sign(template: Template, work: Work = () => ({})): Promise<AnkhRecord> {
     const ask = () => this.wire.call('sign', { identity: this.identity, record: template, definitions: [standardKinds(template.kind)!] });
     let signed: AnkhRecord;
     try {
