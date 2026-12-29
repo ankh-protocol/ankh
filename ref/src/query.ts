@@ -57,7 +57,7 @@ export interface Include {
 export type AcceptQuery = Partial<Record<AcceptMember, string[]>> & Record<string, unknown>;
 
 /** The members of `accept` this version defines (08 §7). */
-export const ACCEPT_MEMBERS = ['did', 'root', 'alg', 'encryption', 'cid'] as const;
+export const ACCEPT_MEMBERS = ['did', 'root', 'signing', 'encryption', 'cid'] as const;
 export type AcceptMember = (typeof ACCEPT_MEMBERS)[number];
 
 /** What `accept` lets through, each member a set; values a relay doesn't know match nothing, as if dropped. */
@@ -71,7 +71,7 @@ export type Accept = Readonly<Record<AcceptMember, ReadonlySet<string>>>;
 export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> = {
   did: ['key'],
   root: ['slhdsa-sha2-128s-pub'],
-  alg: ['falcon-512-pub'],
+  signing: ['falcon-512-pub'],
   encryption: ['mlkem-768-pub'],
   cid: CID_TYPES,
 };
@@ -660,6 +660,11 @@ export function parseSearch(search: string): SearchTerm[] {
   return terms;
 }
 
+/** Does a text have these words in a row, the last of them perhaps only the start of its word (08 §2.2)? */
+function startsWords(text: string[], want: string[]): boolean {
+  return text.some((_, i) => want.every((w, j) => (j < want.length - 1 ? text[i + j] === w : text[i + j]?.startsWith(w))));
+}
+
 /** Does any one of a record's texts hold these words in a row? */
 function hasPhrase(texts: string[][], phrase: string[]): boolean {
   return texts.some((t) => t.some((_, i) => phrase.every((w, j) => t[i + j] === w)));
@@ -742,9 +747,7 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
         }
         case '$prefix': {
           if (!known('prefix')) return undefined;
-          const want = words(v as string).join(' ');
-          const text = ls.filter((l) => typeof l === 'string').map((l) => (l as string).toLowerCase());
-          return text.some((t) => words(t).some((w) => w.startsWith(want)) || t.startsWith(want));
+          return ls.some((l) => typeof l === 'string' && startsWords(words(l), words(v as string)));
         }
       }
       if (!known('exact')) return undefined;
@@ -764,7 +767,8 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
         case '$range':
           return ls.some(inRange);
         case '$exists':
-          return (values.length > 0) === v;
+          // An empty array has no values, so it's as if it weren't there (08 §2.2).
+          return (ls.length > 0) === v;
         default:
           fail('invalid', `unknown operator ${op}`);
       }

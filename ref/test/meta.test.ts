@@ -51,22 +51,22 @@ test('accept: what a client can check, the defaults what this version defines (0
   assert.deepEqual(s.publish(e), { ok: true });
   const all = ids(s.query({ where: {} }));
   assert.equal(all.length, 3, 'a statement and two key records');
-  const defaults = { did: ['key'], root: ['slhdsa-sha2-128s-pub'], alg: ['falcon-512-pub'], encryption: ['mlkem-768-pub'], cid: ['raw/sha2-256'] };
+  const defaults = { did: ['key'], root: ['slhdsa-sha2-128s-pub'], signing: ['falcon-512-pub'], encryption: ['mlkem-768-pub'], cid: ['raw/sha2-256'] };
   const q = (accept: unknown, where: object = {}) => ids(s.query({ where, accept }));
   assert.deepEqual(q(defaults), all, 'the defaults written out are no accept at all');
   assert.deepEqual(q({}), all);
   // Values the relay doesn't know are dropped, and members it doesn't know ignored.
-  assert.deepEqual(q({ ...defaults, alg: ['falcon-512-pub', 'mldsa-44-pub'], enc: ['mlkem-1024-pub'], later: { any: 'thing' } }), all);
+  assert.deepEqual(q({ ...defaults, signing: ['falcon-512-pub', 'mldsa-44-pub'], enc: ['mlkem-1024-pub'], later: { any: 'thing' } }), all);
   // Only names it doesn't know: no record signed by a signing key, but key records, which the root signs.
-  assert.deepEqual(q({ alg: ['mldsa-44-pub'] }), ids(s.query({ where: { kind: KEY_KIND } })));
-  assert.deepEqual(q({ alg: [] }), ids(s.query({ where: { kind: KEY_KIND } })));
+  assert.deepEqual(q({ signing: ['mldsa-44-pub'] }), ids(s.query({ where: { kind: KEY_KIND } })));
+  assert.deepEqual(q({ signing: [] }), ids(s.query({ where: { kind: KEY_KIND } })));
   assert.deepEqual(q({ root: ['slhdsa-sha2-256s-pub'] }), []);
   assert.deepEqual(q({ did: ['web'] }), []);
   // Every CID here is raw, of SHA-256: a client that reads only another type checks none of these.
   assert.deepEqual(q({ cid: ['raw/sha3-256'] }), []);
   assert.deepEqual(q({ cid: ['json/sha2-256'] }), [], 'the json codec\'s, which this version doesn\'t support');
   // Counts count what accept lets through.
-  assert.equal(s.count({ where: {}, accept: { alg: [] } }), 2);
+  assert.equal(s.count({ where: {}, accept: { signing: [] } }), 2);
   assert.equal(s.count({ where: {}, accept: { did: ['web'] } }), 0);
   assert.equal(s.count({ where: {} }), 3);
   // Subqueries select only from what accept lets through. Every record here is in this version's forms, so
@@ -74,20 +74,20 @@ test('accept: what a client can check, the defaults what this version defines (0
   const joined = { kind: K.statement, key: { $in: { $from: { kind: KEY_KIND }, $select: 'slot' } } };
   assert.deepEqual(ids(s.query({ where: joined })), ids([e]));
   const accepts = s.accepts.bind(s);
-  s.accepts = (x, a) => (a.alg.has('pretend') ? x.kind !== KEY_KIND : true) && accepts(x, a);
-  const pretend = { alg: ['falcon-512-pub', 'pretend'] };
+  s.accepts = (x, a) => (a.signing.has('pretend') ? x.kind !== KEY_KIND : true) && accepts(x, a);
+  const pretend = { signing: ['falcon-512-pub', 'pretend'] };
   assert.deepEqual(ids(s.query({ where: { kind: K.statement }, accept: pretend })), ids([e]));
   assert.deepEqual(ids(s.query({ where: joined, accept: pretend })), []);
   s.accepts = accepts;
   // So do subscriptions.
-  const live = s.live({ where: { kind: K.statement }, accept: { alg: ['mldsa-44-pub'] } });
+  const live = s.live({ where: { kind: K.statement }, accept: { signing: ['mldsa-44-pub'] } });
   assert.equal(live.matches(e), false);
   assert.equal(s.live({ where: { kind: K.statement } }).matches(e), true);
 });
 
 test('accept: what is refused', () => {
   assert.equal(err(() => checkQuery({ where: {}, accept: { did: ['key'], later: 5 } })), 'no error', 'a member a later version adds');
-  assert.equal(err(() => checkCountQuery({ where: {}, accept: { alg: [] } })), 'no error');
+  assert.equal(err(() => checkCountQuery({ where: {}, accept: { signing: [] } })), 'no error');
   assert.match(err(() => checkQuery({ where: {}, accept: ['key'] })), /^invalid: accept is an object/);
   assert.match(err(() => checkQuery({ where: {}, accept: { did: 'key' } })), /^invalid: accept: did is an array of strings/);
   assert.match(err(() => checkQuery({ where: {}, accept: { cid: [1] } })), /^invalid: accept: cid is an array of strings/);

@@ -359,7 +359,7 @@ const QUERIES: Record<string, Schema> = {
         'In what order: one path. By default the newest `published` first.',
         '08 §1',
       ),
-      'limit?': say(int, 'How many records to send at most.', '08 §1'),
+      'limit?': say(int, 'How many records to send at most: 1 or more, but for a subscription, where 0 skips what is stored.', '08 §1'),
       'versions?': VERSIONS,
       'distinct?': say({ const: 'author' }, 'Only the first match of each author, in the query’s order.', '08 §5.1'),
       'fields?': FIELDS,
@@ -451,7 +451,7 @@ const QUERIES: Record<string, Schema> = {
       {
         'did?': say(strings(), 'DID methods. By default `key`.', '08 §7'),
         'root?': say(strings(), 'Types of root key.', '08 §7'),
-        'alg?': say(strings(), 'Types of signing key.', '08 §7'),
+        'signing?': say(strings(), 'Types of signing key.', '08 §7'),
         'encryption?': say(strings(), 'Types of encryption key.', '08 §7'),
         'cid?': say(strings(), 'Types of CID.', '08 §7'),
       },
@@ -697,7 +697,7 @@ const RELAYS: Record<string, Schema> = {
             {
               'did?': say(strings(), 'DID methods.', '08 §7'),
               'root?': say(strings(), 'Types of root key.', '08 §7'),
-              'alg?': say(strings(), 'Types of signing key.', '08 §7'),
+              'signing?': say(strings(), 'Types of signing key.', '08 §7'),
               'encryption?': say(strings(), 'Types of encryption key.', '08 §7'),
               'cid?': say(strings(), 'Types of CID.', '08 §7'),
               'members?': say(strings(), 'The members a record may have.', '02 §2'),

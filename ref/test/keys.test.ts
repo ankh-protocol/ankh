@@ -141,6 +141,6 @@ test('a stolen signing key can neither replace, revoke nor delete an encryption 
   assert.equal(code(erasure), 'ok');
   assert.deepEqual(s.query({ where: { author: alice.identity, kind: ENCRYPTION_KEY_KIND } }).map((e) => e.id), [mine.id]);
   // Its root signed it, so a client that knows no type of signing key can still check it (08 §7).
-  const found = s.query({ where: { author: alice.identity }, accept: { alg: [] } });
+  const found = s.query({ where: { author: alice.identity }, accept: { signing: [] } });
   assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([KEY_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND]));
 });

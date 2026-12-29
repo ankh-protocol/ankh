@@ -447,6 +447,28 @@
       ]
     },
     {
+      "name": "topics that are there: an empty array is as if it were absent",
+      "query": {
+        "where": {
+          "body.topics": {
+            "$exists": true
+          }
+        }
+      },
+      "expected": [
+        "bafkreids47yfrdh55bm2ytb2y67yck4nkmqulufyceuzgjxxdmtr3solve",
+        "bafkreiaelgnsq5x7ogbybqin2rjqfp7syegdqhwgel6wfulj6otog6vxme",
+        "bafkreifvn32fv2u2xrdodhq3pfs2qwv5ikb6bn7dfxx43zmbzktjmeewee",
+        "bafkreig4p3q7tgirdtomup5kue33phb2kvp6oipq5rqkx3gkp7ix5hjdle",
+        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
+        "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
+        "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu",
+        "bafkreif7cnonwb2xb422jpg4hu7uafjcn5rfw27hfob6pjg2sdb747y44y",
+        "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu",
+        "bafkreig3erlbrloudxhhuyrjclay5png5vbjknkfkeelzq6nl2yamuh7qu"
+      ]
+    },
+    {
       "name": "a home feed: posts by the identities Heidi follows",
       "query": {
         "where": {
@@ -1052,7 +1074,7 @@
           "root": [
             "slhdsa-sha2-128s-pub"
           ],
-          "alg": [
+          "signing": [
             "falcon-512-pub"
           ],
           "encryption": [
@@ -1088,7 +1110,7 @@
           "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu"
         },
         "accept": {
-          "alg": [
+          "signing": [
             "falcon-512-pub",
             "mldsa-44-pub"
           ],
@@ -1126,7 +1148,7 @@
           "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
         },
         "accept": {
-          "alg": [
+          "signing": [
             "mldsa-44-pub"
           ]
         }
@@ -1231,7 +1253,7 @@
           }
         },
         "accept": {
-          "alg": []
+          "signing": []
         }
       },
       "expected": []
@@ -2212,7 +2234,7 @@
         "accept": {
           "did": [],
           "root": [],
-          "alg": []
+          "signing": []
         }
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
@@ -4170,7 +4192,7 @@
           "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu"
         },
         "accept": {
-          "alg": []
+          "signing": []
         }
       },
       "expected": 0

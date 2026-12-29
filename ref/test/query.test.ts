@@ -154,6 +154,27 @@ test('$elemMatch keeps conditions on the same element', () => {
   assert.equal(s.query({ where: { kind: { $in: [K.scores, K.tally] }, 'body.scores': { $not: { $elemMatch: { $gt: 3, $lt: 9 } } } } }).length, 1);
 });
 
+test('$prefix finds words in a row, the last of which may be only started (08 §2.2)', () => {
+  const s = world();
+  const names = ['The Haute Route', 'post-quantum', 'acme/tools', 'Route haute', ''];
+  put(s, ...names.map((title, i) => post(ana, { slot: `p${i}`, body: text('x', { title }) })));
+  const found = (p: string) => s.query({ where: { 'body.title': { $prefix: p } } }).map((e) => (e.body as { title: string }).title).sort();
+  for (const [p, want] of [
+    ['hau', ['Route haute', 'The Haute Route']], ['Haute rou', ['The Haute Route']], ['the haute', ['The Haute Route']], ['haut rou', []],
+    ['the rou', []], ['post-quan', ['post-quantum']], ['quantum', ['post-quantum']], ['acme/to', ['acme/tools']], ['route the', []],
+  ] as const) assert.deepEqual(found(p), want, p);
+});
+
+test('an empty array is as if it were absent (08 §2.2)', () => {
+  const s = world();
+  const some = post(ana, { body: text('a', { topics: ['x'] }) });
+  const empty = post(ana, { body: text('b', { topics: [] }) });
+  const none = post(ana, { body: text('c') });
+  put(s, some, empty, none);
+  const found = (v: boolean) => ids(s.query({ where: { kind: K.statement, 'body.topics': { $exists: v } } }));
+  assert.deepEqual([found(true), found(false)], [ids([some]), ids([empty, none])]);
+});
+
 test('$prefix on a path, and $text over every text path of a record\'s kind', () => {
   const s = world();
   const art = post(ana, { slot: 'pq', body: text('Post-quantum signatures are big.', { title: 'Why Ankh' }) });
@@ -451,7 +472,7 @@ test('include: records found by values in the page, and in what the includes bef
   // Other conditions apply, those beside $in too, and accept.
   const others = { where: { ...KEYS.where, slot: { $in: { $select: 'key' }, $nin: [ana.issue(0).slot] } } };
   assert.deepEqual(s.page({ where, include: [others] }).included, []);
-  assert.deepEqual(s.page({ where: { kind: KEY_KIND, author: ana.identity }, include: [PROFILES], accept: { alg: [] } }).included, []);
+  assert.deepEqual(s.page({ where: { kind: KEY_KIND, author: ana.identity }, include: [PROFILES], accept: { signing: [] } }).included, []);
   // Key records are signed by a root, which has none.
   assert.deepEqual(s.page({ where: { kind: KEY_KIND }, include: [KEYS] }).included, []);
 });
@@ -503,7 +524,7 @@ test('an include that finds too much makes the page shorter, or for one record, 
   const one = s.page({ ...q, limit: 1 }, { limits: { ...DEFAULT_LIMITS, maxIncluded: 0 } });
   assert.deepEqual([one.records.length, one.included, one.incomplete], [1, [], true]);
   assert.ok(one.next !== undefined);
-  assert.deepEqual(s.page({ ...q, limit: 0 }).records, [], 'a page of none');
+  assert.throws(() => s.page({ ...q, limit: 0 }), /at least 1/);
 });
 
 test('a filter on one record has no limit of values: every verifier must decide it (03 §5.17)', () => {

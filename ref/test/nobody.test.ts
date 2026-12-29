@@ -247,7 +247,7 @@ test('a record by nobody passes accept\'s did, root and alg (08 §7)', () => {
   assert.deepEqual(s.publish(w, eve.identity), { ok: true });
   assert.deepEqual(s.page({ where: { kind: WRAP_KIND } }, { viewer: ivy.identity }), { records: [w] });
   // Only CIDs are left to name.
-  assert.equal(s.query({ where: { kind: WRAP_KIND }, accept: { did: [], root: [], alg: [] } }, undefined, ivy.identity).length, 1);
+  assert.equal(s.query({ where: { kind: WRAP_KIND }, accept: { did: [], root: [], signing: [] } }, undefined, ivy.identity).length, 1);
   assert.equal(s.query({ where: { kind: WRAP_KIND }, accept: { cid: [] } }, undefined, ivy.identity).length, 0);
 });
 

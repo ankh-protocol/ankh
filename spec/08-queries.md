@@ -36,8 +36,8 @@ Answer, or an error ([07 §1.6](07-relays.md#16-errors)):
 | Member | Req. | Meaning |
 | --- | --- | --- |
 | `where` | yes | Filter (§2); `{}` matches all |
-| `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([03 §7.4](03-definitions.md#74-sort)), or `meta.score` with `$text`; `1` or `-1`. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
-| `limit` | no | Capped at `maxLimit` ([10 §1.2](10-policy.md#12-limits)). Default 20 |
+| `sort` | no | One of `published`, `updated`, `meta.seq`, a `sort`-indexed body path ([03 §7.4](03-definitions.md#74-sort)), in order `1` or `-1`; or `{"meta.score": -1}`, with `$text`, best first. Default `{"published": -1}`, or `{"updated": -1}` with `versions: "all"` |
+| `limit` | no | At least 1, but for a subscription, where `0` skips what's stored (§10). Capped at `maxLimit` ([10 §1.2](10-policy.md#12-limits)). Default 20 |
 | `versions` | no | `"current"` (default) or `"all"` |
 | `distinct` | no | `"author"`: only one record of each author (§5.1) |
 | `fields` | no | Projection (§6) |
@@ -65,7 +65,7 @@ operators. This section, not MongoDB, defines the semantics.
 | `$exists` | present (`true`) / absent (`false`) |
 | `$elemMatch` | array with one element matching the filter |
 | `$not` | doesn't match the operators |
-| `$prefix` | has a word starting with the text |
+| `$prefix` | has a word that starts so, or several in a row (§2.2) |
 
 `$and` and `$or` take arrays of filters, at top level and in
 `$elemMatch`. A condition on an array matches if any element does, but range
@@ -103,6 +103,11 @@ strings.
 - A `null` member is absent: `{"key": {"$exists": false}}` finds records by
   `did:null:null` ([02 §6](02-records.md#6-records-by-nobody)).
 - `$all` and `$only` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
+- An array with nothing in it is absent: `{"$exists": false}`, `$ne` and `$nin` match it.
+- `$prefix` takes one word or more. A string matches if it has them in a row, the
+  last perhaps only started: `haute rou` finds *The Haute Route*, `haut route`
+  doesn't. Case, and what's between words, don't matter, so `acme/to` finds
+  `acme/tools`. As with `$text` (§3), what a word is, is the relay's.
 - An empty array of values: `$in`, `$all` and `$only` match nothing, and `$nin` what
   isn't unknown (§2.1).
 - Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
@@ -212,7 +217,7 @@ can't encrypt to, aren't sent:
 | --- | --- | --- | --- |
 | `did` | DID methods | `author`'s method listed | `["key"]` |
 | `root` | Root key types ([05 §4](05-encoding.md#4-algorithms)) | `author`'s root listed | `["slhdsa-sha2-128s-pub"]` |
-| `alg` | Signing key types | Signing key listed; records signed by a root ([03 §3.11](03-definitions.md#311-key)) exempt | `["falcon-512-pub"]` |
+| `signing` | Signing key types | Signing key listed; records signed by a root ([03 §3.11](03-definitions.md#311-key)) exempt | `["falcon-512-pub"]` |
 | `encryption` | Encryption key types | It isn't an `encryption-key` record ([06 §1](06-encryption.md#1-encryption-keys)), or its `publicKey`'s type is listed | `["mlkem-768-pub"]` |
 | `cid` | CID codec/hash ([05 §2](05-encoding.md#2-hashing)) | `id`, `kind`, `key` listed | `["raw/sha2-256"]` |
 
@@ -220,7 +225,7 @@ can't encrypt to, aren't sent:
 - Unknown values and members are ignored; a member left empty passes nothing
   it governs. Known members are string arrays, else `invalid`.
 - Applies to everything read, in subqueries and includes (§9) too.
-- A record by `did:null:null` has nothing for `did`, `root` and `alg` to
+- A record by `did:null:null` has nothing for `did`, `root` and `signing` to
   check, and passes them; `cid` applies to its `id` and `kind`.
 
 ## 8. Joins
@@ -565,5 +570,5 @@ answer ([07 §2](07-relays.md#2-publishing-records)) lists what it skips, by pat
 A relay MAY refuse (`422 unsupported`, with a `message`) only queries beyond
 [07 §5](07-relays.md#5-what-every-relay-supports) or over its limits
 ([10 §1.2](10-policy.md#12-limits)). It may return short pages with `next`
-instead. It MUST always apply `accept`, top-level `meta.bytes` ranges and
-`fields`.
+instead. It MUST NOT refuse a query for what makes its answer smaller: `accept`,
+`fields`, or a range of `meta.bytes` at the top level.

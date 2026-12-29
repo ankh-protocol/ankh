@@ -676,8 +676,9 @@ array matches if any of its elements does ([08 §2](08-queries.md#2-filters)).
 
 ### 7.3 `prefix`
 
-`{ "body.title": { "$prefix": "hau" } }` finds *Haute Route*: any word that
-starts so. For finding things as someone types.
+`{ "body.title": { "$prefix": "hau" } }` finds *Haute Route*, and so
+does `haute rou` ([08 §2.2](08-queries.md#22-values)). For finding things as someone
+types.
 
 ### 7.4 `sort`
 

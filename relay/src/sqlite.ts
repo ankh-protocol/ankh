@@ -142,7 +142,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 25;
+const SCHEMA_VERSION = 26;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -166,7 +166,8 @@ type Cond =
   | { field: string; eq: Value[] }
   | { field: string; range: { op: '$gt' | '$gte' | '$lt' | '$lte'; v: Value }[] }
   | { field: string; exists: true }
-  | { field: string; prefix: string };
+  /** Words in a row, the last perhaps only started. */
+  | { field: string; prefix: string[] };
 
 /** The conditions every matching record meets: the filter's top-level members and its `$and`s. */
 function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {}): { conds: Cond[]; search?: string } {
@@ -204,7 +205,7 @@ function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {})
       } else if (op === '$exists' && x === true) {
         out.push({ field: k, exists: true });
       } else if (op === '$prefix' && typeof x === 'string') {
-        out.push({ field: k, prefix: words(x).join(' ') });
+        out.push({ field: k, prefix: words(x) });
       }
     }
     if (range.length > 0) out.push({ field: k, range });
@@ -468,12 +469,7 @@ export class SqliteBackend implements Backend {
           for (const v of new Set(values.map(termValue))) if (v !== undefined) terms.push([`body.${path}`, v]);
         }
         if (modes.includes('prefix')) {
-          const ps = new Set<string>();
-          for (const v of values) {
-            if (typeof v !== 'string') continue;
-            ps.add(words(v).join(' '));
-            for (const w of words(v)) ps.add(w);
-          }
+          const ps = new Set(values.flatMap((v) => (typeof v === 'string' ? words(v) : [])));
           for (const p of ps) terms.push([`body.${path}${PREFIX}`, p]);
         }
         if (modes.includes('text')) for (const v of values) if (typeof v === 'string') text.push(v);
@@ -806,7 +802,12 @@ export class SqliteBackend implements Backend {
         plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }
       if ('exists' in c) plans.push(this.termSet(field, '1', [], w));
-      if ('prefix' in c && c.prefix !== '' && field !== DELETES) plans.push(this.termSet(`${field}${PREFIX}`, 't.value >= ? AND t.value < ?', [c.prefix, `${c.prefix}\u{10FFFF}`], w));
+      if ('prefix' in c && field !== DELETES) {
+        // Read by any of its words, the last by how it starts. The Store checks that they're in a row.
+        const last = c.prefix.at(-1)!;
+        plans.push(this.termSet(`${field}${PREFIX}`, 't.value >= ? AND t.value < ?', [last, `${last}\u{10FFFF}`], w));
+        for (const x of c.prefix.slice(0, -1)) plans.push(this.termSet(`${field}${PREFIX}`, 't.value = ?', [x], w));
+      }
     }
     if (search !== undefined) {
       const match = SqliteBackend.match(search);

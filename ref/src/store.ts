@@ -991,7 +991,7 @@ export class Store {
     if (!isSigned(e)) return [e.id, e.kind].every((cid) => has('cid', cidType(cid)));
     const root = rootOf(e.author);
     if (!has('did', didMethod(e.author)) || !has('root', root === undefined ? undefined : keyTypeName(root))) return false;
-    if (!isRootSigned(this.definition(e.kind)) && !has('alg', this.signingType(e))) return false;
+    if (!isRootSigned(this.definition(e.kind)) && !has('signing', this.signingType(e))) return false;
     if (e.kind === ENCRYPTION_KEY_KIND && !has('encryption', keyTypeName(e.body.publicKey as string))) return false;
     const cids = [e.id, e.kind, e.key];
     return cids.every((cid) => has('cid', cidType(cid)));
@@ -1153,6 +1153,7 @@ export class Store {
   page(input: unknown, o: { limits?: QueryLimits; viewer?: string; after?: string; limit?: number; maxLimit?: number } = {}): Page {
     const limits = o.limits ?? DEFAULT_LIMITS;
     const q = checkQuery(input, limits, this.meta);
+    if (q.limit === 0) fail('invalid', 'a page has a limit of at least 1; 0 is for a subscription to what arrives');
     const { read: r, includes } = this.prepareAll(q, limits, o.viewer);
     const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
     let { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
