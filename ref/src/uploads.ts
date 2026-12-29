@@ -1,6 +1,5 @@
-// 15: what a file server is asked and answers: files by their CIDs, which relays
-// give too, for definitions (07 §4.1), kept for whoever uploads them. The bytes and who keeps them are the server's
-// (../../files/).
+// 14: what a relay that stores files is asked and answers: files by their CIDs, kept for whoever uploads them. A
+// definition is one too (07 §4.1). The bytes and who keeps them are the relay's (../../relay/).
 
 import { operationKind } from './auth.ts';
 import { fail, isCid, isObject, isWellFormedCid } from './codec.ts';
@@ -8,7 +7,7 @@ import type { ErrorCode } from './http.ts';
 import { compilePattern } from './iregexp.ts';
 import { MIRROR_PATTERN } from './kinds.ts';
 
-/** The operations of a file server (14 §8). */
+/** The operations on files (14 §8). */
 export const FILE_OPERATIONS = {
   upload: operationKind('file-upload'),
   list: operationKind('file-list'),
@@ -17,10 +16,10 @@ export const FILE_OPERATIONS = {
 
 /** The most files one request to keep them may name (14 §4). */
 export const MAX_KEEP = 1_000;
-/** The least that the largest file a server takes may be, and what it is if it doesn't say (14 §7). */
+/** The least that the largest file a relay takes may be, and what it is if it doesn't say (14 §7). */
 export const MIN_FILE_LIMIT = 16_777_216;
 
-/** What a file server says of itself in `/info`, as `files` (14 §7). */
+/** What a relay says in `/info` of the files it takes, as `files` (14 §7). */
 export interface FilesInfo {
   maxBytes?: number;
   types?: string[];
@@ -29,7 +28,7 @@ export interface FilesInfo {
   resumable?: boolean;
 }
 
-/** A file as its server lists it, and answers to an upload (14 §3, §5). */
+/** A file as its relay lists it, and answers to an upload (14 §3, §5). */
 export interface KeptFile {
   cid: string;
   size: number;
@@ -80,8 +79,8 @@ export const FILE_EXTENSIONS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Where the server at a base URL has a file (14 §1), with the extension of its media type, if that's given and has one
- * (14 §2.1). Leave out the type of what's in an encrypted file: its server isn't to know (06 §3).
+ * Where the relay at a base URL has a file (14 §1), with the extension of its media type, if that's given and has one
+ * (14 §2.1). Leave out the type of what's in an encrypted file: its relay isn't to know (06 §3).
  */
 export function fileAt(base: string, cid: string, type?: string): string {
   const extension = Object.keys(FILE_EXTENSIONS).find((x) => FILE_EXTENSIONS[x] === type);
@@ -119,7 +118,7 @@ export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): 
   if (from !== undefined) {
     if (!Array.isArray(from) || from.length < 1 || from.length > 8 || new Set(from).size !== from.length) fail('invalid', 'from is an array of 1 to 8 URLs, each once');
     for (const u of from) {
-      // On loopback, only for trying a server out.
+      // On loopback, only for trying a relay out.
       const url = o.loopback && typeof u === 'string' ? u.replace(/^http:/, 'https:') : u;
       if (typeof url !== 'string' || url.length > 2048 || !MIRROR.matches(url)) fail('invalid', 'from: each is an https URL with one {sha256} or {cid}');
     }
@@ -127,12 +126,12 @@ export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): 
   return body as unknown as KeepRequest;
 }
 
-/** Does a server whose `/info` has this take files of a type (14 §7)? */
+/** Does a relay whose `/info` has this take files of a type (14 §7)? */
 export function takesType(info: FilesInfo, type: string): boolean {
   return info.types === undefined || info.types.some((t) => t === type || (t.endsWith('/*') && type.startsWith(t.slice(0, -1))));
 }
 
-/** Check a server's `files` in `/info` (14 §7). Members it doesn't know are ignored. Throws `invalid:`. */
+/** Check a relay's `files` in `/info` (14 §7). Members it doesn't know are ignored. Throws `invalid:`. */
 export function checkFilesInfo(x: unknown): FilesInfo {
   if (!isObject(x)) fail('invalid', 'files is an object');
   if ('maxBytes' in x && !(isCount(x.maxBytes) && x.maxBytes >= MIN_FILE_LIMIT)) fail('invalid', `files: maxBytes is at least ${MIN_FILE_LIMIT}`);
@@ -160,7 +159,7 @@ export interface FileAnswer {
   end: number;
 }
 
-/** How a server that has a file answers a `GET` for it (14 §2). For `HEAD`, leave out `range`. The headers are all but CORS's. */
+/** How a relay that has a file answers a `GET` for it (14 §2). For `HEAD`, leave out `range`. The headers are all but CORS's. */
 export function fileAnswer(cid: string, file: { size: number; type: string }, request: FileRequest = {}): FileAnswer {
   const etag = `"${cid}"`;
   const { size } = file;

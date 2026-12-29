@@ -271,7 +271,7 @@ relay's URL, and publishes its key record there.
 | --- | --- |
 | No `Authorization` | Anonymous |
 | Auth needed, or checks fail | `401 auth-required` |
-| No key record for it | `key-missing` |
+| No key record for it | `409 key-missing` |
 | Identity not let in ([10 §1](10-policy.md#1-relay-information)) | `403 restricted` |
 | The token is for other operations (§8.1) | `403 restricted` |
 | Identity must meet a challenge | `403 challenge-required` ([10 §2](10-policy.md#2-challenges)) |
@@ -291,6 +291,8 @@ depends on who they are:**
   ([07 §7.4](07-relays.md#74-what-clients-do));
 - the user's registrations for push notifications, but for those
   [13 §4](13-push.md#4-what-an-app-does) keeps apart;
+- the user's files, to upload, list or delete them, but for those
+  [14 §9](14-files.md#9-what-clients-do) keeps apart;
 - a relay that lets in only those it knows
   ([10 §1](10-policy.md#1-relay-information)), if the user has said that they're
   one of them, or one that has granted them something
@@ -339,8 +341,7 @@ is the same operation everywhere:
   do. Clients SHOULD list the operations they need, if the service names any.
 - `kinds` and `request` may be together, and then both must hold.
 
-A service says in its own documentation which operations it names. A file
-server's are in [14 §8](14-files.md#8-who-may-upload).
+A service says in its own documentation which operations it names.
 
 ### 8.1 A relay's
 
@@ -351,6 +352,7 @@ server's are in [14 §8](14-files.md#8-who-may-upload).
 | `relay-count` | `/count` |
 | `relay-schedule` | `/scheduled` and `/scheduled/<id>`, by any method |
 | `relay-push` | `/push` and `/push/<id>`, by any method |
+| `file-upload`, `file-list`, `file-delete` | Those for files, if it stores them ([14 §8](14-files.md#8-who-may-upload)) |
 
 Other requests to a relay need no token, and it ignores one sent with them.
 The kinds of these are in the [test vectors](../ref/vectors/auth.json).

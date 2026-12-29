@@ -1,7 +1,7 @@
 # Pull request
 
 Commits that someone would like a [Repository](repository.md) to take. They're in
-packs that the pull request names, on file servers of its author's choice, so
+packs that the pull request names, on relays of its author's choice, so
 nobody needs a copy of the repository, or leave to push to it.
 
 ```json record
@@ -53,7 +53,7 @@ what `base` leads to, or of earlier packs.
 
 1. Make a pack of the commits: `git pack-objects --revs --thin --stdout`, given
    `commit` and `^base`.
-2. Upload it to your own file servers ([14 §9](../spec/14-files.md#9-what-clients-do)).
+2. Upload it to your own relays for files ([14 §9](../spec/14-files.md#9-what-clients-do)).
 3. Publish the record, to the homes of the repository's author too
    ([11 §3](../spec/11-homes.md#3-publishing)).
 

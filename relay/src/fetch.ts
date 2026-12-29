@@ -3,7 +3,7 @@
 
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { namesPrivateAddress, publicLookup } from '../../relay/src/addresses.ts';
+import { namesPrivateAddress, publicLookup } from './addresses.ts';
 
 const MAX_REDIRECTS = 3;
 /** With nothing sent for this long, it's given up on. */

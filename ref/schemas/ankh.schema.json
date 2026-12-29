@@ -3012,7 +3012,7 @@
               }
             }
           },
-          "description": "What it takes as a file server. Absent: it isn’t one.",
+          "description": "What files it takes. Absent: it stores none.",
           "externalDocs": {
             "description": "14 §7",
             "url": "../../spec/14-files.md#7-what-it-says-of-itself"
@@ -3521,7 +3521,7 @@
           "description": "The CID of its bytes, which is its name.",
           "externalDocs": {
             "description": "14 §1",
-            "url": "../../spec/14-files.md#1-a-file-server"
+            "url": "../../spec/14-files.md#1-relays-that-store-files"
           }
         },
         "size": {
@@ -3558,7 +3558,7 @@
         "uploaded"
       ],
       "additionalProperties": false,
-      "description": "A file that a file server keeps for an identity.",
+      "description": "A file that a relay keeps for an identity.",
       "externalDocs": {
         "description": "14 §3",
         "url": "../../spec/14-files.md#3-uploading"
@@ -3615,7 +3615,7 @@
           "minItems": 1,
           "maxItems": 8,
           "uniqueItems": true,
-          "description": "Where the server may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.",
+          "description": "Where the relay may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.",
           "externalDocs": {
             "description": "14 §4",
             "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
@@ -3626,7 +3626,7 @@
         "files"
       ],
       "additionalProperties": false,
-      "description": "Files for a file server to keep, by their CIDs, without sending them.",
+      "description": "Files for a relay to keep, by their CIDs, without sending them.",
       "externalDocs": {
         "description": "14 §4",
         "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
@@ -3654,19 +3654,19 @@
                 "oneOf": [
                   {
                     "const": "kept",
-                    "description": "The server has it, and keeps it for the identity now."
+                    "description": "The relay has it, and keeps it for the identity now."
                   },
                   {
                     "const": "fetching",
-                    "description": "The server is getting it: ask again in a few seconds."
+                    "description": "The relay is getting it: ask again in a few seconds."
                   },
                   {
                     "const": "missing",
-                    "description": "The server doesn’t have it: upload it."
+                    "description": "The relay doesn’t have it: upload it."
                   },
                   {
                     "const": "refused",
-                    "description": "The server wouldn’t take it."
+                    "description": "The relay wouldn’t take it."
                   }
                 ],
                 "description": "What became of it.",
@@ -3721,7 +3721,7 @@
         "files"
       ],
       "additionalProperties": false,
-      "description": "Which files the server keeps now, and which have to be sent.",
+      "description": "Which files the relay keeps now, and which have to be sent.",
       "externalDocs": {
         "description": "14 §4",
         "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
@@ -3764,7 +3764,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "The most the server keeps for it.",
+          "description": "The most the relay keeps for it.",
           "externalDocs": {
             "description": "14 §5",
             "url": "../../spec/14-files.md#5-listing"
@@ -3776,7 +3776,7 @@
         "used"
       ],
       "additionalProperties": false,
-      "description": "What a file server keeps for the identity that asks.",
+      "description": "What a relay keeps for the identity that asks.",
       "externalDocs": {
         "description": "14 §5",
         "url": "../../spec/14-files.md#5-listing"

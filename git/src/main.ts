@@ -9,8 +9,8 @@ import {
   type AnkhRecord, type Body, type GitFile, type GitPack, type Query,
 } from '../../ref/src/index.ts';
 import { git, gitSays, gitText, isWhole, present, unpack } from './git.ts';
-import { download, FileServer, reasonOf, Relay, withMore } from './net.ts';
-import { fileServers, homesOf, makePacks, Repository } from './repository.ts';
+import { download, FileRelay, reasonOf, Relay, withMore, type Homes } from './net.ts';
+import { fileRelays, homesOf, makePacks, Repository } from './repository.ts';
 import { GIT, SocketIdentity, Wire, type Signs } from './signer.ts';
 
 const USAGE = `git ankh <command> [--remote origin]
@@ -73,14 +73,14 @@ const template = (kind: string, slot: string, body: Body, edits?: AnkhRecord) =>
   return { kind, slot, published: edits?.published ?? now, updated: now, body };
 };
 
-/** A commit's objects that aren't in `not`, put on the user's file servers. */
-async function uploadPacks(commit: string, not: string[], signer: Signs, servers: readonly string[]): Promise<GitFile[]> {
-  const [first, ...others] = servers.map((url) => new FileServer(url, signer));
+/** A commit's objects that aren't in `not`, put on the relays for the user's files. */
+async function uploadPacks(commit: string, not: string[], signer: Signs, relays: readonly string[]): Promise<GitFile[]> {
+  const [first, ...others] = relays.map((url) => new FileRelay(url, signer));
   const packs = (await makePacks([commit], not, await first!.maxBytes())).map((bytes) => ({ bytes, file: gitFile(bytes) }));
   if (packs.length === 0) return [];
-  const send = async (server: FileServer) => {
-    const lacking = await server.keep(packs.map((p) => p.file));
-    for (const p of packs) if (lacking.has(p.file.cid)) await server.put(p.file.cid, p.bytes, 'application/x-git-packed-objects');
+  const send = async (relay: FileRelay) => {
+    const lacking = await relay.keep(packs.map((p) => p.file));
+    for (const p of packs) if (lacking.has(p.file.cid)) await relay.put(p.file.cid, p.bytes, 'application/x-git-packed-objects');
   };
   await send(first!);
   for (const s of await Promise.allSettled(others.map(send))) if (s.status === 'rejected') say(`warning: ${reasonOf(s.reason)}`);
@@ -95,7 +95,7 @@ interface Options {
   all?: boolean;
 }
 
-async function request(r: Repository, signer: Signs, homes: { relays: string[]; files: string[] }, servers: string[], title: string | undefined, o: Options): Promise<void> {
+async function request(r: Repository, signer: Signs, homes: Homes, uploads: string[], title: string | undefined, o: Options): Promise<void> {
   const old = o.update === undefined ? undefined : (await one(r, o.update)).record;
   if (old && (old.author !== signer.identity || old.kind !== PULL_REQUEST_KIND)) throw new Error(`${o.update} isn't a pull request of yours`);
   const state = await r.state();
@@ -110,15 +110,15 @@ async function request(r: Repository, signer: Signs, homes: { relays: string[]; 
   const base = await gitText(['merge-base', target, commit]).catch(() => '');
   if (base === '') throw new Error(`these commits have none in common with ${branch}`);
   if (base === commit) throw new Error(`${branch} has these commits already`);
-  if (servers.length === 0) throw new Error('no file server is known to upload to: git config ankh.files https://files.example.com');
-  const mirrors = servers.map((url) => `${url}/files/{cid}`);
+  if (uploads.length === 0) throw new Error('no relay is known to upload files to: git config ankh.files https://files.example.com');
+  const mirrors = uploads.map((url) => `${url}/files/{cid}`);
 
-  // What's new goes after the packs there are, if the old commits are still among these, and on the same servers.
+  // What's new goes after the packs there are, if the old commits are still among these, and on the same relays.
   const was = old?.body as { base: string; commit: string; packs?: GitFile[]; mirrors?: string[] } | undefined;
   const goesOn =
     was !== undefined && was.base === base && was.packs !== undefined && was.packs.length < 64 && String(was.mirrors) === String(mirrors) &&
     (await present([was.commit])).has(was.commit) && (await gitSays(['merge-base', '--is-ancestor', was.commit, commit]));
-  const packs = goesOn ? [...was!.packs!, ...(await uploadPacks(commit, [base, was!.commit], signer, servers))] : await uploadPacks(commit, [base], signer, servers);
+  const packs = goesOn ? [...was!.packs!, ...(await uploadPacks(commit, [base, was!.commit], signer, uploads))] : await uploadPacks(commit, [base], signer, uploads);
 
   const { packs: _, mirrors: __, draft: ___, ...kept } = old?.body ?? {};
   const body: Body = {
@@ -187,14 +187,14 @@ async function main(): Promise<void> {
   }
   if (command === 'fetch') return fetchRequest(r, argument);
 
-  const wire = new Wire(GIT, await fileServers(r.files));
+  const wire = new Wire(GIT, await fileRelays(r.homes));
   try {
     const word = ({ close: 'closed', reopen: 'open', merged: 'merged' } as const)[command as 'close'];
     if (word) return await status(r, new SocketIdentity(wire, r.author), argument, word);
     if (command !== 'issue' && command !== 'request') throw new Error(`there's no command ${command}: git ankh --help`);
     const signer = await wire.own();
     const homes = await homesOf(signer.identity, r.relays);
-    if (command === 'request') return await request(r, signer, homes, await fileServers(homes.files), argument, values);
+    if (command === 'request') return await request(r, signer, homes, await fileRelays(homes), argument, values);
     if (!argument) throw new Error('it needs a title');
     const body: Body = { repository: r.address, title: argument, content: values.message ?? '', ...(r.author === signer.identity ? {} : { mentions: [r.author] }) };
     await publish(await signer.sign(template(ISSUE_KIND, randomSlot(), body), Relay.work([...r.relays, ...homes.relays])), signer, r, homes.relays);

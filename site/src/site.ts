@@ -199,7 +199,6 @@ const ALIASES: Record<string, string> = {
   'ref/schemas/': '/spec/schemas/',
   'ref/schemas/ankh.schema.json': '/ankh.schema.json',
   'ref/schemas/openapi.json': '/openapi.json',
-  'ref/schemas/files.openapi.json': '/files.openapi.json',
   ...Object.fromEntries(['template.svg', 'example.svg', 'cells.svg', 'signs.svg', 'signs.json', 'cells.json'].map((f) => [`ref/picture/${f}`, `/secret-ankh/${f}`])),
 };
 

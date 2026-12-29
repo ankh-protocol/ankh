@@ -1,6 +1,6 @@
 # 06 Encryption
 
-What relays and file servers can't read. An identity publishes an
+What relays can't read. An identity publishes an
 **encryption key**, and others seal to it what only that identity can open. A
 record can hold a **sealed field**, for one reader, or an **encrypted field**,
 for its own author. An **encrypted file** opens with a secret in a record.

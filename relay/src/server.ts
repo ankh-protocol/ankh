@@ -1,4 +1,4 @@
-// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), and people's files if it's a file server (14), scheduled records at /scheduled (07 §7) and push notifications at /push (13).
+// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), and people's files if it stores them (14), scheduled records at /scheduled (07 §7) and push notifications at /push (13).
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -21,6 +21,7 @@ import {
   isBoundTo,
   isIdentity,
   isObject,
+  KEY_KIND,
   MAX_RECORD_BYTES,
   namesRoot,
   NOBODY,
@@ -45,7 +46,7 @@ import {
   withKnownWork,
 } from '../../ref/src/index.ts';
 import { descriptions } from '../../ref/src/described.ts';
-import { createFiles, cutOff, isFilesPath, needsToken, Refusal as FilesRefusal, SILENT_MS, type Files } from '../../files/src/files.ts';
+import { createFiles, cutOff, isFilesPath, Refusal as FilesRefusal, SILENT_MS, type Files } from './files.ts';
 import { DEFAULTS, filesOf, type Challenges, type Config } from './config.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
@@ -71,7 +72,7 @@ const CORS = {
 
 const PREFLIGHT = {
   ...CORS,
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE',
+  'Access-Control-Allow-Methods': 'GET, HEAD, PUT, POST, DELETE',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match',
   'Access-Control-Max-Age': '86400',
 };
@@ -139,7 +140,7 @@ export interface Relay {
   readonly push: Pusher;
   /** The records it holds until their time comes (07 §7). */
   readonly schedule: Scheduler;
-  /** The files it keeps for people (14), if it's a file server. */
+  /** The files it keeps for people (14), if it stores any. */
   readonly files: Files | undefined;
   /** What it challenges (10 §2). */
   readonly gate: Gatekeeper;
@@ -208,8 +209,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   const filesConfig = filesOf(c);
   /** What it says of its answers (07 §1.7). */
-  const described = descriptions(c.url, { relay: true, files: filesConfig !== undefined });
-  const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf, link: described.link });
+  const described = descriptions(c.url, { files: filesConfig !== undefined });
+  const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf, send });
 
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
@@ -248,39 +249,33 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return { ok: true, author: r.author, request: r.request };
   }
 
-  /** Who a request for files is by, refused as by any service (14 §8): with `401` for a missing key record too. */
+  /** Who a request with a token for this operation (09 §8) is by, and what the token is bound to, whose body is still to be checked. Throws a refusal for a bad one, or none. */
   function authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest } {
     const header = req.headers.authorization;
-    if (header === undefined) throw needsToken(c.url, 'this takes a token');
+    if (header === undefined) throw refuseAuth('this takes a token');
     const r = checked(req, header, operation);
     if (r.ok) return { author: r.author, bound: r.request };
-    if (r.code === 'challenge-required') throw refuse(r.code, r.message, { challenges: r.challenges });
-    if (r.code === 'restricted') throw refuse(r.code, r.message);
-    throw r.code === 'auth-required' ? needsToken(c.url, r.message) : needsToken(c.url, r.message, r.code, r.code === 'key-missing' ? r.key : undefined);
+    if (r.code === 'key-missing') throw refuse('key-missing', r.message, { key: r.key });
+    if (r.code === 'challenge-required') throw refuse('challenge-required', r.message, { challenges: r.challenges });
+    if (r.code === 'auth-required') throw refuseAuth(r.message);
+    throw refuse(r.code, r.message);
   }
 
   /** Who a request for this operation (09 §8.1) is made by (09 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
   function viewerOf(req: IncomingMessage, operation: string): string | undefined {
-    const header = req.headers.authorization;
-    if (header === undefined) {
+    if (req.headers.authorization === undefined) {
       // Key records are published without it, or no one could authenticate (07 §3.1).
       if (operation !== RELAY_OPERATIONS.publish && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
-    const r = checked(req, header, operation);
-    if (!r.ok) {
-      if (r.code === 'key-missing') throw refuse('key-missing', r.message, { key: r.key });
-      if (r.code === 'challenge-required') throw refuse('challenge-required', r.message, { challenges: r.challenges });
-      if (r.code === 'auth-required') throw refuseAuth(r.message);
-      throw refuse(r.code, r.message);
-    }
+    const { author, bound: request } = authorOf(req, operation);
     // A request is held to the body its auth record is bound to once that's read, or now if it has none to read.
-    if (r.request) {
+    if (request) {
       const hasBody = req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length'] ?? 0) > 0;
-      if (req.method === 'POST') bound.set(req, r.request);
-      else if (hasBody || r.request.cid !== undefined) throw refuseAuth('the auth record is for another body');
+      if (req.method === 'POST') bound.set(req, request);
+      else if (hasBody || request.cid !== undefined) throw refuseAuth('the auth record is for another body');
     }
-    return r.author;
+    return author;
   }
 
   /** The header that offers whoever would be challenged another `url` challenge, if what lets them through is about to end (10 §2). */
@@ -380,6 +375,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   function published(sent: AnkhRecord): void {
     // Without what the store left out of it.
     const e = withKnownWork(sent);
+    // Another version of a key may revoke it, so its tokens are checked anew.
+    if (e.kind === KEY_KIND) for (const [header, a] of auths) if (a.key === e.slot && a.author === e.author) auths.delete(header);
     schedule.took(e);
     broadcast(e);
   }
@@ -574,7 +571,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers, 'registered');
   }
 
-  /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (14 §2), if it's a file server. */
+  /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (14 §2), if it stores any. */
   async function readFile(req: IncomingMessage, res: ServerResponse, url: URL, name: string): Promise<void> {
     // Whatever its extension, a definition is JSON.
     const { cid } = readFileName(name);
@@ -627,19 +624,16 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (!url.pathname.startsWith(base)) throw refuse('invalid', 'no such endpoint');
     const path = url.pathname.slice(base.length) || '/';
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, files ? { ...PREFLIGHT, 'Access-Control-Allow-Methods': 'GET, HEAD, PUT, POST, DELETE' } : PREFLIGHT);
+      res.writeHead(204, PREFLIGHT);
       res.end();
       return;
     }
     const methods: Record<string, string[]> = { '/info': ['GET', 'HEAD'], '/records': ['POST'], '/query': ['GET', 'HEAD', 'POST'], '/count': ['GET', 'HEAD', 'POST'], '/scheduled': ['GET', 'HEAD', 'POST'], '/push': ['GET', 'HEAD', 'POST'], '/': ['GET', 'HEAD'] };
-    // What's read may be a definition. All else is for a file server.
+    // What's read may be a definition. All else is for a relay that stores files.
     const reads = path.startsWith('/files/') && (req.method === 'GET' || req.method === 'HEAD');
     if (files && isFilesPath(path) && !reads) return files.handle(req, res, (req.url ?? '').slice(base.length));
-    if (path.startsWith('/files/')) {
-      const allowed = ['GET', 'HEAD'];
-      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/files/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
-      return readFile(req, res, url, path.slice('/files/'.length));
-    }
+    if (!files && isFilesPath(path) && !reads) throw refuse('unsupported', 'this relay stores no files');
+    if (reads) return readFile(req, res, url, path.slice('/files/'.length));
     if (path.startsWith('/scheduled/')) {
       const allowed = ['GET', 'HEAD', 'DELETE'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/scheduled/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });

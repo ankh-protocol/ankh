@@ -470,8 +470,8 @@ export const PAYMENT_METHODS_DEFINITION: Definition = {
 };
 
 /**
- * 11 §1: an identity's homes, the relays that each hold everything it publishes
- * and take what's meant for it, and the file servers that hold its files (14). Relays keep it with its author's key records.
+ * 11 §1: an identity's homes: the relays that each hold all the records it publishes and take what's meant for it, and
+ * those that hold its files (14), if they aren't the same ones. Relays keep it with its author's key records.
  */
 export const HOMES_DEFINITION: Definition = {
   name: 'homes',
@@ -480,10 +480,10 @@ export const HOMES_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      relays: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
+      records: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
       files: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
     },
-    required: ['relays'],
+    required: ['records'],
   },
 };
 

@@ -81,7 +81,8 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
   ([03](spec/03-definitions.md)).
 - **Relays speak plain HTTP.** Publishing is a `POST`, a query is a `GET` that
   is easy to cache, and a subscription is a stream of server-sent events
-  ([07](spec/07-relays.md)).
+  ([07](spec/07-relays.md)). They can store pictures and other files too
+  ([14](spec/14-files.md)).
 - **Queries can join.** One query asks for the posts of everyone someone
   follows, so a relay builds the home feed itself
   ([08](spec/08-queries.md)).
@@ -122,7 +123,7 @@ Everything is Markdown, and reads well right here. Start with the
 | --- | --- |
 | [12 Signers](spec/12-signers.md) | What apps ask of whatever holds the keys |
 | [13 Push notifications](spec/13-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
-| [14 Files](spec/14-files.md) | Where pictures, videos and other files are uploaded, and found by their CIDs |
+| [14 Files](spec/14-files.md) | How relays store files: where pictures, videos and other files are uploaded, and found by their CIDs |
 
 ### Kinds
 
@@ -168,9 +169,8 @@ What social apps are made of, each defined on a page of its own in
 | [`kinds/`](kinds/) | The standard kinds |
 | [`docs/`](docs/) | The guides |
 | [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
-| [`relay/`](relay/) | A relay, and a file server too: `ref/`'s rules over HTTP, in SQLite |
+| [`relay/`](relay/) | A relay, for records, files or both: `ref/`'s rules over HTTP, in SQLite |
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
-| [`files/`](files/) | A file server by itself, on a disk and SQLite |
 | [`git/`](git/) | Git over Ankh: a remote helper, and a command for issues and pull requests |
 | [`containers/`](containers/) | Container images over Ankh: a command to push and pull them |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |

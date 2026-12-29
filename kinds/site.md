@@ -117,7 +117,7 @@ variable replaced, it's where that mirror has the file:
 | Variable | Replaced by | Such as |
 | --- | --- | --- |
 | `{sha256}` | The SHA-256 in the file's CID, in lowercase hex | [Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md): `https://blossom.example/{sha256}` |
-| `{cid}` | The file's CID, as the manifest has it | A file server ([14](../spec/14-files.md)): `https://files.example.com/files/{cid}`. An IPFS gateway: `https://ipfs.example/ipfs/{cid}` |
+| `{cid}` | The file's CID, as the manifest has it | A relay that stores files ([14](../spec/14-files.md)): `https://files.example.com/files/{cid}`. An IPFS gateway: `https://ipfs.example/ipfs/{cid}` |
 
 These are URI templates ([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)),
 of which nothing else is allowed.
@@ -254,7 +254,7 @@ ankh:did:key:uoCQVf6g…tppw/<site>/blog?relay=https://relay.example.com&path=/a
 
 ## Publishing
 
-1. Upload the files, then the manifest, to each of `mirrors`. A file server says
+1. Upload the files, then the manifest, to each of `mirrors`. A relay says
    which it lacks ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)).
    The manifest's type is `application/json`.
 2. Publish the record, with the manifest's CID and size.

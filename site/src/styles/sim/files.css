@@ -1,9 +1,9 @@
-/* The picture of what a file server does (sim/files.ts), on what's in story.css: a
+/* The picture of what a relay does with files (sim/files.ts), on what's in story.css: a
    phone, and a server with a photo and its hash. */
 
 .files-phone { --x: -11em; --nx: -7.6em; font-size: 0.9em; }
 [data-sim='files']:is([data-scene='write'], [data-form='send'][data-scene='gone']) .files-phone { --x: 0em; --nx: 0em; }
-.files-server { --x: 9em; --nx: 7.6em; width: 13em; }
+.files-relay { --x: 9em; --nx: 7.6em; width: 13em; }
 .files-place { flex: none; width: 9.6em; height: 8em; }
 .files-phone .files-place { margin-top: 1em; }
 .files-photo { display: grid; place-items: center; width: 9.6em; height: 8em; padding: 0.3em; }
@@ -15,5 +15,5 @@
 
 @container (max-width: 42rem) {
   .files-phone .story-screen { height: 19em; }
-  .files-server { font-size: 0.94em; }
+  .files-relay { font-size: 0.94em; }
 }

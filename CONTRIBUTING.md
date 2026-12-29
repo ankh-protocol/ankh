@@ -48,10 +48,9 @@ invalid) is part of the design, and worth getting right now.
 | `docs/several-relays.md` | How to read from several relays fast, and sync apps and relays |
 | `docs/secret-ankh.md` | How to draw and read the picture that an identity is kept as |
 | `docs/todo.md` | What's open, and only that |
-| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI documents of relays and file servers |
-| `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, with `files/`'s files at the same URL |
+| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
+| `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
-| `files/` | A file server, on a disk and SQLite. `src/files.ts` is what the relay has too |
 | `git/` | What Git runs for repositories on Ankh, and a command for issues and pull requests. `src/net.ts` and `src/signer.ts` are what `containers/` has too |
 | `containers/` | A command to push and pull container images on Ankh |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
@@ -81,7 +80,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
    The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
    `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
-4. **`relay/`**, **`push/`**, **`files/`**, **`git/`** and **`containers/`**: whatever the change touches.
+4. **`relay/`**, **`push/`**, **`git/`** and **`containers/`**: whatever the change touches.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
    cover it; `todo.md`, removing what's settled
@@ -92,14 +91,13 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `files/`, `git/` and
+Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `git/` and
 `containers/` runs with no build step. The others import from `ref/`, so install its dependencies first.
 
 ```sh
 (cd ref && npm ci && npm test && npm run check)
 (cd relay && npm ci && npm test && npm run test:ref && npm run check)
 (cd push && npm ci && npm test && npm run check)
-(cd files && npm ci && npm test && npm run check)
 (cd git && npm ci && npm test && npm run check)
 (cd containers && npm ci && npm test && npm run check)
 (cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
@@ -116,7 +114,7 @@ Numbers in the text come from these. Run them again if what they measure changed
 | `npm run measure` in `ref/` | JSON, compressed, against a binary layout |
 | `npm run bench` in `relay/` | How long the relay takes |
 
-For a protocol change run all seven. For Markdown alone, `site/`'s, and
+For a protocol change run all six. For Markdown alone, `site/`'s, and
 `ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
 read those.
 

@@ -3,7 +3,7 @@
 // Run a relay: node src/main.ts [--config relay.json] [--port 8787] [--host 127.0.0.1] [--url https://relay.example.com] [--database relay.db]
 
 import { checkFileCid } from '../../ref/src/index.ts';
-import { FileStore } from '../../files/src/store.ts';
+import { FileStore } from './file-store.ts';
 import { filesOf, loadConfig } from './config.ts';
 import { createRelay } from './server.ts';
 
@@ -13,7 +13,7 @@ if (at >= 0) {
   const cid = process.argv[at + 1];
   checkFileCid(cid);
   const files = filesOf(config);
-  if (!files) throw new Error('this relay has no files');
+  if (!files) throw new Error('this relay stores no files');
   const store = new FileStore(files.dir);
   store.block(cid);
   store.close();

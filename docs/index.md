@@ -15,7 +15,6 @@ file in [Media and emoji](../kinds/media.md).
 | Current version | Which of an address's versions counts | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
 | Definition | What a kind says of its records | [03](../spec/03-definitions.md) |
 | Facet | A range of text that is a link, a mention or styled | [Facets](../kinds/fields.md#facets) |
-| File server | Where people put files, and anyone reads them by CID | [14](../spec/14-files.md) |
 | Gateway | What passes relays' pushes on to Apple and Google | [13 §5](../spec/13-push.md#5-gateways) |
 | Home | A relay that holds all someone publishes | [11](../spec/11-homes.md) |
 | Identity | A DID with a root key in it | [01 §1](../spec/01-keys.md#1-the-identity) |
@@ -230,8 +229,7 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 | `Link` | Where the schema of an answer is | [07 §1.7](../spec/07-relays.md#17-schemas) |
 | `WWW-Authenticate` | What a service asks | [09 §5](../spec/09-authentication.md#5-refusals) |
 
-And of a file server ([14 §1](../spec/14-files.md#1-a-file-server)), which has
-`/info` and `/records` too:
+And of one that stores files ([14 §1](../spec/14-files.md#1-relays-that-store-files)):
 
 | Name | Is | Defined in |
 | --- | --- | --- |
@@ -241,7 +239,7 @@ And of a file server ([14 §1](../spec/14-files.md#1-a-file-server)), which has
 
 ## Errors
 
-A relay's, and a file server's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [12 §2.2](../spec/12-signers.md#22-errors).
+A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [12 §2.2](../spec/12-signers.md#22-errors).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
@@ -257,9 +255,9 @@ A relay's, and a file server's ([07 §1.6](../spec/07-relays.md#16-errors)). A s
 | `key-expired` | Made after the key's `until` | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
 | `key-missing` | Publish the key record first | [07 §3](../spec/07-relays.md#3-keys) |
 | `key-revoked` | The key may have leaked | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
-| `not-found` | The relay has no such definition, scheduled record or registration, or the server no such file | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [07 §7.3](../spec/07-relays.md#73-listing-and-canceling), [13 §1.3](../spec/13-push.md#13-removing), [14 §2](../spec/14-files.md#2-reading) |
+| `not-found` | The relay has no such definition, scheduled record, registration or file | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [07 §7.3](../spec/07-relays.md#73-listing-and-canceling), [13 §1.3](../spec/13-push.md#13-removing), [14 §2](../spec/14-files.md#2-reading) |
 | `rate-limited` | Too many requests | [07 §1.6](../spec/07-relays.md#16-errors) |
-| `refused` | None of the relay's rules takes it, or the file server doesn't take its type | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [14 §3](../spec/14-files.md#3-uploading) |
+| `refused` | None of the relay's rules takes it, or a file's type isn't taken | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [14 §3](../spec/14-files.md#3-uploading) |
 | `restricted` | The identity is not allowed, or its token is for other operations | [10 §1](../spec/10-policy.md#1-relay-information), [09 §8](../spec/09-authentication.md#8-operations) |
 | `too-large` | Over a limit | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [10 §1.2](../spec/10-policy.md#12-limits), [14 §3](../spec/14-files.md#3-uploading) |
 | `unsupported` | A form or query the relay can't do | [08 §13](../spec/08-queries.md#13-what-relays-index) |
@@ -306,7 +304,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
 | `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
-| `homes` | The relays that hold all someone publishes, and the servers that hold their files | [11 §1](../spec/11-homes.md#1-the-homes-record) |
+| `homes` | The relays that hold all someone publishes, and those that hold their files | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 | `issue-status` | What became of an issue or a pull request | [Issue status](../kinds/issue-status.md) |
 | `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |

@@ -1,4 +1,4 @@
-// The file server's HTTP API (14), over a folder of its own.
+// A relay that stores files alone (14): all that's done with files. What they share with records is in files.test.ts.
 
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -8,16 +8,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, KEY_DEFINITION, publishRequest, rawCid, readInfo, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
-import { makeIdentity, T0 } from '../../ref/test/helpers.ts';
+import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, KEY_DEFINITION, KEY_KIND, publishRequest, rawCid, readInfo, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
+import { makeIdentity, record, T0, testKinds, text } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
-import { createFileServer, type Config } from '../src/server.ts';
+import type { Config } from '../src/config.ts';
+import type { FilesConfig } from '../src/files.ts';
+import { createRelay } from '../src/server.ts';
 
 const gus = makeIdentity('files/gus');
 const hal = makeIdentity('files/hal');
 const NOW = T0 + 1_000_000;
 
-/** A free port, as a server has to know its own URL. */
+/** A free port, as a relay has to know its own URL. */
 async function freePort(): Promise<number> {
   const s = createServer();
   await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
@@ -26,15 +28,15 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-async function start(t: TestContext, config: Partial<Config> = {}, o: { keys?: boolean; path?: string } = {}) {
+async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { keys?: boolean; path?: string; publish?: Config['publish'] } = {}) {
   const dir = config.dir ?? mkdtempSync(join(tmpdir(), 'ankh-files-'));
   const port = await freePort();
   const url = `http://127.0.0.1:${port}${o.path ?? ''}`;
-  const server = createFileServer({ ...config, url, port, dir }, () => NOW);
-  await server.listen();
+  const relay = createRelay({ url, port, database: join(dir, 'relay.db'), publish: o.publish ?? [{ where: { kind: KEY_KIND } }], auth: { work: { hashwx: 0 } }, files: { ...config, dir } }, () => NOW);
+  await relay.listen();
   let open = true;
   const close = async () => {
-    if (open) await server.close();
+    if (open) await relay.close();
     open = false;
   };
   t.after(async () => {
@@ -49,7 +51,7 @@ async function start(t: TestContext, config: Partial<Config> = {}, o: { keys?: b
     const bytes = Buffer.from(await res.arrayBuffer());
     const type = res.headers.get('content-type');
     const json = type === 'application/json' && !(method === 'GET' && path.startsWith('/files/') && res.ok) ? JSON.parse(bytes.toString()) : undefined;
-    if (method !== 'HEAD') assertAnswer(method, path, res.status, type, json, 'files.openapi.json');
+    if (method !== 'HEAD') assertAnswer(method, path, res.status, type, json);
     if (json !== undefined && path !== '/openapi.json') assertDescribed(res.headers, json, `${method} ${path} ${res.status}`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     return { status: res.status, headers: res.headers, bytes, text: bytes.toString(), json };
@@ -62,14 +64,14 @@ async function start(t: TestContext, config: Partial<Config> = {}, o: { keys?: b
   };
   const sendKey = (e: AnkhRecord) => call('POST', '/records', { body: JSON.stringify(publishRequest(e, () => KEY_DEFINITION)) });
   if (o.keys !== false) for (const who of [gus, hal]) assert.equal((await sendKey(who.issue(0))).status, 201);
-  return { server, url, dir, close, token, call, put, keep, sendKey };
+  return { relay, url, dir, close, token, call, put, keep, sendKey };
 }
 
 const cidOf = (text: string) => rawCid(utf8(text));
 const named = (text: string) => ({ cid: cidOf(text), size: utf8(text).length });
 const error = (r: { status: number; json?: { error: string } }) => [r.status, r.json?.error];
 
-/** A server of someone else's, to get files from. */
+/** Somewhere else, to get files from. */
 async function elsewhere(t: TestContext, listener: RequestListener): Promise<string> {
   const s = createServer(listener);
   await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
@@ -225,10 +227,9 @@ test('tokens: whose, for which operation, and for which request (14 §8)', async
   const path = `/files/${cidOf(text)}`;
   const none = await s.call('PUT', path, { body: text });
   assert.deepEqual(error(none), [401, 'auth-required']);
-  assert.equal(none.headers.get('www-authenticate'), `Ankh url="${s.url}", keys="${s.url}"`);
+  assert.equal(none.headers.get('www-authenticate'), 'Ankh');
   const unknown = await s.put(text);
-  assert.deepEqual([...error(unknown), unknown.json.key], [401, 'key-missing', gus.signing(0).id]);
-  assert.match(unknown.headers.get('www-authenticate')!, /error="key-missing", key="/);
+  assert.deepEqual([...error(unknown), unknown.json.key], [409, 'key-missing', gus.signing(0).id]);
   assert.equal((await s.sendKey(gus.issue(0))).status, 201);
   assert.equal((await s.sendKey(gus.issue(0))).status, 200);
   assert.equal((await s.put(text)).status, 201);
@@ -255,11 +256,11 @@ test('key records last, so a revoked key stays so (09 §3.1)', async (t) => {
   const s = await start(t);
   await s.put('kept');
   assert.equal((await s.sendKey(gus.issue(0, { at: 1_000, edits: gus.issue(0), revoked: 'compromised' }))).status, 201);
-  assert.deepEqual(error(await s.put('more')), [401, 'key-revoked']);
+  assert.deepEqual(error(await s.put('more')), [403, 'key-revoked']);
   await s.sendKey(gus.issue(0));
   await s.close();
   const again = await start(t, { dir: s.dir }, { keys: false });
-  assert.deepEqual(error(await again.put('more')), [401, 'key-revoked']);
+  assert.deepEqual(error(await again.put('more')), [403, 'key-revoked']);
   assert.equal((await again.put('hal\'s', { as: hal })).status, 201);
   assert.equal((await again.call('GET', `/files/${cidOf('kept')}`)).text, 'kept');
   assert.equal((await again.call('POST', '/records', { body: '{"record":{}}' })).status, 400);
@@ -291,7 +292,7 @@ test('files are kept for each who asks, listed for them alone, and go with the l
   assert.deepEqual(error(await drop('one', hal)), [404, 'not-found']);
   assert.equal((await drop('two', hal)).status, 204);
   assert.equal((await s.call('GET', `/files/${cidOf('two')}`)).status, 404);
-  assert.ok(!existsSync(s.server.store.path(cidOf('two'))));
+  assert.ok(!existsSync(s.relay.files!.store.path(cidOf('two'))));
 
   for (let i = 0; i < 100; i++) await s.put(`file ${i}`);
   const first = await list();
@@ -304,19 +305,23 @@ test('files are kept for each who asks, listed for them alone, and go with the l
 test('a blocked file is given to nobody and taken from nobody (14 §6)', async (t) => {
   const s = await start(t);
   await s.put('bad');
-  s.server.store.block(cidOf('bad'));
+  s.relay.files!.store.block(cidOf('bad'));
   assert.equal((await s.call('GET', `/files/${cidOf('bad')}`)).status, 404);
   assert.deepEqual(error(await s.put('bad')), [403, 'blocked']);
   assert.deepEqual(await s.keep([named('bad')]), [{ cid: cidOf('bad'), state: 'refused', error: 'blocked' }]);
 });
 
-test('a server that lets in only some, and what it says of itself (14 §7)', async (t) => {
-  const s = await start(t, { identities: [hal.identity], types: ['image/*'] }, { keys: false });
+test('a relay that lets in only some, and what it says of itself (14 §7)', async (t) => {
+  const s = await start(t, { identities: [hal.identity], types: ['image/*'] }, { keys: false, publish: [{ where: { kind: KEY_KIND }, authors: [hal.identity] }] });
   assert.deepEqual(error(await s.sendKey(gus.issue(0))), [403, 'restricted']);
   assert.equal((await s.sendKey(hal.issue(0))).status, 201);
   assert.equal((await s.put('x', { as: hal, headers: { 'Content-Type': 'image/webp' } })).status, 201);
   const { json } = await s.call('GET', '/info');
-  assert.deepEqual(readInfo(json).files, { maxBytes: 104_857_600, types: ['image/*'], restricted: true });
+  const info = readInfo(json);
+  assert.deepEqual(info.files, { maxBytes: 104_857_600, types: ['image/*'], restricted: true });
+  assert.deepEqual(info.publish, [{ where: { kind: KEY_KIND }, restricted: true, history: 'forever' }]);
+  const e = record(hal, { at: 1_000, body: text('hello') });
+  assert.deepEqual(error(await s.call('POST', '/records', { body: JSON.stringify(publishRequest(e, testKinds)) })), [403, 'refused']);
 });
 
 test('its answers link to their schemas, which it serves, but the files it gives don\'t (07 §1.7)', async (t) => {
@@ -346,7 +351,7 @@ async function settled(ask: () => Promise<KeepState[]>): Promise<KeepState[]> {
   throw new Error('still fetching');
 }
 
-test('a server gets files from where it\'s told, and only what was asked for (14 §4)', async (t) => {
+test('a relay gets files from where it\'s told, and only what was asked for (14 §4)', async (t) => {
   const s = await start(t, { loopback: true });
   const has: Record<string, string> = { good: 'good', wrong: 'grong', long: 'long, and longer', moved: 'moved' };
   let asked = 0;
@@ -383,7 +388,7 @@ test('files for two who ask at once are got once, and the second place is tried 
   assert.equal(sent, 1);
 });
 
-test('a server doesn\'t connect to its own network (14 §4)', async (t) => {
+test('a relay doesn\'t connect to its own network (14 §4)', async (t) => {
   let asked = 0;
   const from = (await elsewhere(t, (_, res) => {
     asked++;

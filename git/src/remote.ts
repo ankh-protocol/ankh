@@ -5,7 +5,7 @@
 import { createInterface } from 'node:readline';
 import { reasonOf } from './net.ts';
 import { gitText } from './git.ts';
-import { fileServers, Repository, type Change, type State } from './repository.ts';
+import { fileRelays, Repository, type Change, type State } from './repository.ts';
 import { GIT, SocketIdentity, Wire } from './signer.ts';
 
 const url = process.argv[3] ?? process.argv[2] ?? '';
@@ -21,8 +21,8 @@ let state: State | undefined;
 /** What each ref was at when Git was told, which is what it decided by. */
 let listed = new Map<string, string>();
 const wire = async () => {
-  const { files } = await repository();
-  return new Wire(GIT, await fileServers(files));
+  const { homes } = await repository();
+  return new Wire(GIT, await fileRelays(homes));
 };
 
 const options = { atomic: false, dryRun: false };

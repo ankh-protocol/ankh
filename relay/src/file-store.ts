@@ -1,5 +1,5 @@
-// The files a server has, each in a file of its own named by its CID, and in
-// SQLite who keeps which, and the key records it was sent.
+// The files a relay has, each in a file of its own named by its CID, and in
+// SQLite who keeps which.
 
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { timestamp, type KeptFile } from '../../ref/src/index.ts';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const SCHEMA = `
 CREATE TABLE files (cid TEXT PRIMARY KEY, size INTEGER NOT NULL, type TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE keeps (
@@ -19,10 +19,9 @@ CREATE TABLE keeps (
 );
 CREATE INDEX keeps_cid ON keeps (cid);
 CREATE TABLE blocked (cid TEXT PRIMARY KEY) WITHOUT ROWID;
-CREATE TABLE keys (author TEXT NOT NULL, slot TEXT NOT NULL, request TEXT NOT NULL, PRIMARY KEY (author, slot)) WITHOUT ROWID;
 `;
 
-/** A file the server has, whoever keeps it. */
+/** A file the relay has, whoever keeps it. */
 export interface Stored {
   size: number;
   type: string;
@@ -60,7 +59,7 @@ export class FileStore {
     return join(this.dir, 'new', randomUUID());
   }
 
-  /** Drop what was being written when the server last stopped. */
+  /** Drop what was being written when the relay last stopped. */
   clean(): void {
     for (const f of readdirSync(join(this.dir, 'new'))) rmSync(join(this.dir, 'new', f), { force: true });
   }
@@ -124,15 +123,6 @@ export class FileStore {
 
   isBlocked(cid: string): boolean {
     return this.sql('SELECT 1 FROM blocked WHERE cid = ?').get(cid) !== undefined;
-  }
-
-  /** Requests that sent the key records it goes by, to be taken again as it starts. */
-  keyRequests(): unknown[] {
-    return this.sql('SELECT request FROM keys').all().map((r) => JSON.parse((r as { request: string }).request));
-  }
-
-  saveKey(author: string, slot: string, request: unknown): void {
-    this.sql('INSERT INTO keys (author, slot, request) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET request = excluded.request').run(author, slot, JSON.stringify(request));
   }
 
   close(): void {

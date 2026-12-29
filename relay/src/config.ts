@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { checkRules, DEFAULT_LIMITS, knowsWork, LIMIT_FLOORS, readInfo, WORK_ALGORITHMS, type Bits, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
-import { FILES_DEFAULTS, type FilesConfig } from '../../files/src/files.ts';
+import { FILES_DEFAULTS, type FilesConfig } from './files.ts';
 
 /** What it asks of requests (10 §1): with `read`, reads need authentication. */
 export interface Auth extends StoreAuth {
@@ -33,7 +33,7 @@ export interface Config {
   /** What the relay asks beyond the `work` of `auth` and `publish` (10 §2, §3). */
   challenges: Challenges;
   push: Push;
-  /** What it takes as a file server (14), over `filesOf`'s defaults. `false`: it isn't one, and has only definitions. */
+  /** What files it takes (14), over `filesOf`'s defaults. `false`: it stores none, and has only definitions. */
   files: Partial<FilesConfig> | false;
   /** Seconds between purges of expired records, and between looks at what waits to be pushed again (13 §3). */
   purgeInterval: number;
@@ -106,8 +106,7 @@ export const DEFAULTS: Config = {
 };
 
 /**
- * What a relay takes as a file server, or undefined if it isn't one. The files
- * are beside its database, so one in memory has none unless told where. Unless
+ * What files a relay takes, or undefined if it stores none. They're beside its database, so one in memory has none unless told where. Unless
  * told who may upload, it's whoever may publish: if any of its rules has
  * `authors`, only those who are in one.
  */

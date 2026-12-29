@@ -146,8 +146,8 @@ Named by their definition's hash: no registry
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([14 §8](../spec/14-files.md#8-who-may-upload)) | regular |
-| `10063` (Blossom) | `homes`, as `files`: at most three file servers ([14 §9](../spec/14-files.md#9-what-clients-do)) | `""` |
 | `24133`, `23194`, `23195` | `connection-message` ([Connection message](../kinds/connection-message.md)) | regular |
+| `10063` (Blossom) | `homes`, as `files`: at most three relays that store files. Relays here can, so it's left out if the homes do ([14 §9](../spec/14-files.md#9-what-clients-do)) | `""` |
 | `30023` | `article` ([Article](../kinds/article.md)): Markdown, with its pictures in `media`; `published_at` as `published`. A `nostr:npub1…` in the text becomes a link to it | its `d` tag, if it has only the characters allowed |
 | `30024`, `31234` (NIP-37) | `draft` ([Draft](../kinds/draft.md)), of any kind, encrypted | random |
 | `10001`, `10003`, `30000`, `30003`, `30004` (NIP-51) | `list` ([List](../kinds/list.md)), with a `list-item` ([List item](../kinds/list-item.md)) for each of its tags. Encrypted bookmarks are each a `private-bookmark` ([Private bookmark](../kinds/private-bookmark.md)); other encrypted items can't be carried over | a name, `pinned` and `bookmarks` among them; made from the list and the thing |
@@ -168,7 +168,7 @@ Named by their definition's hash: no registry
 | `1621` | `issue` ([Issue](../kinds/issue.md)): `subject` as `title`, `t` as `topics` | random |
 | `1630`–`1632` | `issue-status` ([Issue status](../kinds/issue-status.md)): `open`, `merged` or `closed`. One by the issue's own author is its `withdrawn` | made from its subject |
 | `1633` | `draft` in the pull request | |
-| `10317` | none: whoever pushes picks file servers, which `mirrors` names | |
+| `10317` | none: whoever pushes picks relays for the files, which `mirrors` names | |
 
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works

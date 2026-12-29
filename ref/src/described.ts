@@ -1,4 +1,4 @@
-// 07 §1.7: what a server says of its own answers: their JSON Schemas and
+// 07 §1.7: what a relay says of its own answers: their JSON Schemas and
 // the OpenAPI document of its API, which it serves, and the links to them. Only
 // for servers, as it reads schemas/ from the disk, so it isn't in index.ts.
 
@@ -22,24 +22,23 @@ export interface Descriptions {
   at(path: string): { type: string; body: unknown } | undefined;
 }
 
-/** The OpenAPI document of a server that is a relay, a file server or both, from those in schemas/. */
-function openapi(url: string, is: { relay?: boolean; files?: boolean }): Json {
-  const doc = read(is.relay ? 'openapi.json' : 'files.openapi.json') as { paths: Json; components: { securitySchemes: { ankh: { description: string } } } };
-  if (is.relay && is.files) {
-    // The rest of a file server's endpoints are a relay's too (14 §1).
-    for (const [path, x] of Object.entries(read('files.openapi.json').paths as Json)) if (path.startsWith('/files')) doc.paths[path] = x;
-    doc.components.securitySchemes.ankh.description += ' For files, it’s `file-upload`, `file-list` or `file-delete`.';
+/** The OpenAPI document of a relay: every endpoint, but those for files if it stores none (14 §1). Definitions are still read as files are (07 §4.1). */
+function openapi(url: string, files: boolean): Json {
+  const doc = read('openapi.json') as { paths: Record<string, Json> };
+  if (!files) {
+    delete doc.paths['/files'];
+    for (const method of ['put', 'delete']) delete doc.paths['/files/{cid}']![method];
   }
   return { ...doc, servers: [{ url }] };
 }
 
-/** What the server at this base URL serves of itself, which is a relay, a file server or both. */
-export function descriptions(url: string, is: { relay?: boolean; files?: boolean }): Descriptions {
+/** What the relay at this base URL serves of itself. */
+export function descriptions(url: string, { files }: { files: boolean }): Descriptions {
   const base = new URL(url).pathname.replace(/\/$/, '');
   const schemas = read('ankh.schema.json');
   const served = new Map([
     ['/ankh.schema.json', { type: 'application/schema+json', body: schemas }],
-    ['/openapi.json', { type: 'application/json', body: openapi(url, is) }],
+    ['/openapi.json', { type: 'application/json', body: openapi(url, files) }],
   ]);
   return {
     link: (schema) => {

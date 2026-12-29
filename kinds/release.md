@@ -75,7 +75,7 @@ someone else's app publishes an app of their own.
   a client knows before it's fetched whether the system will take it.
 - A container's image has one file for each processor, which is the image's
   manifest ([Container image](container-image.md#the-manifest)). What the manifest
-  names is on the same server. If `url` is a file server's, each is at
+  names is on the same server. If `url` is a relay's, each is at
   `/files/<cid>`, by the CID that its digest gives
   ([Digests and CIDs](container-image.md#digests-and-cids)). If it's in a registry, as
   `https://registry.example/v2/lantern/manifests/sha256:7c02…` is, each is at
@@ -112,7 +112,7 @@ which are only names.
 ## Installing
 
 1. **Fetch** the file from `url`. If that fails, or sends other bytes, clients
-   SHOULD look for it on its author's file servers
+   SHOULD look for it on its author's relays for files
    ([14 §9](../spec/14-files.md#9-what-clients-do)), and MAY get it from anywhere
    else that has it, by its `cid`. They MUST NOT read more than its `size`.
 2. **Check** that the bytes have its `cid`. Clients MUST NOT open or install a

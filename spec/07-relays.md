@@ -1,7 +1,8 @@
 # 07 Relays
 
-A relay is an HTTPS base URL. `POST` records to it, with the
-definitions of their kinds, and `GET` queries ([08](08-queries.md)). JSON everywhere. What
+A relay is an HTTPS base URL, which stores records, files or both. `POST` records to
+it, with the definitions of their kinds, and `GET` queries ([08](08-queries.md)). JSON
+everywhere, but for files, which [14](14-files.md) is about. What
 a relay asks of clients is its own choice ([10](10-policy.md)); what it does isn't (§5).
 
 ```diagram relays
@@ -24,8 +25,9 @@ could be recorded now and read later.
 
 ### 1.2 Endpoints
 
-Paths append to the base URL. Relays MUST serve all of them; other paths are
-the operator's.
+Paths append to the base URL. Relays MUST serve all of these, but for what one for
+files alone may leave out (§5.1). Those that store files serve more under `/files`
+([14 §1](14-files.md#1-relays-that-store-files)). Other paths are the operator's.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -72,10 +74,9 @@ Relays MUST allow cross-origin requests to every endpoint
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
   `Access-Control-Expose-Headers: Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, POST, DELETE`,
+  `Access-Control-Allow-Methods: GET, HEAD, PUT, POST, DELETE`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match`,
-  `Access-Control-Max-Age: 86400`. One that is a file server allows `HEAD` and
-  `PUT` too ([14 §1](14-files.md#1-a-file-server)).
+  `Access-Control-Max-Age: 86400`.
 - No cookies; auth is a header ([09 §7](09-authentication.md#7-relays)). A
   `GET` without it needs no preflight.
 
@@ -116,7 +117,7 @@ Clients act on `error`. `message` is optional.
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
-| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4) |
+| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [14 §1](14-files.md#1-relays-that-store-files)) |
 | `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations; see `Retry-After` |
 | `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
@@ -348,7 +349,7 @@ with one is by its name, so a new kind takes no new relay.
 
 A definition is a file: its exact canonical UTF-8 bytes
 ([05 §1](05-encoding.md#1-json-and-canonical-form)), whose CID is the kind. A
-relay MUST serve that of every kind it has as a file server serves a file
+relay MUST serve that of every kind it has as it would any file
 ([14 §2](14-files.md#2-reading)):
 
 ```http definition
@@ -366,16 +367,16 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 - **Clients SHOULD ask for it with `.json`** ([14 §2.1](14-files.md#21-extensions)),
   as a host of static files knows its type only by that.
 - Its type is always `application/json`, whatever the extension, with none too,
-  and whatever an uploader said if the relay is a file server.
+  and whatever an uploader said if the relay stores files.
 - **Uploading one teaches a relay nothing.** It learns kinds only from records
   (§2).
 - MUST keep the definitions a record came with while it holds the record:
   passing the record on takes them. Deleting the file
   ([14 §6](14-files.md#6-deleting)) doesn't change that.
-- A relay needn't have any other file. Whether it's a file server is in its
+- A relay needn't have any other file. Whether it stores them is in its
   `/info` ([14 §7](14-files.md#7-what-it-says-of-itself)).
 
-Anyone may fetch a definition from any relay, file server or IPFS gateway that
+Anyone may fetch a definition from any relay or IPFS gateway that
 has it, and check its hash. Any host of static files can have them too, each as a
 file named `<kind>.json` in `/files/`. Relays don't learn the kinds of records
 that are only sealed in others, so apps need the definitions of those
@@ -383,7 +384,7 @@ beforehand.
 
 ## 5. What every relay supports
 
-Every relay MUST support all of this
+Every relay but one for files alone (§5.1) MUST support all of this
 ([rationale](../docs/rationale.md#a-high-floor)):
 
 - **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
@@ -415,7 +416,24 @@ records its rules don't take
 ([10 §1.1](10-policy.md#11-which-records-it-takes)). Optional: own `meta`
 fields, more forms, whatever else `/info` names
 ([10 §1](10-policy.md#1-relay-information)), more encodings, higher limits,
-keeping old versions longer.
+keeping old versions longer. Storing files
+([14](14-files.md)) is optional too, and relays SHOULD.
+
+### 5.1 Relays for files alone
+
+A relay that stores files, and whose rules take only key records
+([14 §7](14-files.md#7-what-it-says-of-itself)), needn't be able to answer queries.
+
+- It MAY leave out `/query`, `/count`, `/scheduled` and `/push`, and MUST then answer
+  `unsupported` at them.
+- It MAY refuse every other record as `refused`, also those that
+  [10 §1.1](10-policy.md#11-which-records-it-takes) has a relay take whatever its
+  rules say.
+- It keeps key records as any service that takes tokens does
+  ([09 §3.1](09-authentication.md#31-key-records)).
+- The rest is as for every relay: `/info`, publishing, and all of §1.
+
+No other relay may leave out any of §5, whatever it takes.
 
 ## 6. Syncing
 

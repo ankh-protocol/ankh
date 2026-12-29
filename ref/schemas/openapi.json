@@ -3,8 +3,8 @@
   "info": {
     "title": "Ankh relay",
     "version": "0",
-    "summary": "The HTTP API of every Ankh relay.",
-    "description": "Draft 0. The specification is the authority: this says as much of it as OpenAPI can. Every endpoint allows cross-origin requests, takes request bodies compressed with `gzip` or `zstd`, and compresses its answers."
+    "summary": "The HTTP API of Ankh relays.",
+    "description": "Draft 0. The specification is the authority: this says as much of it as OpenAPI can. Every endpoint allows cross-origin requests, takes request bodies compressed with `gzip` or `zstd`, and compresses its answers in JSON. A relay that stores no files has only the definitions of kinds at `/files/`, and what a relay leaves out answers `unsupported`. Resuming uploads isn’t here, as it’s by another specification."
   },
   "servers": [
     {
@@ -988,13 +988,286 @@
         }
       }
     },
+    "/files": {
+      "get": {
+        "operationId": "listFiles",
+        "summary": "The files kept for the identity",
+        "externalDocs": {
+          "description": "14 §5",
+          "url": "../../spec/14-files.md#5-listing"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "description": "The `next` of the page before.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._~-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of them, the latest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/file-list"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "keepFiles",
+        "summary": "Keep files without sending them, and learn which have to be sent",
+        "externalDocs": {
+          "description": "14 §4",
+          "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/keep-request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What became of each.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/kept"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`too-large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The relay doesn’t take bodies in this encoding.",
+            "headers": {
+              "Accept-Encoding": {
+                "description": "What it takes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/{cid}": {
       "get": {
-        "operationId": "getDefinition",
-        "summary": "A kind’s definition, which is the file that its id is the CID of",
+        "operationId": "getFile",
+        "summary": "A file, or a range of it. A kind’s definition is one, whose CID is the kind",
         "externalDocs": {
-          "description": "07 §4.1",
-          "url": "../../spec/07-relays.md#41-serving-definitions"
+          "description": "14 §2",
+          "url": "../../spec/14-files.md#2-reading"
         },
         "security": [
           {}
@@ -1052,9 +1325,10 @@
               }
             },
             "content": {
-              "application/json": {
+              "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/definition"
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -1194,15 +1468,322 @@
             }
           }
         }
+      },
+      "put": {
+        "operationId": "uploadFile",
+        "summary": "Upload a file",
+        "externalDocs": {
+          "description": "14 §3",
+          "url": "../../spec/14-files.md#3-uploading"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "description": "The file’s CID.",
+            "schema": {
+              "$ref": "#/components/schemas/cid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "*/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It was kept for the identity already.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/file"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "It’s kept for the identity now.",
+            "headers": {
+              "Location": {
+                "description": "The file’s URL.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/file"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`refused`, `key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "The relay needs `Content-Length`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`too-large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The body has a `Content-Encoding`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFile",
+        "summary": "Keep a file no longer",
+        "externalDocs": {
+          "description": "14 §6",
+          "url": "../../spec/14-files.md#6-deleting"
+        },
+        "security": [
+          {
+            "ankh": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "description": "The file’s CID.",
+            "schema": {
+              "$ref": "#/components/schemas/cid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It isn’t kept for the identity any more."
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not-found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`error`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/files/{cid}.{ext}": {
       "get": {
-        "operationId": "getDefinitionByName",
-        "summary": "The same, by the name clients should ask for, with `.json`",
+        "operationId": "getFileByName",
+        "summary": "The same file, as the media type its extension stands for",
         "externalDocs": {
-          "description": "07 §4.1",
-          "url": "../../spec/07-relays.md#41-serving-definitions"
+          "description": "14 §2.1",
+          "url": "../../spec/14-files.md#21-extensions"
         },
         "security": [
           {}
@@ -1221,7 +1802,7 @@
             "name": "ext",
             "in": "path",
             "required": true,
-            "description": "`json`. Any other changes nothing.",
+            "description": "An extension. One that’s listed says the `Content-Type`, and any other changes nothing.",
             "schema": {
               "type": "string",
               "pattern": "^[a-z0-9]{1,8}$"
@@ -1270,9 +1851,10 @@
               }
             },
             "content": {
-              "application/json": {
+              "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/definition"
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -1489,6 +2071,16 @@
           },
           "409": {
             "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1824,6 +2416,16 @@
               }
             }
           },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`rate-limited`",
             "headers": {
@@ -1939,6 +2541,16 @@
               }
             }
           },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`rate-limited`",
             "headers": {
@@ -2045,6 +2657,16 @@
           },
           "409": {
             "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2327,6 +2949,16 @@
               }
             }
           },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "`rate-limited`",
             "headers": {
@@ -2364,7 +2996,7 @@
       "ankh": {
         "type": "http",
         "scheme": "Ankh",
-        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule` or `relay-push`."
+        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `file-upload`, `file-list` or `file-delete`."
       }
     },
     "schemas": {
@@ -5377,7 +6009,7 @@
                 }
               }
             },
-            "description": "What it takes as a file server. Absent: it isn’t one.",
+            "description": "What files it takes. Absent: it stores none.",
             "externalDocs": {
               "description": "14 §7",
               "url": "../../spec/14-files.md#7-what-it-says-of-itself"
@@ -5886,7 +6518,7 @@
             "description": "The CID of its bytes, which is its name.",
             "externalDocs": {
               "description": "14 §1",
-              "url": "../../spec/14-files.md#1-a-file-server"
+              "url": "../../spec/14-files.md#1-relays-that-store-files"
             }
           },
           "size": {
@@ -5923,7 +6555,7 @@
           "uploaded"
         ],
         "additionalProperties": false,
-        "description": "A file that a file server keeps for an identity.",
+        "description": "A file that a relay keeps for an identity.",
         "externalDocs": {
           "description": "14 §3",
           "url": "../../spec/14-files.md#3-uploading"
@@ -5980,7 +6612,7 @@
             "minItems": 1,
             "maxItems": 8,
             "uniqueItems": true,
-            "description": "Where the server may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.",
+            "description": "Where the relay may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.",
             "externalDocs": {
               "description": "14 §4",
               "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
@@ -5991,7 +6623,7 @@
           "files"
         ],
         "additionalProperties": false,
-        "description": "Files for a file server to keep, by their CIDs, without sending them.",
+        "description": "Files for a relay to keep, by their CIDs, without sending them.",
         "externalDocs": {
           "description": "14 §4",
           "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
@@ -6019,19 +6651,19 @@
                   "oneOf": [
                     {
                       "const": "kept",
-                      "description": "The server has it, and keeps it for the identity now."
+                      "description": "The relay has it, and keeps it for the identity now."
                     },
                     {
                       "const": "fetching",
-                      "description": "The server is getting it: ask again in a few seconds."
+                      "description": "The relay is getting it: ask again in a few seconds."
                     },
                     {
                       "const": "missing",
-                      "description": "The server doesn’t have it: upload it."
+                      "description": "The relay doesn’t have it: upload it."
                     },
                     {
                       "const": "refused",
-                      "description": "The server wouldn’t take it."
+                      "description": "The relay wouldn’t take it."
                     }
                   ],
                   "description": "What became of it.",
@@ -6086,7 +6718,7 @@
           "files"
         ],
         "additionalProperties": false,
-        "description": "Which files the server keeps now, and which have to be sent.",
+        "description": "Which files the relay keeps now, and which have to be sent.",
         "externalDocs": {
           "description": "14 §4",
           "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
@@ -6129,7 +6761,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The most the server keeps for it.",
+            "description": "The most the relay keeps for it.",
             "externalDocs": {
               "description": "14 §5",
               "url": "../../spec/14-files.md#5-listing"
@@ -6141,7 +6773,7 @@
           "used"
         ],
         "additionalProperties": false,
-        "description": "What a file server keeps for the identity that asks.",
+        "description": "What a relay keeps for the identity that asks.",
         "externalDocs": {
           "description": "14 §5",
           "url": "../../spec/14-files.md#5-listing"

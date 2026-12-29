@@ -1,8 +1,8 @@
 # Ankh relay
 
 [07 Relays](../spec/07-relays.md) over HTTP, running
-[`ref/`](../ref/)'s rules on SQLite. It's a file server too
-([14](../spec/14-files.md)), at the same URL. Node 24, no extra dependencies, no
+[`ref/`](../ref/)'s rules on SQLite. It stores files too
+([14](../spec/14-files.md)), unless told not to, or files alone. Node 24, no extra dependencies, no
 build step.
 
 ```sh
@@ -36,7 +36,7 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `publish` | | every record, with 8 bits of work by `hashwx` | The rules for records ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), but `authors`, an array of those let in, is in place of `restricted`. Have one that takes `key` records, or nobody can publish. Records kept as long as `keep` says are dropped hourly, which reads all that are older than the shortest one. Old versions stay as long as their address. |
 | `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([10 §2](../spec/10-policy.md#2-challenges), [10 §3](../spec/10-policy.md#3-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([10 §4](../spec/10-policy.md#4-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([13](../spec/13-push.md)) to private addresses, and over `http`, for trying it out. |
-| `files` | | on, for whoever may publish | What it takes as a file server: `dir`, `maxBytes`, `types`, `identities`, `quota`, `fetch` and `loopback`, as in [`files/`](../files/README.md#running-it). `dir` is `<database>-files` unless given, so with `:memory:` and no `dir` there are no files. Without `identities`, if any rule of `publish` has `authors`, only those in one may upload. `auth.identities` holds for files too. `false`: it isn't a file server, and has only definitions. |
+| `files` | | on, for whoever may publish | What files it takes ([Files](#files)). `false`: none, and it has only definitions. |
 | `purgeInterval` | | `60` | Seconds between purges of expired records. |
 | `heartbeat` | | `30` | Seconds a stream is idle before a comment ([08 §10](../spec/08-queries.md#10-subscriptions)). |
 
@@ -46,21 +46,48 @@ post-quantum key exchange ([07 §1.1](../spec/07-relays.md#11-relay-urls)), keys
 the whole query string, honors `Vary: Accept`, and doesn't buffer
 `text/event-stream`.
 
-**By default anyone may upload**, as anyone may publish, and files take far more
-room than records. On a relay others can reach, set `files.identities` or turn
-files off if you don't want that. A `quota` is for each identity, and anyone can
-make more of them. The proxy has to take bodies as large as `maxBytes`, and pass
-them on as they come.
-
-To drop a file for good, whoever keeps it, and take it from nobody again, run it
-with the same configuration and `--block <cid>`. The relay may be running
-meanwhile. Caches in front of it have to be cleared too.
-
 **By default it asks 8 bits of work** of every record and auth record. That's some
 256 hashes, which cost nobody anything, and is there so that every client can do work
 ([02 §7](../spec/02-records.md#7-proof-of-work)) before a relay needs it to. A
 client that does none has all of its requests refused. Give rules of your own in `publish` with the `work` they ask, as
 they're in place of these; `"auth": { "work": { "hashwx": 0 } }` asks none of requests.
+
+### Files
+
+`files` has these settings ([14](../spec/14-files.md)):
+
+| Setting | Meaning | If absent |
+| --- | --- | --- |
+| `dir` | The folder they're in | `<database>-files`. With `:memory:`, there are none |
+| `maxBytes` | The largest file, 16,777,216 at least | 104,857,600 (100 MiB) |
+| `types` | The media types it takes, as `["image/*", "application/pdf"]` | all |
+| `identities` | Who may upload. `auth.identities` holds for files too | those in the `authors` of any rule of `publish`, or anyone if none has them |
+| `quota` | The most bytes kept for one identity | no limit |
+| `fetch` | Whether it gets files from where a request says ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)) | `true` |
+| `loopback` | Gets them from this machine and private networks too, and over `http`. Only for trying it out | `false` |
+
+**By default anyone may upload**, as anyone may publish, and files take far more
+room than records. On a relay others can reach, set `identities` or turn
+files off if you don't want that. A `quota` is for each identity, and anyone can
+make more of them. The proxy has to take bodies as large as `maxBytes`, and pass
+them on as they come.
+
+For files alone, have it take only key records, by which it checks who uploads. It
+still answers queries, about those:
+
+```json
+{
+  "url": "https://files.example.com",
+  "database": "/var/lib/ankh/relay.db",
+  "name": "Example Files",
+  "publish": [{ "where": { "kind": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y" }, "work": { "hashwx": 8 } }],
+  "files": { "dir": "/var/lib/ankh/files", "quota": 1073741824 }
+}
+```
+
+To drop a file for good, whoever keeps it, and take it from nobody again, run it
+with the same configuration and `--block <cid>`. The relay may be running
+meanwhile. Caches in front of it have to be cleared too.
 
 ## How it works
 
@@ -109,12 +136,16 @@ they're in place of these; `"auth": { "work": { "hashwx": 0 } }` asks none of re
   the database, with their targets' secrets, and in memory, where each record
   that arrives is checked against all of them. What waits to be sent, or sent
   again, is only in memory: a relay that stops loses it.
-- **Files** ([14](../spec/14-files.md)) are
-  [`files/src/files.ts`](../files/src/files.ts), as in the file server, in a folder
-  and database of their own. Tokens go by the relay's own key records, and meet its
-  challenges. A kind's definition is read from the relay, even if it's uploaded
-  too. Whoever has files here isn't idle, and transfers don't count as `busy`.
-- **Auth records** are cached until they expire.
+- **Files** ([`src/files.ts`](src/files.ts)) are in a folder, with a database of their own
+  for who keeps what. An upload is hashed as it's written to `new/` there, and moves to its
+  place, named by its CID, only once that's right. It has the media type of whoever
+  uploaded it first, unless its URL has an extension that says another
+  ([14 §2.1](../spec/14-files.md#21-extensions)). It gets 8 from elsewhere at once, and 2
+  for one identity. What waits is in memory, so a restart forgets it. A kind's definition
+  is read from the relay's records, even if it's uploaded too. Whoever has files here isn't
+  idle, and transfers don't count as `busy`. It keeps files until they're deleted, and can't
+  resume uploads yet ([to do](../docs/todo.md#files)).
+- **Auth records** are cached until they expire, or their key's record changes.
 - **Definitions** are served in canonical form, rebuilt from storage.
 - **Schemas** ([07 §1.7](../spec/07-relays.md#17-schemas)) are those in
   [`ref/schemas/`](../ref/schemas/), read as it starts: all at

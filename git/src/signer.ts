@@ -30,8 +30,8 @@ export interface Signs {
   readonly identity: string;
   keyRecord(): Promise<AnkhRecord>;
   sign(template: Template, work?: Work): Promise<AnkhRecord>;
-  /** An `Authorization` header for some operations at a server, and no others (09 §8). */
-  token(url: string, operations: string[]): Promise<string>;
+  /** An `Authorization` header for some operations at a relay, and no others (09 §8), with some work. */
+  token(url: string, operations: string[], bits?: Bits): Promise<string>;
 }
 
 interface Saved {
@@ -97,9 +97,9 @@ export class SocketIdentity implements Signs {
     return withWork(signed, await work(signed));
   }
 
-  async token(url: string, operations: string[]): Promise<string> {
+  async token(url: string, operations: string[], bits: Bits = {}): Promise<string> {
     const now = Date.now();
-    return authHeader(await this.sign({ kind: AUTH_KIND, published: timestamp(now), expires: timestamp(now + 9 * 60_000), body: { url, kinds: operations } }));
+    return authHeader(await this.sign({ kind: AUTH_KIND, published: timestamp(now), expires: timestamp(now + 9 * 60_000), body: { url, kinds: operations } }, () => bits));
   }
 }
 
@@ -107,13 +107,13 @@ export class SocketIdentity implements Signs {
 export class Wire {
   private client?: ReturnType<typeof socketClient>;
   private socket?: Socket;
-  /** The file servers it's to ask to upload to without the user being asked each time. */
-  private readonly servers: string[];
+  /** The relays it's to ask to upload to without the user being asked each time. */
+  private readonly uploads: string[];
   readonly program: Program;
 
-  constructor(program: Program, servers: string[] = []) {
+  constructor(program: Program, uploads: string[] = []) {
     this.program = program;
-    this.servers = servers;
+    this.uploads = uploads;
   }
 
   private async open(): Promise<ReturnType<typeof socketClient>> {
@@ -141,8 +141,8 @@ export class Wire {
       method: 'connect',
       params: {
         client: { name: this.program.name },
-        permissions: [...this.program.kinds.map((kind) => ({ method: 'sign', kind })), ...this.servers.map((url) => ({ method: 'sign', kind: AUTH_KIND, body: { url, kinds: [FILE_OPERATIONS.upload] } }))],
-        definitions: [...this.program.kinds, ...(this.servers.length ? [AUTH_KIND] : [])].map((k) => standardKinds(k)!),
+        permissions: [...this.program.kinds.map((kind) => ({ method: 'sign', kind })), ...this.uploads.map((url) => ({ method: 'sign', kind: AUTH_KIND, body: { url, kinds: [FILE_OPERATIONS.upload] } }))],
+        definitions: [...this.program.kinds, ...(this.uploads.length ? [AUTH_KIND] : [])].map((k) => standardKinds(k)!),
       },
     })) as { identity: string; keyRecord: AnkhRecord };
     const { identity, keyRecord } = answer;

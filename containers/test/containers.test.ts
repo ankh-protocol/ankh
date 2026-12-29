@@ -1,4 +1,4 @@
-// The command itself, against the relay, the file server and a signer on its socket:
+// The command itself, against relays and a signer on its socket:
 // pushing, pulling, and what is refused. Images are made here, so it needs no Podman.
 
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  CONTAINER_IMAGE_KIND, createKeyRecord, createRecord, digestOf, formatLink, HOMES_KIND, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, publishRequest, rawCid, standardKinds, timestamp,
+  CONTAINER_IMAGE_KIND, createKeyRecord, createRecord, digestOf, formatAddress, formatLink, HOMES_KIND, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, publishRequest, rawCid, standardKinds, timestamp,
   type AnkhRecord, type ImageRef,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
@@ -107,7 +107,7 @@ before(async () => {
   await servers.signer('heidi', heidi);
   const now = timestamp(Date.now());
   await send(relayPort, createKeyRecord({ root: heidi.root, key: heidi.signing(0).key, updated: now, bits: { hashwx: 8 } }));
-  await send(relayPort, createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays: [relay], files } }));
+  await send(relayPort, createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { records: [relay], files } }));
 });
 
 let address: string;
@@ -242,4 +242,18 @@ test('what can\'t be pushed whole isn\'t pushed', async () => {
   await assert.rejects(run('push', 'one', 'Lantern'), /isn't a name and tag/);
   await assert.rejects(run('push', 'data', 'x'), /isn't in OCI's image layout/);
   await assert.rejects(run('pull', address, 'data'), /something else in it/);
+});
+
+test('without a list for files, they go to those of the homes that store them', async () => {
+  let port = 0;
+  const { url, relay: stores } = await servers.relay(() => port, { files: { dir: join(dir, 'files-both') } });
+  port = stores.address().port;
+  const now = timestamp(Date.now());
+  const homes = createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { records: [relay, url] } });
+  await send(relayPort, homes);
+  // It has no key of hers yet, and asks for work, of tokens too.
+  await run('push', 'one', 'lantern:both');
+  assert.deepEqual((await stored('both')).body.mirrors, [`${url}/files/{cid}`]);
+  await run('pull', formatLink(formatAddress(heidi.identity, CONTAINER_IMAGE_KIND, (await stored('both')).slot!), [relay]), 'from-both');
+  same('one', 'from-both');
 });

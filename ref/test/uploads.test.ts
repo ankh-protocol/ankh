@@ -1,4 +1,4 @@
-// What file servers are asked and say (14), against vectors/files.json.
+// What relays that store files are asked and say (14), against vectors/files.json.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

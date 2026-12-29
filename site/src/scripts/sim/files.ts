@@ -1,4 +1,4 @@
-// Tells what a file server does (sim/files.ts): a photo goes to it, and then a
+// Tells what a relay does with files (sim/files.ts): a photo goes to it, and then a
 // copy goes to whoever asks for it by its hash.
 
 import { onPage } from '../page';
@@ -7,10 +7,10 @@ import { tellStory } from './tell';
 onPage('[data-sim=files]', (sim, signal) =>
   tellStory(sim, signal, (ride) => {
     const $ = (s: string) => sim.querySelector<HTMLElement>(s)!;
-    const [phone, server] = [() => $('.files-phone .files-place'), () => $('.files-server .files-place')];
-    const kept = ride($('.files-kept'), () => [phone(), server()]);
-    const copy = ride($('.files-copy'), () => [server(), phone()]);
-    const ask = ride($('.files-ask'), () => [phone(), server()]);
+    const [phone, relay] = [() => $('.files-phone .files-place'), () => $('.files-relay .files-place')];
+    const kept = ride($('.files-kept'), () => [phone(), relay()]);
+    const copy = ride($('.files-copy'), () => [relay(), phone()]);
+    const ask = ride($('.files-ask'), () => [phone(), relay()]);
     return {
       begin() {
         kept.put(sim.dataset.form === 'read' ? 1 : 0);

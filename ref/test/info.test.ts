@@ -93,7 +93,7 @@ test('deletions, and revocations, are taken whatever the rules say, from identit
 
 test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (11 §2)', () => {
   let now = NOW;
-  const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
+  const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { records: relays } });
   const s = storeWith(() => now, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });
   assert.equal(code(s.publish(ann.issue(0))), 'ok');
   const mine = homes(ann, 1, 'https://relay.example.com', 'https://ankh.example.org');

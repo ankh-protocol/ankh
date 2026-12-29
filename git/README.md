@@ -1,7 +1,7 @@
 # Git over Ankh
 
 `git-remote-ankh` lets Git clone, fetch from and push to a
-[Repository](../kinds/repository.md) on Ankh, whose commits are on file servers.
+[Repository](../kinds/repository.md) on Ankh, whose commits are files on relays.
 `git ankh` is for its issues and pull requests. Node 24, no build step, and Git
 2.42 or later.
 
@@ -16,7 +16,7 @@ git config --global --add ankh.relay https://relay.example.com
 | Setting | Meaning | If absent |
 | --- | --- | --- |
 | `ankh.relay` | A relay to look for people's [homes](../spec/11-homes.md) on. There may be several | only those that a link or a name's file says |
-| `ankh.files` | A file server to upload to. There may be several, and they become the repository's mirrors | those it has, or its author's `files` |
+| `ankh.files` | A relay to upload files to. There may be several, and they become the repository's mirrors | those it has, or [its author's](../spec/14-files.md#9-what-clients-do) |
 
 To push, or to write anything, takes a signer on a Unix socket
 ([12 §5.3](../spec/12-signers.md#53-unix-sockets)), which asks the user what to
@@ -64,5 +64,5 @@ relay's URL. Only who has a key of that identity can push
 
 Pushes from shallow clones are refused.
 
-`npm test` runs Git with it, against the relay, the file server and a signer. It
+`npm test` runs Git with it, against relays and a signer. It
 takes some two minutes, and needs `openssl`.

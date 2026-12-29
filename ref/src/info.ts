@@ -87,7 +87,7 @@ export interface RelayInfo {
   publish?: PublishRule[];
   meta?: Record<string, { type: MetaType; description?: string }>;
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
-  /** What it takes as a file server, if it's one (14 §7). */
+  /** What files it takes, if it stores any (14 §7). */
   files?: FilesInfo;
 }
 

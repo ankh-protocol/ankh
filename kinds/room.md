@@ -233,7 +233,7 @@ What clients do with records applies to those in rooms:
   authenticate from the same address, can guess who they are.
 - **That someone was sent a `room`**: their home sees a wrap of that kind
   arrive, and when.
-- **From servers of files**, as any encrypted file
+- **From whatever stores its files**, as any encrypted file
   ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
 
 ## Definition

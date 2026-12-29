@@ -3,8 +3,8 @@
 An identity names one to three relays as its **homes**. Each holds
 everything it publishes in public, and takes what's meant for it. So one relay
 that answers is enough to read someone, or reach them. Which relays an app gets
-its feeds from is the app's own setting, and isn't published. The same record names
-the file servers that hold its files.
+its feeds from is the app's own setting, and isn't published. The same record says
+which relays hold its files.
 
 ```diagram homes
 author ── publishes ──▶ first home ── answers ──▶ reader
@@ -15,10 +15,13 @@ author ── publishes ──▶ first home ── answers ──▶ reader
 
 One of the protocol's own kinds
 ([03 §9](03-definitions.md#9-the-protocols-own-kinds)), addressable, with slot
-`""`. `relays` lists the homes' base URLs
-([07 §1.1](07-relays.md#11-relay-urls)), the one to try first first.
-`files`, which may be left out, lists the base URLs of the file servers where they
-put files ([14](14-files.md)), in the order to try them.
+`""`. Both of its lists are of relays, by their base URLs
+([07 §1.1](07-relays.md#11-relay-urls)), the one to try first first:
+
+| Field | Required | Lists |
+| --- | --- | --- |
+| `records` | yes | The homes, which hold all the records that the author publishes |
+| `files` | no | The relays that hold their files ([14](14-files.md)). Absent: those of `records` that store files |
 
 ```json record
 {
@@ -28,7 +31,7 @@ put files ([14](14-files.md)), in the order to try them.
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
-    "relays": ["https://relay.example.com", "https://ankh.example.org"],
+    "records": ["https://relay.example.com", "https://ankh.example.org"],
     "files": ["https://files.example.com"]
   },
   …
@@ -43,19 +46,20 @@ put files ([14](14-files.md)), in the order to try them.
   "body": {
     "type": "object",
     "fields": {
-      "relays": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true },
+      "records": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true },
       "files": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true }
     },
-    "required": ["relays"]
+    "required": ["records"]
   }
 }
 ```
 
-- **Each home holds everything** its owner publishes (§3). It isn't a list of
+- **Each home holds every record** its owner publishes (§3). It isn't a list of
   places that might have some of it.
-- **Each of `files` holds every file** its owner uploads
-  ([14 §9](14-files.md#9-what-clients-do)). A home may be one of them, if it's a
-  file server too.
+- **Each relay for files holds every file** its owner uploads
+  ([14 §9](14-files.md#9-what-clients-do)). Someone whose homes store files needs no
+  `files`. It's for whoever wants their files elsewhere, or on only some of their homes,
+  and a home may be in it.
 - Clients MUST ignore entries that aren't `https` base URLs.
 - **Homes are the person's, not an app's.** A client MUST NOT change them
   unless the user asks it to. It MAY suggest some to a user who has none. It
@@ -168,7 +172,9 @@ To move:
    ([02 §7](02-records.md#7-proof-of-work)).
 2. Schedule on it what is scheduled on an old one
    ([07 §7](07-relays.md#7-scheduled-records)).
-3. Publish the new `homes` record to the new homes, the old ones, and the
+3. Without `files`, move the files too ([14 §9](14-files.md#9-what-clients-do)), or name
+   where they are in `files`.
+4. Publish the new `homes` record to the new homes, the old ones, and the
    other relays that have the user's key records.
 
 In that order, no reader finds a home that lacks something. An old home that

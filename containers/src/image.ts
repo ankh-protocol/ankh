@@ -6,7 +6,7 @@ import {
   CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, digestOf, isImageManifest, MAX_IMAGE_MANIFEST, parseAddress, parseImageManifest, parseImageName, parseLink, slotFrom, uriOf,
   type AnkhRecord, type Body, type ImageFile, type ImageManifest, type ImageRef,
 } from '../../ref/src/index.ts';
-import { bytes, document, FileServer, findHomes, firstOf, fromMirrors, later, namesUrl, publishToHomes, read, reasonOf, Relay, whoIs, type Homes, type Say } from '../../git/src/net.ts';
+import { bytes, document, FileRelay, findHomes, firstOf, fromMirrors, later, namesUrl, publishToHomes, read, reasonOf, Relay, uploadsTo, whoIs, type Homes, type Say } from '../../git/src/net.ts';
 import { data, type Signs } from '../../git/src/signer.ts';
 import { filesOf, type Layout } from './layout.ts';
 
@@ -62,7 +62,7 @@ export async function allFiles(layout: Layout, root: ImageRef): Promise<ImageRef
 export interface PushOptions {
   /** Relays to look for the user's homes on. */
   relays: readonly string[];
-  /** The file servers to put it on, if not the user's. */
+  /** The relays to upload it to, if not those for the user's files. */
   files: readonly string[];
   summary?: string;
   source?: string;
@@ -71,21 +71,21 @@ export interface PushOptions {
 export async function push(layout: Layout, image: ImageRef, as: { name: string; tag: string }, signer: Signs, o: PushOptions, say: Say): Promise<AnkhRecord> {
   const files = await allFiles(layout, image);
   const homes = await homesFrom(signer.identity, o.relays);
-  const servers = o.files.length ? o.files : homes.files;
-  if (servers.length === 0) throw new Error('no file server is known to upload to: --files https://files.example.com');
+  const uploads = o.files.length ? o.files : await uploadsTo(homes);
+  if (uploads.length === 0) throw new Error('no relay is known to upload files to: --files https://files.example.com');
 
   const took: string[] = [];
   const failed: string[] = [];
-  for (const url of servers) {
+  for (const url of uploads) {
     try {
-      await upload(layout, files, new FileServer(url, signer), say);
+      await upload(layout, files, new FileRelay(url, signer), say);
       took.push(url);
     } catch (e) {
       failed.push(`${new URL(url).host}: ${reasonOf(e)}`);
     }
   }
   if (took.length === 0) throw new Error(failed.join('; '));
-  for (const f of failed) say(`warning: not on every file server: ${f}`);
+  for (const f of failed) say(`warning: not on every relay for files: ${f}`);
 
   const slot = slotFrom(CONTAINER_IMAGE_DEFINITION, { author: signer.identity, body: as })!;
   // Its first home says what it takes the place of, as pushes go there first.
@@ -101,16 +101,16 @@ export async function push(layout: Layout, image: ImageRef, as: { name: string; 
   return taken;
 }
 
-/** Has a server keep every file, and sends those it lacks, in the order given. */
-async function upload(layout: Layout, files: readonly ImageRef[], server: FileServer, say: Say): Promise<void> {
-  const most = await server.maxBytes();
+/** Has a relay keep every file, and sends those it lacks, in the order given. */
+async function upload(layout: Layout, files: readonly ImageRef[], relay: FileRelay, say: Say): Promise<void> {
+  const most = await relay.maxBytes();
   const large = files.find((f) => f.size > most);
   if (large) throw new Error(`it takes files of ${bytes(most)} at most, and a layer has ${bytes(large.size)}`);
   const lacking = new Set<string>();
-  for (let i = 0; i < files.length; i += MAX_KEEP) for (const cid of await server.keep(files.slice(i, i + MAX_KEEP).map(({ cid, size }) => ({ cid, size })))) lacking.add(cid);
+  for (let i = 0; i < files.length; i += MAX_KEEP) for (const cid of await relay.keep(files.slice(i, i + MAX_KEEP).map(({ cid, size }) => ({ cid, size })))) lacking.add(cid);
   const send = files.filter((f) => lacking.has(f.cid));
-  say(send.length === 0 ? `${new URL(server.url).host} has it all` : `Uploading ${bytes(send.reduce((n, f) => n + f.size, 0))} of ${bytes(files.reduce((n, f) => n + f.size, 0))} to ${new URL(server.url).host}`);
-  for (const f of send) await server.put(f.cid, await layout.blob(f.cid), f.type);
+  say(send.length === 0 ? `${new URL(relay.url).host} has it all` : `Uploading ${bytes(send.reduce((n, f) => n + f.size, 0))} of ${bytes(files.reduce((n, f) => n + f.size, 0))} to ${new URL(relay.url).host}`);
+  for (const f of send) await relay.put(f.cid, await layout.blob(f.cid), f.type);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// Git itself, with the helper, against the relay, the file server and a signer on
+// Git itself, with the helper, against relays and a signer on
 // its socket: cloning, pushing, two people pushing at once, and pull requests.
 
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ let files: string[];
 let relayPorts: number[];
 const down = new Set<number>();
 const gates: Gatekeeper[] = [];
-/** How many files were asked of the file servers. */
+/** How many files were asked of the relays for them. */
 let downloads = 0;
 
 const environment = (who: string) => ({
@@ -98,7 +98,7 @@ before(async () => {
     await servers.signer(who, identity);
     for (const [k, v] of [['user.name', who], ['user.email', `${who}@example.com`], ['init.defaultBranch', 'main'], ['ankh.relay', relays[1]!], ['advice.detachedHead', 'false'], ['gc.auto', '0']] as const) execFileSync('git', ['config', '--global', k, v], { env: environment(who) });
     const now = timestamp(Date.now());
-    const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays, files } });
+    const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { records: relays, files } });
     const keyRecord = createKeyRecord({ root: identity.root, key: identity.signing(0).key, updated: now, bits: { hashwx: 8 } });
     for (const port of relayPorts) {
       await send(port, keyRecord);
@@ -280,7 +280,7 @@ test('what a clone has seen is never taken back, and a file that was changed is 
   }
 });
 
-test('large pushes go in several packs, under what the file servers take', async () => {
+test('large pushes go in several packs, under what the relays take', async () => {
   await repository('large');
   for (const name of ['a', 'b', 'c']) {
     // Bytes that don't compress.

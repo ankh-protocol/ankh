@@ -1,4 +1,4 @@
-// A relay that is a file server too (14), over HTTP. What files do is tested in ../../files/: here, what the two share.
+// A relay that stores files and records (14), over HTTP. What's done with files is in files-only.test.ts: here, what the two share.
 
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -40,7 +40,7 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
     const type = res.headers.get('content-type');
     const read = path.startsWith('/files/') && method === 'GET' && res.ok;
     const json = type === 'application/json' && body !== '' && !read ? JSON.parse(body) : undefined;
-    if (path.startsWith('/files') && relay.files && method !== 'HEAD') assertAnswer(method, path, res.status, type, json, 'files.openapi.json');
+    if (method !== 'HEAD') assertAnswer(method, path, res.status, type, json);
     if (json !== undefined && path !== '/openapi.json') assertDescribed(res.headers, json, `${method} ${path} ${res.status}`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     return { status: res.status, headers: res.headers, text: body, json, error: json?.error };
@@ -68,10 +68,9 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   const none = await r.call('GET', pathOf('none'));
   assert.deepEqual([none.status, none.error], [404, 'not-found']);
 
-  // Refused as by any service, not as by a relay (14 §8).
+  // Refused as any request to a relay is (09 §7).
   const missing = await r.put('ben\'s', { as: ben });
-  assert.deepEqual([missing.status, missing.error, missing.json.key], [401, 'key-missing', ben.signing(0).id]);
-  assert.match(missing.headers.get('www-authenticate')!, /keys="[^"]+\/ankh", error="key-missing"/);
+  assert.deepEqual([missing.status, missing.error, missing.json.key], [409, 'key-missing', ben.signing(0).id]);
   assert.equal((await r.publish(ben.issue(0))).status, 201);
   assert.equal((await r.put('ben\'s', { as: ben })).status, 201);
   assert.equal((await r.call('PUT', pathOf('x'), { body: 'x' })).status, 401);
@@ -146,13 +145,12 @@ test('uploads meet the relay\'s challenge, and whoever has files isn\'t idle (10
   assert.deepEqual(r.relay.dropIdle(), [ben.identity]);
 });
 
-test('a relay that isn\'t a file server has definitions alone', async (t) => {
+test('a relay that stores no files has definitions alone', async (t) => {
   const r = await start(t, { files: false });
   assert.equal((await r.call('GET', '/info')).json.files, undefined);
-  assert.equal((await r.put('x')).status, 405);
-  assert.equal((await r.call('GET', '/files', { as: ann })).status, 404);
+  for (const refused of [await r.put('x'), await r.call('DELETE', pathOf('x'), { as: ann }), await r.call('GET', '/files', { as: ann })]) assert.deepEqual([refused.status, refused.error], [422, 'unsupported']);
   assert.equal((await r.call('GET', `/files/${KEY_KIND}.json`)).status, 200);
-  assert.equal((await r.call('OPTIONS', '/files')).headers.get('access-control-allow-methods'), 'GET, POST, DELETE');
+  assert.ok(!('/files' in (await r.call('GET', '/openapi.json')).json.paths));
   assert.ok(!existsSync(join(r.dir, 'relay.db-files')));
   assert.equal(filesOf({ files: {}, database: ':memory:', publish: DEFAULT_RULES }), undefined);
 });

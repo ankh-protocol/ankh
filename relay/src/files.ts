@@ -1,6 +1,4 @@
-// 15: files at /files, over a disk (store.ts): what a file server does but for
-// its key records and /info. The file server (server.ts) and the relay
-// (../../relay/) both serve it.
+// 14: files at /files, over a disk (file-store.ts). Whose a request is, server.ts says.
 
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, rmSync } from 'node:fs';
@@ -9,7 +7,6 @@ import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as zlib from 'node:zlib';
 import {
-  authenticateHeader,
   checkBoundBody,
   checkFileCid,
   checkFilesInfo,
@@ -34,7 +31,7 @@ import {
   type KeepState,
 } from '../../ref/src/index.ts';
 import { openRemote } from './fetch.ts';
-import { FileStore } from './store.ts';
+import { FileStore } from './file-store.ts';
 
 /** What it takes and keeps, and where. */
 export interface FilesConfig {
@@ -50,7 +47,7 @@ export interface FilesConfig {
   quota?: number;
   /** Whether it gets files from where a request says (14 §4). */
   fetch: boolean;
-  /** Gets them from this machine and private networks too, and over `http`: for trying it out, never on a server others can reach. */
+  /** Gets them from this machine and private networks too, and over `http`: for trying it out, never on a relay others can reach. */
   loopback: boolean;
 }
 
@@ -65,14 +62,17 @@ const FETCHES_EACH = 2;
 /** Files that wait to be got, for one identity: a request's. */
 const WAITING_EACH = MAX_KEEP;
 const PAGE = 100;
-/** A request's JSON: 1,000 files, or a key record of 12 KB with its definition. */
+/** A request's JSON: 1,000 files. */
 const MAX_JSON = 524_288;
 const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/;
 
-export const CORS = {
+const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Expose-Headers': 'Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate',
 };
+/** What's kept for someone is for them alone (14 §5). */
+const PRIVATE = { 'Cache-Control': 'no-store' };
+
 /** A refusal, thrown and answered as an error (07 §1.6). */
 export class Refusal extends Error {
   readonly status: number;
@@ -87,15 +87,11 @@ export class Refusal extends Error {
   }
 }
 
-/** A refusal for want of a good token, by `401` whatever is wrong with it (09 §5). */
-export function needsToken(url: string, message: string, error?: 'key-missing' | 'key-revoked' | 'key-expired', key?: string): Refusal {
-  return new Refusal(error ?? 'auth-required', message, { status: 401, key, headers: { 'WWW-Authenticate': authenticateHeader({ url, keys: url, error, key }) } });
-}
+/** A refusal of a token that's bound to another request (09 §4). */
+const otherBody = () => new Refusal('auth-required', 'the token is for another body', { headers: { 'WWW-Authenticate': 'Ankh' } });
 
-const otherBody = (url: string) => needsToken(url, 'the token is for another body');
-
-/** A request's JSON (07 §1.3), if it's what the token for `url` is bound to. */
-export async function readJson(req: IncomingMessage, url: string, bound?: BoundRequest): Promise<unknown> {
+/** A request's JSON (07 §1.3), if it's what its token is bound to. */
+async function readJson(req: IncomingMessage, bound?: BoundRequest): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const x of req) {
@@ -114,14 +110,8 @@ export async function readJson(req: IncomingMessage, url: string, bound?: BoundR
       throw new Refusal((err as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE' ? 'too-large' : 'invalid', `the body isn't ${encoding} of at most ${MAX_JSON} bytes`);
     }
   }
-  if (bound && !checkBoundBody(bound, body)) throw otherBody(url);
+  if (bound && !checkBoundBody(bound, body)) throw otherBody();
   return parseJson(body);
-}
-
-export function answer(res: ServerResponse, status: number, body?: unknown, headers: Record<string, string> = {}): void {
-  const bytes = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
-  res.writeHead(status, { ...CORS, 'Cache-Control': 'no-store', ...(bytes ? { 'Content-Type': 'application/json', 'Content-Length': String(bytes.length) } : {}), ...headers });
-  res.end(res.req.method === 'HEAD' ? undefined : bytes);
 }
 
 /** What's left of a request that's refused isn't read for long: the answer is sent, with these headers, and then it's cut off. */
@@ -141,23 +131,21 @@ interface Fetch {
   started: boolean;
 }
 
-/** The server that files are part of. */
+/** The relay that files are part of. */
 export interface FilesHost {
   /** Its base URL. */
   url: string;
   now: () => number;
   /** Who a request is by, which needs a token for the operation (14 §8), and what the token is bound to, whose body is still to be checked. Throws if it has no good one. */
   authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest };
-  /** The header that links an answer to its schema (07 §1.7), by the schema's name. */
-  link(schema: string): Record<string, string>;
+  /** Answers with JSON of the schema named (07 §1.7). */
+  send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown, headers: Record<string, string>, schema: string): void;
 }
 
 export interface Files {
   /** What `/info` says of them (14 §7). */
   readonly info: FilesInfo;
   readonly store: FileStore;
-  /** Whether an identity may upload. Throws if not. */
-  letIn(identity: string): void;
   /** Answer a request for `/files` or what's under it. `target` is what follows the base URL. Throws refusals. */
   handle(req: IncomingMessage, res: ServerResponse, target: string): Promise<void>;
   /** Stop getting files from elsewhere. The store is still to be closed. */
@@ -174,7 +162,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   store.clean();
 
   function letIn(identity: string): void {
-    if (c.identities && !c.identities.includes(identity)) throw new Refusal('restricted', 'this server lets in only some identities');
+    if (c.identities && !c.identities.includes(identity)) throw new Refusal('restricted', 'this relay lets in only some identities');
   }
 
   function whose(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest } {
@@ -220,7 +208,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     return undefined;
   }
 
-  const REASONS: Partial<Record<ErrorCode, string>> = { blocked: 'this server won\'t have this file', 'too-large': 'it\'s larger than this server takes, or than there\'s room for' };
+  const REASONS: Partial<Record<ErrorCode, string>> = { blocked: 'this relay won\'t have this file', 'too-large': 'it\'s larger than this relay takes, or than there\'s room for' };
 
   /** An upload's media type: what its `Content-Type` says, without parameters. */
   function typeOf(header: string | undefined): string {
@@ -235,7 +223,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   async function read(req: IncomingMessage, res: ServerResponse, name: string): Promise<void> {
     const { cid, type } = readFileName(name);
     const file = store.get(cid);
-    if (!file) throw new Refusal('not-found', 'this server doesn\'t have the file', { headers: { 'Cache-Control': 'public, max-age=5' } });
+    if (!file) throw new Refusal('not-found', 'this relay doesn\'t have the file', { headers: { 'Cache-Control': 'public, max-age=5' } });
     const { headers: asked } = req;
     const { status, headers, start, end } = fileAnswer(cid, { size: file.size, type: type ?? file.type }, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
     if (status === 416) throw new Refusal('invalid', 'the file has no such range', { status, headers });
@@ -257,9 +245,9 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     const { author, bound } = whose(req, FILE_OPERATIONS.upload);
     if (req.headers['content-encoding']) throw new Refusal('invalid', 'a file is sent as it is, without Content-Encoding', { status: 415 });
     // What the token's body is must be the file, unless that's empty, which is seen once it's here.
-    if (bound?.cid !== undefined && bound.cid !== cid) throw otherBody(o.url);
+    if (bound?.cid !== undefined && bound.cid !== cid) throw otherBody();
     const type = typeOf(req.headers['content-type']);
-    if (!takesType(info, type)) throw new Refusal('refused', `this server doesn't take ${type}`);
+    if (!takesType(info, type)) throw new Refusal('refused', `this relay doesn't take ${type}`);
     const length = req.headers['content-length'];
     const already = () => store.kept(author, cid) !== undefined;
     const check = (size: number) => {
@@ -269,7 +257,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     check(Number(length ?? 0));
     const got = await receive(req, c.maxBytes);
     try {
-      if (bound && (bound.cid === undefined) !== (got.size === 0)) throw otherBody(o.url);
+      if (bound && (bound.cid === undefined) !== (got.size === 0)) throw otherBody();
       if (got.hash !== hex(cidHash(cid))) throw new Refusal('invalid', 'the body isn\'t what the CID names');
       check(got.size);
       store.add(cid, { size: got.size, type }, got.path);
@@ -278,13 +266,13 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
       throw err;
     }
     const added = store.keep(author, cid, o.now());
-    answer(res, added ? 201 : 200, store.kept(author, cid), { ...o.link('file'), ...(added ? { Location: fileAt(o.url, cid) } : {}) });
+    o.send(req, res, added ? 201 : 200, store.kept(author, cid), { ...PRIVATE, ...(added ? { Location: fileAt(o.url, cid) } : {}) }, 'file');
   }
 
   /** `POST /files` (14 §4). */
   async function keep(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const { author, bound } = whose(req, FILE_OPERATIONS.upload);
-    const { files: asked, from } = readKeepRequest(await readJson(req, o.url, bound), { loopback: c.loopback });
+    const { files: asked, from } = readKeepRequest(await readJson(req, bound), { loopback: c.loopback });
     const one = ({ cid, size }: { cid: string; size: number }): KeepState => {
       if (!isCid(cid)) return { cid, state: 'refused', error: 'unsupported' };
       const file = store.get(cid);
@@ -308,7 +296,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     };
     const states = asked.map(one);
     startFetches();
-    answer(res, 200, { files: states }, o.link('kept'));
+    o.send(req, res, 200, { files: states }, PRIVATE, 'kept');
   }
 
   const stop = new AbortController();
@@ -370,25 +358,26 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
       checkFileCid(cid);
       if (req.method === 'PUT') return upload(req, res, cid);
       const { author, bound } = whose(req, FILE_OPERATIONS.delete);
-      if (bound?.cid !== undefined) throw otherBody(o.url);
+      if (bound?.cid !== undefined) throw otherBody();
       if (!store.release(author, cid)) throw new Refusal('not-found', 'the file isn\'t kept for this identity');
-      return answer(res, 204);
+      res.writeHead(204, { ...CORS, ...PRIVATE });
+      res.end();
+      return;
     }
     if (req.method === 'POST') {
       if (query !== undefined) throw new Refusal('invalid', 'a request to keep files has nothing in its URL');
       return keep(req, res);
     }
     const { author, bound } = whose(req, FILE_OPERATIONS.list);
-    if (bound?.cid !== undefined) throw otherBody(o.url);
+    if (bound?.cid !== undefined) throw otherBody();
     const after = query === undefined ? undefined : /^after=(\d{1,15})$/.exec(query)?.[1];
     if (query !== undefined && after === undefined) throw new Refusal('invalid', 'a list takes only after in its URL, as next gave it');
-    answer(res, 200, { ...store.list(author, PAGE, after === undefined ? undefined : Number(after)), used: store.used(author), ...(c.quota === undefined ? {} : { quota: c.quota }) }, o.link('file-list'));
+    o.send(req, res, 200, { ...store.list(author, PAGE, after === undefined ? undefined : Number(after)), used: store.used(author), ...(c.quota === undefined ? {} : { quota: c.quota }) }, PRIVATE, 'file-list');
   }
 
   return {
     info,
     store,
-    letIn,
     handle,
     stop: async () => {
       stop.abort();

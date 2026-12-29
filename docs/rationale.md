@@ -1571,9 +1571,9 @@ Rejected:
 - Signing a definition did nothing, since its hash proves it. Signed `def`
   records tied kinds to keys and needed special rules.
 - A kind is the CID of its definition's bytes, so the definition already is a
-  file, like any on a file server: public, checked by its hash, and never
+  file, like any other: public, checked by its hash, and never
   changing. One path and one set of rules does for both, and whoever defines a
-  kind can put it on any file server.
+  kind can put it on any relay that stores files.
 - Clients ask with `.json`, so a folder of static files on any host answers them,
   with the right type. The host of a kind's documentation can have its definition,
   as this site does. Without it, relays answer the same, as a kind is all that a
@@ -1581,7 +1581,7 @@ Rejected:
 - Relays never see records sealed in others, so they don't learn their kinds.
   An app that opens one needs code for it anyway, and has its definition there.
 
-The cost is for whoever runs a relay and a file server at one base URL: all of
+The cost is for whoever runs a relay that stores files: all of
 `/files` can't go to a bucket unless the definitions are put there too.
 
 Rejected:
@@ -1997,7 +1997,7 @@ and NIP-98 for the rest.
 - Signers and limited keys can go by it, as they do by `url`, so a stolen key
   may be good for queries alone.
 - Operations are named by kinds, as records' types are: no registry, and
-  anyone can add some. A relay's and a file server's are in the protocol.
+  anyone can add some. A relay's are in the protocol.
 - A service that names none refuses a token that lists some, so a client
   learns that it isn't limited there, rather than thinking it is.
 
@@ -2587,7 +2587,44 @@ record that changes with each emoji.
 
 ## Files
 
-### File servers of its own, and not Blossom's
+### Relays store records, files or both
+
+**There's one kind of server, a relay, and what it stores is its choice**
+([14 §1](../spec/14-files.md#1-relays-that-store-files)).
+
+- Whoever runs a relay for themselves or a community needs somewhere for its pictures.
+  One program, one URL and one set of keys is less to run, and one address does for
+  someone's posts and their pictures. So relays should do both, and the reference one
+  does unless told not to.
+- **It isn't required.** Files take a thousand times the disk and bandwidth of records,
+  and bring other law. Some relays will leave them out, and others will have nothing else.
+- A server for files needs all that a relay has but queries: a base URL, tokens, key
+  records, challenges, errors and `/info`. With a name and
+  rules of its own, each of those would be defined twice, and clients would have to do
+  both.
+
+**`publish` says that a relay is for files alone**, as it takes only key records. It has
+filters for what a relay takes already, and they say more than a type of relay could, such
+as files and profiles only. A client asks what it always does: whether a rule takes its
+record.
+
+**One for files alone needn't answer queries**
+([07 §5.1](../spec/07-relays.md#51-relays-for-files-alone)). It has nothing to be asked
+for, and a front for a disk or a bucket shouldn't need a database that can join. It's the
+only thing that lowers [the floor](#a-high-floor), and it isn't a way to pick and choose.
+
+**`homes` has a list for each** ([11 §1](../spec/11-homes.md#1-the-homes-record)), as
+someone may want their files elsewhere than their records. With one, readers would ask
+relays for records that never had any, or fetch every `/info` first. `files` can be left
+out, since for most people it would say the same again.
+
+Rejected:
+
+- A type of relay in `/info`, or a member `records` beside `files`. Either could
+  disagree with `publish`.
+- Files on every relay. Many would then have none, and not say so.
+
+### Files of its own, and not Blossom's
 
 **A small HTTP API puts files at `/files/<cid>`** ([14](../spec/14-files.md)).
 [Blossom](https://github.com/hzrd149/blossom) has the right idea: files by their
@@ -2604,23 +2641,15 @@ hashes, on servers that don't matter, each as good as another.
 - Reading a site or a file from Blossom still works
   ([Mirrors](../kinds/site.md#mirrors)), as a CID has the hash in it.
 
-**It's a protocol of its own, not something every relay does.** Files take a
-thousand times a relay's disk and bandwidth, and bring other law. But no path
-clashes, as definitions are files too, and errors, tokens and `/info` are the same, so one server can be both.
 It's in the specification, not left to each app, as people should be able to
 change apps and still upload where they did.
-
-The reference relay is one unless told not to be. Whoever runs a relay for
-themselves or a community needs somewhere for its pictures, and one program, one URL
-and one set of keys is less to run. The reference file server is for files on a machine
-of their own.
 
 **`PUT` at the file's own URL.** The client has the hash before it starts, so the
 request says what the file will be, can be repeated safely, and can have a token
 for that file alone. `POST` to a collection would need all of that in headers.
 
 **`POST /files` does three things that are one** ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)):
-asks what is there, claims it, and has the server get the rest. Asked apart, a
+asks what is there, claims it, and has the relay get the rest. Asked apart, a
 file could go between the question and the claim. A site of 1,000 files of which
 two changed takes one request and two uploads. An app that asks first also learns
 that a file is too large before it sends it, which a browser often can't tell
@@ -2631,15 +2660,15 @@ any server, in any cache and in any backup. With tokens, a picture couldn't be a
 `<img>`, and no CDN could be in front.
 
 **An extension in the URL says the type** ([14 §2.1](../spec/14-files.md#21-extensions)).
-A server has a file once, so it has one type for all who keep it, from whoever was
+A relay has a file once, so it has one type for all who keep it, from whoever was
 first. If that was someone who called your picture a web page, browsers would be
 told so, and may not show it. With `.webp`, the type is in the URL that your record
 signs. A file that's saved has a name that opens, too.
 
-- The table is in the specification, so every server answers alike.
+- The table is in the specification, so every relay answers alike.
 - One that isn't in it is ignored, not refused. Otherwise each new one would fail
-  on every server that is older.
-- `html`, `svg`, `js` and `css` aren't in it. A server that takes only pictures
+  on every relay that is older.
+- `html`, `svg`, `js` and `css` aren't in it. A relay that takes only pictures
   would else show a web page at its own address to whoever adds `.html` to a file
   that is both. `sandbox` stops its scripts, but not what it says.
 - Only reading takes one, so a file still has one name to upload, keep and delete.
@@ -2653,20 +2682,20 @@ they want; and the type in a query string, which many caches leave out.
 **The files are kept for people**, so deleting one takes it only from whoever
 deletes it. Otherwise whoever uploaded the same picture as you could delete yours.
 
-**Servers don't change files.** Many strip or resize pictures, but then it's
+**Relays don't change files.** Many strip or resize pictures, but then it's
 another file, with another hash, which the client hasn't seen, and signs anyway.
 Clients do that before they upload.
 
 **Where files go is in `homes`** ([11 §1](../spec/11-homes.md#1-the-homes-record)).
 Who reads someone's records has that record already, and needs it for the same
-reason: a server that is gone. Three are enough, as for relays, each with
+reason: a relay that is gone. Three are enough, as for relays, each with
 everything.
 
 Rejected:
 
 - A way to list anyone's files. It shows what they never posted, and who reads
   someone's records has the files those name.
-- A way to report a file. A [report](../kinds/report.md) to the server's
+- A way to report a file. A [report](../kinds/report.md) to the relay's
   `operator` does it, with the file's URL as its `subject`.
 - Uploading in parts by a scheme of our own. The IETF has one, for any `PUT`.
 - Hashing files as trees, as BLAKE3 or IPFS's own do, so that part of a video can
@@ -3482,7 +3511,7 @@ each** ([Mirrors](../kinds/site.md#mirrors)).
 - Other records name a few files, and a `url` can be anywhere: a release on
   GitHub, an emoji on a server that knows nothing of hashes. The `cid` beside
   it lets a client look elsewhere when it's dead.
-- A template, not a base URL, as file servers and IPFS have CIDs in different
+- A template, not a base URL, as relays and IPFS have CIDs in different
   places, and Blossom goes by hex. All work as they are, and so does a plain
   directory or bucket of files. `{cid}` will
   do for any later hash function.
@@ -3490,10 +3519,10 @@ each** ([Mirrors](../kinds/site.md#mirrors)).
   string. Not in the host, as each file would then need a connection of its own.
 - `mirrors`, as each has the same files, and any of them will do. `servers`
   could be of anything, and a plain directory or a gateway isn't much of a
-  *file server*. There's no original: the manifest's CID says what the files
+  *server*. There's no original: the manifest's CID says what the files
   are, wherever they're from.
 
-Rejected: file servers in every record, in place of `url`. A post with one
+Rejected: a list of relays in every record, in place of `url`. A post with one
 picture gains nothing, a borrowed emoji has to be copied or its server listed
 and tried for every file, and no definition can require the list only where
 there are files.
@@ -3571,8 +3600,8 @@ release names by id.
   each, and a relay can hold some of a version and not the rest.
 - A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
   relays take by default.
-- A file has one `url`, and no `mirrors`: its `cid` finds any other copy, on the
-  file servers in its author's homes first. A container's image is many files, but
+- A file has one `url`, and no `mirrors`: its `cid` finds any other copy, on
+  its author's relays for files first. A container's image is many files, but
   its manifest names them all, by hash, so they're found the same way.
 - What's to be trusted of a file, such as that someone built the same one, can
   be said of its `cid`, which stays as it is wherever the file is listed.
@@ -3621,7 +3650,7 @@ uploaded without a change.
 - Digests stay what they are elsewhere, so an image can come from a registry, or go
   to one, and whoever has written down its digest can still check it.
 - A registry is what OCI needs only to say which manifest a tag is, and to hold files. A
-  signed record does the first, and any file server the second. The registry's word for
+  signed record does the first, and any relay that stores files the second. The registry's word for
   a tag has no signature, so tools add some of their own, and people have to know whose
   to expect. Here it's the author's, as with anything else.
 
@@ -3639,23 +3668,23 @@ scanner another image than the one that runs
 ([CVE-2021-41190](https://github.com/opencontainers/distribution-spec/security/advisories/GHSA-mc8v-mgrf-8f4m)).
 
 The costs: a layer is one file, so a server that takes only small ones can't have the
-image; and programs that run containers can't pull from a file server by themselves.
+image; and programs that run containers can't pull from a relay by themselves.
 
-Rejected: layers cut into pieces that every file server takes, as packs are, since
+Rejected: layers cut into pieces that every relay takes, as packs are, since
 the digest is of the whole, so a second list would be needed, and a program to join them;
-a registry's API on every file server, which would have to know about tags, and so read
+a registry's API on every relay, which would have to know about tags, and so read
 records, and be trusted to say what they name; and an image as the files of a release
 alone, as many images are of no app, and `latest` is no version.
 
 ### A repository's commits are in files
 
 **A repository's state names a manifest, which lists its branches, and packs that
-have its commits** ([Repository state](../kinds/repository-state.md)). Any file
-server has what a clone needs. Nostr's NIP-34 announces branches, and Git servers
+have its commits** ([Repository state](../kinds/repository-state.md)). Any relay
+that stores files has what a clone needs. Nostr's NIP-34 announces branches, and Git servers
 have the commits.
 
 - A Git server has to run for each repository, is a place that can go away or
-  refuse someone, and must be told who may push. File servers are there already,
+  refuse someone, and must be told who may push. Relays are there already,
   hold anything by its hash, and a second one is a copy.
 - Git names commits by SHA-1, which is broken: two files can be made with one hash.
   The CIDs of packs are SHA-256, so the author's signature covers every byte.

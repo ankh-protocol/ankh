@@ -105,7 +105,7 @@ SHOULD keep the address it found, and use that from then on.
 
 ## Git servers
 
-Packs on file servers have limits: nothing works out what a reader lacks, so
+Packs on relays have limits: nothing works out what a reader lacks, so
 there are no shallow clones, and a very large repository is all or nothing. A
 repository that needs those names Git servers in `clone`.
 

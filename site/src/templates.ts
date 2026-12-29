@@ -75,7 +75,7 @@ const GROUPS: Record<string, Record<string, Start>> = {
     'issue-status': { body: { subject: formatAddress(IVY, ISSUE_KIND, 't4m2kqzvwx7ha'), repository: `ankh:${YOU}/${REPOSITORY_KIND}/lantern`, status: 'closed', commit: COMMIT, mentions: [IVY] } },
   },
   'The protocol’s own': {
-    homes: { body: { relays: ['https://relay.example.com', 'https://ankh.example.org'], files: ['https://files.example.com'] } },
+    homes: { body: { records: ['https://relay.example.com', 'https://ankh.example.org'], files: ['https://files.example.com'] } },
     deletion: { body: { addresses: [`ankh:${YOU}/${POST_KIND}/p6yqcueapkm3x`] } },
     auth: { body: { url: 'https://relay.example.com' } },
   },

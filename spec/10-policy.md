@@ -12,7 +12,8 @@ record ──▶ relay’s rules ── taken ──▶ kept
 
 ## 1. Relay information
 
-Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
+Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports), but for one that
+stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
 `GET /info` says what else it does, and what it asks. All of it is optional:
 `{}` is a relay that takes every record, from anyone, for free.
 
@@ -68,8 +69,12 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
   settings, which may be `{}`. A later document gives it a name like a body
   field's ([02 §3](02-records.md#3-the-body)); anyone else, a URL that
   describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
-  has one, so clients never check for that. `files` is one
+  has one, so clients never check for that. `files` is one,
+  which says that the relay stores files, and which
   ([14 §7](14-files.md#7-what-it-says-of-itself)).
+- **What a relay is for is in `publish` and `files`**, and there's no other member for it:
+  `{}` stores records alone, `{"files": {}}` files as well, and one for files alone has
+  a `publish` that takes only key records.
 - It's the same for everyone who asks, and MUST NOT give away what a relay
   hides, such as records with readers ([08 §12](08-queries.md#12-readers)).
 - It's for clients to know beforehand. The answer to a request is what
@@ -224,7 +229,8 @@ the user, whether or not they have an identity.
   network address.
 - A relay MAY drop the key records of an identity that has no other records
   there but `homes`, nothing scheduled
-  ([07 §7](07-relays.md#7-scheduled-records)) and no registration for push
+  ([07 §7](07-relays.md#7-scheduled-records)), no files ([14 §1](14-files.md#1-relays-that-store-files))
+  and no registration for push
   notifications ([13 §1](13-push.md#1-registrations)), once unused, unless one
   revokes a key: whoever has the key could then publish an older version. The identity gets `key-missing` and publishes it
   again.

@@ -1,4 +1,4 @@
-// What servers serve of their own answers (07 §1.7, src/described.ts).
+// What relays serve of their own answers (07 §1.7, src/described.ts).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,7 +8,7 @@ import { SCHEMAS } from '../src/schemas.ts';
 import { schemaAt } from './openapi.ts';
 
 test('each schema can be linked to, in a file whose links lead somewhere', () => {
-  const d = descriptions('https://relay.example.com', { relay: true, files: true });
+  const d = descriptions('https://relay.example.com', { files: true });
   const { type, body } = d.at('/ankh.schema.json')!;
   assert.equal(type, 'application/schema+json');
   for (const name of Object.keys(SCHEMAS)) {
@@ -25,14 +25,10 @@ test('each schema can be linked to, in a file whose links lead somewhere', () =>
   assert.equal(d.at('/nothing.json'), undefined);
 });
 
-test('the OpenAPI document has the endpoints of a relay, a file server or both', async () => {
-  for (const [is, has] of [
-    [{ relay: true }, [true, false]],
-    [{ files: true }, [false, true]],
-    [{ relay: true, files: true }, [true, true]],
-  ] as const) {
-    const doc = descriptions('https://relay.example.com', is).at('/openapi.json')!.body as { paths: Record<string, unknown> };
-    assert.deepEqual(['/query', '/files'].map((p) => p in doc.paths), has);
+test('the OpenAPI document has the endpoints for files if the relay stores them', async () => {
+  for (const files of [true, false]) {
+    const doc = descriptions('https://relay.example.com', { files }).at('/openapi.json')!.body as { paths: Record<string, object> };
+    assert.deepEqual([doc.paths['/query'] !== undefined, '/files' in doc.paths, 'put' in doc.paths['/files/{cid}']!, 'get' in doc.paths['/files/{cid}']!], [true, files, files, true]);
     const result = await new Validator().validate(structuredClone(doc));
     assert.ok(result.valid, JSON.stringify(result.errors));
   }

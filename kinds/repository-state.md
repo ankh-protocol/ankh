@@ -2,7 +2,7 @@
 
 Where a [Repository](repository.md)'s branches and tags are, and the packs that
 have its commits. It names a **manifest** by its CID, as a [Site](site.md) does,
-and the manifest and packs are files on any file server
+and the manifest and packs are files on any relay that stores them
 ([14](../spec/14-files.md)). No Git server is needed.
 
 ```json record
@@ -85,7 +85,7 @@ pack-objects` writes it, with no index:
   packs, as in Git's thin packs, and never of later ones.
 - **`tips` say who needs it.** Whoever has all of them, with everything that they
   lead to, has all that's in the pack already.
-- A file server may take files of only 16 MiB ([14 §7](../spec/14-files.md#7-what-it-says-of-itself)),
+- A relay may take files of only 16 MiB ([14 §7](../spec/14-files.md#7-what-it-says-of-itself)),
   so what is larger goes in several packs.
 
 ## Fetching

@@ -118,7 +118,7 @@ the post has that, and adds it, under the name of the way that it did the work, 
 
 ## 4. The app publishes it
 
-To each of her **homes**, the relays that hold everything she publishes
+To each of her **homes**, the relays that hold every record she publishes
 ([11 §1](../spec/11-homes.md#1-the-homes-record)):
 
 ```http publish

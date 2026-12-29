@@ -19,7 +19,7 @@ const USAGE = `ankh-image <command>
        [--all]                    For every machine that it's made for
 
   --relay <url>   A relay to look for people's homes on. Or ANKH_RELAYS, with spaces between
-  --files <url>   A file server to upload to, in place of yours. Or ANKH_FILES
+  --files <url>   A relay to upload files to, in place of yours. Or ANKH_FILES
 
 The folder is in OCI's image layout:
   podman save --format oci-dir -o lantern localhost/lantern

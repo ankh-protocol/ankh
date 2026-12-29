@@ -10,7 +10,7 @@ import {
   type AnkhRecord, type Body, type GitFile, type GitPack, type RepositoryManifest,
 } from '../../ref/src/index.ts';
 import { git, gitLines, gitSays, gitText, isWhole, objectsIn, present, setting, unpack } from './git.ts';
-import { bytes, document, download, FileServer, findHomes, firstOf, isHttps, later, namesUrl, publishToHomes, reasonOf, Relay, whoIs, type Homes, type Say } from './net.ts';
+import { bytes, document, download, FileRelay, findHomes, firstOf, isHttps, later, namesUrl, publishToHomes, reasonOf, Relay, uploadsTo, whoIs, type Homes, type Say } from './net.ts';
 import type { Signs } from './signer.ts';
 
 const PACK_TYPE = 'application/x-git-packed-objects';
@@ -40,11 +40,12 @@ async function knownRelays(): Promise<string[]> {
   return urls;
 }
 
-/** The file servers to upload to: those that are set, or these. */
-export async function fileServers(otherwise: string[]): Promise<string[]> {
+/** The relays to upload to: those that are set, or these, or else where someone's files go. */
+export async function fileRelays(homes: Homes, otherwise: string[] = []): Promise<string[]> {
   const urls = await setting('ankh.files');
   for (const url of urls) if (!isHttps(url)) throw new Error(`ankh.files: ${url} isn't an https URL without a / at its end`);
-  return urls.length ? urls : otherwise;
+  if (urls.length) return urls;
+  return otherwise.length ? otherwise : uploadsTo(homes);
 }
 
 /** Someone's homes, as the relays have them that are known or were hinted at. */
@@ -79,19 +80,19 @@ export class Repository {
   readonly address: string;
   readonly author: string;
   readonly slot: string;
+  /** Those, and where its author's files are. */
+  readonly homes: Homes;
   /** Its author's homes, the one that pushes go to first, first. */
   readonly relays: string[];
-  /** Its author's file servers. */
-  readonly files: string[];
   private readonly say: Say;
 
-  private constructor(address: string, homes: { relays: string[]; files: string[] }, say: Say) {
+  private constructor(address: string, homes: Homes, say: Say) {
     const { author, slot } = parseAddress(address)!;
     this.address = address;
     this.author = author;
     this.slot = slot;
+    this.homes = homes;
     this.relays = homes.relays;
-    this.files = homes.files;
     this.say = say;
   }
 
@@ -232,8 +233,8 @@ export class Repository {
     }
     const head = state?.manifest.head ?? (await mainOf(changes));
 
-    const { servers, mirrors } = await this.servers(state, signer);
-    const limit = Math.min(...(await Promise.all(servers.map((s) => s.maxBytes()))));
+    const { uploads, mirrors } = await this.uploads(state, signer);
+    const limit = Math.min(...(await Promise.all(uploads.map((u) => u.maxBytes()))));
     const made = new Map<string, Uint8Array>();
     const pack = async (want: string[], not: string[]): Promise<GitPack[]> =>
       (await makePacks(want, not, limit)).map((bytes) => {
@@ -267,7 +268,7 @@ export class Repository {
     const manifest: RepositoryManifest = { ...(state?.manifest as object | undefined), ...(head === undefined ? {} : { head }), refs, packs };
     const encoded = encodeRepositoryManifest(manifest);
     made.set(encoded.manifest.cid, encoded.bytes);
-    await this.upload(servers, manifest, encoded.manifest, made, state?.mirrors ?? []);
+    await this.upload(uploads, manifest, encoded.manifest, made, state?.mirrors ?? []);
 
     if (!state) await this.announce(refs, head, signer);
     const now = later(state?.record);
@@ -278,35 +279,35 @@ export class Repository {
     return this.publish(record, signer, state?.record.id ?? null);
   }
 
-  /** The file servers to upload to, and the mirrors that the state names. */
-  private async servers(state: State | undefined, signer: Signs): Promise<{ servers: FileServer[]; mirrors: string[] }> {
+  /** The relays to upload to, and the mirrors that the state names. */
+  private async uploads(state: State | undefined, signer: Signs): Promise<{ uploads: FileRelay[]; mirrors: string[] }> {
     const known = (state?.mirrors ?? []).map((m) => /^(.*)\/files\/\{cid\}$/.exec(m)?.[1]).filter((x) => x !== undefined);
-    const urls = await fileServers(known.length ? known : this.files);
-    if (urls.length === 0) throw new Error('no file server is known to upload to: git config ankh.files https://files.example.com');
+    const urls = await fileRelays(this.homes, known);
+    if (urls.length === 0) throw new Error('no relay is known to upload files to: git config ankh.files https://files.example.com');
     // Those that nothing can be uploaded to here, such as an IPFS gateway, wouldn't have what's new.
-    return { servers: urls.map((u) => new FileServer(u, signer)), mirrors: urls.map((u) => `${u}/files/{cid}`) };
+    return { uploads: urls.map((u) => new FileRelay(u, signer)), mirrors: urls.map((u) => `${u}/files/{cid}`) };
   }
 
-  /** Has each server keep every file of the state, and sends those it lacks. One that has them all is enough. */
-  private async upload(servers: readonly FileServer[], manifest: RepositoryManifest, file: GitFile, made: ReadonlyMap<string, Uint8Array>, from: readonly string[]): Promise<void> {
+  /** Has each relay keep every file of the state, and sends those it lacks. One that has them all is enough. */
+  private async upload(relays: readonly FileRelay[], manifest: RepositoryManifest, file: GitFile, made: ReadonlyMap<string, Uint8Array>, from: readonly string[]): Promise<void> {
     const files: GitFile[] = [...manifest.packs, file];
     const failed: string[] = [];
-    for (const server of servers) {
+    for (const relay of relays) {
       try {
-        const lacking = await server.keep(files.map((f) => ({ cid: f.cid, size: f.size })));
+        const lacking = await relay.keep(files.map((f) => ({ cid: f.cid, size: f.size })));
         const send = files.filter((f) => lacking.has(f.cid));
-        if (send.length > 0) this.say(`Uploading ${bytes(send.reduce((n, f) => n + f.size, 0))} to ${new URL(server.url).host}`);
+        if (send.length > 0) this.say(`Uploading ${bytes(send.reduce((n, f) => n + f.size, 0))} to ${new URL(relay.url).host}`);
         // The manifest last, so that whoever has it finds the rest.
         for (const f of send) {
           const body = made.get(f.cid) ?? await download(from, f);
-          await server.put(f.cid, body, f === file ? 'application/json' : PACK_TYPE);
+          await relay.put(f.cid, body, f === file ? 'application/json' : PACK_TYPE);
         }
       } catch (e) {
         failed.push(reasonOf(e));
       }
     }
-    if (failed.length === servers.length) throw new Error(failed.join('; '));
-    for (const f of failed) this.say(`warning: not on every file server, until another push: ${f}`);
+    if (failed.length === relays.length) throw new Error(failed.join('; '));
+    for (const f of failed) this.say(`warning: not on every relay for files, until another push: ${f}`);
   }
 
   /** The `repository` record, at the first push, if there's none yet. */

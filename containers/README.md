@@ -1,7 +1,7 @@
 # Container images over Ankh
 
 `ankh-image` pushes and pulls [Container image](../kinds/container-image.md)s, whose
-layers are on file servers. It needs no registry, and no program that runs containers.
+layers are files on relays. It needs no registry, and no program that runs containers.
 Node 24, no build step.
 
 ## Installing it
@@ -15,7 +15,7 @@ export ANKH_RELAYS=https://relay.example.com
 | Variable | Option | Meaning | If absent |
 | --- | --- | --- | --- |
 | `ANKH_RELAYS` | `--relay` | Relays to look for people's [homes](../spec/11-homes.md) on | only those that a link or a name's file says |
-| `ANKH_FILES` | `--files` | File servers to upload to, which become the image's mirrors | the user's own `files` |
+| `ANKH_FILES` | `--files` | Relays to upload files to, which become the image's mirrors | [the user's own](../spec/14-files.md#9-what-clients-do) |
 
 A variable has several with spaces between, and an option is given several times.
 
@@ -48,16 +48,16 @@ that address too, or a link to it, or a name with the digest after it.
 
 ## How it works
 
-- **A push** checks every file of the image, has each file server keep those it has,
-  and sends the rest. A server that doesn't take the largest layer gets nothing. The
+- **A push** checks every file of the image, has each relay keep those it has,
+  and sends the rest. A relay that doesn't take the largest layer gets nothing. The
   record names those that have it all. If someone else pushed the tag in the meantime,
   it says so, and publishes nothing.
 - **A pull** hashes layers as they're written, four at once, and puts each in its place
   only once it's right. If a mirror sends something else, it asks the next.
 - **The last version seen** of each tag is noted in `~/.local/share/ankh/images.json`,
   so that no relay can take it back to one before it.
-- What it has in common with [`git/`](../git/README.md), such as talking to relays, file
-  servers and signers, is there.
+- What it has in common with [`git/`](../git/README.md), such as talking to relays and
+  signers, is there.
 
-`npm test` runs it against the relay, the file server and a signer. It needs
+`npm test` runs it against relays and a signer. It needs
 `openssl`, but no Podman.

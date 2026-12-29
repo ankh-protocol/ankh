@@ -1341,11 +1341,11 @@ function keyVectors() {
     { name: 'a tip of nothing: invalid', record: regular(1, { at: 403_743, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, amount: 0, currency: 'USD' } }) },
     { name: 'a tip that doesn\'t say to whom: invalid', record: regular(1, { at: 403_744, kind: K.tip, body: { subject: ivyPostAddress, amount: 500, currency: 'USD' } }) },
     { name: 'a receipt for the tip, by its author, not its recipient: valid, but clients ignore it', record: from('tip-receipt', 403_745, { subject: uriOf(tip) }) },
-    { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
-    { name: 'homes, with file servers: valid', record: addressable(1, { at: 401_944, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com'], files: ['https://files.example.com', 'https://relay.example.com'] } }) },
-    { name: 'homes, file servers alone: invalid', record: addressable(1, { at: 401_945, kind: K.homes, slot: '', body: { files: ['https://files.example.com'] } }) },
-    { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
-    { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
+    { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { records: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
+    { name: 'homes, with files elsewhere: valid', record: addressable(1, { at: 401_944, kind: K.homes, slot: '', body: { records: ['https://relay.example.com'], files: ['https://files.example.com', 'https://relay.example.com'] } }) },
+    { name: 'homes, for files alone: invalid', record: addressable(1, { at: 401_945, kind: K.homes, slot: '', body: { files: ['https://files.example.com'] } }) },
+    { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { records: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
+    { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { records: [] } }) },
     { name: 'notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
     { name: 'notes not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: { text: 'x' } } }) },
     { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1104))) } }) },
@@ -2576,8 +2576,8 @@ function pushVectors(cases: { name: string; record: unknown; expected: { valid?:
   };
 }
 
-/** Requests to a file server to keep files (14 §4). */
-function fileServerVectors() {
+/** Files on relays (14). */
+function uploadVectors() {
   const files = ['a page', 'a picture', ''].map((text) => ({ cid: rawCid(utf8(text)), size: utf8(text).length }));
   const from = ['https://files.example.org/files/{cid}', 'https://blossom.example/{sha256}'];
   const unsupported = `b${b32.encode(concat(Uint8Array.of(1, 0x55, 0x16, 32), new Uint8Array(32).fill(7)))}`;
@@ -2598,7 +2598,7 @@ function fileServerVectors() {
   };
   return {
     description:
-      'File servers (14). In files, where the server at a base URL has a file, with the extension of its type, if one is given that has any (14 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a server whose types in /info are these takes an upload of a media type (14 §7).',
+      'Relays that store files (14). In files, where the relay at a base URL has a file, with the extension of its type, if one is given that has any (14 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).',
     files: [
       ...files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
       ...['image/webp', 'image/jpeg', 'text/html'].map((type) => ({ base: 'https://files.example.com/v1', cid: files[1]!.cid, type, url: fileAt('https://files.example.com/v1', files[1]!.cid, type) })),
@@ -2651,7 +2651,7 @@ export function buildVectors(): Record<string, unknown> {
     'sites.json': siteVectors(),
     'containers.json': containerVectors(),
     'git.json': gitVectors(recordsFile.cases as never),
-    'files.json': fileServerVectors(),
+    'files.json': uploadVectors(),
     'accounts.json': accountVectors(),
     'encryption.json': encryptionVectors(),
     'signers.json': signerVectors(),

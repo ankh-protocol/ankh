@@ -105,21 +105,21 @@ way to look it up that no one runs, such as a hash table shared by relays?
 ### Files
 
 - **Resuming uploads** ([14 §3](../spec/14-files.md#3-uploading)) is by a draft of
-  the IETF's, which may still change. The reference file server doesn't have it.
+  the IETF's, which may still change. The reference relay doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
 - A key limited to a repository's state may move any of its branches
   ([Who may push](../kinds/repository.md#who-may-push)), as they're in a file.
 - **Large layers** of a [Container image](../kinds/container-image.md#pushing) are one file
-  each, so they need a server that takes them, and `/info` is the only way to find out.
-- Who pays: a file server may ask for a challenge
+  each, so they need a relay that takes them, and `/info` is the only way to find out.
+- Who pays: a relay may ask for a challenge
   ([10 §2](../spec/10-policy.md#2-challenges)), but `/info` can't say what storage
   costs before that.
 
 ### Container images
 
 - **Pulling by programs that run containers.** They speak only to registries. A small one
-  on the user's own machine could look up the record and answer from file servers, so that
+  on the user's own machine could look up the record and get the files from relays, so that
   `podman run` and compose files work with an image's name. Such a name can't hold an
   identity as it's written, as it has to be in lowercase.
 

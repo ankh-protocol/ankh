@@ -1,13 +1,13 @@
-// Relays (07, 08) and file servers (14), as a client has them. Everything they
+// Relays, as a client has them: of records (07, 08) and of files (14). Everything they
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkFilesInfo, checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
-  type Account, type AnkhRecord, type FilesInfo, type GitFile, type KeepState, type Query,
+  checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
+  type Account, type AnkhRecord, type Bits, type FilesInfo, type GitFile, type KeepState, type Query,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
 
-/** How long a relay may take to answer, and a file server to send some more of a file. */
+/** How long a relay may take to answer, or to send some more of a file. */
 const PATIENCE_MS = 30_000;
 /** The most bytes read of a relay's answer: a page of 100 records of 64 KiB, and as many of their keys. */
 const MAX_ANSWER = 16_777_216;
@@ -16,7 +16,7 @@ const TOKEN_MS = 8 * 60_000;
 
 export type Say = (line: string) => void;
 
-/** Is this the base URL of a relay or a file server (07 §1.1)? */
+/** Is this the base URL of a relay (07 §1.1)? */
 export const isHttps = (x: unknown): x is string => typeof x === 'string' && x.startsWith('https://') && URL.canParse(x) && !/[?#]|\/$/.test(x);
 
 /** When an edit of a record is made: now, but after what it replaces. */
@@ -58,6 +58,9 @@ export const reasonOf = (e: unknown): string => {
   return cause instanceof Error && cause.message ? cause.message : message;
 };
 
+/** What a relay says of itself (10 §1). */
+const infoOf = (url: string) => new RelayClient(url, bounded).info();
+
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** Key records that were fetched, by their slots. */
@@ -96,13 +99,18 @@ export class Relay {
       await this.client.publish(record, standardKinds, { replaces });
     } catch (e) {
       if (!(e instanceof RelayError) || e.code !== 'key-missing') throw e;
-      await this.client.publish(keyRecord, standardKinds).catch((why) => {
-        const more = withMore([why], keyRecord);
-        if (!more) throw why;
-        return this.client.publish(more, standardKinds);
-      });
+      await this.publishKey(keyRecord);
       await this.client.publish(record, standardKinds, { replaces });
     }
+  }
+
+  /** Publishes a key record, with more work if it's refused for that. */
+  async publishKey(keyRecord: AnkhRecord): Promise<void> {
+    await this.client.publish(keyRecord, standardKinds).catch((why) => {
+      const more = withMore([why], keyRecord);
+      if (!more) throw why;
+      return this.client.publish(more, standardKinds);
+    });
   }
 
   /** The work that some relays say they ask of a record. */
@@ -132,10 +140,12 @@ export async function firstOf<T, R>(from: readonly T[], get: (x: T) => Promise<R
   return undefined;
 }
 
-/** Someone's relays, the one to publish to first, first, and their file servers. */
+/** Someone's homes, and where their files are. */
 export interface Homes {
+  /** The homes, the one to publish to first, first. */
   relays: string[];
-  files: string[];
+  /** The relays that hold their files. Absent: those of the homes that store files. */
+  files?: string[];
 }
 
 /** Someone's homes (11 §2), as these relays have them. */
@@ -143,9 +153,18 @@ export async function findHomes(identity: string, relays: readonly string[]): Pr
   const asked = [...new Set(relays)];
   const found = await firstOf(asked, (url) => new Relay(url).at(identity, HOMES_KIND, ''));
   const list = (x: unknown) => (Array.isArray(x) ? x.filter(isHttps) : []);
-  const homes = list(found?.body.relays);
-  // Whoever has no homes is read where they were found.
-  return { relays: homes.length ? homes : asked, files: list(found?.body.files) };
+  const homes = list(found?.body.records);
+  // Whoever has no homes is read where they were found, and uploads nowhere by themselves.
+  if (homes.length === 0) return { relays: asked, files: [] };
+  const files = list(found?.body.files);
+  return files.length ? { relays: homes, files } : { relays: homes };
+}
+
+/** Where someone's files go (14 §9): the relays they name for that, or else those of their homes that store files. */
+export async function uploadsTo({ relays, files }: Homes): Promise<string[]> {
+  if (files) return files;
+  const store = await Promise.all(relays.map((url) => infoOf(url).then((x) => x.files !== undefined, () => false)));
+  return relays.filter((_, i) => store[i]);
 }
 
 type NameAccount = Extract<Account, { type: 'name' }>;
@@ -183,11 +202,14 @@ export async function publishToHomes(relays: readonly string[], record: AnkhReco
   return record;
 }
 
-export class FileServer {
+/** A relay to upload files to. */
+export class FileRelay {
   /** Its base URL. */
   readonly url: string;
   private readonly signer: Signs;
   private token?: { header: string; until: number };
+  /** The work it asks of a token. */
+  private bits: Bits = {};
   private info?: Promise<FilesInfo>;
 
   constructor(url: string, signer: Signs) {
@@ -197,20 +219,26 @@ export class FileServer {
 
   /** The largest file it takes. */
   async maxBytes(): Promise<number> {
-    this.info ??= ask(`${this.url}/info`).then((x) => checkFilesInfo(isObject(x) ? x.files : undefined));
+    this.info ??= infoOf(this.url).then(({ files }) => {
+      if (!files) throw new Error(`${new URL(this.url).host} stores no files`);
+      return files;
+    });
     return (await this.info).maxBytes ?? MIN_FILE_LIMIT;
   }
 
-  /** A request with a token to upload, and the key's record if the server lacks that. */
+  /** A request with a token to upload, and the key's record if the relay lacks that. */
   private async signed(path: string, init: RequestInit): Promise<unknown> {
-    if (!this.token || this.token.until < Date.now()) this.token = { header: await this.signer.token(this.url, [FILE_OPERATIONS.upload]), until: Date.now() + TOKEN_MS };
-    const send = () => ask(this.url + path, { ...init, headers: { ...init.headers, Authorization: this.token!.header } });
-    try {
-      return await send();
-    } catch (e) {
-      if (!(e instanceof RelayError) || e.code !== 'key-missing') throw e;
-      await ask(`${this.url}/records`, json(publishRequest(await this.signer.keyRecord(), standardKinds)));
-      return send();
+    for (let tries = 0; ; tries++) {
+      if (!this.token || this.token.until < Date.now()) this.token = { header: await this.signer.token(this.url, [FILE_OPERATIONS.upload], this.bits), until: Date.now() + TOKEN_MS };
+      try {
+        return await ask(this.url + path, { ...init, headers: { ...init.headers, Authorization: this.token.header } });
+      } catch (e) {
+        if (!(e instanceof RelayError) || tries === 3) throw e;
+        const bits = e.work();
+        if (e.code === 'key-missing') await new Relay(this.url).publishKey(await this.signer.keyRecord());
+        else if (e.code === 'challenge-required' && bits) [this.bits, this.token] = [bits, undefined];
+        else throw e;
+      }
     }
   }
 

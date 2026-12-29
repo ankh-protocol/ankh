@@ -112,12 +112,12 @@ URI to pair with leaves what it asks for in a [Connection request](connection-re
 
 ## Development
 
-A [Site](site.md) is a static website, whose files are on file servers. An
+A [Site](site.md) is a static website, whose files are on relays. An
 [App](app.md) says what a program is and which kinds it opens, and each version of it is
 a [Release](release.md), with its files. A [Container image](container-image.md) is what a
-name and tag stand for, with its layers on file servers, so it needs no registry.
+name and tag stand for, with its layers on relays, so it needs no registry.
 
-A [Repository](repository.md) is a Git repository whose commits are on file servers,
+A [Repository](repository.md) is a Git repository whose commits are on relays,
 so it needs no Git server. Its [Repository state](repository-state.md) says where its
 branches are, signed, and changes with each push. Anyone can open an
 [Issue](issue.md) or a [Pull request](pull-request.md), and the repository's author

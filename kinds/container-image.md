@@ -4,7 +4,7 @@ What a name and tag of a container's image, such as `lantern:1.4.0`, stand for.
 It names the image's manifest by its CID, in the format of the
 [Open Container Initiative](https://github.com/opencontainers/image-spec) (OCI),
 which Docker, Podman and Kubernetes use. The manifest and the layers are files on
-any file server ([14](../spec/14-files.md)), exactly as they are. No registry is
+any relay that stores files ([14](../spec/14-files.md)), exactly as they are. No registry is
 needed.
 
 ```json record
@@ -122,7 +122,7 @@ So the servers it's from needn't be trusted, and it needs no other signature.
 ## Pushing
 
 1. Upload the layers and the configuration, then the manifest, then the index, each
-   with its `mediaType` as the type. A file server says which it lacks
+   with its `mediaType` as the type. A relay says which it lacks
    ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)).
 2. Publish the record, and say which version it `replaces`
    ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)), or `null` for a new tag.
@@ -131,8 +131,8 @@ In that order, nobody finds an image whose files aren't there yet.
 
 - **Every mirror SHOULD have all of it**: each platform of an index, and layers
   that came with an image that this one is built on.
-- **A layer is one file**, and can be far larger than the 16 MiB that every file
-  server takes ([14 §7](../spec/14-files.md#7-what-it-says-of-itself)). A client
+- **A layer is one file**, and can be far larger than the 16 MiB that every relay for
+  files takes ([14 §7](../spec/14-files.md#7-what-it-says-of-itself)). A client
   SHOULD check `maxBytes` before it uploads anything. Several smaller layers can
   go where one large one can't.
 - **Moving a tag** is an edit, so `published` stays, and `updated` says when. The

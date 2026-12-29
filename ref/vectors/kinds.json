@@ -229,7 +229,7 @@
         "body": {
           "type": "object",
           "fields": {
-            "relays": {
+            "records": {
               "type": "array",
               "of": {
                 "type": "url",
@@ -251,11 +251,11 @@
             }
           },
           "required": [
-            "relays"
+            "records"
           ]
         }
       },
-      "id": "bafkreifppfjww7ruvigjpporr6n7h67acix6t6cg4dafhyaa6wxznv5i2y",
+      "id": "bafkreie337xjx6i4rbbs6a7uq57gxi6mbkbjrkury4fia4f7bi4fskuvrm",
       "indexes": {}
     },
     {
