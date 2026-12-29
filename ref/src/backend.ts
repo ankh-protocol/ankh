@@ -31,9 +31,10 @@ export interface Arrival {
   received: string;
 }
 
-/** Where a page ends: the last record's sort value, and its id, which breaks ties (08 §5). */
+/** Where a page ends: the last record's sort value, and what breaks ties: with a sort by a body path or score its `published`, and then its id (08 §5). */
 export interface Position {
   value: Scalar | undefined;
+  published?: string;
   id: string;
 }
 
@@ -41,7 +42,7 @@ export interface ScanOptions {
   /** The filter, its subqueries already replaced by the sets they produce. */
   where: Filter;
   versions: 'current' | 'all';
-  /** A field to sort by, and its direction. Ties go by id, in the same direction (08 §5). */
+  /** A field to sort by, and its direction. Ties go by `published`, with a body path or score, and then by id, in the same direction (08 §5). */
   sort: string;
   dir: 1 | -1;
   /** Start after this position, in a sorted scan. */
@@ -136,9 +137,9 @@ export function compareSort(a: Scalar | undefined, b: Scalar | undefined): numbe
   return a < b ? -1 : 1;
 }
 
-/** Order two positions in a query's direction: by value, then by id (08 §5). */
+/** Order two positions in a query's direction: by value, then by `published`, if they have it, and then by id (08 §5). */
 export function comparePositions(a: Position, b: Position, dir: 1 | -1): number {
-  return dir * (compareSort(a.value, b.value) || compareStrings(a.id, b.id));
+  return dir * (compareSort(a.value, b.value) || compareSort(a.published, b.published) || compareStrings(a.id, b.id));
 }
 
 /**

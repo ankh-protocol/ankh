@@ -337,15 +337,15 @@ test('a page starts where the last one ended, without reading what came before a
     asked.add(sql);
     return prepare(sql);
   };
-  const position = { value: 'x', id: 'y' };
+  const position = { value: 'x', published: 'z', id: 'y' };
   const wheres = [{}, { kind: K.statement }, { kind: { $in: [K.statement, K.essay] } }];
   for (const where of wheres) for (const sort of ['published', 'updated']) for (const dir of [1, -1] as const) [...backend.scan({ where, versions: 'current', sort, dir, after: position, now: '' }).rows];
-  for (const dir of [1, -1] as const) [...backend.scan({ where: { kind: K.listing }, versions: 'current', sort: 'body.price', dir, after: position, now: '' }).rows];
+  for (const dir of [1, -1] as const) [...backend.scan({ where: {}, versions: 'current', sort: 'body.price', dir, after: position, now: '' }).rows];
   const pages = [...asked].filter((sql) => sql.includes('AS sv'));
-  assert.ok(pages.length >= 10);
+  assert.ok(pages.length >= 10 && pages.some((sql) => sql.includes('t.value AS sv')));
   for (const sql of pages) {
     const plan = (prepare('EXPLAIN QUERY PLAN ' + sql).all(...Array.from({ length: sql.split('?').length - 1 }, () => 1)) as { detail: string }[]).map((x) => x.detail);
-    assert.match(plan[0]!, /\((published|updated|value),tie\)[<>]\(\?,\?\)/, sql);
+    assert.match(plan[0]!, /\((published|updated|value,published),tie\)[<>]\((\?,)?\?,\?\)/, sql);
     assert.ok(!plan.some((d) => d.includes('TEMP B-TREE')), sql);
   }
   backend.close();

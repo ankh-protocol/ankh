@@ -160,10 +160,13 @@ GET  /query?q=<query>&after=<cursor>
 POST /query?after=<cursor>
 ```
 
-- Ties sort by `id` as strings, in the sort's direction, on every relay.
+- Records that tie are in this order on every relay, in the sort's direction: by
+  `published`, if they're sorted by a body path or `meta.score`, and then by `id`, as
+  strings. So the comments of one level (`"sort": {"body.depth": 1}`) are the oldest
+  first.
 - No `next` means the end. Short or empty pages may still have `next`.
 - Cursors are opaque, URL-unreserved, valid for their query only. Relays MUST
-  make them a position (sort value and `id`), not an offset.
+  make them a position (sort value, `published` and `id`), not an offset.
 - Records arriving before the position are missed; streams (§10) miss nothing.
 
 ### 5.1 One of each author

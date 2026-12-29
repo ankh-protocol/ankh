@@ -255,7 +255,8 @@ test('sorting on a body path its kind indexes sort: records without a value ther
   put(s, cheap, dear, middle, tied, unpriced, post(cat, { slot: 'x', body: text('x') }));
   const where = { kind: { $in: [K.listing, K.essay] } };
   const byPrice = (dir: 1 | -1) => s.query({ where, sort: { 'body.price': dir } }).map((e) => e.id);
-  const mid = [middle.id, tied.id].sort();
+  const mid = [middle.id, tied.id];
+  // Those of one price go by when they were published, whatever their ids.
   assert.deepEqual(byPrice(1), [cheap.id, ...mid, dear.id]);
   assert.deepEqual(byPrice(-1), [dear.id, ...[...mid].reverse(), cheap.id]);
   // Pages go on where the last ended, through the tie.

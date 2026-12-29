@@ -89,7 +89,7 @@ CREATE INDEX IF NOT EXISTS terms_published ON terms (field, value, published, ti
 CREATE INDEX IF NOT EXISTS terms_updated ON terms (field, value, updated, tie, seq, current);
 CREATE INDEX IF NOT EXISTS terms_arrival ON terms (field, value, seq, current);
 CREATE INDEX IF NOT EXISTS terms_seq ON terms (seq, field, value);
-CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, tie, seq, current) WHERE substr(field, -1) = '~';
+CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, published, tie, seq, current) WHERE substr(field, -1) = '~';
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
 CREATE TABLE IF NOT EXISTS tombstones (name TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
@@ -336,6 +336,8 @@ interface DbRow {
   seq: number;
   sv: string | number;
   tie: string;
+  /** With a sort by a body path or score, what its ties go by before the id (08 §5). */
+  published?: string;
   json?: string | null;
   /** Whether it meets the conditions on `meta`, if there are any. */
   ok?: number;
@@ -997,14 +999,14 @@ export class SqliteBackend implements Backend {
   }
 
   /** A run of rows in order, fetched a few at a time, growing: `first` rows, then four times as many, up to 1,024. */
-  private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, first: number, start: [SQLInputValue, string]): Generator<DbRow> {
-    let [sv, tie] = start;
+  private *run(sql: string, key: SQLInputValue[], o: ScanOptions, w: Where, first: number, start: SQLInputValue[]): Generator<DbRow> {
+    let place = start;
     for (let size = first; ; size = Math.min(size * 4, 1_024)) {
-      const rows = this.st(sql).all(...key, sv, tie, ...w.params, size) as unknown as DbRow[];
+      const rows = this.st(sql).all(...key, ...place, ...w.params, size) as unknown as DbRow[];
       yield* rows;
       if (rows.length < size) return;
-      sv = rows.at(-1)!.sv;
-      tie = rows.at(-1)!.tie;
+      const last = rows.at(-1)!;
+      place = [last.sv, ...(last.published === undefined ? [] : [last.published]), last.tie];
     }
   }
 
@@ -1039,13 +1041,13 @@ export class SqliteBackend implements Backend {
     for (const r of rows) yield this.rowOf(r);
   }
 
-  /** Records with a value at a path indexed `sort`, in order of the value and then the id (03 §7.4). */
+  /** Records with a value at a path indexed `sort`, in order of the value, then `published`, then the id (03 §7.4, 08 §5). */
   private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
     const current = w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
-    const sql = `SELECT r.seq, r.json, t.value AS sv, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${current} AND (t.value, t.tie) ${cmp} (?, ?)${w.sql} ORDER BY t.value ${order}, t.tie ${order} LIMIT ?`;
-    const start: [SQLInputValue, string] = o.after ? [o.after.value as string | number, o.after.id] : o.dir === -1 ? [ABOVE_VALUES, GREATEST] : [-Infinity, LEAST];
+    const sql = `SELECT r.seq, r.json, t.value AS sv, t.published, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${current} AND (t.value, t.published, t.tie) ${cmp} (?, ?, ?)${w.sql} ORDER BY t.value ${order}, t.published ${order}, t.tie ${order} LIMIT ?`;
+    const start = o.after ? [o.after.value as string | number, o.after.published ?? LEAST, o.after.id] : o.dir === -1 ? [ABOVE_VALUES, GREATEST, GREATEST] : [-Infinity, LEAST, LEAST];
     for (const r of this.run(sql, [field], o, w, 16, start)) yield this.row(r as { seq: number; json: string })!;
   }
 
@@ -1085,8 +1087,8 @@ export class SqliteBackend implements Backend {
    * well a record matches to each relay).
    */
   private *ranked(match: string, o: ScanOptions, w: Where): Generator<Row> {
-    const sql = `SELECT r.seq, r.json, f.s AS sv, r.tie FROM (SELECT rowid, CAST(round(-bm25(fts) * 1000) AS INTEGER) AS s FROM fts WHERE fts MATCH ?) f JOIN records r ON r.seq = f.rowid WHERE (f.s, r.tie) < (?, ?)${w.sql} ORDER BY f.s DESC, r.tie DESC LIMIT ?`;
-    const start: [number, string] = o.after && typeof o.after.value === 'number' ? [o.after.value, o.after.id] : [Number.MAX_SAFE_INTEGER, GREATEST];
+    const sql = `SELECT r.seq, r.json, f.s AS sv, r.published, r.tie FROM (SELECT rowid, CAST(round(-bm25(fts) * 1000) AS INTEGER) AS s FROM fts WHERE fts MATCH ?) f JOIN records r ON r.seq = f.rowid WHERE (f.s, r.published, r.tie) < (?, ?, ?)${w.sql} ORDER BY f.s DESC, r.published DESC, r.tie DESC LIMIT ?`;
+    const start = o.after && typeof o.after.value === 'number' ? [o.after.value, o.after.published ?? LEAST, o.after.id] : [Number.MAX_SAFE_INTEGER, GREATEST, GREATEST];
     for (const r of this.run(sql, [match], o, w, 64, start)) yield { ...this.row(r as { seq: number; json: string })!, score: Number(r.sv) };
   }
 }

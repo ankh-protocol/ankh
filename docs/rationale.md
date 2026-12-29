@@ -1690,6 +1690,9 @@ Rejected:
   which also matches a record with no values, and so a sign-in for everything.
   Whoever forgot that gave a key away.
 - Relays bound costs with limits, short pages and refusals.
+- **Records that tie by a value or score go by `published`**, and only then by id. An
+  order by hash means nothing to people, and many comments share a depth. Relays keep
+  the time beside each value they sort by, so it takes no more reading.
 
 Rejected:
 

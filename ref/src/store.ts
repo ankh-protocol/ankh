@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, NOBODY, parseKey, rootOf } from './algs.ts';
-import { AnkhError, b64u, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, cidType, fail, isCid, isObject, isTimestamp, timestamp, utf8 } from './codec.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, revocationOf, sizeOf, timeOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
@@ -192,14 +192,14 @@ export interface Page {
 
 /** A cursor (08 §5): a position in a query's order, as base64url of its canonical JSON. */
 export function encodeCursor(p: Position): string {
-  return b64u.encode(utf8(canonical([p.value ?? null, p.id])));
+  return b64u.encode(utf8(canonical([p.value ?? null, p.id, ...(p.published === undefined ? [] : [p.published])])));
 }
 
 export function decodeCursor(s: string): Position {
   try {
-    const [value, id] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string];
-    if (typeof id !== 'string' || !isCid(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value))) throw new Error();
-    return { value: value ?? undefined, id };
+    const [value, id, published] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string, string?];
+    if (typeof id !== 'string' || !isCid(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) || (published !== undefined && !isTimestamp(published))) throw new Error();
+    return { value: value ?? undefined, id, ...(published === undefined ? {} : { published }) };
   } catch {
     fail('invalid', 'not a cursor this relay made');
   }
@@ -903,7 +903,9 @@ export class Store {
   }
 
   private position(row: Row, r: Read): Position {
-    return { value: r.sort === SCORE ? (r.meta(row.record, 'score') as Scalar | undefined) : sortValue(this.indexedView(row.record), r.sort, r.meta), id: row.record.id };
+    const { id, published } = row.record;
+    if (r.sort === SCORE) return { value: r.meta(row.record, 'score') as Scalar | undefined, published, id };
+    return { value: sortValue(this.indexedView(row.record), r.sort, r.meta), id, ...(r.sort.startsWith('body.') ? { published } : {}) };
   }
 
   /**
