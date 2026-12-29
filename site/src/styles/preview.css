@@ -33,7 +33,7 @@
 :is(.pv-mention, .pv-link, .pv-topic) { color: var(--link); }
 
 .pv-line, .pv-head, .pv-foot, .pv-event { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; }
-.pv-head > :last-child:is(.pv-when, .pv-stack), .pv-head > .pv-title + .pv-badge { margin-left: auto; }
+.pv-head > :last-child.pv-when, .pv-head > .pv-title + .pv-badge { margin-left: auto; }
 .pv-foot { justify-content: space-between; color: var(--muted); font-size: 0.94em; }
 .pv-foot .pv-when { font-size: 1em; }
 .pv-event { gap: 0.6rem; }
@@ -85,10 +85,6 @@
 .pv-envelope { padding: 1.4rem 1.5rem; border: 6px solid; border-image: repeating-linear-gradient(135deg, #cf3a1c 0 14px, transparent 14px 24px, #1c3fb4 24px 38px, transparent 38px 48px) 6; }
 .pv-envelope > * + * { margin-top: 1rem; }
 .pv-address { display: flex; align-items: center; justify-content: center; gap: 0.7rem; padding: 0.6rem 0; font-size: 1.25rem; }
-
-.pv-stack { display: inline-flex; align-items: center; color: var(--muted); font-size: 0.92em; }
-.pv-stack .pv-avatar { margin-right: -0.4em; border: 2px solid var(--surface); }
-.pv-stack .pv-avatar:last-child { margin-right: 0.6em; }
 
 .pv-room { margin: -1.4rem -1.5rem 0; padding: 0.55rem 1.5rem; background: var(--side); color: var(--muted); font-size: 0.92em; }
 .pv-chat .pv-content, .pv-chat .pv-fetched { width: fit-content; margin: 0.6rem 0 0 2.4rem; padding: 0.55rem 1rem; border: none; background: var(--accent-soft); }

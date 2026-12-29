@@ -530,7 +530,7 @@ const DRAWINGS: Record<string, Drawing> = {
   room: {
     caption: 'As an app might show it, to those in the room',
     draw: (v) => [
-      div('pv-head', v.part('body/members', [...v.each('body/members').map((p) => avatar(nameOf(v.text(p)))), `${v.each('body/members').length} people`], { className: 'pv-stack' })),
+      div('pv-head', ...v.each('body/members').map((p) => v.person(p, { note: 'The room goes by who is in it: its slot is made from them.' }))),
       div(
         'pv-facts',
         fact('Started', v.person('author'), v.when('published')),
