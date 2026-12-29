@@ -183,6 +183,9 @@ Ask for the profiles the app lacks in the same way, in one request:
 { "where": { "kind": "<profile>", "slot": "", "author": { "$in": ["did:key:uoCQ1CJy…dKsw"] } }, "limit": 100 }
 ```
 
+**With one relay, include them in a first load**, when the app has none: with nobody
+else to send them twice, it saves the round trip. Later, don't.
+
 **Subscribe to the keys that the app keeps**, by the same `slot`s, to hear of
 revocations ([07 §3](../spec/07-relays.md#3-keys)).
 

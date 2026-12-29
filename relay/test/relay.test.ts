@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import * as http from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -746,6 +747,40 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
     const levGot = await levFlowing;
     assert.deepEqual(levGot.map((e) => e.event), ['record', 'live', 'record']);
     assert.deepEqual(levGot.map((e) => (e.data as AnkhRecord).id).filter(Boolean), [first.id, second.id]);
+  } finally {
+    await r.close();
+  }
+});
+
+test('a stream says what was deleted, and sends each stored record at once though compressed (07 §1.3, 08 §10.1)', async () => {
+  const r = await start();
+  try {
+    const [one, two] = [post(lev, 'one'), post(lev, 'two')];
+    for (const e of [one, two]) await r.publish(e);
+    const target = r.url + queryTarget('/query', { where: { kind: K.statement, author: lev.identity } });
+    const flowing = events(await fetch(target, { headers: { Accept: 'text/event-stream' } }), (all) => all.some((e) => e.event === 'gone'));
+    await r.publish(record(lev, { kind: DELETION_KIND, body: { ids: [one.id] }, at: (clock += 1_000) }));
+    const got = await flowing;
+    assert.deepEqual(got.map((e) => [e.event, (e.data as { id?: string }).id]), [['record', two.id], ['record', one.id], ['live', undefined], ['gone', one.id]]);
+
+    // Each flush of gzip ends in these bytes: one after the record that's left, and one after live.
+    const bytes = await new Promise<Buffer>((ok, no) => {
+      const flushes = (b: Buffer) => b.toString('latin1').split('\0\0\xff\xff').length - 1;
+      const req = http.get(target, { headers: { Accept: 'text/event-stream', 'Accept-Encoding': 'gzip' } }, (res) => {
+        let all = Buffer.alloc(0);
+        res.on('data', (x: Buffer) => {
+          all = Buffer.concat([all, x]);
+          if (flushes(all) < 2) return;
+          ok(all);
+          req.destroy();
+        });
+        res.on('error', () => {});
+      });
+      req.on('error', no);
+    });
+    const upTo = bytes.subarray(0, bytes.indexOf(Buffer.from([0, 0, 0xff, 0xff])) + 4);
+    const shown = zlib.gunzipSync(upTo, { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString();
+    assert.ok(shown.includes(two.id) && !shown.includes('event: live'));
   } finally {
     await r.close();
   }

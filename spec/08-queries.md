@@ -304,6 +304,9 @@ Each **include** is an object:
   that `$in` too, and subqueries are as in any filter, and count towards the
   query's limits. `$text` is `invalid`.
 - So order matters: with keys last, everything can be checked.
+- Clients SHOULD include keys only on a first load, when they have none. A key
+  record is some 9 KB, against 1 for a post, and doesn't change but to be
+  revoked.
 
 **An include is a lookup**: each value finds at most one address, or one
 record. Any other is `invalid`:
@@ -370,6 +373,7 @@ data: {}
 | `record` | Record | A match, shaped by `fields` |
 | `included` | Record | One that `include` finds (§9), shaped by its `fields` |
 | `incomplete` | `{"id": …}` | The record that follows, with this id, has more to include than the relay's limits allow |
+| `gone` | `{"id": …}` | A record that matched was deleted, or replaced by a version that doesn't match (§10.1) |
 | `live` | `{}` | Stored records done |
 | `closed` | Error | Relay ended it; don't reopen unchanged |
 
@@ -405,6 +409,30 @@ the last `meta.seq` read, with `meta.seq` in `fields`:
 
 How to define a kind that must be read whole and in order is in
 [Storage and slots](../kinds/design.md#storage-and-slots).
+
+### 10.1 Records that go
+
+After `live`, `gone` says that something the client may be showing isn't there now:
+
+```stream
+event: gone
+data: {"id":"bafkreiccc3…"}
+```
+
+- Relays SHOULD send it for each record that the query matched, once another
+  record deletes it ([04 §5](04-versions.md#5-deletion)). They MAY leave it out where
+  one deletes many, as when someone deletes all of theirs.
+- With `"current"`, also for an address's version that matched, once a new version
+  that doesn't match takes its place. One that does comes as a `record`, and is all
+  that's sent.
+- Only who could read the record is told (§12).
+- It goes by the filter, not by what the stream sent, so clients leave out ids they
+  don't know. Nothing is sent when a record expires, as its `expires` says when, or
+  when a relay drops it by its rules.
+- **It's the relay's word**, as nobody signed it. Clients SHOULD hide the record, but
+  MUST NOT delete their own copy, or tell others that it's deleted, before they have
+  the deletion. `{"meta.deletes": <what it names>}` finds it, and
+  `{"meta.uri": <address>}` the new version.
 
 ## 11. Counts
 

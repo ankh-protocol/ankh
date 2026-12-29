@@ -116,7 +116,7 @@ function decompress(body: Buffer, e: string, max: number): Buffer {
   throw new Refusal({ status: 415, body: { error: 'invalid', message: `this relay takes request bodies in ${ENCODINGS.join(', ')}` } }, { 'Accept-Encoding': ENCODINGS.join(', ') });
 }
 
-/** A stream that compresses an event stream; the relay flushes it at `live` and after each message that follows (07 §1.3). */
+/** A stream that compresses an event stream; the relay flushes it after each stored record, at `live`, and after each message that follows (07 §1.3). */
 function compressor(e: Encoding): Transform & { flush(cb?: () => void): void } {
   if (e === 'zstd') return zlib.createZstdCompress() as never;
   if (e === 'br') return zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) as never;
@@ -127,7 +127,8 @@ function compressor(e: Encoding): Transform & { flush(cb?: () => void): void } {
 interface Subscription {
   live: LiveQuery;
   client: string;
-  send(event: string, data: unknown): void;
+  /** Unless `flush` is false, it goes out at once, though it's compressed. */
+  send(event: string, data: unknown, flush?: boolean): void;
   close(error?: Response<ErrorBody>): void;
   /** What it remembered for its includes when it sent `live` (08 §10). */
   rememberedAtLive: number;
@@ -364,7 +365,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     for (const sub of subscriptions) {
       try {
         if (sub.live.stale) sub.live.refresh();
-        for (const m of sub.live.arrive(e)) sub.send(m.event, m.data);
+        for (const m of [...sub.live.arrive(e), ...sub.live.gone()]) sub.send(m.event, m.data);
         // Too much to remember: the client reopens it, and it starts over.
         if (sub.live.remembered - sub.rememberedAtLive > c.limits.maxSubqueryValues) sub.close();
       } catch (err) {
@@ -483,12 +484,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const out = z ?? res;
     let closed = false;
     let idle: NodeJS.Timeout | undefined;
-    // Stored records go out in one compressed run, flushed at live (07 §1.3).
-    let flushing = false;
-    const write = (text: string) => {
+    const write = (text: string, flush = true) => {
       if (closed) return;
       out.write(text);
-      if (z && flushing) z.flush();
+      if (z && flush) z.flush();
       clearTimeout(idle);
       idle = setTimeout(() => write(': nothing new for a while\n\n'), c.heartbeat * 1000);
     };
@@ -496,7 +495,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       live,
       client,
       rememberedAtLive: 0,
-      send: (event, data) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+      send: (event, data, flush) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`, flush),
       close: (error) => {
         if (closed) return;
         if (error) sub.send('closed', error.body);
@@ -514,8 +513,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     };
     req.on('close', finish);
     res.on('close', finish);
-    for (const s of stored) sub.send(s.event, s.data);
-    flushing = true;
+    // Each stored record can be shown once it's there with what's included for it, which goes before it (07 §1.3).
+    for (const s of stored) sub.send(s.event, s.data, s.event === 'record');
     sub.send('live', {});
     sub.rememberedAtLive = live.remembered;
     subscriptions.add(sub);

@@ -94,6 +94,7 @@ const EVENTS: Record<string, string> = {
   included: 'A record that the query’s `include` finds.',
   incomplete: 'The record that follows has more to include than the relay’s limits allow.',
   live: 'Stored records are done: what follows is new.',
+  gone: 'A record that matched was deleted, or replaced by a version that doesn’t match.',
   closed: 'The relay ended the stream.',
 };
 

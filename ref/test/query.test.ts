@@ -552,6 +552,35 @@ test('a filter on one record has no limit of values: every verifier must decide 
   assert.throws(() => checkQuery({ where: { slot: { $in: ids } } }), /unsupported/);
 });
 
+test('live queries say what is gone: deleted, or replaced by what doesn\'t match (08 §10.1)', () => {
+  const s = world();
+  const first = post(ana, { body: text('a', { topics: ['x'] }) });
+  const other = post(ana, { body: text('b', { topics: ['y'] }) });
+  const essay = (topic: string) => post(ben, { slot: 'e', body: text(topic, { topics: [topic] }) });
+  const one = essay('x');
+  put(s, first, other, one);
+  const where = { 'body.topics': 'x' };
+  const live = s.live({ where });
+  const all = s.live({ where, versions: 'all' });
+  const later = s.live({ where: { ...where, 'meta.seq': { $gt: 0 } } });
+  const after = (e: AnkhRecord) => {
+    put(s, e);
+    return [live, all, later].map((l) => l.gone().map((m) => m.data.id));
+  };
+  assert.deepEqual(after(post(cat, { body: text('c') })), [[], [], []]);
+  // A version that matches takes its place: it's sent, and nothing else is.
+  const two = record(ben, { slot: 'e', edits: one, at: (clock += 1_000), body: text('again', { topics: ['x', 'z'] }) });
+  assert.deepEqual(after(two), [[], [], []]);
+  const three = record(ben, { slot: 'e', edits: one, at: (clock += 1_000), body: text('no more', { topics: ['z'] }) });
+  assert.deepEqual(after(three), [[two.id], [], [two.id]]);
+  // A deletion of what didn't match, or was no longer current, is nobody's concern but history's.
+  assert.deepEqual(after(post(ana, { kind: DELETION_KIND, body: { ids: [other.id] } })), [[], [], []]);
+  const [now, history] = after(post(ben, { kind: DELETION_KIND, body: { addresses: [addressOf(three)] } }));
+  assert.deepEqual([now, [...history!].sort()], [[], ids([one, two])]);
+  assert.deepEqual(after(post(ana, { kind: DELETION_KIND, body: { ids: [first.id] } })), [[first.id], [first.id], [first.id]]);
+  assert.deepEqual(after(post(cat, { body: text('d') })), [[], [], []], 'said once');
+});
+
 test('live queries send what is included before the record it is for, once, and what comes later (08 §10)', () => {
   const s = world();
   const quoted = post(cat, { body: text('quoted') });

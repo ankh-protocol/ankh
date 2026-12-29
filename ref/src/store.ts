@@ -229,6 +229,17 @@ interface Including {
   fields: Fields | undefined;
 }
 
+/** A record that the last one stored deleted, or took the place of as its address's current version (08 §10). */
+interface Departed {
+  record: AnkhRecord;
+  /** Whether it was its address's current version, or a regular record. */
+  current: boolean;
+  deleted: boolean;
+}
+
+/** How many records that one deletes the store remembers for streams: someone may delete all they ever wrote, and telling every stream of each would keep the others waiting. */
+const MAX_DEPARTED = 1_000;
+
 /** A record an include found, and what to send of it. */
 interface Found {
   record: AnkhRecord;
@@ -260,6 +271,9 @@ export class Store {
   /** The pieces of large split counts (08 §11.1), kept up to date. */
   private readonly splits: Splits;
   private readonly keepCountsFrom: number;
+  /** What the last record stored deleted or replaced, for streams to say so; and what `meta.seq` and `meta.received` the deleted ones had. */
+  private departed: Departed[] = [];
+  private readonly departures = new Map<string, Arrival>();
 
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
@@ -735,6 +749,7 @@ export class Store {
   put(sent: AnkhRecord, replaces?: string | null): PutResult {
     const e = withKnownWork(sent);
     const untaken = this.untaken(e);
+    this.forgetDeparted();
     if (untaken) return untaken;
     const d = this.definition(e.kind);
     // A kind that isn't stored is passed to live subscribers only; this store has none to pass it to (04 §4, 08 §10).
@@ -746,6 +761,7 @@ export class Store {
     if (before && conflicts(before, e, d, replaces)) return conflict(before);
     const result = this.keep(e);
     if (before && isAhead(before, e, d)) result.current = before.id;
+    else if (before) this.departed.push({ record: before, current: true, deleted: false });
     return result;
   }
 
@@ -789,7 +805,7 @@ export class Store {
   readonly metaOf: MetaOf = (x, name) => {
     // A record's meta values are the whole record's, even where a filter sees only what is indexed.
     const e = this.wholes.get(x) ?? x;
-    if (name === 'seq' || name === 'received') return this.backend.arrival(e.id)?.[name];
+    if (name === 'seq' || name === 'received') return (this.backend.arrival(e.id) ?? this.departures.get(e.id))?.[name];
     if (name.startsWith('work.')) return this.backend.work?.(e.id, name.slice('work.'.length)) ?? recordMeta(e, name);
     return recordMeta(e, name, this.definition(e.kind));
   };
@@ -816,7 +832,7 @@ export class Store {
       this.backend.addDeleted(id, d.author);
       const e = this.backend.get(id)?.record;
       // An id names a regular record, which the deletion's author may delete.
-      if (e && !isAddressable(e) && this.deletersOf(e).includes(d.author)) this.remove(e);
+      if (e && !isAddressable(e) && this.deletersOf(e).includes(d.author)) this.depart(e, true);
     }
     this.removeAddresses(addresses, d.published);
     for (const who of identities) this.removeAll(d, who);
@@ -825,13 +841,48 @@ export class Store {
   /** Remove every record that deletion `d` reaches by naming an identity, and remember that they were deleted (04 §5.1). */
   private removeAll(d: AnkhRecord, who: string): void {
     this.bury(who, d.published);
-    for (const e of this.backend.involving(who, d.published)) if (e.id !== d.id && this.reachedBy(e, (x) => x === who)) this.remove(e);
+    // Which version of each address was current before any of them went.
+    const were = new Map<string, string | undefined>();
+    for (const e of this.backend.involving(who, d.published)) {
+      if (e.id === d.id || !this.reachedBy(e, (x) => x === who)) continue;
+      const address = isAddressable(e) ? addressOf(e) : undefined;
+      if (address !== undefined && this.departed.length < MAX_DEPARTED && !were.has(address)) were.set(address, this.current(address)?.id);
+      this.depart(e, address === undefined || were.get(address) === e.id);
+    }
   }
 
   /** Remember when an address, or an identity's records, were last deleted. */
   private bury(name: string, time: string): void {
     const was = this.backend.tombstone(name);
     if (was === undefined || was < time) this.backend.setTombstone(name, time);
+  }
+
+  /** Remove a record that another deletes, and remember it for streams. */
+  private depart(e: AnkhRecord, current: boolean): void {
+    if (this.departed.length < MAX_DEPARTED) {
+      const arrival = this.backend.arrival(e.id);
+      if (arrival) this.departures.set(e.id, arrival);
+      this.departed.push({ record: e, current, deleted: true });
+    }
+    this.remove(e);
+  }
+
+  private forgetDeparted(): void {
+    this.departed = [];
+    this.departures.clear();
+  }
+
+  /**
+   * Of what the last record stored deleted or replaced, the ids of what a
+   * prepared query matched, and doesn't match another version of now (08 §10).
+   */
+  departedFrom(r: Read): string[] {
+    return this.departed.filter(({ record: e, current, deleted }) => {
+      if (r.versions === 'all' ? !deleted : !current) return false;
+      if (rulesOut(r.where, e) || !this.admits(e, r)) return false;
+      const now = r.versions === 'current' && isAddressable(e) ? this.current(addressOf(e)) : undefined;
+      return now === undefined || !this.admits(now, r);
+    }).map(({ record }) => record.id);
   }
 
   private remove(e: AnkhRecord): void {
@@ -868,6 +919,7 @@ export class Store {
     } catch (err) {
       this.counts.clear();
       this.splits.clear();
+      this.forgetDeparted();
       throw err;
     }
   }
@@ -893,7 +945,8 @@ export class Store {
   private removeAddresses(addresses: string[], time: string): void {
     for (const address of addresses) {
       this.bury(address, time);
-      for (const v of this.versions(address)) if (v.published <= time) this.remove(v);
+      const was = this.current(address)?.id;
+      for (const v of this.versions(address)) if (v.published <= time) this.depart(v, v.id === was);
     }
   }
 
@@ -1317,8 +1370,8 @@ export class Store {
   }
 }
 
-/** What a stream sends of a record (08 §10), or, as `incomplete`, that the one after it has more included than the limits let it send. */
-export type Message = { event: 'record' | 'included'; data: Answer } | { event: 'incomplete'; data: { id: string } };
+/** What a stream sends of a record (08 §10); or, as `incomplete`, that the one after it has more included than the limits let it send; or, as `gone`, that one that matched was deleted, or replaced by a version that doesn't match. */
+export type Message = { event: 'record' | 'included'; data: Answer } | { event: 'incomplete' | 'gone'; data: { id: string } };
 
 /** A query kept open (08 §10): gives what to send first, and then of records as they arrive. */
 export class LiveQuery {
@@ -1395,6 +1448,11 @@ export class LiveQuery {
     if (this.sent.has(e.id)) return [];
     const i = this.includes.findIndex((x, n) => this.store.includesLive(e, x, this.known[n]!));
     return i < 0 ? [] : [...this.before(e, i + 1), { event: 'included', data: project(e, this.includes[i]!.fields, this.store.metaOf) }];
+  }
+
+  /** What to send of what the record that just arrived deleted or replaced (08 §10). */
+  gone(): Message[] {
+    return this.read === undefined ? [] : this.store.departedFrom(this.read).map((id) => ({ event: 'gone', data: { id } }));
   }
 
   private record(e: AnkhRecord): Message[] {

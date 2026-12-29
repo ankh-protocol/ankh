@@ -254,6 +254,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `OK` | `201`; `200` `duplicate`; or `error` ([07 §1.6](../spec/07-relays.md#16-errors)) |
 | `REQ` | `GET /query`, paged ([08 §1](../spec/08-queries.md#1-a-query)), or SSE ([08 §10](../spec/08-queries.md#10-subscriptions)) |
 | `EOSE`, `CLOSED` | `event: live`, `closed` |
+| (none) | `event: gone`, when what matched is deleted, or replaced by what doesn't |
 | `NOTICE` | none |
 | `COUNT` | `GET /count`, with no `hll` ([08 §11](../spec/08-queries.md#11-counts)) |
 | NIP-77, Negentropy | `/count` with `split`: a fingerprint for each range of time, by plain requests ([07 §6](../spec/07-relays.md#6-syncing)) |

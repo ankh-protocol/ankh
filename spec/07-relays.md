@@ -52,8 +52,8 @@ Bodies are JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)),
 - **Compression:** relays MUST support `gzip` and `zstd`, and MAY support
   others:
   - They compress responses over 1 KB, and streams, in one that the request's
-    `Accept-Encoding` allows, flushing streams at `live` and after each later
-    message.
+    `Accept-Encoding` allows. They flush streams after each stored record, with
+    what's included for it before it, at `live`, and after each later message.
   - They take request bodies in them. Clients SHOULD compress those. A body
     in another encoding gets `415`, with an `Accept-Encoding` that lists what
     the relay takes

@@ -62,9 +62,9 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 
 - **Is `include` worth it?** ([08 §9](../spec/08-queries.md#9-includes))
   It saves round trips, and costs every relay a good deal of work, most of it
-  in streams. Try a client with and without it, on slow networks, cold and
-  warm, and against single requests that a CDN caches. If it isn't clearly
-  faster, remove it, or only its part in streams.
+  in streams. [Simulated](rationale.md#includes), a first load is faster with it. Try a
+  real client, with quotes, on networks that lose packets, and against single
+  requests that a CDN caches.
 - **Several identities at once?** A request authenticates one
   ([09 §7](../spec/09-authentication.md#7-relays)), so a service with many
   connections, each with its own, holds a subscription for each on every relay

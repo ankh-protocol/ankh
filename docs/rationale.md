@@ -1768,10 +1768,25 @@ Requests themselves cost little on one HTTP/2 connection, and those for one
 record are shared by every cache. So it is only when asked, best for a first
 load.
 
+In streams it costs a relay most, and saves most too. For 20 posts by 9 people, over a
+simulated phone's connection (90 ms, 10 Mbit/s), with nothing kept from before:
+
+| | First post | Five | All | KB |
+| --- | --- | --- | --- | --- |
+| A stream that includes profiles and keys | 123 ms | 303 ms | 418 ms | 104.5 |
+| A stream, then requests for them | 221 ms | 313 ms | 436 ms | the same |
+| A page that includes them | 462 ms | 478 ms | 538 ms | the same |
+
+- That's if relays flush what they compress after each stored record. It takes 5% more
+  bytes, and without it nothing arrives before `live`.
+- With the keys and profiles kept, a stream without `include` is faster: all is there
+  in 234 ms and 17.2 KB, not 402.
+- A stream with both takes the reference relay some 12 KB of memory more, and 28 µs
+  more for each new post that matches.
+
 It's in the first version because a feature is easier to drop after release
-than to add: apps can't count on a new one until every relay has it. Whether
-it earns its place is [to be decided before
-then](todo.md#requests).
+than to add: apps can't count on a new one until every relay has it. It has yet to be
+[tried in a real client](todo.md#requests).
 
 Rejected:
 
@@ -1799,6 +1814,10 @@ then `live`, then new ones.
 - A client that lost its connection goes on from the last `meta.seq` it read,
   on every relay, whatever it missed.
 - MCP, LLM APIs and Kubernetes arrived at the same design.
+- `gone` says what was deleted, or replaced by what doesn't match, as an app
+  would go on showing it. To find out by itself, it would have to subscribe to every
+  deletion by everyone it shows. The relay checks what the deletion names against the
+  query, so it needn't remember what it sent to whom.
 
 Rejected: a separate stream endpoint, whose gap every client would have to
 close; and SSE's `Last-Event-ID`, a second way to resume, which would need the

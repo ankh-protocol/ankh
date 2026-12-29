@@ -52,7 +52,7 @@ const ANSWER = {
         schema: {
           type: 'string',
           description:
-            'Server-Sent Events, each `data` a line of JSON: `record` and `included`, a record; `incomplete`, `{"id": …}` of a record that has more to include; `live`, `{}`, once stored records are done; and `closed`, an error, when the relay ends it.',
+            'Server-Sent Events, each `data` a line of JSON: `record` and `included`, a record; `incomplete`, `{"id": …}` of a record that has more to include; `live`, `{}`, once stored records are done; `gone`, `{"id": …}` of a record that matched and was deleted or replaced; and `closed`, an error, when the relay ends it.',
         },
       },
     },
