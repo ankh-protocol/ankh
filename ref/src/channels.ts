@@ -13,12 +13,12 @@ import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, urlFor
 import { createKeyRecord, createRecord, type AnkhRecord, type Body } from './record.ts';
 import { box, padded, sealShared, unbox, unpadded, unsealShared } from './sealed.ts';
 
-/** 13 §2.1: the longest message over a channel, in bytes. */
+/** 12 §2.1: the longest message over a channel, in bytes. */
 export const MAX_CHANNEL_MESSAGE_BYTES = 32_768;
 /** kinds/channel-message.md: how long a message lasts, in milliseconds. */
 export const CHANNEL_MESSAGE_MS = 10 * 60 * 1000;
 
-/** 13 §2.1: a request, as signers' and channels' messages have it. */
+/** 12 §2.1: a request, as signers' and channels' messages have it. */
 export interface ChannelRequest {
   id: string;
   method: string;

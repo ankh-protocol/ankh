@@ -140,7 +140,7 @@ kind of its own.
 ## Naming the app in records
 
 An app can put its address in the `client` of the records it makes
-([02 §2.10](../spec/02-records.md#210-client)):
+([02 §2.9](../spec/02-records.md#29-client)):
 
 ```json record
 "client": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern"

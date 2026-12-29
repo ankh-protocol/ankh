@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, MEMBER_KIND, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, SPACE_KIND, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -93,7 +93,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(readInfo(info.body).limits.maxLimit, 500);
     // Only what differs from every other relay: it takes everything, and asks nothing.
     assert.deepEqual(info.body.auth, { work: { hashwx: 0 } });
-    assert.deepEqual(info.body.publish, [{ where: {}, history: 'forever' }, { where: { space: { $exists: true } }, history: 'forever' }]);
+    assert.deepEqual(info.body.publish, [{ where: {}, history: 'forever' }]);
     for (const m of ['accept', 'meta', 'operator']) assert.ok(!(m in info.body), m);
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
@@ -436,19 +436,14 @@ test('compressed responses and request bodies', async () => {
   }
 });
 
-test('authentication: spaces read only by members, answers to authenticated requests kept from shared caches, bad auth refused', async () => {
+test('authentication: records read only by their readers, answers to authenticated requests kept from shared caches, bad auth refused', async () => {
   const r = await start();
   try {
-    const SLOT = 'club';
-    const SPACE = formatAddress(kim.identity, SPACE_KIND, SLOT);
-    assert.equal((await r.publish(record(kim, { kind: SPACE_KIND, slot: SLOT, space: SPACE, at: 1, body: { relays: [r.url] } }))).status, 201);
-    assert.equal((await r.publish(record(kim, { kind: MEMBER_KIND, slot: lev.identity, space: SPACE, at: 2, body: { role: 'writer' } }), kim)).status, 201);
-    const inside = record(lev, { kind: K.post, slot: 'lfmy66ekqgeio', space: SPACE, at: 3, body: text('members only') });
-    assert.equal((await r.publish(inside)).body.error, 'space-missing', 'anonymously, the space is hidden');
+    const inside = record(lev, { kind: K.mute, slot: 'lfmy66ekqgeio', at: 3, body: { subject: max.identity } });
     assert.equal((await r.publish(inside, lev)).status, 201);
-    const q = { where: { space: SPACE, kind: K.post } };
+    const q = { where: { kind: K.mute } };
     assert.deepEqual(ids((await r.query(q, { as: lev })).body.records), [inside.id]);
-    assert.deepEqual((await r.query(q)).body.records, []);
+    assert.equal((await r.query(q)).body.error, 'auth-required');
     assert.deepEqual((await r.query(q, { as: max })).body.records, []);
     const asLev = await r.query(q, { as: lev });
     assert.match(asLev.headers.get('cache-control')!, /^private/);
@@ -940,7 +935,7 @@ test('by default it asks 8 bits of work, of records and of requests, whatever el
   try {
     const info = readInfo((await r.call('/info')).body);
     assert.deepEqual(info.auth, { work: { hashwx: 8 }, read: true });
-    assert.deepEqual(info.publish.map((rule) => rule.work), [{ hashwx: 8 }, { hashwx: 8 }]);
+    assert.deepEqual(info.publish.map((rule) => rule.work), [{ hashwx: 8 }]);
     const signer = kim.signing(0);
     /** One with the work asked, and one without. */
     const both = (make: (o: { n: number; bits?: Bits }) => AnkhRecord): [AnkhRecord, AnkhRecord] => [make({ n: 0, bits: { hashwx: 8 } }), make({ n: 0 })];

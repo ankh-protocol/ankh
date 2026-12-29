@@ -44,8 +44,8 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 ### Stolen keys
 
 - **The derivation key** gives every app's secrets
-  ([13 §3.5](../spec/13-signers.md#35-derive)) and the default Nostr key
-  ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)), and nothing replaces it.
+  ([12 §3.5](../spec/12-signers.md#35-derive)) and the default Nostr key
+  ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)), and nothing replaces it.
 
 ### Kinds
 
@@ -93,9 +93,6 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 - **An expired version** at an address
   ([04 §4](../spec/04-versions.md#4-expiration)): does the one before come
   back? Stores that kept it and stores that dropped it must agree.
-- **Spaces that move** lose what former members wrote, as relays judge
-  records by the roles held when they arrive
-  ([12 §6.1](../spec/12-spaces.md#61-publishing)).
 
 ## Missing
 
@@ -107,7 +104,7 @@ way to look it up that no one runs, such as a hash table shared by relays?
 
 ### Files
 
-- **Resuming uploads** ([15 §3](../spec/15-files.md#3-uploading)) is by a draft of
+- **Resuming uploads** ([14 §3](../spec/14-files.md#3-uploading)) is by a draft of
   the IETF's, which may still change. The reference file server doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
@@ -125,8 +122,15 @@ way to look it up that no one runs, such as a hash table shared by relays?
   on the user's own machine could look up the record and answer from file servers, so that
   `podman run` and compose files work with an image's name. Such a name can't hold an
   identity as it's written, as it has to be in lowercase.
-- **Private images.** In a space, layers are open to whoever has their CIDs. A layer that
-  is encrypted has another digest, so the record would have to say which file is which.
+
+### Private work
+
+Repositories, container images and sites are public. A private one needs a record that
+only some can read, whose files are encrypted ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
+Who they are changes, so it takes what [rooms](../kinds/room.md) or communities (below)
+have: a secret that its members share, and a new one when someone leaves. A layer of an
+image that is encrypted has another digest, so the record would have to say which file is
+which.
 
 ### Messages
 
@@ -162,9 +166,6 @@ who aren't always the owner. It would be kinds of its own, on what
   relay's `meta.seq` ([02 §4.2](../spec/02-records.md#42-metaseq)), and what
   [Concord](https://github.com/concord-protocol/concord) has learned of each.
 
-A community that trusts its relays is a space already
-([12](../spec/12-spaces.md)).
-
 ### Comparing relays
 
 What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
@@ -173,8 +174,8 @@ What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
   spread records over old ranges, and each makes a relay list a page of ids.
 - **Slow links between phones**, such as Bluetooth, with a few hundred records:
   how many rounds does it take there, and how much?
-- **Records with readers, and in spaces**, take someone who may read them. A
-  relay can't ask another for all of them.
+- **Records with readers** take someone who may read them. A relay can't ask
+  another for all of them.
 
 ### The URI scheme
 
@@ -215,14 +216,13 @@ Porting them also tests the schema and its limits.
   methods every signer has, in a browser, over a Unix socket and over a channel,
   but not `issue`, `revoke`, Nostr's or Android. The tools on Ankh's site are both
   sides of a remote one, for trying others against.
-- **Push notifications** ([14](../spec/14-push.md)), with Apple's and Google's
+- **Push notifications** ([13](../spec/13-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
 - **Repositories** ([Repository state](../kinds/repository-state.md)), beyond what
-  has been tried: in a space, with encrypted packs; whether a
-  browser can clone one, and how a very large one fares; and a gateway that serves
+  has been tried: whether a browser can clone one, and how a very large one fares; and a gateway that serves
   them as an ordinary Git server, for programs that know only those.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
 - **HashWX** ([02 §7](../spec/02-records.md#7-proof-of-work)): whether someone other

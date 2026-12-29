@@ -445,7 +445,6 @@ test('an include is a lookup: each value finds one address or record (08 §9)', 
   bad({ where: { kind: PROFILE_KIND, author: page } }, /names one slot/);
   bad({ where: { slot: '', author: page } }, /names one kind/);
   bad({ where: { kind: { $in: [PROFILE_KIND] }, slot: '', author: page } }, /names one kind/);
-  bad({ where: { kind: PROFILE_KIND, slot: '', author: page, space: { $exists: true } } }, /names one space/);
   bad({ where: { kind: K.reaction, 'body.subject': page } }, /names one author/);
   bad({ where: { author: ana.identity, 'body.subject': page } }, /names one kind/);
   bad({ where: { kind: POST_KIND, author: ana.identity, 'body.quote': page } }, /post's aren't made so from body.quote/);

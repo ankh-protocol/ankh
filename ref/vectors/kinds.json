@@ -122,16 +122,6 @@
               "max": 256,
               "unique": true
             },
-            "identities": {
-              "type": "array",
-              "of": {
-                "type": "identity",
-                "deletes": true
-              },
-              "min": 1,
-              "max": 256,
-              "unique": true
-            },
             "content": {
               "type": "string"
             }
@@ -139,13 +129,12 @@
           "requiredAny": [
             [
               "ids",
-              "addresses",
-              "identities"
+              "addresses"
             ]
           ]
         }
       },
-      "id": "bafkreigga4ccuvqqksfesrpv7td3tobtjlnaeyl4giog4j3f3gbur4x4ka",
+      "id": "bafkreihdbxnjbzamofe5g256oy4xutmppz6is4hnibiokmzwcnsx4ffnk4",
       "indexes": {}
     },
     {
@@ -229,178 +218,6 @@
       "indexes": {}
     },
     {
-      "name": "space (the spec's)",
-      "definition": {
-        "name": "space",
-        "slot": {
-          "type": "string",
-          "min": 1,
-          "max": 64,
-          "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
-        },
-        "types": {
-          "avatar": {
-            "type": "object",
-            "fields": {
-              "url": {
-                "type": "url",
-                "max": 2048
-              },
-              "type": {
-                "type": "string",
-                "max": 64,
-                "pattern": "image/[a-z0-9.+\\-]+"
-              },
-              "cid": {
-                "type": "cid"
-              },
-              "size": {
-                "type": "integer",
-                "min": 1,
-                "max": 131072
-              },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
-              "width": {
-                "type": "integer",
-                "min": 1
-              },
-              "height": {
-                "type": "integer",
-                "min": 1
-              },
-              "thumbhash": {
-                "type": "base64url",
-                "min": 23,
-                "max": 48
-              },
-              "alt": {
-                "type": "string",
-                "max": 4000
-              }
-            },
-            "required": [
-              "url",
-              "type",
-              "cid",
-              "size",
-              "width",
-              "height",
-              "thumbhash"
-            ]
-          }
-        },
-        "body": {
-          "type": "object",
-          "fields": {
-            "name": {
-              "type": "string",
-              "max": 256,
-              "index": [
-                "prefix",
-                "text"
-              ]
-            },
-            "type": {
-              "type": "string",
-              "max": 64,
-              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
-              "index": [
-                "exact"
-              ]
-            },
-            "avatar": {
-              "type": "ref",
-              "to": "avatar"
-            },
-            "relays": {
-              "type": "array",
-              "of": {
-                "type": "url",
-                "max": 2048
-              },
-              "min": 1,
-              "max": 16,
-              "unique": true
-            },
-            "visibility": {
-              "type": "string",
-              "values": [
-                "hidden",
-                "listed",
-                "public"
-              ]
-            },
-            "content": {
-              "type": "string",
-              "max": 10000,
-              "index": [
-                "text"
-              ]
-            }
-          },
-          "required": [
-            "relays"
-          ]
-        }
-      },
-      "id": "bafkreig5babewuv2gvwnwjyqmgphs6ie3sezzwwuet7rmsid7jjxj6mgam",
-      "indexes": {
-        "body.name": [
-          "prefix",
-          "text"
-        ],
-        "body.type": [
-          "exact"
-        ],
-        "body.content": [
-          "text"
-        ]
-      }
-    },
-    {
-      "name": "member (the spec's)",
-      "definition": {
-        "name": "member",
-        "slot": {
-          "type": "identity"
-        },
-        "deleters": [
-          "author",
-          "slot"
-        ],
-        "body": {
-          "type": "object",
-          "fields": {
-            "role": {
-              "type": "string",
-              "values": [
-                "reader",
-                "writer",
-                "moderator"
-              ],
-              "index": [
-                "exact"
-              ]
-            }
-          },
-          "required": [
-            "role"
-          ]
-        }
-      },
-      "id": "bafkreia5h2fhjr2qrdrwmcq6m3zd2pjz2pjo4ngfyplspyo5zei3v3prty",
-      "indexes": {
-        "body.role": [
-          "exact"
-        ]
-      }
-    },
-    {
       "name": "homes (the spec's)",
       "definition": {
         "name": "homes",
@@ -470,12 +287,6 @@
                 "min": 1,
                 "max": 131072
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -524,12 +335,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -565,12 +370,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -620,12 +419,6 @@
                 "type": "integer",
                 "min": 1,
                 "max": 131072
-              },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
               },
               "width": {
                 "type": "integer",
@@ -855,7 +648,7 @@
           "open": true
         }
       },
-      "id": "bafkreifxwo6utfeil3t72h5zx2qdnk3dtqamznf3qicnozzcd36wwpsrke",
+      "id": "bafkreibbv2jzl2yocfwcli7rmluuwpksjnmzniba4rkbdosi5cmmvctdqy",
       "indexes": {
         "body.name": [
           "prefix",
@@ -911,6 +704,53 @@
         }
       },
       "id": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ],
+        "body.protocol": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "private-follow (the spec's)",
+      "definition": {
+        "name": "private-follow",
+        "slot": {
+          "type": "string",
+          "max": 128,
+          "pattern": "[A-Za-z0-9._~\\-]+"
+        },
+        "readers": [
+          "author"
+        ],
+        "body": {
+          "type": "object",
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "protocol": {
+              "type": "string",
+              "max": 64,
+              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "subject",
+            "protocol"
+          ]
+        }
+      },
+      "id": "bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou",
       "indexes": {
         "body.subject": [
           "exact"
@@ -1270,12 +1110,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -1311,12 +1145,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -1366,12 +1194,6 @@
                 "type": "integer",
                 "min": 1,
                 "max": 131072
-              },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
               },
               "width": {
                 "type": "integer",
@@ -1584,12 +1406,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "width": {
                         "type": "integer",
                         "min": 1
@@ -1630,12 +1446,6 @@
                             "size": {
                               "type": "integer",
                               "min": 1
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             },
                             "width": {
                               "type": "integer",
@@ -1684,12 +1494,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -1737,12 +1541,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "durationMs": {
                         "type": "integer",
                         "min": 1
@@ -1777,12 +1575,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -1823,12 +1615,6 @@
                       "size": {
                         "type": "integer",
                         "min": 0
-                      },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
                       },
                       "name": {
                         "type": "string",
@@ -1925,7 +1711,7 @@
           "open": true
         }
       },
-      "id": "bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4",
+      "id": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
       "indexes": {
         "body.content": [
           "text"
@@ -1980,12 +1766,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -2021,12 +1801,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -2167,12 +1941,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "width": {
                         "type": "integer",
                         "min": 1
@@ -2213,12 +1981,6 @@
                             "size": {
                               "type": "integer",
                               "min": 1
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             },
                             "width": {
                               "type": "integer",
@@ -2267,12 +2029,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -2320,12 +2076,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "durationMs": {
                         "type": "integer",
                         "min": 1
@@ -2360,12 +2110,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -2406,12 +2150,6 @@
                       "size": {
                         "type": "integer",
                         "min": 0
-                      },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
                       },
                       "name": {
                         "type": "string",
@@ -2493,7 +2231,7 @@
           "open": true
         }
       },
-      "id": "bafkreiack5amwv5ffbrzshjdcj2xcyo5hoawhbh2esxybbrfowbmecimkq",
+      "id": "bafkreicv7sazfemzbfxpiauamhhx3um6brsxrxsrmzcw7rjsaahst4e5c4",
       "indexes": {
         "body.title": [
           "prefix",
@@ -2552,12 +2290,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -2593,12 +2325,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -2648,12 +2374,6 @@
                 "type": "integer",
                 "min": 1,
                 "max": 131072
-              },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
               },
               "width": {
                 "type": "integer",
@@ -2894,12 +2614,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "width": {
                         "type": "integer",
                         "min": 1
@@ -2940,12 +2654,6 @@
                             "size": {
                               "type": "integer",
                               "min": 1
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             },
                             "width": {
                               "type": "integer",
@@ -2994,12 +2702,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -3047,12 +2749,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "durationMs": {
                         "type": "integer",
                         "min": 1
@@ -3087,12 +2783,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -3133,12 +2823,6 @@
                       "size": {
                         "type": "integer",
                         "min": 0
-                      },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
                       },
                       "name": {
                         "type": "string",
@@ -3238,7 +2922,7 @@
           "open": true
         }
       },
-      "id": "bafkreie64kkgtpeaffszzg2m3zamkpdlnhnuui6mpxyno7koagubyq6ksm",
+      "id": "bafkreieskyusubijfcz3diiodxgtn4qa7gp5t22nno4kxadc5y3x3dmuai",
       "indexes": {
         "body.content": [
           "text"
@@ -3304,12 +2988,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -3345,12 +3023,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -3400,12 +3072,6 @@
                 "type": "integer",
                 "min": 1,
                 "max": 131072
-              },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
               },
               "width": {
                 "type": "integer",
@@ -3531,7 +3197,7 @@
           ]
         }
       },
-      "id": "bafkreiaas7p4l4gzl2jwpzyt3dh5fg4oi42voxerlqy3skooznple6vrz4",
+      "id": "bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe",
       "indexes": {
         "body.subject": [
           "exact"
@@ -3575,12 +3241,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -3616,12 +3276,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -3728,7 +3382,7 @@
           ]
         }
       },
-      "id": "bafkreiccin5els3oxab3qtfsacmmhz7ddnvil3oru66ohcltspwgytycgi",
+      "id": "bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa",
       "indexes": {
         "body.subject": [
           "exact"
@@ -3768,12 +3422,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -3809,12 +3457,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -3910,7 +3552,7 @@
           ]
         }
       },
-      "id": "bafkreifn4teedgtngyo4echzzwsjbidxjzfmxofvbzsska6qy2comvasde",
+      "id": "bafkreie224thpjbgcjfbbr44s2tucjtt4arlttg4vx77pplcb6gu3wqeji",
       "indexes": {
         "body.name": [
           "prefix",
@@ -3962,12 +3604,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -4003,12 +3639,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -4124,7 +3754,7 @@
           ]
         }
       },
-      "id": "bafkreicz4ypntqqonxfrvcdmnkxnji4g73zljxbua5gav6es5bx2i4dgdy",
+      "id": "bafkreia4e6ojtqy2jy3figoobuxqfmtsd36lcd2ltbuc4d3ummwrtz3dhi",
       "indexes": {
         "body.list": [
           "exact"
@@ -4140,6 +3770,119 @@
           "text"
         ]
       }
+    },
+    {
+      "name": "private-bookmark (the spec's)",
+      "definition": {
+        "name": "private-bookmark",
+        "slot": {
+          "type": "string",
+          "max": 128,
+          "pattern": "[A-Za-z0-9._~\\-]+"
+        },
+        "readers": [
+          "author"
+        ],
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "bookmark": {
+              "type": "encrypted",
+              "key": "body.key",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "subject": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "folder": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "title": {
+                    "type": "string",
+                    "min": 1,
+                    "max": 256
+                  },
+                  "content": {
+                    "type": "string",
+                    "max": 10000
+                  }
+                },
+                "required": [
+                  "subject"
+                ],
+                "open": true
+              }
+            }
+          },
+          "required": [
+            "key",
+            "bookmark"
+          ]
+        }
+      },
+      "id": "bafkreia3ek3a6qdh5luxnuz7osm4awozisfv5xrjvetrpr7naqepp3ibqe",
+      "indexes": {}
+    },
+    {
+      "name": "draft (the spec's)",
+      "definition": {
+        "name": "draft",
+        "slot": {
+          "type": "string",
+          "max": 128,
+          "pattern": "[A-Za-z0-9._~\\-]+"
+        },
+        "readers": [
+          "author"
+        ],
+        "body": {
+          "type": "object",
+          "fields": {
+            "key": {
+              "type": "cid"
+            },
+            "draft": {
+              "type": "encrypted",
+              "key": "body.key",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "kind": {
+                    "type": "cid"
+                  },
+                  "slot": {
+                    "type": "string",
+                    "max": 512
+                  },
+                  "body": {
+                    "type": "object",
+                    "fields": {},
+                    "open": true
+                  }
+                },
+                "required": [
+                  "kind",
+                  "body"
+                ],
+                "open": true
+              }
+            }
+          },
+          "required": [
+            "key",
+            "draft"
+          ]
+        }
+      },
+      "id": "bafkreiexj5mimodibnyyxwqx4ppas4tooqnzhjp7hufp25ua6m5fhznata",
+      "indexes": {}
     },
     {
       "name": "poll (the spec's)",
@@ -4370,7 +4113,9 @@
       "definition": {
         "name": "known-accounts",
         "slot": {
-          "type": "identity"
+          "type": "string",
+          "max": 128,
+          "pattern": "[A-Za-z0-9._~\\-]+"
         },
         "readers": [
           "author"
@@ -4387,6 +4132,9 @@
               "of": {
                 "type": "object",
                 "fields": {
+                  "identity": {
+                    "type": "identity"
+                  },
                   "accounts": {
                     "type": "array",
                     "of": {
@@ -4409,6 +4157,7 @@
                   }
                 },
                 "required": [
+                  "identity",
                   "accounts"
                 ],
                 "open": true
@@ -4421,7 +4170,7 @@
           ]
         }
       },
-      "id": "bafkreicwhrczj2n2oupevb5nomip3cyonsvuvdnnvshdkz6fup6txrcfni",
+      "id": "bafkreicnsuolkpbbv4hd6nizalycmac7xugnj24cwdfwlgtx3vnpoidk4a",
       "indexes": {}
     },
     {
@@ -5649,122 +5398,6 @@
       },
       "id": "bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm",
       "indexes": {}
-    },
-    {
-      "name": "join-request (the spec's)",
-      "definition": {
-        "name": "join-request",
-        "expires": "required",
-        "maxLifetime": 7776000,
-        "deleters": [
-          "author",
-          "body.to"
-        ],
-        "readers": [
-          "author",
-          "body.to"
-        ],
-        "body": {
-          "type": "object",
-          "fields": {
-            "to": {
-              "type": "identity",
-              "index": [
-                "exact"
-              ]
-            },
-            "subject": {
-              "type": "address",
-              "index": [
-                "exact"
-              ]
-            },
-            "code": {
-              "type": "string",
-              "pattern": "[A-Za-z0-9_\\-]{22,64}"
-            },
-            "content": {
-              "type": "string",
-              "max": 10000
-            }
-          },
-          "required": [
-            "to",
-            "subject"
-          ]
-        }
-      },
-      "id": "bafkreichzwkzgvori5avc2xmf65a4oyxgmvoaemug5f62r62un55pbhqeq",
-      "indexes": {
-        "body.to": [
-          "exact"
-        ],
-        "body.subject": [
-          "exact"
-        ]
-      }
-    },
-    {
-      "name": "invitation (the spec's)",
-      "definition": {
-        "name": "invitation",
-        "slot": {
-          "type": "string",
-          "max": 128,
-          "pattern": "[A-Za-z0-9._~\\-]+"
-        },
-        "readers": [
-          "author",
-          "body.to"
-        ],
-        "body": {
-          "type": "object",
-          "fields": {
-            "to": {
-              "type": "identity",
-              "index": [
-                "exact"
-              ]
-            },
-            "code": {
-              "type": "string",
-              "pattern": "[A-Za-z0-9_\\-]{22,64}",
-              "index": [
-                "exact"
-              ]
-            },
-            "role": {
-              "type": "string",
-              "values": [
-                "reader",
-                "writer",
-                "moderator"
-              ]
-            },
-            "once": {
-              "type": "boolean"
-            },
-            "content": {
-              "type": "string",
-              "max": 1000
-            }
-          },
-          "required": [
-            "to",
-            "code",
-            "role"
-          ]
-        }
-      },
-      "id": "bafkreihfftvb25f4sr3hfpgw2jsffwxms3ovc54cs6zx2swcugfpmrmory",
-      "indexes": {
-        "body.to": [
-          "exact"
-        ],
-        "body.code": [
-          "exact"
-        ]
-      }
     },
     {
       "name": "channel-message (the spec's)",
@@ -7042,12 +6675,6 @@
                 "size": {
                   "type": "integer",
                   "min": 1
-                },
-                "secret": {
-                  "type": "key",
-                  "role": [
-                    "file"
-                  ]
                 }
               },
               "required": [
@@ -7080,7 +6707,7 @@
           ]
         }
       },
-      "id": "bafkreibxxwhun7prj4jpxuh622xvzyg7xowh2xpe6fmfjoqt57znqo66ge",
+      "id": "bafkreidbeabhtvrvrrvey52fcr5ues777lqzaqj3tfubegtnvjkq3s6tma",
       "indexes": {
         "body.manifest.cid": [
           "exact"
@@ -7120,12 +6747,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -7161,12 +6782,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -7276,12 +6891,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "width": {
                         "type": "integer",
                         "min": 1
@@ -7322,12 +6931,6 @@
                             "size": {
                               "type": "integer",
                               "min": 1
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             },
                             "width": {
                               "type": "integer",
@@ -7376,12 +6979,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -7429,12 +7026,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "durationMs": {
                         "type": "integer",
                         "min": 1
@@ -7469,12 +7060,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -7515,12 +7100,6 @@
                       "size": {
                         "type": "integer",
                         "min": 0
-                      },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
                       },
                       "name": {
                         "type": "string",
@@ -7608,7 +7187,7 @@
           ]
         }
       },
-      "id": "bafkreih3tadkoyqupm3a6urpq5lfcmdragzaek4g3ncj657jusbgk3lmvi",
+      "id": "bafkreidf6ipnvzzoo2o7qa2keswxbbdisfha7xaudd5gsk3qbmouh4xzpu",
       "indexes": {
         "body.repository": [
           "exact"
@@ -7664,12 +7243,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -7705,12 +7278,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -7820,12 +7387,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "width": {
                         "type": "integer",
                         "min": 1
@@ -7866,12 +7427,6 @@
                             "size": {
                               "type": "integer",
                               "min": 1
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             },
                             "width": {
                               "type": "integer",
@@ -7920,12 +7475,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -7973,12 +7522,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "durationMs": {
                         "type": "integer",
                         "min": 1
@@ -8013,12 +7556,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -8059,12 +7596,6 @@
                       "size": {
                         "type": "integer",
                         "min": 0
-                      },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
                       },
                       "name": {
                         "type": "string",
@@ -8183,12 +7714,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   }
                 },
                 "required": [
@@ -8222,7 +7747,7 @@
           ]
         }
       },
-      "id": "bafkreia5cqyljz4ef5u7vll2ns63gtthf2nyut3baayeffwn6qnmrrhxvy",
+      "id": "bafkreihzkdwyzz6h436j7my5xqk7rhqbq2n753n7qpqp3xluymaxp3254i",
       "indexes": {
         "body.repository": [
           "exact"
@@ -8584,12 +8109,6 @@
                 "min": 1,
                 "max": 524288
               },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
-              },
               "width": {
                 "type": "integer",
                 "min": 1
@@ -8625,12 +8144,6 @@
                   "size": {
                     "type": "integer",
                     "min": 1
-                  },
-                  "secret": {
-                    "type": "key",
-                    "role": [
-                      "file"
-                    ]
                   },
                   "width": {
                     "type": "integer",
@@ -8680,12 +8193,6 @@
                 "type": "integer",
                 "min": 1,
                 "max": 131072
-              },
-              "secret": {
-                "type": "key",
-                "role": [
-                  "file"
-                ]
               },
               "width": {
                 "type": "integer",
@@ -8926,12 +8433,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "width": {
                         "type": "integer",
                         "min": 1
@@ -8972,12 +8473,6 @@
                             "size": {
                               "type": "integer",
                               "min": 1
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             },
                             "width": {
                               "type": "integer",
@@ -9026,12 +8521,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -9079,12 +8568,6 @@
                         "type": "integer",
                         "min": 1
                       },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
-                      },
                       "durationMs": {
                         "type": "integer",
                         "min": 1
@@ -9119,12 +8602,6 @@
                               "type": "integer",
                               "min": 1,
                               "max": 524288
-                            },
-                            "secret": {
-                              "type": "key",
-                              "role": [
-                                "file"
-                              ]
                             }
                           },
                           "required": [
@@ -9165,12 +8642,6 @@
                       "size": {
                         "type": "integer",
                         "min": 0
-                      },
-                      "secret": {
-                        "type": "key",
-                        "role": [
-                          "file"
-                        ]
                       },
                       "name": {
                         "type": "string",
@@ -9267,7 +8738,7 @@
           "open": true
         }
       },
-      "id": "bafkreibaqu2se2ygyw4spbvfmcgxlobkb4d2bz6ixf2wevos6xhzup5s4u",
+      "id": "bafkreihx27smh2q3aswoog3dyhiggs5hbskduk2whki3ulk4nfjfhzzlnq",
       "indexes": {
         "body.content": [
           "text"
@@ -10198,7 +9669,7 @@
           ]
         }
       },
-      "reason": "definition.slot.from: a is neither author, space nor body. and a field"
+      "reason": "definition.slot.from: a is neither author nor body. and a field"
     },
     {
       "name": "from naming a field not in fields",
@@ -10220,7 +9691,7 @@
           ]
         }
       },
-      "reason": "definition.slot.from: body.b is neither author, space nor body. and a field"
+      "reason": "definition.slot.from: body.b is neither author nor body. and a field"
     },
     {
       "name": "from naming the slot itself",
@@ -10237,7 +9708,7 @@
           ]
         }
       },
-      "reason": "definition.slot.from: slot is neither author, space nor body. and a field"
+      "reason": "definition.slot.from: slot is neither author nor body. and a field"
     },
     {
       "name": "a role that isn't in an array",

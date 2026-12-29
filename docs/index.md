@@ -15,8 +15,8 @@ file in [Media and emoji](../kinds/media.md).
 | Current version | Which of an address's versions counts | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
 | Definition | What a kind says of its records | [03](../spec/03-definitions.md) |
 | Facet | A range of text that is a link, a mention or styled | [Facets](../kinds/fields.md#facets) |
-| File server | Where people put files, and anyone reads them by CID | [15](../spec/15-files.md) |
-| Gateway | What passes relays' pushes on to Apple and Google | [14 §5](../spec/14-push.md#5-gateways) |
+| File server | Where people put files, and anyone reads them by CID | [14](../spec/14-files.md) |
+| Gateway | What passes relays' pushes on to Apple and Google | [13 §5](../spec/13-push.md#5-gateways) |
 | Home | A relay that holds all someone publishes | [11](../spec/11-homes.md) |
 | Identity | A DID with a root key in it | [01 §1](../spec/01-keys.md#1-the-identity) |
 | Key record | What issues, changes and revokes a signing key | [01 §4](../spec/01-keys.md#4-key-records) |
@@ -26,7 +26,7 @@ file in [Media and emoji](../kinds/media.md).
 | Nobody | `did:null:null`, the author of unsigned records | [01 §1.1](../spec/01-keys.md#11-nobody) |
 | Operation | Something a service does, which a token can be limited to | [09 §8](../spec/09-authentication.md#8-operations) |
 | Readers | The only ones relays serve a record to | [08 §12](../spec/08-queries.md#12-readers) |
-| Registration | What an app is pushed, and where | [14 §1](../spec/14-push.md#1-registrations) |
+| Registration | What an app is pushed, and where | [13 §1](../spec/13-push.md#1-registrations) |
 | Regular | Of a record: never changes | [02 §2](../spec/02-records.md#2-the-envelope) |
 | Room | A private conversation of up to 64 people | [Room](../kinds/room.md) |
 | Root key | What signs the identity's other keys, and is the identity | [01 §2](../spec/01-keys.md#2-keys) |
@@ -34,10 +34,9 @@ file in [Media and emoji](../kinds/media.md).
 | Scheduled | Of a record: held by a relay until its time comes | [07 §7](../spec/07-relays.md#7-scheduled-records) |
 | Secret | An identity's seed, as text or as a picture | [01 §10.1](../spec/01-keys.md#101-as-text), [The secret ankh](secret-ankh.md) |
 | Seed | The 24 bytes that an identity's root and encryption keys are made from | [01 §10](../spec/01-keys.md#10-the-seed) |
-| Signer | What holds someone's keys and signs for apps | [13](../spec/13-signers.md) |
-| Space | Records that aren't public | [12](../spec/12-spaces.md) |
+| Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
 | Subscription | A query that stays open | [08 §10](../spec/08-queries.md#10-subscriptions) |
-| Target | Where to push, and the keys for it | [14 §2](../spec/14-push.md#2-targets) |
+| Target | Where to push, and the keys for it | [13 §2](../spec/13-push.md#2-targets) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [02 §8](../spec/02-records.md#8-validation) |
 | Unlisted | Of a record: found only by who knows a value in it | [08 §12.1](../spec/08-queries.md#121-unlisted-records) |
 | Work | Computing done for one record, proved by its `work`, and counted in bits | [02 §7](../spec/02-records.md#7-proof-of-work) |
@@ -50,18 +49,17 @@ The envelope, the same for every kind ([02 §2](../spec/02-records.md#2-the-enve
 | --- | --- | --- |
 | `author` | Whose record it is | [02 §2.2](../spec/02-records.md#22-author) |
 | `body` | What it says, as its kind defines | [02 §3](../spec/02-records.md#3-the-body) |
-| `client` | The app that made it | [02 §2.10](../spec/02-records.md#210-client) |
-| `expires` | When it ends | [02 §2.9](../spec/02-records.md#29-expires) |
+| `client` | The app that made it | [02 §2.9](../spec/02-records.md#29-client) |
+| `expires` | When it ends | [02 §2.8](../spec/02-records.md#28-expires) |
 | `id` | Its hash | [02 §2.1](../spec/02-records.md#21-id) |
 | `key` | The name of the key that signed it | [02 §2.3](../spec/02-records.md#23-key) |
 | `kind` | The hash of its definition | [02 §2.4](../spec/02-records.md#24-kind) |
 | `published` | When it was first published | [02 §2.6](../spec/02-records.md#26-published) |
-| `sig` | The signature of its id | [02 §2.13](../spec/02-records.md#213-sig) |
+| `sig` | The signature of its id | [02 §2.12](../spec/02-records.md#212-sig) |
 | `slot` | Which of its author's records of the kind it is | [02 §2.5](../spec/02-records.md#25-slot) |
-| `source` | What it's a copy of | [02 §2.11](../spec/02-records.md#211-source) |
-| `space` | The space it is in | [02 §2.8](../spec/02-records.md#28-space) |
+| `source` | What it's a copy of | [02 §2.10](../spec/02-records.md#210-source) |
 | `updated` | When this version was made | [02 §2.7](../spec/02-records.md#27-updated) |
-| `work` | Proofs of work done on it, by algorithm | [02 §2.12](../spec/02-records.md#212-work) |
+| `work` | Proofs of work done on it, by algorithm | [02 §2.11](../spec/02-records.md#211-work) |
 
 ## In `meta`
 
@@ -223,7 +221,7 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 | `/count` | How many records match | [08 §11](../spec/08-queries.md#11-counts) |
 | `/files/<kind>.json` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |
 | `/info` | What the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
-| `/push`, `/push/<id>` | Push notifications | [14 §1](../spec/14-push.md#1-registrations) |
+| `/push`, `/push/<id>` | Push notifications | [13 §1](../spec/13-push.md#1-registrations) |
 | `/query` | Records that match, as a page or a stream | [08 §1](../spec/08-queries.md#1-a-query), [08 §10](../spec/08-queries.md#10-subscriptions) |
 | `/records` | Publishing | [07 §2](../spec/07-relays.md#2-publishing-records) |
 | `/scheduled`, `/scheduled/<id>` | Records to be published later | [07 §7](../spec/07-relays.md#7-scheduled-records) |
@@ -232,23 +230,23 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 | `Link` | Where the schema of an answer is | [07 §1.7](../spec/07-relays.md#17-schemas) |
 | `WWW-Authenticate` | What a service asks | [09 §5](../spec/09-authentication.md#5-refusals) |
 
-And of a file server ([15 §1](../spec/15-files.md#1-a-file-server)), which has
+And of a file server ([14 §1](../spec/14-files.md#1-a-file-server)), which has
 `/info` and `/records` too:
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `/files` | The files it keeps for someone | [15 §4](../spec/15-files.md#4-keeping-files-without-sending-them), [15 §5](../spec/15-files.md#5-listing) |
-| `/files/<cid>` | A file | [15 §2](../spec/15-files.md#2-reading), [15 §3](../spec/15-files.md#3-uploading), [15 §6](../spec/15-files.md#6-deleting) |
-| `/files/<cid>.<ext>` | A file, read as the type its extension says | [15 §2.1](../spec/15-files.md#21-extensions) |
+| `/files` | The files it keeps for someone | [14 §4](../spec/14-files.md#4-keeping-files-without-sending-them), [14 §5](../spec/14-files.md#5-listing) |
+| `/files/<cid>` | A file | [14 §2](../spec/14-files.md#2-reading), [14 §3](../spec/14-files.md#3-uploading), [14 §6](../spec/14-files.md#6-deleting) |
+| `/files/<cid>.<ext>` | A file, read as the type its extension says | [14 §2.1](../spec/14-files.md#21-extensions) |
 
 ## Errors
 
-A relay's, and a file server's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [13 §2.2](../spec/13-signers.md#22-errors).
+A relay's, and a file server's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [12 §2.2](../spec/12-signers.md#22-errors).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `auth-required` | Say who you are | [09 §7](../spec/09-authentication.md#7-relays) |
-| `blocked` | The author, client or file is blocked | [07 §1.6](../spec/07-relays.md#16-errors), [15 §3](../spec/15-files.md#3-uploading) |
+| `blocked` | The author, client or file is blocked | [07 §1.6](../spec/07-relays.md#16-errors), [14 §3](../spec/14-files.md#3-uploading) |
 | `challenge-required` | Meet a challenge first | [10 §2](../spec/10-policy.md#2-challenges) |
 | `conflict` | The version it replaces isn't the current one | [07 §2.1](../spec/07-relays.md#21-replacing-a-version) |
 | `deleted` | It was deleted | [04 §5](../spec/04-versions.md#5-deletion) |
@@ -259,12 +257,11 @@ A relay's, and a file server's ([07 §1.6](../spec/07-relays.md#16-errors)). A s
 | `key-expired` | Made after the key's `until` | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
 | `key-missing` | Publish the key record first | [07 §3](../spec/07-relays.md#3-keys) |
 | `key-revoked` | The key may have leaked | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
-| `not-found` | The relay has no such definition, scheduled record or registration, or the server no such file | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [07 §7.3](../spec/07-relays.md#73-listing-and-canceling), [14 §1.3](../spec/14-push.md#13-removing), [15 §2](../spec/15-files.md#2-reading) |
+| `not-found` | The relay has no such definition, scheduled record or registration, or the server no such file | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [07 §7.3](../spec/07-relays.md#73-listing-and-canceling), [13 §1.3](../spec/13-push.md#13-removing), [14 §2](../spec/14-files.md#2-reading) |
 | `rate-limited` | Too many requests | [07 §1.6](../spec/07-relays.md#16-errors) |
-| `refused` | None of the relay's rules takes it, or the file server doesn't take its type | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [15 §3](../spec/15-files.md#3-uploading) |
-| `restricted` | The identity is not allowed, or its token is for other operations | [10 §1](../spec/10-policy.md#1-relay-information), [12 §6.1](../spec/12-spaces.md#61-publishing), [09 §8](../spec/09-authentication.md#8-operations) |
-| `space-missing` | Publish the space first, or it is hidden | [12 §6.1](../spec/12-spaces.md#61-publishing) |
-| `too-large` | Over a limit | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [10 §1.2](../spec/10-policy.md#12-limits), [15 §3](../spec/15-files.md#3-uploading) |
+| `refused` | None of the relay's rules takes it, or the file server doesn't take its type | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [14 §3](../spec/14-files.md#3-uploading) |
+| `restricted` | The identity is not allowed, or its token is for other operations | [10 §1](../spec/10-policy.md#1-relay-information), [09 §8](../spec/09-authentication.md#8-operations) |
+| `too-large` | Over a limit | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [10 §1.2](../spec/10-policy.md#12-limits), [14 §3](../spec/14-files.md#3-uploading) |
 | `unsupported` | A form or query the relay can't do | [08 §13](../spec/08-queries.md#13-what-relays-index) |
 
 ## A relay's limits
@@ -278,11 +275,11 @@ In `/info` ([10 §1.2](../spec/10-policy.md#12-limits)), at least these.
 | `maxIncluded` | 1,000 records included with a page | [08 §9](../spec/08-queries.md#9-includes) |
 | `maxIncludes` | 8 includes in a query | [08 §9](../spec/08-queries.md#9-includes) |
 | `maxLimit` | 100 records sent | [08 §1](../spec/08-queries.md#1-a-query) |
-| `maxPushBytes` | 65,536 bytes of a registration | [14 §1.1](../spec/14-push.md#11-registering) |
-| `maxPushQueries` | 10 queries in one | [14 §1.1](../spec/14-push.md#11-registering) |
+| `maxPushBytes` | 65,536 bytes of a registration | [13 §1.1](../spec/13-push.md#11-registering) |
+| `maxPushQueries` | 10 queries in one | [13 §1.1](../spec/13-push.md#11-registering) |
 | `maxQueryBytes` | 4,194,304 bytes of a query's body | [10 §1.2](../spec/10-policy.md#12-limits) |
 | `maxQueryValues` | 1,000 values in one `$in` | [10 §1.2](../spec/10-policy.md#12-limits) |
-| `maxRegistrations` | 20 for push notifications, of an identity | [14 §1.1](../spec/14-push.md#11-registering) |
+| `maxRegistrations` | 20 for push notifications, of an identity | [13 §1.1](../spec/13-push.md#11-registering) |
 | `maxScheduled` | 100 records scheduled, of an identity | [07 §7.1](../spec/07-relays.md#71-scheduling) |
 | `maxScheduleDays` | 90 days ahead that one can be | [07 §7.1](../spec/07-relays.md#71-scheduling) |
 | `maxSubqueries` | 4 subqueries in a query | [08 §8](../spec/08-queries.md#8-joins) |
@@ -305,20 +302,18 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `container-image` | What a name and tag of a container's image stand for | [Container image](../kinds/container-image.md) |
 | `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
+| `draft` | A record that isn't finished | [Draft](../kinds/draft.md) |
 | `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
 | `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes, and the servers that hold their files | [11 §1](../spec/11-homes.md#1-the-homes-record) |
-| `invitation` | A code that lets someone into a space | [Invitation](../kinds/invitation.md) |
 | `issue-status` | What became of an issue or a pull request | [Issue status](../kinds/issue-status.md) |
 | `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
-| `join-request` | Asks a space's owner to be let in | [Join request](../kinds/join-request.md) |
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `list` | A list of people, records or anything else | [List](../kinds/list.md) |
 | `list-item` | One thing on a list | [List item](../kinds/list-item.md) |
-| `member` | A member of a space | [12 §3](../spec/12-spaces.md#3-members) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
@@ -326,6 +321,8 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
 | `poll` | A question with answers to choose from | [Poll](../kinds/poll.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
+| `private-bookmark` | Something someone wants to find again | [Private bookmark](../kinds/private-bookmark.md) |
+| `private-follow` | Whom or what someone follows, known only to them | [Private follow](../kinds/private-follow.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
 | `pull-request` | Commits for a repository to take | [Pull request](../kinds/pull-request.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
@@ -338,7 +335,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room-leave` | That someone left a room | [Room leave](../kinds/room-leave.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `site` | A website | [Site](../kinds/site.md) |
-| `space` | A space | [12 §1](../spec/12-spaces.md#1-the-space-record) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
 | `tip-receipt` | That a tip arrived | [Tip receipt](../kinds/tip-receipt.md) |
@@ -347,20 +343,20 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 ## Signers' methods
 
-[13 §3](../spec/13-signers.md#3-methods).
+[12 §3](../spec/12-signers.md#3-methods).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `connect` | Asks for an identity | [13 §3.1](../spec/13-signers.md#31-connect) |
-| `decrypt` | Opens a record's encrypted and sealed fields | [13 §3.4](../spec/13-signers.md#34-decrypt) |
-| `derive` | Gives a secret of the app's own | [13 §3.5](../spec/13-signers.md#35-derive) |
-| `disconnect` | Lets go of an identity | [13 §3.2](../spec/13-signers.md#32-disconnect) |
-| `issue` | Makes a key | [13 §3.6](../spec/13-signers.md#36-issue) |
-| `nostr-key` | Gives the identity's Nostr key | [13 §3.8](../spec/13-signers.md#38-nostr-key) |
-| `nostr-nip04-decrypt` | Decrypts by NIP-04 | [13 §3.13](../spec/13-signers.md#313-nostr-nip04-decrypt) |
-| `nostr-nip04-encrypt` | Encrypts by NIP-04 | [13 §3.12](../spec/13-signers.md#312-nostr-nip04-encrypt) |
-| `nostr-nip44-decrypt` | Decrypts by NIP-44 | [13 §3.11](../spec/13-signers.md#311-nostr-nip44-decrypt) |
-| `nostr-nip44-encrypt` | Encrypts by NIP-44 | [13 §3.10](../spec/13-signers.md#310-nostr-nip44-encrypt) |
-| `nostr-sign` | Signs a Nostr event | [13 §3.9](../spec/13-signers.md#39-nostr-sign) |
-| `revoke` | Revokes a key | [13 §3.7](../spec/13-signers.md#37-revoke) |
-| `sign` | Signs a record | [13 §3.3](../spec/13-signers.md#33-sign) |
+| `connect` | Asks for an identity | [12 §3.1](../spec/12-signers.md#31-connect) |
+| `decrypt` | Opens a record's encrypted and sealed fields | [12 §3.4](../spec/12-signers.md#34-decrypt) |
+| `derive` | Gives a secret of the app's own | [12 §3.5](../spec/12-signers.md#35-derive) |
+| `disconnect` | Lets go of an identity | [12 §3.2](../spec/12-signers.md#32-disconnect) |
+| `issue` | Makes a key | [12 §3.6](../spec/12-signers.md#36-issue) |
+| `nostr-key` | Gives the identity's Nostr key | [12 §3.8](../spec/12-signers.md#38-nostr-key) |
+| `nostr-nip04-decrypt` | Decrypts by NIP-04 | [12 §3.13](../spec/12-signers.md#313-nostr-nip04-decrypt) |
+| `nostr-nip04-encrypt` | Encrypts by NIP-04 | [12 §3.12](../spec/12-signers.md#312-nostr-nip04-encrypt) |
+| `nostr-nip44-decrypt` | Decrypts by NIP-44 | [12 §3.11](../spec/12-signers.md#311-nostr-nip44-decrypt) |
+| `nostr-nip44-encrypt` | Encrypts by NIP-44 | [12 §3.10](../spec/12-signers.md#310-nostr-nip44-encrypt) |
+| `nostr-sign` | Signs a Nostr event | [12 §3.9](../spec/12-signers.md#39-nostr-sign) |
+| `revoke` | Revokes a key | [12 §3.7](../spec/12-signers.md#37-revoke) |
+| `sign` | Signs a record | [12 §3.3](../spec/12-signers.md#33-sign) |

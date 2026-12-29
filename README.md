@@ -86,8 +86,9 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
   follows, so a relay builds the home feed itself
   ([08](spec/08-queries.md)).
 - **Private things stay private.** Messages are encrypted under a secret shared
-  with ML-KEM-768 ([06](spec/06-encryption.md)), and spaces hold records that only their
-  members can read, on any relay ([12](spec/12-spaces.md)).
+  with ML-KEM-768 ([06](spec/06-encryption.md)), and relays give nobody else what
+  someone keeps for themselves, such as mutes and drafts
+  ([08 §12](spec/08-queries.md#12-readers)).
 
 ## Read the specification
 
@@ -114,15 +115,14 @@ Everything is Markdown, and reads well right here. Start with the
 | [09 Authentication](spec/09-authentication.md) | Signing in to relays, and to any website or API |
 | [10 Relay policy](spec/10-policy.md) | What a relay may choose: its rules, limits and challenges |
 | [11 Homes](spec/11-homes.md) | The relays that hold all someone publishes |
-| [12 Spaces](spec/12-spaces.md) | Records only members can read, enforced by any relay |
 
 **Built on top**
 
 | | |
 | --- | --- |
-| [13 Signers](spec/13-signers.md) | What apps ask of whatever holds the keys |
-| [14 Push notifications](spec/14-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
-| [15 Files](spec/15-files.md) | Where pictures, videos and other files are uploaded, and found by their CIDs |
+| [12 Signers](spec/12-signers.md) | What apps ask of whatever holds the keys |
+| [13 Push notifications](spec/13-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
+| [14 Files](spec/14-files.md) | Where pictures, videos and other files are uploaded, and found by their CIDs |
 
 ### Kinds
 

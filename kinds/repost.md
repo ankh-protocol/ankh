@@ -53,7 +53,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -65,7 +64,6 @@ The exact definition, whose hash is the kind's id
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },

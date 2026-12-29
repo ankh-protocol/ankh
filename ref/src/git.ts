@@ -4,17 +4,15 @@
 
 import { parseAddress } from './address.ts';
 import { canonical, fail, isObject, isWellFormedCid, rawCid, utf8 } from './codec.ts';
-import { decryptFile, encryptedFileSize, encryptFile } from './files.ts';
 import { compilePattern } from './iregexp.ts';
-import { checkValue, GIT_OBJECT_PATTERN, ISSUE_KIND, ISSUE_STATUS_KIND, PULL_REQUEST_KIND } from './kinds.ts';
+import { GIT_OBJECT_PATTERN, ISSUE_KIND, ISSUE_STATUS_KIND, PULL_REQUEST_KIND } from './kinds.ts';
 import { uriOf, type AnkhRecord } from './record.ts';
 import { isFile, manifestJson } from './sites.ts';
 
-/** A file as a repository's records name it: its `cid` is of its bytes on a server, and its `size` before it's encrypted, if it has a `secret` (06 §3). */
+/** A file as a repository's records name it. */
 export type GitFile = {
   cid: string;
   size: number;
-  secret?: string;
 };
 
 /** A pack of a repository, and the objects that whoever has them all, with what they lead to, needs none of it (kinds/repository-state.md#packs). */
@@ -49,7 +47,6 @@ function checkFile(x: unknown, at: string): asserts x is GitFile {
   if (!isObject(x)) fail('invalid', `${at}: must be an object`);
   if (!isWellFormedCid(x.cid)) fail('invalid', `${at}.cid: must be a CID`);
   if (!Number.isSafeInteger(x.size) || (x.size as number) < 1) fail('invalid', `${at}.size: must be an integer from 1`);
-  if (x.secret !== undefined) checkValue({ type: 'key', role: ['file'] }, x.secret, `${at}.secret`, {});
 }
 
 /** Checks a manifest against kinds/repository-state.md#the-manifest. Members it doesn't name are ignored. */
@@ -82,31 +79,25 @@ export function checkRepositoryManifest(x: unknown): asserts x is RepositoryMani
   if (Object.keys(x.refs).length > 0 && x.packs.length === 0) fail('invalid', 'manifest.packs: has none, though there are refs');
 }
 
-/** The bytes to upload of a file of a repository's, encrypted if it's given a secret, and what names it. */
-export function encodeGitFile(plain: Uint8Array, secret?: string): { bytes: Uint8Array; file: GitFile } {
-  const bytes = secret === undefined ? plain : encryptFile(secret, plain);
-  return { bytes, file: { cid: rawCid(bytes), size: plain.length, ...(secret === undefined ? {} : { secret }) } };
+/** What names a file of a repository's. */
+export const gitFile = (bytes: Uint8Array): GitFile => ({ cid: rawCid(bytes), size: bytes.length });
+
+/** The bytes a server sent of a file. Throws unless they are the ones named. */
+export function checkGitFile(bytes: Uint8Array, file: GitFile): Uint8Array {
+  if (!isFile(bytes, file)) fail('invalid', `not the bytes of ${file.cid}`);
+  return bytes;
 }
 
-/** How many bytes a server sends of a file: a reader stops there. */
-export const sentSize = (file: GitFile): number => (file.secret === undefined ? file.size : encryptedFileSize(file.size));
-
-/** What's in a file, from the bytes a server sent of it. Throws unless they are the ones named. */
-export function openGitFile(bytes: Uint8Array, file: GitFile): Uint8Array {
-  if (!isFile(bytes, { cid: file.cid, size: sentSize(file) })) fail('invalid', `not the bytes of ${file.cid}`);
-  return file.secret === undefined ? bytes : decryptFile(file.secret, file.size, bytes);
-}
-
-/** The bytes of a manifest to upload, encrypted if it's given a secret, and what a repository's state says of them. */
-export function encodeRepositoryManifest(manifest: RepositoryManifest, secret?: string): { bytes: Uint8Array; manifest: GitFile } {
+/** The bytes of a manifest to upload, and what a repository's state says of them. */
+export function encodeRepositoryManifest(manifest: RepositoryManifest): { bytes: Uint8Array; manifest: GitFile } {
   checkRepositoryManifest(manifest);
-  const { bytes, file } = encodeGitFile(utf8(canonical(manifest)), secret);
-  return { bytes, manifest: file };
+  const bytes = utf8(canonical(manifest));
+  return { bytes, manifest: gitFile(bytes) };
 }
 
 /** The manifest these bytes are, checked against what a repository's state says of it (kinds/repository-state.md#the-manifest). */
 export function parseRepositoryManifest(bytes: Uint8Array, ref: GitFile): RepositoryManifest {
-  const x = manifestJson(openGitFile(bytes, ref));
+  const x = manifestJson(checkGitFile(bytes, ref));
   checkRepositoryManifest(x);
   return x;
 }
@@ -136,7 +127,7 @@ export function issueState(issue: AnkhRecord, statuses: readonly AnkhRecord[]): 
   if (issue.kind !== ISSUE_KIND && issue.kind !== PULL_REQUEST_KIND) fail('invalid', 'neither an issue nor a pull request');
   const { repository, withdrawn } = issue.body;
   const owner = parseAddress(repository)?.author;
-  const own = statuses.find((s) => s.kind === ISSUE_STATUS_KIND && s.author === owner && s.space === issue.space && s.body.repository === repository && s.body.subject === uriOf(issue));
+  const own = statuses.find((s) => s.kind === ISSUE_STATUS_KIND && s.author === owner && s.body.repository === repository && s.body.subject === uriOf(issue));
   const status = own?.body.status as IssueState | undefined;
   return status !== undefined && status !== 'open' ? status : withdrawn === true ? 'withdrawn' : 'open';
 }

@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DELETION_KIND, Store, timestamp, uriOf, type AnkhRecord } from '../../ref/src/index.ts';
+import { DELETION_KIND, ERASURE_KIND, Store, timestamp, uriOf, type AnkhRecord } from '../../ref/src/index.ts';
 import { following, K, makeIdentity, reacting, record, storeWith, T0, text } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -63,7 +63,7 @@ test('a count that is kept follows what is stored, edited, deleted, dropped and 
       const e = stored.findLast((x) => x.author === who.identity && rand(3) === 0);
       if (e) s.publish(record(who, { kind: DELETION_KIND, at, body: e.slot === undefined ? { ids: [e.id] } : { addresses: [uriOf(e)] } }), who.identity);
     } else if (op === 10) {
-      if (rand(6) === 0) s.publish(record(who, { kind: DELETION_KIND, at, body: { identities: [who.identity] } }), who.identity);
+      if (rand(6) === 0) s.publish(record(who, { kind: ERASURE_KIND, signer: who.root, at, body: { identity: who.identity } }), who.identity);
       else s.dropOld();
     } else s.gone(backend.purgeExpired(timestamp(now)));
 

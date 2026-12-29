@@ -30,15 +30,12 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 - **What is followed elsewhere** ([Follow](follow.md#reading)) isn't on the relay.
   Naming the `protocol` leaves it out, so it doesn't count towards the relay's
   `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
-- Private follows ([Follow](follow.md)) are only in a feed that asks for them: an
-  `$or` of two conditions on `author`, the second's subquery naming their
-  `space`.
+- **To have those followed in private too** ([Private follow](private-follow.md)), the
+  subquery's `kind` is `{"$in": [<follow>, <private-follow>]}`. Only one's homes have
+  those, and only the author may read them, so the request is authenticated.
 - **Who and what is muted** ([Mute](mute.md)), the client leaves out, as it does
   reposts and quotes of them. Feeds often come from relays that aren't the
   reader's homes, and needn't know whom they mute.
-- **In a space**, filters name it, in subqueries and includes too. For
-  profiles, include the public ones as well, for members who have none there
-  ([In a space](profile.md#in-a-space)).
 - What several people reposted comes once for each. Clients SHOULD show it
   once.
 
@@ -62,7 +59,7 @@ reaction or repost is of something of the reader's before saying so. A
 [Tip](tip.md) is one too, until the reader, or their wallet, finds that it arrived.
 
 **As push notifications**, an app registers the same with each home
-([14 §1.1](../spec/14-push.md#11-registering)), and for new private
+([13 §1.1](../spec/13-push.md#11-registering)), and for new private
 conversations, which start with a wrap ([Room](room.md)). As every push is shown, the queries leave out what
 the reader wouldn't want to see: their own, those of people they have muted, and
 what is said in threads they have muted, or of them:

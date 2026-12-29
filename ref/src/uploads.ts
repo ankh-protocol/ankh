@@ -8,19 +8,19 @@ import type { ErrorCode } from './http.ts';
 import { compilePattern } from './iregexp.ts';
 import { MIRROR_PATTERN } from './kinds.ts';
 
-/** The operations of a file server (15 §8). */
+/** The operations of a file server (14 §8). */
 export const FILE_OPERATIONS = {
   upload: operationKind('file-upload'),
   list: operationKind('file-list'),
   delete: operationKind('file-delete'),
 } as const;
 
-/** The most files one request to keep them may name (15 §4). */
+/** The most files one request to keep them may name (14 §4). */
 export const MAX_KEEP = 1_000;
-/** The least that the largest file a server takes may be, and what it is if it doesn't say (15 §7). */
+/** The least that the largest file a server takes may be, and what it is if it doesn't say (14 §7). */
 export const MIN_FILE_LIMIT = 16_777_216;
 
-/** What a file server says of itself in `/info`, as `files` (15 §7). */
+/** What a file server says of itself in `/info`, as `files` (14 §7). */
 export interface FilesInfo {
   maxBytes?: number;
   types?: string[];
@@ -29,7 +29,7 @@ export interface FilesInfo {
   resumable?: boolean;
 }
 
-/** A file as its server lists it, and answers to an upload (15 §3, §5). */
+/** A file as its server lists it, and answers to an upload (14 §3, §5). */
 export interface KeptFile {
   cid: string;
   size: number;
@@ -37,13 +37,13 @@ export interface KeptFile {
   uploaded: string;
 }
 
-/** The body of `POST /files` (15 §4). */
+/** The body of `POST /files` (14 §4). */
 export interface KeepRequest {
   files: { cid: string; size: number }[];
   from?: string[];
 }
 
-/** What became of one file of a request to keep it (15 §4). */
+/** What became of one file of a request to keep it (14 §4). */
 export type KeepState = { cid: string; state: 'kept' | 'fetching' | 'missing' } | { cid: string; state: 'refused'; error: ErrorCode };
 
 const MIRROR = compilePattern(MIRROR_PATTERN);
@@ -51,7 +51,7 @@ const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as nu
 /** A media type, or all of one top-level type. */
 const TYPES = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/(\*|[a-z0-9][a-z0-9!#$&^_.+-]*)$/;
 
-/** The media types that extensions in a file's URL stand for (15 §2.1). For a type with several, the first is the one to use. */
+/** The media types that extensions in a file's URL stand for (14 §2.1). For a type with several, the first is the one to use. */
 export const FILE_EXTENSIONS: Readonly<Record<string, string>> = {
   avif: 'image/avif',
   gif: 'image/gif',
@@ -80,22 +80,22 @@ export const FILE_EXTENSIONS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Where the server at a base URL has a file (15 §1), with the extension of its media type, if that's given and has one
- * (15 §2.1). Leave out the type of what's in an encrypted file: its server isn't to know (06 §3).
+ * Where the server at a base URL has a file (14 §1), with the extension of its media type, if that's given and has one
+ * (14 §2.1). Leave out the type of what's in an encrypted file: its server isn't to know (06 §3).
  */
 export function fileAt(base: string, cid: string, type?: string): string {
   const extension = Object.keys(FILE_EXTENSIONS).find((x) => FILE_EXTENSIONS[x] === type);
   return `${base}/files/${cid}${extension === undefined ? '' : `.${extension}`}`;
 }
 
-/** Check the CID that names a file: `unsupported` if it's only well-formed (15 §1). */
+/** Check the CID that names a file: `unsupported` if it's only well-formed (14 §1). */
 export function checkFileCid(cid: unknown): asserts cid is string {
   if (!isWellFormedCid(cid)) fail('invalid', 'not a CID in the form 05 §2 allows');
   if (!isCid(cid)) fail('unsupported', 'a file is named by a CID of raw and sha2-256');
 }
 
 /**
- * Read what a `GET` has after `/files/`: a CID, and maybe an extension (15 §2.1), with the media type that stands for
+ * Read what a `GET` has after `/files/`: a CID, and maybe an extension (14 §2.1), with the media type that stands for
  * if it's one of those listed. Throws `invalid:` or `unsupported:`.
  */
 export function readFileName(name: string): { cid: string; type?: string } {
@@ -104,7 +104,7 @@ export function readFileName(name: string): { cid: string; type?: string } {
   return extension !== undefined && Object.hasOwn(FILE_EXTENSIONS, extension) ? { cid, type: FILE_EXTENSIONS[extension]! } : { cid };
 }
 
-/** Read the body of `POST /files` (15 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */
+/** Read the body of `POST /files` (14 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */
 export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): KeepRequest {
   if (!isObject(body)) fail('invalid', 'a request to keep files is an object with files');
   for (const m of Object.keys(body)) if (m !== 'files' && m !== 'from') fail('invalid', `a request to keep files has files and from, not ${m}`);
@@ -127,12 +127,12 @@ export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): 
   return body as unknown as KeepRequest;
 }
 
-/** Does a server whose `/info` has this take files of a type (15 §7)? */
+/** Does a server whose `/info` has this take files of a type (14 §7)? */
 export function takesType(info: FilesInfo, type: string): boolean {
   return info.types === undefined || info.types.some((t) => t === type || (t.endsWith('/*') && type.startsWith(t.slice(0, -1))));
 }
 
-/** Check a server's `files` in `/info` (15 §7). Members it doesn't know are ignored. Throws `invalid:`. */
+/** Check a server's `files` in `/info` (14 §7). Members it doesn't know are ignored. Throws `invalid:`. */
 export function checkFilesInfo(x: unknown): FilesInfo {
   if (!isObject(x)) fail('invalid', 'files is an object');
   if ('maxBytes' in x && !(isCount(x.maxBytes) && x.maxBytes >= MIN_FILE_LIMIT)) fail('invalid', `files: maxBytes is at least ${MIN_FILE_LIMIT}`);
@@ -160,7 +160,7 @@ export interface FileAnswer {
   end: number;
 }
 
-/** How a server that has a file answers a `GET` for it (15 §2). For `HEAD`, leave out `range`. The headers are all but CORS's. */
+/** How a server that has a file answers a `GET` for it (14 §2). For `HEAD`, leave out `range`. The headers are all but CORS's. */
 export function fileAnswer(cid: string, file: { size: number; type: string }, request: FileRequest = {}): FileAnswer {
   const etag = `"${cid}"`;
   const { size } = file;

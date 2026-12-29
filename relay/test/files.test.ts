@@ -1,4 +1,4 @@
-// A relay that is a file server too (15), over HTTP. What files do is tested in ../../files/: here, what the two share.
+// A relay that is a file server too (14), over HTTP. What files do is tested in ../../files/: here, what the two share.
 
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -68,7 +68,7 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   const none = await r.call('GET', pathOf('none'));
   assert.deepEqual([none.status, none.error], [404, 'not-found']);
 
-  // Refused as by any service, not as by a relay (15 §8).
+  // Refused as by any service, not as by a relay (14 §8).
   const missing = await r.put('ben\'s', { as: ben });
   assert.deepEqual([missing.status, missing.error, missing.json.key], [401, 'key-missing', ben.signing(0).id]);
   assert.match(missing.headers.get('www-authenticate')!, /keys="[^"]+\/ankh", error="key-missing"/);

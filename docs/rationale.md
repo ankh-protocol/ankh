@@ -333,7 +333,6 @@ Rejected: tags, and ActivityPub's free-for-all.
 | `d` tag | `slot` | Addressable records have an address |
 | `expiration` tag | `expires` | Relays enforce it |
 | `nonce` tag | `work` | Work without reading tags, or signing again, by an algorithm that can change |
-| `h` tag | `space` | Access control |
 | `client` tag | `client` | Every kind has it, and the app fills it in |
 | `proxy` tag | `source` | Copies of any kind are found by it |
 | `tags`, `content` | `body` | A structured, queryable body |
@@ -404,8 +403,8 @@ Rejected: top-level common fields, in the style of ActivityStreams.
   think about it.
 - One that isn't hashed can be left out for old software. One that is can't, so
   old software refuses every record that has it
-  ([02 §2.14](../spec/02-records.md#214-members-added-later)). For one that restricts
-  something, as `space` does, that's right. For one that only tells something, it's
+  ([02 §2.13](../spec/02-records.md#213-members-added-later)). For one that restricts
+  something, that's right. For one that only tells something, it's
   a loss, so those are best there from the start: `client`, and `source`.
 - An unknown member is unsupported, not invalid, and looked for before the `id` is
   checked. Old software can't tell a wrong `id` from a member that isn't in it.
@@ -428,7 +427,7 @@ Rejected:
 ### A copy names its original
 
 **`source` is the URI of what a record is a copy of**
-([02 §2.11](../spec/02-records.md#211-source)).
+([02 §2.10](../spec/02-records.md#210-source)).
 
 - People follow accounts of other networks from here, and bridges copy what those
   post. Without it, both turn up in a feed, and nothing tells that they're one.
@@ -456,15 +455,15 @@ Rejected:
 ### An app is named by its address
 
 **`client` is the address of a record about the app that made a record, and
-nothing else** ([02 §2.10](../spec/02-records.md#210-client)).
+nothing else** ([02 §2.9](../spec/02-records.md#29-client)).
 
 - It's in the envelope since it means the same whatever the kind, and the app
   fills it in without asking the author. As a field, only kinds that thought of it
   would have it, and every definition would repeat it.
 - An address is one app. Two may share a name, and anyone can write a name.
 - An app's new name or icon shows on all it ever made, and none of that is
-  repeated in each record. It's a string, as `space` is, so filters, `allow` and
-  joins need nothing new.
+  repeated in each record. It's a string, so filters, `allow` and joins need
+  nothing new.
 - Relays check no more than its form. The protocol relies on no standard kind, and
   a record shouldn't be refused for want of another about an app.
 - Records by nobody can't have it: which app made a wrap narrows down who sent it.
@@ -615,8 +614,7 @@ hints keyed by URI, since member names are camelCase.
 - Taking off everything from `?` gives the URI, so software that knows no links
   needs one line to read them. Nostr has `nevent`, `nprofile` and `naddr` for
   this, in an encoding of their own.
-- A kind can add parameters, such as a site's page or an invitation's code,
-  without a new form.
+- A kind can add parameters, such as a site's page, without a new form.
 
 The cost: anyone can put any relay in a link, to learn who opens it. So a client
 waits until its user opens it, as with any web link.
@@ -722,7 +720,7 @@ Rejected:
 - Otherwise every new form would make later records malformed to older
   software.
 - Only the forms that must be checked count: which members the record has, and its
-  own id, kind, key, author and space. Anywhere else a value need only be well-formed.
+  own id, kind, key and author. Anywhere else a value need only be well-formed.
 - Well-formed values are bounded in size, so unknown ones stay cheap.
 
 ## Kind definitions
@@ -747,14 +745,14 @@ AT Protocol's NSIDs, which resolve through DNS and so can change.
 ### What's in the protocol, and what's only a kind
 
 **If someone else could have published it as a kind, and every relay and
-signer would work the same, it isn't part of the protocol.** That leaves eight
+signer would work the same, it isn't part of the protocol.** That leaves six
 kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 
 - A post passes the test: relays store it, index it and delete it by its
   definition, and by nothing else. So do wraps, sites and the messages of
   channels, though they look like machinery.
-- `key`, `space`, `member`, `auth` and `encryption-key` don't: rules name
-  them. Nor does `homes`, which relays take from anyone whose keys they hold.
+- `key`, `auth` and `encryption-key` don't: rules name them. Nor does
+  `homes`, which relays take from anyone whose keys they hold.
   `deletion` does what any kind with `deletes` can, but relays ask less of it, and
   of `erasure`.
 - The test goes both ways. A rule in the protocol that named a standard kind
@@ -764,8 +762,8 @@ kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 - It shows in where things are: the [specification](../spec/README.md) has what every
   implementation needs, and [the kinds](../kinds/README.md) what an app picks from.
 - Its chapters go from what the rest is built on to what can be done without.
-  Identities are first, as every record is by one. Spaces are the last that
-  records and relays are built around, and signers and push build on both.
+  Identities are first, as every record is by one. Relays come after records, and
+  signers and push build on both.
 
 Turned down: one numbered list of documents for both. Social posts were
 chapter 13 of the protocol, which made them look like part of it, and anyone
@@ -792,26 +790,23 @@ them (`readers`) and delete them (`deleters`)**
   stays revoked. Now their definition says all three.
 - `from` also makes a version's key and limits fixed: other ones hash to
   another address.
-- Deletions needed two more: at least one of `ids`, `addresses` and `identities`
+- Deletions needed two more: at least one of `ids` and `addresses`
   (`requiredAny`), and that naming a record deletes it (`deletes`,
-  [below](#any-kind-may-delete)). What's named is always in the deletion's own
-  space, as roles in one mean nothing in another, so no member says so. Who may delete is said once, in the kind
+  [below](#any-kind-may-delete)). Who may delete is said once, in the kind
   deleted, not in the deletion.
 - `deleters` replaced the boolean `deletable`: no one, the author, or people
   the record names is one list. The author counts only if listed, there and
   in `readers`, so each list says all who may.
 - `deleters` takes the slot in any kind, but a body field only in a regular one.
   Versions of an address may name different people in their bodies, so whoever
-  deleted one could bring back another. All have the same slot, so whom an
-  invitation is to, say, can delete it.
+  deleted one could bring back another. All have the same slot, so
+  whoever it names can delete it.
 - `auth` needed one: never published (`publish` `refuse`). It's a bearer token,
   so a relay that stored one would hand it to anyone who asked. `publish`
   replaced the boolean `store`: kept, passed on, or refused is one choice,
   not two flags.
 - That an auth record names this service stays with what `auth` does: only the
   service it's sent to can tell, when it's used.
-- A member record naming the owner isn't invalid, only meaningless: the
-  owner has every role anyway, so a rule against it would guard nothing.
 - Wraps needed three: by nobody (`key` `null`), and read and deleted only
   by whom they're for (`readers`, `deleters`). `null` brings regular with it,
   since such a record has no author to edit it, and makes the kind say who
@@ -820,8 +815,8 @@ them (`readers`) and delete them (`deleters`)**
   nobody, and it's about the key, which is `null` in such a record. As a value
   of `key`, a root of nobody's can't be written.
 - What stays in [03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)
-  is what a kind does to other records or requests (revocation, authentication,
-  access), and what [spaces](#any-kind-may-be-in-a-space) are made of.
+  is what a kind does to other records or requests: revocation, deletion,
+  authentication.
 
 Rejected: a rule on whose records an id or address may name, such as only the
 author's own. No kind needed one, a relay can't check it of an id whose record it
@@ -919,7 +914,7 @@ and `erasure` have it.
   real one too.
 - It's one rule for both, which every relay reads in the definition. Before, that
   the root signs key records, and nothing else, was a rule about one kind's id.
-- It's named for the member it's about, as `slot`, `space` and `expires` are.
+- It's named for the member it's about, as `slot` and `expires` are.
   With `null`, for records by nobody, it says all that a record's `key` can be.
 - `deleters` must be `[]`. A signing key can delete any record its author may, so
   otherwise it could remove what it can't make.
@@ -1031,11 +1026,11 @@ Rejected:
 
 - Before, relays knew the kind `deletion` by its id. A better one would have
   a new id, which older relays would store and do nothing with.
-- Kinds can say more than that something is gone: a moderator's action with a
+- Kinds can say more than that something is gone: a withdrawal with a
   reason from a list, or a correction that takes a regular record's place in
   one step.
 - It gives no one new power. The kind of what's deleted says who may
-  (`deleters`), and a space who moderates, whatever kind does the deleting.
+  (`deleters`), whatever kind does the deleting.
 - The condition is the field's presence. One on a value, such as
   `"status": "deleted"`, would have to say what happens when it changes back.
   So a kind that deletes is regular, and never expires, or is deleted but
@@ -1043,21 +1038,18 @@ Rejected:
 - `meta.deletes` does what the one kind id did: finds every deletion, to copy
   or explain it, and limits keys. It is the one `meta` path `allow` takes, as
   the record and its definition fix it and every verifier has both.
-- Relays go easier on `deletion` alone: no challenge, and no role in a space.
-  Others could put a deletion of nothing on spam to get past both.
+- Relays go easier on `deletion` alone: no challenge.
+  Others could put a deletion of nothing on spam to get past one.
 
 The cost: "every kind but `deletion`" no longer keeps a key from deleting, and
 signers must look in the definition to warn. Rejected: effects in general.
 The protocol's other kinds have one use each: checking any record needs
-`key`, `auth` is part of a request, and `space`'s id is in every address in
-one. `member` could become a field that grants a role, once a second kind
-needs it.
+`key`, and `auth` is part of a request.
 
 ### Deleting everything takes the root
 
 **One record deletes all an identity published, and only the root can sign it**
-([04 §5.1](../spec/04-versions.md#51-deleting-everything)). In a space, signing
-keys can ([04 §5.2](../spec/04-versions.md#52-everything-in-a-space)).
+([04 §5.1](../spec/04-versions.md#51-deleting-everything)).
 
 - One by one, people can delete only what they find, a record they missed
   can be published again, and the deletions list all they had.
@@ -1068,8 +1060,8 @@ keys can ([04 §5.2](../spec/04-versions.md#52-everything-in-a-space)).
   tells them apart, so nothing needs undoing.
 - It's more than deleting one by one, a few hundred at a time, which a stolen signing key
   can still do. That takes a list of what there is, and time in which the key can
-  be revoked. An erasure is one record, reaches spaces the thief can't
-  read, and keeps out what a relay never had.
+  be revoked. An erasure is one record, and keeps out what a relay
+  never had.
 - It belongs with closing an identity, which takes the root anyway, to revoke its
   keys.
 - The kinds deleted still say who may, and wraps, whose `deleters` is their
@@ -1079,14 +1071,7 @@ keys can ([04 §5.2](../spec/04-versions.md#52-everything-in-a-space)).
   pay to.
 - It names its author, though it could be no one else, so that `deletes` and
   `meta.deletes` mean what they do in any kind.
-- In a space, signing keys do it, by the kind `deletion`: a moderator's root is
-  offline, and what's lost is one space's.
-- A public one reaches into spaces. Otherwise what's left would be what was
-  most private, in spaces its author may no longer be able to read. It names
-  none of them, so it reveals none.
-- In a space, moderators can remove all someone wrote there. Without it, they
-  would list a spammer's records while more arrive.
-- Earlier public deletions go, as they do nothing more. They could carry
+- Earlier deletions go, as they do nothing more. They could carry
   text, and they list what was deleted.
 - Key records stay: without them no one could check what's published later, or
   that a key was revoked.
@@ -1095,6 +1080,8 @@ The cost: whoever has lost their root can delete only what they can name.
 
 Rejected:
 
+- An `identities` field of `deletion`, beside `ids`. One kind would then need the root
+  for some of its records and not for others.
 - Letting any key do it, with signers that always ask. A thief's signer doesn't.
 - Lifting it if its key is later marked `compromised`. Someone who had meant it
   could undo it by mistake, years later.
@@ -1247,7 +1234,7 @@ Rejected:
 
 **ChaCha20-Poly1305 encrypts everything but pushes, each message under a key of
 its own, which HKDF makes** ([06 §2](../spec/06-encryption.md#2-sealing)). Web
-Push has its own cipher for those ([14 §3.3](../spec/14-push.md#33-the-message)).
+Push has its own cipher for those ([13 §3.3](../spec/13-push.md#33-the-message)).
 
 - A nonce used twice under one key breaks the cipher. With a key for each
   message, the nonce is always zero, and there's none to get wrong.
@@ -1398,7 +1385,7 @@ sentence.
 
 **A kind says which fields are encrypted and what's in them, and permission to
 decrypt is for one kind** ([03 §5.19](../spec/03-definitions.md#519-encrypted),
-[13 §3.4](../spec/13-signers.md#34-decrypt)).
+[12 §3.4](../spec/12-signers.md#34-decrypt)).
 
 - On Nostr, "always decrypt" covers everything. A wallet's seed that one app
   encrypted is open to any other app its user lets read their settings, and
@@ -1476,13 +1463,11 @@ beside its URL** ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
   larger the file; a power of two, as for sealed fields, would add up to 100%.
 
 **A kind says whether its files are encrypted.** Messages require it, so an app
-that forgets can't send one. Posts allow it, because one kind serves public
-posts and spaces: in a space it keeps the file from its server and from
-anyone with the URL. In public it hides little. Profiles allow it for the same reason.
+that forgets can't send one. Posts and profiles can't have it: whoever has the
+record could open the file, so it would hide nothing, and could look private.
 
-The costs: an app can forget to encrypt in a space, and nothing refuses the
-post, since types can't compare fields. A web client needs script to show an
-encrypted file. Someone removed from a space can still open what they read.
+The costs: a web client needs script to show an encrypted file. Someone who leaves a
+room can still open what they read.
 
 Rejected: `secret` as plain bytes, with the algorithm fixed for good or in a
 field beside it; one secret for all of a message's files, which would need a
@@ -1514,7 +1499,7 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 - A query typed by hand, for `curl` say, is redirected to that URL. So it
   needn't be in canonical form, and still shares the cache.
 - Always over TLS, though records are signed: a signature doesn't hide tokens,
-  spaces, push secrets or what someone reads, nor show that a revocation was
+  private follows, push secrets or what someone reads, nor show that a revocation was
   left out. Its key exchange must be post-quantum at the relay, whose operator
   chooses it, and only should be at the client, as a web app can't choose or see
   its browser's.
@@ -1935,7 +1920,7 @@ Rejected:
 
 - Without it, anyone could ask a relay for everyone's wraps, and learn who
   receives how many and when.
-- A filter must name the kind, as one must name a space: no other query's
+- A filter must name the kind: no other query's
   answer depends on who asks, so they still cache.
 - Asked for without authenticating, they're refused, not left out, or an app
   that forgot to sign in would say there are no messages.
@@ -2035,7 +2020,7 @@ Rejected:
   can name that instead, and clients do the same either way.
 - **A revocation is a version of the key record,** so it's sent the same way.
   The client brings it, as a user whose key was stolen signs in with another.
-- **`connect` gives the key's record** ([13 §3.1](../spec/13-signers.md#31-connect)),
+- **`connect` gives the key's record** ([12 §3.1](../spec/12-signers.md#31-connect)),
   or a website's page would have to ask a relay for its user's. A new user's may
   be on no relay that the app knows, so its first post would fail too.
 
@@ -2117,8 +2102,8 @@ Rejected:
 **Rules for records are filters**
 ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)).
 
-- What a relay asks depends on the record: its kind, its author, its topic,
-  whether it's in a space. A member for each, as `kinds`, or work by kind,
+- What a relay asks depends on the record: its kind, its author, its topic. A
+  member for each, as `kinds`, or work by kind,
   can't be combined, and each new policy would need another.
 - Clients and signers have the filters already, for a key's `allow`, which are
   decided from the record alone. So a client knows before it mines or signs.
@@ -2210,7 +2195,6 @@ it** ([09 §7.1](../spec/09-authentication.md#71-as-whom)).
 Rejected: no authentication at all. Anyone could then list who gets wraps, and
 keep the ciphertexts until the encryption is broken. Unlisted records avoid that
 only for those who already share a secret, and a stranger's first message can't.
-Spaces would need a new secret for everyone left each time a member is removed.
 
 ### Readers make identities
 
@@ -2227,7 +2211,7 @@ channel does
   there, and the identity sends its key record again. One that revokes a key
   stays, or whoever has the key could send an older version and bring it back.
 
-## Homes and spaces
+## Homes
 
 ### Homes, not a relay list
 
@@ -2272,129 +2256,45 @@ Rejected:
   something to find it.
 - One home. It could hide its users, or take them down with it.
 
-### Spaces are records
+### Private groups are encrypted
 
-**A space is records signed by its owner: the space and its members**
-([12](../spec/12-spaces.md)).
+**Relays keep no group's records for its members alone.** A private group is a
+[Room](../kinds/room.md), which relays carry and can't read, nor tell who is in.
 
-- Moderators remove records with deletions that name others' records
-  ([12 §4](../spec/12-spaces.md#4-removal)), not a kind of their own: the
-  schema and what relays do are a deletion's, and only who may name what
-  differs, which comparing authors tells.
+- **A record that relays keep from others is one they read themselves.** Every relay a
+  group is on could leak all of it, with signatures that prove who wrote what. People
+  would take it for private.
+- **It would be in everything.** Who may read depends on other records, at the time of
+  asking. So addresses, deletions, queries, subscriptions, limited keys and signers
+  would each need rules for records in a group, and every relay would have to get them
+  right, or leak.
+- What one person keeps to themselves needs none of that. The kind says that only its
+  author reads it ([Readers](#readers-for-records-to-a-few)), and encrypts what relays
+  have no use for.
+- A community that is public, but chooses whom it shows, is a matter of
+  [standings](#a-standing-is-one-authors-word-and-apps-choose-whose), and its
+  members' records stay theirs.
 
-- Authority is an identity, not a relay, so a space can live on several
-  relays and move.
-- Membership is ordinary records that can be queried and joined.
-- `space` is an envelope member, so relays without spaces refuse the record
-  rather than leak it.
-- Roles are fixed: `reader`, `writer`, `moderator`.
-
-The cost: a moderator's deletion reaches relays one by one. Rejected: NIP-29 groups owned
-by a relay, and, for groups, private kinds with readers listed in each
-record: membership would be copied into every record, and changing it would
-change none of them. For a record to a few, that is what `readers` is
-([Readers](#readers-for-records-to-a-few)).
-
-### Members can leave
-
-**A member record's `deleters` are its author and whom it's of**
-([12 §3](../spec/12-spaces.md#3-members)).
-
-- Nobody should be held in a space by an owner who's gone, or who won't let them go.
-- It's the same rule by which readers delete wraps sent to them: relays do nothing
-  new. And deleting everything of one's own, in a space or everywhere, takes the
-  membership along, as it should for whoever wants to be forgotten.
-
-### Joining is made of kinds
-
-**Someone asks with a `join-request`, perhaps with the code of an `invitation`, and
-the owner's side answers with a member record**
-([Join request](../kinds/join-request.md), [Invitation](../kinds/invitation.md)).
-
-- **Only the owner says who's a member**, so any relay can enforce it from records
-  alone, and none has to decide who gets in.
-- A request is outside the space, as its author can't write in it. `readers` keeps it
-  between them and the owner.
-- A moderator can invite without holding a key of the owner's. What they sign is
-  only an invitation, and whoever lets people in checks that they're still a
-  moderator.
-- An `invitation` can be revoked, ends by itself, and says how many it's good for.
-
-The cost: someone has to be there to let people in. An owner's app does it when it's
-open, and a program of theirs does it at once.
+The costs: a room takes up to 64 people, and nobody can search one but its members' own
+apps. Larger communities are [to do](todo.md#communities), and so are private
+repositories ([to do](todo.md#private-work)). They can be kinds, on what rooms use,
+with nothing new of relays.
 
 Rejected:
 
-- **A limited key of the owner's in the link.** It would work with nobody there, but
-  whoever has it could make themselves a moderator, throw others out, and let
-  in anyone. And the root would have to sign one for each link.
-- **Relays that let in whoever has a code.** Membership would then depend on which relay
-  was asked, and an owner's record would be made by someone else.
-- Member records by moderators. The author of a member record would no longer show
-  that it counts: that would depend on another record, at that time.
-
-### The space is part of the address
-
-**A record's address in a space starts with the space's address**
-([02 §5.1](../spec/02-records.md#51-a-records-uri)).
-
-- Otherwise a follow inside a space would collide with the public one.
-- The number of segments tells the forms apart, so there is no `at:space/`.
-
-### Any kind may be in a space
-
-**A definition doesn't say whether its records may be in a space, as any may**
-([12 §2](../spec/12-spaces.md#2-records-in-a-space)).
-
-- Whoever writes a record decides who it's for, and whoever made its kind can't
-  know. A record where nobody looks for it does no harm.
-- `readers` and `unlisted` work there too: each only narrows who may read.
-- **The exceptions are the protocol's own**, and relays know those kinds
-  already: keys, homes and `auth` records, which are for everyone, and what a
-  space is made of. A key revoked in a space would look revoked to its owner,
-  and to nobody else.
-- The schema of definitions is final
-  ([above](#the-schema-of-definitions-is-final)), so what's in it must be right
-  for good. This way spaces can change without it.
-
-The cost: nobody can define a kind that only a space's owner writes, such as
-pinned posts that moderators can't remove. Apps can show only the owner's, but a
-moderator can still delete them. Rejected: a member, `space`, that said whether a
-kind's records are in a space, and by its owner alone. Nearly every kind that
-had it said `forbidden`, to prevent nothing.
-
-### Filters name their spaces
-
-**A filter matches space records only if it names the space.** Private posts
-then never mix into public views, and the same rule applies to `allow` and
-signer permissions.
-
-### Spaces are hidden by default
-
-**Outsiders get the same answers as if the space didn't exist.**
-`visibility` opts in, as `listed` (the space record) or `public` (everything): one
-field with three values, rather than two flags, one implying the other.
-
-### Compared with AT Protocol's spaces
-
-[AT Protocol's spaces](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data)
-share the main design: an owner identity, access control rather than
-encryption, private member lists.
-
-| | AT Protocol | Ankh |
-| --- | --- | --- |
-| Records live | each member's PDS | the space's relays |
-| Who decides reads | short-lived credentials | relays, from member records |
-| Writes | anyone; the authority filters | non-writers refused |
-| Deniability | MAC, unsigned | signed; leaks are provable ([12 §8](../spec/12-spaces.md#8-what-spaces-dont-protect)) |
-| Apps | by space type | limited keys, signer permissions |
+- NIP-29's groups, owned by a relay. The group is gone with it.
+- Groups as records that their owner signs, and any relay enforces, as in
+  [AT Protocol's proposal](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data).
+  They could move between relays, but relays would still read them.
+- Readers listed in each record of a group. Membership would be copied into every
+  record, and changing it would change none of them.
 
 ## Signers
 
 ### One interface for signers
 
 **One set of requests, permissions and errors, which every transport carries as
-they are** ([13](../spec/13-signers.md)).
+they are** ([12](../spec/12-signers.md)).
 
 - Nostr has four signer interfaces (NIP-07, 46, 55, 5F), each different.
 - A transport only carries messages, so there's one API to learn, and a library
@@ -2436,7 +2336,7 @@ Rejected:
 
 **A request carries every definition the signer needs, and is refused without
 them, even by a signer that has them**
-([13 §2.3](../spec/13-signers.md#23-definitions)).
+([12 §2.3](../spec/12-signers.md#23-definitions)).
 
 - It's as [publishing](#definitions-travel-with-every-record) is, for the same
   reason: a client that left one out would work with a signer that knows the
@@ -2520,7 +2420,7 @@ Rejected:
 ### Signers say which methods they have
 
 **`connect` answers with the optional methods**
-([13 §3.1](../spec/13-signers.md#31-connect)).
+([12 §3.1](../spec/12-signers.md#31-connect)).
 
 - Most are required, so an app can count on them. `issue` and `revoke` can't
   be: they take the root, which is best kept off the phone that signs posts.
@@ -2532,7 +2432,7 @@ Rejected:
 ### Signers may have a Nostr key
 
 **A signer may give each identity one Nostr key, and sign Nostr events with
-it** ([13 §6.3](../spec/13-signers.md#63-the-nostr-key)).
+it** ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)).
 
 - Much that takes a Nostr signature is useful now, Nostr itself first.
 - People on Nostr can bring their key, and one app can post to both.
@@ -2573,7 +2473,7 @@ Rejected:
 ### Relays push
 
 **An app registers queries with the relay, and the relay sends what matches**
-([14](../spec/14-push.md)).
+([13](../spec/13-push.md)).
 
 - The relay already knows what an identity may read, and checks each record
   against open subscriptions as it arrives. A registration is one that
@@ -2588,7 +2488,7 @@ The cost: relays make requests, to URLs that strangers give them, and check
 records against more queries.
 
 Rejected: the app's own server subscribing for its users. For private messages
-and spaces it would have to sign in as each of them, and every app would hold
+and mutes it would have to sign in as each of them, and every app would hold
 all its users' interests in one place. And a relay calling any URL with the
 record, as drafts for Nostr do: whoever answers there reads it all, and it's
 one more server for web apps, which need none.
@@ -2597,7 +2497,7 @@ one more server for web apps, which need none.
 
 **A relay speaks only Web Push, and Apple and Google are behind a gateway that
 looks like a browser's push service**
-([14 §5](../spec/14-push.md#5-gateways)).
+([13 §5](../spec/13-push.md#5-gateways)).
 
 - Only an app's developer may push to it on Apple's and Google's services. So
   something of theirs has to be in the way, whatever the protocol. This way it
@@ -2624,7 +2524,7 @@ someone who has `auth`.
 ### The app makes the key pushes are signed with
 
 **`vapid` is the app's, given to each relay**
-([14 §2](../spec/14-push.md#2-targets)). Usually it's the sender's own.
+([13 §2](../spec/13-push.md#2-targets)). Usually it's the sender's own.
 
 - A browser gives a service worker one subscription, tied to one such key. With
   a key for each relay, an app would need a service worker for each of its
@@ -2638,7 +2538,7 @@ that misbehaves can only be stopped by subscribing anew.
 ### Rooms are registered for as someone else
 
 **What relays shouldn't tie to a user gets an identity and a target of its
-own** ([14 §4](../spec/14-push.md#4-what-an-app-does)). A push service must know
+own** ([13 §4](../spec/13-push.md#4-what-an-app-does)). A push service must know
 where the device is, but the relay needn't know that it's the device that hears
 of the user's mentions. Gateways give as many URLs for one device as it asks
 for, and no two can be told to be its.
@@ -2651,7 +2551,7 @@ of any app.
 ### Registrations aren't records
 
 **They're kept by a request, not published**
-([14 §1](../spec/14-push.md#1-registrations)).
+([13 §1](../spec/13-push.md#1-registrations)).
 
 - One is between a device and a relay, as a subscription is. Nobody else has
   anything to check.
@@ -2665,7 +2565,7 @@ one on several relays from several.
 
 ### Every push is as long
 
-**2,800 bytes, whatever is in it** ([14 §3.2](../spec/14-push.md#32-the-request)).
+**2,800 bytes, whatever is in it** ([13 §3.2](../spec/13-push.md#32-the-request)).
 
 - Its length would tell a push service a post from a message, or whose bio it
   is.
@@ -2678,7 +2578,7 @@ nothing would, and phones show each one.
 ### Bursts end in a catch-up
 
 **Once a relay has sent as many as it will, the last says only that there may
-be more** ([14 §3.1](../spec/14-push.md#31-which-records)). A post that ten
+be more** ([13 §3.1](../spec/13-push.md#31-which-records)). A post that ten
 thousand people react to would otherwise be ten thousand pushes, or some
 number after which the reader hears nothing and doesn't know it.
 
@@ -2689,7 +2589,7 @@ record that changes with each emoji.
 
 ### File servers of its own, and not Blossom's
 
-**A small HTTP API puts files at `/files/<cid>`** ([15](../spec/15-files.md)).
+**A small HTTP API puts files at `/files/<cid>`** ([14](../spec/14-files.md)).
 [Blossom](https://github.com/hzrd149/blossom) has the right idea: files by their
 hashes, on servers that don't matter, each as good as another.
 
@@ -2719,7 +2619,7 @@ of their own.
 request says what the file will be, can be repeated safely, and can have a token
 for that file alone. `POST` to a collection would need all of that in headers.
 
-**`POST /files` does three things that are one** ([15 §4](../spec/15-files.md#4-keeping-files-without-sending-them)):
+**`POST /files` does three things that are one** ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)):
 asks what is there, claims it, and has the server get the rest. Asked apart, a
 file could go between the question and the claim. A site of 1,000 files of which
 two changed takes one request and two uploads. An app that asks first also learns
@@ -2730,7 +2630,7 @@ from an upload that was cut off.
 any server, in any cache and in any backup. With tokens, a picture couldn't be an
 `<img>`, and no CDN could be in front.
 
-**An extension in the URL says the type** ([15 §2.1](../spec/15-files.md#21-extensions)).
+**An extension in the URL says the type** ([14 §2.1](../spec/14-files.md#21-extensions)).
 A server has a file once, so it has one type for all who keep it, from whoever was
 first. If that was someone who called your picture a web page, browsers would be
 told so, and may not show it. With `.webp`, the type is in the URL that your record
@@ -3084,7 +2984,10 @@ to get it by** ([Follow](../kinds/follow.md)).
   and would be public.
 - No `mentions`, which would repeat the subject. Notifications ask for follows by
   `subject`.
-- A private one is the same kind in a personal space.
+- **A private one is a kind of its own** ([Private follow](../kinds/private-follow.md)). A
+  kind says who may read its records, and its slot is random, as a
+  [mute's](#mutes-are-private-but-relays-read-them) is and for the same reason. It
+  isn't encrypted, so a relay's feed can join it.
 
 The costs: relays can't check that `protocol` fits the URI, so one written wrong
 is missing from its author's feeds. Someone followed on two networks has two
@@ -3130,8 +3033,6 @@ Rejected:
 - All of it encrypted, in one list. It hides mutes from relays too, but muted
   people could still make a phone ring, and two devices could undo each
   other's edits.
-- Follows' way of being private, a personal space. It hides deletions, but
-  everyone would need a space before they could mute anyone.
 - Stopping whoever is muted from reading or answering, as "blocking" does
   elsewhere. What's public can be read by anyone, so it would promise what it
   can't do. Who may comment is for a kind about the post
@@ -3146,11 +3047,11 @@ the relay can read it** ([Report](../kinds/report.md)).
   a crowd can use them to shame someone; and anyone can ask a relay for a list of
   the worst that's on it.
 - **What it asks and what others think are two things.** A report goes to one
-  relay's operator, or a space's moderators, who look and decide. What someone
+  relay's operator, or an app's turnstile, who look and decide. What someone
   says of a record for all to use, such as friends' apps hiding it, is a
   [label](#a-label-is-one-authors-word-of-anything).
-- An operator is named in `/info` already, and moderators in their member records,
-  so it needs nothing new of relays: `readers` does it all.
+- An operator is named in `/info` already, so it needs nothing new of relays:
+  `readers` does it all.
 - It isn't encrypted. Relays read what is reported and act on it, and encrypting
   would keep them from limiting or sorting reports.
 - `reason` is a word from a list, so that the worst can be looked at first, in any
@@ -3185,7 +3086,7 @@ the app's queries join it** ([Standing](../kinds/standing.md),
 - **A record for each person, not a list.** One can change or expire without writing
   thousands again, and an include finds those of the people on a page, however many
   there are in all.
-- The slot is the person, as a member's of a space is. There's nothing to hide in
+- The slot is the person. There's nothing to hide in
   it: relays and readers have to know whom it's of to go by it.
 - `standing` is a word of its author's, not one of a list. A list would have to fit
   every community, and nothing but the apps that chose the author goes by it.
@@ -3199,7 +3100,7 @@ them.
 
 Rejected:
 
-- A space that anyone may read. What people write would be in it, not on their homes,
+- A place that people write in. What they write would be there, not on their homes,
   and gone from every other app.
 - A relay that takes only members' records. Someone has to run it, and what it
   refuses is missing for every app that reads from it.
@@ -3259,12 +3160,28 @@ word, as Nostr's `L` tags have. Whose word it is already says how to take it.
   adding it again does no harm.
 - One pair of kinds does for bookmarks, pinned posts, shops of apps and lists of
   people. They differ only in what a client offers to do with them, which `type` says.
-- **Private ones are the same kinds in a personal space**, as private follows are. An
-  encrypted list would be one record again.
+- **Lists are public.** What someone wants to find again is a
+  [Private bookmark](../kinds/private-bookmark.md), a record for each, encrypted whole:
+  relays have no use for what's in it, and it says what someone reads. An encrypted list
+  would be one record again.
 
 The costs: a list of a thousand is a thousand signatures to check, about 1 MB. A client that
 shows only part of it needs only that part. And deleting a list leaves its items,
 which its author's client has to delete too.
+
+### A draft holds a record of any kind
+
+**A `draft` is one encrypted record, with a kind, a slot and a body in it**
+([Draft](../kinds/draft.md)).
+
+- Every kind that people write needs drafts. One of its own for each, or a flag in each,
+  would be a rule for every kind, and a flag is public.
+- What's in it needn't be valid, so half a text can be kept.
+- Relays see that someone is writing, and when, but not what, nor of which kind.
+- Its slot is random, not the one the record is to have, which may be the title.
+
+The costs: an app opens all of them to find those it can go on with. And encrypting takes
+a third more room, so the longest article fits in a record but not in a draft.
 
 ### A poll can't change
 
@@ -3344,12 +3261,6 @@ author is `payment-methods`, a list of URIs**
 - A pinned post would cost as much, for something only the profile's page shows,
   so it isn't here. It's on a [list](#a-list-is-a-record-for-each-thing-on-it).
 
-**In a space, a member may have another, which replaces the public one whole**
-([In a space](../kinds/profile.md#in-a-space)). People go by other names in a
-book club than at work. Merging the two field by field would fill in a bio left
-out on purpose, and no field could say that it's meant to be missing. The cost:
-what both have is written twice, and a change to one isn't one to the other.
-
 ### An account counts only if it names the identity back
 
 **An `account` record names an account elsewhere, and is worth nothing until the
@@ -3385,11 +3296,10 @@ one that every client trusted would be Keybase's server again.
 
 **What one found is private** ([Known accounts](../kinds/known-accounts.md)).
 Keybase published it, with each follow, so that others could go by it. That also
-published whom each person had checked, and when. Here it's encrypted, and always in
-a hidden personal space, or deleting it would show everyone its slot. That slot is
-the person, so there's one record for each, found without opening the others. A
-mute needs no space, as anyone must be able to mute at once; this is written by
-the client in passing, which can make the space first. What it was for stays: a
+published whom each person had checked, and when. Here it's encrypted, the person
+too, and its slot is random, as deleting it shows everyone the slot. The cost: a
+client opens all of them to find one, so it keeps what it found. What it was for
+stays: a
 root can't be replaced, so accounts that change to another identity may be all
 that shows where someone went.
 
@@ -3427,7 +3337,7 @@ different places.
 
 Rejected: a key embedded in the wrap, about 2 KB of signature that proves
 nothing; a mailbox endpoint beside records, which would need its own
-queries, subscriptions and storage; and a space per conversation.
+queries, subscriptions and storage.
 
 ### Wraps carry signed records
 
@@ -3435,8 +3345,8 @@ queries, subscriptions and storage; and a space per conversation.
 wrap are one** ([Wrap](../kinds/wrap.md)).
 
 - What it carries is an ordinary record, signed by its author, checked as
-  any record is. A reader knows who sent it; so can anyone they show it to,
-  as in spaces. Authentication that can't be shown to others needs both
+  any record is. A reader knows who sent it; so can anyone they show it to.
+  Authentication that can't be shown to others needs both
   sides' keys in the encryption, which a KEM alone can't do without an
   exchange.
 - One wrap per reader, each sealed alone, as in NIP-59: readers don't see

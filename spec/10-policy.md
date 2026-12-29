@@ -29,7 +29,7 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
   "publish": [
     { "where": { "kind": "<key>" }, "work": { "hashwx": 16 } },
     { "where": { "kind": "<post>" }, "work": { "hashwx": 16 }, "maxBytes": 8192, "history": "forever" },
-    { "where": { "space": { "$exists": true } }, "restricted": true },
+    { "where": { "kind": "<article>" }, "restricted": true },
     { "where": {}, "work": { "hashwx": 8 }, "keep": 30 }
   ],
   "meta": {
@@ -48,7 +48,7 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
 | `auth` | What it asks of requests: see below | nothing |
 | `publish` | Which records it takes, and on what terms (§1.1) | every record |
 | `meta` | The relay's own `meta` fields ([02 §4](02-records.md#4-meta)): `type` (`integer`, `string`, `boolean`, `timestamp`) and `description` | none |
-| `accept` | The forms it takes: `did`, `root`, `alg`, `encryption` and `cid` as in [08 §7](08-queries.md#7-accept), `members` of a record ([02 §2.14](02-records.md#214-members-added-later)) and `indexModes` ([03 §7](03-definitions.md#7-indexes)). Each lists all it takes. Records in others are `unsupported`, but index modes are only skipped ([08 §13](08-queries.md#13-what-relays-index)) | what every relay takes ([07 §5](07-relays.md#5-what-every-relay-supports)) |
+| `accept` | The forms it takes: `did`, `root`, `alg`, `encryption` and `cid` as in [08 §7](08-queries.md#7-accept), `members` of a record ([02 §2.13](02-records.md#213-members-added-later)) and `indexModes` ([03 §7](03-definitions.md#7-indexes)). Each lists all it takes. Records in others are `unsupported`, but index modes are only skipped ([08 §13](08-queries.md#13-what-relays-index)) | what every relay takes ([07 §5](07-relays.md#5-what-every-relay-supports)) |
 
 `auth` has:
 
@@ -69,9 +69,9 @@ Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports).
   field's ([02 §3](02-records.md#3-the-body)); anyone else, a URL that
   describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
   has one, so clients never check for that. `files` is one
-  ([15 §7](15-files.md#7-what-it-says-of-itself)).
+  ([14 §7](14-files.md#7-what-it-says-of-itself)).
 - It's the same for everyone who asks, and MUST NOT give away what a relay
-  hides, such as a space ([12 §6.3](12-spaces.md#63-hiding)).
+  hides, such as records with readers ([08 §12](08-queries.md#12-readers)).
 - It's for clients to know beforehand. The answer to a request is what
   counts: a relay may ask more or less of some (§4). A client that gets a
   refusal it didn't expect SHOULD fetch `/info` again.
@@ -90,9 +90,6 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 | `keep` | Days it keeps them after they arrive, at least, or `"forever"` | `"forever"` |
 | `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | it doesn't say |
 
-- As anywhere, a filter that names no space matches only public records
-  ([08 §2.3](08-queries.md#23-spaces-readers-and-unlisted-records)). A relay that takes records
-  in spaces has rules that name them.
 - **Where `work` names several algorithms, enough by any one is enough.** Each has bits of its own,
   as those of two don't compare. A client does whichever it can do fastest, and
   ignores those it doesn't know.
@@ -114,9 +111,8 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 - After `keep`, the relay may drop a record. That deletes nothing: it's taken
   again if someone publishes it. An address goes with all its versions, by the
   rule of its current one, counting from when the last of them arrived.
-- `keep` never drops records that delete others, key records and `homes`
-  ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records)), or space and
-  member records of a space it holds.
+- `keep` never drops records that delete others, key records or `homes`
+  ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records)).
 - Without `keep`, a relay drops no record for its age.
 
 ### 1.2 Limits
@@ -138,7 +134,7 @@ out:
 | `maxIncluded` | Records they find for a page | 1,000 |
 | `maxScheduled` | Records an identity has scheduled, failed ones too ([07 §7](07-relays.md#7-scheduled-records)) | 100 |
 | `maxScheduleDays` | Days ahead that a record can be scheduled | 90 |
-| `maxRegistrations` | An identity's registrations for push notifications ([14 §1](14-push.md#1-registrations)) | 20 |
+| `maxRegistrations` | An identity's registrations for push notifications ([13 §1](13-push.md#1-registrations)) | 20 |
 | `maxPushQueries` | Queries in one | 10 |
 | `maxPushBytes` | One, in canonical form | 65,536 |
 
@@ -229,7 +225,7 @@ the user, whether or not they have an identity.
 - A relay MAY drop the key records of an identity that has no other records
   there but `homes`, nothing scheduled
   ([07 §7](07-relays.md#7-scheduled-records)) and no registration for push
-  notifications ([14 §1](14-push.md#1-registrations)), once unused, unless one
+  notifications ([13 §1](13-push.md#1-registrations)), once unused, unless one
   revokes a key: whoever has the key could then publish an older version. The identity gets `key-missing` and publishes it
   again.
 

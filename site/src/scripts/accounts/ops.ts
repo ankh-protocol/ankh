@@ -233,7 +233,7 @@ async function askRemote(identity: string, request: SignerRequest): Promise<unkn
 }
 
 // ---------------------------------------------------------------------------
-// Being a signer for apps elsewhere (13 §5.5)
+// Being a signer for apps elsewhere (12 §5.5)
 
 /** What a page asks the user for an app, and what they may say. */
 export type Asking =
@@ -270,14 +270,13 @@ const claims = new Map<string, { name?: string; url?: string }>();
 const running = new Map<string, SignerHost>();
 const text = (x: unknown) => (typeof x === 'string' && x !== '' ? x.slice(0, 200) : undefined);
 
-/** What an app may do from now on without asking, if the user says always: this kind, and for signing in, this service (13 §4). */
-function alwaysFor({ method, record, deletes }: Question): Permission | undefined {
-  if (method !== 'sign' || !record || deletes === 'everything') return undefined;
+/** What an app may do from now on without asking, if the user says always: this kind, and for signing in, this service (12 §4). */
+function alwaysFor({ method, record }: Question): Permission | undefined {
+  if (method !== 'sign' || !record) return undefined;
   const { url, kinds } = record.body;
   return {
     method: 'sign',
     kind: record.kind,
-    ...(record.space === undefined ? {} : { space: record.space }),
     ...(record.kind === AUTH_KIND ? { body: { url, ...(kinds === undefined ? {} : { kinds }) } } : {}),
   };
 }
@@ -395,7 +394,7 @@ export interface Published {
   page?: string;
   /** Work it wants of the record (10 §2). */
   work?: Bits;
-  /** It takes this only from its author, signed in (09), as what's in a private space. */
+  /** It takes this only from its author, signed in (09). */
   signIn?: true;
 }
 
@@ -421,7 +420,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
     await relay.publish(record, standardKinds, { auth });
     return { ...to, ok: true, message: 'It has it, and the record of your key.' };
   } catch (e) {
-    const signIn = e instanceof RelayError && auth === undefined && (e.code === 'auth-required' || e.code === 'space-missing') ? true : undefined;
+    const signIn = e instanceof RelayError && auth === undefined && e.code === 'auth-required' ? true : undefined;
     if (e instanceof RelayError) return { ...to, ok: false, message: e.message, signIn, page: e.page, work: e.challenges.some((c) => c.type === 'work' && c.id === record.id) ? e.work(MAX_WORK) : undefined };
     return { ...to, ok: false, message: (e as Error).message };
   }
@@ -463,7 +462,7 @@ export const accountOps = {
     const found = await Promise.allSettled(relays.map((url) => new RelayClient(url).query({ where: { author: identity, kind: PROFILE_KIND }, limit: 1 }, { signal: AbortSignal.timeout(PATIENCE) })));
     const [profile] = found
       .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
-      .filter((p) => p.author === identity && p.kind === PROFILE_KIND && p.space === undefined && typeof p.body.name === 'string')
+      .filter((p) => p.author === identity && p.kind === PROFILE_KIND && typeof p.body.name === 'string')
       .sort((a, b) => (a.updated! > b.updated! ? -1 : 1));
     return (profile?.body.name as string | undefined)?.trim().slice(0, 64) || undefined;
   },
@@ -510,7 +509,7 @@ export const accountOps = {
     invitation?.remote.close();
     invitation = undefined;
   },
-  /** Has an account's signer do something, for one that isn't an extension's. Errors have the signer's code (13 §2.2). */
+  /** Has an account's signer do something, for one that isn't an extension's. Errors have the signer's code (12 §2.2). */
   async ask(identity: string, request: SignerRequest): Promise<SignerAnswer> {
     const account = await db.get('accounts', identity);
     if (account?.via !== 'remote') return signHere(identity, request);

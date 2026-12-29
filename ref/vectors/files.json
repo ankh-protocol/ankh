@@ -1,5 +1,5 @@
 {
-  "description": "File servers (15). In files, where the server at a base URL has a file, with the extension of its type, if one is given that has any (15 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (15 §4). In types, whether a server whose types in /info are these takes an upload of a media type (15 §7).",
+  "description": "File servers (14). In files, where the server at a base URL has a file, with the extension of its type, if one is given that has any (14 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a server whose types in /info are these takes an upload of a media type (14 §7).",
   "files": [
     {
       "base": "https://files.example.com/v1",

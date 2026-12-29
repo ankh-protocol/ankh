@@ -1,5 +1,5 @@
 // Where a Store keeps what it holds. The rules for storing, deleting and
-// reading records (04, 08, 12 §6) are the Store's; a backend only
+// reading records (04, 08) are the Store's; a backend only
 // keeps records and the few facts the rules need, and finds candidates for a
 // query, which the Store checks one by one. `MemoryBackend` keeps everything
 // in maps; a relay keeps it in a database (see relay/).
@@ -85,23 +85,17 @@ export interface Backend {
   /** Give a record it holds another proof by an algorithm, which gives it this much work (02 §7). Nothing else of it changes. */
   setProof(id: string, alg: string, proof: Proof, bits: number): void;
   delete(id: string): void;
-  /** Delete everything in a space but the records that delete others (12 §5). */
-  deleteSpace(space: string): void;
   /**
    * Every version of the records an identity wrote, or may delete as one of
-   * their `deleters`, in spaces or not, with `published` no later than
-   * `until`. The Store may delete each as it comes.
+   * their `deleters`, with `published` no later than `until`. The Store may delete each as it comes.
    */
   involving(who: string, until: string): Iterable<AnkhRecord>;
-  /** When an address, or an identity's records, under a name the Store gives them, were last deleted: the `published` of the latest deletion. */
+  /** When an address, or all of an identity's records, by its name, were last deleted: the `published` of the latest deletion. */
   tombstone(name: string): string | undefined;
   setTombstone(name: string, time: string): void;
-  /** Whether a deletion by `by` (its author and space) named this id (04 §5). */
+  /** Whether a deletion by `by`, its author, named this id (04 §5). */
   isDeleted(id: string, by: string): boolean;
   addDeleted(id: string, by: string): void;
-  /** Whether a deletion by this space's owner or a moderator named this id (12 §4). */
-  isRemoved(id: string, space: string): boolean;
-  addRemoved(id: string, space: string): void;
   /** Kinds learned from their definitions (07 §2, §4). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
@@ -193,9 +187,6 @@ export class MemoryBackend implements Backend {
   private readonly addresses = new Map<string, Set<string>>();
   private readonly tombstones = new Map<string, string>();
   private readonly deleted = new Set<string>();
-  private readonly removed = new Set<string>();
-  /** The ids of the records held that delete others. */
-  private readonly deletions = new Set<string>();
   /** Who may delete each record held besides its author, if anyone. */
   private readonly deleters = new Map<string, readonly string[]>();
   /** How far along their kinds' ratchets records are, if at all (04 §1). */
@@ -215,10 +206,9 @@ export class MemoryBackend implements Backend {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, arrival: Arrival, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
+  insert(e: AnkhRecord, arrival: Arrival, _index?: IndexMap, _indexed?: Record<string, unknown>, _deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
     if (step > 0) this.steps.set(e.id, step);
     if (deleters.length > 0) this.deleters.set(e.id, deleters);
-    if (deletes.length > 0) this.deletions.add(e.id);
     this.records.set(e.id, { record: e, seq: arrival.seq });
     this.arrivals.set(e.id, arrival);
     this.seq = arrival.seq;
@@ -239,7 +229,6 @@ export class MemoryBackend implements Backend {
     if (!row) return;
     this.records.delete(id);
     this.arrivals.delete(id);
-    this.deletions.delete(id);
     this.deleters.delete(id);
     this.steps.delete(id);
     if (!isAddressable(row.record)) return;
@@ -247,12 +236,6 @@ export class MemoryBackend implements Backend {
     const set = this.addresses.get(address);
     set?.delete(id);
     if (set?.size === 0) this.addresses.delete(address);
-  }
-
-  deleteSpace(space: string): void {
-    for (const { record: e } of [...this.records.values()]) {
-      if (e.space === space && !this.deletions.has(e.id)) this.delete(e.id);
-    }
   }
 
   *involving(who: string, until: string): Iterable<AnkhRecord> {
@@ -275,14 +258,6 @@ export class MemoryBackend implements Backend {
 
   addDeleted(id: string, by: string): void {
     this.deleted.add(`${id} ${by}`);
-  }
-
-  isRemoved(id: string, space: string): boolean {
-    return this.removed.has(`${id} ${space}`);
-  }
-
-  addRemoved(id: string, space: string): void {
-    this.removed.add(`${id} ${space}`);
   }
 
   definition(kind: string): Definition | undefined {

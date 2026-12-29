@@ -1,4 +1,4 @@
-// A signer (13), asked the same things over each transport by the same client,
+// A signer (12), asked the same things over each transport by the same client,
 // and what each transport does of its own.
 
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import { b64u } from '../src/codec.ts';
 import { createAuth } from '../src/auth.ts';
 import { deriveSecret } from '../src/derive.ts';
 import { encryptRecord } from '../src/encrypted.ts';
-import { ALL_DEFINITIONS, AUTH_DEFINITION, AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, POST_DEFINITION, POST_KIND, SPACE_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, AUTH_DEFINITION, AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, POST_DEFINITION, POST_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { formatAddress } from '../src/address.ts';
 import { AnkhSigner, MAX_MESSAGE_BYTES, readPermissions, type Permission, type Question, type User } from '../src/signer.ts';
 import { browserProvider, SignerError, SocketSigner, socketClient, type CallSigner } from '../src/transports.ts';
@@ -161,13 +161,13 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     assert.deepEqual(await failure(signer({ method: 'derive', params: { identity, info: '' } })), { code: 'invalid' });
   });
 
-  test(`${name}, permissions are narrowed by scope, and never cover deleting everything in a space`, async () => {
+  test(`${name}, permissions are narrowed by scope`, async () => {
     const user = someone();
     const signer = await open(user);
     const url = 'https://relay.example.com';
     await signer({
       method: 'connect',
-      params: { permissions: [{ method: 'sign', kind: POST_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url } }, { method: 'sign', kind: DELETION_KIND }, { method: 'sign', kind: DELETION_KIND, space: true }], definitions: [POST_DEFINITION, AUTH_DEFINITION, DELETION_DEFINITION] },
+      params: { permissions: [{ method: 'sign', kind: POST_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url } }, { method: 'sign', kind: DELETION_KIND }], definitions: [POST_DEFINITION, AUTH_DEFINITION, DELETION_DEFINITION] },
     });
     const auth = (to: string) => {
       const { id: _, sig: __, ...template } = createAuth({ author: identity, signer: signerOf, url: to, now: T0 });
@@ -175,33 +175,25 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     };
     await auth(url);
     await signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
-    const erase = (body: object, definitions: Definition[], space?: string) => signer({ method: 'sign', params: { identity, record: { kind: DELETION_KIND, published: at(1), ...(space ? { space } : {}), body }, definitions } });
-    await erase({ addresses: [formatAddress(identity, POST_KIND, 'x')] }, [DELETION_DEFINITION, POST_DEFINITION]);
+    await signer({ method: 'sign', params: { identity, record: { kind: DELETION_KIND, published: at(1), body: { addresses: [formatAddress(identity, POST_KIND, 'x')] } }, definitions: [DELETION_DEFINITION, POST_DEFINITION] } });
     assert.equal(user.asked.length, 0);
     await auth('https://other.example');
     assert.deepEqual(user.asked.at(-1)!.scope, { 'body.url': 'https://other.example' });
-    const club = formatAddress(identity, SPACE_KIND, 'club');
-    await erase({ addresses: [formatAddress(identity, POST_KIND, 'x', club)] }, [DELETION_DEFINITION, POST_DEFINITION], club);
-    assert.equal(user.asked.length, 1);
-    await erase({ identities: [identity] }, [DELETION_DEFINITION], club);
-    assert.equal(user.asked.at(-1)!.deletes, 'everything');
-    assert.equal(user.asked.length, 2);
   });
 }
 
-test('permissions that mean nothing, or too much, are dropped (13 §4)', () => {
+test('permissions that mean nothing, or too much, are dropped (12 §4)', () => {
   const lookup = (kind: string) => [...Object.values(ALL_DEFINITIONS), NOTES].find((d) => kindOf(d) === kind);
   const read = (...p: unknown[]) => readPermissions(p, lookup);
   const sign = { method: 'sign', kind: POST_KIND };
   assert.deepEqual(read(sign, sign, { ...sign, other: 1 }), [sign]);
-  assert.deepEqual(read({ ...sign, space: true }), [{ ...sign, space: true }]);
-  for (const p of [null, 'sign', { method: 'sign' }, { method: 'issue' }, { method: 'connect' }, { ...sign, space: 'x' }, { ...sign, space: false }, { ...sign, slot: 'x' }, { ...sign, body: { content: 'x' } }, { method: 'sign', kind: KEY_KIND }, { method: 'sign', kind: AUTH_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url: 1 } }, { method: 'decrypt' }, { method: 'decrypt', kind: POST_KIND }, { method: 'decrypt', kind: WRAP_KIND }])
+  for (const p of [null, 'sign', { method: 'sign' }, { method: 'issue' }, { method: 'connect' }, { ...sign, slot: 'x' }, { ...sign, body: { content: 'x' } }, { method: 'sign', kind: KEY_KIND }, { method: 'sign', kind: AUTH_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url: 1 } }, { method: 'decrypt' }, { method: 'decrypt', kind: POST_KIND }, { method: 'decrypt', kind: WRAP_KIND }])
     assert.deepEqual(read(p), [], JSON.stringify(p));
   assert.equal(kindOf(WRAP_DEFINITION), WRAP_KIND);
   assert.deepEqual(read(...Array.from({ length: 100 }, () => null), sign), []);
 });
 
-test('in a browser, only JSON crosses, and `signer` works alone (13 §5.2)', async () => {
+test('in a browser, only JSON crosses, and `signer` works alone (12 §5.2)', async () => {
   const user = someone();
   const { signer } = browserProvider(signerFor(user), ORIGIN);
   const cycle: Record<string, unknown> = {};
@@ -217,7 +209,7 @@ test('each origin is a client of its own', async () => {
   assert.deepEqual(await failure(browserProvider(signer, 'https://other.example').signer({ method: 'disconnect', params: { identity } })), { code: 'not-found' });
 });
 
-test('on a Unix socket, a client is known by its secret, and only as the user it was given to (13 §5.3)', async () => {
+test('on a Unix socket, a client is known by its secret, and only as the user it was given to (12 §5.3)', async () => {
   const signer = signerFor(someone());
   const { client } = await onSocket(signer, ['heidi', 'heidi', 'ivy', 'heidi']);
   const sign = (c: { signer: CallSigner }) => c.signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
@@ -231,7 +223,7 @@ test('on a Unix socket, a client is known by its secret, and only as the user it
   assert.deepEqual(await failure(sign(await client('m5Kq'))), { code: 'not-found' }, 'an unknown one');
 });
 
-test('on a Unix socket, bad lines are invalid, and too long a one closes it (13 §5.3)', async () => {
+test('on a Unix socket, bad lines are invalid, and too long a one closes it (12 §5.3)', async () => {
   const { raw } = await onSocket(signerFor(someone()));
   const s = await raw();
   let got = '';

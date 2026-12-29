@@ -45,10 +45,6 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
     <input class="line small" id="slot" spellcheck="false" autocapitalize="off" autocomplete="off" />
     <p class="note">Which of your records of this kind it is. Another at the same slot replaces it.</p>
   </div>
-  <div id="space-row" hidden>
-    <label class="field-name" for="space">Space, if it’s in one</label>
-    <input class="line small" id="space" spellcheck="false" autocapitalize="off" autocomplete="off" />
-  </div>
   <p class="verdict" id="ready" aria-live="polite"><strong></strong><span></span></p>
   <div class="acts"><button type="button" class="act" id="sign" disabled>Sign it</button></div>
 </section>
@@ -88,16 +84,13 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
 
   /** Stands in a template for whoever signs it, as in templates.ts. */
   const YOU = '<you>';
-  /** And for a new code: 16 random bytes (kinds/invitation.md). */
-  const CODE = '<code>';
-  const newCode = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 
   onPage('[data-tool=sign]', (place, signal) => {
     const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
     const templates = JSON.parse($('templates').textContent!) as Template[];
     const [who, kind] = [$<HTMLSelectElement>('account'), $<HTMLSelectElement>('kind')];
     const [body, record] = [$<HTMLTextAreaElement>('body'), $<HTMLTextAreaElement>('record')];
-    const [slot, space] = [$<HTMLInputElement>('slot'), $<HTMLInputElement>('space')];
+    const slot = $<HTMLInputElement>('slot');
     const [sign, restore, copy, publish] = ['sign', 'restore', 'copy', 'publish'].map((id) => $<HTMLButtonElement>(id)) as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
     const [ready, verdict] = [$('ready'), $('verdict')];
     const template = () => templates.find((t) => t.name === kind.value)!;
@@ -113,17 +106,17 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
     /** The draft, as the worker takes it. */
     const drafted = (author: string) => {
       const t = template();
-      return { author, kind: t.name, slot: t.slotIs === 'random' ? random : slot.value, space: space.value.trim() || undefined, body: parse(body.value, 'body') };
+      return { author, kind: t.name, slot: t.slotIs === 'random' ? random : slot.value, body: parse(body.value, 'body') };
     };
 
     const look = async () => {
       const by = account();
-      const text = [body.value, slot.value, space.value, kind.value, by?.identity];
+      const text = [body.value, slot.value, kind.value, by?.identity];
       let ok = false;
       try {
         if (!by) return tell(ready, '', 'No one to sign it.', 'Choose an account above.');
         const d = await ref('draft', drafted(by.identity));
-        if (signal.aborted || text.some((x, i) => x !== [body.value, slot.value, space.value, kind.value, account()?.identity][i])) return;
+        if (signal.aborted || text.some((x, i) => x !== [body.value, slot.value, kind.value, account()?.identity][i])) return;
         ok = true;
         if (d.deletes > 0) tell(ready, 'unresolved', 'Publishing this deletes something.', `It names ${d.deletes === 1 ? 'one thing' : `${d.deletes} things`} to delete, and relays do, if it’s yours.`);
         else tell(ready, 'valid', 'Ready to sign.', `About ${d.bytes.toLocaleString('en')} bytes once it is${d.slot && template().slotIs !== 'given' ? `, at ${template().slotIs === 'random' ? 'a random slot' : 'a slot made from its body'}` : ''}.`);
@@ -141,13 +134,10 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
       const by = (x: string) => x.replaceAll(YOU, me);
       written = me;
       random = randomSlot();
-      body.value = by(JSON.stringify(t.body, null, 2)).replaceAll(CODE, newCode());
+      body.value = by(JSON.stringify(t.body, null, 2));
       body.rows = Math.min(20, Math.max(4, body.value.split('\n').length + 1));
       slot.value = by(t.slot ?? '');
-      space.value = by(t.space ?? '');
       $('slot-row').hidden = t.slotIs !== 'given';
-      // A space is in itself.
-      $('space-row').hidden = t.name === 'space';
       $('encrypted').hidden = t.encrypted.length === 0;
       $('encrypted').textContent = t.encrypted.length === 0 ? '' : `What’s in ${t.encrypted.join(' and ')} is encrypted before it’s signed, for you alone to read.`;
       $<HTMLAnchorElement>('about').href = t.page;
@@ -171,7 +161,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
     /** Puts whoever signs it now where the last one was. */
     const become = () => {
       const me = account()?.identity ?? YOU;
-      for (const field of [body, slot, space]) field.value = field.value.replaceAll(written, me);
+      for (const field of [body, slot]) field.value = field.value.replaceAll(written, me);
       written = me;
       void look();
     };
@@ -182,7 +172,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
     onChange(update, signal);
     who.addEventListener('change', become);
     kind.addEventListener('change', start);
-    for (const field of [body, slot, space])
+    for (const field of [body, slot])
       field.addEventListener('input', () => {
         sign.disabled = true;
         soon();

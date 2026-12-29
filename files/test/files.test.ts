@@ -1,4 +1,4 @@
-// The file server's HTTP API (15), over a folder of its own.
+// The file server's HTTP API (14), over a folder of its own.
 
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -80,7 +80,7 @@ async function elsewhere(t: TestContext, listener: RequestListener): Promise<str
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}/{cid}`;
 }
 
-test('a file is uploaded, and anyone reads it, by its CID (15 §2, §3)', async (t) => {
+test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async (t) => {
   const s = await start(t, {}, { path: '/v1' });
   const text = '<script>alert(1)</script>';
   const made = await s.put(text, { headers: { 'Content-Type': 'Text/HTML; charset=utf-8' } });
@@ -116,7 +116,7 @@ test('a file is uploaded, and anyone reads it, by its CID (15 §2, §3)', async 
   assert.match(pre.headers.get('access-control-allow-methods')!, /PUT/);
 });
 
-test('an extension says the type, whatever the uploader did (15 §2.1)', async (t) => {
+test('an extension says the type, whatever the uploader did (14 §2.1)', async (t) => {
   const s = await start(t, { types: ['text/*'] });
   const cid = cidOf('a picture');
   assert.equal((await s.put('a picture', { headers: { 'Content-Type': 'text/html' } })).status, 201);
@@ -137,7 +137,7 @@ test('an extension says the type, whatever the uploader did (15 §2.1)', async (
   assert.deepEqual(error(await s.call('DELETE', `/files/${cid}.webp`, { as: gus })), [400, 'invalid']);
 });
 
-test('ranges of a file (15 §2)', async (t) => {
+test('ranges of a file (14 §2)', async (t) => {
   const s = await start(t);
   const { cid } = named('0123456789');
   await s.put('0123456789');
@@ -161,7 +161,7 @@ test('ranges of a file (15 §2)', async (t) => {
   assert.equal((await s.call('GET', `/files/${cid}`, { headers: { Range: 'bytes=0-3', 'If-Range': '"other"' } })).status, 200);
 });
 
-test('an upload that isn\'t what it says leaves nothing (15 §3)', async (t) => {
+test('an upload that isn\'t what it says leaves nothing (14 §3)', async (t) => {
   const s = await start(t, { types: ['image/*', 'application/octet-stream'] });
   const { cid } = named('one');
   assert.deepEqual(error(await s.call('PUT', `/files/${cid}`, { as: gus, body: utf8('two') })), [400, 'invalid']);
@@ -199,7 +199,7 @@ function pour(url: string, authorization: string, size: number, o: { length: boo
   });
 }
 
-test('files over the limits are refused, before or as they come (15 §3, §7)', async (t) => {
+test('files over the limits are refused, before or as they come (14 §3, §7)', async (t) => {
   const s = await start(t, { maxBytes: 16_777_216, quota: 1_000 });
   const at = `${s.url}/files/${cidOf('big')}`;
   for (const length of [true, false]) {
@@ -219,7 +219,7 @@ test('files over the limits are refused, before or as they come (15 §3, §7)', 
   assert.deepEqual([list.used, list.quota], [600, 1_000]);
 });
 
-test('tokens: whose, for which operation, and for which request (15 §8)', async (t) => {
+test('tokens: whose, for which operation, and for which request (14 §8)', async (t) => {
   const s = await start(t, {}, { keys: false });
   const text = 'a file';
   const path = `/files/${cidOf(text)}`;
@@ -265,7 +265,7 @@ test('key records last, so a revoked key stays so (09 §3.1)', async (t) => {
   assert.equal((await again.call('POST', '/records', { body: '{"record":{}}' })).status, 400);
 });
 
-test('files are kept for each who asks, listed for them alone, and go with the last (15 §4 to §6)', async (t) => {
+test('files are kept for each who asks, listed for them alone, and go with the last (14 §4 to §6)', async (t) => {
   const s = await start(t);
   await s.put('one');
   await s.put('two');
@@ -301,7 +301,7 @@ test('files are kept for each who asks, listed for them alone, and go with the l
   assert.equal((await s.call('GET', '/files?after=x', { as: gus })).status, 400);
 });
 
-test('a blocked file is given to nobody and taken from nobody (15 §6)', async (t) => {
+test('a blocked file is given to nobody and taken from nobody (14 §6)', async (t) => {
   const s = await start(t);
   await s.put('bad');
   s.server.store.block(cidOf('bad'));
@@ -310,7 +310,7 @@ test('a blocked file is given to nobody and taken from nobody (15 §6)', async (
   assert.deepEqual(await s.keep([named('bad')]), [{ cid: cidOf('bad'), state: 'refused', error: 'blocked' }]);
 });
 
-test('a server that lets in only some, and what it says of itself (15 §7)', async (t) => {
+test('a server that lets in only some, and what it says of itself (14 §7)', async (t) => {
   const s = await start(t, { identities: [hal.identity], types: ['image/*'] }, { keys: false });
   assert.deepEqual(error(await s.sendKey(gus.issue(0))), [403, 'restricted']);
   assert.equal((await s.sendKey(hal.issue(0))).status, 201);
@@ -346,7 +346,7 @@ async function settled(ask: () => Promise<KeepState[]>): Promise<KeepState[]> {
   throw new Error('still fetching');
 }
 
-test('a server gets files from where it\'s told, and only what was asked for (15 §4)', async (t) => {
+test('a server gets files from where it\'s told, and only what was asked for (14 §4)', async (t) => {
   const s = await start(t, { loopback: true });
   const has: Record<string, string> = { good: 'good', wrong: 'grong', long: 'long, and longer', moved: 'moved' };
   let asked = 0;
@@ -370,7 +370,7 @@ test('a server gets files from where it\'s told, and only what was asked for (15
   assert.equal(asked, before, 'one it has isn\'t fetched');
 });
 
-test('files for two who ask at once are got once, and the second place is tried (15 §4)', async (t) => {
+test('files for two who ask at once are got once, and the second place is tried (14 §4)', async (t) => {
   const s = await start(t, { loopback: true });
   let sent = 0;
   const bad = await elsewhere(t, (_, res) => void res.writeHead(500).end());
@@ -383,7 +383,7 @@ test('files for two who ask at once are got once, and the second place is tried 
   assert.equal(sent, 1);
 });
 
-test('a server doesn\'t connect to its own network (15 §4)', async (t) => {
+test('a server doesn\'t connect to its own network (14 §4)', async (t) => {
   let asked = 0;
   const from = (await elsewhere(t, (_, res) => {
     asked++;

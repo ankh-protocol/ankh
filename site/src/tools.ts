@@ -23,7 +23,7 @@ export const TOOLS: Tool[] = [
     title: 'Accounts',
     sign: 'D28',
     about: 'Your name, your secret ankh, and the apps that use your account.',
-    rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/13-signers/']],
+    rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/12-signers/']],
   },
   {
     slug: 'sign',
@@ -37,7 +37,7 @@ export const TOOLS: Tool[] = [
     title: 'Sign in elsewhere',
     sign: 'S42',
     about: 'Use your accounts in other apps. They ask this site to sign, it asks you, and your keys stay here.',
-    rules: [['Signers', '/spec/13-signers/'], ['Remote signers', '/kinds/channel-message/#remote-signers']],
+    rules: [['Signers', '/spec/12-signers/'], ['Remote signers', '/kinds/channel-message/#remote-signers']],
   },
   {
     slug: 'check',

@@ -58,7 +58,8 @@ const ICONS = {
   mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   flag: '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>',
   leave: '<path d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4"/>',
-  enter: '<path d="M11 4h8v16h-8M3 12h11M10 8l4 4-4 4"/>',
+  bookmark: '<path d="M6 3h12v18l-6-5-6 5z"/>',
+  pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
   tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8 8h.01"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
 } as const;
@@ -85,7 +86,6 @@ const PICTURES = {
   Olivia: [64, 64, '<path fill="#f3e3b8" d="M0 0h64v64H0z"/><path fill="none" stroke="#6b5a2a" stroke-width="2.500" stroke-linecap="round" d="M14 54C24 44 38 28 50 10"/><path fill="#7d9a45" d="M24 43C12 42 8 34 7 28c9 0 16 5 17 15zM35 30c-9-3-12-10-12-17 8 2 13 8 12 17zM41 23c9 2 15-2 18-7-8-3-15 0-18 7z"/><circle cx="37" cy="42" r="7" fill="#4c5a24"/><circle cx="26" cy="53" r="5.500" fill="#5e6e2c"/>'],
   banner: [600, 200, '<path fill="#f7a35c" d="M0 0h600v200H0z"/><path fill="#f3c06b" d="M0 60h600v140H0z"/><circle cx="410" cy="92" r="34" fill="#fff1c9"/><path fill="#b9738c" d="m0 120 70-52 60 44 86-70 78 72 66-40 80 52 70-58 90 60v72H0z"/><path fill="#fff" opacity=".75" d="m216 42-26 21 14-3 13 8 12-10 12 6z"/><path fill="#6a5490" d="m0 158 90-54 74 46 96-62 84 60 90-44 76 40 90-34v90H0z"/><path fill="#2c2f63" d="m0 186 120-36 100 28 110-34 120 34 150-30v52H0z"/>'],
   whiteboard: [480, 270, '<path fill="#b9b3a6" d="M0 0h480v270H0z"/><path fill="#8d95a3" d="M52 24h376v210H52z"/><path fill="#fbfcfd" d="M60 32h360v194H60z"/><path fill="#6f7785" d="M150 234h180v9H150z"/><path fill="#1c3fb4" d="M172 228h34v7h-34z"/><path fill="#cf3a1c" d="M216 228h34v7h-34z"/><path fill="none" stroke="#1c3fb4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M240 121c-27-20-29-67 1-68 29 0 26 48-1 68zM197 129c28-3 58-2 86 0M240 124c2 28-1 52 1 80"/><path fill="none" stroke="#cf3a1c" stroke-width="4" stroke-linecap="round" d="M330 78c-14-3-30 1-44 10M286 88l11-10M286 88l14 4M340 70h44M340 84h30M92 180h54M92 194h38M92 166h46"/>'],
-  books: [64, 64, '<path fill="#f0ac24" d="M0 0h64v64H0z"/><path fill="#cf3a1c" d="M12 42h40v10H12z"/><path fill="#1c3fb4" d="M16 30h36v10H16z"/><path fill="#0a665b" d="M11 18h36v10H11z"/><path fill="#fff" d="M44 44h8v6h-8zM16 32h7v6h-7zM39 20h8v6h-8z"/>'],
   pen: [64, 64, '<path fill="#132a86" d="M0 0h64v64H0z"/><path fill="#f6b73c" d="m32 8 13 25-8 14H27l-8-14z"/><path fill="none" stroke="#132a86" stroke-width="2.500" d="M32 8v24"/><circle cx="32" cy="34" r="3.500" fill="#132a86"/><path fill="#fff" d="M26 49h12v7H26z"/>'],
   lantern: [64, 64, '<path fill="#1d2140" d="M0 0h64v64H0z"/><circle cx="32" cy="36" r="22" fill="#f0ac24" opacity=".25"/><path fill="none" stroke="#e8e2d0" stroke-width="3" d="M24 18a8 8 0 0 1 16 0"/><path fill="#e8e2d0" d="M22 18h20l3 6H19zM19 50h26v5H19z"/><path fill="#ffe3a0" d="M22 24h20v26H22z"/><path fill="#ea7a1c" d="M32 29c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z"/><path fill="#fff1c9" d="M32 38c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 1-3 3-6z"/>'],
 } as const satisfies Record<string, readonly [number, number, string]>;
@@ -329,6 +329,29 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-foot', v.part('body/protocol', ['Protocol: ', v.text('body/protocol')]), v.when('published', day, 'Since ')),
     ],
   },
+  'private-follow': {
+    caption: 'As an app might show it, to its author alone',
+    draw: (v) => [
+      div('pv-pair', v.person('author'), h('span', { className: ['pv-between'] }, ['follows', icon('arrow')]), v.person('body/subject', { note: 'Whom they follow. The slot says nothing of it.' })),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('lock'), 'Only you see this']), v.part('body/protocol', ['Protocol: ', v.text('body/protocol')]), v.when('published', day, 'Since ')),
+    ],
+  },
+  'private-bookmark': {
+    caption: 'As a relay sees it: something it can’t open',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('bookmark'), h('strong', 'Bookmark')]), v.person('author'), v.when('published', day)),
+      v.sealed('body/bookmark', 'Only its author sees what is bookmarked here, and in which folder.'),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
+    ],
+  },
+  draft: {
+    caption: 'As a relay sees it: something it can’t open',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('pencil'), h('strong', 'Draft')]), v.person('author'), v.when('updated', moment, 'Changed ')),
+      v.sealed('body/draft', 'Only its author sees the text here, and what kind of record it’s to be.'),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
+    ],
+  },
   mute: {
     caption: 'As an app might show it, to its author alone',
     draw: (v) => [
@@ -473,10 +496,10 @@ const DRAWINGS: Record<string, Drawing> = {
     ],
   },
   'known-accounts': {
-    caption: 'As a relay that holds the space sees it: whom it’s about, and not what was found',
+    caption: 'As a relay sees it: something it can’t open',
     draw: (v) => [
-      div('pv-head', h('span', { className: ['pv-by'] }, ['Kept by ', v.person('author')]), h('span', { className: ['pv-by'] }, ['About ', v.person('slot', { note: 'The slot is whose accounts they are, so there’s one record for each person.' })])),
-      v.sealed('body/known', 'Only its author sees the accounts here, and when each was last found linked.'),
+      div('pv-head', h('span', { className: ['pv-by'] }, ['Kept by ', v.person('author')])),
+      v.sealed('body/known', 'Only its author sees whose accounts are here, which they are, and when each was last found linked.'),
       div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')]), v.when('updated', day)),
     ],
   },
@@ -544,22 +567,6 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-room', icon('lock'), ' Room ', v.plain('body/locator')),
       div('pv-event', icon('leave'), v.person('author'), 'left the room', v.when('published')),
-    ],
-  },
-  'join-request': {
-    caption: 'As an app might show it, to the space’s owner',
-    draw: (v) => [
-      div('pv-event', icon('enter'), v.person('author'), 'asks to join', v.part('body/subject', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the address. The name is from the [space’s own record](spec/12-spaces.md#1-the-space-record).' })),
-      v.part('body/content', `“${v.text('body/content')}”`, { as: 'div' }),
-      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'With the code ', v.plain('body/code')]), h('span', { className: ['pv-tagged'] }, ['To ', v.person('body/to', { note: 'The space’s owner. Only they and the author are given this.' })]), v.when('expires', day, 'Until ')),
-    ],
-  },
-  invitation: {
-    caption: 'As an app might show it, to whoever made it',
-    draw: (v) => [
-      div('pv-head', 'Invitation to', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/12-spaces.md#1-the-space-record).' }), v.part('body/role', v.text('body/role'), { className: 'pv-badge', note: 'What whoever uses it becomes.' })),
-      v.part('body/content', v.text('body/content'), { as: 'div' }),
-      div('pv-facts', fact('Code', v.part('body/code', [icon('key'), mono(v.text('body/code'))], { className: 'pv-tagged' })), fact('By', v.person('author')), fact('Good until', v.when('expires', day))),
     ],
   },
   site: {
@@ -733,22 +740,6 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-head', 'Sign in to', v.part('body/url', h('strong', host(v.text('body/url'))), { className: 'pv-title' }), 'for everything there'),
       div('pv-facts', fact('As', v.person('author')), fact('With the key', v.plain('key')), fact('Good', v.when('published', moment, 'from '), v.when('expires', time, 'to '))),
-    ],
-  },
-  space: {
-    caption: 'As an app might show it, to its members',
-    draw: (v) => [
-      div('pv-head', v.part('body/avatar', picture('books', 'pv-picture'), { className: 'pv-square', note: 'Encrypted, as any file in a hidden space is: `secret` opens it.' }), v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.part('body/type', v.text('body/type'), { className: 'pv-badge' }), v.part('body/visibility', v.text('body/visibility'), { className: 'pv-badge' })),
-      v.content(),
-      div('pv-facts', fact('Owner', v.person('author'), v.when('published', day, 'since ')), fact('Kept on', v.relays('body/relays'))),
-    ],
-  },
-  member: {
-    caption: 'As an app might show it, to the space’s members',
-    draw: (v) => [
-      div('pv-head', 'Members of', v.part('space', h('strong', 'Book Club'), { className: 'pv-title', note: 'The record has only the URI. The name is from the [space’s own record](spec/12-spaces.md#1-the-space-record).' })),
-      div('pv-rows', div('pv-row', v.person('slot', { note: 'Who the member is.' }), v.part('body/role', v.text('body/role'), { className: 'pv-badge' }))),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['Added by ', v.person('author', { note: 'The space’s owner.' })]), v.when('published', day)),
     ],
   },
   homes: {

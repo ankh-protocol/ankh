@@ -3,7 +3,7 @@
 Where a [Repository](repository.md)'s branches and tags are, and the packs that
 have its commits. It names a **manifest** by its CID, as a [Site](site.md) does,
 and the manifest and packs are files on any file server
-([15](../spec/15-files.md)). No Git server is needed.
+([14](../spec/14-files.md)). No Git server is needed.
 
 ```json record
 {
@@ -22,13 +22,13 @@ and the manifest and packs are files on any file server
 ```
 
 The slot is the repository's. A state is of the repository of the same author, at
-the same slot, and in the same space, if any.
+the same slot.
 
 ## Fields
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `manifest` | object | yes | The manifest's `cid`, its `size` in bytes, exactly, and its `secret` if it's encrypted ([Private repositories](#private-repositories)) |
+| `manifest` | object | yes | The manifest's `cid`, and its `size` in bytes, exactly |
 | `mirrors` | `array` of `string` | yes | Where the manifest and packs are, 1 to 8 URLs to put a hash in, the best first ([Mirrors](site.md#mirrors)) |
 | `commit` | `string` | no | The commit that the main branch is at, so that apps can tell what's new without the manifest. The manifest is what counts |
 
@@ -80,13 +80,12 @@ pack-objects` writes it, with no index:
 | `cid` | yes | The CID of its bytes |
 | `size` | yes | Bytes, exactly |
 | `tips` | yes | At least one object, from which all in the pack can be reached |
-| `secret` | no | What opens it, if it's encrypted ([Private repositories](#private-repositories)) |
 
 - **One may need those before it.** Its deltas may be of objects in earlier
   packs, as in Git's thin packs, and never of later ones.
 - **`tips` say who needs it.** Whoever has all of them, with everything that they
   lead to, has all that's in the pack already.
-- A file server may take files of only 16 MiB ([15 §7](../spec/15-files.md#7-what-it-says-of-itself)),
+- A file server may take files of only 16 MiB ([14 §7](../spec/14-files.md#7-what-it-says-of-itself)),
   so what is larger goes in several packs.
 
 ## Fetching
@@ -153,19 +152,6 @@ reading the manifest before.
 only what `refs` lead to, in place of all the others, and delete those from their
 servers. Everyone who cloned it still has it, so change the password.
 
-## Private repositories
-
-In a space ([12](../spec/12-spaces.md)), only members read the record, but its
-files are open to whoever has their CIDs. So the manifest and each pack SHOULD be
-encrypted ([06 §3](../spec/06-encryption.md#3-encrypted-files)), each with a
-`secret` of its own:
-
-- `cid` is of the encrypted bytes, and `size` is of the file before.
-- The secrets of packs are in the manifest, and the manifest's is in the record.
-- They're uploaded as `application/octet-stream`.
-- Whoever leaves the space keeps what they had, and can read the files named then,
-  but none that are named after.
-
 ## Queries
 
 | Finds | Query |
@@ -200,8 +186,7 @@ The exact definition, whose hash is the kind's id
         "type": "object",
         "fields": {
           "cid": { "type": "cid", "index": ["exact"] },
-          "size": { "type": "integer", "min": 1 },
-          "secret": { "type": "key", "role": ["file"] }
+          "size": { "type": "integer", "min": 1 }
         },
         "required": ["cid", "size"]
       },

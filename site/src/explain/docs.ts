@@ -123,7 +123,6 @@ const OWN: Record<string, Record<string, [string, string]>> = {
   deletion: {
     ids: ['Regular records to delete, by id.', 'spec/04-versions.md#5-deletion'],
     addresses: ['Addresses to delete, with every version at them.', 'spec/04-versions.md#5-deletion'],
-    identities: ['Whose records to delete, all that are in the space. Only in a space.', 'spec/04-versions.md#52-everything-in-a-space'],
     content: ['Why, for people.', 'spec/04-versions.md#5-deletion'],
   },
   erasure: { identity: ['Whose records to delete, all of them: the author’s own.', 'spec/04-versions.md#51-deleting-everything'] },
@@ -131,7 +130,6 @@ const OWN: Record<string, Record<string, [string, string]>> = {
     relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'],
     files: ['The base URLs of the file servers that have the author’s files, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'],
   },
-  member: { role: ['What the member may do: read, publish too, or remove others’ records as well.', 'spec/12-spaces.md#3-members'] },
   'encryption-key': {
     publicKey: ['The ML-KEM-768 key to encrypt to.', 'spec/06-encryption.md#1-encryption-keys'],
     revoked: ['Don’t encrypt to it any more. `retired`: nobody should; `compromised`: someone else may have what opens it.', 'spec/06-encryption.md#1-encryption-keys'],
@@ -150,7 +148,6 @@ const FEATURES: Record<string, string> = {
 const PROTOCOL: Record<string, [string, string]> = {
   key: ['spec/01-keys.md', '4-key-records'],
   auth: ['spec/09-authentication.md', '1-the-auth-record'],
-  space: ['spec/12-spaces.md', '1-the-space-record'],
 };
 
 function read(root: string): Docs {
@@ -224,10 +221,12 @@ function read(root: string): Docs {
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
     if (kind === 'account' && parent === 'proof') return table('kinds/account.md', 'signatures')?.get(name);
     if (kind === 'site' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the site’s files.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/site.md#fields') ?? table('kinds/site.md', 'the-manifest')?.get(name);
-    if (kind === 'repository-state' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the repository’s branches and packs.', size: 'The manifest’s size in bytes, exactly.', secret: 'What opens the manifest, if it’s encrypted.' }[name], 'kinds/repository-state.md#fields') ?? table('kinds/repository-state.md', 'the-manifest')?.get(name);
+    if (kind === 'repository-state' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the repository’s branches and packs.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/repository-state.md#fields') ?? table('kinds/repository-state.md', 'the-manifest')?.get(name);
     if (kind === 'container-image' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the image’s layers, or an image for each platform.', size: 'The manifest’s size in bytes, exactly.', type: 'What sort of manifest it is, as a media type.' }[name], 'kinds/container-image.md#the-manifest');
     if (parent === 'packs') return table('kinds/repository-state.md', 'packs')?.get(name);
     if (parent === 'known' || (kind === 'known-accounts' && parent === 'accounts')) return table('kinds/known-accounts.md', 'fields')?.get(name);
+    if (parent === 'bookmark') return table('kinds/private-bookmark.md', 'what-is-in-it')?.get(name);
+    if (kind === 'draft' && parent === 'draft') return table('kinds/draft.md', 'what-is-in-it')?.get(name);
     if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);
     if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);
     if (parent === 'opens') return table('kinds/app.md', 'opening-records')?.get(name);

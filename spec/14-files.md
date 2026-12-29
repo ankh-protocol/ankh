@@ -1,4 +1,4 @@
-# 15 Files
+# 14 Files
 
 Records name pictures, videos and other files by URL, with their CID. A
 **file server** is where people put them. It keeps bytes, gives them to anyone
@@ -366,7 +366,7 @@ SHOULD upload those of rooms ([Room](../kinds/room.md)) as an identity made for
 that server, as it does for relays
 ([10 §3](10-policy.md#3-identities-for-one-relay)), if the server lets it. It MAY
 make that identity's keys from a secret that `derive` gives it
-([13 §3.5](13-signers.md#35-derive)), so that the user's other devices, with the
+([12 §3.5](12-signers.md#35-derive)), so that the user's other devices, with the
 same app, can list and delete the files.
 
 ## 10. Security considerations

@@ -7,7 +7,7 @@ import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encod
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
-import { encodeRepositoryManifest, isRefName, issueState, packsToMerge, parseRepositoryManifest, type GitFile, type RepositoryManifest } from '../src/git.ts';
+import { encodeRepositoryManifest, gitFile, isRefName, issueState, packsToMerge, parseRepositoryManifest, type RepositoryManifest } from '../src/git.ts';
 import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, parseImageName, type ImageRef } from '../src/containers.ts';
 import { endsPiece, fingerprint } from '../src/sync.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget, redirectTarget } from '../src/http.ts';
@@ -23,8 +23,6 @@ import {
   KEY_KIND,
   kindOf,
   kinds,
-  MEMBER_KIND,
-  SPACE_KIND,
   slotFrom,
   ALL_DEFINITIONS,
   type Definition,
@@ -58,13 +56,16 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'tip', 'tip-receipt', 'join-request', 'invitation'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'room-leave', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'tip', 'tip-receipt'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   account: ALL_DEFINITIONS.account!,
   'account-check': ALL_DEFINITIONS['account-check']!,
   'known-accounts': ALL_DEFINITIONS['known-accounts']!,
+  'private-follow': ALL_DEFINITIONS['private-follow']!,
+  'private-bookmark': ALL_DEFINITIONS['private-bookmark']!,
+  draft: ALL_DEFINITIONS.draft!,
   'payment-methods': ALL_DEFINITIONS['payment-methods']!,
   'encryption-key': ALL_DEFINITIONS['encryption-key']!,
   'channel-message': ALL_DEFINITIONS['channel-message']!,
@@ -96,8 +97,6 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   vote: ALL_DEFINITIONS.vote!,
   tip: ALL_DEFINITIONS.tip!,
   'tip-receipt': ALL_DEFINITIONS['tip-receipt']!,
-  'join-request': ALL_DEFINITIONS['join-request']!,
-  invitation: ALL_DEFINITIONS.invitation!,
 };
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
@@ -373,20 +372,17 @@ function gitVectors(cases: { name: string; record: AnkhRecord; expected: { valid
   const text = canonical(REPOSITORY);
   const [pack] = REPOSITORY.packs;
   const main = gitObject('second');
-  /** A manifest whose bytes a server sent, as text, or in base64url if they're encrypted. */
-  const sent = (name: string, bytes: Uint8Array, manifest: GitFile, as: { text: string } | { bytes: string }) => {
+  /** A manifest that a server sent, as text. */
+  const written = (name: string, text: string) => {
+    const manifest = gitFile(utf8(text));
     try {
-      parseRepositoryManifest(bytes, manifest);
-      return { name, ...as, manifest, valid: true };
+      parseRepositoryManifest(utf8(text), manifest);
+      return { name, text, manifest, valid: true };
     } catch (e) {
-      return { name, ...as, manifest, valid: false, reason: (e as Error).message.replace(/^invalid: /, '') };
+      return { name, text, manifest, valid: false, reason: (e as Error).message.replace(/^invalid: /, '') };
     }
   };
-  const written = (name: string, text: string) => sent(name, utf8(text), { cid: rawCid(utf8(text)), size: utf8(text).length }, { text });
   const of = (name: string, more: object) => written(name, canonical({ ...REPOSITORY, ...more }));
-  const secret = secretOf('repository-manifest');
-  const encrypted = encodeRepositoryManifest({ ...REPOSITORY, packs: REPOSITORY.packs.map((p, i) => ({ ...p, secret: secretOf(`pack-${i}`) })) }, secret);
-  const closed = (name: string, manifest: GitFile) => sent(name, encrypted.bytes, manifest, { bytes: b64u.encode(encrypted.bytes) });
   const names = ['refs/heads/main', 'refs/heads/feature/x', 'refs/tags/v1.0.0', 'refs/heads/größer', 'refs/heads/a@b', 'refs/heads/@', 'refs/heads/-x', 'refs/notes/commits', 'HEAD', 'main', 'refs/', 'refs/heads/', 'refs//heads', 'refs/heads/.x', 'refs/heads/a..b', 'refs/heads/a.lock', 'refs/heads/a.lock/b', 'refs/heads/a.', 'refs/heads/a./b', 'refs/heads/a b', 'refs/heads/a~1', 'refs/heads/a^', 'refs/heads/a:b', 'refs/heads/a?', 'refs/heads/a*', 'refs/heads/a[b', 'refs/heads/a\\b', 'refs/heads/a@{b', 'refs/heads/a\u007f'];
   const merging = (name: string, sizes: number[]) => ({ name, sizes, merge: packsToMerge(sizes.map((size) => ({ size }))) ?? null });
   const times = (n: number, size: number) => Array.from({ length: n }, () => size);
@@ -395,16 +391,13 @@ function gitVectors(cases: { name: string; record: AnkhRecord; expected: { valid
   const issue = byName('an issue of the repository');
   const state = (name: string, issue: AnkhRecord, statuses: AnkhRecord[]) => ({ name, issue: issue.id, statuses: statuses.map((s) => s.id), expected: issueState(issue, statuses) });
   return {
-    description: 'Git repositories. manifests: what a server sent for a manifest (kinds/repository-state.md#the-manifest), as text, or in base64url as bytes if it is encrypted, what the repository\'s state says of it, and whether it is a valid manifest. refNames: whether a manifest may have a ref of that name. merges: the sizes of a repository\'s packs, and which to merge (kinds/repository-state.md#merging-packs), from the one at start to before the one at end, or null for none. states: what became of an issue or a pull request, given these statuses, all by their ids in records.json (kinds/issue-status.md#whose-word-counts).',
+    description: 'Git repositories. manifests: what a server sent for a manifest (kinds/repository-state.md#the-manifest), as text, what the repository\'s state says of it, and whether it is a valid manifest. refNames: whether a manifest may have a ref of that name. merges: the sizes of a repository\'s packs, and which to merge (kinds/repository-state.md#merging-packs), from the one at start to before the one at end, or null for none. states: what became of an issue or a pull request, given these statuses, all by their ids in records.json (kinds/issue-status.md#whose-word-counts).',
     manifests: [
       written('the repository in Heidi\'s record in records.json', text),
       written('one with nothing pushed yet', '{"packs":[],"refs":{}}'),
       of('one with members a later version added', { later: ['x'], packs: [{ ...pack, later: 1 }, REPOSITORY.packs[1]] }),
       of('a main branch with no commits yet', { head: 'refs/heads/trunk' }),
       written('one of SHA-256\'s objects', canonical({ refs: { 'refs/heads/main': main + main.slice(0, 24) }, packs: [{ ...pack, tips: [main + main.slice(0, 24)] }] })),
-      closed('an encrypted one, whose packs are too', encrypted.manifest),
-      closed('an encrypted one, opened with another secret', { ...encrypted.manifest, secret: secretOf('other') }),
-      closed('an encrypted one, whose record has no secret', without(encrypted.manifest, 'secret') as unknown as GitFile),
       written('not in canonical form: a space', text.replace(':', ': ')),
       written('no packs', '{"refs":{}}'),
       of('refs but no packs', { packs: [] }),
@@ -587,17 +580,14 @@ function encodingVectors() {
   const k = kem('vector');
 
   const essay = formatAddress(r.identity, K.essay, 'why-ankh');
-  const address = (name: string, kind: string, slot: string, space?: string) => ({
+  const address = (name: string, kind: string, slot: string) => ({
     name,
     valid: true,
     author: r.identity,
     kind,
     slot,
-    ...(space === undefined ? {} : { space }),
-    uri: formatAddress(r.identity, kind, slot, space),
+    uri: formatAddress(r.identity, kind, slot),
   });
-  const space = formatAddress(r.identity, SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk');
-  const inSpace = formatAddress(r.identity, K.essay, 'why-ankh', space);
   const invalid = (name: string, uri: string) => ({ name, valid: false, uri });
   const base = `ankh:${r.identity}`;
   const post = K.post;
@@ -609,13 +599,8 @@ function encodingVectors() {
     address('a bookmark of an essay: an address in the slot', K.bookmark, essay),
     address('a slot with a space, a slash and non-ASCII', K.essay, 'a b/é🦀'),
     address('a slot of 512 characters, though more bytes', K.essay, 'é'.repeat(512)),
-    address('a space: a space record\'s address, which is its own space, in the short form', SPACE_KIND, '01m98r3w0f9y2q8m5d1h6t4bzk', space),
-    address('an essay in a space: the space\'s address, then the essay\'s identity, kind and slot', K.essay, 'why-ankh', space),
-    address('a bookmark in a space of an essay in it: an address in a space in the slot', K.bookmark, inSpace, space),
-    invalid('five segments: a regular record\'s URI in a space, not an address', `${space}/${r.identity}/${K.essay}`),
-    invalid('an address in something that isn\'t a space', `${essay}/${r.identity}/${K.essay}/x`),
-    invalid('a space inside a space', `${space}/${r.identity}/${SPACE_KIND}/x`),
-    invalid('a space record\'s address written with its space twice', `${space}/${space.slice('ankh:'.length)}`),
+    invalid('four segments: no address has more than three', `${base}/${K.essay}/why-ankh/x`),
+    invalid('an address in an address', `${essay}/${r.identity}/${K.essay}/x`),
     invalid('no slot: a regular record\'s URI, not an address', `${base}/${post}`),
     invalid('a kind\'s name instead of its id', `${base}/essay/why-ankh`),
     invalid('a kind in uppercase base32', `${base}/${K.essay.toUpperCase()}/why-ankh`),
@@ -634,17 +619,16 @@ function encodingVectors() {
     invalid('a DID method in uppercase', `ankh:did:Web:alice.example/${K.post}/x`),
   ];
 
-  // Regular records' URIs (02 §5.1): an identity and an id, after a space's address if in one.
+  // Regular records' URIs (02 §5.1): an identity and an id.
   const someId = cidOf({ example: 'statement' });
-  const recordUri = (name: string, author: string, id: string, space?: string) => ({ name, valid: true, author, id, ...(space === undefined ? {} : { space }), uri: formatRecordUri(author, id, space) });
+  const recordUri = (name: string, author: string, id: string) => ({ name, valid: true, author, id, uri: formatRecordUri(author, id) });
   const recordUris = [
     recordUri('a regular record: its author and id', r.identity, someId),
-    recordUri('a regular record in a space: the space\'s address, then its author and id', r.identity, someId, space),
     recordUri('a regular record by a did:web identity, whose id SHA3-256 made: well-formed', WEB_ALICE, SHA3_CID),
     invalid('an address: three segments', essay),
     invalid('a signing key as the author', `ankh:${f.key}/${someId}`),
     invalid('an id in uppercase base32', `${base}/${someId.toUpperCase()}`),
-    invalid('in something that isn\'t a space', `${essay}/${r.identity}/${someId}`),
+    invalid('after an address', `${essay}/${r.identity}/${someId}`),
     invalid('the id alone', `ankh:${someId}`),
   ];
 
@@ -655,7 +639,7 @@ function encodingVectors() {
     link('an address, with two relays', `${essay}?relay=${relay}&relay=https://ankh.example.org`, essay, [relay, 'https://ankh.example.org']),
     link('a regular record, with none', formatRecordUri(r.identity, someId), formatRecordUri(r.identity, someId)),
     link('a person: their DID is their URI', `${base}?relay=${relay}`, r.identity, [relay]),
-    link('a space, with a parameter of a kind\'s own', `${space}?relay=${relay}&invite=Uv3xK9aQ0wZr7TnB2cLs1g`, space, [relay], { invite: 'Uv3xK9aQ0wZr7TnB2cLs1g' }),
+    link('an address, with a parameter of a kind\'s own', `${essay}?relay=${relay}&at=1m20s`, essay, [relay], { at: '1m20s' }),
     link('a relay with a path, percent-encoded whole', `${essay}?relay=https%3A%2F%2Fexample.com%2Fankh`, essay, ['https://example.com/ankh']),
     link('relays that aren\'t https base URLs, which are ignored, and one given twice', `${essay}?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=${relay}&relay=${relay}`, essay, [relay]),
     link('five relays: the first four', `${essay}?${[1, 2, 3, 4, 5].map((n) => `relay=https://r${n}.example`).join('&')}`, essay, [1, 2, 3, 4].map((n) => `https://r${n}.example`)),
@@ -787,7 +771,7 @@ function encodingVectors() {
   ].map((x) => ({ ...x, fingerprint: fingerprint(x.ids.map((id) => ({ id, updated: '' }))) }));
   return {
     description:
-      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, in spaces and not, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02, 12 §2), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).',
+      'Canonical form, timestamps, keys, the slots of key records issuing them, signatures with fixed randomness, one with the private key that made it, an identity, addresses, and with an identity and a kind of forms a later version may add, regular records\' URIs (01, 02), CIDs, identities and keys, each well-formed or not, and if so supported or not, with its type of CID, DID method or type of key (05 §2, §4, 05 §5, 01 §1), query URLs, and queries in any form with the URL each is redirected to (08 §1), and fingerprints of ids in order (08 §11.1).',
     seedDerivation: 'seed(label, n) = first n bytes of SHA-256("<label>:0") || SHA-256("<label>:1") ...; keys use label "<alg>/<label>"',
     canonical: canonicalCases,
     timestamps,
@@ -1078,7 +1062,7 @@ function keyVectors() {
   const regular = (n: number | 'root', o: { at: number; body: Body; kind?: string }): AnkhRecord =>
     createRecord({ author: id, signer: n === 'root' ? heidi.root : heidi.signing(n), kind: o.kind ?? K.statement, published: at(o.at), body: o.body });
   /** An addressable record, by Heidi with signing key n, or her root. */
-  const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; edits?: AnkhRecord; published?: string; space?: string; expires?: string }): AnkhRecord =>
+  const addressable = (n: number | 'root', o: { at: number; kind: string; slot: string; body: Body; edits?: AnkhRecord; published?: string; expires?: string }): AnkhRecord =>
     createRecord({
       author: id,
       signer: n === 'root' ? heidi.root : heidi.signing(n),
@@ -1087,7 +1071,6 @@ function keyVectors() {
       updated: at(o.at),
       slot: o.slot,
       body: o.body,
-      ...(o.space ? { space: o.space } : {}),
       ...(o.expires ? { expires: o.expires } : {}),
     });
 
@@ -1159,10 +1142,10 @@ function keyVectors() {
   const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'p6cqveylwlvmb', bits: { hashwx: 16 }, body: { content: 'Worth 16 bits.' } });
   const proving = regular(1, { at: 404_500, body: { content: 'With a proof of work.' } });
   const proved = (work: unknown) => ({ ...proving, work }) as AnkhRecord;
-  // Statements that name the app that made them (02 §2.10).
+  // Statements that name the app that made them (02 §2.9).
   const madeWith = (ms: number, client: string) =>
     createRecord({ author: id, signer: heidi.signing(1), kind: K.statement, published: at(ms), client, body: { content: 'Which app made this?' } });
-  // Statements that say what they're a copy of (02 §2.11).
+  // Statements that say what they're a copy of (02 §2.10).
   const copyOf = (ms: number, source: string) =>
     createRecord({ author: id, signer: heidi.signing(1), kind: K.statement, published: at(ms), source, body: { content: 'I said this elsewhere first.' } });
   // Statements with a member of no version (02 §8), covered by the id or not.
@@ -1174,31 +1157,6 @@ function keyVectors() {
   };
   const unknownKind: Definition = { name: 'riddle', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
-  // A space Heidi owns, with Ivy a writer in it (12).
-  const clubSlot = '5hh7n7mhubqn6';
-  const club = formatAddress(id, SPACE_KIND, clubSlot);
-  const inClub = (n: number, o: { at: number; kind: string; slot?: string; body: Body; space?: string; who?: 'heidi' | 'ivy' }): AnkhRecord => {
-    const ivyWrites = o.who === 'ivy';
-    return createRecord({
-      author: ivyWrites ? ivy.identity : id,
-      signer: ivyWrites ? ivy.signing(0) : heidi.signing(n),
-      kind: o.kind,
-      published: at(o.at),
-      updated: o.slot === undefined ? undefined : at(o.at),
-      slot: o.slot,
-      space: o.space === undefined ? club : o.space,
-      body: o.body,
-    });
-  };
-  const clubRecord = inClub(1, { at: 500_000, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club', avatar: { ...mediaFile('club.webp', 'image/webp', 18_204), secret: secretOf('club.webp'), width: 256, height: 256, thumbhash: '1QcSHQRnh493V4dIh4eXh1h4kJUI' }, type: 'forum', relays: ['https://relay.example.com'] } });
-  const ivyMember = inClub(1, { at: 500_100, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'writer' } });
-  const ivyInClub = inClub(0, { who: 'ivy', at: 500_200, kind: K.post, slot: 'wdjwanastf3tu', body: { content: 'Chapter 3 was the best one.' } });
-  const heidiInClub = inClub(1, {
-    at: 500_300,
-    kind: K.comment,
-    slot: '24g3twyjioqj7',
-    body: { content: 'Agreed. And did you see Ivy\'s public post?', parent: uriOf(ivyInClub), ancestors: [uriOf(ivyInClub)], depth: 1, mentions: [ivy.identity], quote: uriOf(ivyPost), refs: [refOf(ivyInClub), refOf(ivyPost)] },
-  });
   // An app of Heidi's, and two of its releases (kinds/app.md, kinds/release.md).
   const lantern = formatAddress(id, K.app, 'lantern');
   const releaseSlot = (version: string) => slotFrom(RELEASE_DEFINITION, { author: id, body: { app: lantern, version } })!;
@@ -1223,25 +1181,21 @@ function keyVectors() {
   const pullMerged = addressable(1, { at: 402_752, ...statusOf(ivyPull, { status: 'merged', commit: gitObject('merge'), topics: ['accessibility'] }) });
   const ivyCloses = ivyWrote({ at: 402_754, ...statusOf(ivyOpen, { status: 'closed' }) });
   const ivyMerges = ivyWrote({ at: 402_756, ...statusOf(ivyIssue, { status: 'merged' }) });
-  const clubReaction = inClub(1, { at: 500_400, ...reacting(uriOf(ivyInClub), '❤️') });
-  const ivySpam = inClub(0, { who: 'ivy', at: 500_500, kind: K.note, body: { content: 'Buy now.' } });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   /** Who runs a relay, whom reports are to (kinds/report.md). */
   const operator = makeIdentity('vector/operator').identity;
   // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption).
   const channelMessage = channelVectors().messages[0]!.record;
-  // A poll of Heidi's, a tip of hers to Ivy, and Ivy's own space.
+  // A poll of Heidi's, and a tip of hers to Ivy.
   const poll = regular(1, { at: 403_730, kind: K.poll, body: { content: 'Which signature?', options: ['Falcon-512', 'ML-DSA-44'], end: at(700_000), languages: ['en'] } });
   const preimage = seed('vector/tip/preimage', 32);
   const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, amount: 21_000_000, currency: 'msat', method: 'lightning', transaction: hex(H(preimage)), proof: hex(preimage), content: 'Thanks!', mentions: [ivy.identity] } });
-  const ivysSpace = formatAddress(ivy.identity, SPACE_KIND, 'k3wzq7rnx5mda');
   /** A record of Heidi's at the slot its kind makes from its body. */
   const from = (kind: 'account' | 'account-check' | 'list-item' | 'label' | 'vote' | 'tip-receipt', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
-  const knownAccounts = encryptRecord(
-    { kind: K['known-accounts'], body: {} as Record<string, unknown> }, { known: { accounts: [{ subject: 'https://github.com/ivy', seen: at(401_957) }] } },
-    VECTOR_DEFINITIONS['known-accounts'], id, kem('vector/heidi').key, () => randomness('known-accounts'),
-  ).body as Body;
+  /** A record that Heidi encrypts for herself, at a random slot. */
+  const toSelf = (ms: number, kind: 'known-accounts' | 'private-bookmark' | 'draft', slot: string, fields: Record<string, unknown>) =>
+    addressable(1, { at: ms, kind: K[kind], slot, body: encryptRecord({ kind: K[kind], body: {} as Record<string, unknown> }, fields, VECTOR_DEFINITIONS[kind], id, kem('vector/heidi').key, () => randomness(kind)).body as Body });
   const { room, locator, message, reaction, leave, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   /** A message of Heidi's in the room. */
   const said = (ms: number, body: Body) => addressable(1, { at: ms, kind: K.message, slot: `m${ms}`, body: { locator, ...body } });
@@ -1266,7 +1220,7 @@ function keyVectors() {
     { name: 'an erasure of all its author\'s records, signed by the root, dated before any of them: valid', record: regular('root', { at: -1_000, kind: ERASURE_KIND, body: { identity: id } }) },
     { name: 'an erasure signed by a signing key, not the root: invalid', record: regular(1, { at: 361_050, kind: ERASURE_KIND, body: { identity: id } }) },
     { name: 'an erasure of all Ivy\'s records, by another author: invalid', record: regular('root', { at: 361_100, kind: ERASURE_KIND, body: { identity: ivy.identity } }) },
-    { name: 'a deletion of all its author\'s records, outside a space: invalid, as a signing key signed it', record: regular(1, { at: 361_200, kind: DELETION_KIND, body: { identities: [id] } }) },
+    { name: 'a deletion naming its author among identities: invalid, as only an erasure deletes everything', record: regular(1, { at: 361_200, kind: DELETION_KIND, body: { identities: [id] } }) },
     { name: 'a deletion signed by the root, which its kind doesn\'t say: invalid', record: regular('root', { at: 361_300, kind: DELETION_KIND, body: { ids: [fromTablet.id] } }) },
     { name: 'a deletion naming an address among its ids: invalid', record: regular(1, { at: 361_500, kind: DELETION_KIND, body: { ids: [formatAddress(id, K.essay, slot)] } }) },
     { name: 'a deletion naming nothing: invalid', record: regular(1, { at: 361_600, kind: DELETION_KIND, body: { content: 'Nothing.' } }) },
@@ -1351,7 +1305,12 @@ function keyVectors() {
     { name: 'a check of Ivy\'s account: valid', record: from('account-check', 401_955, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_955 + 7 * 86_400_000)) },
     { name: 'a check of an account that doesn\'t expire: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }) },
     { name: 'a check of an account that expires after more than 90 days: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_957 + 90 * 86_400_000)) },
-    { name: 'the accounts Heidi found to be Ivy\'s, encrypted for herself, in a personal space: valid', record: addressable(1, { at: 401_957, kind: K['known-accounts'], slot: ivy.identity, space: formatAddress(id, SPACE_KIND, 'known-accounts'), body: knownAccounts }) },
+    { name: 'the accounts Heidi found to be Ivy\'s, encrypted for herself, at a slot that doesn\'t tell whose: valid', record: toSelf(401_957, 'known-accounts', 'w4zq7mtc2nkxa', { known: { identity: ivy.identity, accounts: [{ subject: 'https://github.com/ivy', seen: at(401_957) }] } }) },
+    { name: 'a private follow of Ivy, which only Heidi may read: valid', record: addressable(1, { at: 401_960, kind: K['private-follow'], slot: 'k3vqy6tkc2wna', body: { subject: ivy.identity, protocol: 'ankh' } }) },
+    { name: 'a private follow that doesn\'t say by which protocol: invalid', record: addressable(1, { at: 401_961, kind: K['private-follow'], slot: 'p7xnd2wqm5rka', body: { subject: ivy.identity } }) },
+    { name: 'a private bookmark of a web page, in a folder: valid', record: toSelf(401_962, 'private-bookmark', 'z5hmt8bqw3cxa', { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read' } }) },
+    { name: 'a draft of an essay, at the slot the essay is to have: valid', record: toSelf(401_963, 'draft', 'c2rgn6vkp9sja', { draft: { kind: K.essay, slot: 'on-keys', body: { title: 'On keys', content: 'Not done.' } } }) },
+    { name: 'a draft that isn\'t encrypted: invalid', record: addressable(1, { at: 401_964, kind: K.draft, slot: 'f8wqj3xhm6tza', body: { key: kem('vector/heidi').key, draft: { kind: K.essay, body: {} } } as unknown as Body }) },
     { name: 'Ivy\'s standing with Heidi: valid', record: addressable(1, { at: 401_958, kind: K.standing, slot: ivy.identity, body: { standing: 'member' } }) },
     { name: 'a standing written with a capital: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: ivy.identity, body: { standing: 'Member' } }) },
     { name: 'a standing of someone by a name, not an identity: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: 'ivy', body: { standing: 'member' } }) },
@@ -1383,13 +1342,6 @@ function keyVectors() {
     { name: 'a tip of nothing: invalid', record: regular(1, { at: 403_743, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, amount: 0, currency: 'USD' } }) },
     { name: 'a tip that doesn\'t say to whom: invalid', record: regular(1, { at: 403_744, kind: K.tip, body: { subject: ivyPostAddress, amount: 500, currency: 'USD' } }) },
     { name: 'a receipt for the tip, by its author, not its recipient: valid, but clients ignore it', record: from('tip-receipt', 403_745, { subject: uriOf(tip) }) },
-    // Joining a space.
-    { name: 'a request to join Ivy\'s space, with a code: valid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K['join-request'], published: at(501_910), expires: at(501_910 + 30 * 86_400_000), body: { to: ivy.identity, subject: ivysSpace, code: 'Uv3xK9aQ0wZr7TnB2cLs1g' } }) },
-    { name: 'a request to join that doesn\'t expire: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K['join-request'], published: at(501_911), body: { to: ivy.identity, subject: ivysSpace } }) },
-    { name: 'a request to join that expires after more than 90 days: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: K['join-request'], published: at(501_912), expires: at(501_913 + 90 * 86_400_000), body: { to: ivy.identity, subject: ivysSpace } }) },
-    { name: 'an invitation to the club, good for one: valid', record: inClub(1, { at: 501_920, kind: K.invitation, slot: 't6nqw3zkcy5hd', body: { to: id, code: 'Uv3xK9aQ0wZr7TnB2cLs1g', role: 'writer', once: true } }) },
-    { name: 'an invitation with a code of 15 bytes: invalid', record: inClub(1, { at: 501_921, kind: K.invitation, slot: 'r2kmv7xqd4wpa', body: { to: id, code: 'Uv3xK9aQ0wZr7TnB2cLs', role: 'writer' } }) },
-    { name: 'a deletion by Heidi of her own member record in Ivy\'s space, which is leaving it: valid', record: inClub(1, { at: 501_930, kind: DELETION_KIND, space: ivysSpace, body: { addresses: [formatAddress(ivy.identity, MEMBER_KIND, id, ivysSpace)] } }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
     { name: 'homes, with file servers: valid', record: addressable(1, { at: 401_944, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com'], files: ['https://files.example.com', 'https://relay.example.com'] } }) },
     { name: 'homes, file servers alone: invalid', record: addressable(1, { at: 401_945, kind: K.homes, slot: '', body: { files: ['https://files.example.com'] } }) },
@@ -1466,11 +1418,7 @@ function keyVectors() {
       { ...clip, renditions: [{ ...mediaFile('cat-480.mp4', 'video/mp4', 900_000), width: 854, height: 480 }] },
       { variant: 'audio', ...mediaFile('purr.opus', 'audio/ogg', 290_000), durationMs: 18_000 },
     ] } }) },
-    { name: 'a post with an encrypted image, its larger copy under a secret of its own, and a file that isn\'t encrypted: valid', record: addressable(1, { at: 403_641, kind: K.post, slot: 's3cretimage2k', body: { content: 'Look.', media: [
-      { ...photo, secret: secretOf('cat.webp'), full: { ...mediaFile('cat-full.jpg', 'image/jpeg', 9_400_000), secret: secretOf('cat-full.jpg'), width: 6000, height: 4000 } },
-      { variant: 'file', ...mediaFile('minutes.pdf', 'application/pdf', 183_204), name: 'minutes.pdf' },
-    ] } }) },
-    { name: 'a post with an encrypted image whose secret is of a type this version doesn\'t support: valid, though the image can\'t be opened', record: addressable(1, { at: 403_642, kind: K.post, slot: 'l4tersecretxy', body: { content: 'Look.', media: [{ ...photo, secret: LATER_SECRET }] } }) },
+    { name: 'a post with an image that has a secret: invalid, as a post\'s files are for everyone', record: addressable(1, { at: 403_641, kind: K.post, slot: 's3cretimage2k', body: { content: 'Look.', media: [{ ...photo, secret: secretOf('cat.webp') }] } }) },
     ...([
       ['an image of 524,289 bytes: invalid, as it is one over the most', 'm3diatoolarge', { ...photo, size: 524_289 }],
       ['an image without its size: invalid', 'm3dianosizexy', without(photo, 'size')],
@@ -1479,8 +1427,6 @@ function keyVectors() {
       ['an image whose thumbhash is empty: invalid', 'm3diaemptythu', { ...photo, thumbhash: '' }],
       ['a video without its poster: invalid', 'm3dianoposter', without(clip, 'poster')],
       ['a video whose poster is of 524,289 bytes: invalid, as a poster is an image', 'm3diabigposte', { ...clip, poster: { ...clip.poster, size: 524_289 } }],
-      ['an image whose secret is bytes without a type: invalid', 's3cretnotypex', { ...photo, secret: b64u.encode(seed('vector/file/cat.webp', 32)) }],
-      ['an image whose secret is an ML-KEM-768 key: invalid, as that is for encrypting to someone', 's3cretmlkemke', { ...photo, secret: kem('vector/ivy').key }],
       ['a file without its size: invalid', 'm3diafilenosi', { variant: 'file', ...without(mediaFile('scan.png', 'image/png', 1), 'size'), name: 'scan.png' }],
     ] as const).map(([name, slot, media], i) => ({ name: `a post with ${name}`, record: addressable(1, { at: 403_651 + i, kind: K.post, slot, body: { content: 'x', media: [media] } as unknown as Body }) })),
     { name: 'a post with a facet past its text, overlapping another: valid, as a relay can\'t check facets against content; clients drop them', record: addressable(1, { at: 403_635, kind: K.post, slot: 'pastendfacets', body: droppedBody }) },
@@ -1555,61 +1501,7 @@ function keyVectors() {
     { name: 'a key record: valid, signed by the root', record: laptopRenewed },
     { name: 'the chess key\'s key record, its slot the CID of its allow and key: valid', record: chessKey },
     { name: 'another identity: valid', record: ivyPost },
-    { name: 'a space record, in itself, owned by its author, its avatar encrypted: valid', record: clubRecord },
-    { name: 'a member record by the owner, naming Ivy a writer: valid', record: ivyMember },
-    { name: 'Ivy\'s post in the space: valid', record: ivyInClub },
-    {
-      name: 'a profile in the space, its avatar encrypted, at another address than the public one: valid',
-      record: inClub(1, { at: 500_250, kind: K.profile, slot: '', body: { name: 'Heidi, who reads', avatar: { ...heidiAvatar, secret: secretOf('avatar.jpg') } } }),
-    },
-    {
-      name: 'a reply in the space to Ivy\'s post, a reference with its space, and quoting her public post, a reference without one: valid',
-      record: heidiInClub,
-    },
-    { name: 'a reaction in the space to Ivy\'s post there, whose address in the space is the subject: valid', record: clubReaction },
-    { name: 'Ivy\'s regular note in the space: valid', record: ivySpam },
-    {
-      name: 'a deletion by the owner of Ivy\'s note, by its id: valid',
-      record: inClub(1, { at: 500_600, kind: DELETION_KIND, body: { ids: [ivySpam.id], content: 'Spam.' } }),
-    },
-    {
-      name: 'a deletion in the space of the owner\'s address there: valid',
-      record: inClub(1, { at: 500_700, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'jzqpskmqxvsoc', club)] } }),
-    },
-    {
-      name: 'a space record in another space: invalid',
-      record: inClub(1, { at: 501_000, kind: SPACE_KIND, slot: 'other', space: club, body: { relays: ['https://relay.example.com'] } }),
-    },
-    { name: 'a space record with no space: invalid', record: createRecord({ author: id, signer: heidi.signing(1), kind: SPACE_KIND, updated: at(501_100), slot: 'nowhere', body: { relays: ['https://relay.example.com'] } }) },
-    {
-      name: 'a space record whose slot isn\'t lowercase letters, digits and hyphens: invalid',
-      record: inClub(1, { at: 501_200, kind: SPACE_KIND, slot: 'Book_Club', space: formatAddress(id, SPACE_KIND, 'Book_Club'), body: { relays: ['https://relay.example.com'] } }),
-    },
-    { name: 'a space record without relays: invalid', record: inClub(1, { at: 501_300, kind: SPACE_KIND, slot: clubSlot, body: { name: 'Book Club' } }) },
-    { name: 'a record whose space is an address that isn\'t a space\'s: invalid', record: inClub(1, { at: 501_400, kind: K.statement, space: formatAddress(id, K.essay, 'x'), body: { content: 'x' } }) },
-    {
-      name: 'an auth record in a space: invalid',
-      record: inClub(1, { at: 501_500, kind: AUTH_KIND, body: { url: 'https://relay.example.com' } }),
-    },
-    { name: 'homes in a space: invalid', record: inClub(1, { at: 501_550, kind: HOMES_KIND, slot: '', body: { relays: ['https://relay.example.com'] } }) },
-    { name: 'a member record by someone who isn\'t the owner: invalid', record: inClub(0, { who: 'ivy', at: 501_600, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
-    { name: 'a member record naming the owner: valid, and meaningless, as the owner has every role', record: inClub(1, { at: 501_700, kind: MEMBER_KIND, slot: id, body: { role: 'reader' } }) },
-    { name: 'a member record with a role that isn\'t one: invalid', record: inClub(1, { at: 501_800, kind: MEMBER_KIND, slot: ivy.identity, body: { role: 'admin' } }) },
-    {
-      name: 'a member record outside any space: invalid',
-      record: createRecord({ author: id, signer: heidi.signing(1), kind: MEMBER_KIND, updated: at(501_900), slot: ivy.identity, body: { role: 'reader' } }),
-    },
-    {
-      name: 'a public deletion naming an address in a space: invalid',
-      record: regular(1, { at: 502_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'jzqpskmqxvsoc', club)] } }),
-    },
-    {
-      name: 'a deletion in a space naming a public address: invalid',
-      record: inClub(1, { at: 502_100, kind: DELETION_KIND, body: { addresses: [formatAddress(id, K.post, 'jzqpskmqxvsoc')] } }),
-    },
-    { name: 'a public deletion naming someone else\'s address: invalid', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
-    { name: 'a deletion in the space by a member naming another\'s member record: invalid', record: inClub(0, { who: 'ivy', at: 502_300, kind: DELETION_KIND, body: { addresses: [formatAddress(id, MEMBER_KIND, id, club)] } }) },
-    { name: 'a deletion in the space by a member naming the space record: invalid', record: inClub(0, { who: 'ivy', at: 502_400, kind: DELETION_KIND, body: { addresses: [club] } }) },
+    { name: 'a deletion naming someone else\'s address: invalid', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'a listing priced 1200: valid', record: addressable(1, { at: 610_000, kind: K.listing, slot: 'bike', body: { title: 'A bike', price: 1200 } }) },
     { name: 'a listing priced 300: valid', record: addressable(1, { at: 611_000, kind: K.listing, slot: 'lamp', body: { title: 'A lamp', price: 300 } }) },
     { name: 'a listing with no price: valid', record: addressable(1, { at: 612_000, kind: K.listing, slot: 'free', body: { title: 'Free to a good home' } }) },
@@ -1677,6 +1569,10 @@ function keyVectors() {
     },
     { name: 'a message with a custom emoji without a secret: invalid', record: said(711_304, { content: ':blobcat:', emojis: [blobcat] }) },
     { name: 'a message with an image without a secret: invalid, as a message\'s files are encrypted', record: said(711_301, { content: 'Look.', media: [photo] }) },
+    { name: 'a message with an image whose larger copy has no secret: invalid', record: said(711_306, { content: 'Look.', media: [{ ...photo, secret: secretOf('cat.webp'), full: { ...mediaFile('cat-full.jpg', 'image/jpeg', 9_400_000), width: 6000, height: 4000 } }] }) },
+    { name: 'a message with an image whose secret is of a type this version doesn\'t support: valid, though the image can\'t be opened', record: said(711_307, { content: 'Look.', media: [{ ...photo, secret: LATER_SECRET }] }) },
+    { name: 'a message with an image whose secret is bytes without a type: invalid', record: said(711_308, { content: 'Look.', media: [{ ...photo, secret: b64u.encode(seed('vector/file/cat.webp', 32)) }] }) },
+    { name: 'a message with an image whose secret is an ML-KEM-768 key: invalid, as that is for encrypting to someone', record: said(711_309, { content: 'Look.', media: [{ ...photo, secret: kem('vector/ivy').key }] }) },
     { name: 'a message with an encrypted video whose poster has no secret: invalid', record: said(711_302, { content: 'Look.', media: [{ ...clip, secret: secretOf('cat.mp4') }] }) },
     { name: 'a message with a web page\'s preview, its image encrypted: valid', record: said(711_305, { content: 'https://example.com', facets: [{ start: 0, end: 20, feature: { variant: 'link', uri: 'https://example.com' } }], refs: [{ uri: 'https://example.com', title: 'Example', image: { ...without(photo, 'variant'), secret: secretOf('cat.webp') } as Body }] }) },
     { name: 'a message that doesn\'t say which room it\'s for: invalid', record: addressable(1, { at: 711_308, kind: K.message, slot: 'm9', body: { content: 'Anyone?' } }) },
@@ -1734,7 +1630,6 @@ function keyVectors() {
     { name: 'a statement signed with meta in it: invalid, as meta is never part of a record', record: extended(626_400, { meta: { seq: 1 } }) },
     { name: 'a statement with a relay\'s meta left on it, which its id doesn\'t cover: invalid', record: extended(626_500, { meta: { seq: 1 } }, false) },
     { name: 'a statement signed by the ML-DSA-44 key: unsupported', record: createRecord({ author: id, signer: mldsa, kind: K.statement, published: at(627_000), body: { content: 'Signed with ML-DSA.' } }) },
-    { name: 'a statement in a space a did:web identity owns: unsupported', record: inClub(1, { at: 628_000, kind: K.statement, space: formatAddress(WEB_ALICE, SPACE_KIND, 'club'), body: { content: 'x' } }) },
   ];
   const lookup = kinds(...VECTOR_KINDS.map((n) => VECTOR_DEFINITIONS[n]));
   const checked = cases.map((c) => ({ ...c, expected: validateRecord(c.record, keyRecords, lookup) }));
@@ -1748,7 +1643,8 @@ function keyVectors() {
   for (const e of stored) store.put(e);
   const follows = { $from: { kind: K.follow, author: id, 'body.protocol': 'ankh' }, $select: 'body.subject' };
   const mutes = { $from: { kind: K.mute, author: id }, $select: 'body.subject' };
-  /** Someone in no space, for queries asked as them. */
+  const privately = { $from: { kind: K['private-follow'], author: id, 'body.protocol': 'ankh' }, $select: 'body.subject' };
+  /** Someone else, for queries asked as them. */
   const outsider = makeIdentity('vector/judy').identity;
   const queries = [
     { name: 'current posts, newest published first', query: { where: { kind: K.post } } },
@@ -1835,12 +1731,10 @@ function keyVectors() {
     { name: 'issues that are open: neither withdrawn, nor closed by the repository\'s author, whatever others say', query: { where: { kind: K.issue, 'body.repository': repository, 'body.withdrawn': { $ne: true }, 'meta.uri': { $nin: { $from: { kind: K['issue-status'], author: id, 'body.repository': repository, 'body.status': { $in: ['closed', 'merged'] } }, $select: 'body.subject' } } } } },
     { name: 'pull requests for a branch', query: { where: { kind: K['pull-request'], 'body.repository': repository, 'body.branch': 'main' } } },
     { name: 'copies of a project, by the first commit', query: { where: { kind: K.repository, 'body.firstCommit': gitObject('first') } } },
-    { name: 'posts in a space, asked by a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
-    { name: 'posts in a space, asked anonymously: nothing, as if it didn\'t exist', query: { where: { space: club, kind: K.post } } },
-    { name: 'posts in a space, asked by someone not in it: nothing', query: { where: { space: club, kind: K.post } }, as: outsider },
-    { name: 'posts by Ivy, asked by a member of the space: a query that names no space matches only public records', query: { where: { author: ivy.identity, kind: K.post } }, as: ivy.identity },
-    { name: 'a member\'s memberships in every space: member records with its identity in the slot', query: { where: { kind: MEMBER_KIND, slot: ivy.identity, space: { $exists: true } } }, as: ivy.identity },
-    { name: 'records in a space the owner\'s deletion named by id are gone', query: { where: { space: club, kind: K.note } }, as: ivy.identity },
+    { name: 'posts by those Heidi follows in private, asked by her', query: { where: { kind: K.post, author: { $in: privately } } }, as: id },
+    { name: 'the same, asked by someone else: none', query: { where: { kind: K.post, author: { $in: privately } } }, as: outsider },
+    { name: 'who follows Ivy in private, asked by Ivy: none, as only a follow\'s author reads it', query: { where: { kind: K['private-follow'], 'body.subject': ivy.identity } }, as: ivy.identity },
+    { name: 'all that Heidi encrypts for herself, asked by her', query: { where: { kind: { $in: [K.draft, K['private-bookmark'], K['known-accounts']] } }, sort: { updated: -1 } }, as: id },
     { name: 'the thread under a web page: comments with its URL among their ancestors', query: { where: { kind: K.comment, 'body.ancestors': 'https://example.com/why-ankh' } } },
     { name: 'direct replies to a web page: its URL as their parent', query: { where: { kind: K.comment, 'body.parent': 'https://example.com/why-ankh' } } },
     { name: 'the thread under a web page to depth 1: its replies alone, by depth', query: { where: { kind: K.comment, 'body.ancestors': 'https://example.com/why-ankh', 'body.depth': { $lte: 1 } } } },
@@ -1855,10 +1749,6 @@ function keyVectors() {
     { name: 'votes for a poll\'s second option', query: { where: { kind: K.vote, 'body.choices': 1 } } },
     { name: 'tips, the largest first', query: { where: { kind: K.tip, 'body.amount': { $exists: true } }, sort: { 'body.amount': -1 } } },
     { name: 'tips to Ivy that she has confirmed: none, as the only receipt is by Heidi', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'meta.uri': { $in: { $from: { kind: K['tip-receipt'], author: ivy.identity }, $select: 'body.subject' } } } } },
-    { name: 'requests to join Ivy\'s space, asked by Ivy: none, as the one there was has expired', query: { where: { kind: K['join-request'], 'body.subject': formatAddress(ivy.identity, SPACE_KIND, 'k3wzq7rnx5mda') } }, as: ivy.identity },
-    { name: 'an invitation, asked by its code, by the space\'s owner', query: { where: { space: club, kind: K.invitation, 'body.code': 'Uv3xK9aQ0wZr7TnB2cLs1g' } }, as: id },
-    { name: 'the same, asked by a member: none', query: { where: { space: club, kind: K.invitation, 'body.code': 'Uv3xK9aQ0wZr7TnB2cLs1g' } }, as: ivy.identity },
-    { name: 'replies in a space to an address in it: its address in the space as their parent', query: { where: { space: club, 'body.parent': uriOf(ivyInClub) } }, as: ivy.identity },
     // One of each author (08 §5.1).
     { name: 'the latest post of each author', query: { where: { kind: K.post }, distinct: 'author' } },
     { name: 'the first post of each author', query: { where: { kind: K.post }, sort: { published: 1 }, distinct: 'author' } },
@@ -1901,7 +1791,6 @@ function keyVectors() {
     { name: 'posts with Heidi\'s reactions to them: a field the slot is made from, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'posts with Heidi\'s bookmarks of them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, author: id, slot: { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'posts and reposts by one author, with what was reposted and its author\'s profile', query: { where: { kind: { $in: [K.post, K.repost] }, author: id }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.subject' } } } }, profiles] } },
-    { name: 'posts and comments in the space with their authors\' profiles there, and then their public ones, asked by Ivy', query: { where: { space: club, kind: { $in: [K.post, K.comment] } }, include: [{ where: { ...profiles.where, space: club } }, profiles] }, as: ivy.identity },
     { name: 'Heidi\'s key records with their keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, include: [keys] } },
     { name: 'wraps to Ivy with their keys, asked by Ivy: none, as the key of a record by nobody is null', query: { where: { kind: K.wrap }, include: [keys] }, as: ivy.identity },
   ].map((q: { name: string; query: Record<string, unknown>; as?: string }) => {
@@ -1925,7 +1814,7 @@ function keyVectors() {
     { name: 'no includes', query: { where: { kind: K.post }, include: [] } },
     { name: '$select without $from in a query\'s own where', query: { where: { author: { $in: { $select: 'author' } } } } },
     { name: 'wraps to Ivy, asked anonymously', query: { where: { kind: K.wrap, 'body.to': ivy.identity } } },
-    { name: 'requests to join Ivy\'s space, asked anonymously', query: { where: { kind: K['join-request'], 'body.subject': formatAddress(ivy.identity, SPACE_KIND, 'k3wzq7rnx5mda') } } },
+    { name: 'who Heidi follows in private, asked anonymously', query: { where: { kind: K['private-follow'], author: id } } },
     { name: 'posts and wraps, asked anonymously', query: { where: { kind: { $in: [K.post, K.wrap] } } } },
     { name: 'posts by those wraps are to, asked anonymously', query: { where: { kind: K.post, author: { $in: { $from: { kind: K.wrap }, $select: 'body.to' } } } } },
   ].map((q) => {
@@ -1947,8 +1836,8 @@ function keyVectors() {
     { name: 'people who reacted to Ivy\'s post with one emoji', query: { where: { kind: K.reaction, 'body.subject': ivyPostAddress, 'body.reactions': '❤️' } } },
     { name: 'records with the topic ankh: regular records and addresses together', query: { where: { 'body.topics': 'ankh' } } },
     { name: 'posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
-    { name: 'posts in a space, counted for a member', query: { where: { space: club, kind: K.post } }, as: ivy.identity },
-    { name: 'posts in a space, counted anonymously: none', query: { where: { space: club, kind: K.post } } },
+    { name: 'Heidi\'s drafts, counted for her', query: { where: { kind: K.draft } }, as: id },
+    { name: 'Heidi\'s drafts, counted for someone else: none', query: { where: { kind: K.draft, author: id } }, as: outsider },
     { name: 'posts, counted with an accept that lets no record a signing key signed through: none', query: { where: { kind: K.post }, accept: { alg: [] } } },
     { name: 'notes, counted with an accept naming only raw CIDs of SHA3-256: none', query: { where: { kind: K.note }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'what is said in a room, counted anonymously by its locator', query: { where: { kind: K['room-record'], 'body.locator': locator } } },
@@ -1968,36 +1857,25 @@ function keyVectors() {
     { name: 'posts from one range alone, as whoever compares them asks next', query: { where: { kind: K.post, $and: [{ updated: { $gte: timeOf(everyPost[4]!), $lt: timeOf(everyPost[8]!) } }] }, split: 2 } },
     { name: 'everything public, by updated, or published if it has none', query: { where: {}, split: 3 } },
     { name: 'every version of the laptop essay', query: { where: { kind: K.essay, slot }, versions: 'all', split: 2 } },
-    { name: 'posts in a space, split for a member', query: { where: { space: club, kind: K.post }, split: 2 }, as: ivy.identity },
-    { name: 'posts in a space, split anonymously: nothing, so no ranges', query: { where: { space: club, kind: K.post }, split: 2 } },
+    { name: 'private follows, split for their author', query: { where: { kind: K['private-follow'] }, split: 2 }, as: id },
+    { name: 'private follows, split for someone else: nothing, so no ranges', query: { where: { kind: K['private-follow'] }, split: 2 }, as: outsider },
   ].map((q: { name: string; query: unknown; as?: string }) => ({ ...q, expected: store.split(q.query, undefined, q.as) }));
-  // Publishing into spaces (12 §6.1), step by step, to a store holding the
-  // key records above, Judy's, and the vectors' kinds: a hidden space and a
-  // listed one, each owned by Heidi, with Ivy a writer in both.
+  // Publishing versions, private records and deletions (07 §2, 04 §5), step by
+  // step, to a store holding the key records above, Judy's, and the vectors' kinds.
   const judy = makeIdentity('vector/judy');
   const judyKey = judy.issue(0);
-  const spaceRelays = ['https://relay.example.com'];
-  const den = formatAddress(id, SPACE_KIND, 'den');
-  const lounge = formatAddress(id, SPACE_KIND, 'lounge');
-  const byHeidi = (ms: number, kind: string, slot: string, space: string, body: Body) =>
-    createRecord({ author: id, signer: heidi.signing(1), kind, updated: at(ms), slot, space, body });
-  const byIvy = (ms: number, slot: string, space: string, content: string, edits?: AnkhRecord) =>
-    createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: edits?.published, updated: at(ms), slot, space, body: { content } });
-  const denRecord = byHeidi(600_000, SPACE_KIND, 'den', den, { name: 'Den', relays: spaceRelays });
-  const denMember = byHeidi(600_100, MEMBER_KIND, ivy.identity, den, { role: 'writer' });
-  const ivyDen = byIvy(600_200, 'jq5j4yh55uszx', den, 'Only the den sees this.');
-  const loungeRecord = byHeidi(600_300, SPACE_KIND, 'lounge', lounge, { name: 'Lounge', visibility: 'listed', relays: spaceRelays });
-  const loungeMember = byHeidi(600_400, MEMBER_KIND, ivy.identity, lounge, { role: 'writer' });
-  const judyLounge = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(600_500), slot: 'gc5mzyuas22nx', space: lounge, body: { content: 'Can I join?' } });
-  const v1 = byIvy(600_600, '4pp53btbahumd', lounge, 'First.');
-  const v2a = byIvy(600_700, v1.slot!, lounge, 'First, edited.', v1);
-  const v2b = byIvy(600_800, v1.slot!, lounge, 'First, edited elsewhere.', v1);
-  const v2c = byIvy(600_900, v1.slot!, lounge, 'First, edited a third time.', v1);
-  const v2d = byIvy(600_650, v1.slot!, lounge, 'First, edited on a slow clock.', v1);
-  const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_000), space: den, body: { content: 'Never mind.' } });
-  const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_100), space: den, body: { ids: [judyNote.id] } });
-  const everyone = (who: typeof judy, ms: number, whose: string, space: string, n = 0) =>
-    createRecord({ author: who.identity, signer: who.signing(n), kind: DELETION_KIND, published: at(ms), space, body: { identities: [whose] } });
+  const byIvy = (ms: number, kind: string, slot: string, body: Body, edits?: AnkhRecord) =>
+    createRecord({ author: ivy.identity, signer: ivy.signing(0), kind, published: edits?.published, updated: at(ms), slot, body });
+  const v1 = byIvy(600_600, K.post, '4pp53btbahumd', { content: 'First.' });
+  const v2a = byIvy(600_700, K.post, v1.slot!, { content: 'First, edited.' }, v1);
+  const v2b = byIvy(600_800, K.post, v1.slot!, { content: 'First, edited elsewhere.' }, v1);
+  const v2c = byIvy(600_900, K.post, v1.slot!, { content: 'First, edited a third time.' }, v1);
+  const v2d = byIvy(600_650, K.post, v1.slot!, { content: 'First, edited on a slow clock.' }, v1);
+  const mute1 = byIvy(601_000, K.mute, 'gc5mzyuas22nx', { subject: judy.identity });
+  const mute2 = byIvy(601_100, K.mute, mute1.slot!, { subject: 'https://example.com/why-ankh' }, mute1);
+  const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_200), body: { content: 'Never mind.' } });
+  const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_300), body: { ids: [judyNote.id, v1.id] } });
+  const ivyDeletes = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: DELETION_KIND, published: at(601_400), body: { addresses: [uriOf(v1)] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
   for (const e of [...keyRecords, judyKey]) publisher.put(e);
   const step = (name: string, record: AnkhRecord, as?: string, replaces?: string | null) => ({
@@ -2008,37 +1886,30 @@ function keyVectors() {
     expected: publishResponse(record.id, publisher.receive(publishRequest(record, lookup, replaces), as)),
   });
   const publishing = [
-    step('a post in a space the relay doesn\'t hold: space-missing', ivyDen, ivy.identity),
-    step('the hidden space\'s record, which needs nothing before it, from anyone', denRecord),
-    step('the post again, sent anonymously: the request may not see the space, so the same space-missing', ivyDen),
-    step('the post again, sent by the owner, who may see the space: restricted, since Ivy has no role in it yet', ivyDen, id),
-    step('Ivy\'s member record, sent anonymously: space-missing, though the owner signed it', denMember),
-    step('Ivy\'s member record, sent by the owner', denMember, id),
-    step('the post, sent by Ivy, a writer now', ivyDen, ivy.identity),
-    step('the same post sent by someone who may not see the space: space-missing, not duplicate', ivyDen, judy.identity),
-    step('the same post sent by Ivy: duplicate', ivyDen, ivy.identity),
-    step('a deletion in the hidden space by Judy, who has no role and may not see it, sent as Judy: taken', judyDeletes, judy.identity),
-    step('a listed space\'s record', loungeRecord),
-    step('Ivy\'s member record in it, sent anonymously: anyone may see the space', loungeMember),
-    step('a post in it by Judy, who has no role: restricted', judyLounge),
-    step('Ivy\'s post in it, sent anonymously', v1),
+    step('a post of Ivy\'s, sent anonymously', v1),
+    step('the same: duplicate', v1, judy.identity),
     step('an edit of it, which says what it replaces', v2a, ivy.identity, v1.id),
-    step('another edit of the first version, made without seeing the first, sent anonymously, who may see the space but not read it: taken, as it doesn\'t say what it replaces', v2b),
-    step('a third edit of the first version, which says it replaces that, sent by Ivy, who may read it: conflict, with the current version', v2c, ivy.identity, v1.id),
+    step('another edit of the first version, made without seeing the first: taken, as it doesn\'t say what it replaces', v2b),
+    step('a third edit of the first version, which says it replaces that: conflict, with the current version', v2c, undefined, v1.id),
     step('the same, saying there is nothing there: conflict', v2c, ivy.identity, null),
-    step('the same, saying it replaces the current version, but sent anonymously: auth-required', v2c, undefined, v2b.id),
-    step('the same, sent by Judy, who may not read the space: restricted', v2c, judy.identity, v2b.id),
-    step('the same, sent by Ivy: taken', v2c, ivy.identity, v2b.id),
+    step('the same, saying it replaces the current version: taken', v2c, ivy.identity, v2b.id),
     step('the same again: duplicate, though what it says it replaces is no longer current', v2c, ivy.identity, v2b.id),
-    step('an edit dated before the current one, which it says it replaces, sent by Ivy: conflict, as it wouldn\'t become current', v2d, ivy.identity, v2c.id),
-    step('an edit of the first version dated before the current one, saying nothing of what it replaces, sent by Ivy: kept as history, and current names the current version', v2d, ivy.identity),
-    step('a deletion in the listed space of all Ivy\'s records there, by Judy, who has no role: restricted', everyone(judy, 601_200, ivy.identity, lounge), judy.identity),
-    step('the same by the owner', everyone(heidi, 601_300, ivy.identity, lounge, 1), id),
-    step('the latest of Ivy\'s edits again: deleted', v2c, ivy.identity),
-    step('a post by Ivy there published after the deletion: taken, as Ivy is still a member', byIvy(601_400, 'b7qnt2rk5wzfa', lounge, 'Sorry.'), ivy.identity),
-    step('an erasure of all Ivy\'s records, everywhere, signed by Ivy\'s root', createRecord({ author: ivy.identity, signer: ivy.root, kind: ERASURE_KIND, published: at(601_500), body: { identity: ivy.identity } })),
-    step('Ivy\'s post in the hidden space again: deleted, though the erasure was public', ivyDen, ivy.identity),
-    step('a public post of Ivy\'s that the relay never had, published before the erasure: deleted', ivyPost),
+    step('an edit dated before the current one, which it says it replaces: conflict, as it wouldn\'t become current', v2d, ivy.identity, v2c.id),
+    step('the same, saying nothing of what it replaces: kept as history, and current names the current version', v2d),
+    step('a mute of Ivy\'s, which only Ivy may read, sent anonymously: taken', mute1),
+    step('an edit of it, which says what it replaces, sent anonymously: auth-required, as the answer would tell what is there', mute2, undefined, mute1.id),
+    step('the same, sent by Judy, who may not read it: restricted', mute2, judy.identity, mute1.id),
+    step('the same, sent by Ivy: taken', mute2, ivy.identity, mute1.id),
+    step('the first version of it again, sent by Judy: duplicate, without the current version', mute1, judy.identity),
+    step('a deletion by Judy of a note of Judy\'s that the relay never had, and of a version of Ivy\'s post: taken', judyDeletes),
+    step('that note: deleted', judyNote, judy.identity),
+    step('Ivy\'s post again: duplicate, as nobody else\'s deletion reaches it', v2c),
+    step('a deletion of the post by Ivy', ivyDeletes),
+    step('the latest of its edits again: deleted', v2c, ivy.identity),
+    step('a version of it published after the deletion: taken', byIvy(601_500, K.post, v1.slot!, { content: 'Again.' })),
+    step('an erasure of all Ivy\'s records, everywhere, signed by Ivy\'s root', createRecord({ author: ivy.identity, signer: ivy.root, kind: ERASURE_KIND, published: at(601_600), body: { identity: ivy.identity } })),
+    step('Ivy\'s mute again: deleted', mute2, ivy.identity),
+    step('a post of Ivy\'s that the relay never had, published before the erasure: deleted', ivyPost),
   ];
 
   // Requests to publish (07 §2), in order, to a store that knows only the protocol's own kinds.
@@ -2119,8 +1990,8 @@ function keyVectors() {
   for (const e of [...keyRecords, judyKey]) holder.put(e);
   const DAY = 86_400_000;
   const [NOON, EVENING] = [20_000_000_000 + DAY / 2, 20_000_000_000 + DAY];
-  const byJudyLater = (kind: string, ms: number, body: Body, more: { slot?: string; edits?: AnkhRecord; space?: string; expires?: string } = {}) =>
-    createRecord({ author: judy.identity, signer: judy.signing(0), kind, ...(more.slot === undefined ? { published: at(ms) } : { slot: more.slot, published: more.edits?.published ?? at(ms), updated: at(ms) }), space: more.space, expires: more.expires, body });
+  const byJudyLater = (kind: string, ms: number, body: Body, more: { slot?: string; edits?: AnkhRecord; expires?: string } = {}) =>
+    createRecord({ author: judy.identity, signer: judy.signing(0), kind, ...(more.slot === undefined ? { published: at(ms) } : { slot: more.slot, published: more.edits?.published ?? at(ms), updated: at(ms) }), expires: more.expires, body });
   const scheduling = (name: string, request: 'schedule' | 'due' | 'publish', ms: number, record: AnkhRecord, as?: string, replaces?: string | null) => {
     clock = T0 + ms;
     const body = publishRequest(record, lookup, replaces);
@@ -2171,7 +2042,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.1), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing into spaces (12 §6.1): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read in spaces (12 §6.2) and of kinds with readers (08 §12); one without is anonymous.',
+        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.1), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing versions, private records and deletions (07 §2.1, 04 §5): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read of kinds with readers (08 §12); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
@@ -2420,7 +2291,7 @@ function encryptionVectors() {
   const { kind: _kind, ...fields } = wrap.body.fields;
   const quiet: Definition = { ...wrap, name: 'quiet-wrap', expires: 'required', body: { type: 'object', fields: { ...fields, ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key' } }, required: ['to', 'key', 'ciphertext'] } };
   const definitions = [notes, drafts, VECTOR_DEFINITIONS['muted-words'], wrap, quiet, VECTOR_DEFINITIONS.room, VECTOR_DEFINITIONS.statement];
-  /** Those given and no others, as a signer has them (13 §2.3). */
+  /** Those given and no others, as a signer has them (12 §2.3). */
   const only = (given: Definition[]) => {
     const map = new Map(given.map((d) => [kindOf(d), d]));
     return (kind: string) => map.get(kind);
@@ -2471,7 +2342,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: heidi, updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (13 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (13 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In channelMessages, the start of a channel (kinds/channel-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
+    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (12 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (12 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, versions of a group (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the version whose secret each is opened with, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In channelMessages, the start of a channel (kinds/channel-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -2508,7 +2379,7 @@ function encryptionVectors() {
   };
 }
 
-/** Secrets from derivation keys: apps' (13 §3.5) and default Nostr keys (13 §6.3). */
+/** Secrets from derivation keys: apps' (12 §3.5) and default Nostr keys (12 §6.3). */
 function signerVectors() {
   const identity = (name: string) => {
     const s = name === 'example' ? EXAMPLE : seed(`vector/signer/${name}`, SEED_BYTES);
@@ -2526,7 +2397,7 @@ function signerVectors() {
     return { name, seedHex: hex(s), secret: formatSecret(s), signs: inscribe(s), keys, derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
   };
   return {
-    description: 'An identity\'s seed, as text (01 §10.1), and as the signs of a picture, each by its number, from cell 1 to cell 60 (docs/secret-ankh.md): example is the one drawn there. The keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).',
+    description: 'An identity\'s seed, as text (01 §10.1), and as the signs of a picture, each by its number, from cell 1 to cell 60 (docs/secret-ankh.md): example is the one drawn there. The keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (12 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (12 §6.3).',
     identities: [identity('heidi'), identity('ivy'), identity('example')],
   };
 }
@@ -2587,7 +2458,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
   ];
   return {
     description:
-      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 15 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
+      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 14 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
     operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'file-upload', 'file-list', 'file-delete'].map((name) => ({ name, kind: operationKind(name) })),
@@ -2637,7 +2508,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
   };
 }
 
-/** Push notifications (14): what may be registered, and pushes of some of the records in records.json. */
+/** Push notifications (13): what may be registered, and pushes of some of the records in records.json. */
 function pushVectors(cases: { name: string; record: unknown; expected: { valid?: boolean } }[]) {
   const relay = 'https://relay.example.com';
   const now = T0 + 20_000_000_000;
@@ -2666,7 +2537,7 @@ function pushVectors(cases: { name: string; record: unknown; expected: { valid?:
   const bySize = [...valid].sort((a, b) => canonical(a).length - canonical(b).length);
   return {
     description:
-      'Push notifications (14). In registrations, what an app sends to POST /push, and the id it gets or the error it is refused with, within the least limits (10 §1.2). In pushes, messages (14 §3.3) of records in records.json, each with the body that carries it to target, made with senderKeyHex, the P-256 private key made for that push, and saltHex, both random in real ones; appKeyHex, the private key of p256dh, opens it. In authorization, the header of a push at the time now, its signature by RFC 6979, which real ones needn\'t use, and the key that a push service is given of vapid.',
+      'Push notifications (13). In registrations, what an app sends to POST /push, and the id it gets or the error it is refused with, within the least limits (10 §1.2). In pushes, messages (13 §3.3) of records in records.json, each with the body that carries it to target, made with senderKeyHex, the P-256 private key made for that push, and saltHex, both random in real ones; appKeyHex, the private key of p256dh, opens it. In authorization, the header of a push at the time now, its signature by RFC 6979, which real ones needn\'t use, and the key that a push service is given of vapid.',
     bodyBytes: PUSH_BODY_BYTES,
     registrations: [
       registration('one query'),
@@ -2695,7 +2566,7 @@ function pushVectors(cases: { name: string; record: unknown; expected: { valid?:
   };
 }
 
-/** Requests to a file server to keep files (15 §4). */
+/** Requests to a file server to keep files (14 §4). */
 function fileServerVectors() {
   const files = ['a page', 'a picture', ''].map((text) => ({ cid: rawCid(utf8(text)), size: utf8(text).length }));
   const from = ['https://files.example.org/files/{cid}', 'https://blossom.example/{sha256}'];
@@ -2717,7 +2588,7 @@ function fileServerVectors() {
   };
   return {
     description:
-      'File servers (15). In files, where the server at a base URL has a file, with the extension of its type, if one is given that has any (15 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (15 §4). In types, whether a server whose types in /info are these takes an upload of a media type (15 §7).',
+      'File servers (14). In files, where the server at a base URL has a file, with the extension of its type, if one is given that has any (14 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a server whose types in /info are these takes an upload of a media type (14 §7).',
     files: [
       ...files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
       ...['image/webp', 'image/jpeg', 'text/html'].map((type) => ({ base: 'https://files.example.com/v1', cid: files[1]!.cid, type, url: fileAt('https://files.example.com/v1', files[1]!.cid, type) })),

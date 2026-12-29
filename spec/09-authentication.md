@@ -134,7 +134,7 @@ apart, once for each key. When a service refuses a request (§5), it says where
 in `keys`, a base URL. The client publishes the record there as it would to a
 relay ([07 §2](07-relays.md#2-publishing-records)): `POST <keys>/records`, with
 the definition of `key`, and no token. It has the record from its signer
-([13 §3.1](13-signers.md#31-connect)).
+([12 §3.1](12-signers.md#31-connect)).
 
 **A service can take them itself.** It then needs no relay, and makes no
 requests of its own:
@@ -240,7 +240,7 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
 `url`:
 
 - Signers show it when they ask, and allow the kind only by `url`
-  ([13 §4](13-signers.md#4-permissions)).
+  ([12 §4](12-signers.md#4-permissions)).
 - A limited key's filter that takes in `auth` SHOULD have a condition on
   `body.url` ([01 §4.1](01-keys.md#41-limited-keys)). Without one, the key
   signs in everywhere.
@@ -260,7 +260,7 @@ Authorization: Ankh eyJpZCI6ImJhZmty…
   as from its `author`. It looks for the key among its own records.
 - It MUST NOT ask for tokens bound to one request
   (§4), but checks those that are.
-- It decides space access ([12 §6](12-spaces.md#6-what-relays-do)).
+- It decides which records it may read ([08 §12](08-queries.md#12-readers)).
 - Its work ([02 §7](02-records.md#7-proof-of-work)) is the request's.
 
 Refusals are as in [07 §1.6](07-relays.md#16-errors), with
@@ -287,12 +287,10 @@ depends on who they are:**
 
 - records that only their readers may read
   ([08 §12](08-queries.md#12-readers)), such as the user's wraps;
-- a space that isn't `public`, or taking back what the user wrote in any space,
-  with a record of kind `deletion` ([12 §6.1](12-spaces.md#61-publishing));
 - the user's scheduled records, but for those by nobody
   ([07 §7.4](07-relays.md#74-what-clients-do));
 - the user's registrations for push notifications, but for those
-  [14 §4](14-push.md#4-what-an-app-does) keeps apart;
+  [13 §4](13-push.md#4-what-an-app-does) keeps apart;
 - a relay that lets in only those it knows
   ([10 §1](10-policy.md#1-relay-information)), if the user has said that they're
   one of them, or one that has granted them something
@@ -342,7 +340,7 @@ is the same operation everywhere:
 - `kinds` and `request` may be together, and then both must hold.
 
 A service says in its own documentation which operations it names. A file
-server's are in [15 §8](15-files.md#8-who-may-upload).
+server's are in [14 §8](14-files.md#8-who-may-upload).
 
 ### 8.1 A relay's
 

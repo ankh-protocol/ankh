@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import {
-  encodeGitFile, ISSUE_KIND, ISSUE_STATUS_KIND, issueState, parseAddress, PULL_REQUEST_KIND, slotFrom, standardKinds, timestamp, uriOf,
+  gitFile, ISSUE_KIND, ISSUE_STATUS_KIND, issueState, parseAddress, PULL_REQUEST_KIND, slotFrom, standardKinds, timestamp, uriOf,
   type AnkhRecord, type Body, type GitFile, type GitPack, type Query,
 } from '../../ref/src/index.ts';
 import { git, gitSays, gitText, isWhole, present, unpack } from './git.ts';
@@ -76,7 +76,7 @@ const template = (kind: string, slot: string, body: Body, edits?: AnkhRecord) =>
 /** A commit's objects that aren't in `not`, put on the user's file servers. */
 async function uploadPacks(commit: string, not: string[], signer: Signs, servers: readonly string[]): Promise<GitFile[]> {
   const [first, ...others] = servers.map((url) => new FileServer(url, signer));
-  const packs = (await makePacks([commit], not, await first!.maxBytes())).map((plain) => encodeGitFile(plain));
+  const packs = (await makePacks([commit], not, await first!.maxBytes())).map((bytes) => ({ bytes, file: gitFile(bytes) }));
   if (packs.length === 0) return [];
   const send = async (server: FileServer) => {
     const lacking = await server.keep(packs.map((p) => p.file));

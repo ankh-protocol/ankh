@@ -172,7 +172,7 @@ Ask each relay by locator, for all rooms at once:
 ## Push notifications
 
 An app that isn't running hears of a room by registering its locator
-([14](../spec/14-push.md)), with each of the room's relays:
+([13](../spec/13-push.md)), with each of the room's relays:
 
 ```json push-queries
 { "rooms": { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } } }

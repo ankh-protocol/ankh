@@ -1,4 +1,4 @@
-// The user's signer, over its Unix socket (13 §5.3). It holds the keys, and asks
+// The user's signer, over its Unix socket (12 §5.3). It holds the keys, and asks
 // the user. What's kept here is only the secret that it knows this program by.
 
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import {
 
 export const data = join(process.env.XDG_DATA_HOME || join(homedir(), '.local/share'), 'ankh');
 
-/** What a record is made of, before it's signed (13 §3.3). */
+/** What a record is made of, before it's signed (12 §3.3). */
 export interface Template {
   kind: string;
   slot?: string;

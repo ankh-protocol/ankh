@@ -1,4 +1,4 @@
-// What a push does (spec/14-push.md), as a moving picture in place of its diagram
+// What a push does (spec/13-push.md), as a moving picture in place of its diagram
 // where there are scripts. An app asks a relay to watch for mentions, and is
 // closed; one comes to the relay, which sends it on in a locked envelope, and the
 // device shows it: a phone, then a browser. The bell is the app's request, and is

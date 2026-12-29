@@ -36,8 +36,8 @@ the operator's.
 | `GET` | `/files/<kind>.json` | Kind definitions (§4.1) |
 | `GET`, `POST` | `/scheduled` | List and schedule records to be published later (§7) |
 | `GET`, `DELETE` | `/scheduled/<id>` | Get one, or cancel it (§7.3) |
-| `GET`, `POST` | `/push` | List and register for push notifications ([14 §1](14-push.md#1-registrations)) |
-| `DELETE` | `/push/<id>` | Stop them ([14 §1.3](14-push.md#13-removing)) |
+| `GET`, `POST` | `/push` | List and register for push notifications ([13 §1](13-push.md#1-registrations)) |
+| `DELETE` | `/push/<id>` | Stop them ([13 §1.3](13-push.md#13-removing)) |
 
 A record by id or address is a query: `{"versions": "all", "where": {"id": <id>}}`
 or `{"where": {"author": …, "kind": …, "slot": …}}`.
@@ -75,7 +75,7 @@ Relays MUST allow cross-origin requests to every endpoint
   `Access-Control-Allow-Methods: GET, POST, DELETE`,
   `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match`,
   `Access-Control-Max-Age: 86400`. One that is a file server allows `HEAD` and
-  `PUT` too ([15 §1](15-files.md#1-a-file-server)).
+  `PUT` too ([14 §1](14-files.md#1-a-file-server)).
 - No cookies; auth is a header ([09 §7](09-authentication.md#7-relays)). A
   `GET` without it needs no preflight.
 
@@ -86,10 +86,9 @@ freshness is the relay's choice.
 
 - Query answers carry `Vary: Accept`; streams `Cache-Control: no-store`.
   Behind a cache that ignores `Vary`, don't let it cache queries.
-- Definitions never change, and are cached as files are ([15 §2](15-files.md#2-reading)).
-- Answers that depend on who asked (spaces,
-  [12 §6.4](12-spaces.md#64-caching); readers,
-  [08 §12](08-queries.md#12-readers)) MUST NOT be marked for shared caches: no
+- Definitions never change, and are cached as files are ([14 §2](14-files.md#2-reading)).
+- Answers that depend on who asked, as of kinds with readers
+  ([08 §12](08-queries.md#12-readers)), MUST NOT be marked for shared caches: no
   `public`, no `s-maxage`.
 
 ### 1.6 Errors
@@ -112,9 +111,8 @@ Clients act on `error`. `message` is optional.
 | `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
 | `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
-| `not-found` | `404` | No such definition (§4.1), file ([15 §2](15-files.md#2-reading)), scheduled record (§7.3) or registration ([14 §1.3](14-push.md#13-removing)) |
+| `not-found` | `404` | No such definition (§4.1), file ([14 §2](14-files.md#2-reading)), scheduled record (§7.3) or registration ([13 §1.3](13-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
-| `space-missing` | `409` | Space unknown or hidden ([12 §6.1](12-spaces.md#61-publishing)); `space`: its address |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
@@ -198,7 +196,6 @@ storing or relaying it, copies from other relays included.
 | Its kind says `publish` `refuse` ([04 §4](04-versions.md#4-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([01 §4.1](01-keys.md#41-limited-keys)) | `invalid` |
 | Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
-| Space checks fail | [12 §6.1](12-spaces.md#61-publishing) |
 | Time >10 min in the future | `future`: it's taken once its time comes, or can be scheduled (§7) |
 | None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | The author must meet a challenge | `challenge-required` ([10 §2](10-policy.md#2-challenges)) |
@@ -267,8 +264,7 @@ is lost to one that was made without seeing it:
   is a `duplicate`, and a deleted one `deleted`, whatever `replaces` says. So
   a request whose answer was lost can be sent again as it was.
 - What is current is told only to those who may read it. If the request may
-  not read the record, for its readers ([08 §12](08-queries.md#12-readers)) or
-  its space ([12 §6](12-spaces.md#6-what-relays-do)), a relay answers one with
+  not read the record, for its readers ([08 §12](08-queries.md#12-readers)), a relay answers one with
   `replaces` with `auth-required`, or `restricted` if it's authenticated.
 - `invalid` with a regular record, or if it's neither `null` nor a well-formed
   CID.
@@ -353,7 +349,7 @@ with one is by its name, so a new kind takes no new relay.
 A definition is a file: its exact canonical UTF-8 bytes
 ([05 §1](05-encoding.md#1-json-and-canonical-form)), whose CID is the kind. A
 relay MUST serve that of every kind it has as a file server serves a file
-([15 §2](15-files.md#2-reading)):
+([14 §2](14-files.md#2-reading)):
 
 ```http definition
 GET /ankh/files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y.json HTTP/2
@@ -367,7 +363,7 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
 ```
 
-- **Clients SHOULD ask for it with `.json`** ([15 §2.1](15-files.md#21-extensions)),
+- **Clients SHOULD ask for it with `.json`** ([14 §2.1](14-files.md#21-extensions)),
   as a host of static files knows its type only by that.
 - Its type is always `application/json`, whatever the extension, with none too,
   and whatever an uploader said if the relay is a file server.
@@ -375,9 +371,9 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
   (§2).
 - MUST keep the definitions a record came with while it holds the record:
   passing the record on takes them. Deleting the file
-  ([15 §6](15-files.md#6-deleting)) doesn't change that.
+  ([14 §6](14-files.md#6-deleting)) doesn't change that.
 - A relay needn't have any other file. Whether it's a file server is in its
-  `/info` ([15 §7](15-files.md#7-what-it-says-of-itself)).
+  `/info` ([14 §7](14-files.md#7-what-it-says-of-itself)).
 
 Anyone may fetch a definition from any relay, file server or IPFS gateway that
 has it, and check its hash. Any host of static files can have them too, each as a
@@ -407,10 +403,9 @@ Every relay MUST support all of this
   ([08 §11](08-queries.md#11-counts)), also split by time
   ([08 §11.1](08-queries.md#111-splitting-by-time)), and includes
   ([08 §9](08-queries.md#9-includes)).
-- **Push notifications** ([14](14-push.md)).
+- **Push notifications** ([13](13-push.md)).
 - **Access:** authentication ([09 §7](09-authentication.md#7-relays)), readers
-  and unlisted records ([08 §12](08-queries.md#12-readers)), and spaces
-  ([12 §6](12-spaces.md#6-what-relays-do)).
+  and unlisted records ([08 §12](08-queries.md#12-readers)).
 
 Within its limits ([10 §1.2](10-policy.md#12-limits)) it MUST answer any such
 query ([08 §13](08-queries.md#13-what-relays-index)).
@@ -500,9 +495,8 @@ may stop at any of them, or go on with another relay.
 - Compare `"current"` versions, the default. Relays keep different old ones
   ([04 §2](04-versions.md#2-storing-versions)), so with `"all"` they'd never
   match.
-- What only its readers or a space's members may read is compared by asking as
-  one of them ([08 §12](08-queries.md#12-readers),
-  [12 §6.2](12-spaces.md#62-reading)).
+- What only its readers may read is compared by asking as one of them
+  ([08 §12](08-queries.md#12-readers)).
 - The other relay may lie, but only to hide what it has: a fingerprint decides
   what to ask for, never what to take.
 
@@ -583,7 +577,7 @@ several that are due, the earliest goes first.
 
 **It checks the record again, as if the identity that scheduled it had just
 sent it** to `POST /records`, with the `replaces` it has. The key may have been
-revoked since, say, or the author have left the space.
+revoked since, say.
 
 - **If it's taken,** it's stored, or only passed on, as any other is. It's
   scheduled no longer.
@@ -610,7 +604,6 @@ first:
 | --- | --- |
 | `id`, `kind` | The record's |
 | `time` | When it's to be published: the record's time |
-| `space` | The record's, if it has one |
 | `error` | Why it failed (§1.6). Absent: it waits |
 
 - `GET /scheduled/<id>` gives one as it was sent: its `record`, `definitions`
@@ -626,12 +619,10 @@ takes a deletion ([04 §5](04-versions.md#5-deletion)).
 **To change one,** a client signs another and schedules it, then cancels the
 first. In that order, a failure between the two loses nothing.
 
-**Deleting everything cancels too.** A relay that takes a deletion of all of an
-identity's records, everywhere ([04 §5.1](04-versions.md#51-deleting-everything))
-or in a space ([04 §5.2](04-versions.md#52-everything-in-a-space)), MUST also
-cancel, of those the identity scheduled, each that the deletion would delete if
-it were published already, whatever its time. An erasure also cancels those by
-nobody.
+**Deleting everything cancels too.** A relay that takes an erasure
+([04 §5.1](04-versions.md#51-deleting-everything)) MUST also cancel, of those the
+identity scheduled, each that the erasure would delete if it were published
+already, whatever its time, and those by nobody.
 
 ### 7.4 What clients do
 

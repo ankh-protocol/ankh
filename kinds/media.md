@@ -19,16 +19,16 @@ enough to load unasked. One that isn't makes its record invalid
 | `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
 | `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([05 §2](../spec/05-encoding.md#2-hashing)). |
 | `size` | `integer` | all | yes | Bytes, exactly. At most 524,288 (512 KiB) for an image or captions, and 131,072 (128 KiB) for an avatar. |
-| `secret` | `key` | all | by kind | Opens the file, which is encrypted if this is there ([06 §3](../spec/06-encryption.md#3-encrypted-files)). `size` is then of the file before that. |
+| `secret` | `key` | all | in private kinds | Opens the file, which is encrypted ([06 §3](../spec/06-encryption.md#3-encrypted-files)). `size` is then of the file before that. Only in kinds whose records aren't public ([below](#in-a-definition)). |
 | `width`, `height` | `integer` | image, video | yes | Pixels. |
 | `durationMs` | `integer` | video, audio | yes | Length. |
 | `name` | `string` | file | yes | File name, to show and to save it as: `minutes.pdf`. |
 | `thumbhash` | `base64url` | image | yes, but for a custom emoji ([Custom emoji](#custom-emoji)) | A [ThumbHash](https://evanw.github.io/thumbhash/) to show until it loads. |
 | `poster` | image | video | yes | The picture to show before it plays; its `thumbhash` stands for the video's. |
 | `alt` | `string` | all | no | Description for those who can't see, hear or open it. A custom emoji has none. |
-| `full` | object | image | no | The same picture, larger, of any size, for a reader who opens it: `url`, `type`, `cid`, `size`, `width` and `height`, all required, and `secret`. |
+| `full` | object | image | no | The same picture, larger, of any size, for a reader who opens it: `url`, `type`, `cid`, `size`, `width` and `height`, all required, and `secret` if the picture has one. |
 | `renditions` | `array` | video | no | The same video, smaller, up to 8 of them, each with the members of `full`. |
-| `captions` | `array` | video, audio | no | Its words, timed, up to 32 files, each with a `language` (a BCP 47 tag, as in [Languages](fields.md#languages)) and `url`, `type`, `cid` and `size`, all required, and `secret`. |
+| `captions` | `array` | video, audio | no | Its words, timed, up to 32 files, each with a `language` (a BCP 47 tag, as in [Languages](fields.md#languages)) and `url`, `type`, `cid` and `size`, all required, and `secret` if the video or audio has one. |
 | `loop` | `boolean` | video | no | `true` for a moving picture, as a GIF is: played over and over, without sound or controls. |
 
 ## Writing
@@ -56,7 +56,7 @@ What a record says of a file is only its author's claim.
 - One that is longer than `size`, or doesn't match its `cid`, SHOULD NOT be
   shown. An image's `thumbhash` stays in its place.
 - If `url` fails, or sends other bytes, clients SHOULD look for the file on its
-  author's file servers ([15 §9](../spec/15-files.md#9-what-clients-do)), and MAY
+  author's file servers ([14 §9](../spec/14-files.md#9-what-clients-do)), and MAY
   get it from anywhere else that has it, by its `cid`.
 - Clients MUST NOT fetch a `file` or `full` until the reader asks. They show a
   file by `name`, `type` and `size`, and once asked MAY show it as a picture
@@ -70,7 +70,7 @@ What a record says of a file is only its author's claim.
 ## Uploading
 
 To the user's file servers, which their `homes` record names
-([15 §9](../spec/15-files.md#9-what-clients-do)). A file's `url` is then
+([14 §9](../spec/14-files.md#9-what-clients-do)). A file's `url` is then
 `<base URL>/files/<cid>`, with an extension for its `type`, such as `.webp`, so
 that browsers are told that type, unless it's encrypted. Any other place will do that gives everyone the bytes
 at a URL, and allows requests from other origins
@@ -85,11 +85,10 @@ whose `variant` says which each is. With `index` on the union, in the field
 itself, `{"body.media.variant": "video"}` finds the records with a video. Fields
 are named for what they hold.
 
-Whether files may be encrypted, a kind says by `secret`: optional, as here, if
-its records can be public or in a space, like posts and profiles; required, in
-every object with a `cid`, if they're never public, like messages
-([Message](message.md)); left out if its files are for
-everyone, like a site's icon.
+Whether files are encrypted, a kind says by `secret`. A kind whose records anyone
+may read, like posts and profiles, leaves it out, as here: whoever has the record
+could open the file. One whose records are only for some, like messages
+([Message](message.md)), has it in every object with a `cid`, and requires it.
 
 ```json definition
 {
@@ -101,7 +100,6 @@ everyone, like a site's icon.
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 131072 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -116,7 +114,6 @@ everyone, like a site's icon.
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -128,7 +125,6 @@ everyone, like a site's icon.
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -144,7 +140,6 @@ everyone, like a site's icon.
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 131072 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }
@@ -169,7 +164,6 @@ everyone, like a site's icon.
                 "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 1 },
-                "secret": { "type": "key", "role": ["file"] },
                 "width": { "type": "integer", "min": 1 },
                 "height": { "type": "integer", "min": 1 },
                 "durationMs": { "type": "integer", "min": 1 },
@@ -184,7 +178,6 @@ everyone, like a site's icon.
                       "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
                       "size": { "type": "integer", "min": 1 },
-                      "secret": { "type": "key", "role": ["file"] },
                       "width": { "type": "integer", "min": 1 },
                       "height": { "type": "integer", "min": 1 }
                     },
@@ -202,8 +195,7 @@ everyone, like a site's icon.
                       "url": { "type": "url", "max": 2048 },
                       "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
-                      "size": { "type": "integer", "min": 1, "max": 524288 },
-                      "secret": { "type": "key", "role": ["file"] }
+                      "size": { "type": "integer", "min": 1, "max": 524288 }
                     },
                     "required": ["language", "url", "type", "cid", "size"]
                   },
@@ -221,7 +213,6 @@ everyone, like a site's icon.
                 "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 1 },
-                "secret": { "type": "key", "role": ["file"] },
                 "durationMs": { "type": "integer", "min": 1 },
                 "alt": { "type": "string", "max": 4000 },
                 "captions": {
@@ -233,8 +224,7 @@ everyone, like a site's icon.
                       "url": { "type": "url", "max": 2048 },
                       "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
-                      "size": { "type": "integer", "min": 1, "max": 524288 },
-                      "secret": { "type": "key", "role": ["file"] }
+                      "size": { "type": "integer", "min": 1, "max": 524288 }
                     },
                     "required": ["language", "url", "type", "cid", "size"]
                   },
@@ -251,7 +241,6 @@ everyone, like a site's icon.
                 "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 0 },
-                "secret": { "type": "key", "role": ["file"] },
                 "name": { "type": "string", "min": 1, "max": 255 },
                 "alt": { "type": "string", "max": 4000 }
               },
@@ -314,6 +303,6 @@ profile up to 8:
   emoji.
 - Clients show it as tall as the text around it, and MAY show a post of
   nothing else larger. They SHOULD let readers turn off those that move.
-- Encrypted ones, in a space or a message, each have a `cid` of their own, as
+- Encrypted ones, in a message, each have a `cid` of their own, as
   their `secret` differs ([06 §3](../spec/06-encryption.md#3-encrypted-files)). To use
   one again, copy the entry whole.

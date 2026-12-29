@@ -5,14 +5,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, ISSUE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND, SPACE_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, ISSUE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 
 /** Stands in a template for whoever signs it. */
 export const YOU = '<you>';
-/** Stands for an invitation's code, which has to be new each time: one from a page would let in all its readers. */
-export const CODE = '<code>';
 
 const { keyRecords }: { keyRecords: { author: string }[] } = JSON.parse(readFileSync(join(REPO, 'ref/vectors/keys.json'), 'utf8'));
 /** Two of the test vectors' identities. */
@@ -26,12 +24,10 @@ const FILE = 'bafkreiaphusb7eqgk7cxq6b62cqetdlfb3372pwk2ta6rwblwikxz3shxy';
 /** A repository of someone else's, and a commit. */
 const REPOSITORY = formatAddress(IVY, REPOSITORY_KIND, 'lantern');
 const COMMIT = 'b2b4e840bee180905ea2b64f2be46f91e47ba6e9';
-const SPACE = `ankh:${YOU}/${SPACE_KIND}/book-club`;
 
 interface Start {
   body: Record<string, unknown>;
   slot?: string;
-  space?: string;
 }
 
 const GROUPS: Record<string, Record<string, Start>> = {
@@ -54,22 +50,19 @@ const GROUPS: Record<string, Record<string, Start>> = {
     standing: { slot: IVY, body: { standing: 'member' } },
     account: { body: { subject: 'https://github.com/heidi' } },
     'account-check': { body: { identity: IVY, subject: 'https://github.com/ivy', linked: true } },
-    'known-accounts': { slot: IVY, body: { known: { accounts: [{ subject: 'https://github.com/ivy', seen: '2026-12-14T18:09:58.412Z' }] } } },
+    'known-accounts': { body: { known: { identity: IVY, accounts: [{ subject: 'https://github.com/ivy', seen: '2026-12-14T18:09:58.412Z' }] } } },
     'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
     tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, amount: 21_000_000, currency: 'msat', method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
     'tip-receipt': { body: { subject: `ankh:${IVY}/${FILE}`, mentions: [IVY] } },
   },
   Private: {
+    'private-follow': { body: { subject: IVY, protocol: 'ankh' } },
+    'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
+    draft: { body: { draft: { kind: POST_KIND, body: { content: 'Life, prosperity,' } } } },
     room: { slot: IVY, body: { secret: SECRET, members: [YOU, IVY], relays: ['https://relay.example.com'] } },
     message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
     'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },
     'room-leave': { body: { locator: LOCATOR } },
-  },
-  Spaces: {
-    space: { slot: 'book-club', body: { name: 'Book Club', relays: ['https://relay.example.com'] } },
-    member: { slot: IVY, space: SPACE, body: { role: 'writer' } },
-    invitation: { space: SPACE, body: { to: YOU, code: CODE, role: 'writer', content: 'For the reading group' } },
-    'join-request': { body: { to: IVY, subject: formatAddress(IVY, SPACE_KIND, 'book-club'), content: 'Heidi sent me.' } },
   },
   Development: {
     site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
@@ -109,8 +102,6 @@ const NONE = new Set(['key', 'encryption-key', 'erasure', 'wrap', 'room-record',
 const PAGES: Record<string, string> = {
   homes: '/spec/11-homes/',
   deletion: '/spec/04-versions/#5-deletion',
-  space: '/spec/12-spaces/#1-the-space-record',
-  member: '/spec/12-spaces/',
   auth: '/spec/09-authentication/#1-the-auth-record',
 };
 
@@ -123,12 +114,12 @@ export const TEMPLATES: Template[] = Object.entries(GROUPS).flatMap(([group, kin
 );
 
 /** A template's text or values, signed by `author`. */
-const by = <T>(x: T, author: string): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x).replaceAll(YOU, author).replaceAll(CODE, SECRET.slice(0, 22))) as T));
+const by = <T>(x: T, author: string): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x).replaceAll(YOU, author)) as T));
 
 const encryptionKey = kemKeyPair().key;
 for (const t of TEMPLATES) {
   try {
-    draft({ author: HEIDI, kind: t.name, slot: t.slotIs === 'random' ? randomSlot() : by(t.slot, HEIDI), space: by(t.space, HEIDI), body: by(t.body, HEIDI), now: Date.now(), encryptionKey });
+    draft({ author: HEIDI, kind: t.name, slot: t.slotIs === 'random' ? randomSlot() : by(t.slot, HEIDI), body: by(t.body, HEIDI), now: Date.now(), encryptionKey });
   } catch (e) {
     throw new Error(`src/templates.ts: ${t.name}: ${(e as Error).message}`);
   }

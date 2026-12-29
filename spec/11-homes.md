@@ -18,7 +18,7 @@ One of the protocol's own kinds
 `""`. `relays` lists the homes' base URLs
 ([07 §1.1](07-relays.md#11-relay-urls)), the one to try first first.
 `files`, which may be left out, lists the base URLs of the file servers where they
-put files ([15](15-files.md)), in the order to try them.
+put files ([14](14-files.md)), in the order to try them.
 
 ```json record
 {
@@ -54,7 +54,7 @@ put files ([15](15-files.md)), in the order to try them.
 - **Each home holds everything** its owner publishes (§3). It isn't a list of
   places that might have some of it.
 - **Each of `files` holds every file** its owner uploads
-  ([15 §9](15-files.md#9-what-clients-do)). A home may be one of them, if it's a
+  ([14 §9](14-files.md#9-what-clients-do)). A home may be one of them, if it's a
   file server too.
 - Clients MUST ignore entries that aren't `https` base URLs.
 - **Homes are the person's, not an app's.** A client MUST NOT change them
@@ -94,11 +94,10 @@ Where a record goes depends on what it is:
 
 | Record | Goes to |
 | --- | --- |
-| Public | Each of its author's homes, and any relays the app uses |
+| Any but those below | Each of its author's homes, and if anyone may read it, any relays the app uses |
 | One meant for others too, as its kind says: those it names in `mentions` ([Mentions](../kinds/fields.md#mentions)), or whom it follows ([Follow](../kinds/follow.md)), or in whose poll they vote ([Vote](../kinds/vote.md)) | Also each of those people's homes |
 | Sealed or by nobody, for a reader ([Wrap](../kinds/wrap.md)) | Each of the reader's homes, instead of its author's |
-| In a space | The space's `relays` ([12 §1](12-spaces.md#1-the-space-record)), and nowhere else |
-| Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md) or a space someone asks to join ([Join request](../kinds/join-request.md)), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
+| Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
 
 New versions and deletions go wherever the record went, other people's homes
 among them. A scheduled record waits on each relay it's to go to
@@ -146,7 +145,7 @@ follows to show a feed. Homes are for what those relays lack:
 notifications ([Feeds and notifications](../kinds/feeds.md)) and private
 messages from them. Ask each, as a sender may have reached only one, and show
 what comes first. To hear of it while closed, it registers with each for push
-notifications ([14](14-push.md)).
+notifications ([13](13-push.md)).
 
 **Relays** MAY do the same for their users, and get from the homes of those
 they follow what they lack, by syncing ([07 §6](07-relays.md#6-syncing)). They check it as if published to

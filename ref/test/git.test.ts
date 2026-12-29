@@ -6,33 +6,25 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { b64u, canonical, rawCid, utf8 } from '../src/codec.ts';
-import { encodeGitFile, encodeRepositoryManifest, isRefName, issueState, MAX_PACKS, openGitFile, packsToMerge, parseRepositoryManifest, RECENT_PACKS, sentSize, type RepositoryManifest } from '../src/git.ts';
+import { checkGitFile, encodeRepositoryManifest, gitFile, isRefName, issueState, MAX_PACKS, packsToMerge, parseRepositoryManifest, RECENT_PACKS, type RepositoryManifest } from '../src/git.ts';
 import { AUTH_KIND, ISSUE_KIND, ISSUE_STATUS_KIND, kindOf, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { operationKind } from '../src/auth.ts';
 import { createKeyRecord, createRecord, limitedSigner, type AnkhRecord, type Body } from '../src/record.ts';
 import type { Filter, Query } from '../src/query.ts';
-import { formatKey } from '../src/algs.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, key, makeIdentity, record, seed, storeWith, subjectSlot, T0, uri, type TestIdentity } from './helpers.ts';
+import { at, key, makeIdentity, record, storeWith, subjectSlot, T0, uri, type TestIdentity } from './helpers.ts';
 
 const COMMIT = 'b2b4e840bee180905ea2b64f2be46f91e47ba6e9';
-const pack = (name: string, size = 10) => ({ ...encodeGitFile(utf8(name.padEnd(size))).file, tips: [COMMIT] });
+const pack = (name: string, size = 10) => ({ ...gitFile(utf8(name.padEnd(size))), tips: [COMMIT] });
 const manifest = (packs = [pack('a')]): RepositoryManifest => ({ head: 'refs/heads/main', refs: { 'refs/heads/main': COMMIT }, packs });
-const secret = formatKey('chacha20poly1305', seed('git/secret', 32));
 
-test('a manifest comes back as it was, plain or encrypted, and only from its own bytes', () => {
-  for (const s of [undefined, secret]) {
-    const { bytes, manifest: ref } = encodeRepositoryManifest(manifest(), s);
-    assert.equal(ref.cid, rawCid(bytes));
-    assert.equal(ref.size, utf8(canonical(manifest())).length, 'its size is of what is in it');
-    assert.equal(sentSize(ref), bytes.length);
-    assert.deepEqual(parseRepositoryManifest(bytes, ref), manifest());
-    assert.throws(() => parseRepositoryManifest(Uint8Array.from(bytes, (b, i) => (i === 5 ? b ^ 1 : b)), ref), /not the bytes/);
-    // An encrypted file is padded, so its bytes don't show a size that's one off, but what's in it does.
-    assert.throws(() => parseRepositoryManifest(bytes, { ...ref, size: ref.size + 1 }), s ? /not UTF-8 JSON/ : /not the bytes/);
-  }
-  const { bytes, file } = encodeGitFile(utf8('PACK'), secret);
-  assert.deepEqual(openGitFile(bytes, file), utf8('PACK'));
+test('a manifest comes back as it was, and only from its own bytes', () => {
+  const { bytes, manifest: ref } = encodeRepositoryManifest(manifest());
+  assert.deepEqual(ref, { cid: rawCid(bytes), size: utf8(canonical(manifest())).length });
+  assert.deepEqual(parseRepositoryManifest(bytes, ref), manifest());
+  assert.throws(() => parseRepositoryManifest(Uint8Array.from(bytes, (b, i) => (i === 5 ? b ^ 1 : b)), ref), /not the bytes/);
+  assert.throws(() => parseRepositoryManifest(bytes, { ...ref, size: ref.size + 1 }), /not the bytes/);
+  assert.throws(() => checkGitFile(utf8('PACK'), gitFile(utf8('PACX'))), /not the bytes/);
   assert.throws(() => encodeRepositoryManifest({ refs: { main: COMMIT }, packs: [pack('a')] }), /not the full name of a ref/);
 });
 

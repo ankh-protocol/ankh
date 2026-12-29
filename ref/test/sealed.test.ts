@@ -1,4 +1,4 @@
-// Sealed fields (03 §5, 06 §2.1), in wraps (kinds/wrap.md) and in kinds like them, as a signer opens them (13 §3.4).
+// Sealed fields (03 §5, 06 §2.1), in wraps (kinds/wrap.md) and in kinds like them, as a signer opens them (12 §3.4).
 
 import assert from 'node:assert/strict';
 import { createDecipheriv, hkdfSync } from 'node:crypto';

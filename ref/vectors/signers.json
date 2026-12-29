@@ -1,5 +1,5 @@
 {
-  "description": "An identity's seed, as text (01 §10.1), and as the signs of a picture, each by its number, from cell 1 to cell 60 (docs/secret-ankh.md): example is the one drawn there. The keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (13 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (13 §6.3).",
+  "description": "An identity's seed, as text (01 §10.1), and as the signs of a picture, each by its number, from cell 1 to cell 60 (docs/secret-ankh.md): example is the one drawn there. The keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (12 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (12 §6.3).",
   "identities": [
     {
       "name": "heidi",

@@ -273,7 +273,7 @@ page and then whatever is new:
 - A new follow applies only to later records, so ask for the page again when the
   user follows someone.
 - Close streams that nobody is looking at. For an app that isn't running, there are
-  push notifications ([14](../spec/14-push.md)).
+  push notifications ([13](../spec/13-push.md)).
 
 ## 5. Between an app and a relay
 
@@ -319,9 +319,9 @@ If they're the app's own, nothing is missing, and that took one request of about
 1 KB, for 10,000 records too. Where one differs,
 [07 §6.2](../spec/07-relays.md#62-comparing) says how to find which.
 
-- **Fingerprint only what the query can find.** Records in spaces, of kinds with
-  `readers`, and unlisted ones aren't in the relay's
-  ([08 §2.3](../spec/08-queries.md#23-spaces-readers-and-unlisted-records)), so
+- **Fingerprint only what the query can find.** Records of kinds with
+  `readers`, and unlisted ones, aren't in the relay's
+  ([08 §2.3](../spec/08-queries.md#23-readers-and-unlisted-records)), so
   leave them out of the app's too, or it never matches. Compare those with queries
   that name them.
 - Only current versions, and none that have expired.

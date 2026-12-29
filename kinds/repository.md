@@ -52,8 +52,8 @@ hyphens. It never changes: issues, pull requests and clones go by the address.
 | [Comment](comment.md), [Reaction](reaction.md) | What's said of any of these, by its address | anyone |
 | [Release](release.md) | A version to install, of an [App](app.md) whose `source` is the repository's address | the app's author |
 
-- **In a space** ([12](../spec/12-spaces.md)), only members read these. The files
-  that they name are encrypted ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
+**All of it is public**, and what was pushed once can't be taken back from those who
+have it. There are no private repositories yet.
 
 ## Who may push
 

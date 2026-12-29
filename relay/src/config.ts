@@ -33,17 +33,17 @@ export interface Config {
   /** What the relay asks beyond the `work` of `auth` and `publish` (10 §2, §3). */
   challenges: Challenges;
   push: Push;
-  /** What it takes as a file server (15), over `filesOf`'s defaults. `false`: it isn't one, and has only definitions. */
+  /** What it takes as a file server (14), over `filesOf`'s defaults. `false`: it isn't one, and has only definitions. */
   files: Partial<FilesConfig> | false;
-  /** Seconds between purges of expired records, and between looks at what waits to be pushed again (14 §3). */
+  /** Seconds between purges of expired records, and between looks at what waits to be pushed again (13 §3). */
   purgeInterval: number;
   /** Seconds a subscription waits with nothing to send before a comment (08 §10). */
   heartbeat: number;
 }
 
-/** What it does about push notifications (14). */
+/** What it does about push notifications (13). */
 export interface Push {
-  /** Push to targets on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (14 §6). */
+  /** Push to targets on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (13 §6). */
   loopback: boolean;
 }
 
@@ -96,7 +96,7 @@ export const DEFAULTS: Config = {
     maxSubscriptions: 50,
   },
   auth: { work: WORK },
-  publish: [{ where: {}, work: WORK }, { where: { space: { $exists: true } }, work: WORK }],
+  publish: [{ where: {}, work: WORK }],
   maxRead: { page: 5_000, set: 50_000 },
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
   push: { loopback: false },

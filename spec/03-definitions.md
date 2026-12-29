@@ -122,12 +122,12 @@ what there can be only one of:
 | --- | --- | --- |
 | Per author | `{ "type": "string", "max": 0 }` | profiles, settings |
 | Per name | `{ "type": "string" }`, perhaps with a `pattern` | articles, lists |
-| Per person | `{ "type": "identity" }` | members of a space |
+| Per person | `{ "type": "identity" }` | someone's standing |
 | Per thing | `{ "type": "cid", "from": ["body.subject"] }` | reactions, follows |
 | Each time | `{ "type": "string" }`, chosen at random ([Storage and slots](../kinds/design.md#storage-and-slots)) | posts |
 
 **`from`** makes the slot out of the record. It goes on a `cid` slot, and has
-1–16 paths (§4): `author`; `space`; or any field. The slot MUST be `D` of the
+1–16 paths (§4): `author`, or any field. The slot MUST be `D` of the
 record with nothing but what it holds at them, so it can't be anything else. A
 path with nothing there is left out, and so is `body` if nothing in it is named:
 
@@ -191,7 +191,6 @@ a record holds at these paths (§4), 1 to 8 of them. Absent: anyone.
 - The author counts only if listed.
 - Each path is always there: `author`, `slot`, or a required field, indexed
   `exact`.
-- In a space, they must be members too ([12 §6.2](12-spaces.md#62-reading)).
 
 It keeps records from a relay's other users, not from the relay. What relays
 shouldn't read either is encrypted ([06](06-encryption.md)).
@@ -205,8 +204,7 @@ shouldn't read either is encrypted ([06](06-encryption.md)).
 Its records are found only by a filter that names the value they have at this
 path (§4), as well as their kind ([08 §12.1](08-queries.md#121-unlisted-records)).
 Whoever knows the value may read them, without saying who they are, and relays
-don't tell anyone else that they exist. In a space, only its members may
-([12 §6.2](12-spaces.md#62-reading)).
+don't tell anyone else that they exist.
 
 - The path is to a required field of the body, of type `string` or `cid`,
   indexed `exact`.
@@ -230,7 +228,7 @@ What a relay does with one that is published to it:
 
 ### 3.10 `scope`
 
-For signers ([13 §6.1](13-signers.md#61-asking-the-user)), who ask people before they sign:
+For signers ([12 §6.1](12-signers.md#61-asking-the-user)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
 `slot`, a field of type `string` or `url`, or one that is an array of `cid`.
 `auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
@@ -255,7 +253,7 @@ few kinds should have it. It goes:
 
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
 - not with `scope`: signers never sign one because a client asks
-  ([13 §3.3](13-signers.md#33-sign)).
+  ([12 §3.3](12-signers.md#33-sign)).
 
 Checking such a record takes no key record, as the root is in its `author`.
 
@@ -272,7 +270,6 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 | Path | What is there |
 | --- | --- |
 | `author` | The record's author |
-| `space` | Its space |
 | `slot` | Its slot, in an addressable kind |
 | `body.<field>` | A field of the body, but not one inside another |
 
@@ -280,7 +277,7 @@ the top of the record, as queries do ([08 §2](08-queries.md#2-filters)):
 | --- | --- |
 | `readers` (§3.7), `deleters` (§3.6) | Paths to identities: `author`, not in a kind with `key` `null`; `slot`, of type `identity`; or a field of type `identity`, or an array of them |
 | `unlisted` (§3.8) | A field of type `string` or `cid` |
-| `from` (§3.2) | `author`; `space`; or any field |
+| `from` (§3.2) | `author`, or any field |
 | `scope` (§3.10) | `slot`; or a field of type `string` or `url`, or an array of `cid` |
 | `to`, `key`, `kind` (§5.19, §5.20) | `slot`, or a required field, of the type given there |
 
@@ -560,7 +557,7 @@ its user.
   [02 §3](02-records.md#3-the-body), as if it were the field's, and MUST NOT
   use one that fails.
 - The field only ever holds the ciphertext. [06 §2.2](06-encryption.md#22-encrypted-fields)
-  says how to encrypt and edit it, and [13 §3.4](13-signers.md#34-decrypt) how
+  says how to encrypt and edit it, and [12 §3.4](12-signers.md#34-decrypt) how
   a client gets what's in it.
 
 ### 5.20 `sealed`
@@ -583,7 +580,7 @@ what the record it's in tells of it:
 - Relays check only what they do of an `encrypted` field (§5.19).
   What's in it never makes a record invalid, since only its reader can tell.
 - The field only ever holds the ciphertext. A client gets the record in it from
-  its signer ([13 §3.4](13-signers.md#34-decrypt)).
+  its signer ([12 §3.4](12-signers.md#34-decrypt)).
 - What to open, and how, is all in the definition. Software MUST NOT open
   sealed fields only in kinds it knows, such as [Wrap](../kinds/wrap.md): anyone may make
   another.
@@ -612,17 +609,15 @@ field at most.
 "replaces": { "type": "id", "deletes": true }
 ```
 
-Publishing a record deletes the records it names there, or all of an
-identity's in the space, or everywhere, if its author may ([04 §5](04-versions.md#5-deletion)). A record
-without the field deletes nothing.
+Publishing a record deletes the records it names there, or all of an identity's,
+if its author may ([04 §5](04-versions.md#5-deletion)). A record without the field
+deletes nothing.
 
 - `true` goes on an `id`, an `address` or an `identity`.
-- What an `id` or `address` names MUST be in the record's space, or public with
-  it. An address shows its space, so relays check it. An id's is checked once
-  its record is known, by whoever acts on it.
-- An `identity` is for records in a space, or for a kind with `key` `root`
-  (§3.11), whose records outside one name their author
-  ([04 §5.1](04-versions.md#51-deleting-everything)).
+- An address shows whose it is, so relays check at once that the author may delete
+  it. An id's record is checked once it's known, by whoever acts on it.
+- An `identity` is only for a kind with `key` `root` (§3.11), whose records name
+  their author ([04 §5.1](04-versions.md#51-deleting-everything)).
 - What is deleted stays deleted, so its kind has no `slot`, `expires`
   `forbidden`, `deleters` `[]`, `publish` `store`, no `readers` or
   `unlisted`, and not `key` `null`.
@@ -711,10 +706,8 @@ It has a `slot` exactly when the kind does, and matches it and
 its `from`. It matches `key` (the author's root exactly when `root`,
 and by `did:null:null` exactly when `null`), `expires`/`maxLifetime`, `body` and
 every type in it, all the way down, and §7.6's limits. An address in a field
-with `deletes` is in the record's space, or public with it, and one its author
-may delete ([04 §5](04-versions.md#5-deletion)), or in a space, one of a kind
-its owner or moderators may. An identity in one is the author, in a record of
-a kind with `key` `root`, or in a space, anyone.
+with `deletes` is one its author may delete ([04 §5](04-versions.md#5-deletion)),
+and an identity in one is the author.
 
 ### 8.2 A definition
 
@@ -777,7 +770,7 @@ An invalid definition makes every record of its kind invalid.
 
 ## 9. The protocol's own kinds
 
-Eight kinds are part of the protocol. Their definitions are like any other, but
+Six kinds are part of the protocol. Their definitions are like any other, but
 its rules name them: someone else couldn't have published them, and had relays
 and signers do the same.
 
@@ -788,8 +781,6 @@ and signers do the same.
 | `deletion` | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
 | `erasure` | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |
 | `auth` | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
-| `space` | Keeps records to its members | [12 §1](12-spaces.md#1-the-space-record) |
-| `member` | Lets someone into a space | [12 §3](12-spaces.md#3-members) |
 | `homes` | Says which relays hold all an identity publishes, and which file servers its files | [11 §1](11-homes.md#1-the-homes-record) |
 
 Relays MUST ship with them ([07 §4](07-relays.md#4-kinds)). **All other kinds

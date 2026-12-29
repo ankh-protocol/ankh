@@ -15,7 +15,7 @@ export interface Account {
   added: string;
   /** Its keys are in this browser, in an extension, or with a signer elsewhere. */
   via: 'here' | 'extension' | 'remote';
-  /** The record of the key that signs for it (13 §3.1). */
+  /** The record of the key that signs for it (12 §3.1). */
   keyRecord: AnkhRecord;
   /** The seed of one that's here, as text (01 §10.1), which its root is made from too, unless the user took it off this browser. */
   secret?: string;
@@ -29,7 +29,7 @@ export interface Account {
 
 /** An app that signs with accounts here, over a channel. */
 export interface Host {
-  /** What the signer knows it by (13 §5.1). */
+  /** What the signer knows it by (12 §5.1). */
   id: string;
   added: string;
   state: HostState;

@@ -302,7 +302,7 @@ export class Explainer {
         this.unknown(m.name);
         continue;
       }
-      const tip: Tip = { name: m.name, type: t.type, words: t.type === 'sealed' ? 'The record that was sealed in this field.' : 'What was encrypted in this field.', at: '13 §3.4' };
+      const tip: Tip = { name: m.name, type: t.type, words: t.type === 'sealed' ? 'The record that was sealed in this field.' : 'What was encrypted in this field.', at: '12 §3.4' };
       this.tips.set(m.key, tip);
       if (t.type === 'sealed') this.schema(m.value, { $ref: '#/$defs/result' }, {});
       else this.value(m.value, t.of, within, [m.name], tip);

@@ -1,4 +1,4 @@
-// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), and people's files if it's a file server (15), scheduled records at /scheduled (07 §7) and push notifications at /push (14).
+// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), and people's files if it's a file server (14), scheduled records at /scheduled (07 §7) and push notifications at /push (13).
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -135,11 +135,11 @@ interface Subscription {
 export interface Relay {
   readonly config: Config;
   readonly store: Store;
-  /** The push notifications it sends (14). */
+  /** The push notifications it sends (13). */
   readonly push: Pusher;
   /** The records it holds until their time comes (07 §7). */
   readonly schedule: Scheduler;
-  /** The files it keeps for people (15), if it's a file server. */
+  /** The files it keeps for people (14), if it's a file server. */
   readonly files: Files | undefined;
   /** What it challenges (10 §2). */
   readonly gate: Gatekeeper;
@@ -248,7 +248,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return { ok: true, author: r.author, request: r.request };
   }
 
-  /** Who a request for files is by, refused as by any service (15 §8): with `401` for a missing key record too. */
+  /** Who a request for files is by, refused as by any service (14 §8): with `401` for a missing key record too. */
   function authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest } {
     const header = req.headers.authorization;
     if (header === undefined) throw needsToken(c.url, 'this takes a token');
@@ -353,7 +353,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   /**
    * How long an answer may be cached, and by whom (07 §1.5). An answer to an
-   * authenticated request may depend on who asked (12 §6.4), so it is never
+   * authenticated request may depend on who asked (07 §1.5), so it is never
    * for shared caches.
    */
   function cacheControl(viewer: string | undefined, maxAge: number, swr = 30): string {
@@ -361,7 +361,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
   }
 
-  /** Tell the subscriptions a record matches about it (08 §10), resolving their subqueries again first if what they found may have changed; and push it (14 §3.1). */
+  /** Tell the subscriptions a record matches about it (08 §10), resolving their subqueries again first if what they found may have changed; and push it (13 §3.1). */
   function broadcast(e: AnkhRecord): void {
     push.arrive(e);
     for (const sub of subscriptions) {
@@ -557,7 +557,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, request, headers, 'publish');
   }
 
-  /** `/push` (14 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
+  /** `/push` (13 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
   async function registrations(req: IncomingMessage, res: ServerResponse, url: URL, id?: string): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.push);
     if (viewer === undefined) throw refuseAuth('registrations are for whoever the request authenticates');
@@ -574,7 +574,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers, 'registered');
   }
 
-  /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (15 §2), if it's a file server. */
+  /** `/files/<kind>.json` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (14 §2), if it's a file server. */
   async function readFile(req: IncomingMessage, res: ServerResponse, url: URL, name: string): Promise<void> {
     // Whatever its extension, a definition is JSON.
     const { cid } = readFileName(name);
@@ -589,7 +589,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const encoding = status === 200 && bytes.length >= COMPRESS_FROM ? acceptedEncoding(asked['accept-encoding']) : undefined;
     if (encoding) {
       bytes = compress(bytes, encoding);
-      // Weak, as these bytes aren't the file's: a range of it can't go on from them (15 §2).
+      // Weak, as these bytes aren't the file's: a range of it can't go on from them (14 §2).
       Object.assign(headers, { ETag: `W/${headers.ETag}`, 'Content-Encoding': encoding, 'Content-Length': String(bytes.length) });
     }
     // A range of it isn't JSON.
@@ -703,7 +703,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         return;
       }
       const cut = transfer ? cutOff(req) : {};
-      // What only whoever asks may see is never kept, refusals too (07 §7, 14 §1); and queries answer by `Accept` (07 §1.5).
+      // What only whoever asks may see is never kept, refusals too (07 §7, 13 §1); and queries answer by `Accept` (07 §1.5).
       const path = pathOf(req);
       const always: Record<string, string> = transfer ? { ...cut, ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { 'Cache-Control': 'no-store' }) } : /^\/(scheduled|push)(\/|$)/.test(path) ? { 'Cache-Control': 'no-store' } : path === '/query' ? { Vary: 'Accept, Accept-Encoding' } : {};
       if (err instanceof FilesRefusal) return send(req, res, err.status, err.body, { 'Cache-Control': 'no-store', ...always, ...err.headers });

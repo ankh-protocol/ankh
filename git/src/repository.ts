@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  createFileSecret, encodeGitFile, encodeRepositoryManifest, formatAddress, packsToMerge, parseAccount, parseAddress, parseLink, parseRepositoryManifest, relaysOf, REPOSITORY_KIND, REPOSITORY_STATE_KIND, sentSize,
+  encodeRepositoryManifest, formatAddress, gitFile, packsToMerge, parseAccount, parseAddress, parseLink, parseRepositoryManifest, relaysOf, REPOSITORY_KIND, REPOSITORY_STATE_KIND,
   type AnkhRecord, type Body, type GitFile, type GitPack, type RepositoryManifest,
 } from '../../ref/src/index.ts';
 import { git, gitLines, gitSays, gitText, isWhole, objectsIn, present, setting, unpack } from './git.ts';
@@ -97,9 +97,8 @@ export class Repository {
 
   static async open(url: string, say: Say = () => {}): Promise<Repository> {
     const { address, hints } = await resolve(url);
-    const { author, kind, space } = parseAddress(address)!;
+    const { author, kind } = parseAddress(address)!;
     if (kind !== REPOSITORY_KIND) throw new Error('that address isn\'t of a repository');
-    if (space !== undefined) throw new Error('repositories in spaces aren\'t supported yet');
     return new Repository(address, await homesOf(author, hints), say);
   }
 
@@ -232,14 +231,13 @@ export class Repository {
       else refs[ref] = to;
     }
     const head = state?.manifest.head ?? (await mainOf(changes));
-    const hidden = state?.manifest !== undefined && (state.record.body.manifest as GitFile).secret !== undefined;
 
     const { servers, mirrors } = await this.servers(state, signer);
     const limit = Math.min(...(await Promise.all(servers.map((s) => s.maxBytes()))));
     const made = new Map<string, Uint8Array>();
     const pack = async (want: string[], not: string[]): Promise<GitPack[]> =>
-      (await makePacks(want, not, limit)).map((plain) => {
-        const { bytes, file } = encodeGitFile(plain, hidden ? createFileSecret() : undefined);
+      (await makePacks(want, not, limit)).map((bytes) => {
+        const file = gitFile(bytes);
         made.set(file.cid, bytes);
         return { ...file, tips: want };
       });
@@ -267,7 +265,7 @@ export class Repository {
     }
 
     const manifest: RepositoryManifest = { ...(state?.manifest as object | undefined), ...(head === undefined ? {} : { head }), refs, packs };
-    const encoded = encodeRepositoryManifest(manifest, hidden ? createFileSecret() : undefined);
+    const encoded = encodeRepositoryManifest(manifest);
     made.set(encoded.manifest.cid, encoded.bytes);
     await this.upload(servers, manifest, encoded.manifest, made, state?.mirrors ?? []);
 
@@ -292,17 +290,16 @@ export class Repository {
   /** Has each server keep every file of the state, and sends those it lacks. One that has them all is enough. */
   private async upload(servers: readonly FileServer[], manifest: RepositoryManifest, file: GitFile, made: ReadonlyMap<string, Uint8Array>, from: readonly string[]): Promise<void> {
     const files: GitFile[] = [...manifest.packs, file];
-    const hidden = file.secret !== undefined;
     const failed: string[] = [];
     for (const server of servers) {
       try {
-        const lacking = await server.keep(files.map((f) => ({ cid: f.cid, size: sentSize(f) })));
+        const lacking = await server.keep(files.map((f) => ({ cid: f.cid, size: f.size })));
         const send = files.filter((f) => lacking.has(f.cid));
         if (send.length > 0) this.say(`Uploading ${bytes(send.reduce((n, f) => n + f.size, 0))} to ${new URL(server.url).host}`);
         // The manifest last, so that whoever has it finds the rest.
         for (const f of send) {
-          const body = made.get(f.cid) ?? encodeAgain(f, await download(from, f));
-          await server.put(f.cid, body, hidden ? 'application/octet-stream' : f === file ? 'application/json' : PACK_TYPE);
+          const body = made.get(f.cid) ?? await download(from, f);
+          await server.put(f.cid, body, f === file ? 'application/json' : PACK_TYPE);
         }
       } catch (e) {
         failed.push(reasonOf(e));
@@ -351,17 +348,12 @@ export async function makePacks(want: readonly string[], not: readonly string[],
   const revs = [...want, ...not.map((o) => `^${o}`)].join('\n') + '\n';
   const pack = await git(['pack-objects', '--revs', '--thin', '--stdout', '--delta-base-offset', '-q'], revs);
   if (objectsIn(pack) === 0) return [];
-  // An encrypted file is a little larger (06 §3).
-  const most = Math.floor(limit * 0.95);
-  if (pack.length <= most) return [pack];
+  if (pack.length <= limit) return [pack];
   const dir = mkdtempSync(join(tmpdir(), 'git-ankh-'));
   try {
-    await git(['pack-objects', '--revs', '--delta-base-offset', '-q', `--max-pack-size=${most}`, join(dir, 'pack')], revs);
+    await git(['pack-objects', '--revs', '--delta-base-offset', '-q', `--max-pack-size=${limit}`, join(dir, 'pack')], revs);
     return readdirSync(dir).filter((f) => f.endsWith('.pack')).sort().map((f) => readFileSync(join(dir, f)));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
-
-/** The bytes a server has of a file that was opened: the same again, as its secret makes only one. */
-const encodeAgain = (f: GitFile, plain: Uint8Array) => encodeGitFile(plain, f.secret).bytes;

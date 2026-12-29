@@ -1,4 +1,4 @@
-# 14 Push notifications
+# 13 Push notifications
 
 An app **registers** with a relay the queries it wants to hear of while it
 isn't running. The relay sends what matches, encrypted to the app, as
@@ -147,7 +147,7 @@ A target is a Web Push subscription, as a browser gives a web app
 
 A registration's queries are as subscriptions
 ([08 §10](08-queries.md#10-subscriptions)) that begin after `live`: they match
-what arrives, joins, spaces and readers included, as the registration's
+what arrives, joins and readers included, as the registration's
 identity may read it at that moment. A record is pushed once for each
 registration, however many of its queries match. It isn't pushed:
 
@@ -238,7 +238,7 @@ only the first three.
 - **When it's opened**, queries as if no push had come.
 - **Registers with each of the user's homes**
   ([11 §4](11-homes.md#4-reading)), as what others send them may reach only
-  one, and with any other relay it wants to hear of, such as a space's. When
+  one, and with any other relay it wants to hear of, such as a room's. When
   the homes change, so do these.
 - **Keeps apart what relays shouldn't tie to the user**, as unlisted records
   ([03 §3.8](03-definitions.md#38-unlisted)) are for. It registers for those as

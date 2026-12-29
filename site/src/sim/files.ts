@@ -1,4 +1,4 @@
-// What a file server does (spec/15-files.md): it keeps a photo by its hash, and
+// What a file server does (spec/14-files.md): it keeps a photo by its hash, and
 // gives it to whoever asks by that. The hash is the photo's in the story of a site
 // (site.ts). scripts/sim/files.ts tells it.
 

@@ -45,7 +45,6 @@ delete it.
 
 - Publish it to the homes of the repository's author too
   ([11 §3](../spec/11-homes.md#3-publishing)), or they may never find it.
-- An issue of a repository in a space is in that space.
 - **What answers it is a [Comment](comment.md)**, whose first ancestor is the
   issue's address. Agreeing is a [Reaction](reaction.md).
 - Markdown is someone else's. Clients MUST NOT run HTML that's in it, and SHOULD
@@ -117,7 +116,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -129,7 +127,6 @@ The exact definition, whose hash is the kind's id
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -170,7 +167,6 @@ The exact definition, whose hash is the kind's id
                 "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 1 },
-                "secret": { "type": "key", "role": ["file"] },
                 "width": { "type": "integer", "min": 1 },
                 "height": { "type": "integer", "min": 1 },
                 "durationMs": { "type": "integer", "min": 1 },
@@ -185,7 +181,6 @@ The exact definition, whose hash is the kind's id
                       "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
                       "size": { "type": "integer", "min": 1 },
-                      "secret": { "type": "key", "role": ["file"] },
                       "width": { "type": "integer", "min": 1 },
                       "height": { "type": "integer", "min": 1 }
                     },
@@ -207,8 +202,7 @@ The exact definition, whose hash is the kind's id
                       "url": { "type": "url", "max": 2048 },
                       "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
-                      "size": { "type": "integer", "min": 1, "max": 524288 },
-                      "secret": { "type": "key", "role": ["file"] }
+                      "size": { "type": "integer", "min": 1, "max": 524288 }
                     },
                     "required": ["language", "url", "type", "cid", "size"]
                   },
@@ -226,7 +220,6 @@ The exact definition, whose hash is the kind's id
                 "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 1 },
-                "secret": { "type": "key", "role": ["file"] },
                 "durationMs": { "type": "integer", "min": 1 },
                 "alt": { "type": "string", "max": 4000 },
                 "captions": {
@@ -242,8 +235,7 @@ The exact definition, whose hash is the kind's id
                       "url": { "type": "url", "max": 2048 },
                       "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
-                      "size": { "type": "integer", "min": 1, "max": 524288 },
-                      "secret": { "type": "key", "role": ["file"] }
+                      "size": { "type": "integer", "min": 1, "max": 524288 }
                     },
                     "required": ["language", "url", "type", "cid", "size"]
                   },
@@ -260,7 +252,6 @@ The exact definition, whose hash is the kind's id
                 "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 0 },
-                "secret": { "type": "key", "role": ["file"] },
                 "name": { "type": "string", "min": 1, "max": 255 },
                 "alt": { "type": "string", "max": 4000 }
               },

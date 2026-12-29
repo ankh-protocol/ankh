@@ -4,7 +4,7 @@ What a name and tag of a container's image, such as `lantern:1.4.0`, stand for.
 It names the image's manifest by its CID, in the format of the
 [Open Container Initiative](https://github.com/opencontainers/image-spec) (OCI),
 which Docker, Podman and Kubernetes use. The manifest and the layers are files on
-any file server ([15](../spec/15-files.md)), exactly as they are. No registry is
+any file server ([14](../spec/14-files.md)), exactly as they are. No registry is
 needed.
 
 ```json record
@@ -43,9 +43,7 @@ record, and whoever knows both knows its address. Pushing to a tag again edits i
 
 - What programs need to run it, such as its command and its ports, is in its
   configuration, which the manifest names. The record doesn't repeat it.
-- **In a space** ([12](../spec/12-spaces.md)), only members read the record. Its
-  files are open to anyone who has their CIDs, so an image MUST NOT hold what is
-  secret.
+- **Anyone can read all that's in an image**, so it MUST NOT hold what is secret.
 
 ## Digests and CIDs
 
@@ -125,7 +123,7 @@ So the servers it's from needn't be trusted, and it needs no other signature.
 
 1. Upload the layers and the configuration, then the manifest, then the index, each
    with its `mediaType` as the type. A file server says which it lacks
-   ([15 §4](../spec/15-files.md#4-keeping-files-without-sending-them)).
+   ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)).
 2. Publish the record, and say which version it `replaces`
    ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)), or `null` for a new tag.
 
@@ -134,7 +132,7 @@ In that order, nobody finds an image whose files aren't there yet.
 - **Every mirror SHOULD have all of it**: each platform of an index, and layers
   that came with an image that this one is built on.
 - **A layer is one file**, and can be far larger than the 16 MiB that every file
-  server takes ([15 §7](../spec/15-files.md#7-what-it-says-of-itself)). A client
+  server takes ([14 §7](../spec/14-files.md#7-what-it-says-of-itself)). A client
   SHOULD check `maxBytes` before it uploads anything. Several smaller layers can
   go where one large one can't.
 - **Moving a tag** is an edit, so `published` stays, and `updated` says when. The

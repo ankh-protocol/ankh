@@ -86,7 +86,7 @@ export class FileStore {
     return this.sql('INSERT INTO keeps (identity, cid, uploaded) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').run(identity, cid, now).changes > 0;
   }
 
-  /** Keep a file no longer for an identity, and drop it if nobody else keeps it (15 §6). False if it wasn't kept. */
+  /** Keep a file no longer for an identity, and drop it if nobody else keeps it (14 §6). False if it wasn't kept. */
   release(identity: string, cid: string): boolean {
     if (this.sql('DELETE FROM keeps WHERE identity = ? AND cid = ?').run(identity, cid).changes === 0) return false;
     if (!this.sql('SELECT 1 FROM keeps WHERE cid = ? LIMIT 1').get(cid)) this.drop(cid);
@@ -108,14 +108,14 @@ export class FileStore {
     return (this.sql('SELECT coalesce(sum(f.size), 0) AS used FROM keeps k JOIN files f ON f.cid = k.cid WHERE k.identity = ?').get(identity) as { used: number }).used;
   }
 
-  /** A page of what's kept for an identity, the latest first, and where the next starts (15 §5). */
+  /** A page of what's kept for an identity, the latest first, and where the next starts (14 §5). */
   list(identity: string, limit: number, after = Number.MAX_SAFE_INTEGER): { files: KeptFile[]; next?: string } {
     const rows = this.sql('SELECT k.seq, f.cid, f.size, f.type, k.uploaded FROM keeps k JOIN files f ON f.cid = k.cid WHERE k.identity = ? AND k.seq < ? ORDER BY k.seq DESC LIMIT ?').all(identity, after, limit + 1) as unknown as (Row & { seq: number })[];
     const page = rows.slice(0, limit);
     return { files: page.map(shown), ...(rows.length > limit ? { next: String(page.at(-1)!.seq) } : {}) };
   }
 
-  /** Drop a file, whoever keeps it, and take it from nobody again (15 §6). */
+  /** Drop a file, whoever keeps it, and take it from nobody again (14 §6). */
   block(cid: string): void {
     this.sql('INSERT INTO blocked (cid) VALUES (?) ON CONFLICT DO NOTHING').run(cid);
     this.sql('DELETE FROM keeps WHERE cid = ?').run(cid);

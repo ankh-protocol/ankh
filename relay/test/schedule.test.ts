@@ -16,12 +16,10 @@ import {
   DELETION_KIND,
   ERASURE_KIND,
   formatAddress,
-  MEMBER_KIND,
   publishRequest,
   queryTarget,
   RELAY_OPERATIONS,
   ROOM_RECORD_KIND,
-  SPACE_KIND,
   standardKinds,
   b64u,
   type AnkhRecord,
@@ -257,26 +255,18 @@ test('tokens and limited keys: only for scheduling, and only what the key schedu
   }
 });
 
-test('deleting everything cancels what is scheduled: everywhere, or in a space (04 §5.1, §5.2)', async () => {
+test('deleting everything cancels what is scheduled: for whoever is deleted alone (04 §5.1)', async () => {
   const r = await start();
   try {
     for (const p of [ada, bea]) await r.publish(p.issue(0));
-    const SPACE = formatAddress(ada.identity, SPACE_KIND, 'club');
-    const own = (kind: string, slot: string, body: Parameters<typeof text>[1]) => record(ada, { kind, slot, space: SPACE, at: START, body: body! });
-    await r.publish(own(SPACE_KIND, 'club', { relays: ['https://relay.example.com'] }), ada);
-    await r.publish(own(MEMBER_KIND, bea.identity, { role: 'writer' }), ada);
-    const inClub = record(bea, { kind: K.post, slot: 'x', space: SPACE, at: START + HOUR, body: text('at the club') });
     const outside = later(bea, HOUR);
     const adas = later(ada, HOUR);
     const secret = createNobodyRecord({ kind: ROOM_RECORD_KIND, published: at(START + HOUR), body: { locator: b64u.encode(new Uint8Array(32).fill(7)), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(2_088))) } });
-    assert.equal((await r.schedule(inClub, ada)).body.error, 'restricted');
-    for (const e of [inClub, outside]) assert.equal((await r.schedule(e, bea)).status, 201);
+    assert.equal((await r.schedule(outside, bea)).status, 201);
     assert.equal((await r.schedule(adas, ada)).status, 201);
     assert.equal((await r.call('POST', '/scheduled', r.as(bea), publishRequest(secret, standardKinds))).status, 201);
 
-    const all = (who: TestIdentity, whose: TestIdentity, space: string) => record(who, { kind: DELETION_KIND, space, at: START, body: { identities: [whose.identity] } });
-    assert.equal((await r.publish(all(ada, bea, SPACE), ada)).status, 201);
-    assert.deepEqual((await r.list(bea)).map((s) => s.id).sort(), [outside.id, secret.id].sort(), 'only what is in the space');
+    assert.deepEqual((await r.list(bea)).map((s) => s.id).sort(), [outside.id, secret.id].sort());
     assert.equal((await r.publish(record(bea, { signer: bea.root, kind: ERASURE_KIND, at: START, body: { identity: bea.identity } }))).status, 201);
     assert.deepEqual(await r.list(bea), []);
     r.pass(HOUR);

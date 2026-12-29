@@ -12,7 +12,6 @@ import './queries';
 import './auth';
 import './policy';
 import './homes';
-import './spaces';
 import './signer';
 import './push';
 import './files';

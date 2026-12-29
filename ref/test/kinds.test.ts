@@ -24,11 +24,12 @@ import {
   VOTE_KIND,
   TIP_KIND,
   TIP_RECEIPT_KIND,
-  JOIN_REQUEST_KIND,
-  INVITATION_KIND,
   ACCOUNT_KIND,
   ACCOUNT_CHECK_KIND,
   KNOWN_ACCOUNTS_KIND,
+  PRIVATE_FOLLOW_KIND,
+  PRIVATE_BOOKMARK_KIND,
+  DRAFT_KIND,
   PAYMENT_METHODS_KIND,
   POST_KIND,
   FOLLOW_KIND,
@@ -75,13 +76,16 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
   assert.equal(KEY_KIND, 'bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y');
-  assert.equal(DELETION_KIND, 'bafkreigga4ccuvqqksfesrpv7td3tobtjlnaeyl4giog4j3f3gbur4x4ka');
+  assert.equal(DELETION_KIND, 'bafkreihdbxnjbzamofe5g256oy4xutmppz6is4hnibiokmzwcnsx4ffnk4');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
-  assert.equal(PROFILE_KIND, 'bafkreifxwo6utfeil3t72h5zx2qdnk3dtqamznf3qicnozzcd36wwpsrke');
+  assert.equal(PROFILE_KIND, 'bafkreibbv2jzl2yocfwcli7rmluuwpksjnmzniba4rkbdosi5cmmvctdqy');
   assert.equal(FOLLOW_KIND, 'bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy');
   assert.equal(ACCOUNT_KIND, 'bafkreigqgd2e7rrwvz4wsvall2puja3lvuxbzti5fm56xpb6k3xffdedxy');
   assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');
-  assert.equal(KNOWN_ACCOUNTS_KIND, 'bafkreicwhrczj2n2oupevb5nomip3cyonsvuvdnnvshdkz6fup6txrcfni');
+  assert.equal(KNOWN_ACCOUNTS_KIND, 'bafkreicnsuolkpbbv4hd6nizalycmac7xugnj24cwdfwlgtx3vnpoidk4a');
+  assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou');
+  assert.equal(PRIVATE_BOOKMARK_KIND, 'bafkreia3ek3a6qdh5luxnuz7osm4awozisfv5xrjvetrpr7naqepp3ibqe');
+  assert.equal(DRAFT_KIND, 'bafkreiexj5mimodibnyyxwqx4ppas4tooqnzhjp7hufp25ua6m5fhznata');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa');
   assert.equal(CHANNEL_MESSAGE_KIND, 'bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge');
@@ -92,23 +96,21 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(ROOM_RECORD_KIND, 'bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm');
   assert.equal(MESSAGE_REACTION_KIND, 'bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q');
   assert.equal(ROOM_LEAVE_KIND, 'bafkreihqvm52dn4iz4qr26yyjyvq3dzgf2iub3klk2uway6ntpgvrypncm');
-  assert.equal(POST_KIND, 'bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4');
-  assert.equal(COMMENT_KIND, 'bafkreie64kkgtpeaffszzg2m3zamkpdlnhnuui6mpxyno7koagubyq6ksm');
-  assert.equal(REACTION_KIND, 'bafkreiaas7p4l4gzl2jwpzyt3dh5fg4oi42voxerlqy3skooznple6vrz4');
-  assert.equal(REPOST_KIND, 'bafkreiccin5els3oxab3qtfsacmmhz7ddnvil3oru66ohcltspwgytycgi');
+  assert.equal(POST_KIND, 'bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu');
+  assert.equal(COMMENT_KIND, 'bafkreieskyusubijfcz3diiodxgtn4qa7gp5t22nno4kxadc5y3x3dmuai');
+  assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');
+  assert.equal(REPOST_KIND, 'bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa');
   assert.equal(STANDING_KIND, 'bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe');
   assert.equal(SITE_KIND, 'bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq');
   assert.equal(HOMES_KIND, 'bafkreifppfjww7ruvigjpporr6n7h67acix6t6cg4dafhyaa6wxznv5i2y');
-  assert.equal(ARTICLE_KIND, 'bafkreiack5amwv5ffbrzshjdcj2xcyo5hoawhbh2esxybbrfowbmecimkq');
-  assert.equal(LIST_KIND, 'bafkreifn4teedgtngyo4echzzwsjbidxjzfmxofvbzsska6qy2comvasde');
-  assert.equal(LIST_ITEM_KIND, 'bafkreicz4ypntqqonxfrvcdmnkxnji4g73zljxbua5gav6es5bx2i4dgdy');
+  assert.equal(ARTICLE_KIND, 'bafkreicv7sazfemzbfxpiauamhhx3um6brsxrxsrmzcw7rjsaahst4e5c4');
+  assert.equal(LIST_KIND, 'bafkreie224thpjbgcjfbbr44s2tucjtt4arlttg4vx77pplcb6gu3wqeji');
+  assert.equal(LIST_ITEM_KIND, 'bafkreia4e6ojtqy2jy3figoobuxqfmtsd36lcd2ltbuc4d3ummwrtz3dhi');
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
   assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
   assert.equal(VOTE_KIND, 'bafkreia6uqln45d4jhsdii5j5du2dhq3p4seusktocweq3grrfxewv67te');
   assert.equal(TIP_KIND, 'bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4');
   assert.equal(TIP_RECEIPT_KIND, 'bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a');
-  assert.equal(JOIN_REQUEST_KIND, 'bafkreichzwkzgvori5avc2xmf65a4oyxgmvoaemug5f62r62un55pbhqeq');
-  assert.equal(INVITATION_KIND, 'bafkreihfftvb25f4sr3hfpgw2jsffwxms3ovc54cs6zx2swcugfpmrmory');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
@@ -534,9 +536,9 @@ test('indexes through unions: a union\'s variant, and paths through variants (03
 test('a slot from the record, a key in a role, and a ratchet (03 §3.2, §6.1, 04 §1)', () => {
   const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown> = { type: 'cid' }) => ({ name: 'x', slot, body: { type: 'object', fields } });
   // from: only a slot's, naming what is in the record by path.
-  assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] })), 'no error');
-  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: ['body.a', 'body.c'] })), /definition.slot.from: body.c is neither author, space nor body. and a field/);
-  for (const p of ['a', 'slot', 'key', 'body']) assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [p] })), /is neither author, space nor body/, p);
+  assert.equal(defErr(addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'body.a', 'body.b'] })), 'no error');
+  assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: ['body.a', 'body.c'] })), /definition.slot.from: body.c is neither author nor body. and a field/);
+  for (const p of ['a', 'slot', 'key', 'space', 'body']) assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [p] })), /is neither author nor body/, p);
   assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'string', from: ['body.a'] })), /a string takes no from/);
   assert.match(defErr(addressable({ a: { type: 'string' } }, { type: 'cid', from: [] })), /at least 1/);
   assert.match(defErr(regular({ a: { type: 'cid', from: ['body.a'] } })), /only a slot takes from/);
@@ -568,9 +570,9 @@ test('a slot from the record, a key in a role, and a ratchet (03 §3.2, §6.1, 0
   assert.deepEqual([{}, { status: 'placed' }, { status: 'shipped' }, { status: 'delivered' }].map((body) => stepOf(d, body)), [0, 1, 2, 3]);
   assert.equal(stepOf(addressable({ a: { type: 'string' } }) as unknown as Definition, { a: 'x' }), 0);
   // slotFrom: D of the record with only what the paths name, of what it has.
-  const k = addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'space', 'body.a', 'body.b'] }) as unknown as Definition;
+  const k = addressable({ a: { type: 'string' }, b: { type: 'integer' } }, { type: 'cid', from: ['author', 'body.a', 'body.b'] }) as unknown as Definition;
   const author = ann.identity;
-  assert.equal(slotFrom(k, { author, space: 'ankh:s', body: { a: 'x', b: 1, c: 2 } }), cidOf({ author, space: 'ankh:s', body: { a: 'x', b: 1 } }));
+  assert.equal(slotFrom(k, { author, body: { a: 'x', b: 1, c: 2 } }), cidOf({ author, body: { a: 'x', b: 1 } }));
   assert.equal(slotFrom(k, { author, body: { a: 'x' } }), cidOf({ author, body: { a: 'x' } }));
   assert.equal(slotFrom(k, { author, body: {} }), cidOf({ author }), 'no body, if nothing in it counts');
   assert.equal(slotFrom(d, { author, body: { status: 'placed' } }), undefined);

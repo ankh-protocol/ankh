@@ -1,8 +1,8 @@
-// Relays (07, 08) and file servers (15), as a client has them. Everything they
+// Relays (07, 08) and file servers (14), as a client has them. Everything they
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkFilesInfo, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, openGitFile, publishRequest, RelayClient, RelayError, relaysOf, sentSize, standardKinds, timestamp, validateRecord, withWork, workFor,
+  checkFilesInfo, checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
   type Account, type AnkhRecord, type FilesInfo, type GitFile, type KeepState, type Query,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
@@ -84,10 +84,10 @@ export class Relay {
     });
   }
 
-  /** The current version at an address outside spaces. */
+  /** The current version at an address. */
   async at(author: string, kind: string, slot: string): Promise<AnkhRecord | undefined> {
     const found = await this.query({ where: { author, kind, slot }, limit: 1 });
-    return currentOf(found.filter((r) => r.author === author && r.kind === kind && r.slot === slot && r.space === undefined), standardKinds(kind));
+    return currentOf(found.filter((r) => r.author === author && r.kind === kind && r.slot === slot), standardKinds(kind));
   }
 
   /** Publishes a record, and first its key's if the relay lacks that. Throws a `RelayError`. */
@@ -214,7 +214,7 @@ export class FileServer {
     }
   }
 
-  /** Has it keep files, and says which of them it has to be sent (15 §4). */
+  /** Has it keep files, and says which of them it has to be sent (14 §4). */
   async keep(files: { cid: string; size: number }[]): Promise<Set<string>> {
     const answer = await this.signed('/files', json({ files }));
     const states = (isObject(answer) && Array.isArray(answer.files) ? answer.files : []) as KeepState[];
@@ -261,7 +261,7 @@ export async function fromMirrors<T>(mirrors: readonly string[], cid: string, ta
 
 /** A file from whichever mirror has it, opened, as it was before it was encrypted. */
 export function download(mirrors: readonly string[], file: GitFile): Promise<Uint8Array> {
-  return fromMirrors(mirrors, file.cid, async (body) => openGitFile(await read(body, sentSize(file)), file));
+  return fromMirrors(mirrors, file.cid, async (body) => checkGitFile(await read(body, file.size), file));
 }
 
 /** A small JSON file at a URL that mustn't redirect, such as a domain's names (kinds/account.md#names). */

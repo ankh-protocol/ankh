@@ -26,8 +26,7 @@ person has one vote in it, and can change it until the poll ends.
 | `choices` | `array` of `integer` | yes | The places of the options chosen, from 0, each once |
 
 - It goes to the homes of the poll's author too
-  ([11 §3](../spec/11-homes.md#3-publishing)), where votes are best counted, or if the
-  poll is in a space, into the space.
+  ([11 §3](../spec/11-homes.md#3-publishing)), where votes are best counted.
 - It's public, with who cast it. There's no `mentions`: a poll's author isn't
   told of each.
 - To take it back, delete it.

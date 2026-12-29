@@ -12,7 +12,7 @@ import { filesOf, type Layout } from './layout.ts';
 
 /** How many files are fetched at once. */
 const AT_ONCE = 4;
-/** How many files a server is asked to keep in one request (15 §4). */
+/** How many files a server is asked to keep in one request (14 §4). */
 const MAX_KEEP = 1000;
 
 interface ImageBody {
@@ -147,7 +147,6 @@ export async function find(text: string, relays: readonly string[], get: (url: s
   const address = link && parseAddress(link.uri);
   if (link && address) {
     if (address.kind !== CONTAINER_IMAGE_KIND) throw new Error('that address isn\'t of a container image');
-    if (address.space !== undefined) throw new Error('images in spaces aren\'t supported yet');
     const homes = await homesFrom(address.author, [...link.relays, ...relays]);
     return current(await firstOf(homes.relays, (url) => new Relay(url).at(address.author, address.kind, address.slot)), text);
   }

@@ -63,7 +63,6 @@ function identity(text: string): Part[] | undefined {
 /** What a link's parameters say (02 §5.3), and those of a kind's own. */
 const LINK_PARAMETERS: Record<string, [string, string]> = {
   relay: ['A relay to find it on, by its base URL. There may be up to four.', '02 §5.3'],
-  invite: ['The code of an invitation to the space.', 'kinds/invitation.md#the-link'],
   path: ['Which page of the site.', 'kinds/site.md#links'],
 };
 
@@ -86,28 +85,19 @@ function link(text: string): Part[] | undefined {
   ];
 }
 
-/** An `ankh:` URI (02 §5.1): the space's part, if it's in one, and the record's; or a link, if it has a query. */
+/** An `ankh:` URI (02 §5.1), or a link, if it has a query. */
 function uri(text: string): Part[] | undefined {
   if (!text.startsWith('ankh:')) return undefined;
   if (text.includes('?')) return link(text);
   const segments = text.slice('ankh:'.length).split('/');
-  const record = (s: string[]): Part[] =>
-    s.length === 2
-      ? [part(s[0]!, 'Author', 'Whose record it is.', '02 §2.2', 'identity'), part(s[1]!, 'Id', 'The record’s hash. It’s regular, so it has no slot.', '02 §2.1', 'CID')]
-      : [
-          part(s[0]!, 'Author', 'Whose record it is.', '02 §2.2', 'identity'),
-          part(s[1]!, 'Kind', 'What kind of record it is: the hash of its definition.', '02 §2.4', 'CID'),
-          part(s[2]!, 'Slot', 'Which of the author’s records of that kind it is. Percent-encoded, and it may be empty.', '02 §2.5', 'string'),
-        ];
   const parts =
-    segments.length === 2 || segments.length === 3
-      ? record(segments)
-      : segments.length === 5 || segments.length === 6
+    segments.length === 2
+      ? [part(segments[0]!, 'Author', 'Whose record it is.', '02 §2.2', 'identity'), part(segments[1]!, 'Id', 'The record’s hash. It’s regular, so it has no slot.', '02 §2.1', 'CID')]
+      : segments.length === 3
         ? [
-            part(segments[0]!, 'Owner', 'Whose space the record is in.', '12 §1', 'identity'),
-            part(segments[1]!, 'Kind `space`', 'What comes before is an owner, and what follows is their space.', '12 §2', 'CID'),
-            part(segments[2]!, 'The space’s slot', 'Which of the owner’s spaces it is.', '12 §1', 'string'),
-            ...record(segments.slice(3)),
+            part(segments[0]!, 'Author', 'Whose record it is.', '02 §2.2', 'identity'),
+            part(segments[1]!, 'Kind', 'What kind of record it is: the hash of its definition.', '02 §2.4', 'CID'),
+            part(segments[2]!, 'Slot', 'Which of the author’s records of that kind it is. Percent-encoded, and it may be empty.', '02 §2.5', 'string'),
           ]
         : undefined;
   if (!parts) return undefined;

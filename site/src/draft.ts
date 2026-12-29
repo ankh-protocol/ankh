@@ -1,11 +1,10 @@
-// A record before it's signed: what a signer is asked to sign (13 §3.3), made
+// A record before it's signed: what a signer is asked to sign (12 §3.3), made
 // from its body by the rules of its kind. The sign tool uses it in the browser,
 // and the build to check its templates (templates.ts).
 
-import { formatAddress } from '../../ref/src/address.ts';
 import { AnkhError, b32, byteLength, cidOf, isObject, timestamp } from '../../ref/src/codec.ts';
 import { encryptRecord } from '../../ref/src/encrypted.ts';
-import { ALL_DEFINITIONS, type Definition, isRootSigned, kindOf, kinds, slotFrom, SPACE_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, type Definition, isRootSigned, kindOf, kinds, slotFrom } from '../../ref/src/kinds.ts';
 import { type AnkhRecord, type Body, checkRecord, deletedTargets } from '../../ref/src/record.ts';
 
 /** How a record of a kind gets its slot: it has none, it's made from the body, it's always empty, it's random, or it's for the author to say. */
@@ -29,7 +28,6 @@ export interface DraftOf {
   /** The kind's name in this repository. */
   kind: string;
   slot?: string;
-  space?: string;
   /** With encrypted fields as they are before they're encrypted. */
   body: unknown;
   now: number;
@@ -39,7 +37,7 @@ export interface DraftOf {
 
 export interface Draft {
   template: Omit<AnkhRecord, 'id' | 'sig' | 'author' | 'key'>;
-  /** What a signer needs with it (13 §2.3), and a relay (07 §2). */
+  /** What a signer needs with it (12 §2.3), and a relay (07 §2). */
   definitions: Definition[];
   /** How many records and addresses publishing it deletes. */
   deletes: number;
@@ -50,7 +48,7 @@ export interface Draft {
 const WEEK = 7 * 24 * 60 * 60;
 
 /** Throws an `AnkhError` that says what's wrong, if it would be no valid record. */
-export function draft({ author, kind, slot, space, body, now, encryptionKey }: DraftOf): Draft {
+export function draft({ author, kind, slot, body, now, encryptionKey }: DraftOf): Draft {
   const d = ALL_DEFINITIONS[kind];
   if (!d) throw new AnkhError('invalid', `no kind ${kind}`);
   if (isRootSigned(d)) throw new AnkhError('invalid', `only the root signs records of kind ${kind}`);
@@ -65,13 +63,11 @@ export function draft({ author, kind, slot, space, body, now, encryptionKey }: D
   }
   const time = timestamp(now);
   const how = slotIs(d);
-  const at = { none: undefined, derived: slotFrom(d, { author, space, body: made.body }), empty: '', random: slot, given: slot }[how];
+  const at = { none: undefined, derived: slotFrom(d, { author, body: made.body }), empty: '', random: slot, given: slot }[how];
   const fields = {
     kind: id,
     published: time,
     ...(how === 'none' ? {} : { updated: time, slot: made.slot ?? at ?? '' }),
-    // A space is in itself (12 §1).
-    ...(id === SPACE_KIND ? { space: formatAddress(author, id, slot ?? '') } : space ? { space } : {}),
     ...(d.expires === 'required' ? { expires: timestamp(now + 1000 * Math.min(d.maxLifetime ?? WEEK, WEEK)) } : {}),
     body: made.body as Body,
   };

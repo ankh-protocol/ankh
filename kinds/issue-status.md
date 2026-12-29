@@ -41,7 +41,7 @@ Why it was closed is a [Comment](comment.md), which people can answer.
 ## Whose word counts
 
 **A status counts only if its `author` is the one in the subject's `repository`**,
-and its own `repository` and space are the subject's. Anyone can publish others,
+and its own `repository` is the subject's. Anyone can publish others,
 which clients MUST ignore.
 
 An issue or a pull request is then:

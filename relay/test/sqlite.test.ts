@@ -77,13 +77,13 @@ const QUERIES: unknown[] = [
   { where: { kind: { $in: [K.statement, K.essay] } }, sort: { updated: -1 } },
   { where: { author: people[0]!.identity, kind: K.statement } },
   { where: { author: { $in: [people[0]!.identity, people[2]!.identity] }, kind: { $in: [K.statement, K.reaction] } } },
-  // What an app made (02 §2.10), by itself and with other conditions, and what names none.
+  // What an app made (02 §2.9), by itself and with other conditions, and what names none.
   { where: { client: APPS[0]! } },
   { where: { client: { $in: APPS }, author: people[0]!.identity }, sort: { published: 1 } },
   { where: { client: { $exists: true }, 'body.topics': 'go' } },
   { where: { kind: K.statement, client: { $exists: false } } },
   { where: { kind: K.statement, client: { $ne: APPS[1]! } } },
-  // What is a copy of something (02 §2.11), and what isn't.
+  // What is a copy of something (02 §2.10), and what isn't.
   { where: { source: 'https://example.com/4' } },
   { where: { source: { $in: ['https://example.com/0', 'https://example.com/4'] }, author: people[0]!.identity }, sort: { published: 1 } },
   { where: { source: { $exists: true }, 'body.topics': 'go' } },
@@ -318,7 +318,7 @@ test('a split count reads no record, however many there are, and only ids and ti
     assert.ok(count > 4 && ranges.length > 1);
     assert.equal(ranges.reduce((n, r) => n + r.count, 0), count);
   }
-  const plan = backend.db.prepare("EXPLAIN QUERY PLAN SELECT r.tie AS id, r.updated, r.kind FROM records r INDEXED BY records_updated WHERE 1 AND (r.expires IS NULL OR r.expires > ?) AND r.space IS NULL AND r.current = 1 AND r.kind IN (?) AND r.updated >= ? ORDER BY r.updated, r.tie").all('', '', '') as { detail: string }[];
+  const plan = backend.db.prepare("EXPLAIN QUERY PLAN SELECT r.tie AS id, r.updated, r.kind FROM records r INDEXED BY records_updated WHERE 1 AND (r.expires IS NULL OR r.expires > ?) AND r.current = 1 AND r.kind IN (?) AND r.updated >= ? ORDER BY r.updated, r.tie").all('', '', '') as { detail: string }[];
   assert.deepEqual(plan.map((p) => p.detail), ['SEARCH r USING COVERING INDEX records_updated (updated>?)']);
 });
 

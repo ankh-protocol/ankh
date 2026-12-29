@@ -32,7 +32,6 @@ export interface ListedScheduled {
   id: string;
   kind: string;
   time: string;
-  space?: string;
   error?: ErrorBody;
 }
 
@@ -83,8 +82,7 @@ export class Scheduler {
       .scheduledOf(identity)
       .filter((s) => this.sees(s, key))
       .map(({ id, time, request, error }) => {
-        const { kind, space } = request.record;
-        return { id, kind, time, ...(space === undefined ? {} : { space }), ...(error ? { error } : {}) };
+        return { id, kind: request.record.kind, time, ...(error ? { error } : {}) };
       });
   }
 

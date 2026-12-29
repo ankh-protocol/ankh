@@ -1,4 +1,4 @@
-// What file servers are asked and say (15), against vectors/files.json.
+// What file servers are asked and say (14), against vectors/files.json.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,25 +11,25 @@ import { assertSchema, schemaOf } from './openapi.ts';
 
 const v = JSON.parse(readFileSync(new URL('../vectors/files.json', import.meta.url), 'utf8'));
 
-test('a file is at its CID under the server, as a site\'s mirror has it (15 §1)', () => {
+test('a file is at its CID under the server, as a site\'s mirror has it (14 §1)', () => {
   for (const f of v.files) {
     assert.equal(fileAt(f.base, f.cid, f.type), f.url);
     if (!f.type) assert.equal(fileUrl(`${f.base}/files/{cid}`, f.cid), f.url);
   }
 });
 
-test('an extension says a file\'s type, if it\'s listed (15 §2.1)', () => {
+test('an extension says a file\'s type, if it\'s listed (14 §2.1)', () => {
   for (const { name, text, valid, error, ...read } of v.names) {
     if (valid) assert.deepEqual(readFileName(text), read, name);
     else assert.throws(() => readFileName(text), { code: error }, name);
   }
   // The specification's table is this one, in its order.
-  const section = readFileSync(new URL('../../spec/15-files.md', import.meta.url), 'utf8').split('### 2.1')[1]!.split('\n## ')[0]!;
+  const section = readFileSync(new URL('../../spec/14-files.md', import.meta.url), 'utf8').split('### 2.1')[1]!.split('\n## ')[0]!;
   const listed = [...section.matchAll(/^\| (`[^|]+`) \| `([^`]+)` \|$/gm)].flatMap(([, names, type]) => [...names!.matchAll(/`([^`]+)`/g)].map(([, x]) => [x, type]));
   assert.deepEqual(listed, Object.entries(FILE_EXTENSIONS));
 });
 
-test('requests to keep files are read, or refused as a whole (15 §4)', () => {
+test('requests to keep files are read, or refused as a whole (14 §4)', () => {
   for (const r of v.requests) {
     if (r.valid) {
       assert.equal(readKeepRequest(r.request), r.request, r.name);
@@ -42,14 +42,14 @@ test('requests to keep files are read, or refused as a whole (15 §4)', () => {
   assert.doesNotThrow(() => readKeepRequest(local, { loopback: true }));
 });
 
-test('a file\'s name is a CID that\'s supported (15 §1)', () => {
+test('a file\'s name is a CID that\'s supported (14 §1)', () => {
   assert.doesNotThrow(() => checkFileCid(rawCid(utf8('x'))));
   const other = v.requests.find((r: { name: string }) => r.name.includes('isn\'t supported')).request.files[0].cid;
   assert.throws(() => checkFileCid(other), { code: 'unsupported' });
   assert.throws(() => checkFileCid(rawCid(utf8('x')).toUpperCase()), { code: 'invalid' });
 });
 
-test('a server says what it takes in /info (15 §7)', () => {
+test('a server says what it takes in /info (14 §7)', () => {
   for (const t of v.types) assert.equal(takesType({ types: t.types }, t.type), t.taken, t.type);
   for (const files of [{}, { maxBytes: 16_777_216, types: ['image/*', 'text/css'], restricted: true, keep: 30, later: 'x' }, { keep: 'forever', resumable: true }]) {
     assert.deepEqual(readInfo({ files }).files, files);
@@ -58,7 +58,7 @@ test('a server says what it takes in /info (15 §7)', () => {
   for (const files of [true, { maxBytes: 16_777_215 }, { types: ['*'] }, { types: ['*/*'] }, { types: 'image/*' }, { keep: 0 }, { restricted: 1 }]) assert.throws(() => readInfo({ files }), { code: 'invalid' }, JSON.stringify(files));
 });
 
-test('how a file is read: whole, in part, or not again (15 §2)', () => {
+test('how a file is read: whole, in part, or not again (14 §2)', () => {
   const cid = rawCid(utf8('0123456789'));
   const read = (request: Parameters<typeof fileAnswer>[2], size = 10) => {
     const { status, start, end, headers } = fileAnswer(cid, { size, type: 'text/plain' }, request);

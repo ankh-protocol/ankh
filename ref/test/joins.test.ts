@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { DELETION_KIND, MEMBER_KIND, SPACE_KIND } from '../src/kinds.ts';
+import { DELETION_KIND } from '../src/kinds.ts';
 import { DEFAULT_LIMITS } from '../src/query.ts';
 import type { AnkhRecord, Body } from '../src/record.ts';
 import { Store } from '../src/store.ts';
@@ -13,8 +13,6 @@ const ana = makeIdentity('joins/ana');
 const ben = makeIdentity('joins/ben');
 const cat = makeIdentity('joins/cat');
 const people = [ana, ben, cat];
-const SLOT = 'club';
-const SPACE = formatAddress(ana.identity, SPACE_KIND, SLOT);
 
 const followsOf = (who: TestIdentity) => ({ $from: { kind: K.follow, author: who.identity }, $select: 'body.subject' });
 const feedOf = (who: TestIdentity) => ({ where: { kind: K.statement, author: { $in: followsOf(who) } } });
@@ -42,7 +40,7 @@ test('only what could change what a subquery found makes a stream stale', () => 
   assert.equal(live.matches(post), false);
 });
 
-test('a live query over the limits matches nothing until its subqueries find less (14 §3.1)', () => {
+test('a live query over the limits matches nothing until its subqueries find less (13 §3.1)', () => {
   const s = storeWith(T0 + 10_000_000, people);
   const follow = (who: TestIdentity, at: number) => s.publish(record(ana, { ...following(who.identity), at }));
   follow(ben, 1_000);
@@ -63,7 +61,7 @@ test('a live query over the limits matches nothing until its subqueries find les
 
 test('whatever is stored, deleted, dropped or expires, answers are as if nothing were kept', () => {
   let now = T0 + 1_000;
-  const s = storeWith(() => now, people, { rules: [{ where: { kind: K.essay }, keep: 1 }, { where: { space: { $exists: true } } }, { where: {} }] });
+  const s = storeWith(() => now, people, { rules: [{ where: { kind: K.essay }, keep: 1 }, { where: {} }] });
   let seed = 5;
   const rand = (n: number) => {
     seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
@@ -79,15 +77,12 @@ test('whatever is stored, deleted, dropped or expires, answers are as if nothing
     { kind: K.follow },
     { kind: { $in: [K.follow, K.mute] }, author: { $in: [ana.identity, ben.identity] } },
     { kind: K.follow, author: { $in: followsOf(ana) } },
-    // Follows are never in a space, but articles may be.
-    { kind: K.essay, space: SPACE },
-    { kind: K.essay, space: { $exists: true } },
-    { kind: K.essay, author: cat.identity, space: { $in: [SPACE] } },
+    { kind: K.essay },
+    { kind: K.essay, author: cat.identity },
     { author: { $ne: cat.identity }, kind: K.essay },
-    { kind: MEMBER_KIND, space: SPACE },
   ];
   const queries = [
-    ...froms.map(($from) => ({ where: { kind: K.statement, author: { $in: { $from, $select: $from.kind === K.essay || $from.kind === MEMBER_KIND ? 'slot' : 'body.subject' } } } })),
+    ...froms.map(($from) => ({ where: { kind: K.statement, author: { $in: { $from, $select: $from.kind === K.essay ? 'slot' : 'body.subject' } } } })),
     ...people.map((p) => ({ where: { kind: K.statement, author: { $nin: { $from: { kind: K.mute, author: p.identity }, $select: 'body.subject' } } } })),
   ];
   const viewers = people.map((p) => p.identity);
@@ -103,28 +98,24 @@ test('whatever is stored, deleted, dropped or expires, answers are as if nothing
     const at = now - T0;
     const who = one(people);
     const whom = one(people);
-    const put = (author: TestIdentity, o: { kind: string; slot: string; space?: string; body?: Body; expires?: number }) => {
-      const address = formatAddress(author.identity, o.kind, o.slot, o.space);
+    const put = (author: TestIdentity, o: { kind: string; slot: string; body?: Body; expires?: number }) => {
+      const address = formatAddress(author.identity, o.kind, o.slot);
       const old = versions.get(address);
       const e = record(author, { ...o, at, ...(old && s.get(old.id) ? { edits: old } : {}) });
       if (!s.publish(e, author.identity).ok) return;
       versions.set(address, e);
-      taken.add(o.kind + (o.space !== undefined));
+      taken.add(o.kind);
     };
-    const op = rand(12);
+    const op = rand(8);
     if (op < 3) put(who, { ...following(whom.identity), ...(rand(4) === 0 ? { expires: at + 200_000 } : {}) });
-    else if (op < 5) put(who, { kind: K.essay, slot: whom.identity, body: text(''), space: rand(3) > 0 ? SPACE : undefined });
+    else if (op < 5) put(who, { kind: K.essay, slot: whom.identity, body: text('') });
     else if (op === 5) put(who, { kind: K.mute, slot: one(['m1', 'm2']), body: { subject: whom.identity } });
-    else if (op === 6) put(ana, { kind: SPACE_KIND, slot: SLOT, space: SPACE, body: { relays: ['https://relay.example.com'], visibility: one(['hidden', 'listed', 'public']) } });
-    else if (op === 7) put(ana, { kind: MEMBER_KIND, slot: whom.identity, space: SPACE, body: { role: one(['reader', 'writer', 'moderator']) } });
-    else if (op === 8 && versions.size > 0) {
+    else if (op === 6 && versions.size > 0) {
       const e = one([...versions.values()]);
-      const address = formatAddress(e.author, e.kind, e.slot!, e.space);
+      const address = formatAddress(e.author, e.kind, e.slot!);
       const by = people.find((p) => p.identity === e.author)!;
-      s.publish(record(by, { kind: DELETION_KIND, space: e.space, at, body: { addresses: [address] } }), by.identity);
-    } else if (op === 9 && rand(4) === 0) {
-      s.publish(record(who, { kind: DELETION_KIND, space: SPACE, at, body: { identities: [whom.identity] } }), who.identity);
-    } else if (op === 10) s.dropOld();
+      s.publish(record(by, { kind: DELETION_KIND, at, body: { addresses: [address] } }), by.identity);
+    } else if (op === 7) s.dropOld();
 
     // The same records, read by stores that have kept nothing, not even from another viewer.
     const fresh = new Map(viewers.map((v) => [v, new Store(() => now, { backend: s.backend, rules: s.rules })]));
@@ -136,5 +127,5 @@ test('whatever is stored, deleted, dropped or expires, answers are as if nothing
       assert.deepEqual(statements.filter((e) => live.matches(e)).map((e) => e.id).sort(), [...want].sort(), `stream ${i}: ${JSON.stringify(q)}`);
     }
   }
-  assert.deepEqual([seen.size, taken.size], [8, 6], 'every answer there is was given, and every sort of record taken');
+  assert.deepEqual([seen.size, taken.size], [8, 3], 'every answer there is was given, and every sort of record taken');
 });

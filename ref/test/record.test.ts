@@ -5,7 +5,7 @@ import { CONTEXT, formatKey, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { operationKind, RELAY_OPERATIONS } from '../src/auth.ts';
-import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, on, ref, subjectSlot, testKinds, text, uri } from './helpers.ts';
 
@@ -154,7 +154,7 @@ test('expires: later than the record\'s time, and as the kind allows', () => {
   assert.match(reason(check(reid({ ...dave.issue(0), expires: at(1) }))), /cannot expire/);
 });
 
-test('client: any well-formed address, and the claim of each version for itself (02 §2.10)', () => {
+test('client: any well-formed address, and the claim of each version for itself (02 §2.9)', () => {
   const app = formatAddress(dave.identity, K.essay, 'lantern');
   const ev = record(dave, { slot: 'c', client: app });
   assert.equal(check(ev).valid, true);
@@ -169,7 +169,7 @@ test('client: any well-formed address, and the claim of each version for itself 
   for (const client of [null, { name: 'Lantern' }, [app]]) assert.match(reason(check(reid({ ...ev, client }))), /client must be the address/);
 });
 
-test('source: any URI in its one form, and the claim of each version for itself (02 §2.11)', () => {
+test('source: any URI in its one form, and the claim of each version for itself (02 §2.10)', () => {
   const note = 'nostr:note1w4rtufgajx5wdn5vyrqzllyhlgtslrxu8sdeqeu7kegjwuqwzx7qlqj5a2';
   const ev = record(dave, { slot: 's', source: note });
   assert.equal(check(ev).valid, true);
@@ -292,10 +292,10 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(profile({ ...face, size: MAX_AVATAR_BYTES }).valid, true);
   assert.match(reason(profile({ ...face, size: MAX_AVATAR_BYTES + 1 })), /body.avatar.size: must be at most 131072/);
   assert.match(reason(profile({ ...face, full })), /body.avatar: unknown member full/);
-  // A profile may be in a space, so its pictures may be encrypted (kinds/profile.md#in-a-space).
+  // Whoever has a public record could open its files, so they aren't encrypted (kinds/media.md#in-a-definition).
   const secret = formatKey('chacha20poly1305', new Uint8Array(32));
-  const banner = { ...face, secret, full: { ...full, secret } };
-  assert.equal(check(record(dave, { kind: K.profile, slot: '', body: { avatar: { ...face, size: 1_000, secret }, banner } })).valid, true);
+  assert.match(reason(profile({ ...face, secret })), /body.avatar: unknown member secret/);
+  assert.match(reason(media({ ...photo, secret })), /body.media\[0\]: unknown member secret/);
   assert.match(reason(post(text('hi', { media: [{ ...paper, type: 'docx' }] }))), /body.media\[0\].type: must match the pattern/);
   for (const [k, v] of Object.entries({ width: 3, durationMs: 1000, thumbhash: photo.thumbhash, poster })) assert.match(reason(post(text('hi', { media: [{ ...paper, [k]: v }] }))), new RegExp(`unknown member ${k}`));
   assert.match(reason(post(text('hi', { media: [{ ...photo, name: 'a.jpg' }] }))), /body.media\[0\]: unknown member name/);
@@ -395,7 +395,7 @@ test('signatures: tampering, the wrong context and the wrong key are refused', (
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.record) })), /bad signature/);
 });
 
-test('deletions are regular, and name their author\'s records by id and address, never others\', key records or, outside a space, all of an identity\'s', () => {
+test('deletions are regular, and name their author\'s records by id and address, never others\', or key records', () => {
   const post = record(dave, { body: text('oops') });
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
   const del = (body: Record<string, unknown>) => record(dave, { kind: DELETION_KIND, at: 10, body: body as Body });
@@ -404,9 +404,8 @@ test('deletions are regular, and name their author\'s records by id and address,
   assert.deepEqual(deletedTargets(ok, DELETION_DEFINITION), { ids: [post.id], addresses: [addr(K.essay, 'x')], identities: [] });
   assert.equal(check(del({ ids: [post.id] })).valid, true, 'ids alone');
   assert.equal(check(del({ addresses: [addr(K.essay, 'x')] })).valid, true, 'addresses alone');
-  assert.match(reason(check(del({ identities: [dave.identity] }))), /only a record that the root signs/);
-  assert.match(reason(check(del({ identities: [makeIdentity('dave-impostor').identity] }))), /outside spaces, a record deletes only its author's records/);
-  assert.match(reason(check(del({}))), /must have at least one of ids, addresses, identities/);
+  assert.match(reason(check(del({ identities: [dave.identity] }))), /unknown member identities/);
+  assert.match(reason(check(del({}))), /must have at least one of ids, addresses/);
   assert.match(reason(check(del({ content: 'nothing' }))), /must have at least one of ids, addresses/);
   assert.match(reason(check(del({ ids: [] }))), /body.ids: must have at least 1 elements/);
   assert.match(reason(check(del({ ids: [post.id], why: 'no' }))), /unknown member why/);
@@ -417,7 +416,6 @@ test('deletions are regular, and name their author\'s records by id and address,
   assert.match(reason(check(del({ addresses: [addr(K.essay, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
   // Each field holds one kind of thing.
   for (const t of [dave.identity, addr(K.essay, 'x')]) assert.match(reason(check(del({ ids: [t] }))), /body.ids\[0\]: must be a record id/, t);
-  for (const t of [post.id, addr(K.essay, 'x')]) assert.match(reason(check(del({ identities: [t] }))), /body.identities\[0\]: must be an identity/, t);
   for (const t of [dave.identity, post.id]) assert.match(reason(check(del({ addresses: [t] }))), /body.addresses\[0\]: must be an address/, t);
   assert.match(reason(check(del({ delete: [post.id] }))), /unknown member delete/);
   assert.match(reason(check(del({ addresses: [addr(KEY_KIND, dave.signing(0).id)] }))), /records of kind key can't be deleted/);
@@ -500,8 +498,6 @@ test('forms a later version adds: values in a body, and a record unsupported, no
   assert.equal(code(check(reid({ ...record(dave, { body: text('hi') }), key: sha3 }))), 'unsupported', 'a key record slot SHA3-256 made');
   const ev = record(dave, { body: text('hi') });
   assert.match(reason(check({ ...ev, id: sha3 })), /^unsupported: id: .*raw\/sha3-256/);
-  assert.equal(code(check(record(dave, { space: formatAddress(web, SPACE_KIND, 'club'), body: text('hi') }))), 'unsupported', 'a space a did:web identity owns');
-  assert.equal(code(check(record(dave, { space: formatAddress(dave.identity, sha3, 'club'), body: text('hi') }))), 'unsupported', 'a space of a kind a later version may call space');
   // A key record may issue a key of a type a later version adds (01 §4): valid, and what the key signs unsupported.
   const issuesMldsa = createKeyRecord({ root: dave.root, key: mldsa, updated: at() });
   assert.deepEqual(validateRecord(issuesMldsa), { valid: true, signer: 'root' });

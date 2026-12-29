@@ -1,4 +1,4 @@
-// Getting a file from where someone says it is (15 §4): only from the internet,
+// Getting a file from where someone says it is (14 §4): only from the internet,
 // and never more of it than they say it has.
 
 import { request as httpRequest, type IncomingMessage } from 'node:http';

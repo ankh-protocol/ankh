@@ -46,7 +46,7 @@ aad = UTF-8(C({"author": author, "locator": locator}))
 - `box`: [06 §2](../spec/06-encryption.md#2-sealing). `C`: the canonical form
   ([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)).
 - `request`: the protocol's opening request, in the form of
-  [13 §2.1](../spec/13-signers.md#21-messages), with its `id`.
+  [12 §2.1](../spec/12-signers.md#21-messages), with its `id`.
 - `padding`: as a sealed field's ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)).
 - `author`: the record's, so nobody can pass the request off as another's.
 

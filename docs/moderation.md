@@ -26,7 +26,7 @@ the user's.
 | To | Use |
 | --- | --- |
 | Choose whose public posts your app shows | A turnstile: this guide |
-| Keep what people write from everyone else | A space ([12](../spec/12-spaces.md)), whose relays serve it only to members |
+| Keep what people write from everyone else | A [Room](../kinds/room.md), of up to 64 people ([Direct messages](messages.md)) |
 | Choose what your own relay takes | Its rules and challenges ([10](../spec/10-policy.md)) |
 | Let users hide people for themselves | [Mute](../kinds/mute.md), which works beside a turnstile |
 

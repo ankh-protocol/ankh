@@ -47,7 +47,7 @@ nobody. It authors the records of kinds with `key` `null`, unsigned, and
 nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 
 - It has no root and no keys. Its records of any other kind are invalid,
-  so it never issues keys, owns a space, deletes or moderates.
+  so it never issues keys or deletes.
 - Elsewhere it names no one: following, mentioning or sending to it means
   nothing.
 - Nothing about one of its records is anyone's: relays MUST NOT limit,
@@ -158,7 +158,7 @@ record, and it can't be deleted, so that is for the owner's signer to remember.
 ### 4.1 Limited keys
 
 `allow` limits what a key can sign. Anything can hold such a key: a device, a
-signer ([13](13-signers.md)), an app, a bot or a server.
+signer ([12](12-signers.md)), an app, a bot or a server.
 
 - Each filter ≤ 1,024 bytes canonical, in `where` syntax
   ([08 §2](08-queries.md#2-filters)), decided from the record and its
@@ -187,18 +187,18 @@ settings record:
 | Addressable, with `slot` | That address, overwriting any key's versions. |
 | Addressable, no `slot` | Every matching address of the kind, whoever wrote it. |
 | A kind with `deletes` | Also deleting ([04 §5](04-versions.md#5-deletion)), of whatever its author may, unless `meta.deletes` says less. |
-| Space | Only with a condition on `space`; `{"$exists": true}` means all ([12 §1.1](12-spaces.md#11-owners)). |
 
 **Deleting** isn't one kind's, so limit it with `meta.deletes`, not `kind`:
 
 | Condition | Allows |
 | --- | --- |
 | `{"meta.deletes": {"$exists": false}}` | Deleting nothing |
-| `{"meta.deletes": {"$not": {"$elemMatch": {"$nin": [<id, address or identity>, …]}}}}` | Deleting only these, or nothing |
-| `{"meta.deletes": {"$ne": <the author>}}` | Deleting, but not all of its own in a space at once ([04 §5.2](04-versions.md#52-everything-in-a-space)). No signing key can everywhere ([04 §5.1](04-versions.md#51-deleting-everything)). |
+| `{"meta.deletes": {"$not": {"$elemMatch": {"$nin": [<id or address>, …]}}}}` | Deleting only these, or nothing |
 
-A filter that names no `kind`, or excludes some, SHOULD have one of them
-unless the key is meant to delete.
+No signing key can delete everything
+([04 §5.1](04-versions.md#51-deleting-everything)). A filter that names no
+`kind`, or excludes some, SHOULD have one of these conditions unless the key is
+meant to delete.
 
 **Signing in** is by `auth` records, to any service. A filter that takes in
 that kind SHOULD have a condition on `body.url`
@@ -342,8 +342,8 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 
 So whoever has the seed has the same identity in any app, and can open what was
 encrypted to it. Every signer gets the same derivation key, for apps' secrets
-([13 §3.5](13-signers.md#35-derive)) and the default Nostr key
-([13 §6.3](13-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
+([12 §3.5](12-signers.md#35-derive)) and the default Nostr key
+([12 §6.3](12-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
 key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)).
 
 Keep the seed offline. An identity needn't have one: a root made another way is as

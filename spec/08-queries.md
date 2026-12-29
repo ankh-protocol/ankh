@@ -115,13 +115,7 @@ strings.
 - `$all` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
 - Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
 
-### 2.3 Spaces, readers and unlisted records
-
-Records in a space ([12](12-spaces.md)) match only a filter with
-a top-level `space` condition: an address, `$eq`/`$in` of addresses, or
-`$exists: true`. Otherwise only public records match, in `where`, `$from`
-and a key's `allow` ([01 §4.1](01-keys.md#41-limited-keys)). Results are
-limited to readable spaces ([12 §6.2](12-spaces.md#62-reading)).
+### 2.3 Readers and unlisted records
 
 **Readers.** Records of a kind with `readers` match only a filter with a
 top-level `kind` condition naming it, and only for their readers (§12).
@@ -224,11 +218,11 @@ can't encrypt to, aren't sent:
 
 | Member | Lists | Record sent only if | Default |
 | --- | --- | --- | --- |
-| `did` | DID methods | `author`'s and `space` owner's method listed | `["key"]` |
-| `root` | Root key types ([05 §4](05-encoding.md#4-algorithms)) | `author`'s and `space` owner's root listed | `["slhdsa-sha2-128s-pub"]` |
+| `did` | DID methods | `author`'s method listed | `["key"]` |
+| `root` | Root key types ([05 §4](05-encoding.md#4-algorithms)) | `author`'s root listed | `["slhdsa-sha2-128s-pub"]` |
 | `alg` | Signing key types | Signing key listed; records signed by a root ([03 §3.11](03-definitions.md#311-key)) exempt | `["falcon-512-pub"]` |
 | `encryption` | Encryption key types | It isn't an `encryption-key` record ([06 §1](06-encryption.md#1-encryption-keys)), or its `publicKey`'s type is listed | `["mlkem-768-pub"]` |
-| `cid` | CID codec/hash ([05 §2](05-encoding.md#2-hashing)) | `id`, `kind`, `key`, `space`'s kind listed | `["raw/sha2-256"]` |
+| `cid` | CID codec/hash ([05 §2](05-encoding.md#2-hashing)) | `id`, `kind`, `key` listed | `["raw/sha2-256"]` |
 
 - **Defaults never change** in later versions.
 - Unknown values and members are ignored; a member left empty passes nothing
@@ -312,14 +306,13 @@ record. Any other is `invalid`:
 | --- | --- | --- |
 | `id`, `meta.uri` | | what a record refers to |
 | `author` | one `kind` and one `slot` | authors' profiles |
-| `slot` | one `kind` and one `author` | the page's authors' roles in a space ([12 §3](12-spaces.md#3-members)) |
+| `slot` | one `kind` and one `author` | the standings that someone has given the page's authors ([Standing](../kinds/standing.md)) |
 | `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([Reaction](../kinds/reaction.md)), or whom of its authors they follow ([Follow](../kinds/follow.md)) |
 | `slot` | one `kind`, whose slot is made `from` its `author` ([03 §3.2](03-definitions.md#32-slot)) | key records |
 
-"One" is the value, or `$eq` with it. With `author`, `slot` or a body field,
-`space` is one address, or absent. The body field holds one value, not an array,
-and the kind's slot is made `from` it, and from nothing else but `author` or
-`space` ([03 §3.2](03-definitions.md#32-slot)). A kind the relay doesn't know
+"One" is the value, or `$eq` with it. The body field holds one value, not an array,
+and the kind's slot is made `from` it, and from nothing else but `author`
+([03 §3.2](03-definitions.md#32-slot)). A kind the relay doesn't know
 finds nothing.
 
 **The answer** has `included`, which may be `[]`:
@@ -388,7 +381,7 @@ data: {}
 - `EventSource` can't send headers; call `close()` on `closed`.
 - Over `maxSubscriptions`: `rate-limited`.
 - They end with the connection. An app that isn't running hears of records by
-  push notifications ([14](14-push.md)).
+  push notifications ([13](13-push.md)).
 
 **To follow everything in the order it arrived**, open a subscription from
 the last `meta.seq` read, with `meta.seq` in `fields`:

@@ -20,7 +20,7 @@ export ANKH_RELAYS=https://relay.example.com
 A variable has several with spaces between, and an option is given several times.
 
 To push takes a signer on a Unix socket
-([13 §5.3](../spec/13-signers.md#53-unix-sockets)), which asks the user what to
+([12 §5.3](../spec/12-signers.md#53-unix-sockets)), which asks the user what to
 allow. What it knows this program by is in `~/.local/share/ankh/containers.json`.
 
 ## Using it
@@ -58,8 +58,6 @@ that address too, or a link to it, or a name with the digest after it.
   so that no relay can take it back to one before it.
 - What it has in common with [`git/`](../git/README.md), such as talking to relays, file
   servers and signers, is there.
-
-It doesn't have images in spaces.
 
 `npm test` runs it against the relay, the file server and a signer. It needs
 `openssl`, but no Podman.

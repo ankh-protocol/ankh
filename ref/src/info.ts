@@ -68,8 +68,8 @@ export const LIMIT_FLOORS: Readonly<RelayLimits> = {
   maxPushBytes: 65_536,
 };
 
-/** A relay that says nothing takes every record, in spaces or not (10 §1.1). */
-export const DEFAULT_RULES: readonly PublishRule[] = [{ where: {} }, { where: { space: { $exists: true } } }];
+/** A relay that says nothing takes every record (10 §1.1). */
+export const DEFAULT_RULES: readonly PublishRule[] = [{ where: {} }];
 
 /** The forms a relay takes, if more than every relay does (10 §1). */
 const ACCEPTS = ['did', 'root', 'alg', 'encryption', 'cid', 'members', 'indexModes'] as const;
@@ -87,7 +87,7 @@ export interface RelayInfo {
   publish?: PublishRule[];
   meta?: Record<string, { type: MetaType; description?: string }>;
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
-  /** What it takes as a file server, if it's one (15 §7). */
+  /** What it takes as a file server, if it's one (14 §7). */
   files?: FilesInfo;
 }
 

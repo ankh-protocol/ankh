@@ -18,7 +18,7 @@ test('encryption is RFC 8291\'s: its example, both ways', () => {
   assert.equal(new TextDecoder().decode(decryptWebPush(own, body)), message);
 });
 
-test('every push is as long, with the record if it fits and its id if not (14 §3)', () => {
+test('every push is as long, with the record if it fits and its id if not (13 §3)', () => {
   const { target, own } = createPushTarget(URL_);
   const short = record(una, { kind: K.post, body: text('hi') });
   const long = record(una, { kind: K.post, body: text('x'.repeat(2_000)) });
@@ -40,7 +40,7 @@ test('every push is as long, with the record if it fits and its id if not (14 §
   assert.throws(() => decryptPush({ ...own, auth: new Uint8Array(16) }, encryptPush(target, messages[0]!)), { code: 'invalid' }, 'auth is needed to open it');
 });
 
-test('a push says who sends it, to one push service, for a day at most (14 §3.2)', () => {
+test('a push says who sends it, to one push service, for a day at most (13 §3.2)', () => {
   const { target } = createPushTarget(URL_);
   const origin = 'https://push.example.com';
   const header = vapidHeader(target, RELAY, T0);
@@ -53,7 +53,7 @@ test('a push says who sends it, to one push service, for a day at most (14 §3.2
   for (const h of [undefined, 'vapid', 'Bearer x', 'vapid t=a.b.c, k=d']) assert.equal(checkVapid(h, origin, T0), undefined);
 });
 
-test('what may be registered (14 §1.1, §2)', () => {
+test('what may be registered (13 §1.1, §2)', () => {
   const { target } = createPushTarget(URL_);
   const good = { name: 'Una\'s phone', target, queries: { mentions: { where: { 'body.mentions': una.identity } } } };
   assert.equal(checkRegistration(good), good);

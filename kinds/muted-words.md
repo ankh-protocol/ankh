@@ -56,7 +56,7 @@ Records with a muted topic in `topics`, or a muted word in `content`, `title`,
 `summary`, or the `alt` of their media, or in what they quote. Not the user's own.
 
 Relays can't leave them out, so they're in what a relay sends, and in pushes. An
-app that has to show something for a push ([14 §4](../spec/14-push.md#4-what-an-app-does))
+app that has to show something for a push ([13 §4](../spec/13-push.md#4-what-an-app-does))
 SHOULD show one with a muted word without its text.
 
 ## Definition

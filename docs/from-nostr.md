@@ -81,8 +81,8 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `tags`, `content` | `body` |
 | `d` tag | `slot` (random for posts) |
 | `expiration` | `expires` ([04 §4](../spec/04-versions.md#4-expiration)) |
-| `client` tag | `client`, only its address ([02 §2.10](../spec/02-records.md#210-client)) |
-| `proxy` tag (NIP-48) | `source`, the original's URI, without its protocol. A copy of a Nostr event has `nostr:note1…`, or `nostr:naddr1…` if it's addressable ([02 §2.11](../spec/02-records.md#211-source)) |
+| `client` tag | `client`, only its address ([02 §2.9](../spec/02-records.md#29-client)) |
+| `proxy` tag (NIP-48) | `source`, the original's URI, without its protocol. A copy of a Nostr event has `nostr:note1…`, or `nostr:naddr1…` if it's addressable ([02 §2.10](../spec/02-records.md#210-source)) |
 | `nonce` | `work`, with a proof under the name of its algorithm. The id leaves it out, so anyone can add work to a record that's signed already ([02 §7](../spec/02-records.md#7-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |
 
@@ -145,12 +145,12 @@ Named by their definition's hash: no registry
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
-| `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([15 §8](../spec/15-files.md#8-who-may-upload)) | regular |
-| `10063` (Blossom) | `homes`, as `files`: at most three file servers ([15 §9](../spec/15-files.md#9-what-clients-do)) | `""` |
+| `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([14 §8](../spec/14-files.md#8-who-may-upload)) | regular |
+| `10063` (Blossom) | `homes`, as `files`: at most three file servers ([14 §9](../spec/14-files.md#9-what-clients-do)) | `""` |
 | `24133`, `23194`, `23195` | `channel-message` ([Channel message](../kinds/channel-message.md)) | regular |
 | `30023` | `article` ([Article](../kinds/article.md)): Markdown, with its pictures in `media`; `published_at` as `published`. A `nostr:npub1…` in the text becomes a link to it | its `d` tag, if it has only the characters allowed |
-| `30024` | an `article` in a personal space ([12 §1.1](../spec/12-spaces.md#11-owners)) | the same |
-| `10001`, `10003`, `30000`, `30003`, `30004` (NIP-51) | `list` ([List](../kinds/list.md)), with a `list-item` ([List item](../kinds/list-item.md)) for each of its tags. Encrypted items go on a list in a personal space | a name, `pinned` and `bookmarks` among them; made from the list and the thing |
+| `30024`, `31234` (NIP-37) | `draft` ([Draft](../kinds/draft.md)), of any kind, encrypted | random |
+| `10001`, `10003`, `30000`, `30003`, `30004` (NIP-51) | `list` ([List](../kinds/list.md)), with a `list-item` ([List item](../kinds/list-item.md)) for each of its tags. Encrypted bookmarks are each a `private-bookmark` ([Private bookmark](../kinds/private-bookmark.md)); other encrypted items can't be carried over | a name, `pinned` and `bookmarks` among them; made from the list and the thing |
 | `1068`, `1018` (NIP-88) | `poll` ([Poll](../kinds/poll.md)), whose options have places instead of ids, and `vote` ([Vote](../kinds/vote.md)) | regular; made from its subject |
 | `9734`, `9735` (NIP-57) | `tip` ([Tip](../kinds/tip.md)), by whoever paid, by any means, and `tip-receipt` ([Tip receipt](../kinds/tip-receipt.md)), by whoever got it and not their Lightning server | regular; made from its subject |
 | `9321` (NIP-61) | `tip`, its `method` `cashu`. The token itself goes to its recipient in private | regular |
@@ -175,8 +175,7 @@ Named by their definition's hash: no registry
   on every relay at once. Relays validate and index by it
   ([03 §7](../spec/03-definitions.md#7-indexes)).
 - **A kind never changes.** An evolving NIP becomes a series of kinds.
-- Ankh replaces NIPs 04, 09, 16, 26, 33, 40, 44 and 62; NIP-29 groups are
-  spaces ([12](../spec/12-spaces.md)).
+- Ankh replaces NIPs 04, 09, 16, 26, 33, 40, 44 and 62.
 
 ## Storage
 
@@ -200,16 +199,15 @@ The definition says whether records can be edited, not a number range
 
 ### Deletion
 
-`deletion` lists `ids`, `addresses` or, in a space, `identities`. It deletes others' records
-only where their kind's `deleters` or a role in their space allows it, and never
-key records ([04 §5](../spec/04-versions.md#5-deletion)). Unlike kind 5, it isn't the only
+`deletion` lists `ids` or `addresses`. It deletes others' records only where their
+kind's `deleters` allow it, and never key records ([04 §5](../spec/04-versions.md#5-deletion)). Unlike kind 5, it isn't the only
 kind that deletes: any may, by a field with `deletes`, and `meta.deletes`
 finds them all.
 
 **Vanishing (NIP-62)** is an `erasure`
 ([04 §5.1](../spec/04-versions.md#51-deleting-everything)), which only the root
 signs, so a stolen signing key can't. It takes wraps to
-them along, and reaches into spaces. It is for every relay, like
+them along. It is for every relay, like
 `ALL_RELAYS`; there is none for one relay. Key records stay.
 
 ## Talking to relays
@@ -262,7 +260,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `auth-required:` | `401` `auth-required` |
 | NIP-11 | `GET /info` ([10 §1](../spec/10-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
 | relays or services that hold events until their `created_at` | `POST /scheduled`, on every relay ([07 §7](../spec/07-relays.md#7-scheduled-records)) |
-| push servers, the draft NIP-9a | `POST /push` ([14](../spec/14-push.md)), on every relay: it sends Web Push itself, so only phone apps need a server, and that can't read what it passes on |
+| push servers, the draft NIP-9a | `POST /push` ([13](../spec/13-push.md)), on every relay: it sends Web Push itself, so only phone apps need a server, and that can't read what it passes on |
 | `since` on reconnect | `meta.seq`, the order of arrival ([08 §10](../spec/08-queries.md#10-subscriptions)) |
 | | `409` `key-missing` |
 | | `409` `conflict`, to a request with `replaces` ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)) |
@@ -330,22 +328,22 @@ The root signs **key records**, for the keys that sign
 
 ### Signers
 
-The same requests, however the signer is reached ([13](../spec/13-signers.md)):
+The same requests, however the signer is reached ([12](../spec/12-signers.md)):
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-07 | `window.ankh.signer({ method, params })` ([13 §5.2](../spec/13-signers.md#52-browsers)) |
+| NIP-07 | `window.ankh.signer({ method, params })` ([12 §5.2](../spec/12-signers.md#52-browsers)) |
 | NIP-46 | `ankh+signer:` ([Remote signers](../kinds/channel-message.md#remote-signers)), which the app shows, as with `nostrconnect:`. There's no `bunker:`. What an app asks for isn't in its URI, but on the relay, encrypted ([Channel request](../kinds/channel-request.md)) |
-| NIP-55 | Android intents ([13 §5.4](../spec/13-signers.md#54-android)) |
-| NIP-5F | Unix sockets ([13 §5.3](../spec/13-signers.md#53-unix-sockets)) |
-| `window.nostr` | `nostr-key`, `nostr-sign`, and `nostr-nip44-encrypt`, `nostr-nip44-decrypt`, `nostr-nip04-encrypt` and `nostr-nip04-decrypt` ([13 §3.8](../spec/13-signers.md#38-nostr-key)). `connect` says which of them the signer has. A library that takes a `window.nostr` needs a few lines between |
+| NIP-55 | Android intents ([12 §5.4](../spec/12-signers.md#54-android)) |
+| NIP-5F | Unix sockets ([12 §5.3](../spec/12-signers.md#53-unix-sockets)) |
+| `window.nostr` | `nostr-key`, `nostr-sign`, and `nostr-nip44-encrypt`, `nostr-nip44-decrypt`, `nostr-nip04-encrypt` and `nostr-nip04-decrypt` ([12 §3.8](../spec/12-signers.md#38-nostr-key)). `connect` says which of them the signer has. A library that takes a `window.nostr` needs a few lines between |
 | `getPublicKey()` | `connect`; every other request names an identity |
-| `signEvent` | `sign`, with the kind's definition ([13 §2.3](../spec/13-signers.md#23-definitions)) |
-| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([13 §3.4](../spec/13-signers.md#34-decrypt)) |
-| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([13 §3.4](../spec/13-signers.md#34-decrypt)) |
+| `signEvent` | `sign`, with the kind's definition ([12 §2.3](../spec/12-signers.md#23-definitions)) |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([12 §3.4](../spec/12-signers.md#34-decrypt)) |
+| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([12 §3.4](../spec/12-signers.md#34-decrypt)) |
 
 **You can keep your nsec.** A signer may have a Nostr key for each identity
-([13 §6.3](../spec/13-signers.md#63-the-nostr-key)): one derived for it, or yours if it
+([12 §6.3](../spec/12-signers.md#63-the-nostr-key)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
 nothing on Ankh, but it can show others that both are you, if you want that
 ([Account](../kinds/account.md#signatures)).
@@ -378,21 +376,14 @@ against about 12 KB more with a throwaway identity
 
 ## Groups
 
-A space ([12](../spec/12-spaces.md)) is records its owner signs. Any relay can
-enforce it; outsiders can't see it exists.
+Relays keep no groups, as NIP-29's do
+([rationale](rationale.md#private-groups-are-encrypted)):
 
-| Nostr | Ankh |
+| A NIP-29 group that is | Ankh |
 | --- | --- |
-| relay + group id | space record ([12 §1](../spec/12-spaces.md#1-the-space-record)) |
-| `h` tag | `space` ([12 §2](../spec/12-spaces.md#2-records-in-a-space)) |
-| `39001`–`39003` | `member` records ([12 §3](../spec/12-spaces.md#3-members)) |
-| `9021`, with its `code` | `join-request` ([Join request](../kinds/join-request.md)), to the owner, not the relay |
-| `9009` | `invitation` ([Invitation](../kinds/invitation.md)), given out as a link |
-| `9022` | a `deletion` of one's own `member` record ([12 §3](../spec/12-spaces.md#3-members)) |
-| none | a moderator's `deletion` of all someone wrote in the space ([12 §4](../spec/12-spaces.md#4-removal)) |
-| `9005` | a moderator's `deletion`, or another kind with `deletes` ([12 §4](../spec/12-spaces.md#4-removal)) |
-| `9008` | delete the space record ([12 §5](../spec/12-spaces.md#5-deleting-a-space)) |
-| NIP-42 reads | `Authorization` ([12 §6.2](../spec/12-spaces.md#62-reading)) |
+| private | a [Room](../kinds/room.md), of up to 64 people, which relays can't read |
+| open to read, with members who write | a turnstile, whose [Standing](../kinds/standing.md)s say whom an app shows ([Moderation](moderation.md)) |
+| large and private | not yet ([to do](todo.md#communities)) |
 
 ## Not there yet
 

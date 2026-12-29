@@ -1,16 +1,14 @@
 # Known accounts
 
 Which accounts a client found to be someone's ([Account](account.md)), when its
-user followed them. It's encrypted for its author, in a personal space, so that
-any of their apps can tell when those accounts change, and nobody but the
-space's relays learns whom they checked.
+user followed them. It's encrypted for its author, so that any of their apps can
+tell when those accounts change, and nobody else learns whom they checked.
 
 ```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<known-accounts>",
-  "space": "ankh:did:key:uoCQ1CJy…dKsw/<space>/known-accounts",
-  "slot": "did:key:uoCQVf6g…tppw",
+  "slot": "w4zq7mtc2nkxa",
   "published": "2026-12-26T12:10:00.000Z",
   "updated": "2026-12-26T12:10:00.000Z",
   "body": {
@@ -26,15 +24,16 @@ space's relays learns whom they checked.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `key` | `cid` | yes | The name of the author's encryption key that opens `known` ([06 §1](../spec/06-encryption.md#1-encryption-keys)) |
-| `known` | `encrypted` | yes | The accounts found, for the author alone |
+| `known` | `encrypted` | yes | Whose accounts, and which were found, for the author alone |
 
 In `known`:
 
 | Member | Required | Meaning |
 | --- | --- | --- |
-| `accounts` | yes | Up to 64 accounts, each with the two below |
-| `subject` | yes | The account, by its URI, as in an [Account](account.md) |
-| `seen` | yes | When it was last seen linked |
+| `identity` | yes | Whose accounts they are |
+| `accounts` | yes | Up to 64 accounts, each with the next two |
+| `subject` | yes, of each | The account, by its URI, as in an [Account](account.md) |
+| `seen` | yes, of each | When it was last seen linked |
 
 With more than 64, the client keeps the one the profile shows, and those that
 were linked first. It then MUST NOT call an account new
@@ -46,15 +45,15 @@ were linked first. It then MUST NOT call an account new
   ([Checking](account.md#checking)), by the client's own check or a verifier the
   user chose.
 - When the user accepts a change.
-- **It MUST be in a personal space** of its author's
-  ([12 §1.1](../spec/12-spaces.md#11-owners)) whose `visibility` is `hidden`, as
-  it is by default. In public, or if that space were `public`, deleting it would
-  show everyone its slot
-  ([04 §5](../spec/04-versions.md#5-deletion)), and so whom they checked. The relays
-  that hold the space see the slot too, though not what was found.
-- The space's own slot SHOULD be `known-accounts`, so that every app of theirs
-  finds it, and not random as other hidden spaces' are
-  ([12 §1](../spec/12-spaces.md#1-the-space-record)): nobody is given a link to it.
+- **The slot MUST be random**
+  ([Storage and slots](design.md#storage-and-slots)), and not the identity.
+  Deletions are public, and show the slots of what they delete
+  ([04 §5](../spec/04-versions.md#5-deletion)), so it would show everyone whom the
+  user had checked. Relays would see it too.
+- So a client that needs what it knows of someone gets all of the user's, opens them,
+  and SHOULD keep what it found. If two are of one identity, the one with the latest
+  `updated` counts, and the client SHOULD delete the other.
+- Publish it to its author's homes, as a [Private follow](private-follow.md#writing).
 
 ## When something changed
 
@@ -81,7 +80,7 @@ The exact definition, whose hash is the kind's id
 ```json definition
 {
   "name": "known-accounts",
-  "slot": { "type": "identity" },
+  "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "readers": ["author"],
   "body": {
     "type": "object",
@@ -93,6 +92,7 @@ The exact definition, whose hash is the kind's id
         "of": {
           "type": "object",
           "fields": {
+            "identity": { "type": "identity" },
             "accounts": {
               "type": "array",
               "of": {
@@ -106,7 +106,7 @@ The exact definition, whose hash is the kind's id
               "max": 64
             }
           },
-          "required": ["accounts"],
+          "required": ["identity", "accounts"],
           "open": true
         }
       }

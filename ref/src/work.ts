@@ -9,9 +9,9 @@ import { cidBytes, concat, fail, isObject } from './codec.ts';
 import { checkHashWX, compileHashWX, interpretHashWX, makeHashWX, type RunningHashWX } from './hashwx.ts';
 import { FIELD_NAME } from './kinds.ts';
 
-/** What proves work by an algorithm, in the form that it has them (02 §2.12). */
+/** What proves work by an algorithm, in the form that it has them (02 §2.11). */
 export type Proof = number | string;
-/** Proofs of work by algorithm: a record's `work` (02 §2.12). */
+/** Proofs of work by algorithm: a record's `work` (02 §2.11). */
 export type Proofs = Readonly<Record<string, Proof>>;
 /** Bits of work by algorithm. Those of one say nothing of another's (02 §7). */
 export type Bits = Readonly<Record<string, number>>;
@@ -22,7 +22,7 @@ interface Worked {
   work?: Proofs;
 }
 
-/** 02 §2.12: the most proofs a record has, and the most characters of one that is a string. */
+/** 02 §2.11: the most proofs a record has, and the most characters of one that is a string. */
 export const MAX_PROOFS = 8;
 export const MAX_PROOF_LENGTH = 1_024;
 
@@ -127,10 +127,10 @@ function algorithm(alg: string): WorkAlgorithm {
   return WORK_ALGORITHMS[alg]!;
 }
 
-/** Is this a name that an algorithm may have (02 §2.12)? */
+/** Is this a name that an algorithm may have (02 §2.11)? */
 export const isWorkName = (x: string) => FIELD_NAME.test(x);
 
-/** 02 §2.12: check a record's `work`. Of a proof by an algorithm it doesn't have, it checks only what holds for all. */
+/** 02 §2.11: check a record's `work`. Of a proof by an algorithm it doesn't have, it checks only what holds for all. */
 export function checkProofs(x: unknown): Proofs {
   if (!isObject(x)) fail('invalid', 'work is an object of proofs, by algorithm');
   const all = Object.entries(x);

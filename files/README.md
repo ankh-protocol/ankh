@@ -1,7 +1,7 @@
 # Ankh file server
 
 Where people put pictures, videos and other files, and anyone reads them by
-their CIDs ([15](../spec/15-files.md)). Bytes are in a folder, and who keeps what
+their CIDs ([14](../spec/14-files.md)). Bytes are in a folder, and who keeps what
 is in SQLite beside them. Node 24, no build step.
 
 The [relay](../relay/) does the same at its own URL. This is for files alone, on a
@@ -38,7 +38,7 @@ npm test && npm run check
 | `types` | The media types it takes, as `["image/*", "application/pdf"]` | all |
 | `identities` | Who may upload | anyone |
 | `quota` | The most bytes kept for one identity | no limit |
-| `fetch` | Whether it gets files from where a request says ([15 §4](../spec/15-files.md#4-keeping-files-without-sending-them)) | `true` |
+| `fetch` | Whether it gets files from where a request says ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)) | `true` |
 | `loopback` | Gets them from this machine and private networks too, and over `http`. Only for trying it out | `false` |
 
 - Put it behind a proxy that has a certificate, takes bodies as large as
@@ -60,7 +60,7 @@ It may be running meanwhile. Caches in front of it have to be cleared too.
 - An upload is hashed as it's written to `new/`, and moves to its place, named
   by its CID, only once that's right.
 - A file has the media type of whoever uploaded it first, unless its URL has an
-  extension that says another ([15 §2.1](../spec/15-files.md#21-extensions)).
+  extension that says another ([14 §2.1](../spec/14-files.md#21-extensions)).
 - It gets 8 files from elsewhere at once, and 2 for one identity. What waits is
   in memory, so a restart forgets it.
 - Key records are in the database, so a revoked key stays revoked.

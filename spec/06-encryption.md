@@ -55,7 +55,7 @@ to (§2), as a key record's is for signing keys.
 - **Only the root signs one.** Whoever could publish one could read whatever is
   encrypted to the identity from then on, so a stolen signing key can neither
   replace it nor revoke it. The signer that holds the root makes it
-  ([13 §6.2](13-signers.md#62-encryption-keys)), never a client.
+  ([12 §6.2](12-signers.md#62-encryption-keys)), never a client.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
   decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys
@@ -202,7 +202,7 @@ Sealing takes only a public key, so clients do it themselves, once a signer
 has signed `inner`.
 
 **Opening**, by the signer of the identity in `to`
-([13 §3.4](13-signers.md#34-decrypt)):
+([12 §3.4](12-signers.md#34-decrypt)):
 
 1. Open it with the decapsulation key that `key` names (§2), strip trailing
    spaces, and parse the rest, which MUST be the canonical form of a record.
@@ -239,10 +239,10 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
 2. Check the value ([03 §5.19](03-definitions.md#519-encrypted)), and seal it.
 3. Put the ciphertext in the field, and the key's name where the type's `key`
    says.
-4. Have a signer `sign` the record ([13 §3.3](13-signers.md#33-sign)).
+4. Have a signer `sign` the record ([12 §3.3](12-signers.md#33-sign)).
 
 **Opening.** The author's signer does it
-([13 §3.4](13-signers.md#34-decrypt)): with the decapsulation key that `key`
+([12 §3.4](12-signers.md#34-decrypt)): with the decapsulation key that `key`
 names (§2), then strip trailing spaces, and parse the rest, which MUST be
 canonical JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)).
 
@@ -332,7 +332,7 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
   outlives the record it was for.
 - SHOULD upload it as `application/octet-stream`, and not tell the server its
   name, type or secret.
-- MUST NOT give its URL an extension ([15 §2.1](15-files.md#21-extensions)) that
+- MUST NOT give its URL an extension ([14 §2.1](14-files.md#21-extensions)) that
   says what's in it. `.bin` says nothing.
 - MUST go by the record's `type`, not the server's, and MUST NOT open a
   decrypted file as a page of their own origin, where a web client's
@@ -344,13 +344,11 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
 | --- | --- |
 | In a wrap ([Wrap](../kinds/wrap.md)), or an `encrypted` field (§2.2) | its readers, or its author |
 | In a room ([Room](../kinds/room.md)) | its members, and whoever they give its secret |
-| In a space ([12](12-spaces.md)) | its members, those who were when they read it, and its relays |
 | Public | everyone |
 
-- Clients SHOULD encrypt files in spaces, where only the record is kept from
-  others.
-- In a public record, it keeps the file only from a server that hasn't seen the
-  record. Clients MUST NOT show the file as private for having a `secret`.
+- So a `secret` in a public record would keep the file only from a server that
+  hasn't seen the record. Kinds whose records are public SHOULD NOT have one
+  ([Media and emoji](../kinds/media.md#in-a-definition)).
 
 **What it doesn't hide:** from the server, about how big the file is, when,
 and from which network addresses it's uploaded and fetched. All readers of a

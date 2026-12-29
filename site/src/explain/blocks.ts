@@ -85,8 +85,8 @@ const HEADERS: Record<string, Tip> = {
   'cache-control': { name: 'Cache-Control', type: 'header', words: 'How long caches may keep the answer.', at: '07 §1.5' },
   'content-type': { name: 'Content-Type', type: 'header', words: 'What the body is.', at: '07 §1.3' },
   'content-encoding': { name: 'Content-Encoding', type: 'header', words: 'How the body is encoded.' },
-  ttl: { name: 'TTL', type: 'header', words: 'How long the push service keeps the push, in seconds: 3 days.', at: '14 §3.2' },
-  urgency: { name: 'Urgency', type: 'header', words: 'That the push is worth waking the device for.', at: '14 §3.2' },
+  ttl: { name: 'TTL', type: 'header', words: 'How long the push service keeps the push, in seconds: 3 days.', at: '13 §3.2' },
+  urgency: { name: 'Urgency', type: 'header', words: 'That the push is worth waking the device for.', at: '13 §3.2' },
 };
 
 const EVENTS: Record<string, string> = {

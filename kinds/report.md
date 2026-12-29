@@ -1,8 +1,7 @@
 # Report
 
 Asks someone who can act on it to look at a person, a record or anything else
-with a URI: whoever runs a relay, a space's owner and moderators, or the turnstile
-of an app. Only they, its author and the relay can read it. To take it back, delete
+with a URI: whoever runs a relay, or the turnstile of an app. Only they, its author and the relay can read it. To take it back, delete
 it.
 
 ```json record
@@ -65,7 +64,6 @@ treat it as `other`, and show the word.
 | What is reported | `to` | Goes to |
 | --- | --- | --- |
 | Something seen on a relay | the `operator` in its `/info` ([10 §1](../spec/10-policy.md#1-relay-information)) | that relay |
-| Something in a space, to those who run it | the space's owner, and members whose `role` is `moderator` ([12 §3](../spec/12-spaces.md#3-members)) | the space's `relays`, in the space |
 | Someone or something seen in an app that goes by a turnstile | the turnstile ([Standing](standing.md)) | the turnstile's homes ([11](../spec/11-homes.md)) |
 
 - **It goes nowhere else**, not even to its author's homes
@@ -73,12 +71,10 @@ treat it as `other`, and show the word.
   anything with it. For several relays, make one for each.
 - **Clients MUST NOT send it to the homes of whoever is reported** unless the
   user asks: they may run them, and would learn who reported them.
-- **Leave out of `to` whoever is reported**, such as a moderator. If nobody is
+- **Leave out of `to` whoever is reported**, such as an operator. If nobody is
   left, there's nobody to report it to there.
 - Without an `operator`, or if the relay refuses it, show the relay's `contact`
   instead.
-- Only a space's writers and moderators can publish in it. A `reader` can report
-  to the relay's operator, who can read the space anyway.
 
 ## Writing
 
@@ -97,8 +93,7 @@ treat it as `other`, and show the word.
 ## Acting on it
 
 - **What to do is for whoever reads it.** An operator can refuse or stop serving
-  a record on their relay, and a moderator can take it out of the space
-  ([12 §4](../spec/12-spaces.md#4-removal)). Neither reaches other relays. A
+  a record on their relay, which doesn't reach other relays. A
   turnstile can change someone's standing, in the apps that go by it.
 - **Count people, not records,** with `distinct`
   ([08 §11](../spec/08-queries.md#11-counts)). One author may have several reports of
@@ -128,13 +123,12 @@ Each is authenticated as whoever asks, who has to be one of its readers
 | Finds | Query |
 | --- | --- |
 | Reports to an operator or a turnstile | `{"kind": <report>, "body.to": <me>}` |
-| Reports to a moderator, in all their spaces | the same with `"space": {"$exists": true}` |
-| All those of one thing | either with `"body.subject": <its URI>` |
-| Those of one sort | either with `"body.reason": "scam"` |
+| All those of one thing | the same with `"body.subject": <its URI>` |
+| Those of one sort | the same with `"body.reason": "scam"` |
 | One's own | `{"kind": <report>, "author": <me>}` |
 
 A subscription ([08 §10](../spec/08-queries.md#10-subscriptions)) or a push
-registration ([14](../spec/14-push.md)) with the first tells an operator as they
+registration ([13](../spec/13-push.md)) with the first tells an operator as they
 come.
 
 ## Definition

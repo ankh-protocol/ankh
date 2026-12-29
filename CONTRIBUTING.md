@@ -37,7 +37,7 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 15: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
+| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
 | `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |

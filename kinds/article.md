@@ -75,9 +75,7 @@ from a server it doesn't say.
 
 - **Say what an edit replaces** ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)),
   so that two devices don't undo each other's.
-- **A draft** is an article in a hidden space of the author's own
-  ([12 §1.1](../spec/12-spaces.md#11-owners)). To publish it, publish the same in
-  public, and delete the draft.
+- **One that isn't finished** is a [Draft](draft.md), which only its author can read.
 - **A long one may be refused.** Every relay takes records up to the `maxBytes` its
   rules say ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), often
   65,536 bytes. A client SHOULD say so before, not after. A book is several articles, on a
@@ -115,7 +113,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -127,7 +124,6 @@ The exact definition, whose hash is the kind's id
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -167,7 +163,6 @@ The exact definition, whose hash is the kind's id
                 "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 1 },
-                "secret": { "type": "key", "role": ["file"] },
                 "width": { "type": "integer", "min": 1 },
                 "height": { "type": "integer", "min": 1 },
                 "durationMs": { "type": "integer", "min": 1 },
@@ -182,7 +177,6 @@ The exact definition, whose hash is the kind's id
                       "type": { "type": "string", "max": 64, "pattern": "video/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
                       "size": { "type": "integer", "min": 1 },
-                      "secret": { "type": "key", "role": ["file"] },
                       "width": { "type": "integer", "min": 1 },
                       "height": { "type": "integer", "min": 1 }
                     },
@@ -200,8 +194,7 @@ The exact definition, whose hash is the kind's id
                       "url": { "type": "url", "max": 2048 },
                       "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
-                      "size": { "type": "integer", "min": 1, "max": 524288 },
-                      "secret": { "type": "key", "role": ["file"] }
+                      "size": { "type": "integer", "min": 1, "max": 524288 }
                     },
                     "required": ["language", "url", "type", "cid", "size"]
                   },
@@ -219,7 +212,6 @@ The exact definition, whose hash is the kind's id
                 "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 1 },
-                "secret": { "type": "key", "role": ["file"] },
                 "durationMs": { "type": "integer", "min": 1 },
                 "alt": { "type": "string", "max": 4000 },
                 "captions": {
@@ -231,8 +223,7 @@ The exact definition, whose hash is the kind's id
                       "url": { "type": "url", "max": 2048 },
                       "type": { "type": "string", "max": 64, "pattern": "text/[a-z0-9.+\\-]+" },
                       "cid": { "type": "cid" },
-                      "size": { "type": "integer", "min": 1, "max": 524288 },
-                      "secret": { "type": "key", "role": ["file"] }
+                      "size": { "type": "integer", "min": 1, "max": 524288 }
                     },
                     "required": ["language", "url", "type", "cid", "size"]
                   },
@@ -249,7 +240,6 @@ The exact definition, whose hash is the kind's id
                 "type": { "type": "string", "max": 255, "pattern": "[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+" },
                 "cid": { "type": "cid" },
                 "size": { "type": "integer", "min": 0 },
-                "secret": { "type": "key", "role": ["file"] },
                 "name": { "type": "string", "min": 1, "max": 255 },
                 "alt": { "type": "string", "max": 4000 }
               },

@@ -40,15 +40,15 @@ import { FileStore } from './store.ts';
 export interface FilesConfig {
   /** The folder its files are in. */
   dir: string;
-  /** The largest file, in bytes (15 §7). */
+  /** The largest file, in bytes (14 §7). */
   maxBytes: number;
-  /** The media types it takes (15 §7). Absent: all. */
+  /** The media types it takes (14 §7). Absent: all. */
   types?: string[];
   /** Who may upload. Absent: anyone. */
   identities?: string[];
   /** The most bytes it keeps for one identity. Absent: as many as there's room for. */
   quota?: number;
-  /** Whether it gets files from where a request says (15 §4). */
+  /** Whether it gets files from where a request says (14 §4). */
   fetch: boolean;
   /** Gets them from this machine and private networks too, and over `http`: for trying it out, never on a server others can reach. */
   loopback: boolean;
@@ -146,14 +146,14 @@ export interface FilesHost {
   /** Its base URL. */
   url: string;
   now: () => number;
-  /** Who a request is by, which needs a token for the operation (15 §8), and what the token is bound to, whose body is still to be checked. Throws if it has no good one. */
+  /** Who a request is by, which needs a token for the operation (14 §8), and what the token is bound to, whose body is still to be checked. Throws if it has no good one. */
   authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest };
   /** The header that links an answer to its schema (07 §1.7), by the schema's name. */
   link(schema: string): Record<string, string>;
 }
 
 export interface Files {
-  /** What `/info` says of them (15 §7). */
+  /** What `/info` says of them (14 §7). */
   readonly info: FilesInfo;
   readonly store: FileStore;
   /** Whether an identity may upload. Throws if not. */
@@ -231,7 +231,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   // -------------------------------------------------------------------------
   // Endpoints
 
-  /** `GET /files/<cid>` (15 §2), as the type its extension stands for, if it has one that does. */
+  /** `GET /files/<cid>` (14 §2), as the type its extension stands for, if it has one that does. */
   async function read(req: IncomingMessage, res: ServerResponse, name: string): Promise<void> {
     const { cid, type } = readFileName(name);
     const file = store.get(cid);
@@ -252,7 +252,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     });
   }
 
-  /** `PUT /files/<cid>` (15 §3). */
+  /** `PUT /files/<cid>` (14 §3). */
   async function upload(req: IncomingMessage, res: ServerResponse, cid: string): Promise<void> {
     const { author, bound } = whose(req, FILE_OPERATIONS.upload);
     if (req.headers['content-encoding']) throw new Refusal('invalid', 'a file is sent as it is, without Content-Encoding', { status: 415 });
@@ -281,7 +281,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     answer(res, added ? 201 : 200, store.kept(author, cid), { ...o.link('file'), ...(added ? { Location: fileAt(o.url, cid) } : {}) });
   }
 
-  /** `POST /files` (15 §4). */
+  /** `POST /files` (14 §4). */
   async function keep(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const { author, bound } = whose(req, FILE_OPERATIONS.upload);
     const { files: asked, from } = readKeepRequest(await readJson(req, o.url, bound), { loopback: c.loopback });

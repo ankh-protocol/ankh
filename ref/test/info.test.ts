@@ -7,7 +7,7 @@ import { formatAddress } from '../src/address.ts';
 import { byteLength } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
 import { DEFAULT_RULES, LIMIT_FLOORS, MAX_RECORD_BYTES, readInfo, ruleFor } from '../src/info.ts';
-import { DELETION_KIND, HOMES_KIND, KEY_KIND, kindOf, SPACE_KIND, type Definition } from '../src/kinds.ts';
+import { DELETION_KIND, HOMES_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
 import type { AnkhRecord } from '../src/record.ts';
@@ -26,8 +26,7 @@ test('an empty document is a relay that takes everything, with the limits at the
   assert.deepEqual(info.limits, LIMIT_FLOORS);
   assert.deepEqual(info.publish, DEFAULT_RULES);
   assert.deepEqual(info.auth, {});
-  const inSpace = record(ann, { kind: SPACE_KIND, slot: 'a', space: formatAddress(ann.identity, SPACE_KIND, 'a'), body: { relays: ['https://relay.example.com'] } });
-  for (const e of [record(ann, { body: text('hi') }), ann.issue(0), inSpace]) assert.ok(ruleFor(info.publish, e, testKinds(e.kind)!), e.kind);
+  for (const e of [record(ann, { body: text('hi') }), ann.issue(0)]) assert.ok(ruleFor(info.publish, e, testKinds(e.kind)!), e.kind);
 });
 
 test('what a document doesn\'t define is ignored, at any depth; what it defines has its type, and limits their floors', () => {
@@ -65,10 +64,6 @@ test('a record goes by the first rule that matches it, and is refused if none do
   const essay = record(ann, { slot: 'a', at: 5 });
   const refused = s.publish(essay);
   assert.deepEqual(publishResponse(essay.id, refused), { status: 403, body: { error: 'refused', message: 'none of this relay\'s rules takes this record' } });
-  // A rule that names no spaces is of public records alone, as any filter is.
-  const all = storeWith(NOW, [ann], { rules: [{ where: {} }] });
-  const space = record(ann, { kind: SPACE_KIND, slot: 'a', space: formatAddress(ann.identity, SPACE_KIND, 'a'), body: { relays: ['https://relay.example.com'] } });
-  assert.equal(code(all.publish(space, ann.identity)), 'refused');
 });
 
 test('a record is at most 65,536 bytes, unless its rule says more or less, or it is taken whatever the rules say (10 §1.1)', () => {
@@ -117,9 +112,9 @@ test('a definition isn\'t learned with a record the rules refuse', () => {
   assert.equal(code(s.receive(publishRequest(record(ann, { body: text('hi') }), testKinds))), 'ok');
 });
 
-test('a relay drops what it has kept as long as its rule says: an address with all its versions, from when the last arrived; never keys, deletions or spaces', () => {
+test('a relay drops what it has kept as long as its rule says: an address with all its versions, from when the last arrived; never keys or deletions', () => {
   let now = NOW;
-  const s = storeWith(() => now, [ann], { rules: [{ where: { kind: K.statement, 'body.topics': 'keep' }, keep: 'forever' }, { where: {}, keep: 30 }, { where: { space: { $exists: true } }, keep: 10 }] });
+  const s = storeWith(() => now, [ann], { rules: [{ where: { kind: K.statement, 'body.topics': 'keep' }, keep: 'forever' }, { where: {}, keep: 30 }] });
   const put = (e: AnkhRecord) => {
     assert.equal(code(s.publish(e, ann.identity)), 'ok');
     return e;
@@ -128,15 +123,12 @@ test('a relay drops what it has kept as long as its rule says: an address with a
   const kept = put(record(ann, { at: 2, body: text('kept', { topics: ['keep'] }) }));
   const deletion = put(record(ann, { kind: DELETION_KIND, at: 3, body: { ids: [record(ann, { at: 9, body: text('gone') }).id] } }));
   const first = put(record(ann, { slot: 'edited', at: 4 }));
-  const SPACE = formatAddress(ann.identity, SPACE_KIND, 'club');
-  const space = put(record(ann, { kind: SPACE_KIND, slot: 'club', space: SPACE, at: 5, body: { relays: ['https://relay.example.com'] } }));
-  const chat = put(record(ann, { space: SPACE, at: 6, body: text('in the club') }));
   now += 20 * DAY;
   const second = put(record(ann, { slot: 'edited', at: 7, edits: first }));
-  assert.deepEqual(s.dropOld(), [chat.id]);
+  assert.deepEqual(s.dropOld(), []);
   now += 11 * DAY;
   assert.deepEqual(s.dropOld(), [old.id]);
-  for (const e of [kept, deletion, first, second, space, ann.issue(0)]) assert.ok(s.get(e.id), e.id);
+  for (const e of [kept, deletion, first, second, ann.issue(0)]) assert.ok(s.get(e.id), e.id);
   now += 20 * DAY;
   assert.deepEqual(new Set(s.dropOld()), new Set([first.id, second.id]));
   assert.deepEqual(s.dropOld(), []);

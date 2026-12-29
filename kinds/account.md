@@ -139,7 +139,7 @@ Until: 2027-12-26T12:00:00.000Z
 
 | Account | `signature` |
 | --- | --- |
-| Nostr | The `sig` of an event ([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)) of kind `26540` with the text as `content`, no `tags`, and `signed` in whole seconds, rounded down, as `created_at`. A signer makes it with `nostr-sign` ([13 §3.9](../spec/13-signers.md#39-nostr-sign)). The event isn't published |
+| Nostr | The `sig` of an event ([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)) of kind `26540` with the text as `content`, no `tags`, and `signed` in whole seconds, rounded down, as `created_at`. A signer makes it with `nostr-sign` ([12 §3.9](../spec/12-signers.md#39-nostr-sign)). The event isn't published |
 | Ethereum | `personal_sign`'s 65 bytes ([EIP-191](https://eips.ethereum.org/EIPS/eip-191)), as `0x` and lowercase hex. If they aren't by the address's own key, or its chain isn't `1`, it may be a contract's: ask its `isValidSignature` on that chain ([EIP-1271](https://eips.ethereum.org/EIPS/eip-1271)), whose signatures may have another length. A client that can't ask finds it unknown |
 | Bitcoin | [BIP 322](https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki)'s simple form, with its prefix: `smp…` |
 

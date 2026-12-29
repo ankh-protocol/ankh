@@ -1,6 +1,6 @@
 // The OpenAPI document of a relay's HTTP API (07 §1.2): its endpoints, over
 // the schemas in schemas.ts, which it carries. scripts/build-schemas.ts writes
-// it to schemas/openapi.json. And that of a file server's (15 §1), in
+// it to schemas/openapi.json. And that of a file server's (14 §1), in
 // schemas/files.openapi.json.
 
 import { ERROR_STATUS, type ErrorCode } from './http.ts';
@@ -122,7 +122,7 @@ const PATHS: Json = {
         200: { description: 'The relay had it already.', headers: OFFER, content: json('published') },
         201: { description: 'Stored.', headers: { Location: header('The query for the record by its id.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
         202: { description: 'Passed on to subscribers, and not stored, as its kind says.', headers: OFFER, content: json('published') },
-        ...errors('invalid', 'future', 'refused', 'conflict', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
+        ...errors('invalid', 'future', 'refused', 'conflict', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
         ...ENCODING,
       },
     },
@@ -173,7 +173,7 @@ const PATHS: Json = {
       responses: {
         200: { description: 'The relay holds it already, or it’s published.', headers: OFFER, content: json('published') },
         201: { description: 'Scheduled.', headers: { Location: header('Where to get or cancel it.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
-        ...errors('invalid', 'future', 'refused', 'space-missing', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
+        ...errors('invalid', 'future', 'refused', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
         ...ENCODING,
       },
     },
@@ -200,14 +200,14 @@ const PATHS: Json = {
     get: {
       operationId: 'listRegistrations',
       summary: 'The identity’s registrations for push notifications',
-      at: '14 §1.2',
+      at: '13 §1.2',
       security: [{ ankh: [] }],
       responses: { 200: { description: 'The registrations.', headers: OFFER, content: json('registrations') }, ...SAME, ...errors('invalid', ...ACCESS) },
     },
     post: {
       operationId: 'register',
       summary: 'Register for push notifications, or replace a registration',
-      at: '14 §1.1',
+      at: '13 §1.1',
       security: [{ ankh: [] }],
       requestBody: { required: true, content: json('registration') },
       responses: { 200: { description: 'Registered.', headers: OFFER, content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
@@ -217,7 +217,7 @@ const PATHS: Json = {
     delete: {
       operationId: 'removeRegistration',
       summary: 'Stop push notifications',
-      at: '14 §1.3',
+      at: '13 §1.3',
       security: [{ ankh: [] }],
       parameters: [{ name: 'id', in: 'path', required: true, description: 'The registration’s id.', schema: schema('cid') }],
       responses: { 204: { description: 'Removed.' }, ...errors('invalid', 'not-found', ...ACCESS) },
@@ -226,7 +226,7 @@ const PATHS: Json = {
 };
 
 const TOKEN = [{ ankh: [] }];
-/** The errors of a request to a file server that needs a token, all of a missing or bad one by `401` (15 §8). */
+/** The errors of a request to a file server that needs a token, all of a missing or bad one by `401` (14 §8). */
 function fileErrors(...codes: ErrorCode[]): Json {
   const out = errors(...codes, 'auth-required', 'blocked', 'restricted', 'challenge-required') as Record<string, Json>;
   out['401'] = {
@@ -258,7 +258,7 @@ const FILE_PATHS: Json = {
     get: {
       operationId: 'listFiles',
       summary: 'The files kept for the identity',
-      at: '15 §5',
+      at: '14 §5',
       security: TOKEN,
       parameters: [{ name: 'after', in: 'query', description: 'The `next` of the page before.', schema: { type: 'string', pattern: '^[A-Za-z0-9._~-]+$' } }],
       responses: { 200: { description: 'A page of them, the latest first.', content: json('file-list') }, ...fileErrors('invalid') },
@@ -266,18 +266,18 @@ const FILE_PATHS: Json = {
     post: {
       operationId: 'keepFiles',
       summary: 'Keep files without sending them, and learn which have to be sent',
-      at: '15 §4',
+      at: '14 §4',
       security: TOKEN,
       requestBody: { required: true, content: json('keep-request') },
       responses: { 200: { description: 'What became of each.', content: json('kept') }, ...fileErrors('invalid', 'too-large'), ...ENCODING },
     },
   },
   '/files/{cid}': {
-    get: readFile('getFile', 'A file, or a range of it', '15 §2', BYTES),
+    get: readFile('getFile', 'A file, or a range of it', '14 §2', BYTES),
     put: {
       operationId: 'uploadFile',
       summary: 'Upload a file',
-      at: '15 §3',
+      at: '14 §3',
       security: TOKEN,
       parameters: FILE_CID,
       requestBody: { required: true, content: BYTES },
@@ -292,14 +292,14 @@ const FILE_PATHS: Json = {
     delete: {
       operationId: 'deleteFile',
       summary: 'Keep a file no longer',
-      at: '15 §6',
+      at: '14 §6',
       security: TOKEN,
       parameters: FILE_CID,
       responses: { 204: { description: 'It isn’t kept for the identity any more.' }, ...fileErrors('invalid', 'not-found', 'unsupported') },
     },
   },
   '/files/{cid}.{ext}': {
-    get: readFile('getFileByName', 'The same file, as the media type its extension stands for', '15 §2.1', BYTES, [FILE_EXTENSION]),
+    get: readFile('getFileByName', 'The same file, as the media type its extension stands for', '14 §2.1', BYTES, [FILE_EXTENSION]),
   },
 };
 

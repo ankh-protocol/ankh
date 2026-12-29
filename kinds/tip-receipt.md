@@ -42,7 +42,6 @@ Before making one, whoever got the money, or a program of theirs, MUST check tha
   this kind ([01 §4.1](../spec/01-keys.md#41-limited-keys)):
   `{"kind": <tip-receipt>}`.
 - If the money is sent back, delete the receipt.
-- In a space, it's in the same space as the tip.
 
 ## Queries
 

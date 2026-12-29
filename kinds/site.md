@@ -55,8 +55,6 @@ Its slot says which of its author's sites it is:
 - **A key can be limited to one site** ([01 §4.1](../spec/01-keys.md#41-limited-keys)),
   so what publishes it can do nothing else:
   `{"kind": <site>, "slot": "blog"}`.
-- In a space ([12](../spec/12-spaces.md)), only members read the record. Its manifest
-  and files are open to anyone who has their CIDs.
 
 ## Queries
 
@@ -119,7 +117,7 @@ variable replaced, it's where that mirror has the file:
 | Variable | Replaced by | Such as |
 | --- | --- | --- |
 | `{sha256}` | The SHA-256 in the file's CID, in lowercase hex | [Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md): `https://blossom.example/{sha256}` |
-| `{cid}` | The file's CID, as the manifest has it | A file server ([15](../spec/15-files.md)): `https://files.example.com/files/{cid}`. An IPFS gateway: `https://ipfs.example/ipfs/{cid}` |
+| `{cid}` | The file's CID, as the manifest has it | A file server ([14](../spec/14-files.md)): `https://files.example.com/files/{cid}`. An IPFS gateway: `https://ipfs.example/ipfs/{cid}` |
 
 These are URI templates ([RFC 6570](https://www.rfc-editor.org/rfc/rfc6570)),
 of which nothing else is allowed.
@@ -237,7 +235,7 @@ A site is someone else's code.
   cookies and permissions apart from every other site's, its author's others
   included, and from their own. A new version of a site keeps them.
 - A site gets nothing of the reader's identity unless they allow it, as for
-  any app ([13](../spec/13-signers.md)).
+  any app ([12](../spec/12-signers.md)).
 - Clients SHOULD load a page and all it needs from one manifest, even if a new
   version arrives meanwhile, so old and new files don't mix.
 
@@ -257,7 +255,7 @@ ankh:did:key:uoCQVf6g…tppw/<site>/blog?relay=https://relay.example.com&path=/a
 ## Publishing
 
 1. Upload the files, then the manifest, to each of `mirrors`. A file server says
-   which it lacks ([15 §4](../spec/15-files.md#4-keeping-files-without-sending-them)).
+   which it lacks ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)).
    The manifest's type is `application/json`.
 2. Publish the record, with the manifest's CID and size.
 

@@ -66,7 +66,7 @@ export function createFileServer(config: Partial<Config> = {}, now: () => number
   const keys = new ServiceKeys(now);
   for (const r of store.keyRequests()) keys.receive(r);
 
-  /** Who a request is by, which needs a token for the operation (15 §8), and what the token is bound to. */
+  /** Who a request is by, which needs a token for the operation (14 §8), and what the token is bound to. */
   function authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest } {
     const target = (req.url ?? '').slice(base.length);
     const r = checkToken(req.headers.authorization, { url: c.url, now: now(), request: { method: req.method ?? '', target }, operation, keyRecords: keys.keyRecords });

@@ -17,7 +17,6 @@ export const ERROR_STATUS = {
   refused: 403,
   'key-missing': 409,
   conflict: 409,
-  'space-missing': 409,
   'not-found': 404,
   deleted: 410,
   expired: 410,
@@ -37,8 +36,6 @@ export interface ErrorBody {
   key?: string;
   /** With `challenge-required`: what would let the request through, any one of them (10 §2). */
   challenges?: Challenge[];
-  /** With `space-missing`: the space the relay doesn't have, or won't say it has (12 §6.1). */
-  space?: string;
   /** With `conflict`: the address's current version, which isn't the one the request replaces (07 §2.1). */
   current?: string;
 }
@@ -168,7 +165,6 @@ export function publishResponse(id: string, r: PutResult): Response<PublishBody 
   }
   if (r.code === 'key-missing') return errorResponse('key-missing', r.message, { key: r.key });
   if (r.code === 'challenge-required') return errorResponse('challenge-required', r.message, { challenges: r.challenges });
-  if (r.code === 'space-missing') return errorResponse('space-missing', r.message, { space: r.space });
   if (r.code === 'conflict') return errorResponse('conflict', r.message, { current: r.current });
   return errorResponse(r.code, r.message);
 }

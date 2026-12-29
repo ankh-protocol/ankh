@@ -17,8 +17,6 @@ has its rules. Every relay has them
 | `deletion` | A deletion of records | none: regular | [04 §5](../spec/04-versions.md#5-deletion) |
 | `erasure` | A deletion of all an identity published | none: regular | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `auth` | Who a request is from | none: regular | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
-| `space` | A space, for records only its members read | the owner's choice | [12 §1](../spec/12-spaces.md#1-the-space-record) |
-| `member` | A member of a space, and their role | the member's identity | [12 §3](../spec/12-spaces.md#3-members) |
 | `homes` | The relays that hold all someone publishes | `""` | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 
 ## Standard kinds
@@ -31,6 +29,7 @@ for SHOULD use it, so that apps can read what others write.
 | --- | --- | --- | --- |
 | `profile` | Who an identity is | `""` | [Profile](profile.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | made from its subject | [Follow](follow.md) |
+| `private-follow` | The same, known only to them and their relays | random | [Private follow](private-follow.md) |
 | `mute` | A person or thread someone wants to see no more of, known to them and their relays | random | [Mute](mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of, encrypted | `""` | [Muted words](muted-words.md) |
 | `report` | A request to someone who can act on it to look at a person, a record or anything else, known to them and the relay | random | [Report](report.md) |
@@ -43,11 +42,13 @@ for SHOULD use it, so that apps can read what others write.
 | `repost` | Something passed on to followers | made from its subject | [Repost](repost.md) |
 | `list` | A list of people, records or anything else: what it's called and is for | a name | [List](list.md) |
 | `list-item` | One thing on a list | made from both | [List item](list-item.md) |
+| `private-bookmark` | Something someone wants to find again, encrypted | random | [Private bookmark](private-bookmark.md) |
+| `draft` | A record of any kind that isn't finished, encrypted | random | [Draft](draft.md) |
 | `poll` | A question with answers to choose from | none: regular | [Poll](poll.md) |
 | `vote` | What someone chose in a poll | made from its subject | [Vote](vote.md) |
 | `account` | An account of its author's elsewhere | made from its subject | [Account](account.md) |
 | `account-check` | Whether an account is an identity's, as someone found | made from both | [Account check](account-check.md) |
-| `known-accounts` | Whose accounts were checked, to tell when they change | the identity they're of | [Known accounts](known-accounts.md) |
+| `known-accounts` | Whose accounts were checked, to tell when they change, encrypted | random | [Known accounts](known-accounts.md) |
 | `payment-methods` | How to pay someone | `""` | [Payment methods](payment-methods.md) |
 | `tip` | That its author paid someone, by whatever means | none: regular | [Tip](tip.md) |
 | `tip-receipt` | That a tip arrived, as whoever it was to says | made from its subject | [Tip receipt](tip-receipt.md) |
@@ -57,8 +58,6 @@ for SHOULD use it, so that apps can read what others write.
 | `message` | Something said in a room | random | [Message](message.md) |
 | `message-reaction` | Someone's reactions to one message | made from its subject | [Message reaction](message-reaction.md) |
 | `room-leave` | That someone left a room | none: regular | [Room leave](room-leave.md) |
-| `join-request` | Asks a space's owner to be let in, known to the two and their relays | none: regular | [Join request](join-request.md) |
-| `invitation` | A code that lets whoever has it into a space | random | [Invitation](invitation.md) |
 | `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
 | `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
@@ -95,10 +94,10 @@ account on GitHub, the fediverse, Nostr or a blockchain. An
 [Account check](account-check.md) says what someone else found of one, and
 [Known accounts](known-accounts.md) keeps what one found oneself.
 
-**In a space**, everything about a record stays with it: a comment on, a
-reaction to or a repost of a record in a space SHOULD be in that space
-([12 §2](../spec/12-spaces.md#2-records-in-a-space)). A public one would show
-its address to everyone.
+**For oneself alone** are whom one [follows in private](private-follow.md), whom one
+[mutes](mute.md), one's [bookmarks](private-bookmark.md) and [drafts](draft.md), and the
+[words](muted-words.md) one doesn't want to see. What relays needn't use is encrypted.
+[Private data](design.md#private-data) says how an app keeps more.
 
 ## Private
 
@@ -107,9 +106,6 @@ each member starts it, and [Room record](room-record.md)s carry all that is said
 from then on: [Message](message.md)s, [reactions](message-reaction.md) and
 whatever other kinds are [made for rooms](room.md#kinds-for-rooms).
 [Direct messages](../docs/messages.md) says how to add them to an app.
-
-**A space's owner** adds those they know. Others ask with a
-[Join request](join-request.md), and may have been sent an [Invitation](invitation.md).
 
 **Between programs**, such as an app and a signer, a channel carries encrypted
 requests and answers, each a [Channel message](channel-message.md). An app that shows a

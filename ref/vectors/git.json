@@ -1,5 +1,5 @@
 {
-  "description": "Git repositories. manifests: what a server sent for a manifest (kinds/repository-state.md#the-manifest), as text, or in base64url as bytes if it is encrypted, what the repository's state says of it, and whether it is a valid manifest. refNames: whether a manifest may have a ref of that name. merges: the sizes of a repository's packs, and which to merge (kinds/repository-state.md#merging-packs), from the one at start to before the one at end, or null for none. states: what became of an issue or a pull request, given these statuses, all by their ids in records.json (kinds/issue-status.md#whose-word-counts).",
+  "description": "Git repositories. manifests: what a server sent for a manifest (kinds/repository-state.md#the-manifest), as text, what the repository's state says of it, and whether it is a valid manifest. refNames: whether a manifest may have a ref of that name. merges: the sizes of a repository's packs, and which to merge (kinds/repository-state.md#merging-packs), from the one at start to before the one at end, or null for none. states: what became of an issue or a pull request, given these statuses, all by their ids in records.json (kinds/issue-status.md#whose-word-counts).",
   "manifests": [
     {
       "name": "the repository in Heidi's record in records.json",
@@ -45,37 +45,6 @@
         "size": 264
       },
       "valid": true
-    },
-    {
-      "name": "an encrypted one, whose packs are too",
-      "bytes": "GFKeGBMW1JNFFahQIpzPZmCWPiVUkNog4Ebq8R7DVF_FWH_Wk2Mi3pURhN4ZQdsATEXNxNu7bxqoi-gTB-oVe_6IxH_xQT_MNefgd_wjFgGMUGQJmwlxccnjCJjb5Sn_FWTz1pHG6RUt7uD1Oeu3YP9pGbciXLRvULe4pwURQBwKmccqOjOjJbxgWKm82HgGrShxjliMZhFKfwojahsljRLUcMB7KrZzRlUq-9k6_eDD666Fq_ga3Cs_ZoWwj6q8kl9NHHKmy9jVW1HtCncoB4LwnLg5ul1g-QpFxr8bCGWIfCN0kFgIvlfeGvbGn2bIJI_hmEnM8l9j1Fizxw1tkj5NjG2j9g5ACRyYfLUvmmkYwFiLtekdjhv9E3E5jJvL5UiqOj4I5uE8xOZ6fgYn-17DP4UlFvGWm8OjuSWzdd3N3nNHuiYyX0CxHLfdEo31KADIYFqrym69uWQ8swtz_Y2nDvbMNbxkq5MrHFKCee13eqYDfnDslsa7XTU9Mg7UaB0OSqsS9GZK5DBau4LILDhzElQ2IS_x6inRoHQISz6lMHFboEpbacM9jXwNgPq-NTEr5DZgmjWKQ9tAB97zb2qfMOvw4SqTDkvLkLOjhBYmYvo-6o8JnsVyudWyw2-UOrQNni9pg7pNyhjTj1Ji5fc_F76PJRyURABpVd5wMtKephI8LoDM84NzVQL6nHfPMEzhTPCIqAJCzn4yKdGbL6gxCsTsuyNsmAAtjvAEvczEWR42P35JeXlN9VZ4nvV8dx6YM8AnblgM12OPlA51pwAkOOsXK9Fdw39ZYP7HRjpTzY1dMbVNKXBMndRbhOc59G7gwR6iq3oR8K3mbaYy7HQI82IjlfHGg-GtwegJ0XIJhwD1_aQ3og4RgoDj-0VsATqWLOJc81lYGMA534-dlwj4YeGVT0GQJZBas6SnnhpmeOp8cfJkiW8CFwMoS7X9Rj50wlloTFNeifZhvnZvEUIsFro4b8Nwj6cUaku8cG7znIT2tHtPHdLk57DwmgAJTyAsJn0wscr7dgBUI0p97u9wFO7vf4Xk4rP-G0QlhOWGOhK259pAjAwof1yHHuKMJZSOM96ed7IGAweV6ToJCSJkpWBtkfZlrAeMDW5qPcKfdnoZaQQaMs8jOthmvzeNN7D9qNHjQKysjtfFtDK7nhFueEGPenBc-6Oi0PO4VtLvsZEacG5Zxc__72THNlIUbRNzRDoR9tYwqdN-dm2ihG4jJLi1PzwhcSssKGyqRlKxjrgZeAsOArwLZkxATi9QzvLHBxJP9-Z_xOwQc1W2-J7zy9Os8DqXegt9R5Y48lCT6fsF1KzVETRbX6zRlTVmWlOd8EEJhRJ7nTkf5l2y2gvOCSyBXyF7eNpTNwRPKEU",
-      "manifest": {
-        "cid": "bafkreiccxuvborm4bdfeh2euo7vnc55r7u54zamxdg7d6nrxteylxqsbgy",
-        "size": 673,
-        "secret": "ugMACyMP9qWt4VrsG8gBrZY089hhudAIuenWeng4hSdjmrx4"
-      },
-      "valid": true
-    },
-    {
-      "name": "an encrypted one, opened with another secret",
-      "bytes": "GFKeGBMW1JNFFahQIpzPZmCWPiVUkNog4Ebq8R7DVF_FWH_Wk2Mi3pURhN4ZQdsATEXNxNu7bxqoi-gTB-oVe_6IxH_xQT_MNefgd_wjFgGMUGQJmwlxccnjCJjb5Sn_FWTz1pHG6RUt7uD1Oeu3YP9pGbciXLRvULe4pwURQBwKmccqOjOjJbxgWKm82HgGrShxjliMZhFKfwojahsljRLUcMB7KrZzRlUq-9k6_eDD666Fq_ga3Cs_ZoWwj6q8kl9NHHKmy9jVW1HtCncoB4LwnLg5ul1g-QpFxr8bCGWIfCN0kFgIvlfeGvbGn2bIJI_hmEnM8l9j1Fizxw1tkj5NjG2j9g5ACRyYfLUvmmkYwFiLtekdjhv9E3E5jJvL5UiqOj4I5uE8xOZ6fgYn-17DP4UlFvGWm8OjuSWzdd3N3nNHuiYyX0CxHLfdEo31KADIYFqrym69uWQ8swtz_Y2nDvbMNbxkq5MrHFKCee13eqYDfnDslsa7XTU9Mg7UaB0OSqsS9GZK5DBau4LILDhzElQ2IS_x6inRoHQISz6lMHFboEpbacM9jXwNgPq-NTEr5DZgmjWKQ9tAB97zb2qfMOvw4SqTDkvLkLOjhBYmYvo-6o8JnsVyudWyw2-UOrQNni9pg7pNyhjTj1Ji5fc_F76PJRyURABpVd5wMtKephI8LoDM84NzVQL6nHfPMEzhTPCIqAJCzn4yKdGbL6gxCsTsuyNsmAAtjvAEvczEWR42P35JeXlN9VZ4nvV8dx6YM8AnblgM12OPlA51pwAkOOsXK9Fdw39ZYP7HRjpTzY1dMbVNKXBMndRbhOc59G7gwR6iq3oR8K3mbaYy7HQI82IjlfHGg-GtwegJ0XIJhwD1_aQ3og4RgoDj-0VsATqWLOJc81lYGMA534-dlwj4YeGVT0GQJZBas6SnnhpmeOp8cfJkiW8CFwMoS7X9Rj50wlloTFNeifZhvnZvEUIsFro4b8Nwj6cUaku8cG7znIT2tHtPHdLk57DwmgAJTyAsJn0wscr7dgBUI0p97u9wFO7vf4Xk4rP-G0QlhOWGOhK259pAjAwof1yHHuKMJZSOM96ed7IGAweV6ToJCSJkpWBtkfZlrAeMDW5qPcKfdnoZaQQaMs8jOthmvzeNN7D9qNHjQKysjtfFtDK7nhFueEGPenBc-6Oi0PO4VtLvsZEacG5Zxc__72THNlIUbRNzRDoR9tYwqdN-dm2ihG4jJLi1PzwhcSssKGyqRlKxjrgZeAsOArwLZkxATi9QzvLHBxJP9-Z_xOwQc1W2-J7zy9Os8DqXegt9R5Y48lCT6fsF1KzVETRbX6zRlTVmWlOd8EEJhRJ7nTkf5l2y2gvOCSyBXyF7eNpTNwRPKEU",
-      "manifest": {
-        "cid": "bafkreiccxuvborm4bdfeh2euo7vnc55r7u54zamxdg7d6nrxteylxqsbgy",
-        "size": 673,
-        "secret": "ugMACmLqCgGS3z9PA4F67YejLxYSmhIBLl9J9fUl6EM-yzg0"
-      },
-      "valid": false,
-      "reason": "file: chunk 0 doesn't open"
-    },
-    {
-      "name": "an encrypted one, whose record has no secret",
-      "bytes": "GFKeGBMW1JNFFahQIpzPZmCWPiVUkNog4Ebq8R7DVF_FWH_Wk2Mi3pURhN4ZQdsATEXNxNu7bxqoi-gTB-oVe_6IxH_xQT_MNefgd_wjFgGMUGQJmwlxccnjCJjb5Sn_FWTz1pHG6RUt7uD1Oeu3YP9pGbciXLRvULe4pwURQBwKmccqOjOjJbxgWKm82HgGrShxjliMZhFKfwojahsljRLUcMB7KrZzRlUq-9k6_eDD666Fq_ga3Cs_ZoWwj6q8kl9NHHKmy9jVW1HtCncoB4LwnLg5ul1g-QpFxr8bCGWIfCN0kFgIvlfeGvbGn2bIJI_hmEnM8l9j1Fizxw1tkj5NjG2j9g5ACRyYfLUvmmkYwFiLtekdjhv9E3E5jJvL5UiqOj4I5uE8xOZ6fgYn-17DP4UlFvGWm8OjuSWzdd3N3nNHuiYyX0CxHLfdEo31KADIYFqrym69uWQ8swtz_Y2nDvbMNbxkq5MrHFKCee13eqYDfnDslsa7XTU9Mg7UaB0OSqsS9GZK5DBau4LILDhzElQ2IS_x6inRoHQISz6lMHFboEpbacM9jXwNgPq-NTEr5DZgmjWKQ9tAB97zb2qfMOvw4SqTDkvLkLOjhBYmYvo-6o8JnsVyudWyw2-UOrQNni9pg7pNyhjTj1Ji5fc_F76PJRyURABpVd5wMtKephI8LoDM84NzVQL6nHfPMEzhTPCIqAJCzn4yKdGbL6gxCsTsuyNsmAAtjvAEvczEWR42P35JeXlN9VZ4nvV8dx6YM8AnblgM12OPlA51pwAkOOsXK9Fdw39ZYP7HRjpTzY1dMbVNKXBMndRbhOc59G7gwR6iq3oR8K3mbaYy7HQI82IjlfHGg-GtwegJ0XIJhwD1_aQ3og4RgoDj-0VsATqWLOJc81lYGMA534-dlwj4YeGVT0GQJZBas6SnnhpmeOp8cfJkiW8CFwMoS7X9Rj50wlloTFNeifZhvnZvEUIsFro4b8Nwj6cUaku8cG7znIT2tHtPHdLk57DwmgAJTyAsJn0wscr7dgBUI0p97u9wFO7vf4Xk4rP-G0QlhOWGOhK259pAjAwof1yHHuKMJZSOM96ed7IGAweV6ToJCSJkpWBtkfZlrAeMDW5qPcKfdnoZaQQaMs8jOthmvzeNN7D9qNHjQKysjtfFtDK7nhFueEGPenBc-6Oi0PO4VtLvsZEacG5Zxc__72THNlIUbRNzRDoR9tYwqdN-dm2ihG4jJLi1PzwhcSssKGyqRlKxjrgZeAsOArwLZkxATi9QzvLHBxJP9-Z_xOwQc1W2-J7zy9Os8DqXegt9R5Y48lCT6fsF1KzVETRbX6zRlTVmWlOd8EEJhRJ7nTkf5l2y2gvOCSyBXyF7eNpTNwRPKEU",
-      "manifest": {
-        "cid": "bafkreiccxuvborm4bdfeh2euo7vnc55r7u54zamxdg7d6nrxteylxqsbgy",
-        "size": 673
-      },
-      "valid": false,
-      "reason": "not the bytes of bafkreiccxuvborm4bdfeh2euo7vnc55r7u54zamxdg7d6nrxteylxqsbgy"
     },
     {
       "name": "not in canonical form: a space",
@@ -987,49 +956,49 @@
   "states": [
     {
       "name": "no status: open",
-      "issue": "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq",
+      "issue": "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
       "statuses": [],
       "expected": "open"
     },
     {
       "name": "closed by the repository's author, among other statuses",
-      "issue": "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq",
+      "issue": "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
       "statuses": [
-        "bafkreifeqjdmpui6bqreimuza6bwpo2smojxl2llymwmdm3sfcwezraqm4",
-        "bafkreie7c2a7rb4uy3n3c4vvoldwk2cgaerbka7bfuasx62ejeazboxz54",
-        "bafkreiaau7qvz2m55vblhvazdp2iydh3lheiiftnjpq22dicxtmpwrtcxe",
-        "bafkreihgqngmkw4lyx6mb5qxhclgpa3dyfgqla6pataqqxnwvryteyhreq"
+        "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
+        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
+        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
+        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
       ],
       "expected": "closed"
     },
     {
       "name": "closed only by someone else: open",
-      "issue": "bafkreibn2kusg4xh5jqayjqufrjikth7lzmkz3s34slbead4ltvdpifxcq",
+      "issue": "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
       "statuses": [
-        "bafkreiaau7qvz2m55vblhvazdp2iydh3lheiiftnjpq22dicxtmpwrtcxe",
-        "bafkreihgqngmkw4lyx6mb5qxhclgpa3dyfgqla6pataqqxnwvryteyhreq"
+        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
+        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
       ],
       "expected": "open"
     },
     {
       "name": "a pull request that was merged",
-      "issue": "bafkreibbv6joameaoup46tdt2yyrcdlu2gli5jkzvsy7a5hwopdkulb6zq",
+      "issue": "bafkreihoksf4kqldrgi5jq2gjtbb2shuhjsq3bw7t6jk4bnu5vd4x2zrri",
       "statuses": [
-        "bafkreifeqjdmpui6bqreimuza6bwpo2smojxl2llymwmdm3sfcwezraqm4",
-        "bafkreie7c2a7rb4uy3n3c4vvoldwk2cgaerbka7bfuasx62ejeazboxz54",
-        "bafkreiaau7qvz2m55vblhvazdp2iydh3lheiiftnjpq22dicxtmpwrtcxe",
-        "bafkreihgqngmkw4lyx6mb5qxhclgpa3dyfgqla6pataqqxnwvryteyhreq"
+        "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
+        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
+        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
+        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
       ],
       "expected": "merged"
     },
     {
       "name": "withdrawn by its author",
-      "issue": "bafkreigbgdvhul3gipwqrs6ktvn4egb2uafx66i6jk5aznv2ml5dqpyy2y",
+      "issue": "bafkreidymg4kfxgzs7p57htaos6d2vjt7xr5kgu6d4xvslyklvigiolc4e",
       "statuses": [
-        "bafkreifeqjdmpui6bqreimuza6bwpo2smojxl2llymwmdm3sfcwezraqm4",
-        "bafkreie7c2a7rb4uy3n3c4vvoldwk2cgaerbka7bfuasx62ejeazboxz54",
-        "bafkreiaau7qvz2m55vblhvazdp2iydh3lheiiftnjpq22dicxtmpwrtcxe",
-        "bafkreihgqngmkw4lyx6mb5qxhclgpa3dyfgqla6pataqqxnwvryteyhreq"
+        "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
+        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
+        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
+        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
       ],
       "expected": "withdrawn"
     }

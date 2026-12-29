@@ -103,7 +103,7 @@ test('allow can\'t change between versions, since the slot covers it', () => {
   assert.equal(code(note(['chess']), [grant, renewed]), 'valid');
 });
 
-test('a key can be limited to records that name one client (02 §2.10)', () => {
+test('a key can be limited to records that name one client (02 §2.9)', () => {
   const lantern = formatAddress(app.identity, K.essay, 'lantern');
   const only: Filter[] = [{ client: lantern }];
   const by = (client?: string) => validateRecord(record(app, { signer: limitedSigner(app.signing(1), only), client }), [app.issue(1, { allow: only })], testKinds).valid;

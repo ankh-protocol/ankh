@@ -17,7 +17,7 @@ hashes cover `C(x)`, the wire needn't be canonical. MUST reject:
   query's `sort` ([08 §1](08-queries.md#1-a-query));
 - duplicate members, lone surrogates;
 - unknown members, unless the spec allows them. Those of a record are unsupported
-  instead ([02 §2.14](02-records.md#214-members-added-later)).
+  instead ([02 §2.13](02-records.md#213-members-added-later)).
 
 Times are timestamp strings (§7).
 
@@ -50,7 +50,7 @@ bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y
 exactly `length` bytes, canonical base32 (no padding, no stray low bits).
 **Supported:** well-formed and `raw/sha2-256`.
 
-- A record's `id`, `kind`, `key` and `space` kind
+- A record's `id`, `kind` and `key`
   ([02 §2](02-records.md#2-the-envelope)) MUST be supported.
 - Elsewhere a CID need only be well-formed; compare as strings.
 - MUST reject the rest: base58btc, uppercase, CIDv0 `Qm…`, bare multihashes.

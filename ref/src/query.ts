@@ -395,7 +395,6 @@ function checkInclude(x: unknown, c: Check): void {
   if (l.path === 'author' || l.path === 'slot' || l.path.startsWith('body.')) {
     const one = l.path === 'author' ? ['kind', 'slot'] : l.path === 'slot' ? ['kind'] : ['kind', 'author'];
     for (const k of one) if (!namesOne(l.where[k])) fail('invalid', `an include that looks up ${l.path} names one ${k}`);
-    if ('space' in l.where && !namesOne(l.where.space)) fail('invalid', `an include that looks up ${l.path} names one space, or none`);
   } else if (!['id', 'meta.uri'].includes(l.path)) {
     fail('invalid', `an include looks up id, meta.uri, author, slot or a body field, not ${l.path}`);
   }
@@ -415,7 +414,7 @@ export function lookupProblem(l: Lookup, d: Definition): string | undefined {
     return `an include that looks up slot names one author, unless its kind's slots are made from theirs, and ${d.name}'s aren't`;
   }
   if (l.path.startsWith('body.')) {
-    const alone = from.includes(l.path) && from.every((p) => p === l.path || p === 'author' || p === 'space');
+    const alone = from.includes(l.path) && from.every((p) => p === l.path || p === 'author');
     if (!alone || ['array', 'union'].includes(d.body.fields[l.path.slice('body.'.length)]!.type)) {
       return `an include looks up a body field only in a kind whose slots are made from it alone, and ${d.name}'s aren't made so from ${l.path}`;
     }
@@ -790,17 +789,6 @@ function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boole
 }
 
 /**
- * 08 §2.3: does a filter name spaces, with a condition on `space` at its top
- * level: an address, `$eq` or `$in`, or `$exists: true`? Only then does it
- * match records in a space (12 §6.2).
- */
-export function namesSpaces(f: Filter): boolean {
-  const v = f.space;
-  if (typeof v === 'string') return true;
-  return isObject(v) && ('$eq' in v || '$in' in v || v.$exists === true);
-}
-
-/**
  * 08 §12: does a filter name a kind with a condition on `kind` at its top
  * level: the kind, or `$eq` or `$in` with it? Only then does it match records
  * of a kind with readers.
@@ -846,21 +834,18 @@ export function kindsAsked(q: Pick<Query, 'where' | 'include'>): string[] {
 /**
  * Does a record match a filter? Subqueries must already be replaced by
  * arrays. `index` is what the record's kind indexes (03 §7), and `meta`
- * gives its `meta` values. A record in a space matches only a filter that
- * names spaces (08 §2.3).
+ * gives its `meta` values.
  */
 export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf = recordMeta): boolean {
-  if (e.space !== undefined && !namesSpaces(f)) return false;
   return matchDoc(e, f, { record: e, index, meta }, false) === true;
 }
 
 /**
  * Does a record match a filter on one record by itself (`checkRecordFilter`)?
  * Every condition is decided from the record, indexed or not, and what it
- * deletes from `d`, its kind's definition (03 §6.2), and a record in a space matches only a filter that names spaces (08 §2.3).
+ * deletes from `d`, its kind's definition (03 §6.2).
  */
 export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean {
-  if (e.space !== undefined && !namesSpaces(f)) return false;
   return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: (x, name) => recordMeta(x, name, d) }, false) === true;
 }
 

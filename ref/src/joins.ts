@@ -2,12 +2,12 @@
 // change it. Whoever asks the same subquery shares it, so a feed isn't joined
 // again for each page, nor every open feed for each follow anyone makes.
 
-import { matches, namesSpaces, within, type Filter, type Scalar } from './query.ts';
+import { matches, within, type Filter, type Scalar } from './query.ts';
 import type { AnkhRecord } from './record.ts';
 import { AnkhError, isObject } from './codec.ts';
 
 /** The members that all versions at an address share (02 §5.1), so a filter that rules out one version by them rules out all. */
-const FIXED = ['author', 'kind', 'slot', 'space'] as const;
+const FIXED = ['author', 'kind', 'slot'] as const;
 
 /** The most values kept for subqueries that nothing open uses. */
 const MAX_KEPT = 200_000;
@@ -32,13 +32,11 @@ interface Entry extends Found {
   readonly fixed: Filter;
 }
 
-/** Filters that name spaces are together, as who may read a space changes what they find; others go by the one author they name, if they do. */
-const SPACES = 'spaces';
+/** Filters go by the one author they name, if they do. */
 const ANY = 'any';
 const byAuthor = (author: string) => 'author ' + author;
 
 function bucketOf(from: Filter): string {
-  if (namesSpaces(from)) return SPACES;
   const author = isObject(from.author) ? from.author.$eq : from.author;
   return typeof author === 'string' ? byAuthor(author) : ANY;
 }
@@ -92,14 +90,7 @@ export class Joins {
 
   /** A record was stored, or is gone. */
   touch(e: AnkhRecord): void {
-    this.changeAll(e.space === undefined ? [byAuthor(e.author), ANY] : [SPACES], (x) => mayMatch(e, x.fixed));
-    // A filter that names spaces may find public records too.
-    if (e.space === undefined) this.changeAll([SPACES], (x) => mayMatch(e, x.fixed));
-  }
-
-  /** Who may read a space may have changed, or everything in it is gone. */
-  touchSpace(space: string): void {
-    this.changeAll([SPACES], (x) => mayMatch({ space } as AnkhRecord, { space: x.fixed.space }));
+    this.changeAll([byAuthor(e.author), ANY], (x) => mayMatch(e, x.fixed));
   }
 
   private changeAll(buckets: string[], which: (x: Entry) => boolean): void {

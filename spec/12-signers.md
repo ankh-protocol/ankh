@@ -1,4 +1,4 @@
-# 13 Signers
+# 12 Signers
 
 A **signer** is a program that keeps your key, so that apps don't have to. When
 an app wants to post as you, it asks your signer, and you approve, much as a
@@ -315,7 +315,7 @@ Signs a record. The client writes it, and publishes it once it's signed.
 | --- | --- |
 | `kind`, `published`, `body` | Required |
 | `updated`, `slot` | Required if addressable, else forbidden |
-| `space`, `expires`, `client`, `source` | As in the record |
+| `expires`, `client`, `source` | As in the record |
 | `author`, `key` | Optional: filled if absent, checked if present |
 | `id`, `work`, `sig`, `meta` | Forbidden |
 
@@ -332,7 +332,7 @@ The result is the signed record.
 
 1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`, and with
    `unsupported` a member it doesn't know
-   ([02 §2.14](02-records.md#214-members-added-later)).
+   ([02 §2.13](02-records.md#213-members-added-later)).
 2. Picks a signing key for the identity: issued, unrevoked, not past its
    `until`, and if limited, allowing this record
    ([01 §4.1](01-keys.md#41-limited-keys)). None: `unavailable`. If the
@@ -837,8 +837,7 @@ What a client may do without the user being asked. It asks for them in
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://files.example.com", "kinds": ["<file-upload>"] } }` | the same, for uploads alone |
 | `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
-| `{ "method": "sign", "kind": "<post>", "space": "ankh:…" }` | `sign`, that kind, that space ([12](12-spaces.md)) |
-| `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, in any space or none, sealed or not |
+| `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
 | `{ "method": "nostr-sign", "kind": 24242 }` | `nostr-sign`, events of that kind number |
@@ -857,9 +856,6 @@ What a client may do without the user being asked. It asks for them in
   right types, or the entry is dropped. A path they leave out may have any
   value, or none. An array must be the same whole, in order: an entry for
   uploads doesn't allow a record that adds deleting, or has no `kinds`.
-- **`space`**: absent means outside spaces only; a space address
-  ([12 §1](12-spaces.md#1-the-space-record)), that space; `true`, any space;
-  anything else drops the entry.
 - **`sign` for `auth`** needs a `body` with `url`, or the entry is dropped: it
   would let the client sign in anywhere as the user
   ([09 §6](09-authentication.md#6-signing-in-anywhere)). A signer MUST NOT offer
@@ -884,8 +880,7 @@ What a client may do without the user being asked. It asks for them in
 - Any `nostr-` permission also allows `nostr-key`.
 - When a permission's kind has a field with `deletes`
   ([03 §6.2](03-definitions.md#62-deletes)), the signer MUST say that it lets the
-  client delete. It never covers deleting all of an identity's records in a space
-  (§6.1).
+  client delete.
 
 ## 5. Transports
 
@@ -1064,10 +1059,7 @@ the values there, and permissions can be narrowed to them (§4).
 
 **Deletions.** When a record deletes others
 ([04 §5](04-versions.md#5-deletion)), whatever its kind's name, the signer
-MUST say so when it asks, and how many. If it deletes all of an identity's in
-a space ([04 §5.2](04-versions.md#52-everything-in-a-space)), the signer MUST ask
-every time, whatever was allowed (§4), and say whose, in which space, and that it
-can't be brought back.
+MUST say so when it asks, and how many.
 
 **Erasures** ([04 §5.1](04-versions.md#51-deleting-everything)) have no method, as
 the root signs them: no client can ask for one. A signer that holds the root MAY

@@ -12,7 +12,6 @@ import { queriesSim } from './queries';
 import { authSim } from './auth';
 import { policySim } from './policy';
 import { homesSim } from './homes';
-import { spacesSim } from './spaces';
 import { signerSim } from './signer';
 import { pushSim } from './push';
 import { filesSim } from './files';
@@ -32,7 +31,6 @@ export const SIMS: Record<string, () => string> = {
   auth: authSim,
   policy: policySim,
   homes: homesSim,
-  spaces: spacesSim,
   signer: signerSim,
   push: pushSim,
   files: filesSim,

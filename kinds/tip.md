@@ -67,7 +67,7 @@ For another blockchain, use its name: `solana`, `litecoin`.
 
 1. Read the recipient's [Payment methods](payment-methods.md), and pay by one.
 2. Publish the tip, once it's paid, to its author's homes and the recipient's
-   ([11 §3](../spec/11-homes.md#3-publishing)), or if its `subject` is in a space, in the space.
+   ([11 §3](../spec/11-homes.md#3-publishing)).
 
 - **It's public**, and `transaction` ties an identity to a payment, and on a
   blockchain to all that its address ever paid. Clients MUST say so, and MUST NOT add

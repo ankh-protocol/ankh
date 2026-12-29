@@ -69,7 +69,7 @@ Having a `slot` means she can edit a post. `index` means relays can find posts b
 topic, and by the words in them. The definition's hash is the **kind**:
 
 ```notation
-<post> = bafkreiavfloaq5xy67j2diaur2n7du7yom3wkugg4j55hjqgrpou6r32v4
+<post> = bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu
 ```
 
 Nobody registers it, and nobody can change what it means.
@@ -113,8 +113,8 @@ the post has that, and adds it, under the name of the way that it did the work, 
 
 *Rules: [02 §2](../spec/02-records.md#2-the-envelope),
 [02 §7](../spec/02-records.md#7-proof-of-work),
-[13 §2.3](../spec/13-signers.md#23-definitions),
-[13 §3.3](../spec/13-signers.md#33-sign).*
+[12 §2.3](../spec/12-signers.md#23-definitions),
+[12 §3.3](../spec/12-signers.md#33-sign).*
 
 ## 4. The app publishes it
 
@@ -274,6 +274,6 @@ Relays remove it, and refuse it if someone publishes it again.
 | Write a client | [02](../spec/02-records.md), [08](../spec/08-queries.md), then [All kinds](../kinds/README.md) |
 | Write a relay | [07](../spec/07-relays.md), and [07 §5](../spec/07-relays.md#5-what-every-relay-supports) for all it must do |
 | Make a new kind | [03](../spec/03-definitions.md), then [Designing a kind](../kinds/design.md) |
-| Keep something from others | [12](../spec/12-spaces.md) for groups, [06](../spec/06-encryption.md) for what relays shouldn't read |
+| Keep something from others | [08 §12](../spec/08-queries.md#12-readers) for who may read, [06](../spec/06-encryption.md) for what relays shouldn't |
 | Sign people in to a website | [09](../spec/09-authentication.md) |
 | Look up a field, operator or error | [Index](index.md) |

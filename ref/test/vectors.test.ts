@@ -61,9 +61,8 @@ test('encoding vectors verify', () => {
   }
   for (const a of v.addresses) {
     if (a.valid) {
-      assert.equal(formatAddress(a.author, a.kind, a.slot, a.space), a.uri, a.name);
-      const parts = { author: a.author, kind: a.kind, slot: a.slot };
-      assert.deepEqual(parseAddress(a.uri), a.space ? { ...parts, space: a.space } : parts, a.name);
+      assert.equal(formatAddress(a.author, a.kind, a.slot), a.uri, a.name);
+      assert.deepEqual(parseAddress(a.uri), { author: a.author, kind: a.kind, slot: a.slot }, a.name);
     } else {
       assert.equal(parseAddress(a.uri), undefined, a.name);
     }
@@ -79,9 +78,8 @@ test('encoding vectors verify', () => {
   }
   for (const u of v.recordUris) {
     if (u.valid) {
-      assert.equal(formatRecordUri(u.author, u.id, u.space), u.uri, u.name);
-      const parts = { author: u.author, id: u.id };
-      assert.deepEqual(parseRecordUri(u.uri), u.space ? { ...parts, space: u.space } : parts, u.name);
+      assert.equal(formatRecordUri(u.author, u.id), u.uri, u.name);
+      assert.deepEqual(parseRecordUri(u.uri), { author: u.author, id: u.id }, u.name);
       assert.equal(parseAddress(u.uri), undefined, `${u.name}: no address`);
     } else {
       assert.equal(parseRecordUri(u.uri), undefined, u.name);
@@ -229,7 +227,7 @@ test('auth vectors: tokens, and what a service makes of each request (09)', () =
   }
 });
 
-test('push vectors: what may be registered, and pushes that open (14)', () => {
+test('push vectors: what may be registered, and pushes that open (13)', () => {
   const v = read('push.json');
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const c of v.registrations) {
@@ -265,7 +263,7 @@ test('query vectors return the same records, in the same order', () => {
   for (const c of read('queries.json').counts) assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
 });
 
-test('signer vectors have the text and the signs of a seed (01 §10.1), make the same keys from it (01 §10), and derive the same secrets and Nostr keys (13 §3.5, §6.3)', () => {
+test('signer vectors have the text and the signs of a seed (01 §10.1), make the same keys from it (01 §10), and derive the same secrets and Nostr keys (12 §3.5, §6.3)', () => {
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const i of read('signers.json').identities) {
     const s = bytes(i.seedHex);

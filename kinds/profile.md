@@ -66,22 +66,6 @@ others with the same `name`.
   which has it. The others SHOULD be too, to be found.
 - To unlink one, delete that record and take it out of here.
 
-## In a space
-
-A member MAY have another profile in a space, at an address of its own
-([12 §2](../spec/12-spaces.md#2-records-in-a-space)).
-
-- In the space, clients SHOULD show it in place of the public one. For someone
-  without one there, such as a `reader`, who can't publish it, they show the
-  public one.
-- It replaces the public one whole. Clients MUST NOT fill in what it lacks from
-  the public one: it may have been left out on purpose.
-- Clients MUST NOT show it outside the space.
-- Its pictures are encrypted as any file in a space is
-  ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
-
-Payment methods ([Payment methods](payment-methods.md)) in a space work the same way.
-
 ## Definition
 
 The exact definition, whose hash is the kind's id
@@ -99,7 +83,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 131072 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -114,7 +97,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -126,7 +108,6 @@ The exact definition, whose hash is the kind's id
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },
@@ -142,7 +123,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 131072 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "name": { "type": "string", "min": 1, "max": 64, "pattern": "[\\p{L}\\p{M}\\p{N}_\\-]+" }

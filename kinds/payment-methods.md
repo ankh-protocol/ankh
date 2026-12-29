@@ -40,7 +40,6 @@ LNURL, `bitcoin:`
 - A wallet's key can be limited to this kind
   ([01 §4.1](../spec/01-keys.md#41-limited-keys)), so it keeps them current
   and can't touch the rest.
-- In a space, they work as profiles do ([In a space](profile.md#in-a-space)).
 
 ## Definition
 

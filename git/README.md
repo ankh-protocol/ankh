@@ -19,7 +19,7 @@ git config --global --add ankh.relay https://relay.example.com
 | `ankh.files` | A file server to upload to. There may be several, and they become the repository's mirrors | those it has, or its author's `files` |
 
 To push, or to write anything, takes a signer on a Unix socket
-([13 §5.3](../spec/13-signers.md#53-unix-sockets)), which asks the user what to
+([12 §5.3](../spec/12-signers.md#53-unix-sockets)), which asks the user what to
 allow. What it knows this program by is in `~/.local/share/ankh/git.json`.
 
 ## Using it
@@ -62,9 +62,7 @@ relay's URL. Only who has a key of that identity can push
 - It goes by names only until it has found an address, which it keeps in
   `.git/config`.
 
-It doesn't have repositories in spaces
-([Private repositories](../kinds/repository-state.md#private-repositories)), and
-pushes from shallow clones are refused.
+Pushes from shallow clones are refused.
 
 `npm test` runs Git with it, against the relay, the file server and a signer. It
 takes some two minutes, and needs `openssl`.

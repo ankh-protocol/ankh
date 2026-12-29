@@ -229,7 +229,7 @@ export const DEFINITIONS = {
       required: ['content'],
     },
   },
-  /** A moderator's action on others' records, with a reason from a list, which deletes them (03 §6.2, 12 §4). */
+  /** Takes back one's own records, with a reason from a list, which deletes them (03 §6.2). */
   takedown: {
     name: 'takedown',
     expires: 'forbidden',
@@ -306,12 +306,11 @@ export type TestIdentity = ReturnType<typeof makeIdentity>;
  * ms after T0. With a `slot` it is addressable, an `essay` unless `kind`
  * says otherwise; without, it is regular, a `statement` unless `kind` says
  * otherwise. A later version passes the version it `edits`, and keeps its
- * `published`; or it gives `published`, in ms after T0, if it isn't `at`. With `space`, it is in
- * that space (12 §2).
+ * `published`; or it gives `published`, in ms after T0, if it isn't `at`.
  */
 export function record(
   who: TestIdentity,
-  o: { kind?: string; slot?: string; space?: string; at?: number; published?: number; edits?: AnkhRecord; body?: Body; expires?: number; client?: string; source?: string; n?: number; signer?: Signer; work?: Proofs; bits?: Bits } = {},
+  o: { kind?: string; slot?: string; at?: number; published?: number; edits?: AnkhRecord; body?: Body; expires?: number; client?: string; source?: string; n?: number; signer?: Signer; work?: Proofs; bits?: Bits } = {},
 ): AnkhRecord {
   const addressable = o.slot !== undefined;
   return createRecord({
@@ -321,7 +320,6 @@ export function record(
     published: addressable ? (o.published === undefined ? o.edits?.published : at(o.published)) : at(o.at),
     updated: addressable ? at(o.at) : undefined,
     slot: o.slot,
-    space: o.space,
     expires: o.expires === undefined ? undefined : at(o.expires),
     client: o.client,
     source: o.source,

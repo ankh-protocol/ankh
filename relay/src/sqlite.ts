@@ -19,7 +19,6 @@ import {
   addressOf,
   isAddressable,
   isObject,
-  namesSpaces,
   NOBODY,
   parseRecordUri,
   parseSearch,
@@ -57,7 +56,6 @@ CREATE TABLE IF NOT EXISTS records (
   kind TEXT NOT NULL,
   key TEXT,
   slot TEXT,
-  space TEXT,
   address TEXT,
   published TEXT NOT NULL,
   updated TEXT NOT NULL,
@@ -72,10 +70,9 @@ CREATE TABLE IF NOT EXISTS records (
   json TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS records_address ON records (address) WHERE address IS NOT NULL;
-CREATE INDEX IF NOT EXISTS records_space ON records (space) WHERE space IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
-CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, space, expires);
+CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, expires);
 CREATE INDEX IF NOT EXISTS records_bytes ON records (bytes);
 CREATE TABLE IF NOT EXISTS work (seq INTEGER NOT NULL, alg TEXT NOT NULL, bits INTEGER NOT NULL, PRIMARY KEY (seq, alg)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS work_bits ON work (alg, bits, seq);
@@ -96,7 +93,6 @@ CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, tie, seq, curren
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
 CREATE TABLE IF NOT EXISTS tombstones (name TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS removed (id TEXT NOT NULL, space TEXT NOT NULL, PRIMARY KEY (id, space)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS scheduled (identity TEXT NOT NULL, id TEXT NOT NULL, time TEXT NOT NULL, failed TEXT, json TEXT NOT NULL, PRIMARY KEY (identity, id));
@@ -106,9 +102,9 @@ CREATE INDEX IF NOT EXISTS scheduled_failed ON scheduled (failed) WHERE failed I
 `;
 
 /** Members kept as terms, looked up by value. */
-const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'space', 'client', 'source'] as const;
+const TERM_MEMBERS = ['author', 'kind', 'key', 'slot', 'client', 'source'] as const;
 /** Members kept as columns of `records`, which a condition can be checked on in SQL. */
-const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'space', 'client', 'source']);
+const COLUMNS = new Set(['author', 'kind', 'key', 'slot', 'client', 'source']);
 /** Timestamps kept as columns, whose ranges SQL checks. */
 const TIMES = new Set(['published', 'updated', 'expires']);
 /** `meta` values that SQL checks: what they are for a row of `records` (as `r`), and the type of what they're compared with. */
@@ -241,7 +237,7 @@ class Where {
 }
 
 /** The URI of a row of `records` (as `r`), its `meta.uri` (02 §5.1). No index has it: `byUri` finds the rows. */
-const URI = "coalesce(r.address, coalesce(r.space || '/', 'ankh:') || r.author || '/' || r.id)";
+const URI = "coalesce(r.address, 'ankh:' || r.author || '/' || r.id)";
 
 /** The URIs that a condition every matching record meets names, if there is one. */
 function urisIn(conds: Cond[]): Value[] | undefined {
@@ -274,7 +270,7 @@ function selectivity(field: string): number {
   if (field === 'slot' || field === 'key' || field === 'source' || field === DELETES) return 1;
   if (field.startsWith('body.')) return 2;
   if (field === 'author') return 3;
-  if (field === 'space' || field === 'client') return 4;
+  if (field === 'client') return 4;
   return 5;
 }
 
@@ -355,7 +351,7 @@ function exactly(f: Filter, w: Where): boolean {
       if (!(v as Filter[]).every((x) => exactly(x, w))) return false;
       continue;
     }
-    if (k.startsWith('$') || k === 'space') return false;
+    if (k.startsWith('$')) return false;
     const ops: Record<string, unknown> = isObject(v) ? v : { $eq: v };
     for (const [op, x] of Object.entries(ops)) {
       const values = op === '$eq' ? [x] : (op === '$in' || op === '$all') && Array.isArray(x) ? x : undefined;
@@ -453,8 +449,8 @@ export class SqliteBackend implements Backend {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
       this.st(
-        'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, source, received, bytes, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, e.source ?? null, received, sizeOf(e), step, e.id, JSON.stringify(e));
+        'INSERT INTO records (seq, id, author, kind, key, slot, address, published, updated, expires, client, source, received, bytes, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, e.source ?? null, received, sizeOf(e), step, e.id, JSON.stringify(e));
       for (const alg of Object.keys(e.work ?? {})) this.putWork(seq, alg, workOf(e, alg));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
@@ -535,13 +531,6 @@ export class SqliteBackend implements Backend {
     });
   }
 
-  deleteSpace(space: string): void {
-    this.transaction(() => {
-      const rows = this.st('SELECT seq FROM records r WHERE space = ? AND NOT EXISTS (SELECT 1 FROM terms t WHERE t.seq = r.seq AND t.field = ?)').all(space, DELETES) as { seq: number }[];
-      for (const r of rows) this.deleteSeq(r.seq);
-    });
-  }
-
   /** Delete records that have expired (04 §4), a batch at a time. Returns them, for the Store to know. */
   purgeExpired(now: string, batch = 1_000): AnkhRecord[] {
     const expired = (this.st('SELECT json FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
@@ -549,7 +538,7 @@ export class SqliteBackend implements Backend {
     return expired;
   }
 
-  /** Every registration for push notifications (14 §1), ended or not. */
+  /** Every registration for push notifications (13 §1), ended or not. */
   registrations(): StoredRegistration[] {
     return (this.st('SELECT json FROM registrations').all() as { json: string }[]).map((r) => JSON.parse(r.json) as StoredRegistration);
   }
@@ -628,14 +617,6 @@ export class SqliteBackend implements Backend {
     this.st('INSERT OR IGNORE INTO deleted (id, by) VALUES (?, ?)').run(id, by);
   }
 
-  isRemoved(id: string, space: string): boolean {
-    return this.st('SELECT 1 FROM removed WHERE id = ? AND space = ?').get(id, space) !== undefined;
-  }
-
-  addRemoved(id: string, space: string): void {
-    this.st('INSERT OR IGNORE INTO removed (id, space) VALUES (?, ?)').run(id, space);
-  }
-
   definition(kind: string): Definition | undefined {
     const r = this.st('SELECT json FROM definitions WHERE kind = ?').get(kind) as { json: string } | undefined;
     return r && (JSON.parse(r.json) as Definition);
@@ -693,11 +674,10 @@ export class SqliteBackend implements Backend {
     return Math.round((n * values.length) / sample.length);
   }
 
-  /** What SQL checks of every candidate, on `records` as r: expiry, spaces, current versions, and the conditions on columns. */
+  /** What SQL checks of every candidate, on `records` as r: expiry, current versions, and the conditions on columns. */
   private filters(o: Pick<ScanOptions, 'where' | 'versions' | 'now'>, conds: Cond[]): Where {
     const w = new Where();
     w.add('(r.expires IS NULL OR r.expires > ?)', o.now);
-    if (!namesSpaces(o.where)) w.add('r.space IS NULL');
     for (const c of conds) {
       if ('eq' in c && COLUMNS.has(c.field) && c.eq.length <= 1_000) w.in(`r.${c.field}`, c.eq);
       if ('eq' in c && TIMES.has(c.field)) w.in(`r.${c.field}`, c.eq);

@@ -26,7 +26,7 @@ export interface Descriptions {
 function openapi(url: string, is: { relay?: boolean; files?: boolean }): Json {
   const doc = read(is.relay ? 'openapi.json' : 'files.openapi.json') as { paths: Json; components: { securitySchemes: { ankh: { description: string } } } };
   if (is.relay && is.files) {
-    // The rest of a file server's endpoints are a relay's too (15 §1).
+    // The rest of a file server's endpoints are a relay's too (14 §1).
     for (const [path, x] of Object.entries(read('files.openapi.json').paths as Json)) if (path.startsWith('/files')) doc.paths[path] = x;
     doc.components.securitySchemes.ankh.description += ' For files, it’s `file-upload`, `file-list` or `file-delete`.';
   }

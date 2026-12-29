@@ -1,5 +1,5 @@
 // Which addresses a server may connect to when someone else says where: those on
-// the internet, and none on its own network (14 §6, 15 §4).
+// the internet, and none on its own network (13 §6, 14 §4).
 
 import { lookup } from 'node:dns';
 import { BlockList, isIP, type LookupFunction } from 'node:net';

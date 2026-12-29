@@ -62,7 +62,7 @@ export interface Type {
   role?: Role[];
   /** A field's of an addressable kind, a string with values: the version whose value is last in them is current (04 §1). One in a kind. */
   ratchet?: boolean;
-  /** An id's, address's or identity's, as a field or a field's array's elements: publishing the record deletes what it names, in the same space, or an identity's records, if its author may (03 §6.2, 04 §5). */
+  /** An id's, address's or identity's, as a field or a field's array's elements: publishing the record deletes what it names, or all of an identity's records, if its author may (03 §6.2, 04 §5). */
   deletes?: true;
   index?: string[];
 }
@@ -91,7 +91,7 @@ export interface Definition {
   readers?: string[];
   /** The path to a value that a filter must name to find its records (03 §3.8, 08 §12.1). Anyone who knows it may read them. */
   unlisted?: string;
-  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.10, 13 §6.1). */
+  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.10, 12 §6.1). */
   scope?: string[];
 }
 
@@ -194,10 +194,9 @@ export const DELETION_DEFINITION: Definition = {
     fields: {
       ids: { type: 'array', of: { type: 'id', deletes: true }, min: 1, max: 256, unique: true },
       addresses: { type: 'array', of: { type: 'address', deletes: true }, min: 1, max: 256, unique: true },
-      identities: { type: 'array', of: { type: 'identity', deletes: true }, min: 1, max: 256, unique: true },
       content: { type: 'string' },
     },
-    requiredAny: [['ids', 'addresses', 'identities']],
+    requiredAny: [['ids', 'addresses']],
   },
 };
 
@@ -242,8 +241,8 @@ export const MAX_AVATAR_BYTES = 131_072;
 /** kinds/media.md: the most bytes of a file of captions. */
 export const MAX_CAPTIONS_BYTES = 524_288;
 
-/** kinds/media.md: whether a kind's files may be encrypted (06 §3): never, each as its author chooses, or always. */
-type Secrecy = 'public' | 'either' | 'secret';
+/** kinds/media.md: whether a kind's files are for everyone, or encrypted (06 §3), as its records are for some alone. */
+type Secrecy = 'public' | 'secret';
 
 /** kinds/media.md: what every file says: where it is, its type, its hash, its size and, if it's encrypted, its secret. */
 const fileFields = (secrecy: Secrecy, type: Type, size: Type): Record<string, Type> => ({
@@ -352,40 +351,7 @@ const media = (secrecy: Secrecy): Type => ({
 });
 
 /** kinds/media.md#in-a-definition: a record's files, by whose `variant` it's found: what a feed of videos asks for. A path doesn't go through a `ref`, so the union is in the field. */
-const MEDIA_FOUND: Type = { type: 'array', of: { ...media('either'), index: ['exact'] }, max: 20 };
-
-/** 12 §1: spaces, each defined by its owner's space record. */
-export const SPACE_DEFINITION: Definition = {
-  name: 'space',
-  slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
-  types: { avatar: avatar('either') },
-  body: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
-      type: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
-      avatar: { type: 'ref', to: 'avatar' },
-      relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
-      visibility: { type: 'string', values: ['hidden', 'listed', 'public'] },
-      content: { type: 'string', max: 10000, index: ['text'] },
-    },
-    required: ['relays'],
-  },
-};
-
-/** 12 §3: a space's members, one record each, by its owner. Whoever it's of may delete it, to leave. */
-export const MEMBER_DEFINITION: Definition = {
-  name: 'member',
-  slot: { type: 'identity' },
-  deleters: ['author', 'slot'],
-  body: {
-    type: 'object',
-    fields: {
-      role: { type: 'string', values: ['reader', 'writer', 'moderator'], index: ['exact'] },
-    },
-    required: ['role'],
-  },
-};
+const MEDIA_FOUND: Type = { type: 'array', of: { ...media('public'), index: ['exact'] }, max: 20 };
 
 /** kinds/follow.md: that its author follows something with a URI, and the protocol to get what it publishes by. */
 export const FOLLOW_DEFINITION: Definition = {
@@ -462,7 +428,7 @@ export const ACCOUNT_CHECK_DEFINITION: Definition = {
 /** kinds/known-accounts.md: the accounts its author's client found to be someone's, for itself, to tell when they change. */
 export const KNOWN_ACCOUNTS_DEFINITION: Definition = {
   name: 'known-accounts',
-  slot: { type: 'identity' },
+  slot: RANDOM_SLOT,
   readers: ['author'],
   body: {
     type: 'object',
@@ -474,13 +440,14 @@ export const KNOWN_ACCOUNTS_DEFINITION: Definition = {
         of: {
           type: 'object',
           fields: {
+            identity: { type: 'identity' },
             accounts: {
               type: 'array',
               of: { type: 'object', fields: { subject: { type: 'url', max: 2048 }, seen: { type: 'timestamp' } }, required: ['subject', 'seen'] },
               max: 64,
             },
           },
-          required: ['accounts'],
+          required: ['identity', 'accounts'],
           open: true,
         },
       },
@@ -504,7 +471,7 @@ export const PAYMENT_METHODS_DEFINITION: Definition = {
 
 /**
  * 11 §1: an identity's homes, the relays that each hold everything it publishes
- * and take what's meant for it, and the file servers that hold its files (15). Relays keep it with its author's key records.
+ * and take what's meant for it, and the file servers that hold its files (14). Relays keep it with its author's key records.
  */
 export const HOMES_DEFINITION: Definition = {
   name: 'homes',
@@ -683,7 +650,7 @@ const FACETS: Type = { type: 'array', of: { type: 'ref', to: 'facet' }, max: 256
 export const PROFILE_DEFINITION: Definition = {
   name: 'profile',
   slot: { type: 'string', max: 0 },
-  types: { avatar: avatar('either'), image: image('either'), emoji: emoji('either'), facet: FACET },
+  types: { avatar: avatar('public'), image: image('public'), emoji: emoji('public'), facet: FACET },
   body: {
     type: 'object',
     fields: {
@@ -788,6 +755,14 @@ export const RELEASE_DEFINITION: Definition = {
   },
 };
 
+/** kinds/private-follow.md: a follow that only its author and their relays see. Its slot is random, as deletions show it. */
+export const PRIVATE_FOLLOW_DEFINITION: Definition = {
+  name: 'private-follow',
+  slot: RANDOM_SLOT,
+  readers: ['author'],
+  body: FOLLOW_DEFINITION.body,
+};
+
 /** kinds/mute.md: a person or a thread its author wants to see no more of. Its slot is random, as deletions show it. */
 export const MUTE_DEFINITION: Definition = {
   name: 'mute',
@@ -858,7 +833,7 @@ export const REPORT_DEFINITION: Definition = {
 export const POST_DEFINITION: Definition = {
   name: 'post',
   slot: RANDOM_SLOT,
-  types: { image: image('either'), emoji: emoji('either'), facet: FACET },
+  types: { image: image('public'), emoji: emoji('public'), facet: FACET },
   body: {
     type: 'object',
     fields: {
@@ -887,7 +862,7 @@ export const POST_DEFINITION: Definition = {
 export const COMMENT_DEFINITION: Definition = {
   name: 'comment',
   slot: RANDOM_SLOT,
-  types: { image: image('either'), emoji: emoji('either'), facet: FACET },
+  types: { image: image('public'), emoji: emoji('public'), facet: FACET },
   body: {
     type: 'object',
     fields: {
@@ -917,7 +892,7 @@ export const COMMENT_DEFINITION: Definition = {
 export const REACTION_DEFINITION: Definition = {
   name: 'reaction',
   slot: { type: 'cid', from: ['body.subject'] },
-  types: { image: image('either'), emoji: emoji('either') },
+  types: { image: image('public'), emoji: emoji('public') },
   body: {
     type: 'object',
     fields: {
@@ -935,7 +910,7 @@ export const REACTION_DEFINITION: Definition = {
 export const REPOST_DEFINITION: Definition = {
   name: 'repost',
   slot: { type: 'cid', from: ['body.subject'] },
-  types: { image: image('either') },
+  types: { image: image('public') },
   body: {
     type: 'object',
     fields: { subject: URI, mentions: FEW_MENTIONS, refs: REFS },
@@ -956,7 +931,7 @@ const PLAIN_REFS: Type = (({ title: _t, summary: _s, image: _i, ...fields }) => 
 export const ARTICLE_DEFINITION: Definition = {
   name: 'article',
   slot: NAMED_SLOT,
-  types: { image: image('either') },
+  types: { image: image('public') },
   body: {
     type: 'object',
     fields: {
@@ -980,7 +955,7 @@ export const ARTICLE_DEFINITION: Definition = {
 export const LIST_DEFINITION: Definition = {
   name: 'list',
   slot: NAMED_SLOT,
-  types: { image: image('either') },
+  types: { image: image('public') },
   body: {
     type: 'object',
     fields: {
@@ -999,7 +974,7 @@ export const LIST_DEFINITION: Definition = {
 export const LIST_ITEM_DEFINITION: Definition = {
   name: 'list-item',
   slot: { type: 'cid', from: ['body.list', 'body.subject'] },
-  types: { image: image('either') },
+  types: { image: image('public') },
   body: {
     type: 'object',
     fields: {
@@ -1026,6 +1001,63 @@ export const LABEL_DEFINITION: Definition = {
       refs: PLAIN_REFS,
     },
     required: ['subject', 'words'],
+  },
+};
+
+/** kinds/private-bookmark.md: something its author wants to find again, encrypted for them alone. */
+export const PRIVATE_BOOKMARK_DEFINITION: Definition = {
+  name: 'private-bookmark',
+  slot: RANDOM_SLOT,
+  readers: ['author'],
+  body: {
+    type: 'object',
+    fields: {
+      key: { type: 'cid' },
+      bookmark: {
+        type: 'encrypted',
+        key: 'body.key',
+        of: {
+          type: 'object',
+          fields: {
+            subject: { type: 'url', max: 2048 },
+            folder: { type: 'string', min: 1, max: 256 },
+            title: { type: 'string', min: 1, max: 256 },
+            content: { type: 'string', max: 10000 },
+          },
+          required: ['subject'],
+          open: true,
+        },
+      },
+    },
+    required: ['key', 'bookmark'],
+  },
+};
+
+/** kinds/draft.md: a record of any kind that isn't finished, encrypted for its author alone. */
+export const DRAFT_DEFINITION: Definition = {
+  name: 'draft',
+  slot: RANDOM_SLOT,
+  readers: ['author'],
+  body: {
+    type: 'object',
+    fields: {
+      key: { type: 'cid' },
+      draft: {
+        type: 'encrypted',
+        key: 'body.key',
+        of: {
+          type: 'object',
+          fields: {
+            kind: { type: 'cid' },
+            slot: { type: 'string', max: 512 },
+            body: { type: 'object', fields: {}, open: true },
+          },
+          required: ['kind', 'body'],
+          open: true,
+        },
+      },
+    },
+    required: ['key', 'draft'],
   },
 };
 
@@ -1091,46 +1123,6 @@ export const TIP_RECEIPT_DEFINITION: Definition = {
     type: 'object',
     fields: { subject: URI, mentions: FEW_MENTIONS },
     required: ['subject'],
-  },
-};
-
-/** kinds/invitation.md: the code of an invitation to a space, 16 random bytes or more in base64url. */
-const INVITATION_CODE: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{22,64}' };
-
-/** kinds/join-request.md: asks a space's owner to be let in. It's public, as whoever asks isn't in the space yet, but only for the two to read. */
-export const JOIN_REQUEST_DEFINITION: Definition = {
-  name: 'join-request',
-  expires: 'required',
-  maxLifetime: 7_776_000,
-  deleters: ['author', 'body.to'],
-  readers: ['author', 'body.to'],
-  body: {
-    type: 'object',
-    fields: {
-      to: { type: 'identity', index: ['exact'] },
-      subject: { type: 'address', index: ['exact'] },
-      code: INVITATION_CODE,
-      content: { type: 'string', max: 10000 },
-    },
-    required: ['to', 'subject'],
-  },
-};
-
-/** kinds/invitation.md: a code that lets whoever has it into the space it's in. */
-export const INVITATION_DEFINITION: Definition = {
-  name: 'invitation',
-  slot: RANDOM_SLOT,
-  readers: ['author', 'body.to'],
-  body: {
-    type: 'object',
-    fields: {
-      to: { type: 'identity', index: ['exact'] },
-      code: { ...INVITATION_CODE, index: ['exact'] },
-      role: { type: 'string', values: ['reader', 'writer', 'moderator'] },
-      once: { type: 'boolean' },
-      content: { type: 'string', max: 1000 },
-    },
-    required: ['to', 'code', 'role'],
   },
 };
 
@@ -1291,7 +1283,7 @@ export const REPOSITORY_STATE_DEFINITION: Definition = {
     fields: {
       manifest: {
         type: 'object',
-        fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 }, secret: { type: 'key', role: ['file'] } },
+        fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 } },
         required: ['cid', 'size'],
       },
       mirrors: MIRRORS,
@@ -1349,7 +1341,7 @@ const ISSUE_FIELDS: Record<string, Type> = {
 export const ISSUE_DEFINITION: Definition = {
   name: 'issue',
   slot: RANDOM_SLOT,
-  types: { image: image('either') },
+  types: { image: image('public') },
   body: { type: 'object', fields: ISSUE_FIELDS, required: ['repository', 'title', 'content'] },
 };
 
@@ -1357,7 +1349,7 @@ export const ISSUE_DEFINITION: Definition = {
 export const PULL_REQUEST_DEFINITION: Definition = {
   name: 'pull-request',
   slot: RANDOM_SLOT,
-  types: { image: image('either') },
+  types: { image: image('public') },
   body: {
     type: 'object',
     fields: {
@@ -1370,7 +1362,7 @@ export const PULL_REQUEST_DEFINITION: Definition = {
         type: 'array',
         of: {
           type: 'object',
-          fields: { cid: { type: 'cid' }, size: { type: 'integer', min: 1 }, secret: { type: 'key', role: ['file'] } },
+          fields: { cid: { type: 'cid' }, size: { type: 'integer', min: 1 } },
           required: ['cid', 'size'],
         },
         min: 1,
@@ -1412,13 +1404,12 @@ export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const ERASURE_KIND = kindOf(ERASURE_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
-export const SPACE_KIND = kindOf(SPACE_DEFINITION);
-export const MEMBER_KIND = kindOf(MEMBER_DEFINITION);
 export const HOMES_KIND = kindOf(HOMES_DEFINITION);
 
 /** The standard kinds, which nothing in the protocol depends on (kinds/README.md). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
 export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
+export const PRIVATE_FOLLOW_KIND = kindOf(PRIVATE_FOLLOW_DEFINITION);
 export const MUTE_KIND = kindOf(MUTE_DEFINITION);
 export const MUTED_WORDS_KIND = kindOf(MUTED_WORDS_DEFINITION);
 export const REPORT_KIND = kindOf(REPORT_DEFINITION);
@@ -1431,6 +1422,8 @@ export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const LIST_KIND = kindOf(LIST_DEFINITION);
 export const LIST_ITEM_KIND = kindOf(LIST_ITEM_DEFINITION);
+export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
+export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
 export const POLL_KIND = kindOf(POLL_DEFINITION);
 export const VOTE_KIND = kindOf(VOTE_DEFINITION);
 export const ACCOUNT_KIND = kindOf(ACCOUNT_DEFINITION);
@@ -1445,8 +1438,6 @@ export const ROOM_RECORD_KIND = kindOf(ROOM_RECORD_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
 export const ROOM_LEAVE_KIND = kindOf(ROOM_LEAVE_DEFINITION);
-export const JOIN_REQUEST_KIND = kindOf(JOIN_REQUEST_DEFINITION);
-export const INVITATION_KIND = kindOf(INVITATION_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const APP_KIND = kindOf(APP_DEFINITION);
 export const RELEASE_KIND = kindOf(RELEASE_DEFINITION);
@@ -1466,8 +1457,6 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
   deletion: DELETION_DEFINITION,
   erasure: ERASURE_DEFINITION,
   auth: AUTH_DEFINITION,
-  space: SPACE_DEFINITION,
-  member: MEMBER_DEFINITION,
   homes: HOMES_DEFINITION,
 };
 
@@ -1475,6 +1464,7 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   profile: PROFILE_DEFINITION,
   follow: FOLLOW_DEFINITION,
+  'private-follow': PRIVATE_FOLLOW_DEFINITION,
   mute: MUTE_DEFINITION,
   'muted-words': MUTED_WORDS_DEFINITION,
   report: REPORT_DEFINITION,
@@ -1487,6 +1477,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   repost: REPOST_DEFINITION,
   list: LIST_DEFINITION,
   'list-item': LIST_ITEM_DEFINITION,
+  'private-bookmark': PRIVATE_BOOKMARK_DEFINITION,
+  draft: DRAFT_DEFINITION,
   poll: POLL_DEFINITION,
   vote: VOTE_DEFINITION,
   account: ACCOUNT_DEFINITION,
@@ -1501,8 +1493,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   message: MESSAGE_DEFINITION,
   'message-reaction': MESSAGE_REACTION_DEFINITION,
   'room-leave': ROOM_LEAVE_DEFINITION,
-  'join-request': JOIN_REQUEST_DEFINITION,
-  invitation: INVITATION_DEFINITION,
   'channel-message': CHANNEL_MESSAGE_DEFINITION,
   'channel-request': CHANNEL_REQUEST_DEFINITION,
   site: SITE_DEFINITION,
@@ -1543,16 +1533,6 @@ export function isRootSigned(d: Definition | undefined): boolean {
   return d?.key === 'root';
 }
 
-/** Are records of this kind what a space is made of, itself and its members, which only its owner writes and removes (12 §1, §3, §4)? */
-export function isOfSpace(kind: string): boolean {
-  return kind === SPACE_KIND || kind === MEMBER_KIND;
-}
-
-/** Are records of this kind only ever public, as what they say is of an identity, to everyone (12 §2)? */
-export function isPublicOnly(kind: string): boolean {
-  return kind === KEY_KIND || kind === ENCRYPTION_KEY_KIND || kind === ERASURE_KIND || kind === AUTH_KIND || kind === HOMES_KIND;
-}
-
 /** Who may delete records of this kind, as its `deleters` names them: the author, unless it says otherwise (03 §3.6, 04 §5). */
 export function deletersOf(d: Definition): readonly string[] {
   return d.deleters ?? ['author'];
@@ -1572,10 +1552,9 @@ export function identitiesAt(paths: readonly string[], e: { author: string; slot
   });
 }
 
-/** The type of what a record of a kind holds at a path (03 §4): `author`, `space`, `slot` in an addressable kind, or `body.` and a field. Undefined for any other. */
+/** The type of what a record of a kind holds at a path (03 §4): `author`, `slot` in an addressable kind, or `body.` and a field. Undefined for any other. */
 function typeAt(d: Definition, path: string): Type | undefined {
   if (path === 'author') return { type: 'identity' };
-  if (path === 'space') return { type: 'address' };
   if (path === 'slot') return d.slot;
   const name = path.startsWith('body.') ? path.slice('body.'.length) : '';
   return Object.hasOwn(d.body.fields, name) ? d.body.fields[name] : undefined;
@@ -1583,7 +1562,6 @@ function typeAt(d: Definition, path: string): Type | undefined {
 
 /** Does every record of a kind have something at a path `typeAt` knows? */
 function alwaysAt(d: Definition, path: string): boolean {
-  if (path === 'space') return false;
   return !path.startsWith('body.') || (d.body.required ?? []).includes(path.slice('body.'.length));
 }
 
@@ -1591,7 +1569,7 @@ function alwaysAt(d: Definition, path: string): boolean {
 function checkWho(d: Definition, paths: readonly string[], where: string): void {
   for (const p of paths) {
     if (p === 'slot' && d.slot === undefined) fail('invalid', `${where}: a regular kind has no slot`);
-    const t = p === 'space' ? undefined : typeAt(d, p);
+    const t = typeAt(d, p);
     if (t === undefined) fail('invalid', `${where}: ${p} is neither author, slot nor body. and a field`);
     if (p === 'author' && d.key === 'null') fail('invalid', `${where}: not author in a kind with key null, whose records are nobody's`);
     if (t.type !== 'identity' && !(t.type === 'array' && t.of!.type === 'identity')) fail('invalid', `${where}: ${p} is not of type identity, or an array of them`);
@@ -2060,7 +2038,7 @@ export function checkDefinition(x: unknown): IndexMap {
     if (d.readers !== undefined) fail('invalid', 'definition.unlisted: not with readers');
   }
   for (const p of d.slot?.from ?? []) {
-    if (p === 'slot' || typeAt(d, p) === undefined) fail('invalid', `definition.slot.from: ${p} is neither author, space nor body. and a field`);
+    if (p === 'slot' || typeAt(d, p) === undefined) fail('invalid', `definition.slot.from: ${p} is neither author nor body. and a field`);
   }
   for (const p of d.scope ?? []) {
     if (p === 'slot' && d.slot === undefined) fail('invalid', 'definition.scope: a regular kind has no slot');
@@ -2078,6 +2056,8 @@ export function checkDefinition(x: unknown): IndexMap {
     if (d.key === 'null') why('an author, so not key null');
     if (d.readers !== undefined) why('no readers');
     if (d.unlisted !== undefined) why('no unlisted');
+    // A signing key may be stolen, so none deletes everything (04 §5.1).
+    if (d.key !== 'root' && Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).type === 'identity' && (t.type === 'array' ? t.of! : t).deletes)) why('key root, if what it deletes is an identity\'s');
   }
   if (out.paths.size > MAX_INDEX_PATHS) fail('invalid', `definition: indexes ${out.paths.size} paths, more than ${MAX_INDEX_PATHS}`);
   checked.set(x, out.paths);
@@ -2089,7 +2069,7 @@ export function checkDefinition(x: unknown): IndexMap {
  * record with only what is at the paths `from` names, and a `body` only if
  * any of that is in it. Undefined if the slot has no `from`.
  */
-export function slotFrom(d: Definition, e: { author: string; space?: string; body: Record<string, unknown> }): string | undefined {
+export function slotFrom(d: Definition, e: { author: string; body: Record<string, unknown> }): string | undefined {
   if (d.slot?.from === undefined) return undefined;
   const o: Record<string, unknown> = {};
   const body: Record<string, unknown> = {};

@@ -57,17 +57,10 @@ Each person has one list of these, at a slot that every app knows:
 | `bookmarks` | `bookmarks` | Where an app puts a bookmark, unless told where |
 | `pinned` | `pinned` | What their profile shows first. Items by someone else are ignored |
 
-## Private lists
+## Private bookmarks
 
-A list, with all its items, MAY be in a hidden space that only its author is in
-([12 §1.1](../spec/12-spaces.md#11-owners)). Clients SHOULD put bookmarks there
-unless the user wants them seen. They MUST NOT put items of a private list
-in public: an item names its list and what's on it.
-
-## In a space
-
-In a space with members, those who may publish there may add to each other's lists
-([Whose items count](list-item.md#whose-items-count)).
+A list is public, and says what someone reads. So clients SHOULD keep bookmarks as
+[Private bookmark](private-bookmark.md)s, unless the user wants them seen.
 
 ## Queries
 
@@ -101,7 +94,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -113,7 +105,6 @@ The exact definition, whose hash is the kind's id
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },

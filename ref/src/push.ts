@@ -14,26 +14,26 @@ import type { AnkhRecord } from './record.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** How long a registration lasts unless renewed: the least a relay may give it (14 §1.1). */
+/** How long a registration lasts unless renewed: the least a relay may give it (13 §1.1). */
 export const REGISTRATION_MS = 30 * DAY_MS;
-/** How old a record may be and still be pushed (14 §3.1). */
+/** How old a record may be and still be pushed (13 §3.1). */
 export const PUSH_MAX_AGE_MS = 3 * DAY_MS;
-/** How long a push service keeps a push for a device it can't reach, in seconds (14 §3.2). */
+/** How long a push service keeps a push for a device it can't reach, in seconds (13 §3.2). */
 export const PUSH_TTL = 259_200;
-/** The least pushes a relay sends to one registration before it may hold back (14 §3.1), within `PUSH_WINDOW_MS`. */
+/** The least pushes a relay sends to one registration before it may hold back (13 §3.1), within `PUSH_WINDOW_MS`. */
 export const PUSH_BURST = 30;
 export const PUSH_WINDOW_MS = 10 * 60 * 1000;
-/** The length of every push's body (14 §3.2). */
+/** The length of every push's body (13 §3.2). */
 export const PUSH_BODY_BYTES = 2_800;
 /** What Web Push adds to a message: a header of 86 bytes, a byte that ends it, and a tag of 16. */
 const HEADER_BYTES = 86;
 const OVERHEAD = HEADER_BYTES + 1 + 16;
-/** The longest message that fits (14 §3.3). */
+/** The longest message that fits (13 §3.3). */
 export const PUSH_MESSAGE_BYTES = PUSH_BODY_BYTES - OVERHEAD;
 /** The record size a body's header states, which is only an upper bound (RFC 8291 §4). */
 const RECORD_SIZE = 4_096;
 
-/** Where to push, and the keys to do it with (14 §2). */
+/** Where to push, and the keys to do it with (13 §2). */
 export interface PushTarget {
   url: string;
   p256dh: string;
@@ -41,14 +41,14 @@ export interface PushTarget {
   vapid: string;
 }
 
-/** What an app sends to `POST /push` (14 §1.1). */
+/** What an app sends to `POST /push` (13 §1.1). */
 export interface PushRegistration {
   name: string;
   target: PushTarget;
   queries: Record<string, Pick<Query, 'where' | 'accept'>>;
 }
 
-/** What `GET /push` says of a registration (14 §1.2). */
+/** What `GET /push` says of a registration (13 §1.2). */
 export interface ListedRegistration {
   id: string;
   name: string;
@@ -59,7 +59,7 @@ export interface ListedRegistration {
   expires: string;
 }
 
-/** What a push says (14 §3.3): with neither `record` nor `id`, that there may be more than it says. */
+/** What a push says (13 §3.3): with neither `record` nor `id`, that there may be more than it says. */
 export interface PushMessage {
   relay: string;
   identity: string;
@@ -68,7 +68,7 @@ export interface PushMessage {
   id?: string;
 }
 
-/** A registration's id: the CID of its target's URL (14 §1.1). */
+/** A registration's id: the CID of its target's URL (13 §1.1). */
 export function registrationId(url: string): string {
   return rawCid(utf8(url));
 }
@@ -79,7 +79,7 @@ function bytes(x: unknown, length: number, what: string): Uint8Array {
   return b;
 }
 
-/** Is this a target's URL (14 §2)? `loopback` lets in `http`, for tests on one machine. */
+/** Is this a target's URL (13 §2)? `loopback` lets in `http`, for tests on one machine. */
 function checkTargetUrl(x: unknown, loopback: boolean): void {
   if (typeof x !== 'string' || x.length > 2_048 || !URL.canParse(x)) fail('invalid', 'target.url: must be a URL of at most 2,048 characters');
   const u = new URL(x);
@@ -87,7 +87,7 @@ function checkTargetUrl(x: unknown, loopback: boolean): void {
   if (u.username !== '' || u.password !== '' || x.includes('#')) fail('invalid', 'target.url: has no user info or fragment');
 }
 
-/** Check a target (14 §2). Throws `invalid:`. */
+/** Check a target (13 §2). Throws `invalid:`. */
 export function checkPushTarget(x: unknown, o: { loopback?: boolean } = {}): PushTarget {
   if (!isObject(x)) fail('invalid', 'target is an object');
   expectMembers(x, ['url', 'p256dh', 'auth', 'vapid'], [], 'target');
@@ -99,7 +99,7 @@ export function checkPushTarget(x: unknown, o: { loopback?: boolean } = {}): Pus
   return x as unknown as PushTarget;
 }
 
-/** Check what an app registers (14 §1.1), its queries too. Throws `invalid:`, or `too-large:` or `unsupported:` over a limit. */
+/** Check what an app registers (13 §1.1), its queries too. Throws `invalid:`, or `too-large:` or `unsupported:` over a limit. */
 export function checkRegistration(x: unknown, limits: RelayLimits = LIMIT_FLOORS, o: { loopback?: boolean } = {}): PushRegistration {
   if (!isObject(x)) fail('invalid', 'a registration is an object');
   expectMembers(x, ['name', 'target', 'queries'], [], 'registration');
@@ -117,7 +117,7 @@ export function checkRegistration(x: unknown, limits: RelayLimits = LIMIT_FLOORS
   return x as unknown as PushRegistration;
 }
 
-/** The message of a push (14 §3.3), its record whole if it fits, and otherwise by id. Without a record, a catch-up. */
+/** The message of a push (13 §3.3), its record whole if it fits, and otherwise by id. Without a record, a catch-up. */
 export function pushMessage(relay: string, identity: string, queries: string[], record?: AnkhRecord): PushMessage {
   const base = { relay, identity, queries };
   if (record === undefined) return base;
@@ -172,12 +172,12 @@ export function decryptWebPush(own: { secretKey: Uint8Array; auth: Uint8Array },
   return padded.slice(0, end);
 }
 
-/** The body of a push (14 §3.2): a message, encrypted to a target. */
+/** The body of a push (13 §3.2): a message, encrypted to a target. */
 export function encryptPush(target: PushTarget, m: PushMessage, random?: { secretKey?: Uint8Array; salt?: Uint8Array }): Uint8Array {
   return encryptWebPush(target, utf8(canonical(m)), PUSH_BODY_BYTES, random);
 }
 
-/** The message in a push, checked for its form, but not its record, which is checked as any other (14 §4). */
+/** The message in a push, checked for its form, but not its record, which is checked as any other (13 §4). */
 export function decryptPush(own: { secretKey: Uint8Array; auth: Uint8Array }, body: Uint8Array): PushMessage {
   const m = parseJson(decryptWebPush(own, body));
   if (!isObject(m) || typeof m.relay !== 'string' || typeof m.identity !== 'string' || !Array.isArray(m.queries) || !m.queries.every((q) => typeof q === 'string')) {
@@ -186,12 +186,12 @@ export function decryptPush(own: { secretKey: Uint8Array; auth: Uint8Array }, bo
   return m as unknown as PushMessage;
 }
 
-/** The public key, in base64url, that a push service is given of a target's `vapid` (14 §2). */
+/** The public key, in base64url, that a push service is given of a target's `vapid` (13 §2). */
 export function vapidPublicKey(vapid: string): string {
   return b64u.encode(p256.getPublicKey(b64u.decode(vapid), false));
 }
 
-/** A new target for a push service's URL, and what the app keeps to open what comes to it (14 §2). */
+/** A new target for a push service's URL, and what the app keeps to open what comes to it (13 §2). */
 export function createPushTarget(url: string): { target: PushTarget; own: { secretKey: Uint8Array; auth: Uint8Array } } {
   const secretKey = p256.utils.randomSecretKey();
   const auth = randomBytes(16);

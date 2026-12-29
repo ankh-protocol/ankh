@@ -1,11 +1,11 @@
 // kinds/report.md: reports, which only their author and those they're to are
-// served, in public and in a space, and which say nothing once deleted.
+// served, and which say nothing once deleted.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { DELETION_KIND, MEMBER_KIND, REPORT_KIND, SPACE_KIND } from '../src/kinds.ts';
-import type { AnkhRecord, Body } from '../src/record.ts';
+import { DELETION_KIND, REPORT_KIND } from '../src/kinds.ts';
+import type { AnkhRecord } from '../src/record.ts';
 import type { Filter } from '../src/query.ts';
 import type { Store } from '../src/store.ts';
 import { K, makeIdentity, record, storeWith, T0, text, type TestIdentity } from './helpers.ts';
@@ -13,10 +13,9 @@ import { K, makeIdentity, record, storeWith, T0, text, type TestIdentity } from 
 const ana = makeIdentity('reports/ana');
 const ben = makeIdentity('reports/ben');
 const operator = makeIdentity('reports/operator');
-const club = makeIdentity('reports/club');
 const mod = makeIdentity('reports/mod');
 const NOW = T0 + 1_000_000;
-const everyone = [ana, ben, operator, club, mod];
+const everyone = [ana, ben, operator, mod];
 
 const publish = (s: Store, ...records: AnkhRecord[]) => {
   for (const r of records) assert.deepEqual(s.publish(r, r.author), { ok: true });
@@ -47,20 +46,10 @@ test('a report is served to its author and whom it\'s to, and not to whoever it\
   assert.ok(!JSON.stringify(seen).includes(ben.identity));
 });
 
-test('a report in a space is served to the moderators it names, and not to its other members or the relay\'s operator', () => {
+test('a report to several is served to each of them, and not to a relay\'s operator whom it isn\'t to', () => {
   const s = storeWith(NOW, everyone);
-  const space = formatAddress(club.identity, SPACE_KIND, 'club');
-  const inClub = (who: TestIdentity, kind: string, slot: string, at: number, body: Body) => record(who, { kind, slot, space, at, body });
-  publish(s,
-    inClub(club, SPACE_KIND, 'club', 0, { relays: ['https://relay.example.com'] }),
-    ...([[ana, 'writer'], [ben, 'writer'], [mod, 'moderator']] as const).map(([who, role]) => inClub(club, MEMBER_KIND, who.identity, 0, { role })),
-  );
-  const report = inClub(ana, REPORT_KIND, 'c6pwz2ynr4gte', 1, { to: [club.identity, mod.identity], subject: ben.identity, reason: 'harassment' });
+  const report = record(ana, { kind: REPORT_KIND, slot: 'c6pwz2ynr4gte', at: 1, body: { to: [ben.identity, mod.identity], subject: 'https://example.com/why-ankh', reason: 'harassment' } });
   publish(s, report);
-
-  const anywhere = { space: { $exists: true } };
-  for (const who of [ana, club, mod]) assert.deepEqual(found(s, anywhere, who), [report.id], who.name);
-  for (const who of [ben, operator]) assert.deepEqual(found(s, anywhere, who), [], who.name);
-  // A filter that doesn't name the space finds none (12 §6.2).
-  assert.deepEqual(found(s, {}, mod), []);
+  for (const who of [ana, ben, mod]) assert.deepEqual(found(s, {}, who), [report.id], who.name);
+  assert.deepEqual(found(s, {}, operator), []);
 });

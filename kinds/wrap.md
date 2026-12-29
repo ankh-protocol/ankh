@@ -64,7 +64,7 @@ devices get it, each sealed alone to that identity's current encryption key
 ## Reading
 
 Have the signer decrypt it
-([13 §3.4](../spec/13-signers.md#34-decrypt)), giving it the definitions of `wrap`
+([12 §3.4](../spec/12-signers.md#34-decrypt)), giving it the definitions of `wrap`
 and of the kind that `kind` names, and validate the record inside. If
 either fails, ignore the wrap, but you may say that the key is missing. Two
 wraps of the same record are one.

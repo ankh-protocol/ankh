@@ -22,7 +22,7 @@ export function use(identity: string): void {
 
 type Provider = (request: SignerRequest) => Promise<unknown>;
 
-/** A browser extension's signer, if there's one (13 §5.2). */
+/** A browser extension's signer, if there's one (12 §5.2). */
 export const extension = (): Provider | undefined => (window as { ankh?: { signer?: Provider } }).ankh?.signer;
 
 /** Has an account's signer do something. */

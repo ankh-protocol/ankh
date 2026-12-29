@@ -1,4 +1,4 @@
-// A gateway (14 §5): a push service, as relays see it, that passes pushes on
+// A gateway (13 §5): a push service, as relays see it, that passes pushes on
 // to Apple and Google. It keeps nothing: the URL it gives a device has its
 // token in it, encrypted so that only the gateway can read it, with the key
 // that pushes to it must be signed with.
@@ -97,7 +97,7 @@ export function createGateway(c: GatewayConfig): Server {
     answer(res, 201, { url });
   }
 
-  /** `POST /push/…`, from a relay (14 §3.2). */
+  /** `POST /push/…`, from a relay (13 §3.2). */
   async function push(req: IncomingMessage, res: ServerResponse, sealed: string): Promise<void> {
     const s = unseal(sealed);
     const platform = s && c.platforms[s.platform];

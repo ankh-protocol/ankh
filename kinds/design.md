@@ -28,7 +28,7 @@ In short:
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
   what they hold (`image`, `poll`, `link`).
 - `source` isn't a field for what a record is a copy of, as every record can say that
-  itself ([02 §2.11](../spec/02-records.md#211-source)). In a body it's where the source
+  itself ([02 §2.10](../spec/02-records.md#210-source)). In a body it's where the source
   code is, as in an [App](app.md).
 - Members added to open bodies or objects: names that won't collide
   (`dittoTheme`, not `theme`).
@@ -50,12 +50,12 @@ In short:
   of a URI (the version seen, relay hints, a preview) goes in `refs`
   ([References](fields.md#references)).
 
-  A record's own people (its author, a space's members) are
+  A record's own people (its author, whom it's to) are
   `identity`. The people a body talks about are URIs, in
   `mentions`, so an account elsewhere is named as an Ankh identity is.
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
-  - If the target can only be an identity, it's the slot: a space's member.
+  - If the target can only be an identity, it's the slot: a [Standing](standing.md).
   - If it can be anything with a URI, it's in `subject`, and the slot is a
     `cid` made `from` `["body.subject"]`: reactions, reposts, follows. One kind
     is for people, records and the rest of the web alike. The URI itself may
@@ -65,8 +65,8 @@ In short:
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists, sites |
-| One per target | the target's identity; or made from `subject` | members of a space; reactions, reposts, follows, labels, votes |
-| New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports |
+| One per target | the target's identity; or made from `subject` | standings; reactions, reposts, follows, labels, votes |
+| New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports, drafts |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
 (`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits. Their
@@ -107,11 +107,12 @@ kind of its own, in an `encrypted` field
 ([03 §5.19](../spec/03-definitions.md#519-encrypted)):
 
 - **The kind is what people allow apps to decrypt**
-  ([13 §4](../spec/13-signers.md#4-permissions)). Name it for the app and what's in it,
+  ([12 §4](../spec/12-signers.md#4-permissions)). Name it for the app and what's in it,
   `example-notes` not `data`. What is more sensitive than the rest gets its own
   kind, so allowing settings never allows passwords.
-- What several apps share, such as private bookmarks, has one kind for all of
-  them.
+- What several apps share, such as
+  [Private bookmark](private-bookmark.md)s and [Draft](draft.md)s, has one kind for
+  all of them.
 - Give it `readers` `["author"]` ([08 §12](../spec/08-queries.md#12-readers)), so
   nobody but relays learns the record exists. They still see its kind, slot and
   times.
@@ -119,10 +120,7 @@ kind of its own, in an `encrypted` field
   slot of what they delete ([04 §5](../spec/04-versions.md#5-deletion)). So one that
   is about a person or a thing has a random slot, not one made from its target,
   which anyone could guess and check, as a [Mute](mute.md#writing) and a
-  [Report](report.md#writing) do. Only a
-  kind whose records MUST be in a hidden personal space
-  ([12 §1.1](../spec/12-spaces.md#11-owners)) may have its target as the slot, as
-  nobody else sees deletions there: [Known accounts](known-accounts.md#when-to-write-it).
+  [Private follow](private-follow.md#writing) do.
 - What a relay is to use for its user, such as whom to leave out, it has to read.
   That goes in an indexed field, not an `encrypted` one, still with `readers`
   `["author"]`: only the author's own queries can join it.

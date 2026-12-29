@@ -7,9 +7,9 @@ for editors, validators and code generators.
 
 | File | Has |
 | --- | --- |
-| [`ankh.schema.json`](ankh.schema.json) | A schema under `$defs` for each of: records and `meta` ([02](../../spec/02-records.md)), definitions ([03](../../spec/03-definitions.md)), queries, filters and their answers ([08](../../spec/08-queries.md)), errors, relay information and challenges ([07](../../spec/07-relays.md), [10](../../spec/10-policy.md)), registrations and pushes ([14](../../spec/14-push.md)), what file servers are asked and answer ([15](../../spec/15-files.md)), and what signers are asked and answer ([13](../../spec/13-signers.md)) |
+| [`ankh.schema.json`](ankh.schema.json) | A schema under `$defs` for each of: records and `meta` ([02](../../spec/02-records.md)), definitions ([03](../../spec/03-definitions.md)), queries, filters and their answers ([08](../../spec/08-queries.md)), errors, relay information and challenges ([07](../../spec/07-relays.md), [10](../../spec/10-policy.md)), registrations and pushes ([13](../../spec/13-push.md)), what file servers are asked and answer ([14](../../spec/14-files.md)), and what signers are asked and answer ([12](../../spec/12-signers.md)) |
 | [`openapi.json`](openapi.json) | Every endpoint of a relay ([07 §1.2](../../spec/07-relays.md#12-endpoints)), with what it takes, answers and refuses. The same schemas are in it |
-| [`files.openapi.json`](files.openapi.json) | Those of a file server ([15 §1](../../spec/15-files.md#1-a-file-server)), in the same way |
+| [`files.openapi.json`](files.openapi.json) | Those of a file server ([14 §1](../../spec/14-files.md#1-a-file-server)), in the same way |
 
 - **The specification is the authority.** A schema can't say everything: that
   a signature is good, say, or that a definition's paths lead somewhere. What

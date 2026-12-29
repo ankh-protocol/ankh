@@ -1,4 +1,4 @@
-// Asks the user what an app elsewhere wants of their accounts (13 §4), on
+// Asks the user what an app elsewhere wants of their accounts (12 §4), on
 // whatever page of the site they have open: in all its tabs, and the first
 // answer counts. The worker of one tab does the rest (ops.ts).
 
@@ -17,12 +17,11 @@ const GUARD_MS = 600;
 const appName = ({ claims }: Asking) => claims.name ?? 'An app';
 
 /** What a permission lets an app do, in words. */
-function describe({ method, name, kind, space, info, slot, body }: Extract<Asking, { is: 'connect' }>['permissions'][number]): string {
+function describe({ method, name, kind, info, slot, body }: Extract<Asking, { is: 'connect' }>['permissions'][number]): string {
   const what = name ? name.replaceAll('-', ' ') : `kind …${kind?.slice(-6)}`;
   if (method === 'derive') return info === undefined ? 'Get any secret of its own' : `Get its secret “${info}”`;
   if (method !== 'sign' && method !== 'decrypt') return method;
   const where = [
-    ...(space === true ? ['in any space'] : space === undefined ? [] : [`in ${space}`]),
     ...(slot === undefined ? [] : [`at “${slot}”`]),
     ...(body && Object.keys(body).length > 0 ? [`with ${JSON.stringify(body)}`] : []),
   ].join(', ');
@@ -89,8 +88,7 @@ function next() {
     }
   } else {
     const { question: q } = ask;
-    if (q.deletes === 'everything') dialog.append(el('p', 'This deletes everything of an identity’s in a space, for good.', 'wrong'));
-    else if (q.deletes > 0) dialog.append(el('p', `This deletes ${q.deletes === 1 ? 'a record' : `${q.deletes} records`}, for good.`, 'wrong'));
+    if (q.deletes > 0) dialog.append(el('p', `This deletes ${q.deletes === 1 ? 'a record' : `${q.deletes} records`}, for good.`, 'wrong'));
     const content = q.record?.body.content;
     if (typeof content === 'string') dialog.append(el('blockquote', content));
     else if (Object.keys(q.scope).length > 0) dialog.append(el('p', Object.entries(q.scope).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n'), 'scope'));
@@ -102,7 +100,7 @@ function next() {
       dialog.append(details);
     }
     act(q.method === 'sign' ? 'Sign it' : 'Allow', () => 'once');
-    if (ask.always && !(q.deletes === 'everything' || q.deletes > 0)) act(`Always allow ${ask.question.kinds.map((k) => k.replaceAll('-', ' ')).join(', ')}`, () => 'always', true);
+    if (ask.always && q.deletes === 0) act(`Always allow ${ask.question.kinds.map((k) => k.replaceAll('-', ' ')).join(', ')}`, () => 'always', true);
     act('Decline', () => 'no', true);
   }
   dialog.append(acts);

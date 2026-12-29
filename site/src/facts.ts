@@ -25,13 +25,6 @@ export const FACTS: Record<SignName, Facts> = {
       'In a tale of the Middle Kingdom, a peasant who has been robbed complains to an official so well that he’s kept waiting, through nine speeches, just so that they can be written down. He wins in the end.',
     ],
   },
-  A30: {
-    read: 'Often silent: put after words for praise and pleading.',
-    facts: [
-      'Hands raised, palms outward, was how you came before a god or a king.',
-      'Ordinary people couldn’t go far into a temple. Some had themselves carved on small stelae in this pose, a few with rows of ears on them, so that the god would be sure to hear.',
-    ],
-  },
   A32: {
     read: 'Often silent: put after words for dancing and joy.',
     facts: [
@@ -229,6 +222,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Kings are shown holding out a tiny figure of her to the gods, as the best thing they had to give.',
     ],
   },
+  H8: {
+    read: 'Read sa in some titles: “son”. It’s also put after the names of goddesses.',
+    facts: [
+      'A word for “egg”, suhet, ends in it, and people spoke of a child in the womb as in the egg.',
+      'Akhenaten’s hymn to the sun marvels at the chick that speaks in its shell, and is given breath there to keep it alive.',
+    ],
+  },
   L1: {
     read: 'Read kheper: “to become”, “to come into being”.',
     facts: [
@@ -378,13 +378,6 @@ export const FACTS: Record<SignName, Facts> = {
       'Each morning a priest broke the clay seal on a god’s shrine, opened its doors, and greeted the statue inside.',
     ],
   },
-  O49: {
-    read: 'Read niut: “town”.',
-    facts: [
-      'It’s a map: a round wall, with streets crossing inside. It follows the names of towns, and of Egypt itself.',
-      'Thebes was so great that people just called it “the City”. The Bible’s name for it, No, comes from this word.',
-    ],
-  },
   O51: {
     read: 'Put after shenut: “granary”.',
     facts: [
@@ -441,6 +434,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'The seal is a small carved cylinder. Rolled over wet clay, it printed its owner’s name. The king’s sealer was among the most powerful people in Egypt.',
       'The doors of the second shrine around Tutankhamun were tied shut with cord and sealed with clay. The knot was still unbroken when Howard Carter reached it, more than 3,200 years later.',
+    ],
+  },
+  S24: {
+    read: 'Read tjes: “knot”, “to tie”.',
+    facts: [
+      'To tie, to join and to put in order were one word. So it also stood for a saying: words tied together.',
+      'Knots were magic. Spells say how many to tie in a cord, and what to say over each, before it’s worn against harm.',
     ],
   },
   S34: {

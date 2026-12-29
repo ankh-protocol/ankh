@@ -35,12 +35,8 @@ There is no `mentions`, so nobody is told that they're on a list.
 
 ## Whose items count
 
-| Its list is | Items that count are by |
-| --- | --- |
-| public | the list's author. Anyone can publish others, and clients MUST ignore them |
-| in a space | the list's author, and whoever may publish in the space. The items are in the same space |
-
-So queries for a public list name its author.
+Only those by the list's author. Anyone can publish others, and clients MUST ignore
+them, so queries for a list name its author.
 
 ## Order
 
@@ -86,7 +82,6 @@ The exact definition, whose hash is the kind's id
         "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
         "cid": { "type": "cid" },
         "size": { "type": "integer", "min": 1, "max": 524288 },
-        "secret": { "type": "key", "role": ["file"] },
         "width": { "type": "integer", "min": 1 },
         "height": { "type": "integer", "min": 1 },
         "thumbhash": { "type": "base64url", "min": 23, "max": 48 },
@@ -98,7 +93,6 @@ The exact definition, whose hash is the kind's id
             "type": { "type": "string", "max": 64, "pattern": "image/[a-z0-9.+\\-]+" },
             "cid": { "type": "cid" },
             "size": { "type": "integer", "min": 1 },
-            "secret": { "type": "key", "role": ["file"] },
             "width": { "type": "integer", "min": 1 },
             "height": { "type": "integer", "min": 1 }
           },

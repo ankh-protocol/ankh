@@ -45,7 +45,7 @@ It's the votes counted by [the rules of a vote](vote.md#which-count).
   can leave votes out ([08 §11](../spec/08-queries.md#11-counts)). Clients
   MUST NOT decide anything by a count alone.
 - **To know whom it asked**, count only the votes of some: those someone follows,
-  a space's members, or those with a [Standing](standing.md).
+  or those with a [Standing](standing.md).
 - Votes are public, with who cast them. Clients SHOULD say so before the first.
 
 ## Queries
