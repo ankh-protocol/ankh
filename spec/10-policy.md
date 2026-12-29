@@ -133,8 +133,8 @@ out:
 | `maxQueryBytes` | A query's body, before any `Content-Encoding`; over it, `too-large` | 4,194,304 |
 | `maxConditions` | Operators in all of a query's filters: each that starts with `$`, but `$from` and `$select`, and each value compared by itself | 100 |
 | `maxQueryValues` | Values per `$in`, `$nin`, `$all`, `$only`, include | 1,000 |
-| `maxSubqueries` | Subqueries per query, also those in one another ([08 §8](08-queries.md#8-joins)) | 4 |
-| `maxSubqueryValues` | Values of all of a query's subqueries | 10,000 |
+| `maxSubqueries` | Subqueries per query, also those in one another, the same one counted once ([08 §8](08-queries.md#8-joins)) | 4 |
+| `maxSubqueryValues` | Values of all of a query's subqueries, the same one's counted once | 10,000 |
 | `maxIncludes` | Includes per query ([08 §9](08-queries.md#9-includes)) | 8 |
 | `maxIncluded` | Records they find for a page | 1,000 |
 | `maxScheduled` | Records an identity has scheduled, failed ones too ([07 §7](07-relays.md#7-scheduled-records)) | 100 |

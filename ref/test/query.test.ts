@@ -370,7 +370,7 @@ test('subquery limits: count, however nested, and values, refused rather than tr
   const nested = (n: number): object => (n === 1 ? follows : { $from: { kind: K.follow, author: { $in: nested(n - 1) } }, $select: 'body.subject' });
   assert.doesNotThrow(() => s.query({ where: { author: { $in: nested(4) } } }));
   assert.match(err(() => s.query({ where: { author: { $in: nested(5) } } })), /^unsupported: more than 4 subqueries/);
-  assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map(() => ({ author: { $in: follows } })) } })), /^unsupported: more than 4 subqueries/);
+  assert.match(err(() => s.query({ where: { $or: [1, 2, 3, 4, 5].map((n) => ({ author: { $in: { ...follows, $from: { ...follows.$from, slot: String(n) } } } })) } })), /^unsupported: more than 4 subqueries/);
 });
 
 test('invalid queries', () => {
@@ -550,6 +550,20 @@ test('a filter on one record has no limit of values: every verifier must decide 
   const ids = Array.from({ length: DEFAULT_LIMITS.maxQueryValues + 1 }, (_, i) => `v${i}`);
   assert.doesNotThrow(() => checkRecordFilter({ slot: { $in: ids } }));
   assert.throws(() => checkQuery({ where: { slot: { $in: ids } } }), /unsupported/);
+});
+
+test('the same subquery counts once towards the limits, wherever it is in a query (10 §1.2)', () => {
+  const s = world();
+  const mine = post(ana, { body: text('hello') });
+  put(s, mine, ...[ben, cat, dan].map((x) => post(ana, following(x.identity))));
+  const follows = { $from: { kind: K.follow, author: ana.identity }, $select: 'body.subject' };
+  const same = { $select: 'body.subject', $from: { author: ana.identity, kind: K.follow } };
+  const where = { kind: K.statement, author: { $nin: follows }, $or: [{ client: { $nin: same } }, { slot: { $in: follows } }] };
+  const q = { where, include: [{ where: { kind: K.profile, slot: '', author: { $in: { $select: 'author' }, $nin: same } } }] };
+  const limits = { ...DEFAULT_LIMITS, maxSubqueries: 1, maxSubqueryValues: 3 };
+  assert.deepEqual(s.page(q, { limits }).records.map((e) => e.id), [mine.id]);
+  assert.throws(() => s.page(q, { limits: { ...limits, maxSubqueryValues: 2 } }), /more than 2 values/);
+  assert.throws(() => s.page({ where: { ...where, slot: { $nin: { ...follows, $select: 'author' } } } }, { limits }), /more than 1 subqueries/);
 });
 
 test('live queries say what is gone: deleted, or replaced by what doesn\'t match (08 §10.1)', () => {

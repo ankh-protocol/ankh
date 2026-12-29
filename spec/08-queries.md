@@ -264,7 +264,8 @@ too, which match nothing, but count towards the limits.
    versions.
 2. Sees only what this client could, with the query's `accept`.
 3. May nest, within the limits in [10 §1.2](10-policy.md#12-limits).
-4. Too many values: `unsupported`. **Never truncate.**
+4. Too many values: `unsupported`. **Never truncate.** The same subquery (of the
+   same canonical form) counts once towards the limits, however often a query has it.
 5. In a subscription, sets track arrivals, replacements, deletions and
    expirations; new values apply to later records only.
 

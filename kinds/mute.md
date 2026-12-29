@@ -72,7 +72,7 @@ it. What comes from other relays, the client leaves out by itself.
 
 **With thousands of mutes**, such a query may be over the relay's
 `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)), which each
-subquery in it counts towards. Then a client SHOULD leave out subqueries, that
+different subquery in it counts towards. Then a client SHOULD leave out subqueries, that
 of muted authors last, and hide the rest itself.
 
 ## Definition

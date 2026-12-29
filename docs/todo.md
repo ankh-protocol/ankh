@@ -71,11 +71,6 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
   ([Connection message](../kinds/connection-message.md)). If a request
   could carry several `auth` records, and read as any of them, one would do.
   Which would then be challenged, limited, or taken as who publishes?
-- **Does a repeated subquery count once?** Leaving out who and what is muted takes
-  the same one up to three times ([Notifications](../kinds/feeds.md#notifications)),
-  and each counts towards `maxSubqueries` and `maxSubqueryValues`
-  ([10 §1.2](../spec/10-policy.md#12-limits)). So at the least limits, whoever mutes
-  over 3,333 gets fewer left out.
 - **Queries that read too much.** A relay may refuse only what's over a limit it
   lists ([10 §1.2](../spec/10-policy.md#12-limits)), but a subquery or a count
   within them can match millions of records, and neither can be cut short. The

@@ -52,6 +52,7 @@ import {
   matches,
   namesKind,
   namesValue,
+  newBudget,
   project,
   recordMeta,
   resolveSubqueries,
@@ -62,6 +63,7 @@ import {
   type Accept,
   type AcceptMember,
   type Answer,
+  type Budget,
   type Fields,
   type Filter,
   type Lookup,
@@ -1080,7 +1082,7 @@ export class Store {
    * A filter's subqueries replaced by what they find, as `viewer` may see, with
    * the query's `accept` (08 §8 rule 2). What each found is added to `joined`.
    */
-  private resolve(q: Pick<Query, 'where' | 'accept'>, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }, joined: Joined[] = []): Filter {
+  private resolve(q: Pick<Query, 'where' | 'accept'>, limits: QueryLimits, viewer: string | undefined, budget: Budget = newBudget(), joined: Joined[] = []): Filter {
     const accept = acceptOf(q);
     const run = (from: Filter, select: string) => {
       // Who asks matters only where it decides what they may read (08 §12).
@@ -1102,7 +1104,7 @@ export class Store {
   }
 
   /** A query checked, its subqueries resolved, and how to read it. */
-  private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget = { values: 0 }, joined: Joined[] = []): Read {
+  private prepare(q: Query, limits: QueryLimits, viewer: string | undefined, budget: Budget = newBudget(), joined: Joined[] = []): Read {
     const accept = acceptOf(q);
     const where = this.resolve(q, limits, viewer, budget, joined);
     const search = where.$text as string | undefined;
@@ -1119,7 +1121,7 @@ export class Store {
   /** A query and its includes, all checked, ready to read. Their subqueries share the limit on values (08 §8). */
   private prepareAll(q: Query, limits: QueryLimits, viewer: string | undefined, joined: Joined[] = []): { read: Read; includes: Including[] } {
     this.checkReaders(q, viewer);
-    const budget = { values: 0 };
+    const budget = newBudget();
     const read = this.prepare(q, limits, viewer, budget, joined);
     const includes = (q.include ?? []).map((x): Including => {
       const lookup = lookupOf(x.where);

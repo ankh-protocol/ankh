@@ -6,7 +6,7 @@
 // been replaced by the sets they produce (see Store.query), and `project`
 // shapes a record as `fields` asks (see Store.answer).
 
-import { CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
+import { canonical, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
 import { deletedTargets, HEADER, MEMBERS, sizeOf, uriOf, valuesAt, type AnkhRecord } from './record.ts';
 import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
 import { checkSplit } from './sync.ts';
@@ -226,7 +226,8 @@ function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'st
 interface Check {
   limits: QueryLimits;
   meta: MetaFields;
-  subqueries: { count: number };
+  /** The subqueries so far, as canonical JSON: the same one again counts once (10 §1.2). */
+  subqueries: Set<string>;
   conditions: { count: number };
   /** A filter on one record by itself (03 §5.17): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
   standalone?: boolean;
@@ -337,11 +338,10 @@ function checkSubquery(s: Subquery, c: Check): void {
   if (!isObject(s) || Object.keys(s).some((k) => k !== '$from' && k !== '$select')) {
     fail('invalid', 'a subquery has $from and $select');
   }
-  c.subqueries.count++;
-  if (c.subqueries.count > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false, c);
   checkFilter(s.$from, c);
+  if (c.subqueries.add(canonical(s)).size > c.limits.maxSubqueries) fail('unsupported', `more than ${c.limits.maxSubqueries} subqueries`);
 }
 
 /** The values of a record at a path that a subquery or an include selects, arrays by their elements (08 §8). */
@@ -468,7 +468,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
     if (!['where', 'sort', 'limit', 'versions', 'distinct', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
-  const c: Check = { limits, meta, subqueries: { count: 0 }, conditions: { count: 0 } };
+  const c: Check = { limits, meta, subqueries: new Set(), conditions: { count: 0 } };
   checkFilter(q.where, c, false, true);
   if ('sort' in q) {
     if (!isObject(q.sort) || Object.keys(q.sort).length !== 1) fail('invalid', 'sort names one field');
@@ -507,7 +507,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
  * record and its kind's definition. Throws `invalid:`.
  */
 export function checkRecordFilter(f: unknown): Filter {
-  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, subqueries: { count: 0 }, conditions: { count: 0 }, standalone: true }, false, true);
+  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, subqueries: new Set(), conditions: { count: 0 }, standalone: true }, false, true);
   return f as Filter;
 }
 
@@ -912,19 +912,32 @@ export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean 
   return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: (x, name) => recordMeta(x, name, d) }, false) === true;
 }
 
+/** What a query's subqueries found so far, by their canonical JSON, and how many values, each subquery counted once however often it's there (10 §1.2). */
+export interface Budget {
+  values: number;
+  found: Map<string, Scalar[]>;
+}
+
+export const newBudget = (): Budget => ({ values: 0, found: new Map() });
+
 /**
  * Replace every subquery in a filter with the set of values it selects
  * (08 §8). `run` gives the values a path selects from the current versions
  * matching a filter, each once, and is called with filters whose own
  * subqueries are already replaced.
  */
-export function resolveSubqueries(f: Filter, run: (from: Filter, select: string) => Scalar[], limits: QueryLimits, budget = { values: 0 }): Filter {
+export function resolveSubqueries(f: Filter, run: (from: Filter, select: string) => Scalar[], limits: QueryLimits, budget: Budget = newBudget()): Filter {
   const resolveOps = (ops: Record<string, unknown>): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
     for (const [op, v] of Object.entries(ops)) {
       if ((op === '$in' || op === '$nin') && isSubquery(v)) {
-        const values = run(resolveSubqueries(v.$from, run, limits, budget), v.$select);
-        budget.values += values.length;
+        const key = canonical(v);
+        const known = budget.found.get(key);
+        const values = known ?? run(resolveSubqueries(v.$from, run, limits, budget), v.$select);
+        if (!known) {
+          budget.found.set(key, values);
+          budget.values += values.length;
+        }
         if (budget.values > limits.maxSubqueryValues) {
           fail('unsupported', `subqueries produce more than ${limits.maxSubqueryValues} values`);
         }
