@@ -81,6 +81,9 @@ someone else's app publishes an app of their own.
   `https://registry.example/v2/lantern/manifests/sha256:7c02…` is, each is at
   `/v2/lantern/blobs/<digest>`
   ([OCI](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pull)).
+  If that server fails, clients look for each as for any file
+  ([Installing](#installing)). They MAY also use the `mirrors` of a
+  [Container image](container-image.md) by the same author with that manifest.
 - The app's `builds` SHOULD have the `type`, `os` and `arches` of each file of
   its latest release.
 
@@ -109,8 +112,9 @@ which are only names.
 ## Installing
 
 1. **Fetch** the file from `url`. If that fails, or sends other bytes, clients
-   MAY get it from anywhere else that has it, by its `cid`. They MUST NOT read
-   more than its `size`.
+   SHOULD look for it on its author's file servers
+   ([15 §9](../spec/15-files.md#9-what-clients-do)), and MAY get it from anywhere
+   else that has it, by its `cid`. They MUST NOT read more than its `size`.
 2. **Check** that the bytes have its `cid`. Clients MUST NOT open or install a
    file that doesn't, or whose `cid` they can't check.
 3. **Ask.** A client MUST NOT install or run anything that the user didn't ask

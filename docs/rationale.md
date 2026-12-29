@@ -3582,8 +3582,9 @@ release names by id.
   each, and a relay can hold some of a version and not the rest.
 - A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
   relays take by default.
-- A file has one `url`, and its `cid` finds any other copy. A container's image
-  is many files, but its manifest names them all, by hash.
+- A file has one `url`, and no `mirrors`: its `cid` finds any other copy, on the
+  file servers in its author's homes first. A container's image is many files, but
+  its manifest names them all, by hash, so they're found the same way.
 - What's to be trusted of a file, such as that someone built the same one, can
   be said of its `cid`, which stays as it is wherever the file is listed.
 
