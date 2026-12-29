@@ -1573,6 +1573,21 @@
             "url": "../../spec/08-queries.md#2-filters"
           }
         },
+        "$only": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ]
+          },
+          "description": "Has values, all of them among these.",
+          "externalDocs": {
+            "description": "08 §2",
+            "url": "../../spec/08-queries.md#2-filters"
+          }
+        },
         "$gt": {
           "type": [
             "string",
@@ -2640,7 +2655,7 @@
               "type": "integer",
               "minimum": 1000,
               "default": 1000,
-              "description": "Values in one `$in`, `$nin`, `$all` or include. At least 1,000, which it is if absent.",
+              "description": "Values in one `$in`, `$nin`, `$all`, `$only` or include. At least 1,000, which it is if absent.",
               "externalDocs": {
                 "description": "10 §1.2",
                 "url": "../../spec/10-policy.md#12-limits"

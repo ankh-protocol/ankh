@@ -1040,7 +1040,7 @@ function keyVectors() {
   const ivy = makeIdentity('vector/ivy');
   const ivyKey = ivy.issue(0);
   // Key 4 is a chess app's, limited to notes tagged chess, and go if they like (01 §4.1). Key 3 is never issued.
-  const chessAllow = [{ kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } }];
+  const chessAllow = [{ kind: K.note, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } }];
   const chessKey = heidi.issue(4, { at: 3_000, allow: chessAllow });
   const chess = heidi.limited(4, chessAllow);
   const chessNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });

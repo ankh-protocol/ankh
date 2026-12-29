@@ -68,7 +68,7 @@ pushes, says what becomes of issues, and uploads:
 [
   { "kind": "<repository-state>", "slot": "lantern" },
   { "kind": "<issue-status>", "body.repository": "ankh:did:key:uoCQVf6g…tppw/<repository>/lantern" },
-  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$all": ["<file-upload>"], "$not": { "$elemMatch": { "$nin": ["<file-upload>"] } } } }
+  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }
 ]
 ```
 

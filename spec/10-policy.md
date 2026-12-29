@@ -132,7 +132,7 @@ out:
 | `maxSubscriptions` | Open subscriptions per client | 20 |
 | `maxQueryBytes` | A query's body, before any `Content-Encoding`; over it, `too-large` | 4,194,304 |
 | `maxConditions` | Operators in all of a query's filters: each that starts with `$`, but `$from` and `$select`, and each value compared by itself | 100 |
-| `maxQueryValues` | Values per `$in`, `$nin`, `$all`, include | 1,000 |
+| `maxQueryValues` | Values per `$in`, `$nin`, `$all`, `$only`, include | 1,000 |
 | `maxSubqueries` | Subqueries per query, also those in one another ([08 §8](08-queries.md#8-joins)) | 4 |
 | `maxSubqueryValues` | Values of all of a query's subqueries | 10,000 |
 | `maxIncludes` | Includes per query ([08 §9](08-queries.md#9-includes)) | 8 |

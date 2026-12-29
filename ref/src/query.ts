@@ -179,7 +179,7 @@ const DELETES = 'meta.deletes';
 const TIMESTAMP_FIELDS = new Set(['published', 'updated', 'expires', 'meta.received']);
 /** Members a filter can't name: `sig` and `work` aren't indexed (08 §13). */
 const UNINDEXED = new Set(['sig', 'work']);
-/** Members with one value, where `$all` could never match: all of them. */
+/** Members with one value, where `$all` and `$only` have nothing to add: all of them. */
 // Made on first use: kinds.ts checks filters with this module, so it may load before record.ts has finished.
 let singleValued: ReadonlySet<string> | undefined;
 const isSingleValued = (field: string) => (field.startsWith(META) && field !== DELETES) || (singleValued ??= new Set(HEADER)).has(field);
@@ -270,8 +270,9 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         v.forEach((x) => checkValue(field, op, x));
         break;
       case '$all':
-        if (!inElement && isSingleValued(field)) fail('invalid', `${field} has one value, so $all could never match`);
-        if (!Array.isArray(v)) fail('invalid', `${field}: $all takes an array`);
+      case '$only':
+        if (!inElement && isSingleValued(field)) fail('invalid', `${field} has one value, so it takes $eq or $in, not ${op}`);
+        if (!Array.isArray(v)) fail('invalid', `${field}: ${op} takes an array`);
         if (v.length > c.limits.maxQueryValues && !c.standalone) fail('unsupported', `${field}: more than ${c.limits.maxQueryValues} values`);
         v.forEach((x) => checkValue(field, op, x));
         break;
@@ -758,6 +759,8 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
           return !ls.some((l) => within(v as unknown[], l));
         case '$all':
           return (v as unknown[]).length > 0 && (v as unknown[]).every(eq);
+        case '$only':
+          return ls.length > 0 && ls.every((l) => within(v as unknown[], l));
         case '$range':
           return ls.some(inRange);
         case '$exists':

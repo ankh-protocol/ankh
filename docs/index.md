@@ -181,6 +181,7 @@ In filters ([08 §2](../spec/08-queries.md#2-filters)).
 | `$ne` | Doesn't equal | [08 §2](../spec/08-queries.md#2-filters) |
 | `$nin` | Equals none of several | [08 §2](../spec/08-queries.md#2-filters) |
 | `$not` | Doesn't match the operators | [08 §2](../spec/08-queries.md#2-filters) |
+| `$only` | Has values, all among several | [08 §2](../spec/08-queries.md#2-filters) |
 | `$or` | Matches one of the filters | [08 §2](../spec/08-queries.md#2-filters) |
 | `$prefix` | Has a word that starts so | [08 §2](../spec/08-queries.md#2-filters) |
 | `$select` | Which values a subquery or include takes | [08 §8](../spec/08-queries.md#8-joins), [08 §9](../spec/08-queries.md#9-includes) |

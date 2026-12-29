@@ -59,7 +59,8 @@ operators. This section, not MongoDB, defines the semantics.
 | --- | --- |
 | `$eq` / `$ne` | equals / doesn't, or absent |
 | `$in` / `$nin` | equals any / none (or absent) of an array or subquery (§8) |
-| `$all` | is an array with every value |
+| `$all` | has every one of an array of values |
+| `$only` | has values, all of them in an array of values |
 | `$gt` `$gte` `$lt` `$lte` | compares |
 | `$exists` | present (`true`) / absent (`false`) |
 | `$elemMatch` | array with one element matching the filter |
@@ -101,7 +102,9 @@ strings.
 - A regular record's `updated` is its `published`.
 - A `null` member is absent: `{"key": {"$exists": false}}` finds records by
   `did:null:null` ([02 §6](02-records.md#6-records-by-nobody)).
-- `$all` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
+- `$all` and `$only` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
+- An empty array of values: `$in`, `$all` and `$only` match nothing, and `$nin` what
+  isn't unknown (§2.1).
 - Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
 
 ### 2.3 Readers and unlisted records
@@ -391,7 +394,7 @@ How to define a kind that must be read whole and in order is in
 
 ## 11. Counts
 
-`/count?q=<query>` takes a query as `/query` does, in `json` too, and may refuse
+`/count?q=<query>` takes a query as `/query` does, and may refuse
 it the same way. It answers `{"count": 42}`.
 
 - Joins allowed. `sort`, `limit`, `fields` or `include`: `invalid`. No pages.

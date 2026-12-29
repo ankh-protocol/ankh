@@ -57,6 +57,24 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   assert.deepEqual(s.query({ where: { kind: notCore }, sort: { updated: 1 } }).map((e) => e.id), [a, b, c].map((e) => e.id));
 });
 
+test('$only: there are values, and all are among these (08 §2)', () => {
+  const s = world();
+  const both = post(ana, { body: text('a', { topics: ['quantum', 'nostr'] }) });
+  const one = post(ana, { body: text('b', { topics: ['quantum'] }) });
+  const other = post(ana, { body: text('c', { topics: ['quantum', 'go'] }) });
+  const empty = post(ana, { body: text('d', { topics: [] }) });
+  const none = post(ana, { body: text('e') });
+  put(s, both, one, other, empty, none, post(ana, { kind: K.note, body: { content: 'unindexed', topics: ['quantum'] } }));
+  const found = (topics: unknown) => ids(s.query({ where: { author: ana.identity, kind: { $in: [K.statement, K.note] }, 'body.topics': topics } }));
+  assert.deepEqual(found({ $only: ['quantum', 'nostr'] }), ids([both, one]));
+  assert.deepEqual(found({ $all: ['quantum'], $only: ['quantum'] }), ids([one]));
+  assert.deepEqual(found({ $all: ['quantum', 'nostr'], $only: ['quantum', 'nostr'] }), ids([both]));
+  assert.deepEqual(found({ $not: { $only: ['quantum', 'nostr'] } }), ids([other, empty, none]), 'also those with none, but not of a kind that doesn\'t index it');
+  // No values: nothing is any of them, has them all, or is only of them.
+  for (const op of ['$in', '$all', '$only']) assert.deepEqual(found({ [op]: [] }), [], op);
+  assert.deepEqual(found({ $nin: [] }), ids([both, one, other, empty, none]));
+});
+
 test('body values: arrays match any element, $all needs every one', () => {
   const s = world();
   const both = post(ana, { body: text('a', { topics: ['quantum', 'nostr'] }) });
@@ -326,7 +344,7 @@ test('invalid queries', () => {
   assert.match(bad({ where: { 'body.reply-version': 'x' } }), /unknown field/);
   assert.equal(bad({ where: { 'body.replyVersion': 'x' } }), 'no error');
   assert.match(bad({ where: { kind: { $regex: 'n.*' } } }), /unknown operator \$regex/);
-  assert.match(bad({ where: { author: { $all: ['a', 'b'] } } }), /could never match/);
+  for (const op of ['$all', '$only']) assert.match(bad({ where: { author: { [op]: ['a', 'b'] } } }), /has one value/);
   assert.match(bad({ where: { published: { $gt: 1765065600000 } } }), /compare it with a timestamp/);
   assert.match(bad({ where: { published: { $gt: '2026-12-01' } } }), /compare it with a timestamp/);
   assert.match(bad({ where: { 'body.topics': ['a', 'b'] } }), /string, integer or boolean/);

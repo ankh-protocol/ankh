@@ -1684,6 +1684,11 @@ Rejected:
   a query isn't signed or hashed to an id.
 - One deliberate difference: the bounds within a single range condition must
   be met by the same value, so an index can use both.
+- **`$only` is Ankh's own**: all of an array's values are among these. Limited
+  keys need it ([01 §4.1](../spec/01-keys.md#41-limited-keys)), and in MongoDB's
+  operators it takes a double negative, `{"$not": {"$elemMatch": {"$nin": […]}}}`,
+  which also matches a record with no values, and so a sign-in for everything.
+  Whoever forgot that gave a key away.
 - Relays bound costs with limits, short pages and refusals.
 
 Rejected:

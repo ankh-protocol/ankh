@@ -634,7 +634,7 @@ only what `index` marks. A query on anything else in the body finds nothing
 
 | Mode | For | Relays answer |
 | --- | --- | --- |
-| `exact` (§7.1) | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key`, `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, ranges, `$exists`, joins ([08 §2](08-queries.md#2-filters)) |
+| `exact` (§7.1) | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key`, `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, `$only`, ranges, `$exists`, joins ([08 §2](08-queries.md#2-filters)) |
 | `text` (§7.2) | strings, and arrays of them | `$text` |
 | `prefix` (§7.3) | strings, and arrays of them | `$prefix` |
 | `sort` (§7.4) | one `exact` type but `boolean`, on a path through no array | `sort` |

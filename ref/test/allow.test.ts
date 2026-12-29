@@ -20,7 +20,7 @@ const chessArticle = formatAddress(app.identity, K.essay, 'chess');
  * a key's allow is decided from the record itself.
  */
 const allow: Filter[] = [
-  { kind: K.note, 'body.topics': { $all: ['chess'], $not: { $elemMatch: { $nin: ['chess', 'go'] } } } },
+  { kind: K.note, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } },
   { kind: K.essay, slot: 'chess' },
   { kind: DELETION_KIND, 'body.ids': { $exists: false }, 'body.addresses': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
 ];
@@ -70,7 +70,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
 test('a key limited to signing in for queries can\'t add operations, or leave them out (01 §4.1, 09 §8)', () => {
   const url = 'https://relay.example.com';
   const { query, publish } = RELAY_OPERATIONS;
-  const allow = [{ kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $all: [query], $not: { $elemMatch: { $nin: [query] } } } }];
+  const allow = [{ kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $only: [query] } }];
   const signer = app.limited(1, allow);
   const signIn = (kinds?: string[]) => code(createAuth({ author: app.identity, signer, url, kinds, now: T0 }), [app.issue(1, { allow })]);
   assert.equal(signIn([query]), 'valid');

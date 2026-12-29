@@ -190,7 +190,8 @@ function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {})
       if (op === '$eq') {
         const t = termValue(x);
         if (t !== undefined) out.push({ field: k, eq: [t] });
-      } else if (op === '$in' && Array.isArray(x)) {
+      } else if ((op === '$in' || op === '$only') && Array.isArray(x)) {
+        // With `$only`, one of them is there, and the Store checks that nothing else is.
         out.push({ field: k, eq: x.map(termValue).filter((t): t is Value => t !== undefined) });
       } else if (op === '$all' && Array.isArray(x)) {
         // Every value is there: a condition for each.

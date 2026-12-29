@@ -144,7 +144,7 @@ In that order, nobody finds an image whose files aren't there yet.
 ```json key.body.allow
 [
   { "kind": "<container-image>", "body.name": "lantern" },
-  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$all": ["<file-upload>"], "$not": { "$elemMatch": { "$nin": ["<file-upload>"] } } } }
+  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }
 ]
 ```
 

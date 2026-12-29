@@ -173,7 +173,7 @@ settings record:
 [
   {
     "kind": "<post>",
-    "body.topics": { "$all": ["chess"], "$not": { "$elemMatch": { "$nin": ["chess", "go"] } } }
+    "body.topics": { "$all": ["chess"], "$only": ["chess", "go"] }
   },
   { "kind": "<auth>", "body.url": "https://relay.example.com" },
   { "kind": "<settings>", "slot": "chess" }
@@ -193,7 +193,8 @@ settings record:
 | Condition | Allows |
 | --- | --- |
 | `{"meta.deletes": {"$exists": false}}` | Deleting nothing |
-| `{"meta.deletes": {"$not": {"$elemMatch": {"$nin": [<id or address>, …]}}}}` | Deleting only these, or nothing |
+| `{"meta.deletes": {"$only": [<id or address>, …]}}` | Only records that delete, and nothing but these |
+| `{"$or": [{"meta.deletes": {"$exists": false}}, {"meta.deletes": {"$only": […]}}]}` | Deleting only these, or nothing |
 
 No signing key can delete everything
 ([04 §5.1](04-versions.md#51-deleting-everything)). A filter that names no
@@ -211,13 +212,13 @@ limits it to some of the service's operations
   {
     "kind": "<auth>",
     "body.url": "https://relay.example.com",
-    "body.kinds": { "$all": ["<relay-query>"], "$not": { "$elemMatch": { "$nin": ["<relay-query>"] } } }
+    "body.kinds": { "$only": ["<relay-query>"] }
   }
 ]
 ```
 
-It needs both: `$all` refuses a record without `kinds`, which is for
-everything, and `$not` one that lists others too.
+It takes `$only`. The value by itself, as in `"body.kinds": "<relay-query>"`,
+would let through a record that lists others too.
 
 To change limits, issue a new key. The root SHOULD issue each limited key once,
 to a fresh key pair: **a key issued twice signs whatever either allows.**
