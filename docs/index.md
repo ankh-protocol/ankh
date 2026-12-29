@@ -304,7 +304,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
 | `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
-| `homes` | The relays that hold all someone publishes, and those that hold their files | [11 §1](../spec/11-homes.md#1-the-homes-record) |
+| `homes` | The relays that hold all someone publishes | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 | `issue-status` | What became of an issue or a pull request | [Issue status](../kinds/issue-status.md) |
 | `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |

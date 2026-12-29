@@ -2,9 +2,8 @@
 
 An identity names one to three relays as its **homes**. Each holds
 everything it publishes in public, and takes what's meant for it. So one relay
-that answers is enough to read someone, or reach them. Which relays an app gets
-its feeds from is the app's own setting, and isn't published. The same record says
-which relays hold its files.
+that answers is enough to read someone, or reach them. Homes hold its files too.
+Which relays an app gets its feeds from is the app's own setting, and isn't published.
 
 ```diagram homes
 author ── publishes ──▶ first home ── answers ──▶ reader
@@ -15,13 +14,8 @@ author ── publishes ──▶ first home ── answers ──▶ reader
 
 One of the protocol's own kinds
 ([03 §9](03-definitions.md#9-the-protocols-own-kinds)), addressable, with slot
-`""`. Both of its lists are of relays, by their base URLs
+`""`. `relays` are the homes, by their base URLs
 ([07 §1.1](07-relays.md#11-relay-urls)), the one to try first first:
-
-| Field | Required | Lists |
-| --- | --- | --- |
-| `records` | yes | The homes, which hold all the records that the author publishes |
-| `files` | no | The relays that hold their files ([14](14-files.md)). Absent: those of `records` that store files |
 
 ```json record
 {
@@ -31,8 +25,7 @@ One of the protocol's own kinds
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
-    "records": ["https://relay.example.com", "https://ankh.example.org"],
-    "files": ["https://files.example.com"]
+    "relays": ["https://relay.example.com", "https://ankh.example.org"]
   },
   …
 }
@@ -46,25 +39,25 @@ One of the protocol's own kinds
   "body": {
     "type": "object",
     "fields": {
-      "records": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true },
-      "files": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true }
+      "relays": { "type": "array", "of": { "type": "url", "max": 512 }, "min": 1, "max": 3, "unique": true }
     },
-    "required": ["records"]
+    "required": ["relays"]
   }
 }
 ```
 
 - **Each home holds every record** its owner publishes (§3). It isn't a list of
   places that might have some of it.
-- **Each relay for files holds every file** its owner uploads
-  ([14 §9](14-files.md#9-what-clients-do)). Someone whose homes store files needs no
-  `files`. It's for whoever wants their files elsewhere, or on only some of their homes,
-  and a home may be in it.
+- **Those that store files hold the owner's files** too
+  ([14 §9](14-files.md#9-what-clients-do)). Whether one does is in its `/info`
+  ([14 §7](14-files.md#7-what-it-says-of-itself)), and not in this record.
+- **One may be for files alone** ([07 §5.1](07-relays.md#51-relays-for-files-alone)), for
+  whoever wants their files elsewhere. It holds no records, so no rule here on records is
+  about it. At least one home SHOULD hold records, and those that do SHOULD come first.
 - Clients MUST ignore entries that aren't `https` base URLs.
 - **Homes are the person's, not an app's.** A client MUST NOT change them
   unless the user asks it to. It MAY suggest some to a user who has none. It
-  MUST NOT add relays only because it reads from them. A new version MUST keep
-  what the client doesn't change, `files` among it.
+  MUST NOT add relays only because it reads from them.
 
 ## 2. Finding them
 
@@ -107,6 +100,9 @@ New versions and deletions go wherever the record went, other people's homes
 among them. A scheduled record waits on each relay it's to go to
 ([07 §7.4](07-relays.md#74-what-clients-do)).
 
+No record goes to a home for files alone. A client that hasn't read a home's `/info`
+learns that it's one when it refuses.
+
 **To the author's homes:**
 
 - An edit says what it replaces to each home
@@ -130,7 +126,8 @@ among them. A scheduled record waits on each relay it's to go to
 
 ## 4. Reading
 
-**Someone's records:** ask one home. If it fails or is slow, ask the next.
+**Someone's records:** ask one home. If it fails, is slow, or answers `unsupported`, as
+one for files alone does, ask the next.
 Clients MUST NOT wait for every home before showing what one sent.
 [Several relays](../docs/several-relays.md) says how to ask more than one without
 getting everything twice.
@@ -158,9 +155,12 @@ them ([07 §2](07-relays.md#2-publishing-records)).
 ## 5. Choosing and changing homes
 
 A relay suits as a home if its rules take the user's records, of any kind, and
-keep them `"forever"` ([10 §1.1](10-policy.md#11-which-records-it-takes)).
-Clients SHOULD check that before they suggest it, and SHOULD suggest a second
-home, run by someone else.
+keep them `"forever"` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or if it's
+for files alone. One that takes only some kinds, such as profiles, doesn't: readers
+would take what it lacks for what was never published.
+
+Clients SHOULD check that before they suggest it. They SHOULD suggest a second
+home, run by someone else, and SHOULD see that one of the homes stores files.
 
 To move:
 
@@ -172,8 +172,8 @@ To move:
    ([02 §7](02-records.md#7-proof-of-work)).
 2. Schedule on it what is scheduled on an old one
    ([07 §7](07-relays.md#7-scheduled-records)).
-3. Without `files`, move the files too ([14 §9](14-files.md#9-what-clients-do)), or name
-   where they are in `files`.
+3. If the old home stores files, have those that will store them keep them all
+   ([14 §9](14-files.md#9-what-clients-do)).
 4. Publish the new `homes` record to the new homes, the old ones, and the
    other relays that have the user's key records.
 
@@ -185,7 +185,7 @@ has a copy.
 
 - **A home can leave things out,** or go away. Another home, and the relays
   that apps use, are what show it. With one home, only the latter do.
-- **A home can be a trap**, and so can one of `files`. Anyone may list any URL, to learn the network
+- **A home can be a trap.** Anyone may list any URL, to learn the network
   addresses of those who read them, or to have others send requests to it.
   Clients SHOULD NOT contact the homes of strangers until the user opens
   something of theirs, and relays that fetch from homes MUST NOT connect to

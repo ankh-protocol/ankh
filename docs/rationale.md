@@ -2608,15 +2608,12 @@ filters for what a relay takes already, and they say more than a type of relay c
 as files and profiles only. A client asks what it always does: whether a rule takes its
 record.
 
-**One for files alone needn't answer queries**
+**One for files alone doesn't answer queries**
 ([07 §5.1](../spec/07-relays.md#51-relays-for-files-alone)). It has nothing to be asked
 for, and a front for a disk or a bucket shouldn't need a database that can join. It's the
 only thing that lowers [the floor](#a-high-floor), and it isn't a way to pick and choose.
-
-**`homes` has a list for each** ([11 §1](../spec/11-homes.md#1-the-homes-record)), as
-someone may want their files elsewhere than their records. With one, readers would ask
-relays for records that never had any, or fetch every `/info` first. `files` can be left
-out, since for most people it would say the same again.
+It mustn't answer them either: with an empty answer, a reader would think that someone
+never posted.
 
 Rejected:
 
@@ -2695,13 +2692,25 @@ deletes it. Otherwise whoever uploaded the same picture as you could delete your
 another file, with another hash, which the client hasn't seen, and signs anyway.
 Clients do that before they upload.
 
-**Where files go is in `homes`** ([11 §1](../spec/11-homes.md#1-the-homes-record)).
-Who reads someone's records has that record already, and needs it for the same
-reason: a relay that is gone. Three are enough, as for relays, each with
-everything.
+**Files go to one's homes** ([14 §9](../spec/14-files.md#9-what-clients-do)). Who reads
+someone's records knows those already, and needs them for the same reason: a relay that
+is gone.
+
+- **`homes` is one list, and doesn't say which store files.** Each relay says so itself.
+  Said twice, it would be wrong once a relay starts or stops storing them.
+- **That costs readers nothing.** They ask the homes in order. One without records or
+  without files says so at once, and those with records come first.
+- **Homes must have every record, but only should have every file.** An empty answer looks
+  just like someone who never posted, while a file that's missing is seen to be, and the
+  next home is asked. So a home may be full, or take only pictures.
+
+The cost: nobody can say in the record that a home isn't for their files, though it
+stores them. An app can have a setting for it.
 
 Rejected:
 
+- A list for each in `homes`, `records` and `files`. Most people would have the same
+  relays in both, or leave one out, and what that means needs a rule of its own.
 - A way to list anyone's files. It shows what they never posted, and who reads
   someone's records has the files those name.
 - A way to report a file. A [report](../kinds/report.md) to the relay's
@@ -3610,7 +3619,7 @@ release names by id.
 - A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
   relays take by default.
 - A file has one `url`, and no `mirrors`: its `cid` finds any other copy, on
-  its author's relays for files first. A container's image is many files, but
+  its author's homes first. A container's image is many files, but
   its manifest names them all, by hash, so they're found the same way.
 - What's to be trusted of a file, such as that someone built the same one, can
   be said of its `cid`, which stays as it is wherever the file is listed.

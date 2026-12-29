@@ -151,7 +151,7 @@ test('identities with nothing but key records, unused, are dropped, unless a key
   assert.deepEqual(s.publish(record(jon, { at: 1, body: text('mine') })), { ok: true });
   assert.deepEqual(s.publish(kim.issue(0, { at: 2, edits: kim.issue(0), revoked: 'compromised' })), { ok: true });
   // Homes are kept with the key records, and don't keep them.
-  const homes = record(ida, { kind: HOMES_KIND, slot: '', at: 3, body: { records: [RELAY] } });
+  const homes = record(ida, { kind: HOMES_KIND, slot: '', at: 3, body: { relays: [RELAY] } });
   assert.deepEqual(s.publish(homes), { ok: true });
   now += 60 * MINUTE;
   // Ida authenticated a minute ago: not idle.

@@ -6,7 +6,7 @@ import {
   CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, digestOf, isImageManifest, MAX_IMAGE_MANIFEST, parseAddress, parseImageManifest, parseImageName, parseLink, slotFrom, uriOf,
   type AnkhRecord, type Body, type ImageFile, type ImageManifest, type ImageRef,
 } from '../../ref/src/index.ts';
-import { bytes, document, FileRelay, findHomes, firstOf, fromMirrors, later, namesUrl, publishToHomes, read, reasonOf, Relay, uploadsTo, whoIs, type Homes, type Say } from '../../git/src/net.ts';
+import { bytes, document, FileRelay, findHomes, firstOf, forFiles, forRecords, fromMirrors, later, namesUrl, publishToHomes, read, reasonOf, Relay, whoIs, type Say } from '../../git/src/net.ts';
 import { data, type Signs } from '../../git/src/signer.ts';
 import { filesOf, type Layout } from './layout.ts';
 
@@ -38,7 +38,7 @@ export function parsePlatform(text: string): Platform {
 /** What containers run on here: Linux, also in the virtual machine that they're in on other systems. */
 export const HERE: Platform = { os: 'linux', architecture: ({ x64: 'amd64', ia32: '386' } as Record<string, string>)[process.arch] ?? process.arch };
 
-async function homesFrom(identity: string, relays: readonly string[]): Promise<Homes> {
+async function homesFrom(identity: string, relays: readonly string[]): Promise<string[]> {
   if (relays.length === 0) throw new Error('no relay is known to look on: --relay https://relay.example.com');
   return findHomes(identity, relays);
 }
@@ -71,7 +71,7 @@ export interface PushOptions {
 export async function push(layout: Layout, image: ImageRef, as: { name: string; tag: string }, signer: Signs, o: PushOptions, say: Say): Promise<AnkhRecord> {
   const files = await allFiles(layout, image);
   const homes = await homesFrom(signer.identity, o.relays);
-  const uploads = o.files.length ? o.files : await uploadsTo(homes);
+  const uploads = o.files.length ? o.files : await forFiles(homes);
   if (uploads.length === 0) throw new Error('no relay is known to upload files to: --files https://files.example.com');
 
   const took: string[] = [];
@@ -85,18 +85,19 @@ export async function push(layout: Layout, image: ImageRef, as: { name: string; 
     }
   }
   if (took.length === 0) throw new Error(failed.join('; '));
-  for (const f of failed) say(`warning: not on every relay for files: ${f}`);
+  for (const f of failed) say(`warning: not on every relay that files go to: ${f}`);
 
   const slot = slotFrom(CONTAINER_IMAGE_DEFINITION, { author: signer.identity, body: as })!;
-  // Its first home says what it takes the place of, as pushes go there first.
-  const old = await new Relay(homes.relays[0]!).at(signer.identity, CONTAINER_IMAGE_KIND, slot);
+  // The first home that takes records says what it takes the place of, as pushes go there first.
+  const [first] = await forRecords(homes);
+  const old = await new Relay(first!).at(signer.identity, CONTAINER_IMAGE_KIND, slot);
   const body: Body = {
     ...old?.body, ...as, manifest: { ...image }, mirrors: took.map((url) => `${url}/files/{cid}`),
     ...(o.summary === undefined ? {} : { summary: o.summary }), ...(o.source === undefined ? {} : { source: o.source }),
   };
   const now = later(old);
-  const record = await signer.sign({ kind: CONTAINER_IMAGE_KIND, slot, published: old?.published ?? now, updated: now, body }, Relay.work(homes.relays));
-  const taken = await publishToHomes(homes.relays, record, signer, old?.id ?? null, say);
+  const record = await signer.sign({ kind: CONTAINER_IMAGE_KIND, slot, published: old?.published ?? now, updated: now, body }, Relay.work(homes));
+  const taken = await publishToHomes(homes, record, signer, old?.id ?? null, say);
   if (!taken) throw new Error(`someone else pushed ${as.name}:${as.tag} in the meantime: push again, if it's still yours to replace`);
   return taken;
 }
@@ -148,7 +149,7 @@ export async function find(text: string, relays: readonly string[], get: (url: s
   if (link && address) {
     if (address.kind !== CONTAINER_IMAGE_KIND) throw new Error('that address isn\'t of a container image');
     const homes = await homesFrom(address.author, [...link.relays, ...relays]);
-    return current(await firstOf(homes.relays, (url) => new Relay(url).at(address.author, address.kind, address.slot)), text);
+    return current(await firstOf(homes, (url) => new Relay(url).at(address.author, address.kind, address.slot)), text);
   }
   const named = parseImageName(text);
   if (!named) throw new Error(`${text} is neither ankh://name@domain/image:tag, nor an address or a link`);
@@ -157,11 +158,11 @@ export async function find(text: string, relays: readonly string[], get: (url: s
   const { name, tag, cid } = named;
   if (cid === undefined) {
     const slot = slotFrom(CONTAINER_IMAGE_DEFINITION, { author: identity, body: { name, tag } })!;
-    return current(await firstOf(homes.relays, (url) => new Relay(url).at(identity, CONTAINER_IMAGE_KIND, slot)), text);
+    return current(await firstOf(homes, (url) => new Relay(url).at(identity, CONTAINER_IMAGE_KIND, slot)), text);
   }
   // By its digest: any of the image's tags says where its files are, though none may name it any more.
   const where = { kind: CONTAINER_IMAGE_KIND, author: identity, 'body.name': name };
-  const tags = (await firstOf(homes.relays, async (url) => {
+  const tags = (await firstOf(homes, async (url) => {
     const found = (await new Relay(url).query({ where, sort: { updated: -1 }, limit: 100 })).filter((r) => r.author === identity && r.kind === CONTAINER_IMAGE_KIND && r.body.name === name);
     return found.length ? found : undefined;
   }))?.map((r) => r.body as unknown as ImageBody) ?? [];

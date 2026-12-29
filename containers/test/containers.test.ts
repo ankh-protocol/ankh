@@ -107,7 +107,7 @@ before(async () => {
   await servers.signer('heidi', heidi);
   const now = timestamp(Date.now());
   await send(relayPort, createKeyRecord({ root: heidi.root, key: heidi.signing(0).key, updated: now, bits: { hashwx: 8 } }));
-  await send(relayPort, createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { records: [relay], files } }));
+  await send(relayPort, createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays: [relay, ...files] } }));
 });
 
 let address: string;
@@ -244,12 +244,12 @@ test('what can\'t be pushed whole isn\'t pushed', async () => {
   await assert.rejects(run('pull', address, 'data'), /something else in it/);
 });
 
-test('without a list for files, they go to those of the homes that store them', async () => {
+test('a home may store records and files both', async () => {
   let port = 0;
   const { url, relay: stores } = await servers.relay(() => port, { files: { dir: join(dir, 'files-both') } });
   port = stores.address().port;
   const now = timestamp(Date.now());
-  const homes = createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { records: [relay, url] } });
+  const homes = createRecord({ author: heidi.identity, signer: heidi.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays: [relay, url] } });
   await send(relayPort, homes);
   // It has no key of hers yet, and asks for work, of tokens too.
   await run('push', 'one', 'lantern:both');

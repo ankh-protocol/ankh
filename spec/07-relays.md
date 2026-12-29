@@ -26,7 +26,7 @@ could be recorded now and read later.
 ### 1.2 Endpoints
 
 Paths append to the base URL. Relays MUST serve all of these, but for what one for
-files alone may leave out (§5.1). Those that store files serve more under `/files`
+files alone leaves out (§5.1). Those that store files serve more under `/files`
 ([14 §1](14-files.md#1-relays-that-store-files)). Other paths are the operator's.
 
 | Method | Path | Purpose |
@@ -422,10 +422,11 @@ keeping old versions longer. Storing files
 ### 5.1 Relays for files alone
 
 A relay that stores files, and whose rules take only key records
-([14 §7](14-files.md#7-what-it-says-of-itself)), needn't be able to answer queries.
+([14 §7](14-files.md#7-what-it-says-of-itself)), has nothing to be asked for.
 
-- It MAY leave out `/query`, `/count`, `/scheduled` and `/push`, and MUST then answer
-  `unsupported` at them.
+- It MUST answer `unsupported` at `/query`, `/count`, `/scheduled` and `/push`. An empty
+  answer would tell readers that someone has published nothing, and they'd ask no other
+  relay ([11 §4](11-homes.md#4-reading)).
 - It MAY refuse every other record as `refused`, also those that
   [10 §1.1](10-policy.md#11-which-records-it-takes) has a relay take whatever its
   rules say.

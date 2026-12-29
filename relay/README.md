@@ -73,7 +73,8 @@ make more of them. The proxy has to take bodies as large as `maxBytes`, and pass
 them on as they come.
 
 For files alone, have it take only key records, by which it checks who uploads. It
-still answers queries, about those:
+then answers `unsupported` to queries, counts, scheduling and push
+([07 §5.1](../spec/07-relays.md#51-relays-for-files-alone)):
 
 ```json
 {

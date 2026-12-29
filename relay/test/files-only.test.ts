@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, KEY_DEFINITION, KEY_KIND, publishRequest, rawCid, readInfo, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
+import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, HOMES_KIND, KEY_DEFINITION, KEY_KIND, PROFILE_KIND, publishRequest, rawCid, readInfo, standardKinds, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import type { Config } from '../src/config.ts';
@@ -334,6 +334,20 @@ test('a relay that lets in only some, and what it says of itself (14 §7)', asyn
   assert.deepEqual(info.publish, [{ where: { kind: KEY_KIND }, restricted: true, history: 'forever' }]);
   const e = record(hal, { at: 1_000, body: text('hello') });
   assert.deepEqual(error(await s.call('POST', '/records', { body: JSON.stringify(publishRequest(e, testKinds)) })), [403, 'refused']);
+});
+
+test('one for files alone has no records to ask for, and says so (07 §5.1)', async (t) => {
+  const s = await start(t);
+  const q = JSON.stringify({ where: { kind: KEY_KIND } });
+  for (const [method, path, body] of [['POST', '/query', q], ['GET', '/query'], ['POST', '/count', q], ['GET', '/scheduled'], ['POST', '/scheduled', '{}'], ['GET', '/push'], ['DELETE', '/push/x']] as const) {
+    assert.deepEqual(error(await s.call(method, path, { body })), [422, 'unsupported'], `${method} ${path}`);
+  }
+  // Not even what other relays take whatever their rules say (10 §1.1).
+  const homes = record(gus, { at: 1_000, kind: HOMES_KIND, slot: '', body: { relays: [s.url.replace('http:', 'https:')] } });
+  assert.deepEqual(error(await s.call('POST', '/records', { body: JSON.stringify(publishRequest(homes, standardKinds)) })), [403, 'refused']);
+  // One that takes anything else has records, and answers.
+  const more = await start(t, {}, { publish: [{ where: { kind: { $in: [KEY_KIND, PROFILE_KIND] } } }] });
+  assert.equal((await more.call('POST', '/query', { body: q })).json.records.length, 2);
 });
 
 test('its answers link to their schemas, which it serves, but the files it gives don\'t (07 §1.7)', async (t) => {

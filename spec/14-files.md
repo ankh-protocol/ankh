@@ -313,7 +313,7 @@ key records, by which it checks tokens:
 }
 ```
 
-- Such a relay may leave out most of what others do
+- Such a relay leaves out most of what others do
   ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
 - Between the two are others, such as one for files and profiles.
 - Clients MUST ignore members of `files` that they don't know.
@@ -347,9 +347,9 @@ in the same way ([09 §7](09-authentication.md#7-relays)). Without one, it gets
 
 ## 9. What clients do
 
-**Where files go** is in the user's `homes` record
-([11 §1](11-homes.md#1-the-homes-record)): 1 to 3 relays in `files`. Without that,
-it's those of their homes that store files, as their `/info` says. To upload to them:
+**Files go to the user's homes** ([11 §1](11-homes.md#1-the-homes-record)): each file
+SHOULD be on every one that stores files, as its `/info` says, and takes this one. One is
+enough to publish. To upload to them:
 
 1. Ask the first to keep the file (§4), and upload it if it's `missing`. If it's
    refused, go on to the next.
@@ -361,15 +361,17 @@ it's those of their homes that store files, as their `/info` says. To upload to 
 
 In that order, no reader finds a record whose file isn't there yet.
 
-- If none of a user's homes stores files, and they have no `files`, they upload where
-  the app suggests, and the client SHOULD offer to add that to `files`.
-- **Finding a file whose URL is dead:** ask its author's `files`, or without that
-  their homes, in order, each at `/files/<cid>`, with an extension as in 2. One that
+- If none of a user's homes stores files, they upload where the app suggests, and the
+  client SHOULD offer to make that a home, if there's room for one.
+- **Finding a file whose URL is dead:** ask the homes of the author of the record that
+  names it, in order, each at `/files/<cid>`, with an extension as in 2. One that
   hasn't got it, or stores no files, says so at once, so readers needn't ask for
-  `/info`. That's for authors of the record that names it, not for who first uploaded it.
+  `/info`. Not every home has every file: one may have been full, or not have taken
+  its type.
 - **To move**, ask the new relay to keep all that the old one lists (§5), `from`
   the old one, then publish the new `homes` record. Records still name the old URL, and
-  readers find the file by the new.
+  readers find the file by the new. Do the same, without a new record, once a home
+  starts to store files.
 
 **Files in private messages** would tell the relay who sends them. A client
 SHOULD upload those of rooms ([Room](../kinds/room.md)) as an identity made for

@@ -65,10 +65,10 @@ const stored = async (kind: string, slot: string, port = relayPorts[0]!): Promis
 };
 const manifestOf = async (state: AnkhRecord) => {
   const file = state.body.manifest as unknown as GitFile;
-  const res = await fetch(`http://127.0.0.1:${filePorts[0]}/files/${file.cid}`);
+  const res = await fetch(`http://127.0.0.1:${filePort}/files/${file.cid}`);
   return parseRepositoryManifest(new Uint8Array(await res.arrayBuffer()), file);
 };
-let filePorts: number[];
+let filePort: number;
 
 before(async () => {
   mkdirSync(join(dir, 'bin'));
@@ -85,20 +85,16 @@ before(async () => {
     relayPorts[i] = relay.address().port;
     relays.push(url);
   }
-  filePorts = [0, 0];
-  files = [];
-  for (const i of [0, 1]) {
-    const { url, port } = await servers.files(() => filePorts[i]!, { dir: join(dir, `files${i}`), maxBytes: 16_777_216 });
-    filePorts[i] = port;
-    files.push(url);
-  }
+  const { url, port } = await servers.files(() => filePort, { dir: join(dir, 'files'), maxBytes: 16_777_216 });
+  filePort = port;
+  files = [url];
 
   for (const [who, identity] of [['heidi', heidi], ['ivy', ivy]] as const) {
     mkdirSync(join(dir, who));
     await servers.signer(who, identity);
     for (const [k, v] of [['user.name', who], ['user.email', `${who}@example.com`], ['init.defaultBranch', 'main'], ['ankh.relay', relays[1]!], ['advice.detachedHead', 'false'], ['gc.auto', '0']] as const) execFileSync('git', ['config', '--global', k, v], { env: environment(who) });
     const now = timestamp(Date.now());
-    const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { records: relays, files } });
+    const homes = createRecord({ author: identity.identity, signer: identity.signing(0), kind: HOMES_KIND, slot: '', published: now, updated: now, body: { relays: [...files, ...relays] } });
     const keyRecord = createKeyRecord({ root: identity.root, key: identity.signing(0).key, updated: now, bits: { hashwx: 8 } });
     for (const port of relayPorts) {
       await send(port, keyRecord);
@@ -267,16 +263,16 @@ test('what a clone has seen is never taken back, and a file that was changed is 
   await git('heidi', 'back', 'push', '-q', 'origin', 'main');
 
   const { packs } = await manifestOf((await stored(REPOSITORY_STATE_KIND, 'back'))[0]!);
-  const at = filePorts.slice();
+  const at = filePort;
   const liar = createHttp((_, res) => { downloads++; res.end(Buffer.alloc(packs.at(-1)!.size)); });
   await new Promise<void>((done) => liar.listen(0, '127.0.0.1', done));
   servers.closing.push(() => liar.close());
-  filePorts.fill((liar.address() as AddressInfo).port);
+  filePort = (liar.address() as AddressInfo).port;
   try {
     await assert.rejects(git('ivy', 'back', 'fetch'), /not the bytes/);
     assert.ok(downloads > 0);
   } finally {
-    filePorts.splice(0, 2, ...at);
+    filePort = at;
   }
 });
 

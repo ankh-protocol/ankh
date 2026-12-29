@@ -480,10 +480,9 @@ export const HOMES_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      records: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
-      files: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
+      relays: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
     },
-    required: ['records'],
+    required: ['relays'],
   },
 };
 

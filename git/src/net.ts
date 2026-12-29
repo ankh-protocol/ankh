@@ -2,8 +2,8 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
-  type Account, type AnkhRecord, type Bits, type FilesInfo, type GitFile, type KeepState, type Query,
+  checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
+  type Account, type AnkhRecord, type Bits, type FilesInfo, type GitFile, type KeepState, type Query, type RelayInfo,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
 
@@ -58,8 +58,15 @@ export const reasonOf = (e: unknown): string => {
   return cause instanceof Error && cause.message ? cause.message : message;
 };
 
-/** What a relay says of itself (10 §1). */
-const infoOf = (url: string) => new RelayClient(url, bounded).info();
+const infos = new Map<string, ReturnType<RelayClient['info']>>();
+
+/** What a relay says of itself (10 §1), asked once. */
+function infoOf(url: string): ReturnType<RelayClient['info']> {
+  const info = infos.get(url) ?? new RelayClient(url, bounded).info();
+  infos.set(url, info);
+  info.catch(() => infos.delete(url));
+  return info;
+}
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -140,31 +147,29 @@ export async function firstOf<T, R>(from: readonly T[], get: (x: T) => Promise<R
   return undefined;
 }
 
-/** Someone's homes, and where their files are. */
-export interface Homes {
-  /** The homes, the one to publish to first, first. */
-  relays: string[];
-  /** The relays that hold their files. Absent: those of the homes that store files. */
-  files?: string[];
-}
-
-/** Someone's homes (11 §2), as these relays have them. */
-export async function findHomes(identity: string, relays: readonly string[]): Promise<Homes> {
+/** Someone's homes (11 §2), as these relays have them, in order: records, files or both are on each. Whoever has none is read where they were found. */
+export async function findHomes(identity: string, relays: readonly string[]): Promise<string[]> {
   const asked = [...new Set(relays)];
   const found = await firstOf(asked, (url) => new Relay(url).at(identity, HOMES_KIND, ''));
-  const list = (x: unknown) => (Array.isArray(x) ? x.filter(isHttps) : []);
-  const homes = list(found?.body.records);
-  // Whoever has no homes is read where they were found, and uploads nowhere by themselves.
-  if (homes.length === 0) return { relays: asked, files: [] };
-  const files = list(found?.body.files);
-  return files.length ? { relays: homes, files } : { relays: homes };
+  const homes = Array.isArray(found?.body.relays) ? found.body.relays.filter(isHttps) : [];
+  return homes.length ? homes : asked;
 }
 
-/** Where someone's files go (14 §9): the relays they name for that, or else those of their homes that store files. */
-export async function uploadsTo({ relays, files }: Homes): Promise<string[]> {
-  if (files) return files;
-  const store = await Promise.all(relays.map((url) => infoOf(url).then((x) => x.files !== undefined, () => false)));
-  return relays.filter((_, i) => store[i]);
+/** Those of someone's homes that their records go to: all but any for files alone (07 §5.1). One that doesn't answer is among them, so that whoever publishes hears of it. */
+export async function forRecords(homes: readonly string[]): Promise<string[]> {
+  const alone = await Promise.all(homes.map((url) => infoOf(url).then(isForFilesAlone, () => false)));
+  const take = homes.filter((_, i) => !alone[i]);
+  if (take.length === 0) throw new Error(`no relay to publish to: ${homes.map((url) => new URL(url).host).join(', ')} is for files alone`);
+  return take;
+}
+
+/** Those of someone's homes that their files go to (14 §9): all that store files. Throws if there are none, and one didn't answer. */
+export async function forFiles(homes: readonly string[]): Promise<string[]> {
+  const said = await Promise.allSettled(homes.map(infoOf));
+  const store = homes.filter((_, i) => (said[i] as PromiseFulfilledResult<RelayInfo>).value?.files !== undefined);
+  const failed = said.find((x) => x.status === 'rejected');
+  if (store.length === 0 && failed) throw failed.reason;
+  return store;
 }
 
 type NameAccount = Extract<Account, { type: 'name' }>;
@@ -181,11 +186,11 @@ export function whoIs(account: NameAccount, names: unknown): { identity: string;
 
 /**
  * Publishes a record in place of the version `replaces`, or `null` if there's none: to the first of its author's
- * homes, and if that takes it, to the rest. Gives it as it was taken, or undefined if another version came first.
+ * homes that takes records, and if that takes it, to the rest. Gives it as it was taken, or undefined if another version came first.
  */
-export async function publishToHomes(relays: readonly string[], record: AnkhRecord, signer: Signs, replaces: string | null, say: Say): Promise<AnkhRecord | undefined> {
+export async function publishToHomes(homes: readonly string[], record: AnkhRecord, signer: Signs, replaces: string | null, say: Say): Promise<AnkhRecord | undefined> {
   const key = await signer.keyRecord();
-  const [first, ...rest] = relays.map((url) => new Relay(url));
+  const [first, ...rest] = (await forRecords(homes)).map((url) => new Relay(url));
   for (let tries = 0; ; tries++) {
     try {
       await first!.publish(record, key, replaces);

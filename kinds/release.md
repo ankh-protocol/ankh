@@ -112,7 +112,7 @@ which are only names.
 ## Installing
 
 1. **Fetch** the file from `url`. If that fails, or sends other bytes, clients
-   SHOULD look for it on its author's relays for files
+   SHOULD look for it on its author's homes
    ([14 §9](../spec/14-files.md#9-what-clients-do)), and MAY get it from anywhere
    else that has it, by its `cid`. They MUST NOT read more than its `size`.
 2. **Check** that the bytes have its `cid`. Clients MUST NOT open or install a

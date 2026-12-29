@@ -10,7 +10,7 @@ import {
   type AnkhRecord, type Body, type GitFile, type GitPack, type RepositoryManifest,
 } from '../../ref/src/index.ts';
 import { git, gitLines, gitSays, gitText, isWhole, objectsIn, present, setting, unpack } from './git.ts';
-import { bytes, document, download, FileRelay, findHomes, firstOf, isHttps, later, namesUrl, publishToHomes, reasonOf, Relay, uploadsTo, whoIs, type Homes, type Say } from './net.ts';
+import { bytes, document, download, FileRelay, findHomes, firstOf, forFiles, forRecords, isHttps, later, namesUrl, publishToHomes, reasonOf, Relay, whoIs, type Say } from './net.ts';
 import type { Signs } from './signer.ts';
 
 const PACK_TYPE = 'application/x-git-packed-objects';
@@ -41,15 +41,15 @@ async function knownRelays(): Promise<string[]> {
 }
 
 /** The relays to upload to: those that are set, or these, or else where someone's files go. */
-export async function fileRelays(homes: Homes, otherwise: string[] = []): Promise<string[]> {
+export async function fileRelays(homes: readonly string[], otherwise: string[] = []): Promise<string[]> {
   const urls = await setting('ankh.files');
   for (const url of urls) if (!isHttps(url)) throw new Error(`ankh.files: ${url} isn't an https URL without a / at its end`);
   if (urls.length) return urls;
-  return otherwise.length ? otherwise : uploadsTo(homes);
+  return otherwise.length ? otherwise : forFiles(homes);
 }
 
 /** Someone's homes, as the relays have them that are known or were hinted at. */
-export async function homesOf(identity: string, hints: readonly string[] = []): Promise<Homes> {
+export async function homesOf(identity: string, hints: readonly string[] = []): Promise<string[]> {
   const relays = [...hints, ...(await knownRelays())];
   if (relays.length === 0) throw new Error('no relay is known to look on: git config --global --add ankh.relay https://relay.example.com');
   return findHomes(identity, relays);
@@ -80,19 +80,16 @@ export class Repository {
   readonly address: string;
   readonly author: string;
   readonly slot: string;
-  /** Those, and where its author's files are. */
-  readonly homes: Homes;
-  /** Its author's homes, the one that pushes go to first, first. */
-  readonly relays: string[];
+  /** Its author's homes, in order. */
+  readonly homes: readonly string[];
   private readonly say: Say;
 
-  private constructor(address: string, homes: Homes, say: Say) {
+  private constructor(address: string, homes: readonly string[], say: Say) {
     const { author, slot } = parseAddress(address)!;
     this.address = address;
     this.author = author;
     this.slot = slot;
     this.homes = homes;
-    this.relays = homes.relays;
     this.say = say;
   }
 
@@ -105,7 +102,7 @@ export class Repository {
 
   /** Its `repository` record. */
   about(): Promise<AnkhRecord | undefined> {
-    return firstOf(this.relays, (url) => new Relay(url).at(this.author, REPOSITORY_KIND, this.slot));
+    return firstOf(this.homes, (url) => new Relay(url).at(this.author, REPOSITORY_KIND, this.slot));
   }
 
   // -------------------------------------------------------------------------
@@ -143,7 +140,8 @@ export class Repository {
       return undefined;
     };
     // To push, the first has to answer, though one that's new may not have it yet.
-    const record = toPush ? ((await at(this.relays[0]!)) ?? (await firstOf(this.relays.slice(1), at))) : await firstOf(this.relays, at);
+    const [first, ...rest] = toPush ? await forRecords(this.homes) : this.homes;
+    const record = toPush ? ((await at(first!)) ?? (await firstOf(rest, at))) : await firstOf(this.homes, at);
     if (!record) {
       if (old) throw new Error(`the relays have a state of this repository from before ${seen}, which was seen already. If its author did take it back, delete ${this.seenFile}`);
       return undefined;
@@ -275,7 +273,7 @@ export class Repository {
     const commit = head === undefined ? undefined : refs[head];
     const { commit: _, ...rest } = state?.record.body ?? {};
     const body: Body = { ...rest, manifest: { ...encoded.manifest }, mirrors, ...(commit === undefined ? {} : { commit }) };
-    const record = await signer.sign({ kind: REPOSITORY_STATE_KIND, slot: this.slot, published: state?.record.published ?? now, updated: now, body }, Relay.work(this.relays));
+    const record = await signer.sign({ kind: REPOSITORY_STATE_KIND, slot: this.slot, published: state?.record.published ?? now, updated: now, body }, Relay.work(this.homes));
     return this.publish(record, signer, state?.record.id ?? null);
   }
 
@@ -307,7 +305,7 @@ export class Repository {
       }
     }
     if (failed.length === relays.length) throw new Error(failed.join('; '));
-    for (const f of failed) this.say(`warning: not on every relay for files, until another push: ${f}`);
+    for (const f of failed) this.say(`warning: not on every relay that files go to, until another push: ${f}`);
   }
 
   /** The `repository` record, at the first push, if there's none yet. */
@@ -316,13 +314,13 @@ export class Repository {
     const main = head === undefined ? undefined : refs[head];
     const first = main === undefined ? undefined : (await gitLines(['rev-list', '--max-parents=0', main])).at(-1);
     const now = later();
-    const record = await signer.sign({ kind: REPOSITORY_KIND, slot: this.slot, published: now, updated: now, body: { name: this.slot, ...(first === undefined ? {} : { firstCommit: first }) } }, Relay.work(this.relays));
+    const record = await signer.sign({ kind: REPOSITORY_KIND, slot: this.slot, published: now, updated: now, body: { name: this.slot, ...(first === undefined ? {} : { firstCommit: first }) } }, Relay.work(this.homes));
     await this.publish(record, signer, null);
   }
 
   /** Publishes to the first home, and if it takes the record, to the rest. False if another version came first. */
   async publish(record: AnkhRecord, signer: Signs, replaces: string | null): Promise<boolean> {
-    const taken = await publishToHomes(this.relays, record, signer, replaces, this.say);
+    const taken = await publishToHomes(this.homes, record, signer, replaces, this.say);
     if (taken?.kind === REPOSITORY_STATE_KIND) this.see(taken);
     return taken !== undefined;
   }

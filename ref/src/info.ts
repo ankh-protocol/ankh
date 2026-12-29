@@ -141,6 +141,12 @@ export function readInfo(x: unknown): FullInfo {
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }
 
+/** Is this relay for files alone (07 §5.1)? It stores them, and its rules take only key records. */
+export function isForFilesAlone({ files, publish = DEFAULT_RULES }: Pick<RelayInfo, 'files'> & { publish?: readonly PublishRule[] }): boolean {
+  const onlyKeys = (kind: unknown) => kind === KEY_KIND || (isObject(kind) && Array.isArray(kind.$in) && kind.$in.length > 0 && kind.$in.every((k) => k === KEY_KIND));
+  return files !== undefined && publish.length > 0 && publish.every((r) => onlyKeys((r.where as Record<string, unknown>).kind));
+}
+
 /** The rule a record goes by (10 §1.1): the first whose `where` matches it, or undefined if the relay doesn't take it. `d` defines its kind. */
 export function ruleFor<R extends { where: Filter }>(rules: readonly R[], e: AnkhRecord, d: Definition): R | undefined {
   return rules.find((r) => matchesRecord(e, r.where, d));

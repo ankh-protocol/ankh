@@ -9,7 +9,7 @@ import {
   type AnkhRecord, type Body, type GitFile, type GitPack, type Query,
 } from '../../ref/src/index.ts';
 import { git, gitSays, gitText, isWhole, present, unpack } from './git.ts';
-import { download, FileRelay, reasonOf, Relay, withMore, type Homes } from './net.ts';
+import { download, FileRelay, forRecords, reasonOf, Relay, withMore } from './net.ts';
 import { fileRelays, homesOf, makePacks, Repository } from './repository.ts';
 import { GIT, SocketIdentity, Wire, type Signs } from './signer.ts';
 
@@ -36,7 +36,8 @@ async function find(r: Repository, slot?: string): Promise<{ record: AnkhRecord;
     include: [{ where: { kind: ISSUE_STATUS_KIND, author: r.author, 'body.subject': { $in: { $select: 'meta.uri' } } } }],
     limit: 100,
   };
-  const found = await new Relay(r.relays[0]!).query(query);
+  const [first] = await forRecords(r.homes);
+  const found = await new Relay(first!).query(query);
   const things = found.filter((x) => (x.kind === ISSUE_KIND || x.kind === PULL_REQUEST_KIND) && x.body.repository === r.address);
   return things.map((record) => ({ record, state: issueState(record, found) }));
 }
@@ -51,11 +52,12 @@ async function one(r: Repository, slot: string | undefined): Promise<{ record: A
 }
 
 /** Publishes what's the user's own: to their homes, and to those of the repository's author (11 §3). */
-async function publish(record: AnkhRecord, signer: Signs, r: Repository, relays: readonly string[], replaces?: string): Promise<void> {
+async function publish(record: AnkhRecord, signer: Signs, r: Repository, homes: readonly string[], replaces?: string): Promise<void> {
   const key = await signer.keyRecord();
-  const own = relays.filter((url) => !r.relays.includes(url));
+  const theirs = await forRecords(r.homes);
+  const own = (await forRecords(homes)).filter((url) => !theirs.includes(url));
   // Its readers look on the repository's: if none of those takes it, it's not been sent.
-  const send = () => Promise.allSettled(r.relays.map((url) => new Relay(url).publish(record, key, replaces)));
+  const send = () => Promise.allSettled(theirs.map((url) => new Relay(url).publish(record, key, replaces)));
   let sent = await send();
   for (let tries = 0; tries < 3 && sent.every((s) => s.status === 'rejected'); tries++) {
     const more = withMore(sent.map((s) => (s as PromiseRejectedResult).reason), record);
@@ -73,7 +75,7 @@ const template = (kind: string, slot: string, body: Body, edits?: AnkhRecord) =>
   return { kind, slot, published: edits?.published ?? now, updated: now, body };
 };
 
-/** A commit's objects that aren't in `not`, put on the relays for the user's files. */
+/** A commit's objects that aren't in `not`, put on the relays that the user's files go to. */
 async function uploadPacks(commit: string, not: string[], signer: Signs, relays: readonly string[]): Promise<GitFile[]> {
   const [first, ...others] = relays.map((url) => new FileRelay(url, signer));
   const packs = (await makePacks([commit], not, await first!.maxBytes())).map((bytes) => ({ bytes, file: gitFile(bytes) }));
@@ -95,7 +97,7 @@ interface Options {
   all?: boolean;
 }
 
-async function request(r: Repository, signer: Signs, homes: Homes, uploads: string[], title: string | undefined, o: Options): Promise<void> {
+async function request(r: Repository, signer: Signs, homes: readonly string[], uploads: string[], title: string | undefined, o: Options): Promise<void> {
   const old = o.update === undefined ? undefined : (await one(r, o.update)).record;
   if (old && (old.author !== signer.identity || old.kind !== PULL_REQUEST_KIND)) throw new Error(`${o.update} isn't a pull request of yours`);
   const state = await r.state();
@@ -128,8 +130,8 @@ async function request(r: Repository, signer: Signs, homes: Homes, uploads: stri
     ...(o.draft ? { draft: true } : {}),
     ...(r.author === signer.identity ? {} : { mentions: [r.author] }),
   };
-  const record = await signer.sign(template(PULL_REQUEST_KIND, old?.slot ?? randomSlot(), body, old), Relay.work([...r.relays, ...homes.relays]));
-  await publish(record, signer, r, homes.relays, old?.id);
+  const record = await signer.sign(template(PULL_REQUEST_KIND, old?.slot ?? randomSlot(), body, old), Relay.work([...r.homes, ...homes]));
+  await publish(record, signer, r, homes, old?.id);
 }
 
 /** Puts a pull request's commits in the repository, once it's sure that they're all there (kinds/pull-request.md#taking-one). */
@@ -153,11 +155,12 @@ async function status(r: Repository, signer: Signs, slot: string | undefined, wo
   if (word === 'merged' && record.kind !== PULL_REQUEST_KIND) throw new Error(`${slot} is an issue: close it`);
   const subject = uriOf(record);
   const at = slotFrom(standardKinds(ISSUE_STATUS_KIND)!, { author: r.author, body: { subject } })!;
-  const old = await new Relay(r.relays[0]!).at(r.author, ISSUE_STATUS_KIND, at);
+  const [first] = await forRecords(r.homes);
+  const old = await new Relay(first!).at(r.author, ISSUE_STATUS_KIND, at);
   const { commit: _, ...kept } = old?.body ?? {};
   const main = word === 'merged' ? (await r.state())?.record.body.commit : undefined;
   const body: Body = { ...kept, subject, repository: r.address, status: word, ...(typeof main === 'string' ? { commit: main } : {}), ...(record.author === r.author ? {} : { mentions: [record.author] }) };
-  const signed = await signer.sign(template(ISSUE_STATUS_KIND, at, body, old), Relay.work(r.relays));
+  const signed = await signer.sign(template(ISSUE_STATUS_KIND, at, body, old), Relay.work(r.homes));
   if (!(await r.publish(signed, signer, old?.id ?? null))) throw new Error('someone else said what became of it in the meantime: look again');
   console.log(`${slot} is ${word}`);
 }
@@ -193,11 +196,11 @@ async function main(): Promise<void> {
     if (word) return await status(r, new SocketIdentity(wire, r.author), argument, word);
     if (command !== 'issue' && command !== 'request') throw new Error(`there's no command ${command}: git ankh --help`);
     const signer = await wire.own();
-    const homes = await homesOf(signer.identity, r.relays);
+    const homes = await homesOf(signer.identity, r.homes);
     if (command === 'request') return await request(r, signer, homes, await fileRelays(homes), argument, values);
     if (!argument) throw new Error('it needs a title');
     const body: Body = { repository: r.address, title: argument, content: values.message ?? '', ...(r.author === signer.identity ? {} : { mentions: [r.author] }) };
-    await publish(await signer.sign(template(ISSUE_KIND, randomSlot(), body), Relay.work([...r.relays, ...homes.relays])), signer, r, homes.relays);
+    await publish(await signer.sign(template(ISSUE_KIND, randomSlot(), body), Relay.work([...r.homes, ...homes])), signer, r, homes);
   } finally {
     wire.close();
   }

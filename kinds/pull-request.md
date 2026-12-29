@@ -53,7 +53,7 @@ what `base` leads to, or of earlier packs.
 
 1. Make a pack of the commits: `git pack-objects --revs --thin --stdout`, given
    `commit` and `^base`.
-2. Upload it to your own relays for files ([14 §9](../spec/14-files.md#9-what-clients-do)).
+2. Upload it to your own homes ([14 §9](../spec/14-files.md#9-what-clients-do)).
 3. Publish the record, to the homes of the repository's author too
    ([11 §3](../spec/11-homes.md#3-publishing)).
 

@@ -19,6 +19,7 @@ import {
   errorResponse,
   Gatekeeper,
   isBoundTo,
+  isForFilesAlone,
   isIdentity,
   isObject,
   KEY_KIND,
@@ -210,6 +211,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const filesConfig = filesOf(c);
   /** What it says of its answers (07 §1.7). */
   const described = descriptions(c.url, { files: filesConfig !== undefined });
+  /** Is it for files alone (07 §5.1)? It then takes key records, and has nothing to be asked for. */
+  const filesAlone = isForFilesAlone({ files: filesConfig && {}, publish: c.publish });
   const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf, send });
 
   const { identities, ...auth } = c.auth;
@@ -398,6 +401,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   async function publish(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.publish);
     const { body, input } = await readPublish(req);
+    // Nobody could ask it for any other, also those that relays take whatever their rules say (10 §1.1).
+    if (filesAlone && isObject(input) && typeof input.kind === 'string' && input.kind !== KEY_KIND) throw refuse('refused', 'this relay is for files alone, and takes only key records');
     const address = req.socket.remoteAddress;
     const author = isObject(input) && typeof input.author === 'string' ? input.author : undefined;
     // A record signed by the root of an identity the relay doesn't know, as its key record is, makes one (10 §3).
@@ -634,6 +639,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (files && isFilesPath(path) && !reads) return files.handle(req, res, (req.url ?? '').slice(base.length));
     if (!files && isFilesPath(path) && !reads) throw refuse('unsupported', 'this relay stores no files');
     if (reads) return readFile(req, res, url, path.slice('/files/'.length));
+    if (filesAlone && /^\/(query|count|scheduled|push)(\/|$)/.test(path)) throw refuse('unsupported', 'this relay is for files alone');
     if (path.startsWith('/scheduled/')) {
       const allowed = ['GET', 'HEAD', 'DELETE'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/scheduled/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });

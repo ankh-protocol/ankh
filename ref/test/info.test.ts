@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { byteLength } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { DEFAULT_RULES, LIMIT_FLOORS, MAX_RECORD_BYTES, readInfo, ruleFor } from '../src/info.ts';
+import { DEFAULT_RULES, isForFilesAlone, LIMIT_FLOORS, MAX_RECORD_BYTES, readInfo, ruleFor } from '../src/info.ts';
 import { DELETION_KIND, HOMES_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
@@ -91,9 +91,18 @@ test('deletions, and revocations, are taken whatever the rules say, from identit
   assert.equal(code(s.publish(ben.issue(0, { at: 3, edits: ben.issue(0), revoked: 'compromised' }))), 'refused', 'it has no key of ben\'s to revoke');
 });
 
+test('a relay for files alone stores them, and takes only key records (07 §5.1)', () => {
+  const only = [{ where: { kind: KEY_KIND }, restricted: true }, { where: { kind: { $in: [KEY_KIND] } } }];
+  assert.ok(isForFilesAlone(readInfo({ files: {}, publish: only })));
+  assert.ok(!isForFilesAlone(readInfo({ publish: only })), 'it stores none');
+  for (const publish of [undefined, [], [...only, { where: {} }], [{ where: { kind: { $in: [KEY_KIND, HOMES_KIND] } } }], [{ where: { kind: { $in: [] } } }]]) {
+    assert.ok(!isForFilesAlone(readInfo({ files: {}, ...(publish ? { publish } : {}) })), JSON.stringify(publish));
+  }
+});
+
 test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (11 §2)', () => {
   let now = NOW;
-  const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { records: relays } });
+  const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
   const s = storeWith(() => now, [], { rules: [{ where: { kind: KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });
   assert.equal(code(s.publish(ann.issue(0))), 'ok');
   const mine = homes(ann, 1, 'https://relay.example.com', 'https://ankh.example.org');

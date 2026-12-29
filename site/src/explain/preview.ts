@@ -738,8 +738,7 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As an app might show it',
     draw: (v) => [
       div('pv-head', 'Where to find all that', v.person('author'), 'publishes'),
-      div('pv-rows', v.each('body/records').map((p, i) => v.part(p, [icon('server'), h('strong', host(v.text(p))), h('span', { className: ['pv-name'] }, i ? 'then this' : 'try first')], { as: 'div', className: 'pv-row' }))),
-      div('pv-rows', v.each('body/files').map((p) => v.part(p, [icon('server'), h('strong', host(v.text(p))), h('span', { className: ['pv-name'] }, 'pictures and other files')], { as: 'div', className: 'pv-row' }))),
+      div('pv-rows', v.each('body/relays').map((p, i) => v.part(p, [icon('server'), h('strong', host(v.text(p))), h('span', { className: ['pv-name'] }, i ? 'then this' : 'try first')], { as: 'div', className: 'pv-row' }))),
     ],
   },
 };
