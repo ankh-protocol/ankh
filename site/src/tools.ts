@@ -37,7 +37,7 @@ export const TOOLS: Tool[] = [
     title: 'Sign in elsewhere',
     sign: 'S42',
     about: 'Use your accounts in other apps. They ask this site to sign, it asks you, and your keys stay here.',
-    rules: [['Signers', '/spec/12-signers/'], ['Remote signers', '/kinds/channel-message/#remote-signers']],
+    rules: [['Signers', '/spec/12-signers/'], ['Remote signers', '/kinds/connection-message/#remote-signers']],
   },
   {
     slug: 'check',

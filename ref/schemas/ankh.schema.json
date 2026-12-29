@@ -4994,7 +4994,7 @@
         },
         "secret": {
           "$ref": "#/$defs/base64url",
-          "description": "With `connect`’s result: on a Unix socket, the client’s secret from now on; over a channel, that of the client’s pairing URI.",
+          "description": "With `connect`’s result: on a Unix socket, the client’s secret from now on; over a connection, that of the client’s pairing URI.",
           "externalDocs": {
             "description": "12 §2.1",
             "url": "../../spec/12-signers.md#21-messages"
@@ -5019,16 +5019,16 @@
           "type": "string",
           "description": "What happened.",
           "externalDocs": {
-            "description": "channel-message#messages",
-            "url": "../../kinds/channel-message.md#messages"
+            "description": "connection-message#messages",
+            "url": "../../kinds/connection-message.md#messages"
           }
         },
         "params": {
           "type": "object",
           "description": "What the protocol says of it.",
           "externalDocs": {
-            "description": "channel-message#messages",
-            "url": "../../kinds/channel-message.md#messages"
+            "description": "connection-message#messages",
+            "url": "../../kinds/connection-message.md#messages"
           }
         }
       },
@@ -5037,10 +5037,10 @@
         "params"
       ],
       "additionalProperties": false,
-      "description": "A message over a channel that takes no answer.",
+      "description": "A message over a connection that takes no answer.",
       "externalDocs": {
-        "description": "channel-message#messages",
-        "url": "../../kinds/channel-message.md#messages"
+        "description": "connection-message#messages",
+        "url": "../../kinds/connection-message.md#messages"
       }
     },
     "signer-hello": {

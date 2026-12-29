@@ -46,7 +46,7 @@ import { formatSecret, SEED_BYTES } from '../src/seed.ts';
 import { EXAMPLE } from './build-picture.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
-import { Channel, channelRequestLocator, createChannelRequest, formatPairing, openChannelRequest, type ChannelState } from '../src/channels.ts';
+import { Connection, connectionRequestLocator, createConnectionRequest, formatPairing, openConnectionRequest, type ConnectionState } from '../src/connections.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator, roomMembers } from '../src/rooms.ts';
 import { FILE_OPERATIONS, FILE_EXTENSIONS, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
@@ -56,7 +56,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'channel-message', 'channel-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'tip', 'tip-receipt'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'tip', 'tip-receipt'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -68,8 +68,8 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   draft: ALL_DEFINITIONS.draft!,
   'payment-methods': ALL_DEFINITIONS['payment-methods']!,
   'encryption-key': ALL_DEFINITIONS['encryption-key']!,
-  'channel-message': ALL_DEFINITIONS['channel-message']!,
-  'channel-request': ALL_DEFINITIONS['channel-request']!,
+  'connection-message': ALL_DEFINITIONS['connection-message']!,
+  'connection-request': ALL_DEFINITIONS['connection-request']!,
   wrap: ALL_DEFINITIONS.wrap!,
   room: ALL_DEFINITIONS.room!,
   'room-record': ALL_DEFINITIONS['room-record']!,
@@ -1050,7 +1050,7 @@ function keyVectors() {
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (01 §4): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500) });
   const mldsa = { key: MLDSA_KEY, sign: () => b64u.encode(new Uint8Array(2420)) };
-  // An app and a signer, each with a connection identity of its own for one channel (kinds/channel-message.md#connection-identities).
+  // An app and a signer, each with a connection identity of its own for one connection (kinds/connection-message.md#connection-identities).
   const app = makeIdentity('vector/app');
   const appKey = app.issue(0, { at: 700_000 });
   const signer = makeIdentity('vector/signer');
@@ -1183,8 +1183,8 @@ function keyVectors() {
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   /** Who runs a relay, whom reports are to (kinds/report.md). */
   const operator = makeIdentity('vector/operator').identity;
-  // The app's first message on its channel, sealed to the signer (kinds/channel-message.md#encryption).
-  const channelMessage = channelVectors().messages[0]!.record;
+  // The app's first message on its connection, sealed to the signer (kinds/connection-message.md#encryption).
+  const connectionMessage = connectionVectors().messages[0]!.record;
   // A poll of Heidi's, and a tip of hers to Ivy.
   const poll = regular(1, { at: 403_730, kind: K.poll, body: { content: 'Which signature?', options: ['Falcon-512', 'ML-DSA-44'], end: at(700_000), languages: ['en'] } });
   const preimage = seed('vector/tip/preimage', 32);
@@ -1506,7 +1506,7 @@ function keyVectors() {
     { name: 'a listing with no price: valid', record: addressable(1, { at: 612_000, kind: K.listing, slot: 'free', body: { title: 'Free to a good home' } }) },
     { name: 'a statement made at the same moment as the next: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, one.' } }) },
     { name: 'a statement made at the same moment as the last: valid', record: regular(1, { at: 600_000, kind: K.statement, body: { content: 'At the same moment, two.' } }) },
-    // Kinds that relays treat as anyone's: an encryption key, a channel message.
+    // Kinds that relays treat as anyone's: an encryption key, a connection message.
     { name: 'an encryption key, signed by the root, at its CID, which the wrap to Heidi names: valid', record: addressable('root', { at: 680_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
     { name: 'an encryption key at another key\'s CID: invalid', record: addressable('root', { at: 681_000, kind: K['encryption-key'], slot: keySlot(id, kem('vector/ivy').key), body: { publicKey: kem('vector/heidi').key } }) },
     { name: 'an encryption key at the CID of the same key as another author\'s: invalid', record: addressable('root', { at: 681_500, kind: K['encryption-key'], slot: keySlot(ivy.identity, kem('vector/heidi').key), body: { publicKey: kem('vector/heidi').key } }) },
@@ -1514,8 +1514,8 @@ function keyVectors() {
     { name: 'a profile signed by the root, which its kind doesn\'t say: invalid', record: addressable('root', { at: 681_900, kind: K.profile, slot: '', body: { name: 'Heidi' } }) },
     { name: 'a signing key as an encryption key: invalid', record: addressable('root', { at: 682_000, kind: K['encryption-key'], slot: keySlot(id, heidi.signing(1).key), body: { publicKey: heidi.signing(1).key } }) },
     {
-      name: 'a channel message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to (encryption.json opens it): valid',
-      record: channelMessage,
+      name: 'a connection message from an app\'s connection identity to a signer\'s, expiring ten minutes after it was made, naming the encryption key it\'s sealed to (encryption.json opens it): valid',
+      record: connectionMessage,
     },
     { name: 'what the app asks for in its pairing URI, encrypted with the URI\'s secret (encryption.json opens it): valid', record: pairing().record },
     // Records by nobody (02 §6), the room wraps carry (kinds/wrap.md, kinds/room.md), and what is said in it.
@@ -1759,8 +1759,8 @@ function keyVectors() {
     { name: 'wraps sealed to Ivy\'s encryption key, asked by Ivy', query: { where: { kind: K.wrap, 'body.key': keySlot(ivy.identity, kem('vector/ivy').key) } }, as: ivy.identity },
     { name: 'what is said in a room, asked anonymously by its locator', query: { where: { kind: K['room-record'], 'body.locator': locator } } },
     { name: 'the same, by $in', query: { where: { kind: { $in: [K['room-record'], K.post] }, 'body.locator': { $in: [locator, roomLocator({ slot: room.slot, body: { secret: b64u.encode(seed('vector/room/other', 32)) } })] } } } },
-    { name: 'what an app asks for, asked anonymously by its pairing URI\'s identity and the locator its secret gives', query: { where: { kind: K['channel-request'], author: app.identity, 'body.locator': channelRequestLocator(pairing().secret) } } },
-    { name: 'the same without the locator: none', query: { where: { kind: K['channel-request'], author: app.identity } } },
+    { name: 'what an app asks for, asked anonymously by its pairing URI\'s identity and the locator its secret gives', query: { where: { kind: K['connection-request'], author: app.identity, 'body.locator': connectionRequestLocator(pairing().secret) } } },
+    { name: 'the same without the locator: none', query: { where: { kind: K['connection-request'], author: app.identity } } },
     { name: 'every room record: none, as an unlisted kind\'s are found only by the value they\'re at', query: { where: { kind: K['room-record'] } } },
     { name: 'room records by whether they have a locator: none, as that names no value', query: { where: { kind: K['room-record'], 'body.locator': { $exists: true } } } },
     { name: 'a room record by its id: none', query: { where: { id: roomRecord.id } } },
@@ -2028,7 +2028,7 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/channel-message.md#connection-identities).',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities).',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,
@@ -2103,14 +2103,14 @@ function lunch() {
   return { room, locator, message, reaction, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy };
 }
 
-/** What a signer and an app say to each other once the signer has taken the app's pairing URI, `pairing`'s (kinds/channel-message.md#encryption). */
-function channelVectors() {
+/** What a signer and an app say to each other once the signer has taken the app's pairing URI, `pairing`'s (kinds/connection-message.md#encryption). */
+function connectionVectors() {
   const { secret, request } = pairing();
   const heidi = makeIdentity('vector/heidi');
   const side = (role: 'client' | 'service', name: string, other: string) => {
     const [me, them] = [makeIdentity(name), makeIdentity(other)];
-    const state: ChannelState = { role, me: { root: '', signing: '', encryption: '', keyRecord: me.issue(0, { at: 700_000 }), encryptionKeyRecord: me.issue(0, { at: 700_000 }) }, relays: [], them: them.identity, theirKey: kem(other).key };
-    return new Channel(state, { identity: me.identity, root: me.root, signer: me.signing(0), kem: kem(name) });
+    const state: ConnectionState = { role, me: { root: '', signing: '', encryption: '', keyRecord: me.issue(0, { at: 700_000 }), encryptionKeyRecord: me.issue(0, { at: 700_000 }) }, relays: [], them: them.identity, theirKey: kem(other).key };
+    return new Connection(state, { identity: me.identity, root: me.root, signer: me.signing(0), kem: kem(name) });
   };
   const client = side('client', 'vector/app', 'vector/signer');
   const service = side('service', 'vector/signer', 'vector/app');
@@ -2118,7 +2118,7 @@ function channelVectors() {
   const say = (from: 'client' | 'service', name: string, holds: unknown) => {
     const n = messages.length;
     const [me, them] = from === 'client' ? [client, service] : [service, client];
-    const record = me.send(holds, T0 + 700_100 + 1_000 * n, { random: randomness(`channel/${n}`), salt: seed(`vector/channel/message/${n}`, 24) });
+    const record = me.send(holds, T0 + 700_100 + 1_000 * n, { random: randomness(`connection/${n}`), salt: seed(`vector/connection/message/${n}`, 24) });
     if (them.receive(record).length !== 1) throw new Error(`${name}: doesn't open`);
     messages.push({ name, from, holds, record });
     return record;
@@ -2144,10 +2144,10 @@ function channelVectors() {
   };
 }
 
-/** An app's pairing URI, and what it asks a signer for (kinds/channel-request.md). */
+/** An app's pairing URI, and what it asks a signer for (kinds/connection-request.md). */
 function pairing() {
   const app = makeIdentity('vector/app');
-  const secret = b64u.encode(seed('vector/channel/secret', 32));
+  const secret = b64u.encode(seed('vector/connection/secret', 32));
   const request = {
     id: '1',
     method: 'connect',
@@ -2157,17 +2157,17 @@ function pairing() {
       definitions: [VECTOR_DEFINITIONS.note, VECTOR_DEFINITIONS.notes],
     },
   };
-  const make = (holds: unknown) => createChannelRequest(holds as typeof request, { author: app.identity, signer: app.signing(0), secret, published: at(700_050), expires: at(1_300_050), salt: seed('vector/channel/salt', 24) });
+  const make = (holds: unknown) => createConnectionRequest(holds as typeof request, { author: app.identity, signer: app.signing(0), secret, published: at(700_050), expires: at(1_300_050), salt: seed('vector/connection/salt', 24) });
   const uri = formatPairing({ protocol: 'signer', identity: app.identity, relays: ['https://relay.example.com'], secret });
   return { uri, identity: app.identity, secret, request, make, record: make(request) };
 }
 
-/** kinds/channel-request.md: requests that open with a pairing URI's secret, or don't. */
-function channelRequestVectors() {
+/** kinds/connection-request.md: requests that open with a pairing URI's secret, or don't. */
+function connectionRequestVectors() {
   const { uri, identity, secret, request, make, record } = pairing();
   const fails = (name: string, e: AnkhRecord, by = secret, from = identity) => {
     try {
-      openChannelRequest(e, from, by);
+      openConnectionRequest(e, from, by);
     } catch (err) {
       if (!(err as Error).message.startsWith('invalid: ')) throw err;
       return { name, valid: false, identity: from, secret: by, record: e };
@@ -2177,12 +2177,12 @@ function channelRequestVectors() {
   const ivy = makeIdentity('vector/ivy');
   return {
     uri,
-    locator: channelRequestLocator(secret),
+    locator: connectionRequestLocator(secret),
     cases: [
-      { name: 'an app\'s connect, with the definitions of the kinds it wants', valid: true, identity, secret, record, holds: openChannelRequest(record, identity, secret) },
-      fails('with another secret', record, b64u.encode(seed('vector/channel/other', 32))),
-      fails('by another identity than the URI has', createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['channel-request'], published: record.published, expires: record.expires!, body: record.body })),
-      fails('the same, by a URI with that identity: it was encrypted for another author', createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['channel-request'], published: record.published, expires: record.expires!, body: record.body }), secret, ivy.identity),
+      { name: 'an app\'s connect, with the definitions of the kinds it wants', valid: true, identity, secret, record, holds: openConnectionRequest(record, identity, secret) },
+      fails('with another secret', record, b64u.encode(seed('vector/connection/other', 32))),
+      fails('by another identity than the URI has', createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['connection-request'], published: record.published, expires: record.expires!, body: record.body })),
+      fails('the same, by a URI with that identity: it was encrypted for another author', createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K['connection-request'], published: record.published, expires: record.expires!, body: record.body }), secret, ivy.identity),
       fails('one that holds no request, as it has no id', make({ method: request.method, params: request.params })),
     ],
   };
@@ -2352,7 +2352,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: membersSlot([heidi]), updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (12 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (12 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, some rooms (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the room each is opened with, by its place in the list, and what it holds, or that it\'s refused as invalid. In channelRequests, a pairing URI and its request\'s locator (kinds/channel-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In channelMessages, the start of a channel (kinds/channel-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
+    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (12 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (12 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, some rooms (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the room each is opened with, by its place in the list, and what it holds, or that it\'s refused as invalid. In connectionRequests, a pairing URI and its request\'s locator (kinds/connection-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In connectionMessages, the start of a connection (kinds/connection-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -2384,8 +2384,8 @@ function encryptionVectors() {
     ],
     files: fileVectors(),
     rooms: roomVectors(),
-    channelRequests: channelRequestVectors(),
-    channelMessages: channelVectors(),
+    connectionRequests: connectionRequestVectors(),
+    connectionMessages: connectionVectors(),
   };
 }
 

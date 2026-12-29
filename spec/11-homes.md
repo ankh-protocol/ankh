@@ -97,7 +97,7 @@ Where a record goes depends on what it is:
 | Any but those below | Each of its author's homes, and if anyone may read it, any relays the app uses |
 | One meant for others too, as its kind says: those it names in `mentions` ([Mentions](../kinds/fields.md#mentions)), or whom it follows ([Follow](../kinds/follow.md)), or in whose poll they vote ([Vote](../kinds/vote.md)) | Also each of those people's homes |
 | Sealed or by nobody, for a reader ([Wrap](../kinds/wrap.md)) | Each of the reader's homes, instead of its author's |
-| Of a kind that names its relays, such as a channel's messages ([Channel message](../kinds/channel-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
+| Of a kind that names its relays, such as a connection's messages ([Connection message](../kinds/connection-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md), an `auth` record, or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
 
 New versions and deletions go wherever the record went, other people's homes
 among them. A scheduled record waits on each relay it's to go to

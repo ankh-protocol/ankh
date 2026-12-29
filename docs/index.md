@@ -297,9 +297,9 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `app` | A program people use | [App](../kinds/app.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
 | `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
-| `channel-message` | A request or answer between programs | [Channel message](../kinds/channel-message.md) |
-| `channel-request` | What an app asks for in a pairing URI | [Channel request](../kinds/channel-request.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
+| `connection-message` | A request or answer between programs | [Connection message](../kinds/connection-message.md) |
+| `connection-request` | What an app asks for in a pairing URI | [Connection request](../kinds/connection-request.md) |
 | `container-image` | What a name and tag of a container's image stand for | [Container image](../kinds/container-image.md) |
 | `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
 | `draft` | A record that isn't finished | [Draft](../kinds/draft.md) |

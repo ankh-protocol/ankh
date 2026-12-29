@@ -94,8 +94,8 @@ any more, such as when it's broken.
 - **Owners** MUST keep every old decapsulation key: it still opens what was
   sealed to it, and nothing else does. Records name their key (§2), so there's
   no guessing which one opens what. Only the keys of identities made for one
-  use, as a channel's are
-  ([Connection identities](../kinds/channel-message.md#connection-identities)),
+  use, as a connection's are
+  ([Connection identities](../kinds/connection-message.md#connection-identities)),
   needn't outlive it.
 - What the owner encrypted for themselves (§2.2) SHOULD be encrypted again, to
   the new key. A query finds what still names the old one, if the field is
@@ -136,7 +136,7 @@ encrypt(ikm, salt, context, aad, m) = ChaCha20-Poly1305.Seal(key, nonce = 12 zer
 - `ek`: an encryption key (§1), which MUST pass the encapsulation key check
   of [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), section 7.2. `c`: 1,088 bytes.
 - `ss`: 32 bytes; the sealer keeps it for protocols that derive keys from it
-  ([Encryption](../kinds/channel-message.md#encryption)).
+  ([Encryption](../kinds/connection-message.md#encryption)).
 - `context` separates uses ([05 §6](05-encoding.md#6-signatures)).
 - Encoded as base64url ([05 §3](05-encoding.md#3-binary-values)).
 
@@ -171,8 +171,8 @@ NOT use any of its plaintext.
 | `ankh/v1/sealed` | a `sealed` field (§2.1) |
 | `ankh/v1/encrypted` | an `encrypted` field (§2.2) |
 
-A kind that seals in a way of its own has a context of its own, as channels
-do ([Encryption](../kinds/channel-message.md#encryption)), and so does one that
+A kind that seals in a way of its own has a context of its own, as connections
+do ([Encryption](../kinds/connection-message.md#encryption)), and so does one that
 derives keys from a secret, as rooms do ([The secret](../kinds/room.md#the-secret)).
 
 ### 2.1 Sealed fields

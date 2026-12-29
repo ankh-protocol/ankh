@@ -102,7 +102,7 @@ UTF-8 JSON:
 - **What a transport needs of its own goes beside `result` or `error`**, never
   inside: a `secret` (§5.3, §5.5). In a browser there's no `id` (§5.2).
 - **Size.** A signer MUST take requests of up to 262,144 bytes, and a client
-  such responses; over a channel, 32,768 (§5.5). A longer one MAY be refused, as
+  such responses; over a connection, 32,768 (§5.5). A longer one MAY be refused, as
   `invalid`. A signer whose response would be longer than the client must take
   MAY answer `unsupported`.
 
@@ -894,7 +894,7 @@ methods, and changes none.
 | Browser (§5.2) | a call of `window.ankh.signer` | the origin |
 | Unix socket (§5.3) | a line | the secret from its first connection |
 | Android (§5.4) | an intent, or a call of a content provider | the package name |
-| Remote (§5.5) | a record on a relay, encrypted | the channel |
+| Remote (§5.5) | a record on a relay, encrypted | the connection |
 
 - **The client name** is what the signer knows a client by, and keeps its
   identities and permissions under. It's the transport's, never the client's
@@ -1027,12 +1027,12 @@ request (§2.1).
 
 ### 5.5 Remote signers
 
-A signer on another device, or on a server, is reached over a **channel**:
+A signer on another device, or on a server, is reached over a **connection**:
 records on relays that only the two sides can read. Each request and response is
 one record, whose `ciphertext` holds the message (§2.1).
 
 The client shows a link or a QR code, which the signer takes, and the link's
-`secret` goes beside the `result` of `connect`. [Remote signers](../kinds/channel-message.md#remote-signers)
+`secret` goes beside the `result` of `connect`. [Remote signers](../kinds/connection-message.md#remote-signers)
 has how.
 
 Messages are at most 32,768 bytes, so that each fits in the 65,536 that relays
@@ -1131,4 +1131,4 @@ HKDF-SHA256(ikm = the identity's derivation key, salt = "", info = "ankh/v1/nost
   the default is a hash of the derivation key, which can't be turned back.
 - `nostr-key` links the identity to a Nostr account for the client that asks,
   and so does any event it signs. That's why it asks.
-- Remote: [Security considerations](../kinds/channel-message.md#security-considerations).
+- Remote: [Security considerations](../kinds/connection-message.md#security-considerations).

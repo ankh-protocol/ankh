@@ -3,7 +3,7 @@
 // elsewhere. Pages ask for it by `ref` (scripts/ref.ts).
 
 import { createSigningKey, KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, signer } from '../../../../ref/src/algs.ts';
-import { CHANNEL_MESSAGE_MS, createEncryptionKeyRecord, isRelayUrl } from '../../../../ref/src/channels.ts';
+import { CONNECTION_MESSAGE_MS, createEncryptionKeyRecord, isRelayUrl } from '../../../../ref/src/connections.ts';
 import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
 import { RelayClient, RelayError, workFor } from '../../../../ref/src/client.ts';
 import { b64u, timestamp } from '../../../../ref/src/codec.ts';
@@ -196,18 +196,18 @@ const CLIENT = () => ({ client: { name: 'Ankh', url: self.location.origin } });
 const remotes = new Map<string, RemoteSigner>();
 let invitation: { remote: RemoteSigner; connected: Promise<Connected> } | undefined;
 
-/** What keeps a channel's state, once it's an account's. */
+/** What keeps a connection's state, once it's an account's. */
 function keeper() {
   let identity: string | undefined;
   return {
-    save: (channel: RemoteSigner['state']) => (identity === undefined ? undefined : db.change('accounts', identity, { channel: structuredClone(channel) }, true)),
+    save: (connection: RemoteSigner['state']) => (identity === undefined ? undefined : db.change('accounts', identity, { connection: structuredClone(connection) }, true)),
     is: (x: string) => (identity = x),
   };
 }
 
 async function addRemote(remote: RemoteSigner, { identity, keyRecord }: Connected, keep: ReturnType<typeof keeper>): Promise<string> {
   try {
-    await add({ identity, name: await nameOr(), added: timestamp(now()), via: 'remote', keyRecord, channel: structuredClone(remote.state) });
+    await add({ identity, name: await nameOr(), added: timestamp(now()), via: 'remote', keyRecord, connection: structuredClone(remote.state) });
   } catch (e) {
     void remote.end();
     throw e;
@@ -221,12 +221,12 @@ async function askRemote(identity: string, request: SignerRequest): Promise<unkn
   const known = remotes.get(identity);
   if (known?.state.sent?.heard) return known.signer(request);
   // The first message must be one tab's, and the others go on from it.
-  return navigator.locks.request(`ankh-channel-${identity}`, async () => {
+  return navigator.locks.request(`ankh-connection-${identity}`, async () => {
     const account = await db.get('accounts', identity);
-    if (!account?.channel) throw new Error('This account is gone.');
+    if (!account?.connection) throw new Error('This account is gone.');
     const keep = keeper();
     keep.is(identity);
-    const remote = new RemoteSigner(account.channel, { save: keep.save });
+    const remote = new RemoteSigner(account.connection, { save: keep.save });
     remotes.set(identity, remote);
     return remote.signer(request);
   });
@@ -260,7 +260,7 @@ function askUser(ask: Asking): Promise<Answer> {
       if (!waiting.delete(ask.id)) return;
       asks.postMessage({ done: ask.id } satisfies AskMessage);
       answer('no');
-    }, CHANNEL_MESSAGE_MS);
+    }, CONNECTION_MESSAGE_MS);
     asks.postMessage({ ask } satisfies AskMessage);
   });
 }
@@ -312,7 +312,7 @@ const forApps = new AnkhSigner(
   grants,
 );
 
-/** Keeps an app's channel. One that holds no account any more, or never got one, is let go. */
+/** Keeps an app's connection. One that holds no account any more, or never got one, is let go. */
 async function keepHost(host: SignerHost | undefined, state: SignerHost['state']): Promise<void> {
   const id = SignerHost.nameOf(state);
   const holds = [...(grants.get(id) ?? [])];
@@ -523,8 +523,8 @@ export const accountOps = {
   async forget(identity: string): Promise<void> {
     const account = await db.get('accounts', identity);
     await db.remove('accounts', identity);
-    if (account?.channel) {
-      const remote = remotes.get(identity) ?? new RemoteSigner(account.channel);
+    if (account?.connection) {
+      const remote = remotes.get(identity) ?? new RemoteSigner(account.connection);
       remotes.delete(identity);
       // Its signer forgets this site, if it's there to hear.
       void remote.signer({ method: 'disconnect', params: { identity } }).catch(() => {});

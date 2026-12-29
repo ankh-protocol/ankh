@@ -535,9 +535,9 @@ export const ENCRYPTION_KEY_DEFINITION: Definition = {
   },
 };
 
-/** kinds/channel-message.md: a channel's messages, such as those between a client and a remote signer. `key` is the encryption key each side's first is sealed to (06 §2). */
-export const CHANNEL_MESSAGE_DEFINITION: Definition = {
-  name: 'channel-message',
+/** kinds/connection-message.md: a connection's messages, such as those between a client and a remote signer. `key` is the encryption key each side's first is sealed to (06 §2). */
+export const CONNECTION_MESSAGE_DEFINITION: Definition = {
+  name: 'connection-message',
   expires: 'required',
   maxLifetime: 86400,
   readers: ['body.to'],
@@ -1176,9 +1176,9 @@ export const ROOM_RECORD_DEFINITION: Definition = {
   },
 };
 
-/** kinds/channel-request.md: what an app that shows a pairing URI asks for, encrypted under the URI's secret, and found only by who has it. */
-export const CHANNEL_REQUEST_DEFINITION: Definition = {
-  name: 'channel-request',
+/** kinds/connection-request.md: what an app that shows a pairing URI asks for, encrypted under the URI's secret, and found only by who has it. */
+export const CONNECTION_REQUEST_DEFINITION: Definition = {
+  name: 'connection-request',
   expires: 'required',
   maxLifetime: 86400,
   unlisted: 'body.locator',
@@ -1440,8 +1440,8 @@ export const REPOSITORY_STATE_KIND = kindOf(REPOSITORY_STATE_DEFINITION);
 export const ISSUE_KIND = kindOf(ISSUE_DEFINITION);
 export const PULL_REQUEST_KIND = kindOf(PULL_REQUEST_DEFINITION);
 export const ISSUE_STATUS_KIND = kindOf(ISSUE_STATUS_DEFINITION);
-export const CHANNEL_MESSAGE_KIND = kindOf(CHANNEL_MESSAGE_DEFINITION);
-export const CHANNEL_REQUEST_KIND = kindOf(CHANNEL_REQUEST_DEFINITION);
+export const CONNECTION_MESSAGE_KIND = kindOf(CONNECTION_MESSAGE_DEFINITION);
+export const CONNECTION_REQUEST_KIND = kindOf(CONNECTION_REQUEST_DEFINITION);
 
 /** The protocol's own kinds by name, which every relay ships with (03 §9, 07 §4). */
 export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
@@ -1485,8 +1485,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'room-record': ROOM_RECORD_DEFINITION,
   message: MESSAGE_DEFINITION,
   'message-reaction': MESSAGE_REACTION_DEFINITION,
-  'channel-message': CHANNEL_MESSAGE_DEFINITION,
-  'channel-request': CHANNEL_REQUEST_DEFINITION,
+  'connection-message': CONNECTION_MESSAGE_DEFINITION,
+  'connection-request': CONNECTION_REQUEST_DEFINITION,
   site: SITE_DEFINITION,
   app: APP_DEFINITION,
   release: RELEASE_DEFINITION,

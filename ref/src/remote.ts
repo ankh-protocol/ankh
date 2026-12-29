@@ -1,28 +1,28 @@
-// 12 §5.5 and kinds/channel-message.md#remote-signers: a signer on another
-// device, over a channel. `RemoteSigner` is the client's side, which gives it
+// 12 §5.5 and kinds/connection-message.md#remote-signers: a signer on another
+// device, over a connection. `RemoteSigner` is the client's side, which gives it
 // the same function as any other transport, and `SignerHost` the signer's.
 
 import { AnkhError, b64u, fail, isObject, timestamp } from './codec.ts';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { authHeader, createAuth, RELAY_OPERATIONS } from './auth.ts';
 import {
-  Channel,
-  CHANNEL_MESSAGE_MS,
-  channelRequestLocator,
-  createChannelRequest,
+  Connection,
+  CONNECTION_MESSAGE_MS,
+  connectionRequestLocator,
+  createConnectionRequest,
   createConnectionRecord,
   createConnectionSeeds,
   createPairingSecret,
   formatPairing,
-  openChannelRequest,
+  openConnectionRequest,
   parsePairing,
-  type ChannelRequest,
-  type ChannelState,
-  type Connection,
+  type ConnectionRequest,
+  type ConnectionState,
+  type ConnectionIdentity,
   type ConnectionRecordOf,
-} from './channels.ts';
+} from './connections.ts';
 import { RelayClient, RelayError, workFor } from './client.ts';
-import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, standardKinds } from './kinds.ts';
+import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, standardKinds } from './kinds.ts';
 import { createKeyRecord, type AnkhRecord } from './record.ts';
 import type { AnkhSigner, SignerAnswer } from './signer.ts';
 import { SignerError, type CallSigner } from './transports.ts';
@@ -32,9 +32,9 @@ import { withWork, type Bits } from './work.ts';
 /** How long to wait before opening a stream again, in milliseconds: at first, and at most. */
 const RETRY_MS = [500, 30_000] as const;
 
-export interface ChannelOptions {
+export interface ConnectionOptions {
   /** Keeps what `state` has become. Called each time it changes. */
-  save?: (state: ChannelState) => void | Promise<void>;
+  save?: (state: ConnectionState) => void | Promise<void>;
   now?: () => number;
   fetch?: typeof fetch;
   /** Makes a connection's records. They're asked for together, so one that has threads can make each on its own. */
@@ -52,33 +52,33 @@ async function anyOf<T>(all: Promise<T>[]): Promise<T> {
   }
 }
 
-/** One side of a channel, on its relays. */
+/** One side of a connection, on its relays. */
 class Line {
-  readonly channel: Channel;
+  readonly connection: Connection;
   readonly now: () => number;
-  private readonly save: NonNullable<ChannelOptions['save']>;
+  private readonly save: NonNullable<ConnectionOptions['save']>;
   private readonly relays: RelayClient[];
   private readonly theirKeys = new Map<string, Promise<AnkhRecord>>();
   /** The work each relay asks of auth records. */
   private readonly work = new Map<string, Bits>();
   private readonly seen = new Set<string>();
 
-  constructor(state: ChannelState, o: ChannelOptions) {
-    this.channel = new Channel(state);
+  constructor(state: ConnectionState, o: ConnectionOptions) {
+    this.connection = new Connection(state);
     this.now = o.now ?? Date.now;
     this.save = o.save ?? (() => {});
     this.relays = state.relays.map((url) => new RelayClient(url, o.fetch));
   }
 
   get state() {
-    return this.channel.state;
+    return this.connection.state;
   }
 
   keep() {
     return this.save(this.state);
   }
 
-  /** Publishes this side's connection identity, to whichever relays answer (kinds/channel-message.md#connection-identities). */
+  /** Publishes this side's connection identity, to whichever relays answer (kinds/connection-message.md#connection-identities). */
   async announce(): Promise<void> {
     await anyOf(this.relays.map((r) => this.introduce(r)));
   }
@@ -124,7 +124,7 @@ class Line {
     const { state } = this;
     if (state.theirKey === undefined) state.theirKey = await this.encryptionKeyOf(state.them!);
     const before = state.sent;
-    const record = this.channel.send(message, this.now());
+    const record = this.connection.send(message, this.now());
     try {
       await this.send(record);
     } catch (e) {
@@ -168,13 +168,13 @@ class Line {
     return v.valid && !('revoked' in v && v.revoked);
   }
 
-  /** A pairing URI's request (kinds/channel-request.md#finding-it). */
-  async request(identity: string, secret: string): Promise<ChannelRequest> {
+  /** A pairing URI's request (kinds/connection-request.md#finding-it). */
+  async request(identity: string, secret: string): Promise<ConnectionRequest> {
     const errors: unknown[] = [];
     for (const r of this.relays) {
       try {
-        for (const e of await r.query({ where: { kind: CHANNEL_REQUEST_KIND, author: identity, 'body.locator': channelRequestLocator(secret) } })) {
-          if (e.author === identity && (await this.isValid(e))) return openChannelRequest(e, identity, secret);
+        for (const e of await r.query({ where: { kind: CONNECTION_REQUEST_KIND, author: identity, 'body.locator': connectionRequestLocator(secret) } })) {
+          if (e.author === identity && (await this.isValid(e))) return openConnectionRequest(e, identity, secret);
         }
       } catch (e) {
         errors.push(e);
@@ -190,10 +190,10 @@ class Line {
     let before = Promise.resolve();
     const hear = async (e: AnkhRecord) => {
       if (this.seen.has(e.id) || signal.aborted) return;
-      if (e.kind !== CHANNEL_MESSAGE_KIND || (this.state.them !== undefined && e.author !== this.state.them)) return;
+      if (e.kind !== CONNECTION_MESSAGE_KIND || (this.state.them !== undefined && e.author !== this.state.them)) return;
       if (!(await this.isValid(e)) || signal.aborted) return;
       this.seen.add(e.id);
-      const messages = this.channel.receive(e, accept);
+      const messages = this.connection.receive(e, accept);
       if (messages.length === 0) return;
       await this.keep();
       for (const m of messages) take(m, e);
@@ -202,10 +202,10 @@ class Line {
   }
 
   private async follow(relay: RelayClient, take: (e: AnkhRecord) => void, signal: AbortSignal): Promise<void> {
-    const { identity, signer } = this.channel.keys;
+    const { identity, signer } = this.connection.keys;
     for (let wait: number = RETRY_MS[0]; !signal.aborted; wait = Math.min(wait * 2, RETRY_MS[1])) {
       const { them } = this.state;
-      const query = { where: { kind: CHANNEL_MESSAGE_KIND, 'body.to': identity, ...(them === undefined ? {} : { author: them }) }, limit: 100 };
+      const query = { where: { kind: CONNECTION_MESSAGE_KIND, 'body.to': identity, ...(them === undefined ? {} : { author: them }) }, limit: 100 };
       try {
         const auth = authHeader(createAuth({ author: identity, signer, url: relay.url, kinds: [RELAY_OPERATIONS.query], now: this.now(), bits: this.work.get(relay.url) }));
         await relay.follow(query, take, { auth, signal, live: () => (wait = RETRY_MS[0]) });
@@ -230,17 +230,17 @@ class Line {
     }
   }
 
-  /** Ends this side of the channel: retires its signing key, so that relays refuse what's signed with it (kinds/channel-message.md#connection-identities). */
+  /** Ends this side of the connection: retires its signing key, so that relays refuse what's signed with it (kinds/connection-message.md#connection-identities). */
   async retire(): Promise<void> {
-    const { root, signer } = this.channel.keys;
+    const { root, signer } = this.connection.keys;
     const until = timestamp(this.now());
     const record = createKeyRecord({ root, key: signer.key, published: this.state.me.keyRecord.published, updated: until, until });
     await Promise.allSettled(this.relays.map((r) => this.publish(r, record)));
   }
 }
 
-/** A new identity for a channel, its records with the work that its relays say they ask. */
-async function newConnection(relays: string[], now: number, o: ChannelOptions): Promise<Connection> {
+/** A new identity for a connection, its records with the work that its relays say they ask. */
+async function newConnection(relays: string[], now: number, o: ConnectionOptions): Promise<ConnectionIdentity> {
   const seeds = createConnectionSeeds();
   const updated = timestamp(now);
   const clients = relays.map((url) => new RelayClient(url, o.fetch));
@@ -252,9 +252,9 @@ async function newConnection(relays: string[], now: number, o: ChannelOptions): 
   return { ...seeds, keyRecord, encryptionKeyRecord };
 }
 
-const newState = async (role: ChannelState['role'], relays: string[], now: number, o: ChannelOptions): Promise<ChannelState> => ({ role, me: await newConnection(relays, now, o), relays });
+const newState = async (role: ConnectionState['role'], relays: string[], now: number, o: ConnectionOptions): Promise<ConnectionState> => ({ role, me: await newConnection(relays, now, o), relays });
 
-/** What `connect` gave over a channel (12 §3.1). */
+/** What `connect` gave over a connection (12 §3.1). */
 export interface Connected {
   identity: string;
   keyRecord: AnkhRecord;
@@ -274,25 +274,25 @@ export class RemoteSigner {
   private readonly waiting = new Map<string, { resolve: (x: unknown) => void; reject: (e: Error) => void; secret?: string }>();
   private listening: AbortController | undefined;
 
-  /** A channel that was paired before, from what `save` kept. */
-  constructor(state: ChannelState, o: ChannelOptions = {}) {
+  /** A connection that was paired before, from what `save` kept. */
+  constructor(state: ConnectionState, o: ConnectionOptions = {}) {
     this.line = new Line(state, o);
   }
 
-  get state(): ChannelState {
+  get state(): ConnectionState {
     return this.line.state;
   }
 
   /** Makes an `ankh+signer:` URI for a signer to take. `connected` settles once one has, or with `unavailable` when the URI expires. */
-  static async invite(relays: string[], params: Record<string, unknown>, o: ChannelOptions = {}): Promise<{ uri: string; expires: string; remote: RemoteSigner; connected: Promise<Connected> }> {
+  static async invite(relays: string[], params: Record<string, unknown>, o: ConnectionOptions = {}): Promise<{ uri: string; expires: string; remote: RemoteSigner; connected: Promise<Connected> }> {
     const now = (o.now ?? Date.now)();
     const remote = new RemoteSigner(await newState('client', relays, now, o), o);
     const { line } = remote;
-    const { identity, signer } = line.channel.keys;
+    const { identity, signer } = line.connection.keys;
     const secret = createPairingSecret();
-    const expires = timestamp(now + CHANNEL_MESSAGE_MS);
+    const expires = timestamp(now + CONNECTION_MESSAGE_MS);
     const id = b64u.encode(randomBytes(12));
-    const request = createChannelRequest({ id, method: 'connect', params }, { author: identity, signer, secret, published: timestamp(now), expires });
+    const request = createConnectionRequest({ id, method: 'connect', params }, { author: identity, signer, secret, published: timestamp(now), expires });
     await line.announce();
     await line.send(request);
     return { uri: formatPairing({ protocol: 'signer', identity, relays, secret }), expires, remote, connected: remote.wait(id, secret, (m) => isObject(m) && m.id === id && m.secret === secret).then(connected) };
@@ -324,7 +324,7 @@ export class RemoteSigner {
         if (w && (w.secret === undefined || w.secret === m.secret)) this.settle(m.id, m as unknown as SignerAnswer);
       }, this.listening.signal, accept);
     }
-    const timer = setTimeout(() => this.settle(id, { error: { code: 'unavailable', message: 'the signer didn\'t answer' } }), CHANNEL_MESSAGE_MS);
+    const timer = setTimeout(() => this.settle(id, { error: { code: 'unavailable', message: 'the signer didn\'t answer' } }), CONNECTION_MESSAGE_MS);
     return new Promise((resolve, reject) => {
       const done = <T>(f: (x: T) => void) => (x: T) => (clearTimeout(timer), f(x));
       this.waiting.set(id, { resolve: done(resolve), reject: done(reject), secret });
@@ -351,20 +351,20 @@ export class RemoteSigner {
     this.stop();
   }
 
-  /** Ends the channel, for good. */
+  /** Ends the connection, for good. */
   async end(): Promise<void> {
     this.close();
     await this.line.retire();
   }
 }
 
-/** A channel as the signer keeps it, with what it answered. */
-export interface HostState extends ChannelState {
+/** A connection as the signer keeps it, with what it answered. */
+export interface HostState extends ConnectionState {
   /** The ids of the requests answered, and when each may be forgotten, as relays give them again. */
   answered?: Record<string, string>;
 }
 
-/** The signer's side of a channel to one client. */
+/** The signer's side of a connection to one client. */
 export class SignerHost {
   private readonly line: Line;
   private readonly signer: AnkhSigner;
@@ -372,15 +372,15 @@ export class SignerHost {
   /** What the signer knows the client by (12 §5.1). */
   readonly name: string;
 
-  constructor(state: HostState, signer: AnkhSigner, o: ChannelOptions = {}) {
+  constructor(state: HostState, signer: AnkhSigner, o: ConnectionOptions = {}) {
     this.line = new Line(state, o);
     this.signer = signer;
     this.name = SignerHost.nameOf(state);
   }
 
-  /** The client name of a channel: this side's connection identity, which no other channel has. */
-  static nameOf(state: ChannelState): string {
-    return `channel:${state.me.keyRecord.author}`;
+  /** The client name of a connection: this side's connection identity, which no other connection has. */
+  static nameOf(state: ConnectionState): string {
+    return `connection:${state.me.keyRecord.author}`;
   }
 
   get state(): HostState {
@@ -388,7 +388,7 @@ export class SignerHost {
   }
 
   /** Takes a client's `ankh+signer:` URI: asks the user what it asks for, and answers. Undefined if they declined. */
-  static async accept(uri: string, signer: AnkhSigner, o: ChannelOptions = {}): Promise<SignerHost | undefined> {
+  static async accept(uri: string, signer: AnkhSigner, o: ConnectionOptions = {}): Promise<SignerHost | undefined> {
     const p = parsePairing(uri);
     if (p.protocol !== 'signer') fail('invalid', 'not a pairing link for signers: one starts with ankh+signer:');
     const host = new SignerHost({ ...(await newState('service', p.relays, (o.now ?? Date.now)(), o)), them: p.identity }, signer, o);
@@ -423,12 +423,12 @@ export class SignerHost {
     try {
       await this.line.say({ id, ...answer });
     } catch (e) {
-      // Too long for a channel (12 §2.1) or not JSON that 05 §1 allows, or no relay took it: then it's asked again, or not.
+      // Too long for a connection (12 §2.1) or not JSON that 05 §1 allows, or no relay took it: then it's asked again, or not.
       if (!(e instanceof AnkhError && e.code === 'invalid')) return void this.answering.delete(id);
-      await this.line.say({ id, error: { code: 'unsupported', message: 'the answer is too long for a channel, or not JSON that can go over one' } }).catch(() => {});
+      await this.line.say({ id, error: { code: 'unsupported', message: 'the answer is too long for a connection, or not JSON that can go over one' } }).catch(() => {});
     }
     const now = timestamp(this.line.now());
-    state.answered = Object.fromEntries([...Object.entries(state.answered ?? {}).filter(([, until]) => until > now), [id, timestamp(this.line.now() + 2 * CHANNEL_MESSAGE_MS)]]);
+    state.answered = Object.fromEntries([...Object.entries(state.answered ?? {}).filter(([, until]) => until > now), [id, timestamp(this.line.now() + 2 * CONNECTION_MESSAGE_MS)]]);
     await this.line.keep();
   }
 
@@ -436,7 +436,7 @@ export class SignerHost {
     this.stopped.abort();
   }
 
-  /** Ends the channel, for good. */
+  /** Ends the connection, for good. */
   async end(): Promise<void> {
     this.stop();
     await this.line.retire();

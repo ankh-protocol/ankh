@@ -1,7 +1,7 @@
-// The records of a channel's connection identity, each made on a thread of its
+// The records of a connection identity, each made on a thread of its
 // own, as a root's signature takes seconds and there are two.
 
-import { type ConnectionRecordOf, createConnectionRecord } from '../../../../ref/src/channels.ts';
+import { type ConnectionRecordOf, createConnectionRecord } from '../../../../ref/src/connections.ts';
 import type { AnkhRecord } from '../../../../ref/src/record.ts';
 
 export async function createRecord(of: ConnectionRecordOf): Promise<AnkhRecord> {

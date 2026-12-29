@@ -57,8 +57,8 @@ for SHOULD use it, so that apps can read what others write.
 | `room-record` | What relays see of anything said in a room | none: regular | [Room record](room-record.md) |
 | `message` | Something said in a room | random | [Message](message.md) |
 | `message-reaction` | Someone's reactions to one message | made from its subject | [Message reaction](message-reaction.md) |
-| `channel-message` | A request or answer between two programs | none: regular | [Channel message](channel-message.md) |
-| `channel-request` | What an app asks for in a pairing URI | none: regular | [Channel request](channel-request.md) |
+| `connection-message` | A request or answer between two programs | none: regular | [Connection message](connection-message.md) |
+| `connection-request` | What an app asks for in a pairing URI | none: regular | [Connection request](connection-request.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
 | `app` | A program people use, and the kinds it opens | the app's name | [App](app.md) |
 | `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
@@ -106,9 +106,9 @@ from then on: [Message](message.md)s, [reactions](message-reaction.md) and
 whatever other kinds are [made for rooms](room.md#kinds-for-rooms).
 [Direct messages](../docs/messages.md) says how to add them to an app.
 
-**Between programs**, such as an app and a signer, a channel carries encrypted
-requests and answers, each a [Channel message](channel-message.md). An app that shows a
-URI to pair with leaves what it asks for in a [Channel request](channel-request.md).
+**Between programs**, such as an app and a signer, a connection carries encrypted
+requests and answers, each a [Connection message](connection-message.md). An app that shows a
+URI to pair with leaves what it asks for in a [Connection request](connection-request.md).
 
 ## Development
 

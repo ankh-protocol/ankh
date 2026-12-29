@@ -1,7 +1,7 @@
-// kinds/channel-message.md: an encrypted pipe between two programs over relays:
+// kinds/connection-message.md: an encrypted pipe between two programs over relays:
 // each side's identity for it, the URI that pairs them, and what they send. And
-// kinds/channel-request.md: what an app that shows a pairing URI asks for,
-// left on the channel's relays, encrypted under the URI's secret. Nothing here
+// kinds/connection-request.md: what an app that shows a pairing URI asks for,
+// left on the connection's relays, encrypted under the URI's secret. Nothing here
 // talks to a relay: remote.ts does.
 
 import { hkdf } from '@noble/hashes/hkdf.js';
@@ -9,17 +9,17 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { createSigningKey, isIdentity, KEM_SEED_LENGTH, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type KemKeyPair, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, b64u, canonical, concat, encodeSlot, fail, isObject, parseJson, timestamp, utf8 } from './codec.ts';
-import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, urlForm } from './kinds.ts';
+import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND, urlForm } from './kinds.ts';
 import { createKeyRecord, createRecord, type AnkhRecord, type Body } from './record.ts';
 import { box, padded, sealShared, unbox, unpadded, unsealShared } from './sealed.ts';
 
-/** 12 §2.1: the longest message over a channel, in bytes. */
-export const MAX_CHANNEL_MESSAGE_BYTES = 32_768;
-/** kinds/channel-message.md: how long a message lasts, in milliseconds. */
-export const CHANNEL_MESSAGE_MS = 10 * 60 * 1000;
+/** 12 §2.1: the longest message over a connection, in bytes. */
+export const MAX_CONNECTION_MESSAGE_BYTES = 32_768;
+/** kinds/connection-message.md: how long a message lasts, in milliseconds. */
+export const CONNECTION_MESSAGE_MS = 10 * 60 * 1000;
 
-/** 12 §2.1: a request, as signers' and channels' messages have it. */
-export interface ChannelRequest {
+/** 12 §2.1: a request, as signers' and connections' messages have it. */
+export interface ConnectionRequest {
   id: string;
   method: string;
   params: Record<string, unknown>;
@@ -32,22 +32,22 @@ function secretBytes(secret: string): Uint8Array {
 }
 
 const derived = (secret: string, what: 'locator' | 'key') =>
-  hkdf(sha256, secretBytes(secret), undefined, utf8(`ankh/v1/channel/request/${what}`), 32);
+  hkdf(sha256, secretBytes(secret), undefined, utf8(`ankh/v1/connection/request/${what}`), 32);
 
-/** kinds/channel-request.md: where the request of the pairing URI with this secret is. */
-export function channelRequestLocator(secret: string): string {
+/** kinds/connection-request.md: where the request of the pairing URI with this secret is. */
+export function connectionRequestLocator(secret: string): string {
   return b64u.encode(derived(secret, 'locator'));
 }
 
 const aadOf = (author: string, locator: string) => utf8(canonical({ author, locator }));
 
-/** kinds/channel-request.md: a client's opening request, for whoever has its pairing URI. `salt` is for test vectors only. */
-export function createChannelRequest(request: ChannelRequest, o: { author: string; signer: Signer; secret: string; published: string; expires: string; salt?: Uint8Array }): AnkhRecord {
-  const locator = channelRequestLocator(o.secret);
+/** kinds/connection-request.md: a client's opening request, for whoever has its pairing URI. `salt` is for test vectors only. */
+export function createConnectionRequest(request: ConnectionRequest, o: { author: string; signer: Signer; secret: string; published: string; expires: string; salt?: Uint8Array }): AnkhRecord {
+  const locator = connectionRequestLocator(o.secret);
   return createRecord({
     author: o.author,
     signer: o.signer,
-    kind: CHANNEL_REQUEST_KIND,
+    kind: CONNECTION_REQUEST_KIND,
     published: o.published,
     expires: o.expires,
     body: { locator, ciphertext: b64u.encode(box(derived(o.secret, 'key'), aadOf(o.author, locator), padded(request), o.salt)) },
@@ -55,24 +55,24 @@ export function createChannelRequest(request: ChannelRequest, o: { author: strin
 }
 
 /**
- * kinds/channel-request.md: the request in a record found by a pairing URI,
+ * kinds/connection-request.md: the request in a record found by a pairing URI,
  * whose identity and secret these are. The record is validated as any other
  * (02 §8), and its `expires` checked, by whoever calls this.
  */
-export function openChannelRequest(e: AnkhRecord, identity: string, secret: string): ChannelRequest {
-  if (e.kind !== CHANNEL_REQUEST_KIND) fail('invalid', 'not a channel request');
+export function openConnectionRequest(e: AnkhRecord, identity: string, secret: string): ConnectionRequest {
+  if (e.kind !== CONNECTION_REQUEST_KIND) fail('invalid', 'not a connection request');
   if (e.author !== identity) fail('invalid', 'author: not the identity in the pairing URI');
-  const locator = channelRequestLocator(secret);
+  const locator = connectionRequestLocator(secret);
   const path = 'body.ciphertext';
   const plaintext = e.body.locator === locator ? unbox(derived(secret, 'key'), aadOf(e.author, locator), b64u.decode(e.body.ciphertext, path)) : undefined;
   if (plaintext === undefined) return fail('invalid', `${path}: doesn't open with this pairing URI's secret`);
   const r = unpadded(plaintext, path);
   if (!isObject(r) || typeof r.id !== 'string' || typeof r.method !== 'string' || !isObject(r.params)) return fail('invalid', `${path}: holds no request`);
-  return r as unknown as ChannelRequest;
+  return r as unknown as ConnectionRequest;
 }
 
 // ---------------------------------------------------------------------------
-// Pairing (kinds/channel-message.md#pairing)
+// Pairing (kinds/connection-message.md#pairing)
 
 /** A pairing URI's parts. */
 export interface Pairing {
@@ -125,10 +125,10 @@ export function parsePairing(uri: string): Pairing {
 export const createPairingSecret = () => b64u.encode(randomBytes(32));
 
 // ---------------------------------------------------------------------------
-// Connection identities (kinds/channel-message.md#connection-identities)
+// Connection identities (kinds/connection-message.md#connection-identities)
 
-/** One side's identity for one channel, as it's kept: the seeds of its root and encryption key and its private signing key, in base64url, and the records it publishes. */
-export interface Connection {
+/** One side's identity for one connection, as it's kept: the seeds of its root and encryption key and its private signing key, in base64url, and the records it publishes. */
+export interface ConnectionIdentity {
   root: string;
   signing: string;
   encryption: string;
@@ -155,7 +155,7 @@ export function createEncryptionKeyRecord(root: RootSigner, key: string, updated
 }
 
 /** The seeds of a connection, which its records are made from. */
-export type ConnectionSeeds = Pick<Connection, 'root' | 'signing' | 'encryption'>;
+export type ConnectionSeeds = Pick<ConnectionIdentity, 'root' | 'signing' | 'encryption'>;
 
 export const createConnectionSeeds = (): ConnectionSeeds => ({ root: b64u.encode(randomBytes(ROOT_SEED_LENGTH)), signing: b64u.encode(createSigningKey()), encryption: b64u.encode(randomBytes(KEM_SEED_LENGTH)) });
 
@@ -172,20 +172,20 @@ export function createConnectionRecord({ seeds, which, updated }: ConnectionReco
   return which === 'keyRecord' ? createKeyRecord({ root, key, updated }) : createEncryptionKeyRecord(root, kem.key, updated);
 }
 
-/** A new identity, for one channel alone. It takes seconds, as its root signs twice. */
-export function createConnection(now: number): Connection {
+/** A new identity, for one connection alone. It takes seconds, as its root signs twice. */
+export function createConnectionIdentity(now: number): ConnectionIdentity {
   const seeds = createConnectionSeeds();
   const updated = timestamp(now);
   return { ...seeds, keyRecord: createConnectionRecord({ seeds, which: 'keyRecord', updated }), encryptionKeyRecord: createConnectionRecord({ seeds, which: 'encryptionKeyRecord', updated }) };
 }
 
 // ---------------------------------------------------------------------------
-// What goes over a channel (kinds/channel-message.md#encryption)
+// What goes over a connection (kinds/connection-message.md#encryption)
 
-/** A channel as one side keeps it, as JSON. */
-export interface ChannelState {
+/** A connection as one side keeps it, as JSON. */
+export interface ConnectionState {
   role: 'client' | 'service';
-  me: Connection;
+  me: ConnectionIdentity;
   relays: string[];
   /** The other side's connection identity, once it's known. */
   them?: string;
@@ -197,16 +197,16 @@ export interface ChannelState {
   received?: { ss: string; at: string };
 }
 
-const CHANNEL_CONTEXT = 'ankh/v1/channel';
+const CONNECTION_CONTEXT = 'ankh/v1/connection';
 
-/** Encrypts and decrypts one side of a channel, and keeps `state` up to date. */
-export class Channel {
-  readonly state: ChannelState;
+/** Encrypts and decrypts one side of a connection, and keeps `state` up to date. */
+export class Connection {
+  readonly state: ConnectionState;
   readonly keys: ConnectionKeys;
   /** Boxes that came before the sealed message they need. */
   private held: AnkhRecord[] = [];
 
-  constructor(state: ChannelState, keys: ConnectionKeys = connectionKeys(state.me)) {
+  constructor(state: ConnectionState, keys: ConnectionKeys = connectionKeys(state.me)) {
     this.state = state;
     this.keys = keys;
   }
@@ -216,32 +216,32 @@ export class Channel {
     const { role, sent, received } = this.state;
     if (!sent || !received) return undefined;
     const [client, service] = role === 'client' ? [sent, received] : [received, sent];
-    const k = hkdf(sha256, concat(b64u.decode(client.ss), b64u.decode(service.ss)), undefined, utf8('ankh/v1/channel/session'), 64);
+    const k = hkdf(sha256, concat(b64u.decode(client.ss), b64u.decode(service.ss)), undefined, utf8('ankh/v1/connection/session'), 64);
     return of === 'client' ? k.slice(0, 32) : k.slice(32);
   }
 
   /** The record that carries a message. It's sealed if it's this side's first, or if the last sealed one expired unanswered. `random` and `salt` are for test vectors only. */
   send(message: unknown, now: number, o: { random?: Uint8Array; salt?: Uint8Array } = {}): AnkhRecord {
     const m = utf8(JSON.stringify(message));
-    if (m.length > MAX_CHANNEL_MESSAGE_BYTES) fail('invalid', `a message over a channel is at most ${MAX_CHANNEL_MESSAGE_BYTES} bytes`);
+    if (m.length > MAX_CONNECTION_MESSAGE_BYTES) fail('invalid', `a message over a connection is at most ${MAX_CONNECTION_MESSAGE_BYTES} bytes`);
     // The other side ignores what 05 §1 doesn't allow, so it's refused here, where it can be told.
     parseJson(m);
     const { state, keys } = this;
     const [author, to] = [keys.identity, state.them ?? fail('invalid', 'the other side isn\'t known yet')];
-    const [published, expires] = [timestamp(now), timestamp(now + CHANNEL_MESSAGE_MS)];
+    const [published, expires] = [timestamp(now), timestamp(now + CONNECTION_MESSAGE_MS)];
     const { sent } = state;
     let body: Body;
     if (!sent || (!sent.heard && sent.expires <= published)) {
       const ek = state.theirKey ?? fail('invalid', 'the other side\'s encryption key isn\'t known yet');
       const key = keySlot(to, ek);
-      const { bytes, ss } = sealShared(ek, CHANNEL_CONTEXT, utf8(canonical({ author, key, to })), m, o.random);
+      const { bytes, ss } = sealShared(ek, CONNECTION_CONTEXT, utf8(canonical({ author, key, to })), m, o.random);
       state.sent = { ss: b64u.encode(ss), expires };
       body = { to, key, ciphertext: b64u.encode(bytes) };
     } else {
       const k = this.half(state.role) ?? fail('unavailable', 'the other side hasn\'t answered yet');
       body = { to, ciphertext: b64u.encode(box(k, utf8(canonical({ author, to })), m, o.salt)) };
     }
-    return createRecord({ author, signer: keys.signer, kind: CHANNEL_MESSAGE_KIND, published, expires, body });
+    return createRecord({ author, signer: keys.signer, kind: CONNECTION_MESSAGE_KIND, published, expires, body });
   }
 
   /**
@@ -255,7 +255,7 @@ export class Channel {
     const { state, keys } = this;
     const { author } = e;
     const { to, key, ciphertext } = e.body as { to: string; key?: string; ciphertext: string };
-    if (e.kind !== CHANNEL_MESSAGE_KIND || to !== keys.identity || (state.them !== undefined && author !== state.them)) return [];
+    if (e.kind !== CONNECTION_MESSAGE_KIND || to !== keys.identity || (state.them !== undefined && author !== state.them)) return [];
     if (key === undefined) {
       const message = this.unboxed(e);
       if (message === undefined && !this.held.some((x) => x.id === e.id)) this.held = [...this.held, e].slice(-32);
@@ -263,7 +263,7 @@ export class Channel {
     }
     // The last sealed one counts, so one from before that comes again changes nothing.
     if (key !== keySlot(to, keys.kem.key) || (state.received && e.published <= state.received.at)) return [];
-    const opened = quietly(() => unsealShared(keys.kem.secretKey, CHANNEL_CONTEXT, utf8(canonical({ author, key, to })), b64u.decode(ciphertext)));
+    const opened = quietly(() => unsealShared(keys.kem.secretKey, CONNECTION_CONTEXT, utf8(canonical({ author, key, to })), b64u.decode(ciphertext)));
     const message = opened && parsed(opened.m);
     if (!opened || message === undefined || (state.them === undefined && !accept(message))) return [];
     state.them = author;

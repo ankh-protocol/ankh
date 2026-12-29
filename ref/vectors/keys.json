@@ -1,5 +1,5 @@
 {
-  "description": "An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn't support, ML-DSA-44, which what it signs can't be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/channel-message.md#connection-identities).",
+  "description": "An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn't support, ML-DSA-44, which what it signs can't be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities).",
   "identity": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
   "keyRecords": [
     {

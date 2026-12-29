@@ -2,7 +2,7 @@
 // with them: in IndexedDB, for pages and their worker alike. It knows nothing
 // of the protocol, so a page can say who's signed in without loading it.
 
-import type { ChannelState } from '../../../../ref/src/channels.ts';
+import type { ConnectionState } from '../../../../ref/src/connections.ts';
 import type { AnkhRecord } from '../../../../ref/src/record.ts';
 import type { HostState } from '../../../../ref/src/remote.ts';
 import type { Permission } from '../../../../ref/src/signer.ts';
@@ -23,11 +23,11 @@ export interface Account {
   saved?: boolean;
   /** The keys of one that's here, in base64url. */
   keys?: { signing: string; derivation: string; encryption: { key: string; seed: string }[]; encryptionKeyRecord: AnkhRecord };
-  /** The channel to a remote signer. */
-  channel?: ChannelState;
+  /** The connection to a remote signer. */
+  connection?: ConnectionState;
 }
 
-/** An app that signs with accounts here, over a channel. */
+/** An app that signs with accounts here, over a connection. */
 export interface Host {
   /** What the signer knows it by (12 §5.1). */
   id: string;
@@ -101,7 +101,7 @@ export async function put<K extends keyof Stores>(store: K, x: Stores[K]): Promi
   announce();
 }
 
-/** Changes one, if it's still there. What only a channel needs changes with each message, and is told to no one. */
+/** Changes one, if it's still there. What only a connection needs changes with each message, and is told to no one. */
 export async function change<K extends keyof Stores>(store: K, id: string, to: Partial<Stores[K]>, quietly = false): Promise<void> {
   await run<void>(store, 'readwrite', (s) => {
     s.get(id).onsuccess = (e) => {

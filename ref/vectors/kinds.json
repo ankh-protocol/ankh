@@ -5380,9 +5380,9 @@
       "indexes": {}
     },
     {
-      "name": "channel-message (the spec's)",
+      "name": "connection-message (the spec's)",
       "definition": {
-        "name": "channel-message",
+        "name": "connection-message",
         "expires": "required",
         "maxLifetime": 86400,
         "readers": [
@@ -5410,7 +5410,7 @@
           ]
         }
       },
-      "id": "bafkreiav7ccksdhrjctrckq5vqpaysnd5jidmzrv3wrsvr4dllcjmj2dge",
+      "id": "bafkreicytugpi7eqvzmjvpqgjvrbgi34hz5aaptnylah52d5q64pt2myme",
       "indexes": {
         "body.to": [
           "exact"
@@ -5418,9 +5418,9 @@
       }
     },
     {
-      "name": "channel-request (the spec's)",
+      "name": "connection-request (the spec's)",
       "definition": {
-        "name": "channel-request",
+        "name": "connection-request",
         "expires": "required",
         "maxLifetime": 86400,
         "unlisted": "body.locator",
@@ -5444,7 +5444,7 @@
           ]
         }
       },
-      "id": "bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky",
+      "id": "bafkreifmxly52gcjrws5zgthca6htvqcy3yy2rtm5425ayfmelm7o74b7m",
       "indexes": {
         "body.locator": [
           "exact"

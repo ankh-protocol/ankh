@@ -1,7 +1,7 @@
-# Channel request
+# Connection request
 
 What an app asks for when it shows a pairing URI: the opening request of a
-channel ([Pairing](channel-message.md#pairing)), left on its relays, encrypted,
+connection ([Pairing](connection-message.md#pairing)), left on its relays, encrypted,
 for whoever has the URI
 ([08 §12.1](../spec/08-queries.md#121-unlisted-records)). So the URI
 stays small enough for a QR code, however much the app asks for.
@@ -9,7 +9,7 @@ stays small enough for a QR code, however much the app asks for.
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<channel-request>",
+  "kind": "<connection-request>",
   "published": "2026-12-14T18:00:00.000Z",
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
@@ -21,7 +21,7 @@ stays small enough for a QR code, however much the app asks for.
 ```
 
 - Signed by the client's connection identity
-  ([Connection identities](channel-message.md#connection-identities)).
+  ([Connection identities](connection-message.md#connection-identities)).
 - `expires`: when the URI stops working. SHOULD be `published` + 10 minutes.
 
 ## Fields
@@ -34,8 +34,8 @@ stays small enough for a QR code, however much the app asks for.
 ## Encryption
 
 ```notation
-locator    = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/channel/request/locator", 32)
-key        = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/channel/request/key", 32)
+locator    = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/connection/request/locator", 32)
+key        = HKDF-SHA256(ikm = secret, salt = "", info = "ankh/v1/connection/request/key", 32)
 
 ciphertext = box(key, aad, UTF-8(C(request)) ‖ padding)
 
@@ -59,7 +59,7 @@ padded, does. A client with a longer one asks for less, and for the rest later.
 By what the URI has, on each of its relays:
 
 ```json query
-{ "where": { "kind": "<channel-request>", "author": "<the client's connection identity>", "body.locator": "Zk1x…" } }
+{ "where": { "kind": "<connection-request>", "author": "<the client's connection identity>", "body.locator": "Zk1x…" } }
 ```
 
 The service MUST check that it's valid ([02 §8](../spec/02-records.md#8-validation)),
@@ -75,7 +75,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "channel-request",
+  "name": "connection-request",
   "expires": "required",
   "maxLifetime": 86400,
   "unlisted": "body.locator",

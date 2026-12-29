@@ -49,8 +49,8 @@ export const FORMS: Record<string, { name: string; tone: Tone; schema?: string; 
   'pairing-uri': {
     name: 'Pairing URI',
     tone: 'name',
-    words: 'What an app shows a signer, or another service, as a link or a QR code, to open a private channel between them.',
-    at: 'kinds/channel-message.md#pairing',
+    words: 'What an app shows a signer, or another service, as a link or a QR code, to open a private connection between them.',
+    at: 'kinds/connection-message.md#pairing',
   },
   notation: { name: 'Formula', tone: 'notation', words: 'How something is computed, in the notation of these pages. It’s not code to run.', at: '05 §2' },
   stream: { name: 'Event stream', tone: 'answer', words: 'What a relay sends to a subscription: records as they come, each as an event, over a response that stays open.', at: '08 §10' },

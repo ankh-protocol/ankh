@@ -2000,9 +2000,9 @@
       "name": "what an app asks for, asked anonymously by its pairing URI's identity and the locator its secret gives",
       "query": {
         "where": {
-          "kind": "bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky",
+          "kind": "bafkreifmxly52gcjrws5zgthca6htvqcy3yy2rtm5425ayfmelm7o74b7m",
           "author": "did:key:uoCQwx_sMg3lIEdWg4tJ21mndc2yLyRULKPPyTi7VJswV4A",
-          "body.locator": "76Fopt0GxZcSGtrrIapI5X08Z4LTtlWFlmHc5PibCv8"
+          "body.locator": "yO9YDRzdLGK31ML0b5LBdT49Kv7aDnrT_VhcGoJaztI"
         }
       },
       "expected": []
@@ -2011,7 +2011,7 @@
       "name": "the same without the locator: none",
       "query": {
         "where": {
-          "kind": "bafkreidpebt2g4cuqzcrnfwf37tz6i4bevg7utizzlx5vndo2doe6xriky",
+          "kind": "bafkreifmxly52gcjrws5zgthca6htvqcy3yy2rtm5425ayfmelm7o74b7m",
           "author": "did:key:uoCQwx_sMg3lIEdWg4tJ21mndc2yLyRULKPPyTi7VJswV4A"
         }
       },

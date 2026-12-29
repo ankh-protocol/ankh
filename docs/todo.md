@@ -67,8 +67,8 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
   faster, remove it, or only its part in streams.
 - **Several identities at once?** A request authenticates one
   ([09 §7](../spec/09-authentication.md#7-relays)), so a service with many
-  channels, each with its own, holds a subscription for each on every relay
-  ([Channel message](../kinds/channel-message.md)). If a request
+  connections, each with its own, holds a subscription for each on every relay
+  ([Connection message](../kinds/connection-message.md)). If a request
   could carry several `auth` records, and read as any of them, one would do.
   Which would then be challenged, limited, or taken as who publishes?
 - **Does a repeated subquery count once?** Leaving out who and what is muted takes
@@ -140,7 +140,7 @@ which.
 - **Read markers, typing, and settings all share**, such as how long messages
   last: kinds for rooms, and for what only the user's own devices should know, an
   `encrypted` field.
-- **Channels as rooms?** [Channel message](../kinds/channel-message.md) pairs two
+- **Connections as rooms?** [Connection message](../kinds/connection-message.md) pairs two
   programs in a way of its own. With a secret from the pairing, they could write
   room records.
 
@@ -227,7 +227,7 @@ Porting them also tests the schema and its limits.
   counts for each post and key records are fast enough.
 - **Signers**: a browser's, a Unix socket's, Android's and a remote one. Can
   they say a limited key's `allow` in words? The reference implementation has the
-  methods every signer has, in a browser, over a Unix socket and over a channel,
+  methods every signer has, in a browser, over a Unix socket and over a connection,
   but not `issue`, `revoke`, Nostr's or Android. The tools on Ankh's site are both
   sides of a remote one, for trying others against.
 - **Push notifications** ([13](../spec/13-push.md)), with Apple's and Google's

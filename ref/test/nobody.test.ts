@@ -9,7 +9,7 @@ import { formatAddress } from '../src/address.ts';
 import { CIPHERTEXT_TYPE, keySlot, NOBODY } from '../src/algs.ts';
 import { cidOf, concat, b64u, varint } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { CHANNEL_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { CONNECTION_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { acceptOf } from '../src/query.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { createRoomSecret } from '../src/rooms.ts';
@@ -178,15 +178,15 @@ test('readers may name the author, who then reads the record too, and its other 
   assert.deepEqual(s.publish(v3, jon.identity), { ok: true });
 });
 
-test('a channel message is served only to the side it\'s to, not to its sender or anyone else (kinds/channel-message.md)', () => {
+test('a connection message is served only to the side it\'s to, not to its sender or anyone else (kinds/connection-message.md)', () => {
   const s = storeWith(NOW, [ivy, jon, eve]);
-  const m = record(ivy, { kind: CHANNEL_MESSAGE_KIND, at: 900_000, expires: 1_500_000, body: { to: jon.identity, ciphertext: sealed('channel') } });
+  const m = record(ivy, { kind: CONNECTION_MESSAGE_KIND, at: 900_000, expires: 1_500_000, body: { to: jon.identity, ciphertext: sealed('connection') } });
   assert.deepEqual(s.publish(m, ivy.identity), { ok: true });
-  const q = { where: { kind: CHANNEL_MESSAGE_KIND, 'body.to': jon.identity, author: ivy.identity } };
+  const q = { where: { kind: CONNECTION_MESSAGE_KIND, 'body.to': jon.identity, author: ivy.identity } };
   assert.deepEqual(s.query(q, undefined, jon.identity).map((e) => e.id), [m.id]);
   for (const who of [ivy.identity, eve.identity]) {
     assert.deepEqual(s.query(q, undefined, who), []);
-    assert.deepEqual(s.query({ where: { kind: CHANNEL_MESSAGE_KIND } }, undefined, who), []);
+    assert.deepEqual(s.query({ where: { kind: CONNECTION_MESSAGE_KIND } }, undefined, who), []);
     assert.equal(s.live(q, undefined, who).matches(m), false);
   }
   assert.throws(() => s.query(q), { code: 'auth-required' });

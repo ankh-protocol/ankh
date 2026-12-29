@@ -1,17 +1,17 @@
-# Channel message
+# Connection message
 
-A **channel** is an encrypted request/response pipe between two
+A **connection** is an encrypted request/response pipe between two
 programs (app ↔ signer, app ↔ wallet, client ↔ service), carried as records on
 relays, so neither side needs a public address. One mechanism for every
 **protocol**; remote signers are the first ([below](#remote-signers)).
 
-The **client** shows a URI to open the channel, and asks; the **service** takes
+The **client** shows a URI to open the connection, and asks; the **service** takes
 the URI, and answers.
 
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<channel-message>",
+  "kind": "<connection-message>",
   "published": "2026-12-14T18:00:00.000Z",
   "expires": "2026-12-14T18:10:00.000Z",
   "body": {
@@ -28,18 +28,18 @@ the URI, and answers.
   which is sealed to it ([Encryption](#encryption)).
 - `expires` SHOULD be `published` + 10 minutes; MUST be ≤ 1 day. Expired
   requests are resent as new messages.
-- Each side publishes to every channel relay
+- Each side publishes to every connection relay
   ([07 §2](../spec/07-relays.md#2-publishing-records)), and subscribes on each,
   authenticated ([09 §7](../spec/09-authentication.md#7-relays)) as its connection
   identity, since relays serve a message only to `to`
   ([08 §12](../spec/08-queries.md#12-readers)):
 
 ```json query
-{"where": {"kind": <channel-message>, "body.to": <its connection identity>, "author": <the other side's>}}
+{"where": {"kind": <connection-message>, "body.to": <its connection identity>, "author": <the other side's>}}
 ```
 
 - Omit `author` until the other side is known.
-- One subscription per channel and relay, as a request authenticates one
+- One subscription per connection and relay, as a request authenticates one
   identity. If a relay ends it with `auth-required`, reopen it with a new
   `auth` record.
 - Dedupe by record id. Ignore other authors and anything that won't decrypt.
@@ -63,18 +63,18 @@ the URI, and answers.
 ## Connection identities
 
 Before the client shows a pairing URI ([Pairing](#pairing)), and before the service
-answers one, it makes, for this channel alone:
+answers one, it makes, for this connection alone:
 
 - a new identity ([01 §1](../spec/01-keys.md#1-the-identity));
 - one signing key, in a key record ([01](../spec/01-keys.md));
 - an `encryption-key` record, signed by its root as the key record is
   ([06 §1](../spec/06-encryption.md#1-encryption-keys)),
 
-and publishes both records to every channel relay.
+and publishes both records to every connection relay.
 
-- A side MUST NOT publish another `encryption-key` record during the channel.
-- **Never the user's identity**, and never reused for another channel.
-- When the channel ends, a side SHOULD retire its signing key
+- A side MUST NOT publish another `encryption-key` record during the connection.
+- **Never the user's identity**, and never reused for another connection.
+- When the connection ends, a side SHOULD retire its signing key
   ([01 §7](../spec/01-keys.md#7-changing-and-revoking-keys)); relays then refuse its
   messages.
 
@@ -84,7 +84,7 @@ Requests and responses are as signers' are
 ([12 §2.1](../spec/12-signers.md#21-messages)): the client asks and the
 service answers. A protocol may let the service ask too.
 
-Channels also carry **notifications**, which have no `id` and are never
+Connections also carry **notifications**, which have no `id` and are never
 answered. Either side sends them, and ignores those it doesn't know:
 
 ```json notification
@@ -97,12 +97,12 @@ and its opening request ([below](#pairing)).
 ## Encryption
 
 ```notation
-ciphertext = seal(ek of the recipient, "ankh/v1/channel", UTF-8(C({"author": author, "key": key, "to": to})), message)   ; first message
+ciphertext = seal(ek of the recipient, "ankh/v1/connection", UTF-8(C({"author": author, "key": key, "to": to})), message)   ; first message
 ciphertext = box(k of the sender, UTF-8(C({"author": author, "to": to})), message)                                       ; every later one
 
 k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
                                    salt = "",
-                                   info = "ankh/v1/channel/session",
+                                   info = "ankh/v1/connection/session",
                                    length = 64)
 ```
 
@@ -132,14 +132,14 @@ ankh+<protocol>:<the client's connection identity>?relay=<relay>&secret=<secret>
 | Part | Means |
 | --- | --- |
 | `<protocol>` | What the client needs a service of: `a`–`z`, `0`–`9`, `-` (e.g. `signer`) |
-| `relay` | A relay base URL ([07 §1.1](../spec/07-relays.md#11-relay-urls)). One or more: the channel's relays. |
+| `relay` | A relay base URL ([07 §1.1](../spec/07-relays.md#11-relay-urls)). One or more: the connection's relays. |
 | `secret` | 32 random bytes, base64url. Single use. |
 
 - Parameters are in any order, and others are ignored. They're
   percent-encoded as slots are in
   `ankh:` URIs ([02 §5.1](../spec/02-records.md#51-a-records-uri)).
 - **What the client asks for isn't in the URI**, so it always fits in a QR
-  code. It's in a [Channel request](channel-request.md). Nor is the encryption
+  code. It's in a [Connection request](connection-request.md). Nor is the encryption
   key, which is fetched from the relays.
 - A service MAY register `ankh+<protocol>:` as a URI scheme, for the protocols
   it speaks: a link then opens a signer, or a wallet, by what it's for.
@@ -150,13 +150,13 @@ Each protocol names an **opening request**.
 
 1. Client makes its identity
    ([Connection identities](#connection-identities)), and publishes the opening
-   request to every channel relay, in a [Channel request](channel-request.md)
+   request to every connection relay, in a [Connection request](connection-request.md)
    encrypted with the URI's `secret`. Then it shows the URI.
 2. Service fetches the request from any of them
-   ([Finding it](channel-request.md#finding-it)), makes its identity, fetches the
+   ([Finding it](connection-request.md#finding-it)), makes its identity, fetches the
    client's `encryption-key`, and answers (sealed) with the URI's `secret`
    beside the `result` or `error`, never inside, so a method is the same over a
-   channel as elsewhere.
+   connection as elsewhere.
 3. Client ignores it unless the secret matches. The first that does is from the
    other side, and the URI is used. The client's next request is sealed and
    completes the session.
@@ -164,8 +164,8 @@ Each protocol names an **opening request**.
 ## Remote signers
 
 A signer ([12](../spec/12-signers.md)) on another device or a server is
-reached over a channel with protocol `signer`, of which it is the service.
-Only the client sends requests; no notifications. One channel serves every
+reached over a connection with protocol `signer`, of which it is the service.
+Only the client sends requests; no notifications. One connection serves every
 identity the client holds. Connection identities are never the user's.
 
 The client's pairing URI:
@@ -196,7 +196,7 @@ answers with the URI's `secret` beside the `result`:
 }
 ```
 
-Later `connect`s on the channel need no secret. Messages are at most 32,768
+Later `connect`s on the connection need no secret. Messages are at most 32,768
 bytes ([12 §2.1](../spec/12-signers.md#21-messages)).
 
 ## Security considerations
@@ -204,7 +204,7 @@ bytes ([12 §2.1](../spec/12-signers.md#21-messages)).
 - Relays see who talks to whom, when and how much; not content, protocol or
   the user's identity. Others see none of the messages, only that the
   connection identities exist, from their key records.
-- Connection identities link one channel only, but a relay can link those that
+- Connection identities link one connection only, but a relay can link those that
   subscribe from one network address.
 - **A pairing URI is a password until used:** whoever answers it first pairs, and
   whoever has it can read what the client asks for. Show it only to the user.
@@ -221,7 +221,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "channel-message",
+  "name": "connection-message",
   "expires": "required",
   "maxLifetime": 86400,
   "readers": ["body.to"],

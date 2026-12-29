@@ -750,7 +750,7 @@ kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 
 - A post passes the test: relays store it, index it and delete it by its
   definition, and by nothing else. So do wraps, sites and the messages of
-  channels, though they look like machinery.
+  connections, though they look like machinery.
 - `key`, `auth` and `encryption-key` don't: rules name them. Nor does
   `homes`, which relays take from anyone whose keys they hold.
   `deletion` does what any kind with `deletes` can, but relays ask less of it, and
@@ -926,7 +926,7 @@ and `erasure` have it.
 
 The costs: an encryption key's record is about 13 KB, not 3, and changing the key
 takes the root. That is rare, as they're [kept](#encryption-keys-are-kept). Each
-side of a [channel](../kinds/channel-message.md#connection-identities) makes two
+side of a [connection](../kinds/connection-message.md#connection-identities) makes two
 root signatures, not one.
 
 `homes` stays with signing keys. Another key puts right what a thief did to it,
@@ -1281,7 +1281,7 @@ Rejected:
 
 - **The cipher in the encryption key's type.** A key says how to agree on a
   secret, which is another matter. A new cipher would take a new key from
-  everyone, and rooms and channels have ciphertexts with no such key.
+  everyone, and rooms and connections have ciphertexts with no such key.
 - **A field beside the ciphertext.** It can be lost or disagree, and what isn't in
   a record has nowhere to put it.
 - **It in a file's bytes.** The file's secret says it already
@@ -1928,12 +1928,12 @@ Rejected:
   and a kind can be the author's alone.
 - It hides records from other users of a relay, not from the relay, as
   NIP-42-gated reads do.
-- Channel messages have it too, though their identities are random. Without
-  it, anyone could list every channel on a relay: which two talk, when and how
+- Connection messages have it too, though their identities are random. Without
+  it, anyone could list every connection on a relay: which two talk, when and how
   much, with the ciphertexts to keep. Only `to` reads them: the sender has its
   own, and the relay's answer says they were stored.
 
-The cost: a side of many channels, such as a signer with many apps, needs a
+The cost: a side of many connections, such as a signer with many apps, needs a
 subscription for each, as each has its own identity and a request
 authenticates one. Without `readers`, one subscription would cover them all
 ([to do](todo.md#requests)).
@@ -2200,8 +2200,8 @@ only for those who already share a secret, and a stranger's first message can't.
 
 **A reader who needn't be known makes an identity for the relay**
 ([10 §3](../spec/10-policy.md#3-identities-for-one-relay)), as each side of a
-channel does
-([Connection identities](../kinds/channel-message.md#connection-identities)).
+connection does
+([Connection identities](../kinds/connection-message.md#connection-identities)).
 
 - It costs the client a root and one signed key record, once per relay.
 - What it costs the relay is a ~12 KB key record. So that is where a relay
@@ -2312,15 +2312,15 @@ they are** ([12](../spec/12-signers.md)).
 - The client writes the record. Relays stop future-dating for everyone, and
   hold what is meant for later.
 - `derive` gives apps secrets.
-- Remote signers run over channels ([Channel message](../kinds/channel-message.md)), one
+- Remote signers run over connections ([Connection message](../kinds/connection-message.md)), one
   envelope for signers, wallets and services, with one identity per side.
-- What a channel encrypts is bound to its author
-  ([Encryption](../kinds/channel-message.md#encryption)). Otherwise a relay could copy
+- What a connection encrypts is bound to its author
+  ([Encryption](../kinds/connection-message.md#encryption)). Otherwise a relay could copy
   a signer's first message, with the pairing URI's secret in it, into a record of its
   own, and the client would take the relay for the signer.
 - A side whose first message expired unanswered seals its next one too. Messages
   last ten minutes, so a signer that was off for longer never had the first, and
-  could open nothing that came after it: the channel would be dead before it began.
+  could open nothing that came after it: the connection would be dead before it began.
 
 The cost: a page writes `signer({ method: 'sign', params })`, not `sign(…)`, unless
 it uses a library.
@@ -2364,7 +2364,7 @@ error that asks for one, which clients would leave untested.
 
 **An app shows the link, and a signer takes it, never the other way round. The
 link's scheme says what the app needs: `ankh+signer:`**
-([Pairing](../kinds/channel-message.md#pairing)).
+([Pairing](../kinds/connection-message.md#pairing)).
 
 - With a link from either side, as Nostr has in `bunker:` and `nostrconnect:`, an
   app that shows one can't pair with a signer that only shows the other. Everyone
@@ -2393,7 +2393,7 @@ Rejected:
 ### A pairing URI holds no request
 
 **What an app asks for when it pairs is on the relay, encrypted with the URI's
-secret** ([Channel request](../kinds/channel-request.md)).
+secret** ([Connection request](../kinds/connection-request.md)).
 
 - People scan these from a screen, so they have to stay small: an identity, a
   relay and a secret. Each permission has a kind's id, of 59 characters, and

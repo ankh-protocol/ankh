@@ -1,10 +1,10 @@
-// Remote signers (kinds/channel-message.md#remote-signers), over a real relay:
+// Remote signers (kinds/connection-message.md#remote-signers), over a real relay:
 // an app and a signer that have nothing in common but it and a pairing URI.
 
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { after, test } from 'node:test';
-import { AnkhSigner, ALL_DEFINITIONS, createConnectionRecord, keySlot, POST_KIND, RelayClient, RemoteSigner, SignerError, SignerHost, validateRecord, workOf, type ChannelState, type Grants, type HostState, type Permission, type Question } from '../../ref/src/index.ts';
+import { AnkhSigner, ALL_DEFINITIONS, createConnectionRecord, keySlot, POST_KIND, RelayClient, RemoteSigner, SignerError, SignerHost, validateRecord, workOf, type ConnectionState, type Grants, type HostState, type Permission, type Question } from '../../ref/src/index.ts';
 import { kem, makeIdentity } from '../../ref/test/helpers.ts';
 import { createRelay } from '../src/server.ts';
 
@@ -56,7 +56,7 @@ const isPost = (e: unknown, content: string) => {
 test('a signer takes an app\'s pairing URI, and signs its posts; both go on from what they kept', { timeout: 60_000 }, async () => {
   const relays = [await relay()];
   const { signer, asked, grants } = signerFor();
-  let app: ChannelState;
+  let app: ConnectionState;
   const { uri, remote, connected } = await RemoteSigner.invite(relays, params, { save: (s) => void (app = structuredClone(s)) });
   assert.match(uri, /^ankh\+signer:did:key:/);
   await assert.rejects(SignerHost.accept(uri.replace('ankh+signer:', 'ankh+wallet:'), signer), /not a pairing link for signers/);

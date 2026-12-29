@@ -60,7 +60,7 @@ export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array
   return sealShared(ek, context, aad, m, random).bytes;
 }
 
-/** `seal`, with ML-KEM's shared secret `ss`, of which a channel makes its session key (kinds/channel-message.md#encryption). */
+/** `seal`, with ML-KEM's shared secret `ss`, of which a connection makes its session key (kinds/connection-message.md#encryption). */
 export function sealShared(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Uint8Array): { bytes: Uint8Array; ss: Uint8Array } {
   const { cipherText, sharedSecret: ss } = mlkem768.encapsulate(parseKey(ek, 'encryption').publicKey, random);
   return { bytes: concat(CIPHERTEXT_TYPE, cipherText, encrypt(keyFor(ss, undefined, context), aad, m)), ss };

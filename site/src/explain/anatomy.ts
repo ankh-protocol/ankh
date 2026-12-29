@@ -117,14 +117,14 @@ function timestamp(text: string): Part[] | undefined {
   ];
 }
 
-/** A URI that a client shows, for a service to take (kinds/channel-message.md#pairing). */
+/** A URI that a client shows, for a service to take (kinds/connection-message.md#pairing). */
 function pairing(text: string): Part[] | undefined {
-  const at = 'kinds/channel-message.md#pairing';
+  const at = 'kinds/connection-message.md#pairing';
   const m = /^ankh\+([^:]+):([^?]+)\?(.*)$/.exec(text);
   if (!m) return undefined;
   const [, protocol, id, query] = m as unknown as [string, string, string, string];
   const PARAMETERS: Record<string, string> = {
-    relay: 'A relay the channel is on, by its base URL. There may be several.',
+    relay: 'A relay the connection is on, by its base URL. There may be several.',
     secret: '32 random bytes that show the other side has seen this URI. Good once.',
   };
   return [
@@ -132,7 +132,7 @@ function pairing(text: string): Part[] | undefined {
     plain('+'),
     part(protocol, 'Protocol', 'What the client that shows this needs, and so what kind of program opens it.', at),
     plain(':'),
-    part(id, 'Connection identity', 'An identity made for this channel alone, never the user’s own.', 'kinds/channel-message.md#connection-identities', 'identity'),
+    part(id, 'Connection identity', 'An identity made for this connection alone, never the user’s own.', 'kinds/connection-message.md#connection-identities', 'identity'),
     plain('?'),
     ...query.split('&').flatMap((p, i) => {
       const name = p.split('=')[0]!;

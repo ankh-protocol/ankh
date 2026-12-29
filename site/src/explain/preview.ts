@@ -677,12 +677,12 @@ const DRAWINGS: Record<string, Drawing> = {
       line(v.each('body/topics').map((p) => v.part(p, v.text(p), { className: 'pv-badge' }))),
     ],
   },
-  'channel-message': {
+  'connection-message': {
     caption: 'As a relay sees it: one program writes to another',
     draw: (v) => [
       div(
         'pv-pair',
-        v.part('author', [icon('program'), mono(v.text('author'))], { className: 'pv-program', note: 'An identity that this program made for the channel, and nobody’s own.' }),
+        v.part('author', [icon('program'), mono(v.text('author'))], { className: 'pv-program', note: 'An identity that this program made for the connection, and nobody’s own.' }),
         h('span', { className: ['pv-between'] }, icon('arrow')),
         v.part('body/to', [icon('program'), mono(v.text('body/to'))], { className: 'pv-program' }),
       ),
@@ -690,10 +690,10 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')]), v.when('expires', time, 'Gone at ')),
     ],
   },
-  'channel-request': {
+  'connection-request': {
     caption: 'As a relay sees it: an app asks to connect, to whoever has its QR code',
     draw: (v) => [
-      div('pv-head', v.part('author', [icon('program'), mono(v.text('author'))], { className: 'pv-program', note: 'An identity that the app made for the channel, and nobody’s own.' }), v.when('expires', time, 'Good until ')),
+      div('pv-head', v.part('author', [icon('program'), mono(v.text('author'))], { className: 'pv-program', note: 'An identity that the app made for the connection, and nobody’s own.' }), v.when('expires', time, 'Good until ')),
       v.sealed('body/ciphertext', 'Whoever has the QR code sees what the app asks for here.'),
       div('pv-foot', h('span', ['Found by ', v.plain('body/locator')])),
     ],

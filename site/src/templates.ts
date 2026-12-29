@@ -94,8 +94,8 @@ export interface Template extends Start {
   published: boolean;
 }
 
-/** What nobody signs with a signing key, or only programs do: keys, which the root signs; what's by nobody; and what goes over channels. */
-const NONE = new Set(['key', 'encryption-key', 'erasure', 'wrap', 'room-record', 'channel-message', 'channel-request']);
+/** What nobody signs with a signing key, or only programs do: keys, which the root signs; what's by nobody; and what goes over connections. */
+const NONE = new Set(['key', 'encryption-key', 'erasure', 'wrap', 'room-record', 'connection-message', 'connection-request']);
 
 /** Kinds with no page of their own are in the specification. */
 const PAGES: Record<string, string> = {
