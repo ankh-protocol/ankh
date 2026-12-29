@@ -8,7 +8,7 @@ a relay.
 Three things make it work:
 
 - **A record has the same `id` everywhere.** So every relay says which it
-  has, and only one sends each.
+  has, and only one sends each. Only the first few are worth getting from several.
 - **An answer needn't be complete to be shown.** What a slow relay adds comes in
   later.
 - **Most of what's sent is proof**, not text: signatures, and the key records that
@@ -53,9 +53,21 @@ The fastest answer is the one that's there already.
 - **Keep key records, profiles and definitions.** Definitions never change, and
   key records seldom do.
 
-## 2. Ask all for ids, and load from the first
+## 2. Ask for a few whole, and for the ids of the page
 
-**Send every relay the same query at the same moment, for ids and times alone:**
+**Send two queries at the same moment.** One is for the newest 5 posts, whole, that
+are newer than the newest the app kept. Send it to three relays at most, those that
+are usually the fastest:
+
+```json query
+{ "where": {
+    "kind": "<post>",
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } },
+    "published": { "$gt": "2026-12-22T14:20:37.054Z" } },
+  "limit": 5 }
+```
+
+The other is for the ids and times of the whole page. Send it to every relay:
 
 ```json query
 { "where": {
@@ -67,20 +79,21 @@ The fastest answer is the one that's there already.
 
 Then:
 
-1. **As soon as the first list is there, load from that relay** what the app lacks of
-   it, and show it. Wait for no other:
+1. **Show the first posts to come**, as soon as their signatures are checked. Wait for
+   no other relay.
+2. **As each list of ids comes in**, load from its relay what the app lacks and hasn't
+   asked for yet, and what that relay isn't already sending whole. After the first
+   list that's usually nothing:
 
    ```json query
    { "versions": "all", "where": { "id": { "$in": ["bafkreibbb2…44", "bafkreiccc3…"] } }, "limit": 100 }
    ```
 
-2. **As each other list comes in**, load from its relay what no list before had.
-   Usually that's nothing, and that relay is done.
-3. **Start a short timer at the first list**, and when it ends, cancel the lists that
-   haven't come. The page is then whatever the others had.
+3. **Start a timer at the first answer that isn't empty**, and when it ends, cancel
+   what hasn't come of the two queries. The page is then whatever the others had.
 
-No relay has to be chosen beforehand, and nothing kept about how fast each is. The
-fastest is whichever answers first, this time. If one is down, another is first.
+With nothing kept, leave out `published` in the first query. The list has no such
+limit, so it also finds older posts that the app missed.
 
 The subquery is answered from each relay's own copy of the follows
 ([08 §8](../spec/08-queries.md#8-joins)). So send the user's follows to all the
@@ -88,61 +101,86 @@ relays the app uses, or one that lacks them finds nothing.
 
 ### What it costs
 
-Say relay A takes 80 ms to answer anything, B 120 ms and C 900 ms:
+These are from simulations of three relays, each lacking some posts and now and then
+slow or down. The times are medians, in ms, until posts are checked and can be shown.
+On a phone, with 90 ms to a relay and back, and 10 Mbit/s:
 
-| | First posts | If A is down | KB | KB, if the app has 15 of the 20 |
+| All 20 posts are new | First post | First 5 | All 20 | KB |
 | --- | --- | --- | --- | --- |
-| Whole records from all, shown once all are in | 900 ms | when the app gives up on it | 51.9 | 51.9 |
-| Whole records from all, shown as they come | 80 ms | 120 ms | 51.9 | 51.9 |
-| Ids from all, records from the first | 160 ms | 240 ms | 20.6 | 7.6 |
+| Whole page from all | 145 | 178 | 239 | 50.5 |
+| Whole page from the fastest, ids from the others | 145 | 181 | 276 | 36.4 |
+| Ids from all, then the records | 195 | 239 | 297 | 23.2 |
+| **5 whole and ids, from all** | **82** | **104** | **234** | **32.9** |
 
-So it takes **one more round trip** than the fastest relay alone, and that's all. An
-app that shows what it kept (§1) has something on the screen meanwhile, and asks only
-for what's new.
+| 3 posts are new | First post | All 3 | KB |
+| --- | --- | --- | --- |
+| Whole page from all | 145 | 160 | 50.5 |
+| Ids from all, then the records | 149 | 165 | 7.2 |
+| **5 whole and ids, from all** | **81** | **94** | **12.9** |
 
-**With nothing kept**, as on a first start, there's nothing to compare the ids with
-yet. An app MAY then ask two relays for whole records at once, and show whichever
-comes first. That saves the round trip, for 17.3 KB more at most.
+On a slow network, with 200 ms and 1.5 Mbit/s, the order is the same: the first 5 of
+20 new posts take 209 ms, not 411 for whole pages or 490 for ids first.
+
+- **Why it's faster than asking for everything:** a server sends about 14 KB at first,
+  then waits to hear that it arrived. A page of 20 whole posts is more than that, so it
+  takes another round trip. Five posts and a list of ids aren't.
+- **Why 5:** they fill a screen. With 3, the rest of the screen waits for a second
+  round trip, and with 8 it's no sooner.
+- **Why three relays:** one of the three is nearly always quick. With 8 relays,
+  asking all of them for whole posts costs 63.9 KB a page and is no faster than
+  asking three, at 40.1.
+- **To use the least data**, such as when the user asks the device to save it, leave
+  out the first query. That's ids first: about 10 KB less a page, for one more round
+  trip.
+
+**To know which are usually the fastest**, keep how long each took to answer lately.
+It matters little if that's wrong: the lists still come from all, and whichever is
+first is loaded from.
 
 ### The timer
 
-- **How long:** 200 ms, say, or as long as the first list took, if that's longer. On a
-  slow network every relay is slow, and a fixed time would cut off all but one.
-- **An empty list doesn't start it.** A relay with nothing is always fast, and would
+- **How long:** 500 ms, or twice as long as the first answer took, if that's longer. On
+  a slow network every relay is slow, and a fixed time would cut off all but one.
+- **It holds nothing up**, as posts are shown when they come. So there's little to gain
+  from a short one. Where relays each lack 3 in 10 posts, on the slow network above,
+  200 ms or as long as the first answer missed 5% of the page. This misses 0.3%.
+- **An empty answer doesn't start it.** A relay with nothing is always fast, and would
   cut off those that have something. If all that come are empty, give up after a few
   seconds.
 - **What a relay had that was cut off isn't lost.** A stream (§4) or the next sync
   (§5) brings it, and the app shows it as new.
-- **It ends only the wait for lists.** Records that are on their way go on loading.
+- **It ends only the wait for the two queries.** Records asked for by id go on loading.
 - A relay that's cut off nearly every time isn't worth asking. Sync with it in the
   background instead.
 
 ### When a relay doesn't send what it listed
 
 Remember every relay that listed an id, not only the first. If the records don't come
-in about twice the time that the list took, or the relay answers with an error, ask
-the next one that listed them. Take whichever comes first, and cancel the other.
+in about three times as long as the list took, or the relay answers with an error, ask
+the next one that listed them.
 
-### The profiles and keys
+### The keys and profiles
 
-**On a first load**, `include` them where the records are asked for
-([08 §9](../spec/08-queries.md#9-includes)), as that saves round trips:
+A post can't be checked, so not shown, without its author's key record. **For authors
+the app knows, it has that already.** For a new one it takes one more round trip, once.
+
+**Ask for each key that's lacking in a request of its own**, all at the same time, from
+the relay that sent the post, and those of the newest posts first. They are 9 KB each,
+so this way each post can be shown when its key is there, not when all are:
 
 ```json query
-{ "versions": "all",
-  "where": { "id": { "$in": ["bafkreibbb2…44", "bafkreiccc3…"] } },
-  "limit": 100,
-  "include": [
-    { "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } },
-    { "where": { "kind": "<key>", "slot": { "$in": { "$select": "key" } } } }
-  ] }
+{ "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" }, "limit": 1 }
 ```
 
-After that, the app has most of them, and `include` would send them again: 80 KB of
-keys for the page at the top. So leave it out, and ask only for those the app lacks:
+**Don't `include` keys in the first query** ([08 §9](../spec/08-queries.md#9-includes)).
+It seems to save a round trip, but then every relay sends them. On a first start, with
+no keys at all, the first post takes 166 ms on the phone above and the page 132 KB. With
+keys included it's 188 ms and 203 KB.
+
+Ask for the profiles the app lacks in the same way, in one request:
 
 ```json query
-{ "where": { "kind": "<key>", "slot": { "$in": ["bafkreig3y…3ekm"] } }, "limit": 100 }
+{ "where": { "kind": "<profile>", "slot": "", "author": { "$in": ["did:key:uoCQ1CJy…dKsw"] } }, "limit": 100 }
 ```
 
 **Subscribe to the keys that the app keeps**, by the same `slot`s, to hear of
@@ -189,8 +227,9 @@ record, and take it back if need be.
 each, the first 20 of them merged are right, and any after those may have gaps. Keep
 them for later.
 
-For the next page, ask every relay for what's as old as the last one shown, or
-older, and go on as in §2:
+For the next page, ask every relay for the ids of what's as old as the last one shown,
+or older, and load what the app lacks as in §2. Ask before the user gets to the end of
+this one. Then the extra round trip isn't noticed, and none need come whole:
 
 ```json query
 { "where": {
@@ -209,11 +248,10 @@ older, and go on as in §2:
   more.
 - Go by the relays that answered in time (§2). One that was cut off is asked again
   here, as it may only have been slow once.
-- Ask for it before the user gets to the end of this one.
 
 ## 4. Stay up to date
 
-Make the query for ids a subscription on each relay
+Make §2's query for ids a subscription on each relay
 ([08 §10](../spec/08-queries.md#10-subscriptions)), and the one request brings the
 page and then whatever is new:
 
@@ -386,7 +424,7 @@ Trust is of two kinds, and each saves something else:
 
 | You trust it not to | You can leave out | Which saves |
 | --- | --- | --- |
-| Leave things out | The other relays (§2), or ask them only now and then. With one relay, ask it for whole records at once | 1.1 KB a page for each, and a round trip |
+| Leave things out | The other relays (§2), or ask them only now and then. With one relay, ask it for whole records, and no ids | About 6 KB a page for each that sends 5 whole, and 1 KB for each other |
 | Make things up | Signatures and key records | 14 KB a page, 9 KB for each new key, and checking them |
 
 A relay earns the second only from whoever knows its operator: the user's own, or
@@ -473,6 +511,7 @@ For an app that does none of this, in the order of what it gains:
 
 1. Show the first answer, not the last.
 2. Keep key records, and don't ask for them again.
-3. Ask for ids first, and load only what the app lacks.
-4. Cut off relays that are much slower than the first.
+3. Ask for only the newest 5 whole, and for the ids of the page.
+4. Load the rest by id, each from one relay, and only what the app lacks.
 5. Show what was kept, before asking.
+6. Cut off relays that are much slower than the first.

@@ -25,8 +25,8 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 - **An app that shows more kinds** adds them to `kind`, such as [articles](article.md) and
   [polls](poll.md). The people on a [List](list-item.md#queries) can take the place of
   those followed.
-- **From several relays**, ask for ids first, and get each record once
-  ([Several relays](../docs/several-relays.md)).
+- **From several relays**, ask a few for the newest posts, all for the ids of the page,
+  and get the rest once ([Several relays](../docs/several-relays.md)).
 - **What is followed elsewhere** ([Follow](follow.md#reading)) isn't on the relay.
   Naming the `protocol` leaves it out, so it doesn't count towards the relay's
   `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).

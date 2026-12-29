@@ -110,6 +110,7 @@ Numbers in the text come from these. Run them again if what they measure changed
 | | Measures |
 | --- | --- |
 | `npm run measure:reading` in `ref/` | What a page of a feed costs ([Several relays](docs/several-relays.md)) |
+| `npm run measure:relays` in `ref/` | Ways of reading from several relays, simulated ([Several relays](docs/several-relays.md#what-it-costs)) |
 | `npm run measure:sync` in `ref/` | Following and comparing ([Relays compare by ranges of time](docs/rationale.md#relays-compare-by-ranges-of-time)) |
 | `npm run measure:work` in `ref/` | Proof of work |
 | `npm run measure` in `ref/` | JSON, compressed, against a binary layout |
