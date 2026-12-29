@@ -2,6 +2,7 @@
 // One page for each tool in src/tools.ts, with what's in src/tools/<slug>.astro.
 
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import { ICONS } from '../../icons';
 import Base from '../../layouts/Base.astro';
 import { titleSignHtml } from '../../sign';
 import { TOOLS } from '../../tools';
@@ -21,7 +22,7 @@ if (!Body) throw new Error(`src/tools/${tool.slug}.astro: not found`);
   <main data-tool={tool.slug} data-realm="cosmos">
     <header class="title">
       <div class="title-text">
-        <p class="eyebrow"><a href="/tools/">Tools</a></p>
+        <a class="up" href="/tools/" aria-label="Back to Tools"><Fragment set:html={ICONS.chevron} />Tools</a>
         <h1>{tool.title}</h1>
         <p>{tool.about}</p>
       </div>
