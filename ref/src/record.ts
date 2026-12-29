@@ -3,7 +3,7 @@
 
 import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress, parseSpace } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, NOBODY, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
+import { AnkhError, byteLength, cidOf, describeCid, expectMembers, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
 import {
   checkValue,
   standardKinds,
@@ -62,7 +62,7 @@ export interface AnkhRecord {
   expires?: string;
   /** The app that made this version, by its address, as it claims (02 §2.10). Never in a record by nobody. */
   client?: string;
-  /** Varied to give the id work (02 §7). */
+  /** What gives the record work (02 §7). Neither `id` nor `sig` covers it, so anyone may change it. */
   nonce?: number;
   body: Body;
   /** `null` in a record by nobody (02 §6). */
@@ -308,6 +308,17 @@ function checkSpace(x: Record<string, unknown>): void {
   }
 }
 
+/** A record's id (02 §2.1): the CID of all of it but `id`, `nonce` and `sig`. */
+export function idOf(x: object): string {
+  return cidOf(x as Record<string, unknown>, 'id', 'nonce', 'sig');
+}
+
+/** A record's size (02 §4.4), its `meta.bytes`: that of its canonical form without `nonce`, which may differ from relay to relay. */
+export function sizeOf(x: object): number {
+  const { nonce: _, ...rest } = x as { nonce?: unknown };
+  return byteLength(rest);
+}
+
 /** The signing key a key record issues. Assumes the record passed checkRecord. */
 export function issuedKey(e: Pick<AnkhRecord, 'body'>): string {
   return e.body.publicKey as string;
@@ -383,7 +394,7 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   checkBody(x.body, 'body', 1);
   if (!nobody && typeof x.sig !== 'string') fail('invalid', 'sig must be a string');
   checkSupportedCid(x.id, 'id', 'the CID of the record');
-  if (x.id !== cidOf(x, 'id', 'sig')) fail('invalid', 'wrong id');
+  if (x.id !== idOf(x)) fail('invalid', 'wrong id');
   return x as unknown as AnkhRecord;
 }
 
@@ -424,8 +435,8 @@ export class KindMissing extends AnkhError {
 
 function build(fields: Record<string, unknown>, signer: Signer | undefined, work?: number): AnkhRecord {
   for (const k of Object.keys(fields)) if (fields[k] === undefined) delete fields[k];
-  if (work !== undefined) fields.nonce = mine(fields, work).nonce;
-  const id = cidOf(fields);
+  const id = idOf(fields);
+  if (work !== undefined) fields.nonce = mine(id, work).nonce;
   return { id, ...fields, sig: signer ? signer.sign(id, CONTEXT.record) : null } as AnkhRecord;
 }
 
@@ -443,8 +454,8 @@ export function createNobodyRecord(o: { kind: string; published: string; expires
  * `key` `root` (03 §3.11), its root (02 §2). With `slot`
  * it is addressable: `updated` is when this version is made, and
  * `published` defaults to it, as on an address's first version. Without, it is regular,
- * made at `published`. With `work`, it finds a `nonce` that gives the id at
- * least that many bits of work before signing (02 §7); or `nonce` gives one.
+ * made at `published`. With `work`, it finds a `nonce` that gives it at
+ * least that many bits of work (02 §7); or `nonce` gives one.
  */
 export function createRecord(o: {
   author: string;
@@ -482,11 +493,6 @@ export function createRecord(o: {
     o.signer,
     o.work,
   );
-}
-
-/** A record again, with at least `work` bits of work (02 §7), signed by the same key. */
-export function reworked({ id: _, sig: __, nonce: ___, ...fields }: AnkhRecord, signer: Signer, work: number): AnkhRecord {
-  return build(fields, signer, work);
 }
 
 /** A key record (01 §4), signed by the root. */

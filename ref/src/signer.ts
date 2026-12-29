@@ -173,7 +173,7 @@ function definitionsOf(given: unknown) {
   };
 }
 
-const TEMPLATE = ['author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'nonce', 'body'];
+const TEMPLATE = ['author', 'key', 'kind', 'published', 'updated', 'slot', 'space', 'expires', 'client', 'body'];
 
 export class AnkhSigner {
   private readonly clients: Grants;

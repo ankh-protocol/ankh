@@ -164,7 +164,9 @@ To move:
 1. Copy everything to the new home: key records first, then every other record,
    from an old home or from the user's own copy
    ([01 §8](01-keys.md#8-what-relays-and-clients-do)). It takes nothing signed
-   with a compromised key.
+   with a compromised key. If it asks for more work than a record has, the client
+   does that and sends the same record: nothing is signed again
+   ([02 §7](02-records.md#7-proof-of-work)).
 2. Schedule on it what is scheduled on an old one
    ([07 §7](07-relays.md#7-scheduled-records)).
 3. Publish the new `homes` record to the new homes, the old ones, and the

@@ -55,7 +55,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
 
 <section class="step" id="signed" hidden>
   <h2>3. Try to forge it</h2>
-  <p>This is the whole record, and anyone can check it. Change a letter anywhere.</p>
+  <p>This is the whole record, and anyone can check it. Change a letter anywhere. Only <code>nonce</code> isn’t sealed.</p>
   <label class="field-name" for="record">Record</label>
   <textarea id="record" class="json" rows="16" spellcheck="false" autocapitalize="off"></textarea>
   <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
@@ -216,7 +216,8 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
       if (by)
         void during(sign, by.via === 'here' ? 'Signing…' : 'Asking your signer…', async () => {
           const { template: made, definitions } = await ref('prepare', drafted(by.identity), relays());
-          await have(await signAs(by, made, definitions), by, definitions, published);
+          const record = await signAs(by, made, definitions);
+          await have(published ? await ref('readied', record, relays()) : record, by, definitions, published);
           $('signed').scrollIntoView({ block: 'start' });
         });
     });
@@ -234,7 +235,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
           const answer = await ref('publish', it.record, relay);
           if (!answer.signIn) return answer;
           const auth = await ref('signIn', it.by.identity, relay);
-          return ref('publish', it.record, relay, await signAs(it.by, auth.template, auth.definitions));
+          return ref('publish', it.record, relay, await ref('worked', await signAs(it.by, auth.template, auth.definitions), auth.work));
         }),
       );
       if (it !== signed) return;
@@ -260,11 +261,10 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
             const work = document.createElement('button');
             work.type = 'button';
             work.className = 'act quiet small';
-            work.textContent = `Do ${a.work} bits of work, and sign it again`;
+            work.textContent = `Do ${a.work} bits of work, and publish again`;
             work.addEventListener('click', () =>
               during(work, 'Working…', async () => {
-                const worked = await ref('worked', it.record, a.work!);
-                await have(await signAs(it.by, worked, it.definitions), it.by, it.definitions, true);
+                await have(await ref('worked', it.record, a.work!), it.by, it.definitions, true);
                 await send();
               }),
             );

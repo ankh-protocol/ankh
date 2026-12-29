@@ -71,15 +71,16 @@ let made = 0;
 let mining = 0;
 function make(fields: Omit<AnkhRecord, 'id' | 'sig' | 'key'>): AnkhRecord {
   const f = { ...fields, key: KEY } as Record<string, unknown>;
+  const id = cidOf(f);
   // Few do work. The time it takes them isn't the relay's.
   const bits = made % 4_000 === 0 ? 12 : made % 64 === 0 ? 6 : 0;
   made++;
   if (bits > 0) {
     const t0 = performance.now();
-    f.nonce = mine(f, bits).nonce;
+    f.nonce = mine(id, bits).nonce;
     mining += performance.now() - t0;
   }
-  return { id: cidOf(f), ...f, sig: SIG } as unknown as AnkhRecord;
+  return { id, ...f, sig: SIG } as unknown as AnkhRecord;
 }
 
 let t = T0;

@@ -2374,7 +2374,7 @@
         "properties": {
           "id": {
             "$ref": "#/components/schemas/cid",
-            "description": "Its hash: the CID of everything in it but `id` and `sig`.",
+            "description": "Its hash: the CID of everything in it but `id`, `nonce` and `sig`.",
             "externalDocs": {
               "description": "02 §2.1",
               "url": "../../spec/02-records.md#21-id"
@@ -2464,7 +2464,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "What was tried for proof of work: changing it changes the `id`.",
+            "description": "What gives it proof of work. Nothing else depends on it: the `id` and `sig` leave it out.",
             "externalDocs": {
               "description": "02 §2.11",
               "url": "../../spec/02-records.md#211-nonce"
@@ -2524,7 +2524,7 @@
         "properties": {
           "id": {
             "$ref": "#/components/schemas/cid",
-            "description": "Its hash: the CID of everything in it but `id` and `sig`.",
+            "description": "Its hash: the CID of everything in it but `id`, `nonce` and `sig`.",
             "externalDocs": {
               "description": "02 §2.1",
               "url": "../../spec/02-records.md#21-id"
@@ -2614,7 +2614,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "What was tried for proof of work: changing it changes the `id`.",
+            "description": "What gives it proof of work. Nothing else depends on it: the `id` and `sig` leave it out.",
             "externalDocs": {
               "description": "02 §2.11",
               "url": "../../spec/02-records.md#211-nonce"
@@ -2691,7 +2691,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Its size, in canonical form.",
+            "description": "Its size, in canonical form without `nonce`.",
             "externalDocs": {
               "description": "02 §4.4",
               "url": "../../spec/02-records.md#44-metabytes"
@@ -2701,7 +2701,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Its proof of work, in bits.",
+            "description": "Its proof of work, in bits, by the `nonce` this relay has.",
             "externalDocs": {
               "description": "02 §4.5",
               "url": "../../spec/02-records.md#45-metawork"
@@ -2832,16 +2832,6 @@
               "url": "../../spec/02-records.md#210-client"
             }
           },
-          "nonce": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "What was tried for proof of work: changing it changes the `id`.",
-            "externalDocs": {
-              "description": "02 §2.11",
-              "url": "../../spec/02-records.md#211-nonce"
-            }
-          },
           "body": {
             "type": "object",
             "description": "What it says. Its kind’s definition is its schema.",
@@ -2857,7 +2847,7 @@
           "body"
         ],
         "additionalProperties": false,
-        "description": "A record without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.",
+        "description": "A record without `nonce`, and without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.",
         "externalDocs": {
           "description": "13 §3.3",
           "url": "../../spec/13-signers.md#33-sign"
@@ -4688,7 +4678,7 @@
             "properties": {
               "type": {
                 "const": "work",
-                "description": "Proof of work: do more, and send again.",
+                "description": "Proof of work: give the record more, and send again.",
                 "externalDocs": {
                   "description": "10 §2",
                   "url": "../../spec/10-policy.md#2-challenges"
@@ -6339,7 +6329,7 @@
                     "properties": {
                       "id": {
                         "$ref": "#/components/schemas/cid",
-                        "description": "Its hash: the CID of everything in it but `id` and `sig`.",
+                        "description": "Its hash: the CID of everything in it but `id`, `nonce` and `sig`.",
                         "externalDocs": {
                           "description": "02 §2.1",
                           "url": "../../spec/02-records.md#21-id"
@@ -6429,7 +6419,7 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991,
-                        "description": "What was tried for proof of work: changing it changes the `id`.",
+                        "description": "What gives it proof of work. Nothing else depends on it: the `id` and `sig` leave it out.",
                         "externalDocs": {
                           "description": "02 §2.11",
                           "url": "../../spec/02-records.md#211-nonce"

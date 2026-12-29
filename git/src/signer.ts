@@ -6,7 +6,7 @@ import { connect, type Socket } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  AUTH_KIND, authHeader, mine, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord,
+  AUTH_KIND, authHeader, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord, withWork,
   type AnkhRecord, type Body,
 } from '../../ref/src/index.ts';
 
@@ -22,8 +22,8 @@ export interface Template {
   body: Body;
 }
 
-/** The bits of work to do on a record, given all of it but `nonce`, `id` and `sig` (02 §7). */
-export type Work = (fields: Omit<AnkhRecord, 'id' | 'sig'>) => number | Promise<number>;
+/** The bits of work to do on a record, once it's signed (02 §7). */
+export type Work = (record: AnkhRecord) => number | Promise<number>;
 
 /** What signs, as one identity. */
 export interface Signs {
@@ -80,18 +80,13 @@ export class SocketIdentity implements Signs {
   }
 
   async sign(template: Template, work: Work = () => 0): Promise<AnkhRecord> {
-    const ask = async () => {
-      const fields = { ...template, author: this.identity, key: (await this.keyRecord()).slot! };
-      const bits = await work(fields);
-      const record = bits === 0 ? template : { ...fields, nonce: mine(fields, bits).nonce };
-      return this.wire.call('sign', { identity: this.identity, record, definitions: [standardKinds(record.kind)!] });
-    };
+    const ask = () => this.wire.call('sign', { identity: this.identity, record: template, definitions: [standardKinds(template.kind)!] });
     let signed: AnkhRecord;
     try {
       signed = (await ask()) as AnkhRecord;
     } catch (e) {
-      // The signer doesn't know this program, or not any more; or it signs with another key than the work was done for.
-      if (!(e instanceof SignerError) || (e.code !== 'not-found' && e.code !== 'key-changed')) throw e;
+      // The signer doesn't know this program, or not any more.
+      if (!(e instanceof SignerError) || e.code !== 'not-found') throw e;
       await this.wire.connect(this.identity);
       signed = (await ask()) as AnkhRecord;
     }
@@ -99,7 +94,7 @@ export class SocketIdentity implements Signs {
     if (signed.key !== (await this.keyRecord()).slot) await this.wire.connect(this.identity);
     const valid = validateRecord(signed, [await this.keyRecord()]);
     if (!valid.valid || signed.author !== this.identity) throw new Error(`the signer gave a record that isn't valid${valid.valid ? '' : `: ${valid.reason}`}`);
-    return signed;
+    return withWork(signed, await work(signed));
   }
 
   async token(url: string, operations: string[]): Promise<string> {

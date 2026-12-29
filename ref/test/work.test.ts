@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { canonical, cidOf } from '../src/codec.ts';
+import { cidBytes, cidOf } from '../src/codec.ts';
 import { interpretHashWX, makeHashWX } from '../src/hashwx.ts';
 import { checkEnvelope } from '../src/record.ts';
-import { checkQuery } from '../src/query.ts';
+import { checkQuery, recordMeta } from '../src/query.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody } from '../src/http.ts';
-import { mine, NONCES_PER_FUNCTION, workOf } from '../src/work.ts';
+import { mine, NONCES_PER_FUNCTION, withWork, workOf } from '../src/work.ts';
 import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
 const ivy = makeIdentity('work/ivy');
@@ -22,82 +22,99 @@ const err = (f: () => unknown) => {
   return 'no error';
 };
 
-test('work is the leading zero bits of HashWX of the nonce, by a function made from the record without its id, sig and nonce', () => {
-  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: { content: 'worth it' } };
+/** The id of some record. */
+const id = cidOf({ author: ivy.identity, kind: K.statement, published: at(1), body: { content: 'worth it' } });
+
+test('work is the leading zero bits of HashWX of the nonce, by a function made from the record\'s id', () => {
   const sha256 = (...parts: Uint8Array[]) => new Uint8Array(createHash('sha256').update(Buffer.concat(parts)).digest());
   for (const [nonce, of] of [[0, 0], [65_535, 0], [65_536, 1], [Number.MAX_SAFE_INTEGER, 2 ** 37 - 1]] as const) {
     const number = Buffer.alloc(8);
     number.writeBigUInt64LE(BigInt(of));
-    const hash = interpretHashWX(makeHashWX(sha256(sha256(Buffer.from(canonical(fields))), number)), BigInt(nonce));
+    const hash = interpretHashWX(makeHashWX(sha256(cidBytes(id), number)), BigInt(nonce));
     const bits = 64 - hash.toString(2).length;
-    assert.equal(workOf({ ...fields, nonce }), bits);
-    assert.equal(workOf({ ...fields, nonce, id: 'any', sig: 'any' } as { nonce: number }), bits, 'whatever its id and sig');
+    assert.equal(workOf({ id, nonce }), bits);
+    assert.equal(workOf({ id, nonce, sig: 'any' } as { id: string; nonce: number }), bits, 'whatever its sig');
   }
-  assert.equal(workOf(fields as { nonce?: number }), 0, 'none without a nonce');
-  assert.throws(() => workOf({ ...fields, nonce: -1 }), /nonce must be an integer/);
+  assert.equal(workOf({ id }), 0, 'none without a nonce');
+  assert.throws(() => workOf({ id, nonce: -1 }), /nonce must be an integer/);
 });
 
-test('mining finds a nonce that has the work, and the record is signed after', () => {
-  const r = record(ivy, { at: 1, body: text('worth it'), work: 12 });
-  assert.ok(workOf(r) >= 12, r.id);
-  assert.equal(typeof r.nonce, 'number');
-  assert.equal(r.id, cidOf(r as unknown as Record<string, unknown>, 'id', 'sig'));
+test('mining finds a nonce that has the work, and the record is the same one', () => {
+  const plain = record(ivy, { at: 1, body: text('worth it') });
+  const r = withWork(plain, 12);
+  assert.ok(workOf(r) >= 12);
+  assert.deepEqual({ ...r, nonce: undefined }, { ...plain, nonce: undefined }, 'its id and signature too');
+  assert.equal(withWork(r, 5), r, 'one that has enough is left as it is');
   assert.deepEqual(storeWith(T0 + 1_000_000, [ivy]).publish(r), { ok: true }, 'valid, signature and all');
 });
 
 test('mining goes on from one hash function to the next, and counts its tries', () => {
-  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: { nonce: 'not this one' } };
   const start = NONCES_PER_FUNCTION - 3;
-  const works = Array.from({ length: 2_000 }, (_, i) => workOf({ ...fields, nonce: start + i }));
+  const works = Array.from({ length: 2_000 }, (_, i) => workOf({ id, nonce: start + i }));
   const best = Math.max(...works.slice(3));
   const first = works.findIndex((w) => w >= best);
   assert.ok(first >= 3, 'past the first function');
-  const found = mine({ ...fields, nonce: 7 }, best, { start });
-  assert.deepEqual(found, { nonce: start + first, id: cidOf({ ...fields, nonce: start + first }), tries: first + 1 });
+  assert.deepEqual(mine(id, best, { start }), { nonce: start + first, tries: first + 1 });
 });
 
 test('threads that share the hash functions out try every nonce once between them', () => {
-  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: {} };
-  const alone = mine(fields, 17);
-  const shares = [0, 1, 2].map((of) => mine(fields, 17, { share: { of, among: 3 } }));
+  const alone = mine(id, 17);
+  const shares = [0, 1, 2].map((of) => mine(id, 17, { share: { of, among: 3 } }));
   for (const [of, { nonce }] of shares.entries()) {
     assert.equal(Math.floor(nonce / NONCES_PER_FUNCTION) % 3, of);
-    assert.ok(workOf({ ...fields, nonce }) >= 17);
+    assert.ok(workOf({ id, nonce }) >= 17);
   }
   assert.equal(Math.min(...shares.map((s) => s.nonce)), alone.nonce);
-  assert.match(err(() => mine(fields, 64, { limit: 100, share: { of: 1, among: 3 } })), /within the tries allowed/);
+  assert.match(err(() => mine(id, 64, { limit: 100, share: { of: 1, among: 3 } })), /within the tries allowed/);
 });
 
 test('where WebAssembly isn\'t allowed, mining finds the same without it', () => {
-  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: {} };
-  const found = mine(fields, 6);
+  const found = mine(id, 6);
   const real = WebAssembly.Module;
   WebAssembly.Module = class { constructor() { throw new Error('refused by the page\'s policy'); } } as unknown as typeof real;
   try {
-    assert.deepEqual(mine(fields, 6), found);
+    assert.deepEqual(mine(id, 6), found);
   } finally {
     WebAssembly.Module = real;
   }
 });
 
 test('mining gives up after the tries allowed', () => {
-  const fields = { author: ivy.identity, kind: K.statement, published: at(1), body: {} };
-  assert.match(err(() => mine(fields, 64, { limit: 100 })), /^unsupported: no nonce gives 64 bits/);
-  assert.match(err(() => mine(fields, 65)), /^invalid: work is from 0 to 64 bits/);
-  assert.equal(mine(fields, 0).nonce, 0);
+  assert.match(err(() => mine(id, 64, { limit: 100 })), /^unsupported: no nonce gives 64 bits/);
+  assert.match(err(() => mine(id, 65)), /^invalid: work is from 0 to 64 bits/);
+  assert.equal(mine(id, 0).nonce, 0);
 });
 
-test('nonce is an integer from 0 to 2^53 - 1, covered by the id', () => {
-  const r = record(ivy, { at: 1, body: text('hi'), nonce: 0 });
-  assert.equal(checkEnvelope(r).nonce, 0);
-  assert.equal(checkEnvelope(record(ivy, { at: 1, body: text('hi'), nonce: Number.MAX_SAFE_INTEGER })).nonce, Number.MAX_SAFE_INTEGER);
-  for (const nonce of [-1, 1.5, '1', 2 ** 53]) {
-    // Checked before the id, which a number outside 05 §1's range has none of.
-    const fields = { ...r, nonce } as Record<string, unknown>;
-    assert.match(err(() => checkEnvelope(fields)), /nonce must be an integer/, String(nonce));
+test('nonce is an integer from 0 to 2^53 - 1, which neither the id nor the size takes in', () => {
+  const r = record(ivy, { at: 1, body: text('hi') });
+  for (const nonce of [0, 1, Number.MAX_SAFE_INTEGER]) {
+    const other = checkEnvelope({ ...r, nonce });
+    assert.equal(other.nonce, nonce);
+    assert.equal(recordMeta(other, 'bytes'), recordMeta(r, 'bytes'));
   }
-  // Changing the nonce changes the id.
-  assert.match(err(() => checkEnvelope({ ...r, nonce: 1 })), /wrong id/);
+  for (const nonce of [-1, 1.5, '1', 2 ** 53]) assert.match(err(() => checkEnvelope({ ...r, nonce })), /nonce must be an integer/, String(nonce));
+});
+
+test('a relay keeps the nonce with the most work it was sent, whoever sent it, and nothing else of the record changes', () => {
+  const s = storeWith(T0 + 1_000_000, [ivy], { rules: [{ where: { kind: K.statement }, work: 4 }, { where: {} }], keepCountsFrom: 1 });
+  const plain = record(ivy, { at: 1, body: text('an old one') });
+  const [low, high] = [withWork(plain, 4), withWork(plain, workOf(withWork(plain, 4)) + 1)];
+  const held = () => s.query({ where: { id: plain.id } })[0]!;
+  const count = () => s.count({ where: { kind: K.statement, 'meta.work': { $gte: workOf(high) } } });
+  assert.equal(s.publish(plain).ok, false, 'none, so it\'s refused');
+  assert.deepEqual(s.publish(low), { ok: true });
+  const { seq, received } = s.backend.arrival(plain.id)!;
+  assert.equal(count(), 0);
+  assert.deepEqual(s.publish(high), { ok: true, duplicate: true });
+  assert.deepEqual(held(), high);
+  assert.equal(count(), 1, 'a count by work isn\'t one that was kept');
+  for (const less of [low, plain]) assert.deepEqual(s.publish(less), { ok: true, duplicate: true });
+  assert.deepEqual(held(), high);
+  // Another signature with a better nonce isn't checked, so it isn't kept.
+  const better = withWork(plain, workOf(high) + 1);
+  s.publish({ ...better, sig: 'AAAA' });
+  assert.deepEqual(held(), better);
+  assert.deepEqual({ ...s.backend.arrival(plain.id), work: 0 }, { seq, received, work: 0 }, 'its place in the order stays');
 });
 
 test('a relay that asks for work refuses records with less, says how much, and takes them once done', () => {
@@ -109,7 +126,7 @@ test('a relay that asks for work refuses records with less, says how much, and t
   assert.equal(status, 403);
   const challenges = [{ type: 'work' as const, id: lazy.id, bits: 10 }];
   assert.deepEqual(body, { error: 'challenge-required', message: 'this relay asks for 10 bits of work', challenges } satisfies ErrorBody);
-  assert.deepEqual(s.publish(record(ivy, { at: 1, body: text('cheap'), work: challenges[0]!.bits })), { ok: true });
+  assert.deepEqual(s.publish(withWork(lazy, challenges[0]!.bits)), { ok: true }, 'the same record, not signed again');
   // The next rule asks none.
   assert.deepEqual(s.publish(record(ivy, { slot: 'a', at: 2 })), { ok: true });
 });

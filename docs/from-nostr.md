@@ -82,7 +82,7 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `d` tag | `slot` (random for posts) |
 | `expiration` | `expires` ([04 §4](../spec/04-versions.md#4-expiration)) |
 | `client` tag | `client`, only its address ([02 §2.10](../spec/02-records.md#210-client)) |
-| `nonce` | `nonce` ([02 §7](../spec/02-records.md#7-proof-of-work)) |
+| `nonce` | `nonce`, which the id leaves out, so anyone can add work to a record that's signed already ([02 §7](../spec/02-records.md#7-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |
 
 **No other members**: kinds add only to `body`

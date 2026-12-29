@@ -133,15 +133,13 @@ export class RelayClient {
 }
 
 /**
- * The work to do on a record before it's signed, so that all of these relays
- * take the same one: the most that any says it asks (10 §1.1), but for more
+ * The work to do on a record so that all of these relays take it: the most that any says it asks (10 §1.1), but for more
  * than `most`. A relay that doesn't answer in `patience` milliseconds is
  * passed over: one that asks for more than it says does so when it refuses (10 §4).
  */
-export async function workFor(fields: Omit<AnkhRecord, 'id' | 'sig'>, relays: readonly RelayClient[], lookup: KindLookup, { most = MAX_WORK, patience = 3_000 } = {}): Promise<number> {
-  const d = lookup(fields.kind);
+export async function workFor(record: AnkhRecord, relays: readonly RelayClient[], lookup: KindLookup, { most = MAX_WORK, patience = 3_000 } = {}): Promise<number> {
+  const d = lookup(record.kind);
   if (!d) return 0;
-  const record = { ...fields, id: cidOf(fields), sig: '' } as AnkhRecord;
   const asked = await Promise.all(relays.map((r) => r.info({ signal: AbortSignal.timeout(patience) }).then((info) => ruleFor(info.publish, record, d)?.work ?? 0).catch(() => 0)));
   return Math.max(0, ...asked.filter((bits) => bits <= most));
 }

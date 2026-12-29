@@ -6,8 +6,8 @@
 // been replaced by the sets they produce (see Store.query), and `project`
 // shapes a record as `fields` asks (see Store.answer).
 
-import { byteLength, CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
-import { deletedTargets, HEADER, MEMBERS, uriOf, valuesAt, type AnkhRecord } from './record.ts';
+import { CID_TYPES, fail, isObject, isTimestamp } from './codec.ts';
+import { deletedTargets, HEADER, MEMBERS, sizeOf, uriOf, valuesAt, type AnkhRecord } from './record.ts';
 import { FIELD_NAME, standardKinds, type Definition, type IndexMap, type IndexMode } from './kinds.ts';
 import { checkSplit } from './sync.ts';
 import { workOf } from './work.ts';
@@ -119,7 +119,7 @@ export type MetaOf = (e: AnkhRecord, name: string) => Scalar | string[] | undefi
 
 /**
  * The `meta` values read from the record alone: its URI, its size in bytes
- * of canonical form, and its work; and from it and its kind's
+ * of canonical form without `nonce`, and its work; and from it and its kind's
  * definition, `d`, what it deletes (02 §4). `seq`, `received` and `score`
  * need the relay.
  */
@@ -133,7 +133,7 @@ export function recordMeta(e: AnkhRecord, name: string, d: Definition | undefine
     case 'uri':
       return uriOf(e);
     case 'bytes':
-      return byteLength(e);
+      return sizeOf(e);
     case 'work':
       return workOf(e);
   }

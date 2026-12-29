@@ -54,9 +54,9 @@ relay's URL. Only who has a key of that identity can push
 - **A push** uploads a pack of what's new and a manifest, then publishes the state,
   naming the one it replaces. If someone else's came first, it starts again, unless
   that changed the same branch: then it's refused, even with `--force`.
-- **Work** ([02 §7](../spec/02-records.md#7-proof-of-work)) is done before the signer is
-  asked: the most that any home's `/info` says. If the first refuses it for more, it's
-  signed again. Work on the key's own record is the signer's to do.
+- **Work** ([02 §7](../spec/02-records.md#7-proof-of-work)) is done once the signer has
+  signed: the most that any home's `/info` says. If the first refuses the record for
+  more, it gets more, without the signer. So does the key's own record.
 - **The last state seen** is noted in `.git/ankh/`, so that no relay can take a
   clone back to one before it.
 - It goes by names only until it has found an address, which it keeps in

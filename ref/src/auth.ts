@@ -53,10 +53,9 @@ export function bindRequest(method: string, target: string, body?: Uint8Array): 
  * and one request if `request` is (09 §4), with `work` bits of work if asked
  * (02 §7, 10 §2).
  */
-export function createAuth(o: { author: string; signer: Signer; url: string; kinds?: string[]; request?: BoundRequest; now: number; lifetime?: number; work?: number; nonce?: number }): AnkhRecord {
+export function createAuth(o: { author: string; signer: Signer; url: string; kinds?: string[]; request?: BoundRequest; now: number; lifetime?: number; work?: number }): AnkhRecord {
   return createRecord({
     work: o.work,
-    nonce: o.nonce,
     author: o.author,
     signer: o.signer,
     kind: AUTH_KIND,

@@ -12,7 +12,6 @@ import {
   createChannelRequest,
   createConnectionRecord,
   createConnectionSeeds,
-  createEncryptionKeyRecord,
   createPairingSecret,
   formatPairing,
   openChannelRequest,
@@ -24,10 +23,11 @@ import {
 } from './channels.ts';
 import { MAX_WORK, RelayClient, RelayError, workFor } from './client.ts';
 import { CHANNEL_MESSAGE_KIND, CHANNEL_REQUEST_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, standardKinds } from './kinds.ts';
-import { createKeyRecord, reworked, type AnkhRecord } from './record.ts';
+import { createKeyRecord, type AnkhRecord } from './record.ts';
 import type { AnkhSigner, SignerAnswer } from './signer.ts';
 import { SignerError, type CallSigner } from './transports.ts';
 import { validateRecord } from './validate.ts';
+import { withWork } from './work.ts';
 
 /** How long to wait before opening a stream again, in milliseconds: at first, and at most. */
 const RETRY_MS = [500, 30_000] as const;
@@ -84,29 +84,23 @@ class Line {
   }
 
   private async introduce(relay: RelayClient): Promise<void> {
-    const { root, signer, kem } = this.channel.keys;
     const { me } = this.state;
-    const updated = timestamp(this.now());
-    for (const [record, remade] of [
-      [me.keyRecord, (work: number) => createKeyRecord({ root, key: signer.key, updated, work })],
-      [me.encryptionKeyRecord, (work: number) => createEncryptionKeyRecord(root, kem.key, updated, work)],
-    ] as const) await this.publish(relay, record, remade);
+    for (const record of [me.keyRecord, me.encryptionKeyRecord]) await this.publish(relay, record);
   }
 
-  /** Publishes a record, remade with the work a relay asks for, if it's no more than `MAX_WORK`. */
-  private async publish(relay: RelayClient, record: AnkhRecord, remade: (work: number) => AnkhRecord): Promise<void> {
+  /** Publishes a record, with the work a relay asks for, if it's no more than `MAX_WORK`. */
+  private async publish(relay: RelayClient, record: AnkhRecord): Promise<void> {
     try {
       await relay.publish(record, standardKinds);
     } catch (e) {
       const work = e instanceof RelayError ? e.work : undefined;
       if (work === undefined || work > MAX_WORK) throw e;
-      await relay.publish(remade(work), standardKinds);
+      await relay.publish(withWork(record, work), standardKinds);
     }
   }
 
   /** Publishes one of this side's records to every relay. One is enough. */
   async send(record: AnkhRecord): Promise<void> {
-    const { signer } = this.channel.keys;
     await anyOf(
       this.relays.map(async (r) => {
         for (let [sent, tries] = [record, 0]; ; tries++) {
@@ -116,8 +110,7 @@ class Line {
           } catch (e) {
             if (!(e instanceof RelayError) || tries === 3) throw e;
             if (e.code === 'key-missing') await this.introduce(r);
-            // Relays may then have it under two ids: whoever gets it opens either, and goes by one.
-            else if (e.work !== undefined && e.work <= MAX_WORK) sent = reworked(record, signer, e.work);
+            else if (e.work !== undefined && e.work <= MAX_WORK) sent = withWork(record, e.work);
             else throw e;
           }
         }
@@ -238,21 +231,19 @@ class Line {
   async retire(): Promise<void> {
     const { root, signer } = this.channel.keys;
     const until = timestamp(this.now());
-    const ended = (work?: number) => createKeyRecord({ root, key: signer.key, published: this.state.me.keyRecord.published, updated: until, until, work });
-    const record = ended();
-    await Promise.allSettled(this.relays.map((r) => this.publish(r, record, ended)));
+    const record = createKeyRecord({ root, key: signer.key, published: this.state.me.keyRecord.published, updated: until, until });
+    await Promise.allSettled(this.relays.map((r) => this.publish(r, record)));
   }
 }
 
-/** A new identity for a channel, with the work that its relays say they ask done before its root signs, as that takes seconds. */
+/** A new identity for a channel, its records with the work that its relays say they ask. */
 async function newConnection(relays: string[], now: number, o: ChannelOptions): Promise<Connection> {
   const seeds = createConnectionSeeds();
   const updated = timestamp(now);
   const clients = relays.map((url) => new RelayClient(url, o.fetch));
   const make = async (which: ConnectionRecordOf['which']) => {
-    const { id: _, sig: __, ...fields } = createConnectionRecord({ seeds, which, updated }, { sign: false });
-    const work = (await workFor(fields, clients, standardKinds)) || undefined;
-    return (o.createRecord ?? createConnectionRecord)({ seeds, which, updated, work });
+    const record = await (o.createRecord ?? createConnectionRecord)({ seeds, which, updated });
+    return withWork(record, await workFor(record, clients, standardKinds));
   };
   const [keyRecord, encryptionKeyRecord] = await Promise.all([make('keyRecord'), make('encryptionKeyRecord')]);
   return { ...seeds, keyRecord, encryptionKeyRecord };

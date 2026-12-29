@@ -33,7 +33,7 @@ A post, as a relay sends it to someone who asked for all of its `meta`:
     "uri": "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x",
     "seq": 1797271800000000,
     "received": "2026-12-14T18:10:00.000Z",
-    "bytes": 1367,
+    "bytes": 1353,
     "work": 17
   }
 }
@@ -41,7 +41,7 @@ A post, as a relay sends it to someone who asked for all of its `meta`:
 
 | Part | Members | Defined by | Signed |
 | --- | --- | --- | --- |
-| Envelope (§2) | all but `body` and `meta` | this chapter | yes |
+| Envelope (§2) | all but `body` and `meta` | this chapter | yes, but for `nonce` |
 | Body (§3) | `body` | the record's kind ([03](03-definitions.md)) | yes |
 | Meta (§4) | `meta` | this chapter, and the relay that sends it | **no** |
 
@@ -75,7 +75,7 @@ whose it is, what it is, when it was made and with what, and who signed it.
 | `space` (§2.8) | address | The space it's in | no |
 | `expires` (§2.9) | timestamp | When it stops being valid | no |
 | `client` (§2.10) | address | The app that made it | no |
-| `nonce` (§2.11) | integer | What was tried for proof of work | no |
+| `nonce` (§2.11) | integer | What gives it proof of work | no |
 | `sig` (§2.12) | base64url or null | The signature of its `id` | yes |
 
 A regular record never has the two marked addressable. `body` is the one
@@ -87,9 +87,9 @@ other member, and always required (§3).
 "id": "bafkreiaaab7…q4"
 ```
 
-`D(record; id, sig)`: the CID of the record without its `id` and `sig`
-([05 §2](05-encoding.md#2-hashing)). Everything else is hashed, so a record
-with anything changed is another record, with another id. In an addressable
+`D(record; id, nonce, sig)`: the CID of the record without its `id`, `nonce` and
+`sig` ([05 §2](05-encoding.md#2-hashing)). Everything else is hashed, so a record
+with anything else changed is another record, with another id. In an addressable
 record it names one version; the address names whichever is current.
 
 ### 2.2 `author`
@@ -218,6 +218,8 @@ limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
 
 A number from `0` to `2^53 - 1` that means nothing itself. Clients try one
 after another until the record has the proof of work a relay asks for (§7).
+Neither `id` nor `sig` covers it, so anyone can give a record another, and it's
+still the same record.
 
 ### 2.12 `sig`
 
@@ -282,12 +284,13 @@ nothing in it is signed.
 | `meta.seq` (§4.2) | integer | Its place in the order this relay stored records | no |
 | `meta.received` (§4.3) | timestamp | When this relay stored it | no |
 | `meta.bytes` (§4.4) | integer | Its size | yes |
-| `meta.work` (§4.5) | integer | Its proof of work | yes |
+| `meta.work` (§4.5) | integer | Its proof of work | no |
 | `meta.deletes` (§4.6) | array of strings | What it deletes | yes |
 | `meta.score` (§4.7) | integer | How well it matches a text search | no |
 
-Every relay gives all of these. Those the same everywhere can be worked out
-from the record and its definition; the others are the relay's word.
+Every relay gives all of these. Those the same everywhere, and `meta.work`, can be
+worked out from the record as it's sent and its definition; the others are the
+relay's word.
 
 ### 4.1 `meta.uri`
 
@@ -347,12 +350,12 @@ the relay holds the record, and doesn't compare across relays.
 ### 4.4 `meta.bytes`
 
 ```json result.meta
-"bytes": 1367
+"bytes": 1353
 ```
 
 The size of its canonical form
-([05 §1](05-encoding.md#1-json-and-canonical-form)), `sig` included and `meta`
-not. The protocol sets no limit on a record's size, so clients bound what
+([05 §1](05-encoding.md#1-json-and-canonical-form)), `sig` included, and `nonce`
+and `meta` not. The protocol sets no limit on a record's size, so clients bound what
 they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 
 ### 4.5 `meta.work`
@@ -361,7 +364,9 @@ they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 "work": 17
 ```
 
-The proof of work it has (§7), in bits. `0` for a record without a `nonce`.
+The proof of work it has (§7), in bits, by the `nonce` this relay has. `0` for a
+record without one. It's the one path here that can change while a relay holds
+the record, and then only rises.
 
 ### 4.6 `meta.deletes`
 
@@ -484,7 +489,7 @@ ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com
 A record of a kind with `key` `null`
 ([03 §3.11](03-definitions.md#311-key)) is by **`did:null:null`**
 ([01 §1.1](01-keys.md#11-nobody)), and its `key` and `sig` are `null`. Its
-`id` is still `D(record; id, sig)`. Every record by `did:null:null` is of such
+`id` is still `D(record; id, nonce, sig)`. Every record by `did:null:null` is of such
 a kind.
 
 ```json record
@@ -513,16 +518,15 @@ a kind.
 ## 7. Proof of work
 
 **Work** is the number of leading zero bits, from `0` to `64`, of a hash of the
-record and its `nonce` (§2.11). Clients try one `nonce` after another, before
-signing. A record without a `nonce` has no work.
+record's `id` and its `nonce` (§2.11). Clients try one `nonce` after another. A
+record without a `nonce` has no work.
 
 The hash is [HashWX 1.0](https://github.com/tevador/hashwx/blob/v1.0.0/doc/specification.md),
-which graphics cards run little faster than processors do. With `H` as in
-[05 §2](05-encoding.md#2-hashing):
+which graphics cards run little faster than processors do. With `H` and CIDs as
+in [05 §2](05-encoding.md#2-hashing):
 
 ```
-base = H( canonical form of the record without id, sig and nonce )
-seed = H( base ‖ floor(nonce / 65536) as 8 bytes, little-endian )
+seed = H( the 36 bytes of the CID id ‖ floor(nonce / 65536) as 8 bytes, little-endian )
 hash = HashWX(seed, nonce), a 64-bit number
 ```
 
@@ -533,8 +537,18 @@ hash = HashWX(seed, nonce), a 64-bit number
 - It isn't validity. Relays may demand some, refusing less with a `work`
   challenge ([10 §2](10-policy.md#2-challenges)). An `auth` record's work
   is its request's.
-- Each version needs its own work. Relays refuse future-dated records, but for
-  those they're asked to hold until then ([07 §7](07-relays.md#7-scheduled-records)).
+- **Anyone can give a record more work**, at any time, without signing it again. So its author can bring an old one to a relay that asks for more, and so
+  can whoever else has it. It shows that someone did the work, not that the
+  author did.
+- **The most work wins.** A relay that is sent a record it holds, with a `nonce`
+  that gives it more work, MUST keep that `nonce`, and answers `duplicate` as
+  ever ([07 §2](07-relays.md#2-publishing-records)). It keeps everything else as
+  it has it, `sig` too. Otherwise nothing changes. Clients that keep records
+  SHOULD do the same.
+- More work isn't news: the record keeps its `meta.seq`, and isn't sent to
+  subscriptions again. Whoever follows a relay by `meta.work` doesn't hear of a
+  record that comes to match later.
+- Each version needs its own work, as it has its own `id`.
 - Query it as `meta.work`:
 
 ```json query

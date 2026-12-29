@@ -332,7 +332,7 @@ Rejected: tags, and ActivityPub's free-for-all.
 | `created_at` | `published`, `updated` | Addressable records are edited |
 | `d` tag | `slot` | Addressable records have an address |
 | `expiration` tag | `expires` | Relays enforce it |
-| `nonce` tag | `nonce` | Work without reading tags |
+| `nonce` tag | `nonce` | Work without reading tags, or signing again |
 | `h` tag | `space` | Access control |
 | `client` tag | `client` | Every kind has it, and the app fills it in |
 | `tags`, `content` | `body` | A structured, queryable body |
@@ -343,6 +343,42 @@ Rejected: tags, and ActivityPub's free-for-all.
   deletions go by it.
 - A record by nobody has the same seven, its `key` and `sig` `null`
   ([02 §6](../spec/02-records.md#6-records-by-nobody)).
+
+### A nonce outside the id
+
+**Neither `id` nor `sig` covers `nonce`, so anyone can add work to a record**
+([02 §7](../spec/02-records.md#7-proof-of-work)).
+
+- People move, and take years of records with them. A relay that asks for more work
+  than those have couldn't take them if work changed their ids: replies, reactions
+  and links name them by those.
+- It takes no key. An app adds work without asking the signer again, and a key
+  record gets it without the root, which signs slowly and is put away.
+- It costs as much: each `id` takes a search of its own. The hash covers the `id`,
+  so nobody can have one search do for many records.
+- The most work wins, so relays that hold a record come to agree. Each `nonce` a
+  relay takes has to beat the last, which bounds how often it changes.
+- `sig` was outside the `id` already, so two copies of a record could differ before.
+- `meta.bytes` leaves it out, so a record's size is still the same everywhere, and
+  work never makes one too large.
+
+The cost: work no longer says that the author did it, so it's a price for a relay
+to ask, and not a sign of how much an author cares. A relay can drop a `nonce` or
+send a worse one, and whoever copies a record from there may have to do the work
+again. And `meta.work` can rise after a record arrived, which who follows by it
+isn't told.
+
+Rejected:
+
+- `nonce` in the `id`, as in NIP-13. An old record could never get more work, and
+  one refused for too little had to be signed again.
+- A second `nonce`, in the request to publish, for more work than the record's own.
+  Two places for one thing, and work added so would be lost on the next relay.
+- Work on a token bound to the one request
+  ([09 §4](../spec/09-authentication.md#4-one-request)) counting for its record.
+  It takes a signature for each, by an identity that the relay knows, and the
+  work is good on that relay only.
+- Asking less of records that say they're old. Anyone can date one back.
 
 ### A closed envelope
 
@@ -526,7 +562,7 @@ and web links to one host, which would have to stay up for as long as the links 
 
 ### Proof of work that graphics cards do little faster
 
-**The leading zero bits of a HashWX hash, with `nonce` as a member**
+**The leading zero bits of a HashWX hash of the `id` and a `nonce`**
 ([02 §7](../spec/02-records.md#7-proof-of-work)).
 
 - Work keeps a relay up under load, and makes a new identity cost something. It
@@ -544,15 +580,16 @@ and web links to one host, which would have to stay up for as long as the links 
 - 65,536 nonces to a function, as its author advises for browsers. With the 463
   advised for native programs, a browser spends most of its time compiling.
 - No committed target. Spam is about averages, and lucky hashes average out.
-- The client does the work, since the function covers the author, key and time.
-- The work is bound to the record, not to a relay. Records dated in the
-  future are refused, so work can't be stockpiled, but for the few that an
-  identity may schedule.
+- The work is bound to the record, not to a relay, so work done for one relay
+  counts on the next.
+- Work can be done long before it's used, on a record dated back. That's no
+  cheaper, and dating back can't be told from bringing an old record.
 - Without a `nonce` there's no work, so no record has some by chance.
 - Relays publish their minimums, and a `work` challenge names the number. A
   query filters on work with `meta.work`.
 - Requests carry work in their `auth` record, so work on requests needs
-  nothing new.
+  nothing new. It doesn't count for the record a request publishes: one token does
+  for 10 minutes of requests, and so would pay for any number of records.
 
 The cost: whoever does or checks work needs HashWX, some hundreds of lines, where they had
 SHA-256 already, and the id alone no longer shows the work. HashWX is from 2026, and

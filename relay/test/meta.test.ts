@@ -2,19 +2,17 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { byteLength, cidOf, MemoryBackend, rawCid, Store, timestamp, workOf, type AnkhRecord } from '../../ref/src/index.ts';
+import { cidOf, MemoryBackend, rawCid, sizeOf, Store, timestamp, withWork, workOf, type AnkhRecord } from '../../ref/src/index.ts';
 import { DEFINITIONS, K, makeIdentity, T0, teach } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
 const people = ['ana', 'ben', 'cat'].map((n) => makeIdentity('meta/' + n));
 const KEY = rawCid(new Uint8Array(0));
 
-/** A record with a blank signature, which `put` doesn't check, made over until it has some work. */
+/** A record with a blank signature, which `put` doesn't check, and at least some work. */
 function make(fields: Record<string, unknown>, work: number): AnkhRecord {
-  for (let i = 0; ; i++) {
-    const f = { ...fields, key: KEY, nonce: i };
-    if (workOf(f) >= work) return { id: cidOf(f), ...f, sig: 'A'.repeat(888) } as unknown as AnkhRecord;
-  }
+  const f = { ...fields, key: KEY };
+  return withWork({ id: cidOf(f), ...f, nonce: 0, sig: 'A'.repeat(888) } as unknown as AnkhRecord, work);
 }
 
 let now = T0;
@@ -37,7 +35,7 @@ const records = Array.from({ length: 240 }, (_, i) => {
   if (i % 5 !== 0) return make({ author, kind: K.statement, published: time, body: { content: body.content, topics: body.topics } }, work);
   return make({ author, kind: K.essay, slot: 's' + (i % 25), published: timestamp(T0), updated: time, body }, work);
 });
-const sizes = records.map(byteLength).sort((a, b) => a - b);
+const sizes = records.map(sizeOf).sort((a, b) => a - b);
 const middle = sizes[120]!;
 const when = timestamp(T0 + 60_000);
 
@@ -128,7 +126,7 @@ test('few of a size, or with work, are found among many without reading the othe
   for (const e of records) sql.put(e);
   // Enough that a kind is no longer rare.
   for (let i = 0; i < 1_000; i++) sql.put(make({ author: people[0]!.identity, kind: K.statement, published: timestamp(T0 + i), body: { content: 'more' } }, 0));
-  const long = Math.max(...records.filter((e) => e.kind === K.statement).map(byteLength));
+  const long = Math.max(...records.filter((e) => e.kind === K.statement).map(sizeOf));
   for (const c of [{ 'meta.work': { $gte: 11 } }, { 'meta.bytes': { $gte: long } }]) {
     const where = { kind: K.statement, ...c };
     const { records: page, next } = sql.page({ where });
@@ -152,4 +150,19 @@ test('a page that finds nothing ends too, after reading so many, and the next go
   }
   // What can't be cut short is refused.
   assert.throws(() => sql.count({ where, versions: 'all' }), { code: 'unsupported' });
+});
+
+test('a record sent again with more work is found by that, and nothing else of it changes', () => {
+  for (const s of both()) {
+    for (const e of records.slice(0, 20)) s.put(e);
+    const e = records[3]!;
+    const before = s.backend.arrival(e.id)!;
+    const more = withWork(e, 12);
+    assert.deepEqual(s.put(more), { ok: true, duplicate: true });
+    assert.deepEqual(s.query({ where: { 'meta.work': { $gte: 12 } } }), [more]);
+    s.put(e);
+    assert.deepEqual(s.backend.get(e.id), { seq: before.seq, record: more }, 'less work changes nothing');
+    assert.equal(s.metaOf(more, 'work'), workOf(more));
+    assert.equal(s.backend.arrival(e.id)!.received, before.received);
+  }
 });

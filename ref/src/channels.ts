@@ -150,8 +150,8 @@ export function connectionKeys(c: ConnectionSeeds): ConnectionKeys {
 }
 
 /** A record of an encryption key (06 §1), signed by the root. */
-export function createEncryptionKeyRecord(root: RootSigner, key: string, updated: string, work?: number): AnkhRecord {
-  return createRecord({ author: root.identity, signer: root, kind: ENCRYPTION_KEY_KIND, slot: keySlot(root.identity, key), updated, work, body: { publicKey: key } });
+export function createEncryptionKeyRecord(root: RootSigner, key: string, updated: string): AnkhRecord {
+  return createRecord({ author: root.identity, signer: root, kind: ENCRYPTION_KEY_KIND, slot: keySlot(root.identity, key), updated, body: { publicKey: key } });
 }
 
 /** The seeds of a connection, which its records are made from. */
@@ -164,15 +164,12 @@ export interface ConnectionRecordOf {
   seeds: ConnectionSeeds;
   which: 'keyRecord' | 'encryptionKeyRecord';
   updated: string;
-  /** Bits of work to give it (02 §7). */
-  work?: number;
 }
 
-/** Makes one of a connection's records. It takes a second or more, as its root signs. `sign: false` leaves out the signature, to see what work it needs. */
-export function createConnectionRecord({ seeds, which, updated, work }: ConnectionRecordOf, { sign = true } = {}): AnkhRecord {
+/** Makes one of a connection's records. It takes a second or more, as its root signs. */
+export function createConnectionRecord({ seeds, which, updated }: ConnectionRecordOf): AnkhRecord {
   const { root, signer: { key }, kem } = connectionKeys(seeds);
-  const by = sign ? root : { ...root, sign: () => '' };
-  return which === 'keyRecord' ? createKeyRecord({ root: by, key, updated, work }) : createEncryptionKeyRecord(by, kem.key, updated, work);
+  return which === 'keyRecord' ? createKeyRecord({ root, key, updated }) : createEncryptionKeyRecord(root, kem.key, updated);
 }
 
 /** A new identity, for one channel alone. It takes seconds, as its root signs twice. */

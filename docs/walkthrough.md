@@ -91,7 +91,6 @@ the same for every kind:
   "slot": "p6yqcueapkm3x",
   "published": "2026-12-14T18:09:58.412Z",
   "updated": "2026-12-14T18:09:58.412Z",
-  "nonce": 48213,
   "body": {
     "content": "Falcon signatures are 666 bytes. Worth it.",
     "topics": ["quantum"]
@@ -100,11 +99,17 @@ the same for every kind:
 ```
 
 - `slot` tells this post from her others. The app made it at random.
-- `nonce` was tried until the post had 16 bits of work, which the relay asks.
 
 Her **signer** gets that, with the kind's definition, so it can check the post,
 and say what it is if it has to ask her. It adds `id`, the hash of all that, and
 `sig`, her phone key's signature of the id. The app never sees the key.
+
+Her relay asks for 16 bits of work. So the app tries one number after another until
+the post has that, and adds it. The id and the signature stay as they are:
+
+```json record
+"nonce": 48213
+```
 
 *Rules: [02 §2](../spec/02-records.md#2-the-envelope),
 [02 §7](../spec/02-records.md#7-proof-of-work),
@@ -155,7 +160,7 @@ apart, in **`meta`**:
 "meta": {
   "seq": 1797271800000000,
   "received": "2026-12-14T18:10:00.000Z",
-  "bytes": 1342,
+  "bytes": 1353,
   "work": 16,
   …
 }

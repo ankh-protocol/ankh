@@ -58,7 +58,7 @@ async function publish(record: AnkhRecord, signer: Signs, r: Repository, relays:
   const send = () => Promise.allSettled(r.relays.map((url) => new Relay(url).publish(record, key, replaces)));
   let sent = await send();
   for (let tries = 0; tries < 3 && sent.every((s) => s.status === 'rejected'); tries++) {
-    const more = await withMore(sent.map((s) => (s as PromiseRejectedResult).reason), record, signer);
+    const more = withMore(sent.map((s) => (s as PromiseRejectedResult).reason), record);
     if (!more) break;
     record = more;
     sent = await send();

@@ -315,17 +315,18 @@ Signs a record. The client writes it, and publishes it once it's signed.
 | --- | --- |
 | `kind`, `published`, `body` | Required |
 | `updated`, `slot` | Required if addressable, else forbidden |
-| `space`, `expires`, `client`, `nonce` | As in the record |
+| `space`, `expires`, `client` | As in the record |
 | `author`, `key` | Optional: filled if absent, checked if present |
-| `id`, `sig` | Forbidden |
+| `id`, `nonce`, `sig` | Forbidden |
 
 The result is the signed record.
 
 - The client sets time and slot
   ([Storage and slots](../kinds/design.md#storage-and-slots)).
-- For proof of work ([02 §7](02-records.md#7-proof-of-work)) it sets `author`
-  and `key` too, fixing the id. If the signer would use another key, it answers
-  `key-changed`, with the right one in `key`.
+- The client does proof of work ([02 §7](02-records.md#7-proof-of-work)) once the
+  record is signed, as the signature doesn't cover its `nonce`.
+- To know the `id` beforehand, it sets `author` and `key` too. If the signer would
+  use another key, it answers `key-changed`, with the right one in `key`.
 
 **The signer**:
 

@@ -162,7 +162,7 @@ know.
 
 | Type | Members | Met by |
 | --- | --- | --- |
-| `work` | `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again with that record remade to `bits` of work ([02 §7](02-records.md#7-proof-of-work)) |
+| `work` | `id`, the record short of work: the one published, or the auth record; `bits` | Sending the request again, with a `nonce` that gives that record `bits` of work ([02 §7](02-records.md#7-proof-of-work)). It isn't signed again |
 | `url` | `url`; `expires`; optional `description`, what meeting it gives, for people | Doing whatever the page asks (a captcha, an invite code, the relay's rules, a payment in Monero), then sending again |
 
 A `url` challenge:
@@ -242,3 +242,6 @@ identity, from an address, or under load. Clients learn it from the refusal.
 
 Work refused costs little: each bit doubles the work, so 16 bits refused is
 a sixteenth of the 20 then done.
+
+The work of a request and of the record it publishes are apart: neither counts for
+the other.

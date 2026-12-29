@@ -199,8 +199,8 @@ With `request`, a token is good for one request and no other:
 - A service MAY ask for it (§5), for requests that spend or delete, say.
 - The same request sent twice carries the same token. To stop that, a service
   MAY refuse a record's `id` it has taken before, until it expires. A client
-  that means to send a request again signs again; two made in the same
-  millisecond differ by `nonce`.
+  that means to send a request again signs again, with a later `published`: two
+  that are the same but for their `nonce` have one `id`.
 
 ## 5. Refusals
 

@@ -33,7 +33,7 @@ import {
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
-import { workOf } from '../src/work.ts';
+import { withWork, workOf } from '../src/work.ts';
 import { accountStatement, bip322TaprootHash, bip322WpkhHash, checkAccountProof, ethereumAddress, ethereumMessageHash, identitiesOf, nostrAccountEventId, parseAccount, type AccountProof } from '../src/accounts.ts';
 import { schnorr, secp256k1 } from '@noble/curves/secp256k1.js';
 import { ripemd160 } from '@noble/hashes/legacy.js';
@@ -1157,9 +1157,8 @@ function keyVectors() {
   const worked = createRecord({ author: id, signer: heidi.signing(1), kind: K.post, published: at(404_000), updated: at(404_000), slot: 'p6cqveylwlvmb', work: 16, body: { content: 'Worth 16 bits.' } });
   const stringNonce = (() => {
     const { id: _, sig: __, ...fields } = regular(1, { at: 404_500, body: { content: 'A nonce in quotes.' } });
-    const withNonce = { ...fields, nonce: '7' };
-    const recordId = cidOf(withNonce);
-    return { id: recordId, ...withNonce, sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
+    const recordId = cidOf(fields);
+    return { id: recordId, ...fields, nonce: '7', sig: heidi.signing(1).sign(recordId, CONTEXT.record) } as unknown as AnkhRecord;
   })();
   // Statements that name the app that made them (02 §2.10).
   const madeWith = (ms: number, client: string) =>
@@ -1413,6 +1412,7 @@ function keyVectors() {
     },
     { name: 'a comment on a web page by a URL without a scheme: invalid', record: addressable(1, { at: 403_590, kind: K.comment, slot: 'gvcxb7x2mlvnq', body: { content: 'Good read.', parent: 'example.com/why-ankh', ancestors: ['example.com/why-ankh'], depth: 1 } }) },
     { name: `a post with a nonce that gives it at least 16 bits of work (${workOf(worked)}): valid`, record: worked },
+    { name: 'the same with another nonce, that gives it less work: valid, as neither its id nor its signature covers it', record: { ...worked, nonce: 7 } },
     { name: 'a statement whose nonce is a string: invalid', record: stringNonce },
     { name: 'a statement naming the app that made it, by its address: valid', record: madeWith(404_600, formatAddress(id, K.app, 'lantern')) },
     { name: 'a statement naming an app at an address of an identity this version doesn\'t support: valid, as only its form is checked', record: madeWith(404_610, `ankh:did:web:example.com/${K.app}/lantern`) },
@@ -2059,12 +2059,11 @@ function keyVectors() {
   const gatedInfo = { auth: { work: 8 }, publish: [{ where: { kind: K.post }, work: 16, maxBytes: 4_096 }, { where: { kind: { $in: [KEY_KIND, K.essay] } } }] };
   const gated = new Store(() => gatedNow, { auth: gatedInfo.auth, rules: gatedInfo.publish });
   for (const e of [...keyRecords, judyKey]) gated.put(e);
-  const judyPost = (o: { nonce?: number; work?: number }) =>
+  const judyPost = (o: { nonce?: number }) =>
     createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_000_000), slot: 'wx4qp7bnm2ckd', ...o, body: { content: 'Worth the wait.' } });
-  const judyAuth = (o: { work?: number }) => createAuth({ author: judy.identity, signer: judy.signing(0), url: VECTOR_RELAY, now: gatedNow - 60_000, ...o });
+  const lazyAuth = createAuth({ author: judy.identity, signer: judy.signing(0), url: VECTOR_RELAY, now: gatedNow - 60_000 });
   let lazyPost = judyPost({ nonce: 1 });
   for (let n = 2; workOf(lazyPost) === 0 || workOf(lazyPost) >= 16; n++) lazyPost = judyPost({ nonce: n });
-  const lazyAuth = judyAuth({});
   const judyDeletesLazily = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(19_999_500_000), body: { ids: [lazyPost.id] } });
   const publishStep = (name: string, record: AnkhRecord) => ({ name, request: 'publish', record, expected: publishResponse(record.id, gated.receive(publishRequest(record, lookup))) });
   const authStep = (name: string, record: AnkhRecord) => {
@@ -2073,12 +2072,13 @@ function keyVectors() {
   };
   const challenges = [
     publishStep(`a post with ${workOf(lazyPost)} bits of work, to a relay asking 16 of posts: a work challenge naming it`, lazyPost),
-    publishStep(`the post remade with ${workOf(judyPost({ work: 16 }))} bits: taken`, judyPost({ work: 16 })),
+    publishStep(`the same post, with a nonce that gives it ${workOf(withWork(lazyPost, 16))} bits: taken`, withWork(lazyPost, 16)),
+    publishStep('the first again: duplicate, as the relay has it, and it keeps the nonce with more work', lazyPost),
     publishStep(`a deletion with ${workOf(judyDeletesLazily)} bits: taken, whatever the rules say, and not challenged`, judyDeletesLazily),
     publishStep('a profile, which no rule takes: refused', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.profile, slot: '', updated: at(19_999_100_000), body: { name: 'Judy' } })),
     publishStep('a post over the 4,096 bytes its rule allows: too large, before any challenge', createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.post, updated: at(19_999_200_000), slot: 'wx4qp7bnm2cke', body: { content: 'Long. '.repeat(500) } })),
     authStep(`an auth record with ${workOf(lazyAuth)} bits of work, to a relay asking 8 of requests: a work challenge naming it`, lazyAuth),
-    authStep(`the auth record remade with ${workOf(judyAuth({ work: 8 }))} bits: the request is Judy's`, judyAuth({ work: 8 })),
+    authStep(`the same auth record, with a nonce that gives it ${workOf(withWork(lazyAuth, 8))} bits: the request is Judy's`, withWork(lazyAuth, 8)),
   ];
 
   // Scheduling (07 §7), in order, to a store that knows only the protocol's own kinds.

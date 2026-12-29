@@ -1,8 +1,9 @@
 // The reference implementation, off the page's own thread: a root's signature
 // takes seconds. What it does with accounts is in accounts/ops.ts.
 
-import { byteLength, canonical, cidOf } from '../../../ref/src/codec.ts';
+import { canonical, cidOf } from '../../../ref/src/codec.ts';
 import { ALL_DEFINITIONS, checkDefinition, type Definition, kindOf, kinds } from '../../../ref/src/kinds.ts';
+import { sizeOf } from '../../../ref/src/record.ts';
 import { validateRecord } from '../../../ref/src/validate.ts';
 import { accountOps } from './accounts/ops';
 
@@ -27,7 +28,7 @@ const ops = {
     const kind = Object.entries(ALL_DEFINITIONS).find(([, d]) => kindOf(d) === id)?.[0];
     let bytes: number | undefined;
     try {
-      bytes = byteLength(record);
+      bytes = sizeOf(record as object);
     } catch {}
     if (!v.valid) return { state: v.unresolved ? 'unresolved' : 'invalid', kind, why: v.reason.replace(/^(invalid|unsupported): /, ''), bytes };
     const by = v.signer === 'root' ? 'Signed by its author’s root.' : v.signer === 'nobody' ? 'By nobody, so nothing signs it.' : 'Signed by a key its author issued.';

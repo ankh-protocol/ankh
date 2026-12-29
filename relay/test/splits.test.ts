@@ -19,7 +19,7 @@ function random(seed: number) {
 /** A record with a blank signature, which `put` doesn't check, made over until its id ends a piece, or doesn't. */
 function make(fields: Record<string, unknown>, ends: boolean): AnkhRecord {
   for (let i = 0; ; i++) {
-    const f = { ...fields, key: KEY, nonce: i };
+    const f = { ...fields, key: KEY, client: `app-${i}` };
     const id = cidOf(f);
     if (endsPiece(id) === ends) return { id, ...f, sig: 'A'.repeat(888) } as unknown as AnkhRecord;
   }

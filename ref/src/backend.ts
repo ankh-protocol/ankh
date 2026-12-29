@@ -79,6 +79,8 @@ export interface Backend {
    * version is current before `updated` does.
    */
   insert(e: AnkhRecord, arrival: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
+  /** Give a record it holds another `nonce`, which gives it this much work (02 §7). Nothing else of it changes. */
+  setNonce(id: string, nonce: number, work: number): void;
   delete(id: string): void;
   /** Delete everything in a space but the records that delete others (12 §5). */
   deleteSpace(space: string): void;
@@ -222,6 +224,11 @@ export class MemoryBackend implements Backend {
     const set = this.addresses.get(address) ?? new Set();
     set.add(e.id);
     this.addresses.set(address, set);
+  }
+
+  setNonce(id: string, nonce: number): void {
+    const row = this.records.get(id);
+    if (row) this.records.set(id, { ...row, record: { ...row.record, nonce } });
   }
 
   delete(id: string): void {

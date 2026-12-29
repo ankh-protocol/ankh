@@ -18,7 +18,7 @@ import type { NotFound, Pixels } from '../../../../ref/src/picture/index.ts';
 import { type Draft, draft, type DraftOf, encryptedFields } from '../../draft';
 import * as db from './db';
 import { createRecord } from './connection';
-import { nonceFor } from './work';
+import { withWork } from './work';
 
 const now = () => Date.now();
 const random = (length: number) => crypto.getRandomValues(new Uint8Array(length));
@@ -34,53 +34,47 @@ const ENCRYPTION_KEYS = 16;
 /** How long a relay has to take a record, in milliseconds, while the user waits. */
 const PATIENCE = 10_000;
 
-/** Has relays take what the root signs, and gives the account with that, as it was taken. */
-type Introduce = (relays: string[]) => Promise<db.Account>;
-
-/** The root does more work for those that ask more than they said. A relay that won't take them is tried again when something is published. */
-const introduction =
-  (root: RootSigner, key: string, account: db.Account): Introduce =>
-  async (relays) => {
-    const keys = account.keys!;
-    const encryptionKey = keys.encryptionKeyRecord.body.publicKey as string;
-    const publish = (url: string, record: AnkhRecord) => new RelayClient(url).publish(record, standardKinds, { signal: AbortSignal.timeout(PATIENCE) });
-    let [keyRecord, encryptionKeyRecord] = [account.keyRecord, keys.encryptionKeyRecord];
-    const failed: string[] = [];
-    let bits = 0;
-    await Promise.all(
-      relays.map(async (url) => {
-        try {
-          await publish(url, keyRecord);
-          await publish(url, encryptionKeyRecord);
-        } catch (e) {
-          const work = e instanceof RelayError ? e.work : undefined;
-          if (work === undefined || work > MAX_WORK) return;
-          failed.push(url);
-          bits = Math.max(bits, work);
-        }
-      }),
-    );
-    if (failed.length > 0) {
-      // The most that any asks does for all of them, and for those added later.
-      keyRecord = createKeyRecord({ root, key, updated: timestamp(now()), work: bits });
-      encryptionKeyRecord = createEncryptionKeyRecord(root, encryptionKey, timestamp(now()), bits);
-      await Promise.allSettled(
-        failed.map(async (url) => {
-          await publish(url, keyRecord);
-          await publish(url, encryptionKeyRecord);
-        }),
-      );
-    }
-    return { ...account, keyRecord, keys: { ...keys, encryptionKeyRecord } };
+/**
+ * Has relays take an account's key records, and gives the account with those as they
+ * were taken: with more work, if any asks more than it said. A relay that won't take
+ * them is tried again when something is published.
+ */
+async function introduce(account: db.Account, relays: string[]): Promise<db.Account> {
+  const { keys } = account;
+  let records = [account.keyRecord, ...(keys ? [keys.encryptionKeyRecord] : [])];
+  const publish = async (url: string) => {
+    for (const record of records) await new RelayClient(url).publish(record, standardKinds, { signal: AbortSignal.timeout(PATIENCE) });
   };
+  const failed: string[] = [];
+  let bits = 0;
+  await Promise.all(
+    relays.map(async (url) => {
+      try {
+        await publish(url);
+      } catch (e) {
+        const work = e instanceof RelayError ? e.work : undefined;
+        if (work === undefined || work > MAX_WORK) return;
+        failed.push(url);
+        bits = Math.max(bits, work);
+      }
+    }),
+  );
+  if (failed.length > 0) {
+    // The most that any asks does for all of them, and for those added later.
+    records = await Promise.all(records.map((r) => withWork(r, bits)));
+    await Promise.allSettled(failed.map(publish));
+  }
+  const [keyRecord, encryptionKeyRecord] = records;
+  return { ...account, keyRecord: keyRecord!, ...(keys ? { keys: { ...keys, encryptionKeyRecord: encryptionKeyRecord! } } : {}) };
+}
 
 const rootOf = (seed: Uint8Array): RootSigner => signer('slh128s', keySeeds.root(seed));
 
 /**
- * An account from its seed (01 §10), with a signing key of this browser's own.
- * The root signs once the work that the relays say they ask is known, as it takes seconds.
+ * An account from its seed (01 §10), with a signing key of this browser's own, its
+ * records with the work that the relays say they ask.
  */
-async function fromSeed(seed: Uint8Array, relays: string[], fresh = false): Promise<{ account: db.Account; introduce: Introduce }> {
+async function fromSeed(seed: Uint8Array, relays: string[], fresh = false): Promise<db.Account> {
   const root = rootOf(seed);
   const { identity } = root;
   const signing = createSigningKey();
@@ -101,15 +95,12 @@ async function fromSeed(seed: Uint8Array, relays: string[], fresh = false): Prom
   const first = had.find((k) => k.key === current?.slot) ?? own.find((k) => !had.includes(k))!;
   const encryption = [first, ...had.filter((k) => k !== first)].map(({ key: k, seed: s }) => ({ key: k, seed: s }));
   const clients = relays.map((url) => new RelayClient(url));
-  const worked = async (make: (by: RootSigner, work?: number) => AnkhRecord) => {
-    const { id: _, sig: __, ...fields } = make({ ...root, sign: () => '' });
-    return make(root, (await workFor(fields, clients, standardKinds, { most: MAX_WORK })) || undefined);
-  };
+  const worked = async (record: AnkhRecord) => withWork(record, await workFor(record, clients, standardKinds, { most: MAX_WORK }));
   const [keyRecord, encryptionKeyRecord] = await Promise.all([
-    worked((by, work) => createKeyRecord({ root: by, key, updated, work })),
-    current ?? worked((by, work) => createEncryptionKeyRecord(by, first.publicKey, updated, work)),
+    worked(createKeyRecord({ root, key, updated })),
+    current ?? worked(createEncryptionKeyRecord(root, first.publicKey, updated)),
   ]);
-  const account: db.Account = {
+  return {
     identity,
     name: '',
     added: updated,
@@ -118,7 +109,6 @@ async function fromSeed(seed: Uint8Array, relays: string[], fresh = false): Prom
     keyRecord,
     keys: { signing: b64u.encode(signing), derivation: b64u.encode(derivationKey(seed)), encryption, encryptionKeyRecord },
   };
-  return { account, introduce: introduction(root, key, account) };
 }
 
 const held = new Map<string, Held>();
@@ -175,7 +165,7 @@ const UNREAD: Record<NotFound['why'], string> = {
 };
 
 /** A new account, until it's kept. */
-let made: { account: db.Account; introduce: Introduce } | undefined;
+let made: db.Account | undefined;
 
 async function isNew(identity: string): Promise<void> {
   if (await db.get('accounts', identity)) throw new Error('You’re logged in to this account already.');
@@ -424,9 +414,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
       if (account.keys) await relay.publish(account.keys.encryptionKeyRecord, standardKinds);
     } catch (e) {
       if (!(e instanceof RelayError) || e.work === undefined || e.work > MAX_WORK || e.page) throw e;
-      // Only the root can do work on it, and that's in the secret.
-      if (account.secret === undefined) return { ...to, ok: false, message: account.via === 'here' ? 'It wants work on the record of your key, which takes your secret ankh. Add it in your account’s settings.' : 'It wants work on the record of your key, which only your signer can do.' };
-      const { keyRecord, keys } = await introduction(rootOf(parseSecret(account.secret)), signer('falcon512', b64u.decode(account.keys!.signing)).key, account)([url]);
+      const { keyRecord, keys } = await introduce(account, [url]);
       await db.change('accounts', account.identity, { keyRecord, keys });
     }
     await relay.publish(record, standardKinds, { auth });
@@ -456,19 +444,18 @@ export const accountOps = {
   /** Makes an account, and gives its identity. It isn't kept until `keepMade`. */
   async create(relays: string[]): Promise<string> {
     made = await fromSeed(newSeed(), relays, true);
-    return made.account.identity;
+    return made.identity;
   },
   async keepMade(name: string, relays: string[]): Promise<string> {
     if (!made) throw new Error('That didn’t work. Try again.');
-    const { introduce } = made;
-    const identity = await add({ ...(await introduce(relays)), name: await nameOr(name) });
+    const identity = await add({ ...(await introduce(made, relays)), name: await nameOr(name) });
     made = undefined;
     return identity;
   },
   async restore(typed: string, relays: string[]): Promise<string> {
-    const { account, introduce } = await fromSeed(seedIn(typed), relays);
+    const account = await fromSeed(seedIn(typed), relays);
     await isNew(account.identity);
-    return add({ ...(await introduce(relays)), name: await nameOr(), saved: true });
+    return add({ ...(await introduce(account, relays)), name: await nameOr(), saved: true });
   },
   /** What an account's profile calls it, if a relay has that. */
   async profileName(identity: string, relays: string[]): Promise<string | undefined> {
@@ -577,28 +564,24 @@ export const accountOps = {
     const d = ALL_DEFINITIONS[of.kind];
     const account = await db.get('accounts', of.author);
     if (!d || !account) throw new Error('This account is gone.');
-    const made = draft({ ...of, now: now(), encryptionKey: encryptedFields(d).length > 0 ? await encryptionKeyOf(account, relays) : undefined });
-    const fields = { ...made.template, author: of.author, key: account.keyRecord.slot! };
-    const bits = await workFor(fields, relays.map((url) => new RelayClient(url)), standardKinds, { most: MAX_WORK });
-    return bits === 0 ? made : { ...made, template: { ...fields, nonce: await nonceFor(fields, bits) } };
+    return draft({ ...of, now: now(), encryptionKey: encryptedFields(d).length > 0 ? await encryptionKeyOf(account, relays) : undefined });
+  },
+  /** A record with the work that these relays say they ask (02 §7). */
+  async readied(record: AnkhRecord, relays: string[]): Promise<AnkhRecord> {
+    return withWork(record, await workFor(record, relays.map((url) => new RelayClient(url)), standardKinds, { most: MAX_WORK }));
   },
   /** Publishes a record to a relay, with its author's key record if it lacks that. With a signed `auth` record, as its author. */
   async publish(record: AnkhRecord, relay: string, auth?: AnkhRecord): Promise<Published> {
     return publishTo(relay, record, await db.get('accounts', record.author), auth && authHeader(auth));
   },
-  /** What signs an account in to a relay, to publish (09 §1), with the work it says it asks. */
-  async signIn(author: string, relay: string): Promise<Draft> {
+  /** What signs an account in to a relay, to publish (09 §1), and the work it says it asks of that once it's signed. */
+  async signIn(author: string, relay: string): Promise<Draft & { work: number }> {
     const made = draft({ author, kind: 'auth', body: { url: relay, kinds: [RELAY_OPERATIONS.publish] }, now: now() });
-    const account = await db.get('accounts', author);
     const { work = 0 } = await new RelayClient(relay).info({ signal: AbortSignal.timeout(PATIENCE) }).then((info) => info.auth, () => ({}) as { work?: number });
-    if (!account || work === 0 || work > MAX_WORK) return made;
-    const fields = { ...made.template, author, key: account.keyRecord.slot! };
-    return { ...made, template: { ...fields, nonce: await nonceFor(fields, work) } };
+    return { ...made, work: work > MAX_WORK ? 0 : work };
   },
-  /** A signed record as a template with work done, to be signed again (02 §7). */
-  async worked({ id: _, sig: __, ...record }: AnkhRecord, bits: number): Promise<Record<string, unknown>> {
-    return { ...record, nonce: await nonceFor(record, bits) };
-  },
+  /** A record with at least this much work (02 §7). */
+  worked: (record: AnkhRecord, bits: number): Promise<AnkhRecord> => withWork(record, bits),
   /** Whether a key record is one, for an extension's account. */
   isKeyOf(identity: string, keyRecord: AnkhRecord): boolean {
     return keyRecord.author === identity && validateRecord(keyRecord).valid;

@@ -17,7 +17,6 @@
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import {
   addressOf,
-  byteLength,
   isAddressable,
   isObject,
   namesSpaces,
@@ -25,6 +24,7 @@ import {
   parseRecordUri,
   parseSearch,
   SEQ,
+  sizeOf,
   valuesAt,
   words,
   workOf,
@@ -142,7 +142,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 22;
+const SCHEMA_VERSION = 23;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -446,7 +446,7 @@ export class SqliteBackend implements Backend {
       const updated = e.updated ?? e.published;
       this.st(
         'INSERT INTO records (seq, id, author, kind, key, slot, space, address, published, updated, expires, client, received, bytes, work, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, byteLength(e), workOf(e), step, e.id, JSON.stringify(e));
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, e.space ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, received, sizeOf(e), workOf(e), step, e.id, JSON.stringify(e));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
         const v = (e as unknown as Record<string, unknown>)[m];
@@ -495,6 +495,11 @@ export class SqliteBackend implements Backend {
       this.st('UPDATE records SET current = ? WHERE seq = ?').run(current, v.seq);
       this.st('UPDATE terms SET current = ? WHERE seq = ?').run(current, v.seq);
     });
+  }
+
+  setNonce(id: string, nonce: number, work: number): void {
+    const row = this.get(id);
+    if (row) this.st('UPDATE records SET work = ?, json = ? WHERE seq = ?').run(work, JSON.stringify({ ...row.record, nonce }), row.seq);
   }
 
   private deleteSeq(seq: number): void {

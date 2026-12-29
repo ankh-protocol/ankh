@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { after, test } from 'node:test';
-import { AnkhSigner, ALL_DEFINITIONS, createConnectionRecord, keySlot, POST_KIND, RelayClient, RemoteSigner, SignerError, SignerHost, validateRecord, type ChannelState, type Grants, type HostState, type Permission, type Question } from '../../ref/src/index.ts';
+import { AnkhSigner, ALL_DEFINITIONS, createConnectionRecord, keySlot, POST_KIND, RelayClient, RemoteSigner, SignerError, SignerHost, validateRecord, workOf, type ChannelState, type Grants, type HostState, type Permission, type Question } from '../../ref/src/index.ts';
 import { kem, makeIdentity } from '../../ref/test/helpers.ts';
 import { createRelay } from '../src/server.ts';
 
@@ -119,15 +119,15 @@ test('it does the work a relay asks, and one relay of two is enough', { timeout:
   isPost(await remote.signer(signs('worked for')), 'worked for');
 });
 
-test('its root signs each record once, as the relay says beforehand what work it asks', { timeout: 60_000 }, async () => {
-  const work: (number | undefined)[] = [];
-  const url = await relay();
-  const { remote, connected } = await RemoteSigner.invite([url], params, { createRecord: (of) => (work.push(of.work), createConnectionRecord(of)) });
+test('its root signs each record once, whatever work the relay asks, more than it says too', { timeout: 60_000 }, async () => {
+  let signed = 0;
+  const url = await relay({ challenges: { newIdentity: 4 } });
+  const { remote, connected } = await RemoteSigner.invite([url], params, { createRecord: (of) => (signed++, createConnectionRecord(of)) });
   connected.catch(() => {});
   remote.close();
-  assert.deepEqual(work, [8, 8]);
-  // Those were taken as they are: any made again would have a later `updated`.
+  assert.equal(signed, 2);
   const { keyRecord, encryptionKeyRecord } = remote.state.me;
   const found = await new RelayClient(url).query({ where: { author: keyRecord.author, kind: { $in: [keyRecord.kind, encryptionKeyRecord.kind] } } });
   assert.deepEqual(found.map((e) => e.id).sort(), [keyRecord.id, encryptionKeyRecord.id].sort());
+  for (const e of found) assert.ok(workOf(e) >= 8);
 });

@@ -8,10 +8,10 @@
 // `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, NOBODY, parseKey, rootOf } from './algs.ts';
-import { AnkhError, b64u, byteLength, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
+import { AnkhError, b64u, canonical, cidType, fail, isCid, isObject, timestamp, utf8 } from './codec.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress, parseSpace } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, timeOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, namesOthers, revocationOf, sizeOf, timeOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
@@ -569,7 +569,8 @@ export class Store {
   private take(e: AnkhRecord, viewer: string | undefined, { address, replaces, hold, due }: Sent): PutResult {
     if (hold !== undefined && isSigned(e) && e.author !== viewer) return { ok: false, code: 'restricted', message: 'a record is scheduled by its author' };
     // In a space, whether the relay has the record is told only to those who may see the space (12 §6.1).
-    if (e.space === undefined && this.backend.get(e.id)) return { ok: true, duplicate: true };
+    const had = e.space === undefined ? this.had(e) : undefined;
+    if (had) return had;
     const against = this.againstRules(e, viewer);
     if (against) return against;
     const keyRecords = isRootSigned(this.definition(e.kind)) || !isSigned(e) ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
@@ -625,7 +626,7 @@ export class Store {
     const d = this.definition(e.kind);
     // Without its definition it can't be checked, so it's refused for that.
     if (d === undefined) return undefined;
-    const tooLarge = (max: number): PutResult | undefined => (byteLength(e) > max ? { ok: false, code: 'too-large', message: `such records are at most ${max} bytes in canonical form` } : undefined);
+    const tooLarge = (max: number): PutResult | undefined => (sizeOf(e) > max ? { ok: false, code: 'too-large', message: `such records are at most ${max} bytes in canonical form` } : undefined);
     if (isAlwaysTaken(e) && this.knows(e.author)) return tooLarge(MAX_RECORD_BYTES);
     const rule = ruleFor(this.rules, e, d);
     if (rule === undefined) return { ok: false, code: 'refused', message: 'none of this relay\'s rules takes this record' };
@@ -769,9 +770,24 @@ export class Store {
     return d !== undefined && canDelete(d) && named(deleter(e.author, undefined));
   }
 
+  /** What the store answers to a record it has. If it came with more work this time, it keeps that `nonce` (02 §7). */
+  private had(e: AnkhRecord): PutResult | undefined {
+    const row = this.backend.get(e.id);
+    if (!row) return undefined;
+    if (e.nonce !== undefined && e.nonce !== row.record.nonce) {
+      const work = workOf(e);
+      if (work > (this.metaOf(row.record, 'work') as number)) {
+        this.backend.setNonce(e.id, e.nonce, work);
+        this.changed(e);
+      }
+    }
+    return { ok: true, duplicate: true };
+  }
+
   /** What the store answers to a record it has, or won't have, as it has expired or was deleted (04 §4, 04 §5); undefined if it may be stored, or passed on. */
   private untaken(e: AnkhRecord): PutResult | undefined {
-    if (this.backend.get(e.id)) return { ok: true, duplicate: true };
+    const had = this.had(e);
+    if (had) return had;
     const d = this.definition(e.kind);
     if (d && publishOf(d) === 'pass') return undefined;
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
@@ -1340,8 +1356,8 @@ export class Store {
     // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (08 §12).
     const simple = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where);
     if (q.distinct) return (simple ? this.backend.countAuthors?.({ where, versions, now }) : undefined) ?? new Set(this.readAll(where, versions, viewer, accept).filter(isSigned).map((e) => e.author)).size;
-    // What a subquery finds changes, and with it everything that matches, so those counts aren't kept.
-    const keeps = simple && versions === 'current' && joined.length === 0;
+    // What a subquery finds changes, and with it everything that matches, so those counts aren't kept. Nor are those by work, which a record may get more of.
+    const keeps = simple && versions === 'current' && joined.length === 0 && !namesWork(where);
     const kept = keeps ? this.counts.get(where, now) : undefined;
     if (kept !== undefined) return kept;
     const counted = simple ? this.backend.count?.({ where, versions, now }) : undefined;
@@ -1367,8 +1383,8 @@ export class Store {
     this.checkReaders(q, viewer);
     const joined: Joined[] = [];
     const { where, versions, accept } = this.prepare(q, limits, viewer, undefined, joined);
-    // As with counts, what subqueries find changes, so it isn't kept.
-    if (this.backend.entries && this.acceptsAll(accept) && versions === 'current' && joined.length === 0) {
+    // As with counts, what subqueries find changes, and records' work, so it isn't kept.
+    if (this.backend.entries && this.acceptsAll(accept) && versions === 'current' && joined.length === 0 && !namesWork(where)) {
       const read = (now: string): ReadEntries => (o) => this.entries(withoutTimes(where).base, versions, accept, { ...o, now });
       const kept = yield* this.splits.split(where, q.split, read, () => timestamp(this.now()), this.keepCountsFrom);
       if (kept) return kept;
@@ -1501,6 +1517,11 @@ export class LiveQuery {
     if (over) out.push({ event: 'incomplete', data: { id: e.id } });
     return out;
   }
+}
+
+/** Does a filter ask for records' work, which may grow (02 §7)? */
+function namesWork(where: Filter): boolean {
+  return JSON.stringify(where).includes('"meta.work"');
 }
 
 /** The one kind a filter names at its top level, if it does. */

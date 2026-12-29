@@ -40,7 +40,7 @@ file in [Media and emoji](../kinds/media.md).
 | Target | Where to push, and the keys for it | [14 §2](../spec/14-push.md#2-targets) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [02 §8](../spec/02-records.md#8-validation) |
 | Unlisted | Of a record: found only by who knows a value in it | [08 §12.1](../spec/08-queries.md#121-unlisted-records) |
-| Work | The leading zero bits of a hash of a record and its `nonce` | [02 §7](../spec/02-records.md#7-proof-of-work) |
+| Work | The leading zero bits of a hash of a record's `id` and its `nonce` | [02 §7](../spec/02-records.md#7-proof-of-work) |
 
 ## In a record
 
@@ -55,7 +55,7 @@ The envelope, the same for every kind ([02 §2](../spec/02-records.md#2-the-enve
 | `id` | Its hash | [02 §2.1](../spec/02-records.md#21-id) |
 | `key` | The name of the key that signed it | [02 §2.3](../spec/02-records.md#23-key) |
 | `kind` | The hash of its definition | [02 §2.4](../spec/02-records.md#24-kind) |
-| `nonce` | What was tried for proof of work | [02 §2.11](../spec/02-records.md#211-nonce) |
+| `nonce` | What gives it proof of work | [02 §2.11](../spec/02-records.md#211-nonce) |
 | `published` | When it was first published | [02 §2.6](../spec/02-records.md#26-published) |
 | `sig` | The signature of its id | [02 §2.12](../spec/02-records.md#212-sig) |
 | `slot` | Which of its author's records of the kind it is | [02 §2.5](../spec/02-records.md#25-slot) |
@@ -74,7 +74,7 @@ What a relay knows about a record ([02 §4](../spec/02-records.md#4-meta)).
 | `meta.score` | How well it matches a text search | [02 §4.7](../spec/02-records.md#47-metascore) |
 | `meta.seq` | Its place in the order the relay stored records | [02 §4.2](../spec/02-records.md#42-metaseq) |
 | `meta.uri` | The record's one URI | [02 §4.1](../spec/02-records.md#41-metauri) |
-| `meta.work` | Its proof of work, in bits | [02 §4.5](../spec/02-records.md#45-metawork) |
+| `meta.work` | Its proof of work, in bits, by the `nonce` a relay has | [02 §4.5](../spec/02-records.md#45-metawork) |
 
 ## In a definition
 
