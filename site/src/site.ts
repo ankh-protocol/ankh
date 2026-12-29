@@ -114,6 +114,8 @@ export const SECTIONS: Section[] = [
       kind('list-item', 'D50'),
       kind('poll', 'M12'),
       kind('vote', 'U21'),
+      kind('calendar-event', 'W3'),
+      kind('rsvp', 'Q1'),
       kind('account', 'F36'),
       kind('account-check', 'D10'),
       kind('known-accounts', 'E14'),

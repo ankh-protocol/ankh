@@ -46,6 +46,8 @@ for SHOULD use it, so that apps can read what others write.
 | `draft` | A record of any kind that isn't finished, encrypted | random | [Draft](draft.md) |
 | `poll` | A question with answers to choose from | none: regular | [Poll](poll.md) |
 | `vote` | What someone chose in a poll | made from its subject | [Vote](vote.md) |
+| `calendar-event` | Something that happens at a time | random | [Calendar event](calendar-event.md) |
+| `rsvp` | Whether someone is coming to an event | made from its subject | [RSVP](rsvp.md) |
 | `account` | An account of its author's elsewhere | made from its subject | [Account](account.md) |
 | `account-check` | Whether an account is an identity's, as someone found | made from both | [Account check](account-check.md) |
 | `known-accounts` | Whose accounts were checked, to tell when they change, encrypted | random | [Known accounts](known-accounts.md) |
@@ -83,6 +85,9 @@ build one that does.
 record for each [thing on them](list-item.md). A [Label](label.md) says what someone else
 thinks of a person or a record, for those who go by them. A [Poll](poll.md) can't change
 once people [vote](vote.md).
+
+**Events** are [Calendar event](calendar-event.md)s, from a call to a festival, and each
+[RSVP](rsvp.md) says whether someone is coming. A calendar is a list of them.
 
 **Money** goes by whatever means someone names in their
 [Payment methods](payment-methods.md). A [Tip](tip.md) says in public that it was paid, and

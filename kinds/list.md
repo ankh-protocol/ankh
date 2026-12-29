@@ -44,6 +44,7 @@ What's on it are [List item](list-item.md)s, a record for each.
 | `pinned` | what its author wants seen first of their own | show it at the top of their profile |
 | `apps` | [App](app.md)s | show it as a store |
 | `reading` | articles, books and web pages, in order | go from one to the next |
+| `events` | [Calendar event](calendar-event.md)s | show it as a calendar |
 
 Others may be used. A client that doesn't know one shows each thing on it as it
 would elsewhere.

@@ -1093,6 +1093,56 @@ export const VOTE_DEFINITION: Definition = {
   },
 };
 
+/** kinds/calendar-event.md: something that happens at a time, or on whole days. */
+export const CALENDAR_EVENT_DEFINITION: Definition = {
+  name: 'calendar-event',
+  slot: RANDOM_SLOT,
+  types: { image: image('public') },
+  body: {
+    type: 'object',
+    fields: {
+      title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      summary: { type: 'string', max: 1000, index: ['text'] },
+      content: { type: 'string', max: 100000, index: ['text'] },
+      start: { type: 'timestamp', index: ['exact', 'sort'] },
+      end: { type: 'timestamp', index: ['exact'] },
+      allDay: { type: 'boolean', index: ['exact'] },
+      timezone: { type: 'string', max: 64, pattern: '[A-Za-z0-9_+\\-]+(/[A-Za-z0-9_+\\-]+)*' },
+      location: { type: 'string', min: 1, max: 512, index: ['text'] },
+      geohash: { type: 'string', min: 1, max: 12, pattern: '[0-9b-hjkmnp-z]+', index: ['exact', 'prefix'] },
+      links: LINKS,
+      cancelled: { type: 'boolean', index: ['exact'] },
+      image: { type: 'ref', to: 'image' },
+      mentions: MENTIONS,
+      topics: TOPICS,
+      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
+      labels: LABELS,
+      media: MEDIA_FOUND,
+      refs: REFS,
+    },
+    required: ['title', 'start'],
+    open: true,
+  },
+};
+
+/** kinds/rsvp.md: whether its author is coming to an event. */
+export const RSVP_DEFINITION: Definition = {
+  name: 'rsvp',
+  slot: { type: 'cid', from: ['body.subject'] },
+  body: {
+    type: 'object',
+    fields: {
+      subject: URI,
+      status: { type: 'string', values: ['accepted', 'tentative', 'declined'], index: ['exact'] },
+      start: { type: 'timestamp', index: ['exact'] },
+      content: { type: 'string', max: 10000, index: ['text'] },
+      mentions: FEW_MENTIONS,
+      refs: PLAIN_REFS,
+    },
+    required: ['subject', 'status'],
+  },
+};
+
 /** kinds/tip.md: that its author paid someone, by whatever means. It's regular, so that what a receipt confirms can't change. */
 export const TIP_DEFINITION: Definition = {
   name: 'tip',
@@ -1419,6 +1469,8 @@ export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
 export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
 export const POLL_KIND = kindOf(POLL_DEFINITION);
 export const VOTE_KIND = kindOf(VOTE_DEFINITION);
+export const CALENDAR_EVENT_KIND = kindOf(CALENDAR_EVENT_DEFINITION);
+export const RSVP_KIND = kindOf(RSVP_DEFINITION);
 export const ACCOUNT_KIND = kindOf(ACCOUNT_DEFINITION);
 export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
 export const KNOWN_ACCOUNTS_KIND = kindOf(KNOWN_ACCOUNTS_DEFINITION);
@@ -1473,6 +1525,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   draft: DRAFT_DEFINITION,
   poll: POLL_DEFINITION,
   vote: VOTE_DEFINITION,
+  'calendar-event': CALENDAR_EVENT_DEFINITION,
+  rsvp: RSVP_DEFINITION,
   account: ACCOUNT_DEFINITION,
   'account-check': ACCOUNT_CHECK_DEFINITION,
   'known-accounts': KNOWN_ACCOUNTS_DEFINITION,

@@ -56,7 +56,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'tip', 'tip-receipt'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'listing', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'calendar-event', 'rsvp', 'tip', 'tip-receipt'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -94,6 +94,8 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   label: ALL_DEFINITIONS.label!,
   poll: ALL_DEFINITIONS.poll!,
   vote: ALL_DEFINITIONS.vote!,
+  'calendar-event': ALL_DEFINITIONS['calendar-event']!,
+  rsvp: ALL_DEFINITIONS.rsvp!,
   tip: ALL_DEFINITIONS.tip!,
   'tip-receipt': ALL_DEFINITIONS['tip-receipt']!,
 };
@@ -1190,11 +1192,14 @@ function keyVectors() {
   const preimage = seed('vector/tip/preimage', 32);
   const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, amount: 21_000_000, currency: 'msat', method: 'lightning', transaction: hex(H(preimage)), proof: hex(preimage), content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
-  const from = (kind: 'account' | 'account-check' | 'list-item' | 'label' | 'vote' | 'tip-receipt', ms: number, body: Body, expires?: string) =>
+  const from = (kind: 'account' | 'account-check' | 'list-item' | 'label' | 'vote' | 'rsvp' | 'tip-receipt', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   /** A record that Heidi encrypts for herself, at a random slot. */
   const toSelf = (ms: number, kind: 'known-accounts' | 'private-bookmark' | 'draft', slot: string, fields: Record<string, unknown>) =>
     addressable(1, { at: ms, kind: K[kind], slot, body: encryptRecord({ kind: K[kind], body: {} as Record<string, unknown> }, fields, VECTOR_DEFINITIONS[kind], id, kem('vector/heidi').key, () => randomness(kind)).body as Body });
+  /** An event of Heidi's (kinds/calendar-event.md). */
+  const event = (ms: number, slot: string, body: Body) => addressable(1, { at: ms, kind: K['calendar-event'], slot, body });
+  const soup = event(403_750, 'k7wq2mzhx4tna', { title: 'Signatures and soup', content: 'There is **soup**.', start: '2027-01-16T17:00:00.000Z', end: '2027-01-16T20:00:00.000Z', timezone: 'Europe/Zurich', location: 'Town library, Chur', geohash: 'u0qf8bs70', links: [{ url: 'https://heidi.example/soup' }], mentions: [ivy.identity] });
   const { room, locator, message, reaction, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   /** A message of Heidi's in the room. */
   const said = (ms: number, body: Body) => addressable(1, { at: ms, kind: K.message, slot: `m${ms}`, body: { locator, ...body } });
@@ -1335,6 +1340,16 @@ function keyVectors() {
     { name: 'a vote for its second option, in its place: valid', record: from('vote', 403_734, { subject: uriOf(poll), choices: [1] }) },
     { name: 'a vote for a 21st option: invalid, as no poll has so many', record: from('vote', 403_735, { subject: uriOf(poll), choices: [20] }) },
     { name: 'a vote for none: invalid, as it\'s deleted instead', record: from('vote', 403_736, { subject: uriOf(poll), choices: [] }) },
+    { name: 'an event at a place and a time, with Ivy invited: valid', record: soup },
+    { name: 'an event of two whole days: valid', record: event(403_751, 'n3cx8rjw5qmha', { title: 'Snow festival', allDay: true, start: '2027-01-24T00:00:00.000Z', end: '2027-01-26T00:00:00.000Z' }) },
+    { name: 'an event that doesn\'t say when it ends, and is cancelled: valid', record: event(403_752, 'v6td2kpz7bwfa', { title: 'A walk', start: '2027-01-17T09:00:00.000Z', cancelled: true }) },
+    { name: 'an event that ends before it starts: valid, but clients ignore its end', record: event(403_753, 'h9sm4yqe3xgra', { title: 'Backwards', start: '2027-03-02T09:00:00.000Z', end: '2027-03-01T09:00:00.000Z' }) },
+    { name: 'an event on a date that isn\'t a timestamp: invalid', record: event(403_754, 'b2zf7ncu6lpda', { title: 'Snow festival', allDay: true, start: '2027-01-24' }) },
+    { name: 'an event without a start: invalid', record: event(403_755, 'j5rk3vgm8tyna', { title: 'Some day' }) },
+    { name: 'an event with an a in its geohash, which none has: invalid', record: event(403_756, 'w4xe6hbq2sida', { title: 'Nowhere', start: '2027-01-24T00:00:00.000Z', geohash: 'u0qa' }) },
+    { name: 'an RSVP to the event, for the time it\'s at: valid', record: from('rsvp', 403_757, { subject: uriOf(soup), status: 'accepted', start: '2027-01-16T17:00:00.000Z', content: 'I\'ll bring bread.' }) },
+    { name: 'an RSVP with an answer that isn\'t one of the three: invalid', record: from('rsvp', 403_758, { subject: uriOf(soup), status: 'maybe' }) },
+    { name: 'an RSVP that doesn\'t say what to: invalid', record: from('rsvp', 403_759, { status: 'accepted' }) },
     { name: 'a tip to Ivy for her post, by Lightning, which her receipt would confirm: valid', record: tip },
     { name: 'a tip in cash, that says neither for how much nor by what means: valid', record: regular(1, { at: 403_741, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity } }) },
     { name: 'a tip of a token, by its CAIP-19 id: valid', record: regular(1, { at: 403_742, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, amount: 5_000_000, currency: 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', method: 'ethereum' } }) },
@@ -1744,6 +1759,11 @@ function keyVectors() {
     { name: 'what\'s on a list, in its order', query: { where: { kind: K['list-item'], author: id, 'body.list': formatAddress(id, K.list, 'cryptographers') }, sort: { 'body.position': 1 } } },
     { name: 'posts by the people on a list', query: { where: { kind: K.post, author: { $in: { $from: { kind: K['list-item'], author: id, 'body.list': formatAddress(id, K.list, 'cryptographers') }, $select: 'body.subject' } } } } },
     { name: 'votes for a poll\'s second option', query: { where: { kind: K.vote, 'body.choices': 1 } } },
+    { name: 'events on from the 17th up to the 26th, the first first: one without an end too, but not one over by then', query: { where: { kind: K['calendar-event'], 'body.start': { $lt: '2027-01-26T00:00:00.000Z' }, $or: [{ 'body.end': { $gt: '2027-01-17T00:00:00.000Z' } }, { 'body.start': { $gte: '2027-01-17T00:00:00.000Z' } }] }, sort: { 'body.start': 1 } } },
+    { name: 'events on the 25th: the one that started the day before', query: { where: { kind: K['calendar-event'], 'body.start': { $lt: '2027-01-26T00:00:00.000Z' }, $or: [{ 'body.end': { $gt: '2027-01-25T00:00:00.000Z' } }, { 'body.start': { $gte: '2027-01-25T00:00:00.000Z' } }] } } },
+    { name: 'events near a place, by the start of their geohash', query: { where: { kind: K['calendar-event'], 'body.geohash': { $prefix: 'u0qf' } } } },
+    { name: 'events not cancelled', query: { where: { kind: K['calendar-event'], 'body.cancelled': { $ne: true } } } },
+    { name: 'events that Heidi said she\'s coming to', query: { where: { kind: K['calendar-event'], 'meta.uri': { $in: { $from: { kind: K.rsvp, author: id, 'body.status': 'accepted' }, $select: 'body.subject' } } } } },
     { name: 'tips, the largest first', query: { where: { kind: K.tip, 'body.amount': { $exists: true } }, sort: { 'body.amount': -1 } } },
     { name: 'tips to Ivy that she has confirmed: none, as the only receipt is by Heidi', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'meta.uri': { $in: { $from: { kind: K['tip-receipt'], author: ivy.identity }, $select: 'body.subject' } } } } },
     // One of each author (08 §5.1).

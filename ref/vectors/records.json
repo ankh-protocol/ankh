@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, listing, card, correction, account, account-check, known-accounts, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, list-item, label, poll, vote, tip, tip-receipt. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, listing, card, correction, account, account-check, known-accounts, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, list-item, label, poll, vote, calendar-event, rsvp, tip, tip-receipt. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
     "comment": "bafkreieskyusubijfcz3diiodxgtn4qa7gp5t22nno4kxadc5y3x3dmuai",
@@ -52,6 +52,8 @@
     "label": "bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy",
     "poll": "bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla",
     "vote": "bafkreia6uqln45d4jhsdii5j5du2dhq3p4seusktocweq3grrfxewv67te",
+    "calendar-event": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+    "rsvp": "bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi",
     "tip": "bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4",
     "tip-receipt": "bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a"
   },
@@ -2828,6 +2830,245 @@
         "valid": false,
         "code": "invalid",
         "reason": "invalid: body.choices: must have at least 1 elements",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an event at a place and a time, with Ivy invited: valid",
+      "record": {
+        "id": "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+        "published": "2025-12-07T00:06:43.750Z",
+        "updated": "2025-12-07T00:06:43.750Z",
+        "slot": "k7wq2mzhx4tna",
+        "body": {
+          "title": "Signatures and soup",
+          "content": "There is **soup**.",
+          "start": "2027-01-16T17:00:00.000Z",
+          "end": "2027-01-16T20:00:00.000Z",
+          "timezone": "Europe/Zurich",
+          "location": "Town library, Chur",
+          "geohash": "u0qf8bs70",
+          "links": [
+            {
+              "url": "https://heidi.example/soup"
+            }
+          ],
+          "mentions": [
+            "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
+          ]
+        },
+        "sig": "OWsnSyNuTsIYYeyu1pvyzKCHrhL5RU7t4dVH4qckYntJ5_6A9UGm6ZIE3WFluysS8YyaQzIrIz7l7zcRtx6ZKlJTevGUIdXtZlRd4FCJB64IcRRqWxUWwUBIm7VtxSJV1PnbjSHRE-txg5lS73dlcHHzlMJPFmfpRy-tbm161LWHPrKx8yOqt3NVSHVd2WbRwGXbRwI6uL2EaefiViUa2WqYRxgurLiTp1z0jv7MEEMMwcHgjl-90NA6y56aBsWcZ2Za9nIO-3EGQR1-zrk160kYJMkR9mL4Fxq86leqttx7Z6MU4EqjOwxqPt3PpTAja-JANo1aYSt-57x9Bvo5KXK1DGpJ2WqyrdLjcoakFpHVocqzaaXXVV3Oq2WiHQs_jlEogbB6pYEQrukcpMJnEdHvYHsWGJU7GHPRL9p_M45pS4zqmMg7ZvSyhScOQuJ5uFSrVKUyaH0mUUN7aQhkFpLXQB-unIW20OebjNoxAdpdGWRvB6tkCLY5w8CX3LdPQR5lOcmhpoCRGtrN_qCk8AJdXFotGI5_iwNagfo7UQVBu4QSnhyp-16V9qV-rTmIFmm_y-mQ1LlRrEe82Muz759kDA914VoYQ7VnpMzV7zpoXWXaXXNV5aibWmfVTEHzmUNRxGm1RMLtt6CQdEoc4ehia-1Y2mHtGaViZQbv4ucTrztA4bNpBCYswx5--USTwnYqNhZ3W9giWbiqddu0ytBuPBWBkpuVj9GbTXFx7fQGWu4c3YO7CHR673wIkksRVpEgKuoL6O5bEFSKG8LZ5zeT_C1g2KNGfksOZpoemQ-Utecu5ILqqM2m3Ngr8phHXRiKk7dnQ5iZJKnz05ShQfQZb96CKCgRcjA4GngAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "an event of two whole days: valid",
+      "record": {
+        "id": "bafkreihertq3ialwggnej3d4h2gbx6osez2udtzy4baew5bp2oyfbej4r4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+        "published": "2025-12-07T00:06:43.751Z",
+        "updated": "2025-12-07T00:06:43.751Z",
+        "slot": "n3cx8rjw5qmha",
+        "body": {
+          "title": "Snow festival",
+          "allDay": true,
+          "start": "2027-01-24T00:00:00.000Z",
+          "end": "2027-01-26T00:00:00.000Z"
+        },
+        "sig": "OQhhLLlWJaUj3TQbUHu6r2e69tkDdmQYuP0X1zLTEK0xp3SgsakOVr0mUY-0Z2qRbF6JUqEwa_qYRkLMVxliDPLAkSxa9MqVKVZ3FtfuGZRGKlKMy4yo4FjY1I9U1qUy_65QVFqSg-m1VWlGcRrZZU-mQRfNmGYWW1DvZuX2DzZDDSmlQd1V9QxUeALbkZnU-2k9MXKVTPcJeyluZFmGSnmloEDMRc8xWXVsmf2KJLxiHfIZBaXOYUxap2XlpDdanp_yWqRpyiTcMxN49goMIfrlqhzmx9xP_8CgbqnQ5FDT81pW7hCZF84PzTXBkReWIm5y1r5s281fifPfDBofG__jMcMo1tH1PmWVxGfqrRRAQKtUZbVJVqm4030Aky7rt5FBX3DvLMhB6hdLBG6rMMmreShcpdf18l9vChTmsOntdi6Nyh1jDq0y0HNodVr83p99IZzH3M_m8J9ZsdG6Ipie4zqNhPC7IXVMRcdxGlITnPC4dVMZeiimxski2w_IZWCmsm4m7W4NQOE7cuy9t1UmvSmaRd0CmRN6ex69t85SANtgHVu0GtsolKSv5tFw8OFR6vbizTzNpdXhTWFyO5hKtKQwjGGMz_GJ3oWITSt5d26Fy02o1pjkbMKbHDl4oPrYQjSnaP__aAthoIerI-iA32hqBjMTJ3bhh6J60tRHTzoieHdpwJJRdsxjdkcX3U6zUNwcFDUJUBg90vHW4Fy0aV4nTHkUzbGtz9AX2aWl5cDWnx30CXyG7hWHugO7X3hZWjyAh8dSSDTVzrLsEkuPwVnvNBc-Ch5hD1RqktH64ja_uZjKo5WvJK-zjTyoM2tfmNCQFhG3kXRIy85ZkSayWZxMcgNzOv5aNVqoAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "an event that doesn't say when it ends, and is cancelled: valid",
+      "record": {
+        "id": "bafkreihqdj777blssbplrwwarpzafkvzkqpxhvpgqkpjnl5kaxkeiu7p5q",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+        "published": "2025-12-07T00:06:43.752Z",
+        "updated": "2025-12-07T00:06:43.752Z",
+        "slot": "v6td2kpz7bwfa",
+        "body": {
+          "title": "A walk",
+          "start": "2027-01-17T09:00:00.000Z",
+          "cancelled": true
+        },
+        "sig": "ORENfRDu6lRtKRhnuObK8_lgMWXBsjy3l0TM9w7YQmirbf0oRCI0-puWNFMt3KzlFQoE2U4x0sdKCfV6e-gZHaEmNMNrLpH8IxgWDy53tAkSKTOCvgyqWuwSlafWiI8fr2dLd-C_NQxn5xt5ShWxPTQHg71jTLCMlRkoTKNQ7y8HplW1p5IQmRqO8RGtqgenio87srFJSrKrAkkuMD0ESwCVOVoNmghP41DHU6yCu4j8YM5S8JG9ylqPLL6sAoSP4hfsZOk66kMc560hKl5XWhLt7Hy4FTrj01AoBW5CIoJuOGiZR2WcGVZyEb7-PeSDL8TG1LuvO2GGcX8NRXWCNbjoekOLIVLntjiibpnSI_vQ3uOfql1bRIXt1LdKW67_2bCxY8OWh5mJKjSO8WVyRwJLn_FUV5iN9lVdqeI6kI8iZ2y-1ml15IfP7cCzPwT8RBoHuXizYRfZtjJc4c445A80cxizJoRBl7ZQjGobLCqBNZrh6y-KvqdvfAffaZlh3Nc-7OU40LgZlYa9L56bEl5oCqKFEjDJuqFl5GGMH2s3PNVA-9CjFkB3konTrQ5XEB1kbxCO3TMkRrlpgcxsEaQGZ6uDOqrqcU9Cmg29ULtHDq71kmO-KiSHfYU70Fz3S6hw9pE4CQ7L3knUGUJnolE2jU6x5hsnlulTn30tlp-t3Zlc8TjIyj8ntMdVrxx32oGkvUms05BkmrZDOGeZs2skSnyGLb3x87PZbWwJuXJnxWe3CVmoNn1TMXW1U2X5uP3j2KUS1VM8gm9QFWOa8qM5S8aKjLoySTwR6IegVD4X_RJFECRa0_omrP41eHrRhkuIoZLkbxp7fMwLTkc-Oanq2kYdVlVqiGWTl2BIYAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "an event that ends before it starts: valid, but clients ignore its end",
+      "record": {
+        "id": "bafkreic334ddw7r5enkpsa3k4sqeeuiktw67sxdd25xe6hrbenlwp5oyci",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+        "published": "2025-12-07T00:06:43.753Z",
+        "updated": "2025-12-07T00:06:43.753Z",
+        "slot": "h9sm4yqe3xgra",
+        "body": {
+          "title": "Backwards",
+          "start": "2027-03-02T09:00:00.000Z",
+          "end": "2027-03-01T09:00:00.000Z"
+        },
+        "sig": "OSSDqyiamxJNLzTd5CSvWeiDygUjJVTcyVZyz0iU1eEQbCjQt2M4sosgXGU2yJ2KfQYZppXF-mPYVjGIeMlS1QLFote-XP5ym5MRNWicUqETff4WjwM67e3RTkWSd78p0htqfYbkR7E_RCfGlutSuO7vJ5vYffD6PWMUVToNXhUFiN3xXQ3jMYsr85SWKICIHAprf0-wM6URB1If3YFYJa7NRv_7w1r-LL9WjZe7Hbye-W4rUZ0KrD4swISVeCnj9aIL3U0UgCUblcmj2gue37L1bJA-NXBeOLn1VPBqufPzsSuZ4hV2zHK5e7xJAk8QwzbkchkHWpVrvSYbdxOzjif17uLq8aQVGE1FvuIZZjY-iM6jG8SGEIkayrabfytkIkqshisx2vyKa3Qq18guyNnjcyU7rtTXJ4J7b9OYt4Zgr9PwZbWEeJS9ExhrcaaFkjCU3GIuhAmui8UWHLjzZy3xQbjdBQ5bw-pi8Rq1Bn3Sl_vhGh2nOOUovYqp4mIOzTqTrWtLx9s5F2zgTC48jaZIeLS-9Ui6dLJpKAbD8Ou4uTkhdljbKQOqQ6YzZx46zZKezCmfg33i1siC98pmINqznoRqUUIeRBucCzxrmOIUZraxM7Pj1UzamTZOU0W62X1xGt4KDMZoknyd40suP59NpGEAezY2CEdtEvfHW5VfVUNuYRkeHe6uwBDfKh13SVJv0i0R76uQeMtGwWa-ayJBC95aqV3sQhxNMV8kSRYVWqYrEOZfXbSSzYs86Y2iIfvf0Fwt_O_TXo4vs9ckmax4GCZjywGbx9tSSuif2Bfmv0whq1w1JVM8FKTrOwQShfs7iKQcJvMEs652PgOAaNB92SvzSQa12rMsyAQtwYAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "an event on a date that isn't a timestamp: invalid",
+      "record": {
+        "id": "bafkreidnxuhoyfe3zfsg64rmnncnyh3pzmz2kkuoto5ztk3znmsxhi72j4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+        "published": "2025-12-07T00:06:43.754Z",
+        "updated": "2025-12-07T00:06:43.754Z",
+        "slot": "b2zf7ncu6lpda",
+        "body": {
+          "title": "Snow festival",
+          "allDay": true,
+          "start": "2027-01-24"
+        },
+        "sig": "Ob3OB36dBnXRhBKNdOBoaDKp83X1bpuGsUC451ec8oLjlh8-28Wv6cKucCr2jj_Vfau-La8xBbWReAx18JRNo4691qDynZMAPZBlp4fImEbVLlqaoXNhLLepZEBfxWu7nSZQGsT5Hjp7LdqjtbBpVmniptdxUPXyk_QgpG-FuLPc0MiOUkXdaoV7x79QVXTJCZik9q60xJdV4f50TeYsEV-zAlL5fPivxzLKQTv0mb6YPAyrntntDj4XroMfpxZlps9KP8kcoYOD7XoKApCk9Gh6K1d5eYHjGyZcIutWCjDLULszi7qN3prJ-JnYusDS_LbS4jNsVanpRIUXp_zkdvTlSLS6XfyzbUyTLauUoQAohkMcIOiCjJcRRlWUQPkxzQyV4nqVDCy1FpPsPluK135d2mSl5MC6FVi7YVjLdt9DgbvD2XUZeqNqis2hL-s0wREG6m_a4kFg6obEuHBbbiMp-1Im7hEZrlCm2ms0JRFYy-5vKtI6mm9MbcSKoBnzK2vFOq8GrgX9S9jYvikzj3H2-8pCY46koLp_2S7SLKlLKe27-CZzOOLOsLj3WX1jnnnzyCv9p-8p2jkqnV_vKfTol9pz7N7aNgnmXRPHbDU91CkvP9s51J80nJAZYVwkqAZP_lu_EStRyXqdplNjUFgaQRozWUJ5WMdxaGsy5OCJTfWCYhIiHRNIpGSGvfqN-i9H5pdATRuzSv17uYk-Ui3PYN-Np3CoIfnejI7T24Ve97Y6UZPZE5WZ1mbkWOokoSVzysbRwZmnpsbR-LpiJxFNynmKUL-tjFetDbV5Xvwhi-C39662M5UTM2YTM5iPYGxcKKefZ2HXzF_a2t-xrymenkYiAxBYkDxkAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.start: must be a timestamp",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an event without a start: invalid",
+      "record": {
+        "id": "bafkreie3owtt7rr53xi5nxyq4ybv644it5h2fv4tcftngrnptzti5rgbny",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+        "published": "2025-12-07T00:06:43.755Z",
+        "updated": "2025-12-07T00:06:43.755Z",
+        "slot": "j5rk3vgm8tyna",
+        "body": {
+          "title": "Some day"
+        },
+        "sig": "OWAgt-mQkDVm7x6vwGfd4aBuLxSltGQbuVZ_eQb9uFokxJN65g6ujgGwQRdqETGwDcOR7SatJ685mvdo21v-7hhmZjou1e4u1TNNadR0djHoUd-FT719LFeRfGrd-Gln3mYSOrEd-rewWF42voHN7XkEVssUhSBLIlr2Qdmxn-yh5ZvIzRD02Vizoo4NaYPKJrDv2vnqg1leza0WfMoVv0w1GWgr1UmcP7SqMqJo42Fz6eQlGfFCzbH5xTVmgvcdVXCrgmqEenRjKkyluEb5PzHESvVBx5bJKexGyscpqW9Kpknjmg2LdrdS0EZ-Kw_uRKEs7FnyUEjZsvatjfNvHUaYMdqdXyvY6JzIxb7cblbG2EdISOh2q_YMxcpqQVVvfEt5PPnpuTBFJ-fbcK27vvP84DbzWunHB_NxUeavxH6KXhJ9MsaKqrq8sbSvPWyBu9PBpo3HnWlhj00FiE5T6eLjxN53HAltTqCMMQpu3RrrjxwtR6U9VX8nrIbENBDkc0kiDdrvJ57LyIs7IlvilOzZoEpUOPYndKlXJKUWnzRnyFHWyJmMJBkdImZgc-m6p9zgn2s6L_XnkgzQqfZ5fU0zKt7nfNZEFuBMkg5ZKFGYwhGUfLLGk2XH2eSX1NcZwWk8lvzio5TDKTxNko6sGPHw3rGQ8pgVC-prBzIz5EYtDa1FcyZZN-X9fTN2QcvLfiB4Pq54ljhqWgb5I0cHfSqT35TTXxvIv3zGTV2Skubff8ksmPRJRXK8MHLpgbtD5bPMOnCA2FD2GLJ4sGnuiRFvfD5GcpC6up_5pBGV7zXTcyLYS3fHr834S_RuKkWFRSBu8rSe4cWm7nE03kqlUkKkJWjpYZBFMPWYDw-hfNNxVmIAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body: missing start",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an event with an a in its geohash, which none has: invalid",
+      "record": {
+        "id": "bafkreifwchngjqvoqfrukf53xozid4gnknq26247a7lb5wpengnzc6kebi",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+        "published": "2025-12-07T00:06:43.756Z",
+        "updated": "2025-12-07T00:06:43.756Z",
+        "slot": "w4xe6hbq2sida",
+        "body": {
+          "title": "Nowhere",
+          "start": "2027-01-24T00:00:00.000Z",
+          "geohash": "u0qa"
+        },
+        "sig": "OWQkGyZup1bjjD9HDN8X2JmU5Kjo89BboDkwtgtxCJ1mPF0XFTiugZ1ulNtUeCHWh60PDJ7yhx-URwg0rQ4zVOn7kZSzKKVB9B8t78loQI-una5xSdNnqL3i2c2SXwq6bKdI6bzpwdmZHRjJGo7aPk6QCF5WuEkO8dOPiAel9lhwCNHe9Uzc59dO9686dkc-edi3NuHzrGoaLwRy4EpmqDNvzJw8uERdhnEcCH9BY151tpTRLO4hpoU6IDfyeNfCp9ijrVMw7KIVTHR6iOj2qDCZ3lhZkOGolm2Vf46eR30-UtZ2Pw3sVabVdwmGox9ZD71lgVry_PbTUH2W7KeQzbjQHqCofTF_jZQejZxNsynMNqqPw1GuPA_5tXlZaYZRqyuEPanG4mzJQxSr0xe825xoz5PdU4lrU5-LhPLETB1SY9iaU1l0cc1zOF1LFRDL2N8O601VRiXOrQvp1zsyJVUDTibG3hNhgbPNO6nHVxNjKne0E5N5Sxla8pdyq3Zg2OmjC_2ZTs2-ei5W0AQ06BziD2dr97EnQtlNaYun7jMUvbTYpUZmeJL9rqNzVrWQnYcIzrPNPioaQet4VBHs2TBkNh_9xrQGIhWiTe87O0wd55fVVWqMFgMcxaOQWQ3cwuSm9vz8TP1aEoQ6UpuRKY-SiVJFpeTPwoSaKCSs4Gx1bxYKNTvHjsN6phO86IczU3FAz6-3Se_veQCJxJWWFfxOSPOn6su2vg0BIEth2NoyJ1JpkbtkBcSCMHESQ7DBNHuPoa-IMzAsqxKu1Vk6QRpsEWu2TphhSgNXONWyMxQRYa_dLxUlkizMUfB76krpQXxpfmxxg8P03iqa1Jh9ERhaxaRKoQr8h6R62C_MSN_AAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.geohash: must match the pattern \"[0-9b-hjkmnp-z]+\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an RSVP to the event, for the time it's at: valid",
+      "record": {
+        "id": "bafkreih6fbx7kov2w7g2z6kree5o7fycrx66icdqipx2eua4eom4wtvngq",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi",
+        "published": "2025-12-07T00:06:43.757Z",
+        "updated": "2025-12-07T00:06:43.757Z",
+        "slot": "bafkreiavuzbwac7wehoxmuzqypneszmow3a42cjh2v4mktmdoedli5lhja",
+        "body": {
+          "subject": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq/k7wq2mzhx4tna",
+          "status": "accepted",
+          "start": "2027-01-16T17:00:00.000Z",
+          "content": "I'll bring bread."
+        },
+        "sig": "OUh6TKw0EFmYJ5ZapaCeitwngS_6pXzWTW_2IrktMbDrlg7U_8cnKm8MOKjRx2Zhu5ft5WLTSENi1ZM2Vv7mu7WiGoXW6mh8BQLR3jiSz04NMHEvN5vztxZyX9o12UNaN2md9sDwssneL7vh_uQjBpE68-QIMrD-bvN_SIxPCuEgZ0VAbfR5nyeeGSNWcE2tF_LZW34vpQKTaIR16pcswqfM4X3MM9_uTeFZCjY7dTykupEsjyDT8WasOg24np78qcuqVfhyR05n2CvEWSZFhpHF0t0unYfhb5FreDuIefqW7SyHc7tU17ma661aDac30kTWZ3yUNObBCkDUaNTplz-sFgUhmEEd6yiqJdM0OhlGtRxMxm-PfKlZrPzsU_Ql6s7IgCYMLD-50FKuMzS_02TICQSYlpCWEeHVP7vDWTvb77NaVqMT5azRsN2tP1vftnQJDPUvNgi2_Z1RoOz-G4Ko-eUkFoxRLo3JSkO01AheemGWvbnbXb046jhbnlpbksugzJS1pGcICp8AkJgDBq3lfjh_E7u42iVSvRYTM7df2IaPuI6Oy-ZVLl-9vPZdbo2Wv3FAhU4g6aqp6b1o16fxfVfaNR6DZklJAJq1JorpgpKX-CciwQvvzZnzQSZvIknbTJ1FkwcwyM4VLRbOPsMzUYLHjJ7HkRcNnLS0TWtDtGVP_n0qfOApk4nj5xnlBZToFdcm2VvzIsuMV1OF6-T7xI0Mg_A40BzU8-7L1KUSduIGgMMep4J6g7Y6ywRlvihk0bWQsm0m1YHsQeZsDsYdHs_WKhOsK3jDr5tI0hCLjHFQTq2b8pOZ7WrUutQMml97EEuL4EHZBtYwvql6RkZrROgj6AuY4sYW24IAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "an RSVP with an answer that isn't one of the three: invalid",
+      "record": {
+        "id": "bafkreifzzldtitbdn22ebrmkijbcgaxet5i3zk3waqxbbue6bredw5baw4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi",
+        "published": "2025-12-07T00:06:43.758Z",
+        "updated": "2025-12-07T00:06:43.758Z",
+        "slot": "bafkreiavuzbwac7wehoxmuzqypneszmow3a42cjh2v4mktmdoedli5lhja",
+        "body": {
+          "subject": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq/k7wq2mzhx4tna",
+          "status": "maybe"
+        },
+        "sig": "OY5bKgfx9bQzunAtainlcQvMk5Klv-f_bZEv9obAkji49NWe7FXncZx_sEQM4Eab18KyWjbx-xsKz5IbzHPRnHJJ7V631asvtN3KL938o18Ughj4RAeak_6-wQsUU1ShksziE49h2KflZKrDOIl9gXmBb_6FMkqCwxh0rSPtx9cqUgxhNIghcb3P8Hyr5uvUh03Pr8EOsFNgb18446FK5JbJ4LVqLxV1aVBC3VQuoLXoIMunsXjJsokPwt0PWOLRCkZ_9qGqHsnnQgQn_N19BLJU5AYKE6KAZjDRlCNhp01pn4JL2E7bvdeTDnQWa-xevXoiEgz0kdHUOF_6DuUUclU3ekfg5XhVpZ97bjRv5kI4le6SImuKoVXiWWIeyA28aqGzt5RbRpFo-G00T1wOH5TEKBySrTbjLnxcT2CK7sW2clZ7qltrFFBzUJVzEyRA4Ohw8EIxnM9nI_ON1Sey0lHArqi2BD9FKMW9V9bjDFu4L8YFA2EmSi5QdJNXNhybnCUbEaq2MeZ7VIoo9ipab-uPtUhpCDPLJ7KzVLbMG1q2n1ESnu_p1gZRud9tTcuKiCDqXT1Z6TfRRRoCsrOotTT0LtIpKlHCRrp4a0aK7ksyBqBKjPFm-W89ODQmwTd7M_kdaQp2sVg0WXc4WYUl8UOKsQjnX7X5KHGMarwJ7XefILH5dsuGK_9BRN1567UTP9Qs2yrZ9Gq_W3waXkII1B9ZMWHdCYzb7wriR1DpKgJBDvmTSQ1b0v1RUZ7KF7KIGxVSRnevuLORaS37_sCX5SFPBndhHpZybGZUebNZ-6YATjSJHYN_rVFjiatxavsu5kV3IQozptcvnXnrswMpW54echJ7oCg_PrUbU3YQAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.status: must be one of \"accepted\", \"tentative\", \"declined\"",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an RSVP that doesn't say what to: invalid",
+      "record": {
+        "id": "bafkreia5k6kr3vmjttw4bveewu2byt7giphioxxrw53bshat77ya4qol24",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi",
+        "published": "2025-12-07T00:06:43.759Z",
+        "updated": "2025-12-07T00:06:43.759Z",
+        "slot": "bafkreicecnx2gvntm6fbcrvnc336qze6st5u7qq7457igegamd3bzkx7ri",
+        "body": {
+          "status": "accepted"
+        },
+        "sig": "ORf2W7pdpFpy13U8beB4b6UqMZCcG2G9PG4lMDXhcE7VM-W6M32UFUkE4igM7InwP-zcizMgd9iXa3hzEnUorO58HXqPDk9a2qcbqsy2iiLJY8xX7atkufH1vag1bl6kr1XZCWctiAopBP1xEol61UdwlVoxENK_cs4bkI9PcD0ozoPNOno-EelcfGZ7DhOF_dgwmi-q1NdP1ORHN5XLSXm7tbVbiLKeCW8_IcmDKLzf7a_PRZ3H6STRiS-4E-dqm8CRvHLe9KdaUnDaRBqDELuh6hSlKSh-BTVuyDC1y4e7r35rPLKuP8Vk9fkgbP4NbOmJ-d2UOjQkYwm43XGvSSzly-JU59k2jehNmZ3v0pcyZBxNgre8ZPTctwlEbh2DmSZqjM4c3ptH4I3VlHrOEQlpJdC9ce34arm9Nb7J5OhuIPKUhTeKccko469b7L4T6RyAkubqjJ-o5nl23uRynIgtZU2GuL_b1GH3fPOyggRA2Bp0Hl3KmreRNeKwwlTmW7OPH437eElnH6590AUGuwO9ESkLM6fJsJEdTSSVmXS6lpvdyXGU_qgR1zeIze-hQ0DeFZniwOu_zmTd2hLee2k39aGXI7ecXmqyWJcpoOjfacxOB49Yn5FsE8Wzy7I5FN1ziOhRshDpbOZT5Bt5UtQxJT-WyZ97hCmYb5Uk8k09dZJn_ZTyn5ZZfPCZfRZDOxtZo358XO4khiQ75cat58snFo_THF-mfWmY6Ege640tdUueSL8dr6owBmzFlDXeiaZUHNZbyWwz1vTAYUy7aQhfKGqfIirsINAnG-bRP4lVK66X9PNOdnWT5qHS16EyJxi0TKjHMbLlIR3xKwxcm3JjJphLNura6OHv9ojCAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body: missing subject",
         "unresolved": false
       }
     },

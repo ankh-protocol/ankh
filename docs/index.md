@@ -295,6 +295,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `app` | A program people use | [App](../kinds/app.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
 | `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
+| `calendar-event` | Something that happens at a time | [Calendar event](../kinds/calendar-event.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `connection-message` | A request or answer between programs | [Connection message](../kinds/connection-message.md) |
 | `connection-request` | What an app asks for in a pairing URI | [Connection request](../kinds/connection-request.md) |
@@ -331,6 +332,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `repost` | Something passed on | [Repost](../kinds/repost.md) |
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
+| `rsvp` | Whether someone is coming to an event | [RSVP](../kinds/rsvp.md) |
 | `site` | A website | [Site](../kinds/site.md) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |

@@ -398,6 +398,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Stories went on with a form of this word: “stood up” had come to mean just “then”.',
     ],
   },
+  Q1: {
+    read: 'Read set: “seat”, and “place”.',
+    facts: [
+      'The name of Isis is written with it, and she wears it on her head so that people know which goddess she is.',
+      'With an eye it writes the name of Osiris, her husband. Scholars still disagree on what his name means.',
+    ],
+  },
   Q5: {
     read: 'Put after words for boxes and chests.',
     facts: [
@@ -550,6 +557,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Seven sacred oils were buried with the dead, each with its name on its jar or its place on a slab.',
       'Tutankhamun’s tomb was robbed twice not long after he was buried: first for metal, and then for the oils, which were as well worth the risk. The thieves’ finger marks are still inside some of the jars.',
+    ],
+  },
+  W3: {
+    read: 'Read heb, or put after it: “festival”.',
+    facts: [
+      'The temple of Ramesses III at Medinet Habu has a calendar of its festivals on an outside wall, with the offerings due at each. It’s among the longest inscriptions in hieroglyphs.',
+      'At the festival of Opet, Amun went from Karnak to Luxor. It lasted 11 days under Thutmose III, and 27 under Ramesses III.',
     ],
   },
   W22: {

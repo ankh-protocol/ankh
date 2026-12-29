@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, ISSUE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, CALENDAR_EVENT_KIND, ISSUE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 
@@ -41,6 +41,8 @@ const GROUPS: Record<string, Record<string, Start>> = {
     repost: { body: { subject: POST, mentions: [IVY] } },
     poll: { body: { content: 'Tea or coffee?', options: ['Tea', 'Coffee', 'Neither'] } },
     vote: { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
+    'calendar-event': { body: { title: 'Signatures and soup', content: 'There is soup.', start: '2027-01-16T17:00:00.000Z', end: '2027-01-16T20:00:00.000Z', timezone: 'Europe/Zurich', location: 'Town library, Chur', topics: ['quantum'] } },
+    rsvp: { body: { subject: formatAddress(IVY, CALENDAR_EVENT_KIND, 'k7wq2mzhx4tna'), status: 'accepted', start: '2027-01-16T17:00:00.000Z', mentions: [IVY] } },
     list: { slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', summary: 'Who to read on post-quantum signatures.' } },
     'list-item': { body: { list: `ankh:${YOU}/${LIST_KIND}/cryptographers`, subject: IVY, position: 1_000_000 } },
     mute: { body: { subject: IVY } },

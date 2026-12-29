@@ -263,6 +263,11 @@
         "bafkreiccsus5g7f4wrehjombjto2vvimbxniwdkkw7tonzchfrtopfycre",
         "bafkreif2r2supnh52ypt7suq7phu5xf7cldcfrpmh7zywwrk6zbdpqvjxa",
         "bafkreidcbzoilm2idy5cy63eby6qjpyorujdihabxvrz62hgwqslubh6xm",
+        "bafkreih6fbx7kov2w7g2z6kree5o7fycrx66icdqipx2eua4eom4wtvngq",
+        "bafkreic334ddw7r5enkpsa3k4sqeeuiktw67sxdd25xe6hrbenlwp5oyci",
+        "bafkreihqdj777blssbplrwwarpzafkvzkqpxhvpgqkpjnl5kaxkeiu7p5q",
+        "bafkreihertq3ialwggnej3d4h2gbx6osez2udtzy4baew5bp2oyfbej4r4",
+        "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve",
         "bafkreifyo7iwp7p4h5pr5slmsjbe7dcxa365ypwzr2mgj533orofefooeu",
         "bafkreif7kyys36huwgmywv2xroavxb7scxlpwxeslt36x5wsakgigakh5a",
         "bafkreih6bnywmfx3vhwst2qjlvmee4sptxuu5ua4bzttod3drblj2yxkne",
@@ -314,12 +319,7 @@
         "bafkreicj43hexom25wui3ryr2mn3orpye4gz4hmfljubzpdqeuzuveianm",
         "bafkreigl454jimzjs2z5qneurajlykmxndci7rzqm5sjk4wtwur2nvmwmq",
         "bafkreidsqn6so46a2opd6o5343vbv4fpkryg5ijwjtus5awx4jyirld46e",
-        "bafkreig7gatepltnbldwsetdfx76xrhagnnayq4d6mffqfqinp2ay76v3i",
-        "bafkreif7cnonwb2xb422jpg4hu7uafjcn5rfw27hfob6pjg2sdb747y44y",
-        "bafkreifgaeyk5oysrz62vbdeq4dphtj3ni72n5obo2kxpc3tovh7apr2l4",
-        "bafkreibs2eufmmq67v4vhafdigu3vm7qxvvr37elsyyl5bphvbg3klys7y",
-        "bafkreifvvibyiy6dt64lobmdhbf6godxailx6h5qtfkrh7mjbfjey7geza",
-        "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu"
+        "bafkreig7gatepltnbldwsetdfx76xrhagnnayq4d6mffqfqinp2ay76v3i"
       ]
     },
     {
@@ -690,6 +690,7 @@
         "bafkreibpml5z5ymv2ck7vlsotg6svqbjexwab5yrmqw3lwhtobljikdra4",
         "bafkreigeldx2mtabqgpjou5kz7oakoh6nanemgyhddgemxnmvtlpevcorq",
         "bafkreihcymohpussmkk2k4vlhyvmu6ipc26mkycbzgnkwxedgmxprdafnq",
+        "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve",
         "bafkreihvmov4bmrdan6dd7jgf3okydsezw66n3n4dlcdrqq4xey6jmlaya",
         "bafkreids47yfrdh55bm2ytb2y67yck4nkmqulufyceuzgjxxdmtr3solve",
         "bafkreifvn32fv2u2xrdodhq3pfs2qwv5ikb6bn7dfxx43zmbzktjmeewee",
@@ -855,6 +856,11 @@
         "bafkreiccsus5g7f4wrehjombjto2vvimbxniwdkkw7tonzchfrtopfycre",
         "bafkreif2r2supnh52ypt7suq7phu5xf7cldcfrpmh7zywwrk6zbdpqvjxa",
         "bafkreidcbzoilm2idy5cy63eby6qjpyorujdihabxvrz62hgwqslubh6xm",
+        "bafkreih6fbx7kov2w7g2z6kree5o7fycrx66icdqipx2eua4eom4wtvngq",
+        "bafkreic334ddw7r5enkpsa3k4sqeeuiktw67sxdd25xe6hrbenlwp5oyci",
+        "bafkreihqdj777blssbplrwwarpzafkvzkqpxhvpgqkpjnl5kaxkeiu7p5q",
+        "bafkreihertq3ialwggnej3d4h2gbx6osez2udtzy4baew5bp2oyfbej4r4",
+        "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve",
         "bafkreifyo7iwp7p4h5pr5slmsjbe7dcxa365ypwzr2mgj533orofefooeu",
         "bafkreif7kyys36huwgmywv2xroavxb7scxlpwxeslt36x5wsakgigakh5a",
         "bafkreih6bnywmfx3vhwst2qjlvmee4sptxuu5ua4bzttod3drblj2yxkne",
@@ -1821,6 +1827,113 @@
       },
       "expected": [
         "bafkreigoa3goxuqrrko65cx2vggfskw4zjavfifa3wknnzbzrn2qh3el7q"
+      ]
+    },
+    {
+      "name": "events on from the 17th up to the 26th, the first first: one without an end too, but not one over by then",
+      "query": {
+        "where": {
+          "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+          "body.start": {
+            "$lt": "2027-01-26T00:00:00.000Z"
+          },
+          "$or": [
+            {
+              "body.end": {
+                "$gt": "2027-01-17T00:00:00.000Z"
+              }
+            },
+            {
+              "body.start": {
+                "$gte": "2027-01-17T00:00:00.000Z"
+              }
+            }
+          ]
+        },
+        "sort": {
+          "body.start": 1
+        }
+      },
+      "expected": [
+        "bafkreihqdj777blssbplrwwarpzafkvzkqpxhvpgqkpjnl5kaxkeiu7p5q",
+        "bafkreihertq3ialwggnej3d4h2gbx6osez2udtzy4baew5bp2oyfbej4r4"
+      ]
+    },
+    {
+      "name": "events on the 25th: the one that started the day before",
+      "query": {
+        "where": {
+          "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+          "body.start": {
+            "$lt": "2027-01-26T00:00:00.000Z"
+          },
+          "$or": [
+            {
+              "body.end": {
+                "$gt": "2027-01-25T00:00:00.000Z"
+              }
+            },
+            {
+              "body.start": {
+                "$gte": "2027-01-25T00:00:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      "expected": [
+        "bafkreihertq3ialwggnej3d4h2gbx6osez2udtzy4baew5bp2oyfbej4r4"
+      ]
+    },
+    {
+      "name": "events near a place, by the start of their geohash",
+      "query": {
+        "where": {
+          "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+          "body.geohash": {
+            "$prefix": "u0qf"
+          }
+        }
+      },
+      "expected": [
+        "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve"
+      ]
+    },
+    {
+      "name": "events not cancelled",
+      "query": {
+        "where": {
+          "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+          "body.cancelled": {
+            "$ne": true
+          }
+        }
+      },
+      "expected": [
+        "bafkreic334ddw7r5enkpsa3k4sqeeuiktw67sxdd25xe6hrbenlwp5oyci",
+        "bafkreihertq3ialwggnej3d4h2gbx6osez2udtzy4baew5bp2oyfbej4r4",
+        "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve"
+      ]
+    },
+    {
+      "name": "events that Heidi said she's coming to",
+      "query": {
+        "where": {
+          "kind": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+          "meta.uri": {
+            "$in": {
+              "$from": {
+                "kind": "bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi",
+                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+                "body.status": "accepted"
+              },
+              "$select": "body.subject"
+            }
+          }
+        }
+      },
+      "expected": [
+        "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve"
       ]
     },
     {
@@ -4301,22 +4414,22 @@
         "split": 3
       },
       "expected": {
-        "count": 109,
+        "count": 114,
         "ranges": [
           {
             "from": "2025-12-06T23:59:59.000Z",
-            "count": 37,
-            "fingerprint": "bafkreig3vagzldegnckafoqfxrxgmpdgzbqibtcb7ltskci2cylwm2zdrm"
+            "count": 38,
+            "fingerprint": "bafkreig7adpqnn7eayoeyvhrpff3ap6ln4s3y3begaornwouyzys2h7cha"
           },
           {
-            "from": "2025-12-07T00:06:43.580Z",
-            "count": 37,
-            "fingerprint": "bafkreiht23t3qdgfzntqchhiuxhqieqsa6puttpzntektasyvkvxb3hnbq"
+            "from": "2025-12-07T00:06:43.585Z",
+            "count": 38,
+            "fingerprint": "bafkreih5x5ollw4jqedklkocsr5r5wtz5u34s5jxdcm4raw5tj5ric5hh4"
           },
           {
-            "from": "2025-12-07T00:06:45.050Z",
-            "count": 35,
-            "fingerprint": "bafkreiame5bbfl5uq6c6rwv5p32pqt3yclq62ghc4ym4vabh5emlcky67q"
+            "from": "2025-12-07T00:06:45.020Z",
+            "count": 38,
+            "fingerprint": "bafkreidsejs7xcjvjfqjiqa6dsk4csz73rgk6eslcwwa3zvzwghoshleki"
           }
         ]
       }

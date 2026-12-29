@@ -24,6 +24,8 @@ import {
   VOTE_KIND,
   TIP_KIND,
   TIP_RECEIPT_KIND,
+  CALENDAR_EVENT_KIND,
+  RSVP_KIND,
   ACCOUNT_KIND,
   ACCOUNT_CHECK_KIND,
   KNOWN_ACCOUNTS_KIND,
@@ -107,6 +109,8 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
   assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
   assert.equal(VOTE_KIND, 'bafkreia6uqln45d4jhsdii5j5du2dhq3p4seusktocweq3grrfxewv67te');
+  assert.equal(CALENDAR_EVENT_KIND, 'bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq');
+  assert.equal(RSVP_KIND, 'bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi');
   assert.equal(TIP_KIND, 'bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4');
   assert.equal(TIP_RECEIPT_KIND, 'bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {

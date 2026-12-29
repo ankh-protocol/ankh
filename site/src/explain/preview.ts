@@ -48,6 +48,7 @@ const ICONS = {
   pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>',
   repost: '<path d="M4 12V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3"/><path d="M20 12v3a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/>',
   arrow: '<path d="M4 12h16M14 6l6 6-6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
   bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
@@ -281,6 +282,9 @@ interface Drawing {
 /** The post of Ivy's that the examples answer, react to and pass on. */
 const IVYS_POST = 'How big is a post-quantum signature?';
 
+/** The event of Heidi's that an RSVP is to (kinds/calendar-event.md). */
+const EVENT = 'Signatures and soup';
+
 /** One entry of a list of facts. */
 const fact = (name: string, ...value: Child[]) => div('pv-fact', h('span', { className: ['pv-name'] }, name), h('span', { className: ['pv-value'] }, value as ElementContent[]));
 
@@ -436,6 +440,36 @@ const DRAWINGS: Record<string, Drawing> = {
       v.fetched('body/subject', POLL.question),
       div('pv-event', v.person('author'), 'chose', v.each('body/choices').map((p) => v.part(p, [icon('check'), POLL.first], { className: 'pv-tagged pv-badge', note: 'The place of the option, from 0. What it says is in the [Poll](kinds/poll.md).' })), v.when('published')),
     ],
+  },
+  'calendar-event': {
+    caption: 'As an app might show it',
+    draw: (v) => {
+      const zone = v.text('body/timezone');
+      const at = (options: Intl.DateTimeFormatOptions) => (t: string) => new Intl.DateTimeFormat('en-GB', { ...options, timeZone: zone }).format(new Date(t));
+      const clock = at({ hour: '2-digit', minute: '2-digit' });
+      const when = (path: string, as: (t: string) => string) => v.part(path, as(v.text(path)), { className: 'pv-when', note: 'Shown here in the event’s own `timezone`, as it’s at a place.' });
+      const [before, bold, after] = v.text('body/content').split('**');
+      return [
+        v.part('body/title', v.text('body/title'), { as: 'div', className: 'pv-hero' }),
+        v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+        line(icon('clock'), when('body/start', at({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })), 'to', when('body/end', clock), v.part('body/timezone', `${zone.split('/').at(-1)} time`)),
+        line(v.part('body/location', [icon('pin'), v.text('body/location')], { className: 'pv-tagged' }), v.part('body/geohash', 'Map', { className: 'pv-link', note: 'An app opens a map there.' })),
+        v.part('body/content', [before, h('strong', bold!), after], { as: 'div', className: 'pv-content' }),
+        line(v.each('body/links').map((p) => v.part(p, [icon('link'), v.text(`${p}/title`)], { className: 'pv-tagged pv-link' })), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
+        div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')])),
+      ];
+    },
+  },
+  rsvp: {
+    caption: 'As an app might show it',
+    draw: (v) => {
+      const says: Record<string, string> = { accepted: 'is coming' };
+      return [
+        v.fetched('body/subject', EVENT),
+        div('pv-event', v.person('author'), v.part('body/status', [icon('check'), says[v.text('body/status')]], { className: 'pv-tagged pv-badge' }), v.when('body/start', moment, 'on ')),
+        v.content(),
+      ];
+    },
   },
   tip: {
     caption: 'As an app might show it, once its recipient confirms it',

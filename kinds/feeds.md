@@ -22,8 +22,8 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
   ] }
 ```
 
-- **An app that shows more kinds** adds them to `kind`, such as [articles](article.md) and
-  [polls](poll.md). The people on a [List](list-item.md#queries) can take the place of
+- **An app that shows more kinds** adds them to `kind`, such as [articles](article.md),
+  [polls](poll.md) and [events](calendar-event.md). The people on a [List](list-item.md#queries) can take the place of
   those followed.
 - **From several relays**, ask a few for the newest posts, all for the ids of the page,
   and get the rest once ([Several relays](../docs/several-relays.md)).

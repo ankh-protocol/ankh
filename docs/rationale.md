@@ -3248,6 +3248,38 @@ that anyone can check take far more, and nobody would trust a poll of free
 identities for what needs them. Votes that are too many or too late are for clients to
 leave out, as a definition relates no record to another.
 
+### An event has one clock, and one record for each time
+
+**A `calendar-event` starts at a moment in UTC, whether it's at an hour or for all day**
+([Calendar event](../kinds/calendar-event.md)).
+
+- **One query finds what's on**, and sorts it, for every sort of event. Nostr has a kind for
+  dates and one for times, so a calendar asks for both, and puts them in order itself.
+- A date is midnight UTC with `allDay`, though a holiday is no moment. The cost: a client
+  that overlooks `allDay` shows some people the wrong day, so the kind's page says it with
+  a MUST.
+- `timezone` is only for showing. A local time and a zone, as calendars on one computer
+  keep, would stay right if a country changed its clocks, but no relay could sort it
+  without the world's rules for time zones, and two relays with different ones would
+  disagree.
+- **What repeats is a record for each time.** A rule, as iCalendar has, would have to be
+  worked out by every relay before it could say what's on, and each exception to it would
+  be a rule more. As records, one evening can move, be cancelled and be answered by itself.
+  The cost: someone has to publish the next ones.
+- **`cancelled` is a field, not a deletion**, which people who planned to come might take
+  for a relay's fault.
+
+**An `rsvp` is a record at a slot made from the event** ([RSVP](../kinds/rsvp.md)), so each
+person has one answer, and a count of them counts people.
+
+- It repeats the event's `start`, so that nobody is taken to have agreed to a time that was
+  chosen later. The version seen, in `refs`, would tell less: a mended typo is a new
+  version too, and relays needn't keep the old one to compare.
+- `status` is one of three, which iCalendar and Nostr have too, and no open list: an
+  answer that a host's app doesn't know would be none.
+- It's public, which clients have to say. Events and answers for only some people need a
+  kind for rooms ([to do](todo.md#standard-kinds)).
+
 ### A tip is of any means, and its recipient confirms it
 
 **A `tip` says that its author paid, by whatever means, and a `tip-receipt` by its

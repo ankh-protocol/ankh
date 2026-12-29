@@ -233,6 +233,8 @@ and approvals and removals of single records, where a
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
 - That someone is live now.
+- Events for only some people, such as those in a [Room](../kinds/room.md), with their
+  answers. A [Calendar event](../kinds/calendar-event.md) and its RSVPs are public.
 - What people should know of a kind: what its fields mean, what replaced it, and
   what to show of its records in an app that doesn't know it.
 
