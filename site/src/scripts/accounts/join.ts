@@ -36,7 +36,7 @@ function instead(says: string, text: string, f: () => void): HTMLElement {
 function signUp(s: Sheet): Step {
   let making: Promise<string> | undefined;
   const make = () => {
-    making ??= ref('create');
+    making ??= ref('create', relays());
     making.catch(() => (making = undefined));
     return making;
   };

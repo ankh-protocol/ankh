@@ -228,6 +228,10 @@ Porting them also tests the schema and its limits.
 - **HashWX** ([02 §7](../spec/02-records.md#7-proof-of-work)): whether someone other
   than its author can run it much faster on a graphics card, and how fast an iPhone
   app is, which may have to interpret it.
+- **Less work for those let in**: a relay's rules
+  ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)) ask the same of everyone, as
+  they see only the record. One could ask less of whoever has a
+  [Standing](../kinds/standing.md), but clients would have to learn that before they do the work.
 - **A conformance suite** that checks any relay over HTTP against
   [07 §5](../spec/07-relays.md#5-what-every-relay-supports), whose limits
   should then be tuned on real feeds.

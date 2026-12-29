@@ -36,7 +36,7 @@ const PATIENCE = 10_000;
 /** Has relays take what the root signs, and gives the account with that, as it was taken. */
 type Introduce = (relays: string[]) => Promise<db.Account>;
 
-/** The root does the work they ask. A relay that won't is tried again when something is published. */
+/** The root does more work for those that ask more than they said. A relay that won't take them is tried again when something is published. */
 const introduction =
   (root: RootSigner, key: string, account: db.Account): Introduce =>
   async (relays) => {
@@ -75,15 +75,18 @@ const introduction =
 
 const rootOf = (seed: Uint8Array): RootSigner => signer('slh128s', keySeeds.root(seed));
 
-/** An account from its seed (01 §10), with a signing key of this browser's own. */
-async function fromSeed(seed: Uint8Array, relays: string[]): Promise<{ account: db.Account; introduce: Introduce }> {
+/**
+ * An account from its seed (01 §10), with a signing key of this browser's own.
+ * The root signs once the work that the relays say they ask is known, as it takes seconds.
+ */
+async function fromSeed(seed: Uint8Array, relays: string[], fresh = false): Promise<{ account: db.Account; introduce: Introduce }> {
   const root = rootOf(seed);
   const { identity } = root;
   const signing = createSigningKey();
   const key = signer('falcon512', signing).key;
   const updated = timestamp(now());
   // Its encryption keys, if it has some on a relay. The current one is the first (06 §1).
-  const published = (await Promise.allSettled(relays.map((url) => new RelayClient(url).query({ where: { author: identity, kind: ENCRYPTION_KEY_KIND }, limit: 20 }))))
+  const published = (await Promise.allSettled((fresh ? [] : relays).map((url) => new RelayClient(url).query({ where: { author: identity, kind: ENCRYPTION_KEY_KIND }, limit: 20 }))))
     .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
     .filter((e) => e.author === identity && e.kind === ENCRYPTION_KEY_KIND && validateRecord(e).valid)
     .sort((a, b) => (a.published > b.published ? -1 : 1));
@@ -96,14 +99,23 @@ async function fromSeed(seed: Uint8Array, relays: string[]): Promise<{ account: 
   // One that was revoked is never used again, so the next is, though only a seed that made others has one.
   const first = had.find((k) => k.key === current?.slot) ?? own.find((k) => !had.includes(k))!;
   const encryption = [first, ...had.filter((k) => k !== first)].map(({ key: k, seed: s }) => ({ key: k, seed: s }));
+  const clients = relays.map((url) => new RelayClient(url));
+  const worked = async (make: (by: RootSigner, work?: number) => AnkhRecord) => {
+    const { id: _, sig: __, ...fields } = make({ ...root, sign: () => '' });
+    return make(root, (await workFor(fields, clients, standardKinds, { most: MAX_WORK })) || undefined);
+  };
+  const [keyRecord, encryptionKeyRecord] = await Promise.all([
+    worked((by, work) => createKeyRecord({ root: by, key, updated, work })),
+    current ?? worked((by, work) => createEncryptionKeyRecord(by, first.publicKey, updated, work)),
+  ]);
   const account: db.Account = {
     identity,
     name: '',
     added: updated,
     via: 'here',
     secret: formatSecret(seed),
-    keyRecord: createKeyRecord({ root, key, updated }),
-    keys: { signing: b64u.encode(signing), derivation: b64u.encode(derivationKey(seed)), encryption, encryptionKeyRecord: current ?? createEncryptionKeyRecord(root, first.publicKey, updated) },
+    keyRecord,
+    keys: { signing: b64u.encode(signing), derivation: b64u.encode(derivationKey(seed)), encryption, encryptionKeyRecord },
   };
   return { account, introduce: introduction(root, key, account) };
 }
@@ -441,8 +453,8 @@ async function encryptionKeyOf(account: db.Account, relays: string[]): Promise<s
 
 export const accountOps = {
   /** Makes an account, and gives its identity. It isn't kept until `keepMade`. */
-  async create(): Promise<string> {
-    made = await fromSeed(newSeed(), []);
+  async create(relays: string[]): Promise<string> {
+    made = await fromSeed(newSeed(), relays, true);
     return made.account.identity;
   },
   async keepMade(name: string, relays: string[]): Promise<string> {
