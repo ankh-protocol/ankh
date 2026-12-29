@@ -1387,6 +1387,14 @@
         "accept": {
           "$ref": "#/$defs/accept"
         },
+        "by": {
+          "type": "string",
+          "description": "A path that `where` has `$in` several values at its top level, to count what has each.",
+          "externalDocs": {
+            "description": "08 §11.2",
+            "url": "../../spec/08-queries.md#112-for-each-of-several-values"
+          }
+        },
         "split": {
           "type": "integer",
           "minimum": 2,
@@ -1929,6 +1937,19 @@
           "externalDocs": {
             "description": "08 §11",
             "url": "../../spec/08-queries.md#11-counts"
+          }
+        },
+        "by": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "description": "With `by`: how many match with each of the values, in the order of `$in`.",
+          "externalDocs": {
+            "description": "08 §11.2",
+            "url": "../../spec/08-queries.md#112-for-each-of-several-values"
           }
         },
         "approximate": {

@@ -533,6 +533,29 @@ So whoever keeps the CIDs of its pieces hashes again only those that changed
   have an index with both, and keep the pieces of what's asked for often. They
   MAY limit how often someone asks (`rate-limited`).
 
+### 11.2 For each of several values
+
+With `by`, a count also says how many match with each value of an `$in`. Here,
+the reactions to each post on a page, in one request:
+
+```json count-query
+{ "where": { "kind": "<reaction>",
+             "body.subject": { "$in": ["ankh:did:key:uoCQVf6g…tppw/bafkreiccc3…", "ankh:did:key:uoCQ1CJy…dKsw/bafkreibbb2…44"] } },
+  "by": "body.subject" }
+```
+
+```json count
+{ "count": 42, "by": [30, 12] }
+```
+
+- `by` names a path that `where` has, at its top level, a condition with `$in` on,
+  and an array of values, not a subquery. Anything else is `invalid`, as it is
+  with `split`.
+- The answer's `by` has a number for each value, in the order of `$in`: what `count`
+  would be with that value alone in it. With `distinct`, they're of authors.
+- A record with several of the values is counted for each, but once in `count`.
+- Values that nobody named, such as a day's most common topics, can't be asked for.
+
 ## 12. Readers
 
 A kind's `readers` ([03 §3.7](03-definitions.md#37-readers)) list who may

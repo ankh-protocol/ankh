@@ -209,6 +209,7 @@ It has `where`, `versions` and `accept` as any query.
 | `fingerprint` | A hash of the ids in a range | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
 | `from` | When a range starts | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
 | `ranges` | The count in ranges of time | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
+| `by` | The path whose values to count one by one; and the counts | [08 §11.2](../spec/08-queries.md#112-for-each-of-several-values) |
 | `split` | Into how many ranges | [08 §11.1](../spec/08-queries.md#111-splitting-by-time) |
 
 ## Endpoints and headers

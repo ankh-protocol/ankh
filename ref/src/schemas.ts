@@ -376,6 +376,7 @@ const QUERIES: Record<string, Schema> = {
       'versions?': VERSIONS,
       'distinct?': say({ const: 'author' }, 'Count who wrote what matches, each once, not the records.', '08 §11'),
       'accept?': ref('accept'),
+      'by?': say(str, 'A path that `where` has `$in` several values at its top level, to count what has each.', '08 §11.2'),
       'split?': say({ type: 'integer', minimum: 2, maximum: MAX_SPLIT }, 'Into how many ranges of time to split the count, each with a fingerprint.', '08 §11.1'),
     }),
     description: 'What’s asked of `/count`: how many records match, or how many people wrote them.',
@@ -475,6 +476,7 @@ const QUERIES: Record<string, Schema> = {
     title: 'Count',
     ...obj({
       count: say(int, 'How many records match.', '08 §11'),
+      'by?': say(list(int), 'With `by`: how many match with each of the values, in the order of `$in`.', '08 §11.2'),
       'approximate?': say({ const: true }, 'The count is an estimate.', '08 §11'),
       'ranges?': say(list(ref('count-range')), 'The count in ranges of time, oldest first, if the query has `split`.', '08 §11.1'),
     }),

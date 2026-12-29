@@ -1298,22 +1298,71 @@ export class Store {
   count(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): number {
     const q = this.checked(checkCountQuery(input, limits, this.meta));
     this.checkReaders(q, viewer);
-    const accept = acceptOf(q);
     const joined: Joined[] = [];
     const where = this.resolve(q, limits, viewer, undefined, joined);
+    return this.countOf(where, q, joined.length > 0) ?? this.tally(q, this.readAll(where, q.versions ?? 'current', viewer, acceptOf(q)));
+  }
+
+  /** Count what a query matches, and with each value of the condition its `by` names (08 §11.2). */
+  countBy(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): { count: number; by: number[] } {
+    const steps = this.counting(input, limits, viewer);
+    for (;;) {
+      const { done, value } = steps.next();
+      if (done) return value;
+    }
+  }
+
+  /**
+   * As `countBy`. Count what a query matches, and then what it would if its condition on its
+   * `by` had each of its values alone, in their order (08 §11.2). Yields
+   * between them, so that others can be answered.
+   */
+  *counting(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): Generator<void, { count: number; by: number[] }> {
+    const q = this.checked(checkCountQuery(input, limits, this.meta));
+    if (q.by === undefined) fail('invalid', 'values are counted only if by says of what');
+    const { by } = q;
+    this.checkReaders(q, viewer);
+    const joined: Joined[] = [];
+    const where = this.resolve(q, limits, viewer, undefined, joined);
+    const ops = where[by] as { $in: Scalar[] };
+    const count = this.countOf(where, q, joined.length > 0);
+    if (count !== undefined) {
+      const each: number[] = [];
+      for (const v of ops.$in) {
+        yield;
+        const n = this.countOf({ ...where, [by]: { ...ops, $in: [v] } }, q, joined.length > 0);
+        if (n === undefined) break;
+        each.push(n);
+      }
+      if (each.length === ops.$in.length) return { count, by: each };
+    }
+    // The backend can't, so all are read, once.
+    const all = this.readAll(where, q.versions ?? 'current', viewer, acceptOf(q));
+    const having = new Map<Scalar, AnkhRecord[]>(ops.$in.map((v) => [v, []]));
+    for (const e of all) for (const v of new Set(selected(this.indexedView(e), by, this.metaOf))) having.get(v)?.push(e);
+    return { count: this.tally(q, all), by: ops.$in.map((v) => this.tally(q, having.get(v)!)) };
+  }
+
+  /** How many records there are, or with `distinct`, authors. An address has one current version, so each is counted once. */
+  private tally(q: Pick<Query, 'distinct'>, records: AnkhRecord[]): number {
+    return q.distinct ? new Set(records.filter(isSigned).map((e) => e.author)).size : records.length;
+  }
+
+  /** What the backend counts of a filter, its subqueries resolved, as a query asks; undefined if it can't, and the records have to be read. */
+  private countOf(where: Filter, q: Pick<Query, 'versions' | 'distinct' | 'accept'>, joined: boolean): number | undefined {
+    const accept = acceptOf(q);
     const versions = q.versions ?? 'current';
     const now = timestamp(this.now());
     // A backend that can decide the filter exactly counts without reading the records; it can't apply an `accept` that leaves out what the store holds.
     // Nor can it tell who may read records of kinds with readers, or that are unlisted, so it counts only for filters that name kinds, none of them such (08 §12).
-    const simple = this.acceptsAll(accept) && this.namesOnlyPublicKinds(where);
-    if (q.distinct) return (simple ? this.backend.countAuthors?.({ where, versions, now }) : undefined) ?? new Set(this.readAll(where, versions, viewer, accept).filter(isSigned).map((e) => e.author)).size;
+    if (!this.acceptsAll(accept) || !this.namesOnlyPublicKinds(where)) return undefined;
+    if (q.distinct) return this.backend.countAuthors?.({ where, versions, now });
     // What a subquery finds changes, and with it everything that matches, so those counts aren't kept. Nor are those by work, which a record may get more of.
-    const keeps = simple && versions === 'current' && joined.length === 0 && !namesWork(where);
+    const keeps = versions === 'current' && !joined && !namesWork(where);
     const kept = keeps ? this.counts.get(where, now) : undefined;
     if (kept !== undefined) return kept;
-    const counted = simple ? this.backend.count?.({ where, versions, now }) : undefined;
-    // An address has one current version, so each is counted once.
-    if (!counted) return this.readAll(where, versions, viewer, accept).length;
+    const counted = this.backend.count?.({ where, versions, now });
+    if (!counted) return undefined;
     if (keeps && counted.count >= this.keepCountsFrom) this.counts.keep(where, counted);
     return counted.count;
   }

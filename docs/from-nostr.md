@@ -256,7 +256,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `EOSE`, `CLOSED` | `event: live`, `closed` |
 | (none) | `event: gone`, when what matched is deleted, or replaced by what doesn't |
 | `NOTICE` | none |
-| `COUNT` | `GET /count`, with no `hll` ([08 §11](../spec/08-queries.md#11-counts)) |
+| `COUNT` | `GET /count`, with no `hll` ([08 §11](../spec/08-queries.md#11-counts)), of up to 1,000 values at once |
 | NIP-77, Negentropy | `/count` with `split`: a fingerprint for each range of time, by plain requests ([07 §6](../spec/07-relays.md#6-syncing)) |
 | `AUTH` | `Authorization: Ankh` ([09 §7](../spec/09-authentication.md#7-relays)) |
 | NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([09 §4](../spec/09-authentication.md#4-one-request)). The service is sent the key record once ([09 §3.1](../spec/09-authentication.md#31-key-records)) |

@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createNobodyRecord, type AnkhRecord } from '../src/record.ts';
 import { WRAP_KIND } from '../src/kinds.ts';
+import { checkCountQuery, checkQuery } from '../src/query.ts';
 import type { StoreOptions } from '../src/store.ts';
-import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
+import { at, K, makeIdentity, record, storeWith, T0, text, type TestIdentity } from './helpers.ts';
 
 const people = Array.from({ length: 7 }, (_, i) => makeIdentity('distinct/' + i));
 const NOW = T0 + 1_000_000;
@@ -118,6 +119,31 @@ test('nobody is no author: records by did:null:null are neither sent nor counted
   assert.deepEqual(all({ distinct: 'author' }).map((e) => e.id), firsts(all({}).filter((e) => e.kind !== WRAP_KIND)));
   assert.equal(s.count({ where, distinct: 'author' }, undefined, ana.identity), all({ distinct: 'author' }).length);
   assert.equal(s.count({ where: { kind: WRAP_KIND }, distinct: 'author' }, undefined, ana.identity), 0);
+});
+
+test('a count by value: as many counts, each as if the value were there alone (08 §11.2)', () => {
+  const [ana, ben, cat] = people as [TestIdentity, TestIdentity, TestIdentity];
+  const s = storeWith(T0 + 10_000_000, people);
+  const posts = [ana, ben].map((who, i) => record(who, { body: text('post ' + i, { topics: ['a', 'b'].slice(0, i + 1) }), at: i }));
+  const more = [ana, ana, cat].map((who, i) => record(who, { body: text('more ' + i, { topics: ['a', 'c'] }), at: 10 + i }));
+  for (const e of [...posts, ...more]) assert.equal(s.publish(e).ok, true);
+  const by = (q: object) => s.countBy(q);
+  const where = { kind: K.statement, 'body.topics': { $in: ['c', 'b', 'x', 'a'] } };
+  // The second reads the records, as the backend can't decide it.
+  for (const w of [where, { ...where, slot: { $exists: false } }]) {
+    assert.deepEqual(by({ where: w, by: 'body.topics' }), { count: 5, by: [3, 1, 0, 5] });
+    assert.deepEqual(by({ where: w, by: 'body.topics', distinct: 'author' }), { count: 3, by: [2, 1, 0, 3] });
+  }
+  assert.deepEqual(by({ where: { ...where, author: { $in: [cat.identity, ana.identity] } }, by: 'author' }), { count: 4, by: [1, 3] });
+  assert.deepEqual(by({ where: { kind: K.statement, 'body.topics': { $in: ['a', 'b'], $nin: ['c'] } }, by: 'body.topics' }), { count: 2, by: [2, 1] }, 'its other conditions hold');
+  const bad = (q: object) => assert.throws(() => checkCountQuery(q), /^AnkhError: invalid|invalid: /, JSON.stringify(q));
+  bad({ where, by: 'author' });
+  bad({ where, by: 5 });
+  bad({ where, by: 'body.topics', split: 4 });
+  bad({ where: { kind: K.statement, 'body.topics': 'a' }, by: 'body.topics' });
+  bad({ where: { $and: [where] }, by: 'body.topics' });
+  bad({ where: { author: { $in: { $from: {}, $select: 'author' } } }, by: 'author' });
+  assert.throws(() => checkQuery({ where, by: 'body.topics' }), /unknown query member by/);
 });
 
 test('distinct is of authors alone, and not in a subscription, a split count or a sort by relevance', () => {

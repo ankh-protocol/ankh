@@ -259,6 +259,7 @@ test('query vectors return the same records, in the same order', () => {
     assert.deepEqual({ records: page.records.map((e) => e.id), included: page.included!.map((e) => e.id) }, q.expected, q.name);
   }
   for (const q of read('queries.json').refused) assert.throws(() => store.page(q.query), { code: q.error }, q.name);
+  for (const c of read('queries.json').countsBy) assert.deepEqual(store.countBy(c.query), c.expected, c.name);
   for (const c of read('queries.json').splits) assert.deepEqual(store.split(c.query, undefined, c.as), c.expected, c.name);
   for (const c of read('queries.json').counts) assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
 });

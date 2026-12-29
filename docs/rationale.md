@@ -1887,6 +1887,25 @@ Rejected:
 - **With `split`.** Its ranges are to compare records by. The authors of each
   don't add up to those of all.
 
+### Counts by value, but only named ones
+
+**A count can say how many match with each of several values**
+([08 §11.2](../spec/08-queries.md#112-for-each-of-several-values)).
+
+- A page of 20 posts shows the reactions, comments and reposts of each. That took 60
+  requests, and now takes three.
+- It costs a relay what those counts would, as each is a look in the same index, and
+  the large ones it keeps up to date serve both.
+- The numbers are in the order that the values were asked in. As members of an
+  object they'd repeat URIs that the client has, and 5 would be the same as `"5"`.
+
+The cost: for a page of few posts that everyone reads, counts of one post each may
+come from a cache, and counts of just these 20 won't.
+
+Rejected: any value there is, such as the most used topics. That's MongoDB's
+`$group`. No index answers it, so a relay would read all that matches, and refuse it when
+that's a lot. Whoever wants that can read the records and count.
+
 ### Relays compare by ranges of time
 
 **A count can be split into ranges of time, each with a fingerprint, and a relay

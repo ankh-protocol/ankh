@@ -1,5 +1,5 @@
 {
-  "description": "Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; and splits, counts in ranges of time (08 §11.1), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol's own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing versions, private records and deletions (07 §2.1, 04 §5): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read of kinds with readers (08 §12); one without is anonymous.",
+  "description": "Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; countsBy, with a count for each of several values (08 §11.2); and splits, counts in ranges of time (08 §11.1), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol's own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing versions, private records and deletions (07 §2.1, 04 §5): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read of kinds with readers (08 §12); one without is anonymous.",
   "now": "2026-07-26T11:33:20.000Z",
   "queries": [
     {
@@ -4353,6 +4353,108 @@
       },
       "as": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
       "expected": 0
+    }
+  ],
+  "countsBy": [
+    {
+      "name": "posts and notes by each of two people",
+      "query": {
+        "where": {
+          "kind": {
+            "$in": [
+              "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
+              "bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm"
+            ]
+          },
+          "author": {
+            "$in": [
+              "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
+              "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+            ]
+          }
+        },
+        "by": "author"
+      },
+      "expected": {
+        "count": 17,
+        "by": [
+          1,
+          16
+        ]
+      }
+    },
+    {
+      "name": "what Heidi wrote, by kind",
+      "query": {
+        "where": {
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "kind": {
+            "$in": [
+              "bafkreibsm53b2shr52xpn6cwrisna4tvlcebrxnsialrz3ljq5i5dmoxku",
+              "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
+              "bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe"
+            ]
+          }
+        },
+        "by": "kind"
+      },
+      "expected": {
+        "count": 24,
+        "by": [
+          8,
+          14,
+          2
+        ]
+      }
+    },
+    {
+      "name": "by topic, one of which nobody wrote on; a post on both is in each, and once in the count",
+      "query": {
+        "where": {
+          "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
+          "body.topics": {
+            "$in": [
+              "ankh",
+              "nothing",
+              "quantum"
+            ]
+          }
+        },
+        "by": "body.topics"
+      },
+      "expected": {
+        "count": 2,
+        "by": [
+          1,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "the same, of who wrote them",
+      "query": {
+        "where": {
+          "kind": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
+          "body.topics": {
+            "$in": [
+              "ankh",
+              "nothing",
+              "quantum"
+            ]
+          }
+        },
+        "by": "body.topics",
+        "distinct": "author"
+      },
+      "expected": {
+        "count": 2,
+        "by": [
+          1,
+          0,
+          1
+        ]
+      }
     }
   ],
   "splits": [

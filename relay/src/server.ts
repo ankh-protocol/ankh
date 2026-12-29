@@ -445,10 +445,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, await countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) }, 'count');
   }
 
-  /** What `/count` answers (08 §11): how many match, in ranges of time if the query has `split`. */
+  /** What `/count` answers (08 §11): how many match, also in ranges of time if the query has `split`, or for each value if it has `by`. */
   async function countOf(query: unknown, viewer: string | undefined): Promise<object> {
-    if (!isObject(query) || !('split' in query)) return { count: store.count(query, c.limits, viewer) };
-    const steps = store.splitting(query, c.limits, viewer);
+    if (!isObject(query) || !('split' in query || 'by' in query)) return { count: store.count(query, c.limits, viewer) };
+    const steps: Generator<void, object> = 'by' in query ? store.counting(query, c.limits, viewer) : store.splitting(query, c.limits, viewer);
     for (;;) {
       const { done, value } = steps.next();
       if (done) return value;

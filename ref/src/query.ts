@@ -511,20 +511,24 @@ export function checkRecordFilter(f: unknown): Filter {
   return f as Filter;
 }
 
-/** A query for `/count` (08 §11): `where`, `versions`, `accept` and `distinct`, with no `sort`, `limit`, `fields` or `include`; and maybe `split`, without `distinct` (08 §11.1). */
-export type CountQuery = Pick<Query, 'where' | 'versions' | 'distinct' | 'accept'> & { split?: number };
+/** A query for `/count` (08 §11): `where`, `versions`, `accept` and `distinct`, with no `sort`, `limit`, `fields` or `include`; and maybe `by`, a path to count each value of (08 §11.2), or `split`, without either (08 §11.1). */
+export type CountQuery = Pick<Query, 'where' | 'versions' | 'distinct' | 'accept'> & { split?: number; by?: string };
 
 /** Validate a count query (08 §11). Throws `invalid:` or `unsupported:` errors. */
 export function checkCountQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): CountQuery {
-  if (isObject(q)) {
-    for (const k of ['sort', 'limit', 'fields', 'include']) if (k in q) fail('invalid', `a count has no ${k}`);
-    if ('split' in q) {
-      if ('distinct' in q) fail('invalid', 'a count of authors has no split: one may be in several ranges');
-      const { split, ...rest } = q;
-      return { ...checkQuery(rest, limits, meta), split: checkSplit(split) };
-    }
+  if (!isObject(q)) return checkQuery(q, limits, meta);
+  for (const k of ['sort', 'limit', 'fields', 'include']) if (k in q) fail('invalid', `a count has no ${k}`);
+  const { split, by, ...rest } = q;
+  const query = checkQuery(rest, limits, meta);
+  if ('by' in q) {
+    if ('split' in q) fail('invalid', 'a count has split or by, not both');
+    const v = typeof by === 'string' && Object.hasOwn(query.where, by) ? query.where[by] : undefined;
+    if (!isObject(v) || !Array.isArray(v.$in)) fail('invalid', 'by is a path that the top level of where has $in several values');
+    return { ...query, by: by as string };
   }
-  return checkQuery(q, limits, meta);
+  if (!('split' in q)) return query;
+  if ('distinct' in q) fail('invalid', 'a count of authors has no split: one may be in several ranges');
+  return { ...query, split: checkSplit(split) };
 }
 
 // ---------------------------------------------------------------------------

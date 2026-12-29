@@ -126,6 +126,7 @@ test('every answer links to its schema, which the relay serves, and /info to its
       ['/info', 200, 'info'],
       [queryTarget('/query', { where: {} }), 200, 'page'],
       [queryTarget('/count', { where: {} }), 200, 'count'],
+      [queryTarget('/count', { where: { kind: { $in: [K.statement, K.essay] } }, by: 'kind' }), 200, 'count'],
       [`/files/${KEY_KIND}.json`, 200, 'definition'],
       ['/query?q=x', 400, 'error'],
       ['/push', 401, 'error'],
