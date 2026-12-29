@@ -2660,10 +2660,8 @@ any server, in any cache and in any backup. With tokens, a picture couldn't be a
 `<img>`, and no CDN could be in front.
 
 **An extension in the URL says the type** ([14 §2.1](../spec/14-files.md#21-extensions)).
-A relay has a file once, so it has one type for all who keep it, from whoever was
-first. If that was someone who called your picture a web page, browsers would be
-told so, and may not show it. With `.webp`, the type is in the URL that your record
-signs. A file that's saved has a name that opens, too.
+With `.webp`, the type is in the URL that your record signs, and every relay says the
+same. A file that's saved has a name that opens, too.
 
 - The table is in the specification, so every relay answers alike.
 - One that isn't in it is ignored, not refused. Otherwise each new one would fail
@@ -2676,8 +2674,19 @@ signs. A file that's saved has a name that opens, too.
 The cost: caches have a file once for each extension it's asked for by, and
 strangers can make up more.
 
-Rejected: a type for each identity that keeps the file, as readers don't say whose
-they want; and the type in a query string, which many caches leave out.
+**Without one, the bytes say it, and never an uploader** ([14 §2](../spec/14-files.md#2-reading)).
+Most pictures, videos and sounds start with bytes that say what they are, which are the
+same for everyone. Text doesn't, so it's `application/octet-stream`, which claims
+nothing. How a relay tells is its own choice, as whoever needs a type to be sure has the
+extension.
+
+Rejected:
+
+- The type that the first uploader said. A relay has a file once, so that would be its
+  type for all who keep it. Someone could call your picture a web page before you
+  upload it, and browsers would be told so.
+- A type for each identity that keeps the file, as readers don't say whose they want.
+- The type in a query string, which many caches leave out.
 
 **The files are kept for people**, so deleting one takes it only from whoever
 deletes it. Otherwise whoever uploaded the same picture as you could delete yours.

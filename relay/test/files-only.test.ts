@@ -86,7 +86,7 @@ test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async 
   const s = await start(t, {}, { path: '/v1' });
   const text = '<script>alert(1)</script>';
   const made = await s.put(text, { headers: { 'Content-Type': 'Text/HTML; charset=utf-8' } });
-  const file = { ...named(text), type: 'text/html', uploaded: '2025-12-07T00:16:40.000Z' };
+  const file = { ...named(text), type: 'application/octet-stream', uploaded: '2025-12-07T00:16:40.000Z' };
   assert.deepEqual([made.status, made.json, made.headers.get('location')], [201, file, `${s.url}/files/${file.cid}`]);
   const again = await s.put(text);
   assert.deepEqual([again.status, again.json, again.headers.get('location')], [200, file, null]);
@@ -94,7 +94,7 @@ test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async 
   const r = await s.call('GET', `/files/${file.cid}`);
   assert.deepEqual([r.status, r.text], [200, text]);
   for (const [name, value] of Object.entries({
-    'content-type': 'text/html',
+    'content-type': 'application/octet-stream',
     'content-length': '25',
     etag: `"${file.cid}"`,
     'accept-ranges': 'bytes',
@@ -122,7 +122,7 @@ test('an extension says the type, whatever the uploader did (14 §2.1)', async (
   const s = await start(t, { types: ['text/*'] });
   const cid = cidOf('a picture');
   assert.equal((await s.put('a picture', { headers: { 'Content-Type': 'text/html' } })).status, 201);
-  for (const [name, type] of [['.webp', 'image/webp'], ['.jpeg', 'image/jpeg'], ['.bin', 'application/octet-stream'], ['.svg', 'text/html'], ['', 'text/html']]) {
+  for (const [name, type] of [['.webp', 'image/webp'], ['.jpeg', 'image/jpeg'], ['.bin', 'application/octet-stream'], ['.svg', 'application/octet-stream'], ['', 'application/octet-stream']]) {
     for (const method of ['GET', 'HEAD']) {
       const r = await s.call(method, `/files/${cid}${name}`);
       assert.deepEqual([r.status, r.headers.get('content-type'), r.headers.get('etag'), r.headers.get('content-security-policy')], [200, type, `"${cid}"`, 'sandbox'], name);
@@ -137,6 +137,18 @@ test('an extension says the type, whatever the uploader did (14 §2.1)', async (
   // Only reading takes one.
   assert.deepEqual(error(await s.call('PUT', `/files/${cid}.webp`, { as: gus, body: utf8('a picture') })), [400, 'invalid']);
   assert.deepEqual(error(await s.call('DELETE', `/files/${cid}.webp`, { as: gus })), [400, 'invalid']);
+});
+
+test('without an extension, the type is what the bytes show, and never what an uploader said (14 §2)', async (t) => {
+  const s = await start(t, { types: ['text/*', 'image/*'] });
+  const pdf = '%PDF-1.7 and the rest';
+  for (const [who, type] of [[gus, 'text/html'], [hal, 'image/png']] as const) {
+    const made = await s.put(pdf, { as: who, headers: { 'Content-Type': type } });
+    assert.deepEqual([made.status, made.json.type], [201, 'application/pdf']);
+  }
+  for (const [name, type] of [['', 'application/pdf'], ['.svg', 'application/pdf'], ['.txt', 'text/plain']]) assert.equal((await s.call('GET', `/files/${cidOf(pdf)}${name}`)).headers.get('content-type'), type, name);
+  const part = await s.call('GET', `/files/${cidOf(pdf)}`, { headers: { Range: 'bytes=9-11' } });
+  assert.deepEqual([part.text, part.headers.get('content-type')], ['and', 'application/pdf'], 'part of it is of the same type');
 });
 
 test('ranges of a file (14 §2)', async (t) => {
@@ -171,7 +183,7 @@ test('an upload that isn\'t what it says leaves nothing (14 §3)', async (t) => 
   assert.deepEqual(error(await s.put('one', { headers: { 'Content-Type': 'text/html' } })), [403, 'refused']);
   assert.equal((await s.call('GET', `/files/${cid}`)).status, 404);
   assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
-  assert.equal((await s.put('one', { headers: { 'Content-Type': 'image/png' } })).json.type, 'image/png');
+  assert.equal((await s.put('one', { headers: { 'Content-Type': 'image/png' } })).status, 201);
   const empty = await s.put('', { headers: { 'Content-Type': 'image/png' } });
   assert.deepEqual([empty.status, empty.json.size], [201, 0]);
   assert.equal((await s.call('GET', `/files/${cidOf('')}`)).text, '');
@@ -368,7 +380,7 @@ test('a relay gets files from where it\'s told, and only what was asked for (14 
   const states = await settled(() => s.keep(files));
   assert.deepEqual(states.map((x) => x.state), ['kept', 'missing', 'missing', 'kept', 'missing']);
   const { json } = await s.call('GET', '/files', { as: gus });
-  assert.deepEqual(json.files.map((f: { type: string }) => f.type), ['image/png', 'image/png']);
+  assert.deepEqual(json.files.map((f: { type: string }) => f.type), ['application/octet-stream', 'application/octet-stream']);
   assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
   const before = asked;
   assert.equal((await s.keep([named('good')], [from], hal))[0]!.state, 'kept');

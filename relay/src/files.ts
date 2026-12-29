@@ -24,6 +24,8 @@ import {
   readFileName,
   readKeepRequest,
   takesType,
+  TYPE_BYTES,
+  typeOfBytes,
   type BoundRequest,
   type ErrorBody,
   type ErrorCode,
@@ -171,16 +173,18 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     return r;
   }
 
-  /** Write bytes to a new file, of at most `max`, and give where it is, its size and its hash in hex. */
-  async function receive(from: Readable, max: number, signal?: AbortSignal): Promise<{ path: string; size: number; hash: string }> {
+  /** Write bytes to a new file, of at most `max`, and give where it is, its size, its hash in hex and the type they show (14 §2). */
+  async function receive(from: Readable, max: number, signal?: AbortSignal): Promise<{ path: string; size: number; hash: string; type: string }> {
     const path = store.temporary();
     const hash = createHash('sha256');
     let size = 0;
+    let start = Buffer.alloc(0);
     const count = new Transform({
       transform(chunk: Buffer, _, next) {
         size += chunk.length;
         if (size > max) return next(new Refusal('too-large', `at most ${max} bytes more are taken`));
         hash.update(chunk);
+        if (start.length < TYPE_BYTES) start = Buffer.concat([start, chunk.subarray(0, TYPE_BYTES - start.length)]);
         next(null, chunk);
       },
     });
@@ -190,7 +194,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
       rmSync(path, { force: true });
       throw err;
     }
-    return { path, size, hash: hash.digest('hex') };
+    return { path, size, hash: hash.digest('hex'), type: typeOfBytes(start) };
   }
 
   // -------------------------------------------------------------------------
@@ -210,8 +214,8 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
 
   const REASONS: Partial<Record<ErrorCode, string>> = { blocked: 'this relay won\'t have this file', 'too-large': 'it\'s larger than this relay takes, or than there\'s room for' };
 
-  /** An upload's media type: what its `Content-Type` says, without parameters. */
-  function typeOf(header: string | undefined): string {
+  /** The media type that a `Content-Type` says, without parameters: only for whether the file is taken (14 §7). */
+  function saidType(header: string | undefined): string {
     const type = header?.split(';')[0]!.trim().toLowerCase() ?? '';
     return MEDIA_TYPE.test(type) ? type : 'application/octet-stream';
   }
@@ -219,7 +223,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   // -------------------------------------------------------------------------
   // Endpoints
 
-  /** `GET /files/<cid>` (14 §2), as the type its extension stands for, if it has one that does. */
+  /** `GET /files/<cid>` (14 §2), as the type its extension stands for, or else what its bytes show. */
   async function read(req: IncomingMessage, res: ServerResponse, name: string): Promise<void> {
     const { cid, type } = readFileName(name);
     const file = store.get(cid);
@@ -246,7 +250,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     if (req.headers['content-encoding']) throw new Refusal('invalid', 'a file is sent as it is, without Content-Encoding', { status: 415 });
     // What the token's body is must be the file, unless that's empty, which is seen once it's here.
     if (bound?.cid !== undefined && bound.cid !== cid) throw otherBody();
-    const type = typeOf(req.headers['content-type']);
+    const type = saidType(req.headers['content-type']);
     if (!takesType(info, type)) throw new Refusal('refused', `this relay doesn't take ${type}`);
     const length = req.headers['content-length'];
     const already = () => store.kept(author, cid) !== undefined;
@@ -260,7 +264,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
       if (bound && (bound.cid === undefined) !== (got.size === 0)) throw otherBody();
       if (got.hash !== hex(cidHash(cid))) throw new Refusal('invalid', 'the body isn\'t what the CID names');
       check(got.size);
-      store.add(cid, { size: got.size, type }, got.path);
+      store.add(cid, { size: got.size, type: got.type }, got.path);
     } catch (err) {
       rmSync(got.path, { force: true });
       throw err;
@@ -326,7 +330,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
         // Its template is checked, which over http it would fail.
         const url = c.loopback ? fileUrl(mirror.replace(/^http:/, 'https:'), cid).replace(/^https:/, new URL(mirror).protocol) : fileUrl(mirror, cid);
         const remote = await openRemote(url, f.size, c.loopback, stop.signal);
-        const type = typeOf(remote.headers['content-type']);
+        const type = saidType(remote.headers['content-type']);
         if (!takesType(info, type)) {
           remote.on('error', () => {});
           remote.destroy();
@@ -337,7 +341,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
           rmSync(got.path, { force: true });
           continue;
         }
-        store.add(cid, { size: got.size, type }, got.path);
+        store.add(cid, { size: got.size, type: got.type }, got.path);
         for (const identity of f.by) store.keep(identity, cid, o.now());
         return;
       } catch {

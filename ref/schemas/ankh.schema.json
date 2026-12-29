@@ -3536,10 +3536,10 @@
         },
         "type": {
           "type": "string",
-          "description": "Its media type, as an uploader said.",
+          "description": "The media type it’s read as without an extension.",
           "externalDocs": {
-            "description": "14 §2",
-            "url": "../../spec/14-files.md#2-reading"
+            "description": "14 §3",
+            "url": "../../spec/14-files.md#3-uploading"
           }
         },
         "uploaded": {

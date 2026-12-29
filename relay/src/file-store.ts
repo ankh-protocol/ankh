@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { timestamp, type KeptFile } from '../../ref/src/index.ts';
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const SCHEMA = `
 CREATE TABLE files (cid TEXT PRIMARY KEY, size INTEGER NOT NULL, type TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE keeps (
@@ -21,7 +21,7 @@ CREATE INDEX keeps_cid ON keeps (cid);
 CREATE TABLE blocked (cid TEXT PRIMARY KEY) WITHOUT ROWID;
 `;
 
-/** A file the relay has, whoever keeps it. */
+/** A file the relay has, whoever keeps it, and the type that its bytes show (14 §2). */
 export interface Stored {
   size: number;
   type: string;
@@ -68,7 +68,7 @@ export class FileStore {
     return this.sql('SELECT size, type FROM files WHERE cid = ?').get(cid) as Stored | undefined;
   }
 
-  /** Have a file, whose bytes at `from` were checked. If it's there already, its type stays as it was. */
+  /** Have a file, whose bytes at `from` were checked. */
   add(cid: string, file: Stored, from: string): void {
     mkdirSync(join(this.dir, cid.slice(-2)), { recursive: true });
     renameSync(from, this.path(cid));

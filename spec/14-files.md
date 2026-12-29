@@ -71,8 +71,13 @@ Cross-Origin-Resource-Policy: cross-origin
   from those bytes, and ranges themselves are never compressed.
 - **The bytes never change**, so answers can be cached for good, as above. A
   relay MUST NOT resize, convert or strip a file.
-- **`Content-Type` is what the extension says** (§2.1), or else what an uploader
-  said, or `application/octet-stream`. Only the CID is sure. Clients go by the type in the record, and by its `size`
+- **`Content-Type` is what the extension says** (§2.1). Without one that's listed
+  there, it's what the file's own bytes show, if the relay can tell, or else
+  `application/octet-stream`:
+  - A relay SHOULD tell the types of that table that start with bytes of their own,
+    such as `image/png`. It MUST NOT give any type that isn't in the table.
+  - It MUST NOT be what an uploader said.
+- Only the CID is sure. Clients go by the type in the record, and by its `size`
   ([Media and emoji](../kinds/media.md#reading)).
 - **A file is someone else's**, and may be a web page. Every answer with one
   MUST have the last three headers above, so that a browser that opens it runs
@@ -84,7 +89,7 @@ Cross-Origin-Resource-Policy: cross-origin
 
 `GET` and `HEAD` also take a file's CID with an extension: a `.`, and 1 to 8 of
 `a`–`z` and `0`–`9`. One in this table says what `Content-Type` the answer MUST
-have, whatever an uploader said:
+have, whatever the bytes show:
 
 | Extension | `Content-Type` |
 | --- | --- |
@@ -161,6 +166,10 @@ The body is the file, as it is: with `Content-Encoding` it's refused, with `415`
   without it, with `411`.
 - **What a token is good for is checked as the upload starts.** One that expires
   before it's done is still good for it.
+- **The upload's `Content-Type` says only whether the relay takes it** (§7). The
+  relay keeps it for nothing else.
+- `type` is what the file is read as without an extension (§2), so it may not be
+  what was sent.
 - `uploaded` is when the file was first kept for the identity.
 
 **Resuming:** a relay MAY let an upload that broke off go on from where it was,

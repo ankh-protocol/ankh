@@ -78,6 +78,36 @@ export const FILE_EXTENSIONS: Readonly<Record<string, string>> = {
   zip: 'application/zip',
 };
 
+/** How many of a file's first bytes `typeOfBytes` looks at. */
+export const TYPE_BYTES = 64;
+
+/** What files of a type start with, a `.` being any byte. Each is long enough that no other file does by chance. */
+const STARTS: readonly (readonly [RegExp, string])[] = [
+  [/^....ftyp(avif|avis)/s, 'image/avif'],
+  [/^GIF8[79]a/, 'image/gif'],
+  [/^\xff\xd8\xff/, 'image/jpeg'],
+  [/^\0\0\0\x0cJXL \r\n\x87\n/, 'image/jxl'],
+  [/^\x89PNG\r\n\x1a\n/, 'image/png'],
+  [/^RIFF....WEBP/s, 'image/webp'],
+  [/^....ftypqt {2}/s, 'video/quicktime'],
+  [/^....ftyp(iso[m2-9]|mp4[12]|avc1|dash|M4V )/s, 'video/mp4'],
+  [/^\x1a\x45\xdf\xa3.*\x42\x82.webm/s, 'video/webm'],
+  [/^fLaC/, 'audio/flac'],
+  [/^....ftypM4A /s, 'audio/mp4'],
+  [/^ID3/, 'audio/mpeg'],
+  [/^OggS.{24}(OpusHead|\x01vorbis)/s, 'audio/ogg'],
+  [/^RIFF....WAVE/s, 'audio/wav'],
+  [/^%PDF-/, 'application/pdf'],
+  [/^(\xef\xbb\xbf)?WEBVTT[ \t\r\n]/, 'text/vtt'],
+  [/^PK\x03\x04/, 'application/zip'],
+];
+
+/** The media type that a file is read as without an extension (14 §2), by its first `TYPE_BYTES` bytes. */
+export function typeOfBytes(start: Uint8Array): string {
+  const text = String.fromCharCode(...start.subarray(0, TYPE_BYTES));
+  return STARTS.find(([pattern]) => pattern.test(text))?.[1] ?? 'application/octet-stream';
+}
+
 /**
  * Where the relay at a base URL has a file (14 §1), with the extension of its media type, if that's given and has one
  * (14 §2.1). Leave out the type of what's in an encrypted file: its relay isn't to know (06 §3).

@@ -138,9 +138,9 @@ meanwhile. Caches in front of it have to be cleared too.
   again, is only in memory: a relay that stops loses it.
 - **Files** ([`src/files.ts`](src/files.ts)) are in a folder, with a database of their own
   for who keeps what. An upload is hashed as it's written to `new/` there, and moves to its
-  place, named by its CID, only once that's right. It has the media type of whoever
-  uploaded it first, unless its URL has an extension that says another
-  ([14 §2.1](../spec/14-files.md#21-extensions)). It gets 8 from elsewhere at once, and 2
+  place, named by its CID, only once that's right. Its media type is
+  what its URL's extension says, or else what its first bytes show
+  ([14 §2](../spec/14-files.md#2-reading)), which is told once, as it arrives. It gets 8 from elsewhere at once, and 2
   for one identity. What waits is in memory, so a restart forgets it. A kind's definition
   is read from the relay's records, even if it's uploaded too. Whoever has files here isn't
   idle, and transfers don't count as `busy`. It keeps files until they're deleted, and can't

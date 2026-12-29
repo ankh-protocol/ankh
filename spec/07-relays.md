@@ -367,7 +367,7 @@ ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
 - **Clients SHOULD ask for it with `.json`** ([14 §2.1](14-files.md#21-extensions)),
   as a host of static files knows its type only by that.
 - Its type is always `application/json`, whatever the extension, with none too,
-  and whatever an uploader said if the relay stores files.
+  and if it was uploaded as a file too.
 - **Uploading one teaches a relay nothing.** It learns kinds only from records
   (§2).
 - MUST keep the definitions a record came with while it holds the record:

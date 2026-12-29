@@ -58,7 +58,7 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   const { paths } = (await r.call('GET', '/openapi.json')).json;
   assert.ok(paths['/query'] && paths['/files/{cid}'].put);
   const made = await r.put('a picture', { headers: { 'Content-Type': 'image/webp' } });
-  assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'image/webp', r.url + pathOf('a picture')]);
+  assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'application/octet-stream', r.url + pathOf('a picture')]);
   assert.ok(existsSync(join(r.dir, 'relay.db-files', 'files.db')));
 
   const read = await r.call('GET', `${pathOf('a picture')}.webp`, { headers: { Range: 'bytes=2-' } });
