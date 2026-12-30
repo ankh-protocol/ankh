@@ -8,7 +8,7 @@ import { logOut } from './dialogs';
 import { accounts, face, short, use } from './index';
 import { showSecret } from './secret';
 
-const button = document.querySelector<HTMLButtonElement>('.who')!;
+const button = document.querySelector<HTMLButtonElement>('.account-button')!;
 const menu = document.getElementById('who-menu')!;
 
 function item(tag: 'a' | 'button', icon: string | HTMLElement, text: string, f?: () => void): HTMLElement {
