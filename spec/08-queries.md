@@ -175,6 +175,10 @@ POST /query?after=<cursor>
 - No `next` means the end. Short or empty pages may still have `next`.
 - Cursors are opaque, URL-unreserved, valid for their query only. Relays MUST
   make them a position (sort value, `published` and `id`), not an offset.
+- That position may be of a record that whoever asks can't read (§12), as where
+  a relay stopped reading. So relays MUST encrypt it, or keep it and give a
+  random name for it. They MUST refuse a cursor of another query as `invalid`.
+  `limit`, `fields` and `include` may change from page to page.
 - Records arriving before the position are missed; streams (§10) miss nothing.
 - Sorted by a relay's own field ([02 §4.8](02-records.md#48-a-relays-own)), a record
   whose value changed since the last page may come again, or be missed. Clients leave

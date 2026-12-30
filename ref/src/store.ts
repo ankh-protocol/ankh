@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, NOBODY, parseKey, rootOf } from './algs.ts';
-import { AnkhError, b64u, canonical, cidType, fail, isCid, isObject, isTimestamp, timestamp, utf8 } from './codec.ts';
+import { AnkhError, canonical, cidType, fail, isCid, isObject, timestamp } from './codec.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, revocationOf, sizeOf, timeOf, sinceOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
@@ -77,6 +77,7 @@ import {
   type Scalar,
 } from './query.ts';
 import { Counts } from './counts.ts';
+import { decodeCursor, encodeCursor } from './cursor.ts';
 import { Splits, withoutTimes, type ReadEntries } from './splits.ts';
 import { isStale, Joins, rulesOut, type Found as Joined } from './joins.ts';
 import { readPublishRequest, type PublishRequest } from './publish.ts';
@@ -212,21 +213,6 @@ export interface Page {
   included?: Answer[];
   incomplete?: true;
   next?: string;
-}
-
-/** A cursor (08 §5): a position in a query's order, as base64url of its canonical JSON. */
-export function encodeCursor(p: Position): string {
-  return b64u.encode(utf8(canonical([p.value ?? null, p.id, ...(p.published === undefined ? [] : [p.published])])));
-}
-
-export function decodeCursor(s: string): Position {
-  try {
-    const [value, id, published] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string, string?];
-    if (typeof id !== 'string' || !isCid(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) || (published !== undefined && !isTimestamp(published))) throw new Error();
-    return { value: value ?? undefined, id, ...(published === undefined ? {} : { published }) };
-  } catch {
-    fail('invalid', 'not a cursor this relay made');
-  }
 }
 
 /** How a query is read: its filter resolved, its order, and how much may be read. */
@@ -1397,7 +1383,7 @@ export class Store {
     if (q.limit === 0) fail('invalid', 'a page has a limit of at least 1; 0 is for a subscription to what arrives');
     const { read: r, includes } = this.prepareAll(q, limits, o.viewer);
     const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
-    let { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
+    let { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(this.backend.cursorKey(), q, o.after));
     const gather = () => this.gather(rows.map((row) => row.record), includes, limits, new Set(rows.map((row) => row.record.id)));
     let more = gather();
     while (more.over && rows.length > 1) {
@@ -1409,7 +1395,7 @@ export class Store {
       records: rows.map((row) => project(row.record, q.fields, r.meta)),
       ...(q.include ? { included: more.found.map((f) => project(f.record, f.fields, this.metaOf)) } : {}),
       ...(more.over ? { incomplete: true as const } : {}),
-      ...(next ? { next: encodeCursor(next) } : {}),
+      ...(next ? { next: encodeCursor(this.backend.cursorKey(), q, next) } : {}),
     };
   }
 

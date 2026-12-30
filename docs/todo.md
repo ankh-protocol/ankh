@@ -97,6 +97,12 @@ Chapter 15 is an experimental draft until these are settled:
   reference relay refuses those that read over 50,000, which nothing allows. A
   limit on records read means little to a client. Estimates would do for
   counts, but not for subqueries.
+- **Records passed over show that they're there.** Nobody but their readers finds a
+  record of a kind with `readers`, or an unlisted one, but reading past it counts toward
+  what a relay reads for a page. So a short page tells that there was one, and by asking
+  for other times, when ([rationale](rationale.md#cursors-are-encrypted)). A relay could
+  keep these out of what it reads for a filter that doesn't name their kind. It would
+  still show to someone who names the kind, and isn't among the readers.
 - **One order for the whole relay?** `meta.seq` only goes up, across all a
   relay stores ([02 §4.2](../spec/02-records.md#42-metaseq)). That's simple on
   one server. On many, each write waits for all to agree on a number. An order

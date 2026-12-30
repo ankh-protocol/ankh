@@ -105,6 +105,8 @@ CREATE INDEX IF NOT EXISTS bin_binned ON bin (binned);
 CREATE TABLE IF NOT EXISTS bin_of (who TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (who, id)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS bin_of_id ON bin_of (id);
 CREATE TABLE IF NOT EXISTS rollbacks (key TEXT PRIMARY KEY, author TEXT NOT NULL, after INTEGER NOT NULL, upto INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS cursor_key (key BLOB NOT NULL);
+INSERT INTO cursor_key SELECT randomblob(32) WHERE NOT EXISTS (SELECT 1 FROM cursor_key);
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS scheduled (identity TEXT NOT NULL, id TEXT NOT NULL, time TEXT NOT NULL, failed TEXT, json TEXT NOT NULL, PRIMARY KEY (identity, id));
@@ -431,6 +433,7 @@ export interface SqliteOptions {
 
 export class SqliteBackend implements Backend {
   readonly db: DatabaseSync;
+  private readonly key: Uint8Array;
   private readonly statements = new Map<string, StatementSync>();
   private depth = 0;
   private readonly rank: boolean;
@@ -445,6 +448,7 @@ export class SqliteBackend implements Backend {
     if (made && version !== SCHEMA_VERSION) throw new Error(`${path} was made by another version of the relay; move it aside and start a new one`);
     this.db.exec(SCHEMA);
     this.db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    this.key = (this.db.prepare('SELECT key FROM cursor_key').get() as { key: Uint8Array }).key;
   }
 
   close(): void {
@@ -725,6 +729,10 @@ export class SqliteBackend implements Backend {
 
   endRollback(key: string): void {
     this.st('DELETE FROM rollbacks WHERE key = ?').run(key);
+  }
+
+  cursorKey(): Uint8Array {
+    return this.key;
   }
 
   definition(kind: string): Definition | undefined {

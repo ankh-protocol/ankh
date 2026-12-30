@@ -159,7 +159,9 @@ proxy answer with a file of your own, before `handle @nostr`:
   table, with a row for each record and algorithm, so another algorithm takes no other
   schema. Under 1,000 matches of a size, or of some bits of work, are found by an index. Otherwise SQL passes over what doesn't match, without
   loading it, and says so, as that counts toward `maxRead`.
-- **Pages:** cursor = last sort value + id, so nothing repeats or skips. Each
+- **Pages:** cursor = last sort value, `published` and id, so nothing repeats or skips,
+  encrypted with a random key that the database keeps. A new database refuses the
+  cursors of the one before. Each
   starts in the index where the last ended, so a deep one costs the same.
 - **Counts:** in SQL when exact, else by reading records. One of 1,000 or
   more is then kept up to date in memory

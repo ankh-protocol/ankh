@@ -274,6 +274,49 @@ test('a page that reads its limit of records without finding enough ends short, 
   assert.deepEqual(all, mem.query(q).map((e) => e.id));
 });
 
+test('a cursor tells nothing of a record that whoever asks can\'t read, and outlives a restart (08 §5)', () => {
+  const [ann, ben] = [people[0]!, people[1]!];
+  const dir = mkdtempSync(join(tmpdir(), 'ankh-cursor-'));
+  try {
+    const open = () => {
+      const backend = new SqliteBackend(join(dir, 'relay.db'));
+      return { backend, store: new Store(() => NOW, { backend, maxRead: { page: 5, set: 1_000 } }) };
+    };
+    const { backend, store } = open();
+    for (const d of [DEFINITIONS.notes, DEFINITIONS.statement]) teach(store, d);
+    const said = record(ann, { at: 1, body: text('For all.') });
+    const hidden = Array.from({ length: 12 }, (_, i) => record(ben, { kind: K.notes, slot: '', at: 100 + i, published: 100 + i }));
+    // Signatures, and bodies, are checked elsewhere.
+    for (const e of [ann.issue(0), said, ...hidden]) assert.ok(store.put(e).ok);
+    const q = { where: { published: { $gte: said.published } }, versions: 'all', limit: 3 };
+    const { records, next } = store.page(q);
+    assert.deepEqual(records, []);
+    assert.equal(store.page(q).next, next, 'the same each time');
+    const bytes = Buffer.from(next!, 'base64url').toString('latin1');
+    for (const e of hidden) for (const x of [e.id, e.published]) assert.ok(!bytes.includes(x));
+    const changed = `${next!.slice(0, 100)}${next![100] === 'A' ? 'B' : 'A'}${next!.slice(101)}`;
+    for (const other of [{ where: { author: ann.identity } }, { sort: { published: 1 } }, { versions: 'current' }, { distinct: 'author' }, { accept: { cid: [] } }]) {
+      assert.throws(() => store.page({ ...q, ...other }, { after: next }), { code: 'invalid', message: /for this query/ }, JSON.stringify(other));
+    }
+    for (const same of [{ limit: 1 }, { fields: { id: 1 } }]) assert.deepEqual(store.page({ ...q, ...same }, { after: next }).records, []);
+    const readable = Buffer.from(JSON.stringify([hidden[0]!.published, hidden[0]!.id])).toString('base64url');
+    for (const after of [changed, readable]) assert.throws(() => store.page(q, { after }), { code: 'invalid' });
+    backend.close();
+
+    const again = open();
+    const found: unknown[] = [];
+    for (let after = next; after; ) {
+      const p = again.store.page(q, { after });
+      found.push(...p.records.map((e) => e.id));
+      after = p.next;
+    }
+    assert.deepEqual(found, [said.id]);
+    again.backend.close();
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
 test('a deleted address can\'t come back, and the current version is kept as versions arrive and go', () => {
   const { sql, mem } = world();
   for (const s of [mem, sql]) {

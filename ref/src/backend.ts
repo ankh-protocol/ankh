@@ -4,6 +4,7 @@
 // query, which the Store checks one by one. `MemoryBackend` keeps everything
 // in maps; a relay keeps it in a database (see relay/).
 
+import { randomBytes } from '@noble/hashes/utils.js';
 import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
 import { compareStrings, type Filter, type Scalar } from './query.ts';
 import type { Counted } from './counts.ts';
@@ -141,6 +142,8 @@ export interface Backend {
   /** Begin one, or say how far it is, in place of the key's before. */
   setRollback(r: Rollback): void;
   endRollback(key: string): void;
+  /** A random key of 32 bytes for cursors (08 §5), the same for as long as it keeps what it holds. */
+  cursorKey(): Uint8Array;
   /** Kinds learned from their definitions (07 §2, §4). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
@@ -236,6 +239,7 @@ export class MemoryBackend implements Backend {
   private readonly deletions = new Map<string, Set<string>>();
   private readonly bins = new Map<string, Binned & { at: number; rolled: boolean; marked?: boolean; deleters: readonly string[] }>();
   private readonly rolling = new Map<string, Rollback>();
+  private readonly key = randomBytes(32);
   /** Who may delete each record held besides its author, if anyone. */
   private readonly deleters = new Map<string, readonly string[]>();
   /** How far along their kinds' ratchets records are, if at all (04 §1). */
@@ -377,6 +381,10 @@ export class MemoryBackend implements Backend {
 
   endRollback(key: string): void {
     this.rolling.delete(key);
+  }
+
+  cursorKey(): Uint8Array {
+    return this.key;
   }
 
   definition(kind: string): Definition | undefined {

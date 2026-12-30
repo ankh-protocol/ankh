@@ -2052,6 +2052,29 @@ without counting anything twice.
 - Relays had to hash every match for each count: 0.3 s of blocking for 70,000,
   and seconds for a million, to answer clients who mostly ask one relay.
 
+### Cursors are encrypted
+
+**Whoever gets a cursor can't read where it is** ([08 §5](../spec/08-queries.md#5-paging)).
+
+- It's the place of the last record that a relay read, not the last it sent. A relay may
+  stop after so many records though it found nothing to send. If it stopped at someone's
+  private message, a readable cursor would give anyone its id and time.
+- Encrypted with a key of the relay's own, it needs nothing kept for each page, and can be
+  the same each time, so pages can be cached.
+- It's good for one query. In another, over records of one's own, it would show which of
+  them come after the hidden one.
+
+The cost: it's 400 characters long, or more if the sort value is long, which shows that
+value's length to within a power of two.
+
+**It doesn't hide that there was something to pass over.** An empty page with a `next` says so.
+Whoever has as many private records of their own as a relay reads for a page can ask for
+theirs and someone else's from some time on. Whether there's a `next` then tells if the other
+has a record since. If the page after it is empty, that record is hidden. Asking again with
+other times finds when it was made, to the millisecond. In a query sorted by a field,
+publishing records around the cursor narrows down the hidden value.
+That's [still open](todo.md#requests).
+
 ### One of each author
 
 **A query can ask for only the first match of each author, and a count for how
