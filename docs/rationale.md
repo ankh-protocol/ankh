@@ -1160,6 +1160,12 @@ Rejected:
   `"status": "deleted"`, would have to say what happens when it changes back.
   So a kind that deletes is regular, and never expires, or is deleted but
   [with everything else](#deleting-everything-takes-the-root).
+- **It reaches nothing published after it**, whether it names an id or an address. An id
+  is of one record, so its time might seem not to matter. But an erasure takes earlier
+  deletions with it ([below](#deleting-everything-takes-the-root)). If one had deleted a
+  record published after the erasure, relays that got the erasure first would have that
+  record, and others wouldn't, for good. This way, whatever a deletion reaches, a later
+  erasure by the same identity does too, so the order they arrive in changes nothing.
 - `meta.deletes` does what the one kind id did: finds every deletion, to copy
   or explain it, and limits keys. It is the one `meta` path `allow` takes, as
   the record and its definition fix it and every verifier has both.

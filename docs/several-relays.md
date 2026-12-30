@@ -216,8 +216,8 @@ some have, ask those that lack it whether something deleted it
 { "where": { "meta.deletes": { "$in": ["ankh:did:key:uoCQ1CJy…dKsw/<post>/p6yqcueapkm3x", "did:key:uoCQ1CJy…dKsw"] } }, "limit": 100 }
 ```
 
-Check that a deletion is valid, that its author may delete the record, and if it
-names an address or an author, that its `published` isn't before the record's
+Check that a deletion is valid, that its author may delete the record, and
+that its `published` isn't before the record's
 ([04 §5](../spec/04-versions.md#5-deletion)). Then leave the record out, unless a stolen
 key signed the deletion, and it was undone
 ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)).

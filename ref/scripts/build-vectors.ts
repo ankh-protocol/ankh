@@ -1793,6 +1793,8 @@ function keyVectors() {
   const mute2 = byIvy(601_100, K.mute, mute1.slot!, { subject: 'https://example.com/why-ankh' }, mute1);
   const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_200), body: { content: 'Never mind.' } });
   const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_300), body: { ids: [judyNote.id, v1.id] } });
+  const judyLater = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_350), body: { content: 'From a clock that runs ahead.' } });
+  const judyDeletesEarly = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_340), body: { ids: [judyLater.id] } });
   const ivyDeletes = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: DELETION_KIND, published: at(601_400), body: { addresses: [uriOf(v1)] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
   for (const e of [...keyRecords, judyKey]) publisher.put(e);
@@ -1821,6 +1823,8 @@ function keyVectors() {
     step('the first version of it again, sent by Judy: duplicate, without the current version', mute1, judy.identity),
     step('a deletion by Judy of a note of Judy\'s that the relay never had, and of a version of Ivy\'s post: taken', judyDeletes),
     step('that note: deleted', judyNote, judy.identity),
+    step('a deletion by Judy dated before the note it names: taken, and deletes nothing', judyDeletesEarly),
+    step('that note: taken', judyLater, judy.identity),
     step('Ivy\'s post again: duplicate, as nobody else\'s deletion reaches it', v2c),
     step('a deletion of the post by Ivy', ivyDeletes),
     step('the latest of its edits again: deleted', v2c, ivy.identity),
@@ -1856,7 +1860,7 @@ function keyVectors() {
     arrives('another', 20, oops),
     arrives('an essay', 30, mine),
     arrives('a deletion of the second note', 40, byPhone(40, DELETION_KIND, { ids: [oops.id] })),
-    arrives('by the thief: a deletion of the first note, dated before it', 110, byPhone(5, DELETION_KIND, { ids: [hello.id] })),
+    arrives('by the thief: a deletion of the first note, dated before the theft', 110, byPhone(15, DELETION_KIND, { ids: [hello.id] })),
     arrives('by the thief: an edit of the essay', 120, byPhone(120, K.essay, { title: 'Theirs' }, { slot: 'about', edits: mine })),
     arrives('by the thief: a note, dated before the theft', 130, byPhone(15, K.note, { content: 'Buy my coin.' })),
     arrives('the key revoked, since after Judy\'s own deletion: what the thief did is undone', 200, stolenSince(100, 200)),

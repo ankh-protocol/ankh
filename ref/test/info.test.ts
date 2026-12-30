@@ -132,7 +132,7 @@ test('a relay drops what it has kept as long as its rule says: an address with a
   };
   const old = put(record(ann, { at: 1, body: text('old') }));
   const kept = put(record(ann, { at: 2, body: text('kept', { topics: ['keep'] }) }));
-  const deletion = put(record(ann, { kind: DELETION_KIND, at: 3, body: { ids: [record(ann, { at: 9, body: text('gone') }).id] } }));
+  const deletion = put(record(ann, { kind: DELETION_KIND, at: 3, body: { ids: [record(ann, { body: text('gone') }).id] } }));
   const first = put(record(ann, { slot: 'edited', at: 4 }));
   now += 20 * DAY;
   const second = put(record(ann, { slot: 'edited', at: 7, edits: first }));

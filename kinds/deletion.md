@@ -31,7 +31,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `ids` | `array` of `id` | no | Records without a slot to delete, by id, up to 256 |
+| `ids` | `array` of `id` | no | Records without a slot to delete, by id, up to 256, if published no later than the deletion |
 | `addresses` | `array` of `address` | no | Addresses to delete, up to 256, with every version there up to the deletion's `published` |
 | `content` | `string` | no | Why, for people, up to 1,000 characters |
 
@@ -41,6 +41,8 @@ It has `ids`, `addresses` or both.
 
 - **It's public**, whatever it deletes: anyone sees who deleted which id or address, and an
   address shows a kind and a slot.
+- **Date it no earlier than what it deletes**, or it does nothing. If the clock is behind,
+  as after deleting on one device what another just published, use the record's `published`.
 - Publish it wherever the record went, other people's homes among them
   ([11 §3](../spec/11-homes.md#3-publishing)).
 - It doesn't reach copies that people kept, or relays that never get it.

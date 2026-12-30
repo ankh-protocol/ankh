@@ -774,7 +774,11 @@ export class Store {
     if (gone) return 'its author\'s records, or those of someone who may delete it, were deleted after it was published';
     if (!isAddressable(e)) {
       // A deletion that came first counts if its author is one who may delete the record.
-      return this.deletersOf(e).some((who) => this.backend.deletion(e.id, who) !== undefined) ? 'the record was deleted' : undefined;
+      const deleted = this.deletersOf(e).some((who) => {
+        const at = this.backend.deletion(e.id, who);
+        return at !== undefined && e.published <= at;
+      });
+      return deleted ? 'the record was deleted' : undefined;
     }
     // A deletion of an address goes by when it was first published, which its edits keep (04 §5).
     const deletedAt = this.backend.deletion(addressOf(e));
@@ -873,8 +877,8 @@ export class Store {
   private applyDeletion(d: AnkhRecord, { ids, addresses, identities }: Deleted): void {
     for (const id of ids) {
       const e = this.backend.get(id)?.record;
-      // An id names a regular record, which the deletion's author may delete.
-      if (e && !isAddressable(e) && this.deletersOf(e).includes(d.author)) this.depart(e, true, { rolled: false });
+      // An id names a regular record, published no later than the deletion, whose author may delete it.
+      if (e && !isAddressable(e) && e.published <= d.published && this.deletersOf(e).includes(d.author)) this.depart(e, true, { rolled: false });
     }
     this.removeAddresses(addresses, d.published);
     for (const who of identities) this.removeAll(d, who);

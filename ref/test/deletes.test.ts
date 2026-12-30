@@ -167,6 +167,28 @@ test('an erasure deletes all its author may, everywhere, and refuses it again (0
   assert.ok(s.get(again.id));
 });
 
+test('a deletion reaches nothing published after it, so what is left doesn\'t depend on the order of arrival (04 §5)', () => {
+  const early = record(gina, { at: 12, body: text('Before all of them.') });
+  const between = record(gina, { at: 15, body: text('Between the deletions.') });
+  const late = record(gina, { at: 20, body: text('From a clock that runs ahead.') });
+  const dated = record(gina, { kind: DELETION_KIND, at: 16, body: { ids: [early.id, between.id, late.id] } });
+  const again = record(gina, { kind: DELETION_KIND, at: 14, body: { ids: [between.id, late.id] } });
+  const permutations = <T>(xs: T[]): T[][] => (xs.length === 0 ? [[]] : xs.flatMap((x, i) => permutations(xs.toSpliced(i, 1)).map((rest) => [x, ...rest])));
+  const left = (all: AnkhRecord[]) =>
+    new Set(permutations(all).map((order) => {
+      const s = store();
+      for (const e of order) assert.ok(['ok', 'deleted'].includes(code(s.publish(e))));
+      return ids(all.filter((e) => s.get(e.id))).join();
+    }));
+  // The latest deletion counts, whichever came last.
+  assert.deepEqual(left([between, late, dated, again]), new Set([ids([late, dated, again]).join()]));
+  const vanish = erasure(gina, 15);
+  assert.deepEqual(left([early, late, dated, vanish]), new Set([ids([late, dated, vanish]).join()]));
+  // At the same time as the record, it reaches it.
+  const same = record(gina, { kind: DELETION_KIND, at: 20, body: { ids: [late.id] } });
+  assert.deepEqual(left([late, vanish, same]), new Set([ids([vanish, same]).join()]));
+});
+
 test('no one deletes another\'s records by naming them, whatever the kind', () => {
   const s = store();
   const refused = (e: AnkhRecord, why: RegExp) => {

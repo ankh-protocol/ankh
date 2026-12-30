@@ -51,7 +51,7 @@ test('what a stolen key deleted, edited and wrote is undone, by when it was rece
 
     // Stolen at 50 s. The thief backdates what they can.
     const theirs = [
-      delIds([kept.id], 100),
+      delIds([kept.id], 1_500),
       record(nia, { slot: 'about', at: 60_000, edits: v1, body: { title: 'Buy my coin' } }),
       delAddresses([addressOf(byLaptop)], 61_000),
       record(nia, { at: 2_500, body: text('A scam.') }),
