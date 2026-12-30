@@ -45,8 +45,6 @@ export interface Section {
   about: string;
   /** Its pages from the repository's Markdown, in reading order. The tools have none: tools.ts lists them. */
   contents: (Part | Page)[];
-  /** Whether its parts are folded in the sidebar, but for the one that's open: for a section with many pages. */
-  folds?: true;
 }
 
 const spec = (name: string, sign: SignName): Page => ({ src: `spec/${name}.md`, path: `/spec/${name}/`, sign });
@@ -94,10 +92,8 @@ export const SECTIONS: Section[] = [
     sign: 'Y3',
     realm: 'bloom',
     about: 'What people make with it: posts, reactions, private rooms, websites. Anyone can add more.',
-    folds: true,
     contents: [
       { src: 'kinds/README.md', path: '/kinds/', sign: 'Y3', adds: 'examples' },
-      { part: 'For every kind' },
       kind('design', 'C19'),
       kind('fields', 'M20'),
       kind('media', 'Y7'),

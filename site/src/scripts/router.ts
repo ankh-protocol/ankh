@@ -61,15 +61,7 @@ document.addEventListener('astro:before-swap', (event) => {
     let same = false;
     if (sidebar && theirs) {
       document.querySelector('main')!.replaceWith(next.querySelector('main')!);
-      const part = () => sidebar.querySelector(`[${CURRENT}='page']`)?.closest('details');
-      const left = part();
       same = mark('.sidebar a', next);
-      // The part that the page is in unfolds, in place of the one that was left. Others stay as the reader has them.
-      const entered = part();
-      if (same && left !== entered) {
-        if (left) left.open = false;
-        if (entered) entered.open = true;
-      }
       if (!same) {
         sidebar.replaceChildren(...theirs.childNodes);
         sidebar.scrollTop = 0;
