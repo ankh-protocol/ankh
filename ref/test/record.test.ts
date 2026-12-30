@@ -237,9 +237,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   assert.equal(post(text('hi', { topics: ['a', 'b'] })).valid, true);
   assert.match(reason(post({})), /body: missing content/);
   assert.match(reason(check(record(dave, { kind: K.repost, slot: subjectSlot(dave.identity), body: { subject: dave.identity, title: 'x' } }))), /body: unknown member title/);
-  // The bodies people read are open to what apps add, which only follows 02 §3 (kinds/fields.md#an-apps-own-fields).
-  assert.equal(post(text('hi', { exampleVia: { app: 'Lantern' } })).valid, true);
-  assert.match(reason(post(text('hi', { 'example-via': 'x' }))), /example-via/);
+  assert.match(reason(post(text('hi', { exampleVia: { app: 'Lantern' } }))), /body: unknown member exampleVia/);
   assert.match(reason(post({ content: 1 })), /body.content: must be a string/);
   assert.match(reason(post(text('hi', { topics: ['a', 'a'] }))), /body.topics: has an element twice/);
   assert.match(reason(post(text('hi', { topics: ['x'.repeat(65)] }))), /body.topics\[0\]: must be at most 64 characters/);

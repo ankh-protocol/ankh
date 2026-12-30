@@ -1102,14 +1102,6 @@
             "url": "../../spec/03-definitions.md#516-union"
           }
         },
-        "open": {
-          "type": "boolean",
-          "description": "Members or variants it doesn’t name are allowed.",
-          "externalDocs": {
-            "description": "03 §5.13",
-            "url": "../../spec/03-definitions.md#513-object"
-          }
-        },
         "from": {
           "type": "array",
           "items": {

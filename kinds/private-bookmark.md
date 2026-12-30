@@ -43,9 +43,6 @@ Clients SHOULD make private ones unless the user wants them seen.
 | `title` | `string` | no | What to show for it, before or without fetching it |
 | `content` | `string` | no | A note of the user's own |
 
-It's open: apps may add members of their own, and MUST keep those they don't know
-when they edit it.
-
 ## Writing
 
 - **The slot MUST be random**
@@ -96,8 +93,7 @@ The exact definition, whose hash is the kind's id
             "title": { "type": "string", "min": 1, "max": 256 },
             "content": { "type": "string", "max": 10000 }
           },
-          "required": ["subject"],
-          "open": true
+          "required": ["subject"]
         }
       }
     },

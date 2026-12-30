@@ -46,8 +46,6 @@ is short and has no title is a [Post](post.md).
 | `labels` | `array` of `string` | no | What to hide it for, or mark it as ([Labels](fields.md#labels)) |
 | `refs` | `array` of refs | no | What else it knows of the URIs it names: versions, relays ([References](fields.md#references)) |
 
-Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fields)).
-
 ## The text
 
 `content` is Markdown, as [Shared fields](fields.md#markdown) says: without HTML, and with
@@ -254,8 +252,7 @@ The exact definition, whose hash is the kind's id
         "max": 64
       }
     },
-    "required": ["title", "content"],
-    "open": true
+    "required": ["title", "content"]
   }
 }
 ```

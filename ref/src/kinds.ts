@@ -54,8 +54,6 @@ export interface Type {
   pattern?: string;
   /** A union's variants, by name (03 §5.16). */
   variants?: Record<string, Type>;
-  /** `true` if an object takes members its `fields` doesn't name, or a union variants it doesn't (03 §5.13, §5.16). */
-  open?: boolean;
   /** A slot's: the paths it is the CID of (03 §3.2). */
   from?: string[];
   /** A key's: the roles, in one of which its type must be allowed (03 §5.9, 05 §4). */
@@ -135,7 +133,6 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
         kind: { type: 'string', max: 69 },
         pattern: { type: 'string', min: 1, max: 256 },
         variants: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
-        open: { type: 'boolean' },
         from: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 16, unique: true },
         role: { type: 'array', of: { type: 'string', values: ['root', 'signing', 'encryption', 'file'] }, min: 1, max: 4, unique: true },
         ratchet: { type: 'boolean' },
@@ -573,8 +570,8 @@ const TOPICS: Type = { type: 'array', of: TOPIC, max: 32, unique: true, index: [
 
 /**
  * kinds/fields.md#facets: a facet, which marks code points `start` to `end` of `content` as one
- * of its variants, or in some styles, or both. Open, so apps can add
- * features and styles without a new kind. Not indexed: `mentions` and `topics` are.
+ * of its variants, or in some styles, or both. Apps can add styles without a
+ * new kind. Not indexed: `mentions` and `topics` are.
  */
 const facet = (variants: Record<string, Type>): Type => ({
   type: 'object',
@@ -582,7 +579,7 @@ const facet = (variants: Record<string, Type>): Type => ({
     start: { type: 'integer', max: 100000 },
     end: { type: 'integer', min: 1, max: 100000 },
     styles: { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, min: 1, max: 8, unique: true },
-    feature: { type: 'union', variants, open: true },
+    feature: { type: 'union', variants },
   },
   required: ['start', 'end'],
   requiredAny: [['styles', 'feature']],
@@ -626,7 +623,6 @@ export const PROFILE_DEFINITION: Definition = {
       location: { type: 'string', max: 128 },
       labels: LABELS,
     },
-    open: true,
   },
 };
 
@@ -740,7 +736,6 @@ export const MUTED_WORDS_DEFINITION: Definition = {
             words: { type: 'array', of: { type: 'string', min: 1, max: 256 }, max: 1000, unique: true },
             topics: { type: 'array', of: TOPIC, max: 1000, unique: true },
           },
-          open: true,
         },
       },
     },
@@ -800,7 +795,6 @@ export const POST_DEFINITION: Definition = {
       facets: FACETS,
     },
     required: ['content'],
-    open: true,
   },
 };
 
@@ -832,7 +826,6 @@ export const COMMENT_DEFINITION: Definition = {
       facets: FACETS,
     },
     required: ['content', 'parent', 'ancestors', 'depth'],
-    open: true,
   },
 };
 
@@ -898,7 +891,6 @@ export const ARTICLE_DEFINITION: Definition = {
       refs: REFS,
     },
     required: ['title', 'content'],
-    open: true,
   },
 };
 
@@ -983,7 +975,6 @@ export const PRIVATE_BOOKMARK_DEFINITION: Definition = {
             content: { type: 'string', max: 10000 },
           },
           required: ['subject'],
-          open: true,
         },
       },
     },
@@ -1008,10 +999,9 @@ export const DRAFT_DEFINITION: Definition = {
           fields: {
             kind: { type: 'cid' },
             slot: { type: 'string', max: 512 },
-            body: { type: 'object', fields: {}, open: true },
+            body: { type: 'string' },
           },
           required: ['kind', 'body'],
-          open: true,
         },
       },
     },
@@ -1145,7 +1135,6 @@ export const ROOM_DEFINITION: Definition = {
       avatar: { type: 'ref', to: 'avatar' },
     },
     required: ['secret', 'members', 'relays'],
-    open: true,
   },
 };
 
@@ -1210,7 +1199,6 @@ export const MESSAGE_DEFINITION: Definition = {
       facets: FACETS,
     },
     required: ['locator', 'content'],
-    open: true,
   },
 };
 
@@ -1684,7 +1672,6 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       for (const [k, x] of Object.entries(o)) {
         const ft = Object.hasOwn(t.fields!, k) ? t.fields![k] : undefined;
         if (ft) checkValue(ft, x, `${path}.${k}`, types);
-        else if (t.open) checkUnnamed(x, `${path}.${k}`, k);
         else no(`unknown member ${k}`);
       }
       for (const group of t.requiredAny ?? []) if (!group.some((f) => Object.hasOwn(o, f))) no(`must have at least one of ${group.join(', ')}`);
@@ -1696,10 +1683,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (typeof name !== 'string') no('missing variant, which names what it is');
       const variant = Object.hasOwn(t.variants!, name as string) ? t.variants![name as string] : undefined;
       if (variant) return checkValue(variant, rest, path, types);
-      if (!t.open) no(`variant must be one of ${Object.keys(t.variants!).map((x) => JSON.stringify(x)).join(', ')}`);
-      // A variant the kind doesn't name, in an open union: its name a member name, as every variant's is, and any members (03 §5.16).
-      if (!FIELD_NAME.test(name as string)) no('variant holds a variant\'s name, a member name: a lowercase letter, then letters and digits');
-      for (const [k, x] of Object.entries(rest)) checkUnnamed(x, `${path}.${k}`, k);
+      no(`variant must be one of ${Object.keys(t.variants!).map((x) => JSON.stringify(x)).join(', ')}`);
       return;
     }
     case 'map': {
@@ -1724,19 +1708,6 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (t.max !== undefined && utf8(canonical(v)).length > t.max) no(`must be at most ${t.max} bytes in canonical form`);
       return;
   }
-}
-
-/**
- * A member a definition doesn't name, in an open object or body
- * (03 §5.13): any value 02 §3 allows, whose member names, all the way down,
- * are member names. Its values and depth are checked with the body's (02 §3).
- */
-function checkUnnamed(v: unknown, path: string, name?: string): void {
-  if (name !== undefined && !FIELD_NAME.test(name)) {
-    fail('invalid', `${path}: member names are a lowercase letter, then letters and digits (${JSON.stringify(name)})`);
-  }
-  if (Array.isArray(v)) v.forEach((x, i) => checkUnnamed(x, `${path}[${i}]`));
-  else if (isObject(v)) for (const [k, x] of Object.entries(v)) checkUnnamed(x, `${path}.${k}`, k);
 }
 
 /**
@@ -1799,10 +1770,10 @@ const TAKES: Record<TypeName, { optional: string[]; required?: string[] }> = {
   encrypted: { optional: [], required: ['key', 'of'] },
   sealed: { optional: ['kind'], required: ['to', 'key'] },
   array: { optional: ['min', 'max', 'unique'], required: ['of'] },
-  object: { optional: ['required', 'requiredAny', 'open'], required: ['fields'] },
+  object: { optional: ['required', 'requiredAny'], required: ['fields'] },
   map: { optional: ['max'], required: ['of'] },
   ref: { optional: [], required: ['to'] },
-  union: { optional: ['open'], required: ['variants'] },
+  union: { optional: [], required: ['variants'] },
   filter: { optional: ['max'] },
 };
 
@@ -1818,8 +1789,6 @@ const DEFAULTS: Partial<Record<TypeName, Partial<Type>>> = {
   integer: { min: 0, max: Number.MAX_SAFE_INTEGER },
   base64url: { min: 0 },
   array: { min: 0, unique: false },
-  object: { open: false },
-  union: { open: false },
 };
 /** The same of a definition's own members. */
 const DEFINITION_DEFAULTS: Partial<Definition> = { expires: 'optional', deleters: ['author'], publish: 'store', types: {} };

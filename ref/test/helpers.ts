@@ -101,7 +101,7 @@ export const DEFINITIONS = {
         notes: {
           type: 'encrypted',
           key: 'body.key',
-          of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'], open: true },
+          of: { type: 'object', fields: { text: { type: 'string', max: 10000 }, color: { type: 'string' } }, required: ['text'] },
         },
       },
       required: ['key', 'notes'],
@@ -173,8 +173,7 @@ export const DEFINITIONS = {
     },
   },
   /**
-   * A card: unions and members the kind doesn't name (03 §5.13). Its body
-   * is open, and so are `extra` and the union `embed`.
+   * A card: unions, alone and in an array, and an object (03 §5.13, §5.16).
    */
   card: {
     name: 'card',
@@ -197,7 +196,6 @@ export const DEFINITIONS = {
         },
         embed: {
           type: 'union',
-          open: true,
           index: ['exact'],
           variants: { record: { type: 'object', fields: { id: { type: 'id', index: ['exact'] } }, required: ['id'] } },
         },
@@ -214,9 +212,8 @@ export const DEFINITIONS = {
             },
           },
         },
-        extra: { type: 'object', open: true, fields: { source: { type: 'url', max: 2048 } } },
+        extra: { type: 'object', fields: { source: { type: 'url', max: 2048 } } },
       },
-      open: true,
     },
   },
   /** A statement that may take the place of an earlier one, which publishing it deletes (03 §6.2, 04 §5). */

@@ -510,8 +510,7 @@
                       "cid"
                     ]
                   }
-                },
-                "open": true
+                }
               }
             },
             "required": [
@@ -635,11 +634,10 @@
                 "exact"
               ]
             }
-          },
-          "open": true
+          }
         }
       },
-      "id": "bafkreibbv2jzl2yocfwcli7rmluuwpksjnmzniba4rkbdosi5cmmvctdqy",
+      "id": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
       "indexes": {
         "body.name": [
           "prefix",
@@ -1249,8 +1247,7 @@
                       "cid"
                     ]
                   }
-                },
-                "open": true
+                }
               }
             },
             "required": [
@@ -1661,11 +1658,10 @@
           },
           "required": [
             "content"
-          ],
-          "open": true
+          ]
         }
       },
-      "id": "bafkreiasq2eri2irucprpcv2grqbeduesv2bcswod4tzrjxrmcrp5bwn7e",
+      "id": "bafkreih6b7uqxia4fio66euivxan4mstxqs43sakb5yz7ji4hvfqwx5h5q",
       "indexes": {
         "body.content": [
           "text"
@@ -2180,11 +2176,10 @@
           "required": [
             "title",
             "content"
-          ],
-          "open": true
+          ]
         }
       },
-      "id": "bafkreibvkwzbsebpdqxdj5sn4z2ei3x26ugjcmqawcqhve74lthwyn6mva",
+      "id": "bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe",
       "indexes": {
         "body.title": [
           "prefix",
@@ -2427,8 +2422,7 @@
                       "cid"
                     ]
                   }
-                },
-                "open": true
+                }
               }
             },
             "required": [
@@ -2870,11 +2864,10 @@
             "parent",
             "ancestors",
             "depth"
-          ],
-          "open": true
+          ]
         }
       },
-      "id": "bafkreigby65g3alb65hvd7awu2cwfirkdpbxkmsv5owkefxvg7knvp7s7m",
+      "id": "bafkreidn2kwgyztgvzd3jfxtkk6uxm3hwop6lx7hxrh4utxrutdq4odiga",
       "indexes": {
         "body.content": [
           "text"
@@ -3496,16 +3489,13 @@
                     "max": 512
                   },
                   "body": {
-                    "type": "object",
-                    "fields": {},
-                    "open": true
+                    "type": "string"
                   }
                 },
                 "required": [
                   "kind",
                   "body"
-                ],
-                "open": true
+                ]
               }
             }
           },
@@ -3515,7 +3505,7 @@
           ]
         }
       },
-      "id": "bafkreiexj5mimodibnyyxwqx4ppas4tooqnzhjp7hufp25ua6m5fhznata",
+      "id": "bafkreihhhh2ayx3xisc2zmghsfgs3jkjobzdgiuqzneeloca6jtvet3evi",
       "indexes": {}
     },
     {
@@ -4087,8 +4077,7 @@
                 },
                 "required": [
                   "subject"
-                ],
-                "open": true
+                ]
               }
             }
           },
@@ -4098,7 +4087,7 @@
           ]
         }
       },
-      "id": "bafkreia3ek3a6qdh5luxnuz7osm4awozisfv5xrjvetrpr7naqepp3ibqe",
+      "id": "bafkreiaesrpaa2qon7mxpe36iathqgg27rjmhfq63wuxsxdallvrqxz2gi",
       "indexes": {}
     },
     {
@@ -4179,8 +4168,7 @@
                     "max": 1000,
                     "unique": true
                   }
-                },
-                "open": true
+                }
               }
             }
           },
@@ -4190,7 +4178,7 @@
           ]
         }
       },
-      "id": "bafkreie227orvukzsh2xpu52xd4rq7vmmjltrce5ofzlbsyryovdm7x2my",
+      "id": "bafkreicdq5gg6f7txb2gt2446m72wtqqzthox23ggy4y7xmkzibuzq7mra",
       "indexes": {}
     },
     {
@@ -4750,11 +4738,10 @@
             "secret",
             "members",
             "relays"
-          ],
-          "open": true
+          ]
         }
       },
-      "id": "bafkreifeexr7qykakcetrax2e4zwxz3udtyknu2dcm2j5amelxa6egqegy",
+      "id": "bafkreigg5chvhcn54mygpac2vraobmvmdtoihqu7nysbhcaxgeffyzhb5a",
       "indexes": {
         "body.members": [
           "exact"
@@ -5281,8 +5268,7 @@
                       "cid"
                     ]
                   }
-                },
-                "open": true
+                }
               }
             },
             "required": [
@@ -5403,11 +5389,10 @@
           "required": [
             "locator",
             "content"
-          ],
-          "open": true
+          ]
         }
       },
-      "id": "bafkreigy5js6bui5fprwofd7vm6zysupaad6npwvbwze76k4vrqexhggom",
+      "id": "bafkreig3aqbebnnmcheu5zhy6oje3cyavpffrb6pvogc7vc7biatezevrm",
       "indexes": {}
     },
     {
@@ -8505,8 +8490,7 @@
                       "cid"
                     ]
                   }
-                },
-                "open": true
+                }
               }
             },
             "required": [
@@ -8945,11 +8929,10 @@
           },
           "required": [
             "content"
-          ],
-          "open": true
+          ]
         }
       },
-      "id": "bafkreic556lelquiddv53lomq3bmstzyx4fnh7p6vki2fgspl62c7ajmpa",
+      "id": "bafkreiga4c5mvov2pkhzqpznqntsyvyynskjdxy7hlrdwwh74xbogwqthu",
       "indexes": {
         "body.content": [
           "text"
@@ -9329,7 +9312,6 @@
             },
             "embed": {
               "type": "union",
-              "open": true,
               "index": [
                 "exact"
               ],
@@ -9397,7 +9379,6 @@
             },
             "extra": {
               "type": "object",
-              "open": true,
               "fields": {
                 "source": {
                   "type": "url",
@@ -9405,11 +9386,10 @@
                 }
               }
             }
-          },
-          "open": true
+          }
         }
       },
-      "id": "bafkreigecsw7zm2roia2oa7avlw45qdwogjpnoadbkg4duwkagq7kd5esq",
+      "id": "bafkreicqzw5udtkv4zkmdvx7gqrabszmrxghvln3tpqns3bogq2q47wafm",
       "indexes": {
         "body.content": [
           "text"
@@ -9500,8 +9480,7 @@
                 },
                 "required": [
                   "text"
-                ],
-                "open": true
+                ]
               }
             }
           },
@@ -9511,7 +9490,7 @@
           ]
         }
       },
-      "id": "bafkreibeskbmdsolvcpaor2yebex5vz2lkfvmwhsgaxw6bmfaswziayiiy",
+      "id": "bafkreihu2vvcdaxd5y36ppa5otwszh23u5b2gknnnx4lhraeyrzh34nqte",
       "indexes": {}
     }
   ],
@@ -10008,18 +9987,6 @@
         }
       },
       "reason": "definition.body.required: must have at least 1 elements"
-    },
-    {
-      "name": "open false, the default",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {},
-          "open": false
-        }
-      },
-      "reason": "definition.body.open: false is the default, so it's left out"
     },
     {
       "name": "unique false, the default",
@@ -10774,51 +10741,43 @@
       "reason": "definition.body.fields.f: exact indexes string, integer, boolean, timestamp, identity, id, address, cid, key, url and arrays of them"
     },
     {
-      "name": "open on a string",
+      "name": "open on an object, as nothing takes members it doesn't name",
       "definition": {
         "name": "example",
         "body": {
           "type": "object",
           "fields": {
-            "s": {
-              "type": "string",
+            "o": {
+              "type": "object",
+              "fields": {},
               "open": true
             }
           }
         }
       },
-      "reason": "definition.body.fields.s: a string takes no open"
+      "reason": "definition.body.fields.o: unknown member open"
     },
     {
-      "name": "open on a map, which always is",
+      "name": "open on a union, as nothing takes variants it doesn't name",
       "definition": {
         "name": "example",
         "body": {
           "type": "object",
           "fields": {
-            "m": {
-              "type": "map",
-              "of": {
-                "type": "string"
+            "u": {
+              "type": "union",
+              "variants": {
+                "a": {
+                  "type": "object",
+                  "fields": {}
+                }
               },
               "open": true
             }
           }
         }
       },
-      "reason": "definition.body.fields.m: a map takes no open"
-    },
-    {
-      "name": "open that isn't a boolean",
-      "definition": {
-        "name": "example",
-        "body": {
-          "type": "object",
-          "fields": {},
-          "open": "no"
-        }
-      },
-      "reason": "definition.body.open: must be true or false"
+      "reason": "definition.body.fields.u: unknown member open"
     },
     {
       "name": "a union without variants",

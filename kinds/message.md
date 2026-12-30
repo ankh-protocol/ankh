@@ -37,8 +37,7 @@ never published by itself, only in a [Room record](room-record.md).
   `secret` makes the message invalid. So a custom emoji's server doesn't see
   which one was sent.
 - An app that shows only `content` shows the message. All else is optional to
-  support. Apps may add fields of their own
-  ([An app's own fields](fields.md#an-apps-own-fields)).
+  support.
 - Relays take records of up to 64 KiB by default
   ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), so a message is at most 32 KiB
   with its padding. Longer text goes in a file.
@@ -222,8 +221,7 @@ The exact definition, whose hash is the kind's id
             "mention": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
-          },
-          "open": true
+          }
         }
       },
       "required": ["start", "end"],
@@ -259,8 +257,7 @@ The exact definition, whose hash is the kind's id
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 },
       "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
-    "required": ["locator", "content"],
-    "open": true
+    "required": ["locator", "content"]
   }
 }
 ```

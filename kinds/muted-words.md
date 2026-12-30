@@ -40,8 +40,6 @@ read.
   phrase one that has its words together and in order: `spider` is in `Spider!`
   but not in `spiders`. In a language that writes no spaces between words, it
   matches anywhere.
-- It's open: apps may add members of their own, and MUST keep those they don't
-  know when they edit it.
 
 ## Writing
 
@@ -81,8 +79,7 @@ The exact definition, whose hash is the kind's id
           "fields": {
             "words": { "type": "array", "of": { "type": "string", "min": 1, "max": 256 }, "max": 1000, "unique": true },
             "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" }, "max": 1000, "unique": true }
-          },
-          "open": true
+          }
         }
       }
     },

@@ -834,9 +834,9 @@ function kindVectors() {
   ].map((v) => ({ ...v, id: kindOf(v.definition), indexes: Object.fromEntries([...checkDefinition(v.definition)].map(([path, modes]) => [`body.${path}`, modes])) }));
 
   /** A regular kind of these fields, the body's own members, if any, and the definition's others. */
-  const regular = (fields: Record<string, unknown>, { required, requiredAny, open, ...more }: Record<string, unknown> = {}) => ({
+  const regular = (fields: Record<string, unknown>, { required, requiredAny, ...more }: Record<string, unknown> = {}) => ({
     name: 'example',
-    body: { type: 'object', fields, ...(required === undefined ? {} : { required }), ...(requiredAny === undefined ? {} : { requiredAny }), ...(open === undefined ? {} : { open }) },
+    body: { type: 'object', fields, ...(required === undefined ? {} : { required }), ...(requiredAny === undefined ? {} : { requiredAny }) },
     ...more,
   });
   const addressable = (fields: Record<string, unknown>, slot: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...regular(fields, more), slot });
@@ -874,7 +874,6 @@ function kindVectors() {
     { name: 'types that are empty', definition: regular({}, { types: {} }) },
     { name: 'scope that is empty', definition: regular({}, { scope: [] }) },
     { name: 'required that is empty', definition: regular({}, { required: [] }) },
-    { name: 'open false, the default', definition: regular({}, { open: false }) },
     { name: 'unique false, the default', definition: regular({ a: { type: 'array', of: { type: 'string' }, unique: false } }) },
     { name: 'ratchet false, the default', definition: addressable({ s: { type: 'string', values: ['a', 'b'], ratchet: false } }, { type: 'string' }) },
     { name: 'min 0, the default', definition: regular({ s: { type: 'string', min: 0 } }) },
@@ -906,9 +905,8 @@ function kindVectors() {
     { name: 'a pattern of [^]', definition: regular({ s: { type: 'string', pattern: '[^]' } }) },
     { name: 'a slot whose pattern doesn\'t parse', definition: { name: 'example', slot: { type: 'string', pattern: '(a' }, body: { type: 'object', fields: {} } } },
     { name: 'exact on a filter, which isn\'t a scalar', definition: regular({ f: { type: 'filter', index: ['exact'] } }) },
-    { name: 'open on a string', definition: regular({ s: { type: 'string', open: true } }) },
-    { name: 'open on a map, which always is', definition: regular({ m: { type: 'map', of: { type: 'string' }, open: true } }) },
-    { name: 'open that isn\'t a boolean', definition: regular({}, { open: 'no' }) },
+    { name: 'open on an object, as nothing takes members it doesn\'t name', definition: regular({ o: { type: 'object', fields: {}, open: true } }) },
+    { name: 'open on a union, as nothing takes variants it doesn\'t name', definition: regular({ u: { type: 'union', variants: { a: { type: 'object', fields: {} } }, open: true } }) },
     { name: 'a union without variants', definition: regular({ u: { type: 'union' } }) },
     { name: 'a union with no variants', definition: regular({ u: { type: 'union', variants: {} } }) },
     { name: 'a union with a variant that isn\'t an object', definition: regular({ u: { type: 'union', variants: { n: { type: 'integer' } } } }) },
@@ -1139,9 +1137,9 @@ function keyVectors() {
     facetCase('none: a topic not in topics', { content: '#ankh', facets: [{ start: 0, end: 5, feature: { variant: 'topic', topic: 'ankh' } }] }),
     facetCase('two in the wrong order: the second starts before the first ends, so is dropped', { content: 'a b', facets: [{ start: 2, end: 3, feature: { variant: 'link', uri: 'https://b.example' } }, { start: 0, end: 1, feature: { variant: 'link', uri: 'https://a.example' } }] }),
     facetCase('styles, alone and beside a link: all kept', { content: 'bold link code', facets: [{ start: 0, end: 4, styles: ['bold'] }, { start: 5, end: 9, styles: ['bold', 'italic'], feature: { variant: 'link', uri: 'https://example.com' } }, { start: 10, end: 14, styles: ['code'] }] }),
-    facetCase('a style and a feature kinds/fields.md#facets doesn\'t name: left out, and the rest kept', { content: 'one two three', facets: [{ start: 0, end: 3, styles: ['small-caps', 'bold'], feature: { variant: 'date', on: '2026-12-24' } }, { start: 4, end: 7, styles: ['small-caps'], feature: { variant: 'link', uri: 'https://example.com' } }, { start: 8, end: 13, styles: ['small-caps'] }] }),
+    facetCase('a style kinds/fields.md#facets doesn\'t name, and a topic not in topics: left out, and the rest kept', { content: 'one two three', facets: [{ start: 0, end: 3, styles: ['small-caps', 'bold'], feature: { variant: 'topic', topic: 'one' } }, { start: 4, end: 7, styles: ['small-caps'], feature: { variant: 'link', uri: 'https://example.com' } }, { start: 8, end: 13, styles: ['small-caps'] }] }),
     facetCase('a bold topic not in topics: only bold', { content: '#ankh', facets: [{ start: 0, end: 5, styles: ['bold'], feature: { variant: 'topic', topic: 'ankh' } }] }),
-    facetCase('none: the first shows nothing, but the second overlaps it all the same', { content: 'abcd', facets: [{ start: 0, end: 3, feature: { variant: 'date' } }, { start: 2, end: 4, feature: { variant: 'link', uri: 'https://example.com' } }] }),
+    facetCase('none: the first shows nothing, but the second overlaps it all the same', { content: 'abcd', facets: [{ start: 0, end: 3, feature: { variant: 'topic', topic: 'abc' } }, { start: 2, end: 4, feature: { variant: 'link', uri: 'https://example.com' } }] }),
     facetCase('empty: a facet ending where it starts is dropped', { content: 'ab', facets: [{ start: 1, end: 1, feature: { variant: 'link', uri: 'https://example.com' } }] }),
   ];
   const ivyPost = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: K.post, published: at(), updated: at(), slot: 'dl4h5ttapvxwb', body: { content: 'Hi from Ivy.', topics: ['ankh'] } });
@@ -1318,8 +1316,8 @@ function keyVectors() {
     { name: 'a private follow of Ivy, which only Heidi may read: valid', record: addressable(1, { at: 401_960, kind: K['private-follow'], slot: 'k3vqy6tkc2wna', body: { subject: ivy.identity } }) },
     { name: 'a private follow of a blog, with a preview: invalid, as only a public one has those', record: addressable(1, { at: 401_961, kind: K['private-follow'], slot: 'p7xnd2wqm5rka', body: { subject: 'https://heidi.example/feed.xml', refs: [{ uri: 'https://heidi.example/feed.xml', protocol: 'rss', title: 'Notes' }] } }) },
     { name: 'a private bookmark of a web page, in a folder: valid', record: toSelf(401_962, 'private-bookmark', 'z5hmt8bqw3cxa', { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read' } }) },
-    { name: 'a draft of an essay, at the slot the essay is to have: valid', record: toSelf(401_963, 'draft', 'c2rgn6vkp9sja', { draft: { kind: K.essay, slot: 'on-keys', body: { title: 'On keys', content: 'Not done.' } } }) },
-    { name: 'a draft that isn\'t encrypted: invalid', record: addressable(1, { at: 401_964, kind: K.draft, slot: 'f8wqj3xhm6tza', body: { key: kem('vector/heidi').key, draft: { kind: K.essay, body: {} } } as unknown as Body }) },
+    { name: 'a draft of an essay, at the slot the essay is to have: valid', record: toSelf(401_963, 'draft', 'c2rgn6vkp9sja', { draft: { kind: K.essay, slot: 'on-keys', body: JSON.stringify({ title: 'On keys', content: 'Not done.' }) } }) },
+    { name: 'a draft that isn\'t encrypted: invalid', record: addressable(1, { at: 401_964, kind: K.draft, slot: 'f8wqj3xhm6tza', body: { key: kem('vector/heidi').key, draft: { kind: K.essay, body: '{}' } } as unknown as Body }) },
     { name: 'Ivy\'s standing with Heidi, in all that\'s hers: valid', record: from('standing', 401_958, { place: id, subject: ivy.identity, standing: 'member' }) },
     { name: 'a standing written with a capital: invalid', record: from('standing', 401_959, { place: id, subject: ivy.identity, standing: 'Member' }) },
     { name: 'a standing that doesn\'t say where: invalid', record: from('standing', 401_959, { subject: ivy.identity, standing: 'member' }) },
@@ -1402,12 +1400,11 @@ function keyVectors() {
     { name: 'a post with a mention facet giving its protocol: invalid, as a protocol goes in refs', record: addressable(1, { at: 403_612, kind: K.post, slot: 'pr6tocolfacet', body: { content: '@Gargron', mentions: [GARGRON], facets: [{ start: 0, end: 8, feature: { variant: 'mention', uri: GARGRON, protocol: 'activitypub' } }] } }) },
     { name: 'a post with facets: an emoji, a mention of Ivy, of a Nostr account with a relay in refs and of an ActivityPub actor, its protocol in refs, a link and a topic: valid', record: addressable(1, { at: 403_610, kind: K.post, slot: 'f4cetsk7wq2ma', body: facetedBody }) },
     { name: 'a post mentioning a Nostr account by its nostr: URI, with no facet: valid, as a mention is a URI', record: addressable(1, { at: 403_615, kind: K.post, slot: 'n6strmzq3xkfa', body: { content: 'Thanks, fiatjaf.', mentions: [FIATJAF] } }) },
-    { name: 'a post with a facet whose feature is of a variant its kind doesn\'t name: valid, as the union is open; clients leave it out', record: addressable(1, { at: 403_620, kind: K.post, slot: 'b6oldfacetxyz', body: { content: 'hi', facets: [{ start: 0, end: 2, feature: { variant: 'date', on: '2026-12-24' } }] } }) },
+    { name: 'a post with a facet whose feature is of a variant its kind doesn\'t name: invalid', record: addressable(1, { at: 403_620, kind: K.post, slot: 'b6oldfacetxyz', body: { content: 'hi', facets: [{ start: 0, end: 2, feature: { variant: 'date', on: '2026-12-24' } }] } }) },
     { name: 'a post with styles, alone and beside a link: valid', record: addressable(1, { at: 403_621, kind: K.post, slot: 'styl3dfacetsx', body: { content: 'bold link', facets: [{ start: 0, end: 4, styles: ['bold'] }, { start: 5, end: 9, styles: ['bold', 'italic'], feature: { variant: 'link', uri: 'https://example.com' } }] } }) },
     { name: 'a post with a topic that has a capital: invalid', record: addressable(1, { at: 403_622, kind: K.post, slot: 't4piccapitalx', body: { content: '#Quantum', topics: ['Quantum'] } }) },
     { name: 'a post with topics written with more than letters and digits, a zero-width non-joiner and middle dots: valid', record: addressable(1, { at: 403_627, kind: K.post, slot: 't4picjoinersx', body: { content: '#می\u200cخواهم #スター・ウォーズ #paral·lel', topics: ['می\u200cخواهم', 'スター・ウォーズ', 'paral·lel'] } }) },
-    { name: 'a post with a field of an app\'s own, as its body is open: valid', record: addressable(1, { at: 403_628, kind: K.post, slot: '4ppsownfieldx', body: { content: 'Hi from Lantern.', exampleVia: { app: 'Lantern' } } }) },
-    { name: 'a post whose own field has a name that isn\'t a member name: invalid, open or not', record: addressable(1, { at: 403_629, kind: K.post, slot: 'b4downfieldxy', body: { content: 'x', 'example-via': 'Lantern' } }) },
+    { name: 'a post with a field of an app\'s own: invalid, as its kind doesn\'t name it', record: addressable(1, { at: 403_628, kind: K.post, slot: '4ppsownfieldx', body: { content: 'Hi from Lantern.', exampleVia: { app: 'Lantern' } } }) },
     { name: 'a post in a language not in its usual case: invalid', record: addressable(1, { at: 403_630, kind: K.post, slot: 'l4nguagecasex', body: { content: 'Olá.', languages: ['pt-br'] } }) },
     { name: 'a post quoting an origin with a / after it: invalid, as its one form has none', record: addressable(1, { at: 403_631, kind: K.post, slot: 'q4oteoriginxy', body: { content: 'x', quote: 'https://example.com/' } }) },
     { name: 'a post quoting a URL whose host has capitals: invalid, as the URL Standard doesn\'t serialize it so', record: addressable(1, { at: 403_632, kind: K.post, slot: 'q4otecapitals', body: { content: 'x', quote: 'https://Example.com/a' } }) },
@@ -1595,27 +1592,16 @@ function keyVectors() {
       record: addressable(1, { at: 620_000, kind: K.comment, slot: '4unqoouqxyh6y', body: { content: 'Hi, Alice.', mentions: [WEB_ALICE], parent: formatRecordUri(WEB_ALICE, SHA3_CID), ancestors: [formatRecordUri(WEB_ALICE, SHA3_CID)], depth: 1, refs: [{ uri: formatRecordUri(WEB_ALICE, SHA3_CID), id: SHA3_CID }] } }),
     },
     { name: 'a nickname for a did:web identity: valid', record: addressable(1, { at: 621_000, kind: K.nickname, slot: WEB_ALICE, body: {} }) },
-    // Unions, and members a kind doesn't name (03 §5.13).
+    // Unions, and members a kind doesn't name (03 §5.13, §5.16).
     { name: 'a card with an image, its variant named: valid', record: regular(1, { at: 640_000, kind: K.card, body: { content: 'A photo.', attachment: { variant: 'image', url: 'https://example.com/a.jpg', alt: 'A dog' } } }) },
     { name: 'a card with a poll: valid', record: regular(1, { at: 641_000, kind: K.card, body: { content: 'Which?', attachment: { variant: 'poll', options: ['tea', 'coffee'] } } }) },
     { name: 'a card with a link, a variant that is a named type: valid', record: regular(1, { at: 642_000, kind: K.card, body: { content: 'Read this.', attachment: { variant: 'link', url: 'https://example.com', title: 'Example' } } }) },
-    {
-      name: 'a card with members its kind doesn\'t name, in its body and in extra, which are open: valid',
-      record: regular(1, { at: 645_000, kind: K.card, body: { content: 'Extras.', mood: 'happy', ratings: [{ stars: 5 }], extra: { source: 'https://example.com', clientVersion: 3 } } }),
-    },
-    { name: 'a card embedding a variant embed doesn\'t name, as it is open: valid', record: regular(1, { at: 646_000, kind: K.card, body: { content: 'Embedded.', embed: { variant: 'song', title: 'Ankh', durationMs: 180000 } } }) },
-    { name: 'a card with an attachment of a variant attachment doesn\'t name: invalid, as it isn\'t open', record: regular(1, { at: 647_000, kind: K.card, body: { content: 'x', attachment: { variant: 'audio', url: 'https://example.com/a.mp3' } } }) },
+    { name: 'a card with an object, extra: valid', record: regular(1, { at: 645_000, kind: K.card, body: { content: 'Extras.', extra: { source: 'https://example.com' } } }) },
+    { name: 'a card with a member its kind doesn\'t name, in extra: invalid', record: regular(1, { at: 646_000, kind: K.card, body: { content: 'Extras.', extra: { source: 'https://example.com', clientVersion: 3 } } }) },
+    { name: 'a card with an attachment of a variant attachment doesn\'t name: invalid', record: regular(1, { at: 647_000, kind: K.card, body: { content: 'x', attachment: { variant: 'audio', url: 'https://example.com/a.mp3' } } }) },
     { name: 'a card with an attachment without its variant: invalid', record: regular(1, { at: 648_000, kind: K.card, body: { content: 'x', attachment: { url: 'https://example.com/a.jpg' } } }) },
-    { name: 'a card with a poll that has a member of an image: invalid, as no variant is open', record: regular(1, { at: 649_000, kind: K.card, body: { content: 'x', attachment: { variant: 'poll', options: ['a', 'b'], url: 'https://example.com' } } }) },
-    { name: 'a card with a member its kind doesn\'t name, in snake_case: invalid, as it isn\'t a member name', record: regular(1, { at: 652_000, kind: K.card, body: { content: 'x', client_version: 3 } }) },
-    { name: 'a card with a member its kind doesn\'t name, holding a name that starts with $: invalid', record: regular(1, { at: 653_000, kind: K.card, body: { content: 'x', extra: { query: { $gt: 1 } } } }) },
-    { name: 'a card with a member its kind doesn\'t name, holding null: invalid', record: regular(1, { at: 654_000, kind: K.card, body: { content: 'x', note: null } as unknown as Body }) },
+    { name: 'a card with a poll that has a member of an image: invalid', record: regular(1, { at: 649_000, kind: K.card, body: { content: 'x', attachment: { variant: 'poll', options: ['a', 'b'], url: 'https://example.com' } } }) },
     { name: 'a card embedding a record: valid', record: regular(1, { at: 655_000, kind: K.card, body: { content: 'Quoting.', embed: { variant: 'record', id: cidOf({ example: 'embedded' }) } } }) },
-    {
-      name: 'a card embedding a variant embed doesn\'t name, with an id that is no CID: valid, and nothing indexes its id, as no type names it',
-      record: regular(1, { at: 656_000, kind: K.card, body: { content: 'Later.', embed: { variant: 'later', id: 'not a cid' } } }),
-    },
-    { name: 'a card embedding a variant whose name isn\'t a member name: invalid, as even a variant the kind doesn\'t name has one', record: regular(1, { at: 657_000, kind: K.card, body: { content: 'x', embed: { variant: 'Later!' } } }) },
     {
       name: 'a card with an image and a video in media, an array of a union: valid',
       record: regular(1, { at: 658_000, kind: K.card, body: { content: 'Two.', media: [{ variant: 'image', url: 'https://example.com/b.jpg' }, { variant: 'video', url: 'https://example.com/b.mp4', durationMs: 4000 }] } }),
@@ -1706,8 +1692,8 @@ function keyVectors() {
     { name: 'cards whose attachment is at a URL: a path through the variants that have it', query: { where: { kind: K.card, 'body.attachment.url': 'https://example.com/a.jpg' } } },
     { name: 'cards by a member their kind doesn\'t name: never decided, as nothing indexes it', query: { where: { author: id, 'body.mood': 'happy' } } },
     { name: 'cards whose attachment is at the URL of a link, a variant that is a ref: none, as a path doesn\'t go through a ref', query: { where: { kind: K.card, 'body.attachment.url': 'https://example.com' } } },
-    { name: 'cards embedding a variant: it is indexed, of a variant the kind doesn\'t name too', query: { where: { kind: K.card, 'body.embed.variant': { $in: ['record', 'later'] } } } },
-    { name: 'cards by an embed\'s id: only the variant that names it, not one the kind doesn\'t name', query: { where: { kind: K.card, 'body.embed.id': { $exists: true } } } },
+    { name: 'cards embedding a record: the union\'s only variant', query: { where: { kind: K.card, 'body.embed.variant': 'record' } } },
+    { name: 'cards with an embed\'s id: a path through its variant', query: { where: { kind: K.card, 'body.embed.id': { $exists: true } } } },
     { name: 'cards with a video in media: the variants of an array of a union', query: { where: { kind: K.card, 'body.media.variant': 'video' } } },
     { name: 'posts with a video', query: { where: { kind: K.post, 'body.media.variant': 'video' } } },
     { name: 'cards by a URL in media: a path through an array of a union', query: { where: { kind: K.card, 'body.media.url': 'https://example.com/b.jpg' } } },

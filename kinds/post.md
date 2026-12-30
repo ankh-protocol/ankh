@@ -49,8 +49,6 @@ Something said. A post starts a thread and answers nothing: what answers is a
 `mentions` and `topics` are what queries find; `facets` only place them in the
 text.
 
-Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fields)).
-
 ## Queries
 
 | Finds | Query |
@@ -125,8 +123,7 @@ The exact definition, whose hash is the kind's id
             "link": { "type": "object", "fields": { "uri": { "type": "url", "max": 2048 } }, "required": ["uri"] },
             "topic": { "type": "object", "fields": { "topic": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" } }, "required": ["topic"] },
             "emoji": { "type": "object", "fields": { "cid": { "type": "cid" } }, "required": ["cid"] }
-          },
-          "open": true
+          }
         }
       },
       "required": ["start", "end"],
@@ -262,8 +259,7 @@ The exact definition, whose hash is the kind's id
       "emojis": { "type": "array", "of": { "type": "ref", "to": "emoji" }, "max": 32 },
       "facets": { "type": "array", "of": { "type": "ref", "to": "facet" }, "max": 256 }
     },
-    "required": ["content"],
-    "open": true
+    "required": ["content"]
   }
 }
 ```

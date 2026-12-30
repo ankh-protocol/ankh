@@ -29,7 +29,7 @@ something else once it's published as one.
 {
   "kind": "<article>",
   "slot": "on-keys",
-  "body": { "title": "On keys", "content": "A key is a promise that" }
+  "body": "{\"title\":\"On keys\",\"content\":\"A key is a promise that\"}"
 }
 ```
 
@@ -37,10 +37,7 @@ something else once it's published as one.
 | --- | --- | --- | --- |
 | `kind` | `cid` | yes | The kind it is to be of |
 | `slot` | `string` | no | The slot it is to have, if that's decided. A random one is chosen when it's published |
-| `body` | `object` | yes | Its body so far. It needn't be valid: fields may be missing, or half written |
-
-It's open: apps may add members of their own, and MUST keep those they don't know
-when they edit it.
+| `body` | `string` | yes | Its body so far, an object written as JSON. It needn't be valid: fields may be missing, or half written |
 
 A draft may be of a change to a record that's published: it has that record's `kind`
 and `slot`. Clients SHOULD then show both.
@@ -66,7 +63,7 @@ and `slot`. Clients SHOULD then show both.
 
 ## Publishing what's in it
 
-1. Check it against its kind ([03 §8.1](../spec/03-definitions.md#81-a-record-against-its-kind)).
+1. Read the JSON in `body`, and check it against its kind ([03 §8.1](../spec/03-definitions.md#81-a-record-against-its-kind)).
 2. Sign and publish the record. `published` and `updated` are of now, not of the
    draft, or if it's a change, as for any edit ([04 §1.1](../spec/04-versions.md#11-editing)).
 3. Once a relay has taken it, delete the draft.
@@ -105,10 +102,9 @@ The exact definition, whose hash is the kind's id
           "fields": {
             "kind": { "type": "cid" },
             "slot": { "type": "string", "max": 512 },
-            "body": { "type": "object", "fields": {}, "open": true }
+            "body": { "type": "string" }
           },
-          "required": ["kind", "body"],
-          "open": true
+          "required": ["kind", "body"]
         }
       }
     },

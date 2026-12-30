@@ -48,7 +48,7 @@ const STARTS: Record<string, Start> = {
   repost: { body: { subject: POST, mentions: [IVY] } },
   poll: { body: { content: 'Tea or coffee?', options: ['Tea', 'Coffee', 'Neither'] } },
   'poll-vote': { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
-  draft: { body: { draft: { kind: POST_KIND, body: { content: 'Life, prosperity,' } } } },
+  draft: { body: { draft: { kind: POST_KIND, body: '{"content":"Life, prosperity,"}' } } },
   'emoji-pack': { slot: 'blobcats', body: { name: 'Blobcats', emojis: [EMOJI], topics: ['cats'] } },
   list: { slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', summary: 'Who to read on post-quantum signatures.', items: [{ subject: IVY, content: 'Explains lattices with pictures.' }] } },
   'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },

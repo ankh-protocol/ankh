@@ -81,7 +81,7 @@ mean the same with another id, and so be another kind:
 - `expires` is never `optional`, `publish` never `store`, `deleters` never
   `["author"]`.
 - `min` is never 0, and an `integer`'s `max` never `2^53 - 1`.
-- `open`, `unique` and `ratchet` are never `false`.
+- `unique` and `ratchet` are never `false`.
 - `types`, `required` and `scope` are never empty.
 
 ## 3. Members
@@ -314,10 +314,10 @@ and what that type takes.
 | `url` (§5.10) | an absolute URL | `max` |
 | `base64url` (§5.11) | bytes | `min`, `max` |
 | `array` (§5.12) | elements of one type | `of`*, `min`, `max`, `unique` |
-| `object` (§5.13) | members it names | `fields`*, `required`, `requiredAny`, `open` |
+| `object` (§5.13) | members it names | `fields`*, `required`, `requiredAny` |
 | `map` (§5.14) | any members, of one type | `of`*, `max` |
 | `ref` (§5.15) | what a named type holds | `to`* |
-| `union` (§5.16) | one of several objects | `variants`*, `open` |
+| `union` (§5.16) | one of several objects | `variants`* |
 | `filter` (§5.17) | a query's `where` | `max` |
 | `ciphertext` (§5.18) | something encrypted, in a way of the kind's own | |
 | `encrypted` (§5.19) | a value only the author can open | `of`*, `key`* |
@@ -449,9 +449,7 @@ The members `fields` names, of which there may be 64, each optional unless
 `required` lists it. `requiredAny` has 1–8 groups of 2–16 members, and an object
 MUST have at least one of each group: here, a title or a summary.
 
-**`open`** `true` lets it hold members `fields` doesn't name, which only
-follow [02 §3](02-records.md#3-the-body) and are never indexed. Otherwise it
-MUST NOT have any.
+It MUST NOT have a member that `fields` doesn't name.
 
 ### 5.14 `map`
 
@@ -491,9 +489,7 @@ holds `{ "variant": "poll", "options": ["tea", "coffee"] }`.
 - `variants` has at least one.
 - Each variant is an `object`, or a `ref` to one, and has no field `variant`.
 - A variant's name is a member name ([02 §3](02-records.md#3-the-body)).
-- A value of a variant it doesn't name is invalid, unless **`open`** is `true`.
-  Then its other members only follow [02 §3](02-records.md#3-the-body), and only
-  its `variant` is indexed.
+- A value of a variant it doesn't name is invalid.
 
 ### 5.17 `filter`
 
@@ -549,8 +545,7 @@ its user.
             "text": { "type": "string", "max": 10000 },
             "color": { "type": "string" }
           },
-          "required": ["text"],
-          "open": true
+          "required": ["text"]
         }
       }
     },
@@ -699,7 +694,7 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 ### 7.5 Paths in the body
 
 1. Names are joined with `.`, through objects and array elements (`media.url`),
-   never through `map`, `ref` or unnamed members.
+   never through `map` or `ref`.
 2. **Unions:** paths enter every variant. A union's `index` is its `variant`'s
    (`attachment.variant`). A path reached via several variants is indexed and
    sorted one way.
@@ -747,7 +742,6 @@ go, and what each needs or excludes beside it. The schema can't state those.
         "kind": { "type": "string", "max": 69 },
         "pattern": { "type": "string", "min": 1, "max": 256 },
         "variants": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-        "open": { "type": "boolean" },
         "from": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 16, "unique": true },
         "role": { "type": "array", "of": { "type": "string", "values": ["root", "signing", "encryption", "file"] }, "min": 1, "max": 4, "unique": true },
         "ratchet": { "type": "boolean" },

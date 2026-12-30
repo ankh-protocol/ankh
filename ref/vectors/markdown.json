@@ -674,7 +674,7 @@
     {
       "name": "links by each scheme that may be one",
       "body": {
-        "content": "[a](https://ankh.dev) [b](http://ankh.dev/) [c](mailto:heidi@example.com) [d](ankh:did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw/bafkreibvkwzbsebpdqxdj5sn4z2ei3x26ugjcmqawcqhve74lthwyn6mva/why-ankh) [e](did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw) [f](nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6) [g](acct:ivy@ivy.example)"
+        "content": "[a](https://ankh.dev) [b](http://ankh.dev/) [c](mailto:heidi@example.com) [d](ankh:did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw/bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe/why-ankh) [e](did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw) [f](nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6) [g](acct:ivy@ivy.example)"
       },
       "expected": [
         {
@@ -724,7 +724,7 @@
             },
             {
               "type": "link",
-              "url": "ankh:did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw/bafkreibvkwzbsebpdqxdj5sn4z2ei3x26ugjcmqawcqhve74lthwyn6mva/why-ankh",
+              "url": "ankh:did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw/bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe/why-ankh",
               "children": [
                 {
                   "type": "text",

@@ -77,7 +77,7 @@ test('values are checked against the field\'s type, both ways', () => {
   assert.throws(() => enc({ text: 'x', color: 1 }), /must be a string/);
   assert.throws(() => enc({ text: 'x', extra: null }), /null/);
   assert.throws(() => enc({ text: 'x', deep: [[[[[[1]]]]]] }), /levels of nesting/);
-  assert.doesNotThrow(() => enc({ text: 'x', extra: 1 }), 'an open object takes members of() doesn\'t name');
+  assert.throws(() => enc({ text: 'x', extra: 1 }), /unknown member extra/);
   const wrong = encryptValue({ txet: 'x' }, NOW.key, { author: id, kind: kindOf(NOTES), field: 'notes' });
   assert.throws(() => decrypt({ author: id, kind: kindOf(NOTES), body: { key: keySlot(id, NOW.key), notes: wrong } }, NOTES), /missing text/);
 });

@@ -53,8 +53,8 @@ test('a facet is checked as its kind defines it: styles, a feature or both, no f
   assert.equal(post([{ start: 0, end: 2 }]).valid, false, 'one with neither marks nothing');
   assert.equal(post([{ start: 0, end: 2, styles: [] }]).valid, false);
   assert.equal(post([{ start: 0, end: 2, styles: ['small-caps'] }]).valid, true, 'a style of a later app\'s');
-  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'date', on: '2026-12-24' } }]).valid, true, 'a feature of a later app\'s');
-  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link' } }]).valid, false, 'but those the kind names are checked');
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'date', on: '2026-12-24' } }]).valid, false, 'a feature its kind doesn\'t name');
+  assert.equal(post([{ start: 0, end: 2, feature: { variant: 'link' } }]).valid, false, 'a link without its URI');
   assert.equal(post([{ start: 0, end: 100001, feature: { variant: 'link', uri: 'https://example.com' } }]).valid, false, 'no further than content can reach');
   assert.equal(post([{ start: 0, end: 2, feature: { variant: 'mention', uri: actor, protocol: 'activitypub' } }]).valid, false, 'a protocol goes in refs, not the facet');
   const withRef = (r: Body) => check(record(dan, { kind: K.post, slot: 'zq7vnfz2xw7mc', body: text('hi', { mentions: [actor], refs: [r] }) }));
@@ -83,10 +83,10 @@ test('styles stand alone or beside a feature, and what a client doesn\'t know it
   const shown = (facets: unknown[]) => facetsOf({ content: 'abcdef', facets } as Body);
   const both = { start: 0, end: 2, styles: ['bold', 'italic'], feature: link };
   assert.deepEqual(shown([both, { start: 2, end: 4, styles: ['code'] }]), [both, { start: 2, end: 4, styles: ['code'] }]);
-  assert.deepEqual(shown([{ start: 0, end: 2, styles: ['small-caps', 'bold'], feature: { variant: 'date' } }]), [{ start: 0, end: 2, styles: ['bold'] }]);
+  assert.deepEqual(shown([{ start: 0, end: 2, styles: ['small-caps', 'bold'], feature: { variant: 'topic', topic: 'ab' } }]), [{ start: 0, end: 2, styles: ['bold'] }]);
   assert.deepEqual(shown([{ start: 0, end: 2, styles: ['small-caps'], feature: link }]), [{ start: 0, end: 2, feature: link }]);
   assert.deepEqual(shown([{ start: 0, end: 2, styles: ['bold'], feature: { variant: 'topic', topic: 'ab' } }]), [{ start: 0, end: 2, styles: ['bold'] }], 'a topic not in topics');
-  assert.deepEqual(shown([{ start: 0, end: 3, feature: { variant: 'date' } }, { start: 2, end: 4, feature: link }]), [], 'one that shows nothing still holds its range, so all clients drop the same ones');
+  assert.deepEqual(shown([{ start: 0, end: 3, feature: { variant: 'topic', topic: 'abc' } }, { start: 2, end: 4, feature: link }]), [], 'one that shows nothing still holds its range, so all clients drop the same ones');
 });
 
 test('a bio has facets, links with titles, and labels (kinds/profile.md)', () => {

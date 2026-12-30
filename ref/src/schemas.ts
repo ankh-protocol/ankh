@@ -279,7 +279,6 @@ const MEMBER_WORDS: Record<string, [string, string]> = {
   kind: ['The path to the kind of the record sealed in it.', '03 §5.20'],
   pattern: ['A regular expression (I-Regexp) that the whole string must match.', '03 §5.1'],
   variants: ['The objects it may be, by the name each has in `variant`.', '03 §5.16'],
-  open: ['Members or variants it doesn’t name are allowed.', '03 §5.13'],
   from: ['What the slot is made from: it’s the hash of these parts of the record.', '03 §3.2'],
   role: ['What the key must be for.', '03 §5.9'],
   ratchet: ['Versions only move forward through `values`: the one furthest along is current.', '03 §6.1'],

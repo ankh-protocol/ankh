@@ -25,8 +25,8 @@ const strings = (x: unknown): Set<string> => new Set(Array.isArray(x) ? x.filter
  * The facets of a valid body a client shows (kinds/fields.md#facets): those in order, each
  * starting where the one before ends or later, ending after it starts and
  * within `content`. Of each, the styles this client knows, and its feature if
- * it's one it knows, and a mention in `mentions`, a topic in `topics` or an
- * emoji in `emojis`; one left with neither is plain text. A relay can't check
+ * it's a link, a mention in `mentions`, a topic in `topics` or an emoji in
+ * `emojis`; one left with neither is plain text. A relay can't check
  * these, since a definition relates no field to another.
  */
 export function facetsOf(body: Body): Facet[] {
@@ -45,8 +45,6 @@ export function facetsOf(body: Body): Facet[] {
         return topics.has(x.topic);
       case 'emoji':
         return emojis.has(x.cid);
-      default:
-        return false; // a feature of a later app's
     }
   };
   const kept: Facet[] = [];

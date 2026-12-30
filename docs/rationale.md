@@ -421,8 +421,8 @@ Rejected:
   a proof of time is better as a record that names this one: it has an author, and
   can be found.
 - **An object for whatever apps like to add.** Everything would end up there,
-  unchecked and unindexed. A kind can be open instead
-  ([Unions, and open kinds](#unions-and-open-kinds)).
+  unchecked and unindexed. An app makes a kind of its own instead
+  ([A record has only what its kind names](#a-record-has-only-what-its-kind-names)).
 
 ### A copy names its original
 
@@ -853,7 +853,7 @@ the top, `author`, `slot` or `body.to`, as queries do**
   [a key's name](#key-records-no-identity-document) does. It is `D` of the
   record itself, cut down to those paths, so there is no second form to define.
 - **The body is a type like any other** (`body`), not a list of fields with
-  `required` and `open` of its own beside the record's rules. What an object
+  `required` of its own beside the record's rules. What an object
   can say, a body can, and the other way round, so `requiredAny` works in an
   object inside one.
 - `required` and `requiredAny` are names, not paths. They belong to an
@@ -908,29 +908,45 @@ Rejected: JSON Schema, whose combinators search and whose `format` goes
 unchecked, and JTD ([RFC 8927](https://www.rfc-editor.org/rfc/rfc8927)),
 which has no lengths, ranges or patterns.
 
-### Unions, and open kinds
+### Unions name their variant
 
-**A union's value names its variant, always in `variant`, and `open` lets a kind
-take what it doesn't name**
-([03 §5.13](../spec/03-definitions.md#513-object),
-[03 §5.16](../spec/03-definitions.md#516-union)).
+**A union's value names its variant, always in `variant`**
+([03 §5.16](../spec/03-definitions.md#516-union)).
 
 - Checking costs what checking one variant costs, with no search.
-- A path is indexed one way across all variants. Untyped values aren't
-  indexed.
-- Open kinds still follow the body's rules. A member that catches on belongs
-  in the next version of the kind
-  ([Kinds over time](../kinds/design.md#kinds-over-time)).
+- A path is indexed one way across all variants.
 - One name for the member means that software can read a union in a kind it has
   never seen, and that a definition has one less thing to say.
-- What isn't open is closed. The member says only what's unusual, so there's no
-  `false` that opens something.
-- Definitions themselves stay closed, so relays fail safe.
 
 Rejected: `anyOf`/`oneOf`, and unions without `variant`, told apart by the JSON
 type of their value, so that a price can be `450` or `"free"`. They need rules of
 their own for which types go together, and for indexes. Two optional fields say
 the same, or a union of two objects.
+
+### A record has only what its kind names
+
+**No body, object or union takes a member or a variant that the definition doesn't
+name** ([03 §5.13](../spec/03-definitions.md#513-object)).
+
+- A valid record is one whose every field has a type and a meaning that its kind
+  gives. A misspelled field is refused, not stored where nobody sees it.
+- Nostr's clients all add tags of their own to notes and profiles. Here such a field
+  couldn't be checked or indexed, so the app that wrote it couldn't even find the
+  records that have it. All who load a profile would load what every app left in it,
+  and names would collide.
+- What an app adds is a kind of its own, beside the record: a theme for a profile, or
+  a sign that someone uses the app. It can be queried, has its own permission to
+  sign, and isn't lost when another app edits the profile.
+- Which app wrote a record isn't such a field, since it's the same question for
+  every kind ([An app is named by its address](#an-app-is-named-by-its-address)).
+
+The costs: what an app adds to a post is another record to fetch, and a field that
+catches on needs a new version of the kind
+([Kinds over time](../kinds/design.md#kinds-over-time)). An app's private settings
+need one for each new setting too, unless they're JSON in a string.
+
+Rejected: a member that opens a body, an object or a union to what it doesn't name.
+A kind can't change, so one left open would stay so for good.
 
 ### Kinds say when the root signs
 
@@ -2941,29 +2957,16 @@ and styles in it by code points** ([Facets](../kinds/fields.md#facets)), as Blue
   and facets still never overlap, so showing them is one pass, with nothing to
   nest. Without styles, people write bold in Unicode's mathematical letters,
   which search can't find and screen readers can't read.
-- **Features and styles aren't closed.** A new one would otherwise be a new kind
-  of post, and every feed would have to ask for both. One that a client doesn't
-  know costs its readers nothing, as the text is still there. Media stay
-  closed: there, a variant nobody knows would be a way around the limits.
+- **Styles are any word, and features are four.** A style that a client doesn't know
+  costs its readers nothing, as the text is still there. A feature has members to
+  check, so a new one is a new kind of post
+  ([A record has only what its kind names](#a-record-has-only-what-its-kind-names)).
+  A link takes any URI, so few should be needed.
 
 The cost: relays can't check offsets against the text, so clients drop
 facets that don't fit, and an edit means new offsets. Markdown stays for
 long-form kinds that say so. Rejected: Markdown with URIs as
 links, `ref:N` Markdown links, and text split into segments.
-
-### Bodies that people read are open
-
-**Profiles, posts, comments and messages take fields that their definitions
-don't have** ([An app's own fields](../kinds/fields.md#an-apps-own-fields)).
-
-- Nostr's clients all add tags of their own to notes, and some became what
-  everyone uses. In a closed body, an app's theme for a profile would be a new
-  kind of profile, which no other app shows.
-- Which app wrote a record isn't such a field, since it's the same question for
-  every kind ([An app is named by its address](#an-app-is-named-by-its-address)).
-
-The cost: relays take a misspelled field, which nobody then sees. Kinds that
-software acts on, such as releases and reports, stay closed for that reason.
 
 ### One form for each value
 
@@ -3456,7 +3459,8 @@ out of whatever was sorted by it. That's much to ask of apps for what few do.
 
 - Every kind that people write needs drafts. One of its own for each, or a flag in each,
   would be a rule for every kind, and a flag is public.
-- What's in it needn't be valid, so half a text can be kept.
+- What's in it needn't be valid, so half a text can be kept. Its body is JSON in a
+  string, as no type could say what's in the body of any kind.
 - Relays see that someone is writing, and when, but not what, nor of which kind.
 - Its slot is random, not the one the record is to have, which may be the title.
 

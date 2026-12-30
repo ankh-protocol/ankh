@@ -178,7 +178,7 @@ the text as it is.
 | --- | --- | --- |
 | `start`, `end` | `integer` | Code points of `content`, `start` up to but not `end`: the unit `max` counts ([03 §5.1](../spec/03-definitions.md#51-string)). |
 | `styles` | `array` of `string`, `unique` | How it looks: `bold`, `italic`, `strikethrough`, `code`. |
-| `feature` | union, open | What the range is. |
+| `feature` | union | What the range is. |
 
 A facet has `styles`, a `feature`, or both:
 
@@ -208,9 +208,8 @@ A client goes through the facets in order, and skips one unless:
 Of the rest, it leaves out:
 
 - styles it doesn't know;
-- a feature it doesn't know, and one whose mention's `uri` isn't in
-  `mentions`, topic's `topic` not in `topics`, or emoji's `cid` not in
-  `emojis`.
+- a mention whose `uri` isn't in `mentions`, a topic whose `topic` isn't in
+  `topics`, and an emoji whose `cid` isn't in `emojis`.
 
 What is left of a facet is shown, and all other text is plain. Relays can't
 check these rules, since a definition relates no field to another, so a record
@@ -227,9 +226,9 @@ that breaks them is valid.
   relay hints for a `nostr:npub1…`, and `protocol` for an https URI that is
   more than a web page, as an ActivityPub actor's id is. Without one, or with
   one a client doesn't know, an https mention is a profile to open.
-- **Apps may add features and styles** without a new kind, as those a client
-  doesn't know are only text to it. Give them names that won't collide
-  ([Names](design.md#names)).
+- **Apps may add styles** without a new kind, as text in one that a client
+  doesn't know is only text to it. Give them names that won't collide, such as
+  `lantern-glow`.
 
 ## Markdown
 
@@ -354,16 +353,3 @@ their own record. What others say of it is a [Label](label.md).
 
 - On a profile, one that hides something means all its author publishes.
 - Others may be used. A client ignores those it doesn't know.
-
-## An app's own fields
-
-The bodies of many kinds that people read are open, such as those of a
-[Profile](profile.md), a [Post](post.md), an [Article](article.md) and a [Message](message.md):
-an app may add fields of its own, such as a theme for a profile.
-
-- Give them names that won't collide ([Names](design.md#names)).
-- Relays keep them, but don't check or index them. So clients MUST check one
-  before using it, and can't find records by it.
-- The record MUST make sense without them, as other apps don't know them.
-- Relays take a misspelled field for an app's own, so clients SHOULD check what
-  they write for fields that are neither the kind's nor theirs.

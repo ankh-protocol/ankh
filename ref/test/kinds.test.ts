@@ -76,30 +76,30 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(SIGNING_KEY_KIND, 'bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy');
   assert.equal(DELETION_KIND, 'bafkreifu42hxdoiuicxlqbmy4itqp66cr5sd3knryth5lumcslsf3fumkm');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
-  assert.equal(PROFILE_KIND, 'bafkreibbv2jzl2yocfwcli7rmluuwpksjnmzniba4rkbdosi5cmmvctdqy');
+  assert.equal(PROFILE_KIND, 'bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci');
   assert.equal(FOLLOW_KIND, 'bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza');
   assert.equal(LINKED_ACCOUNT_KIND, 'bafkreidowovh27ieqbn4vaeteb736ekvejd5vz4klxq37xe2vpy27sscrm');
   assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');
   assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope');
-  assert.equal(PRIVATE_BOOKMARK_KIND, 'bafkreia3ek3a6qdh5luxnuz7osm4awozisfv5xrjvetrpr7naqepp3ibqe');
-  assert.equal(DRAFT_KIND, 'bafkreiexj5mimodibnyyxwqx4ppas4tooqnzhjp7hufp25ua6m5fhznata');
+  assert.equal(PRIVATE_BOOKMARK_KIND, 'bafkreiaesrpaa2qon7mxpe36iathqgg27rjmhfq63wuxsxdallvrqxz2gi');
+  assert.equal(DRAFT_KIND, 'bafkreihhhh2ayx3xisc2zmghsfgs3jkjobzdgiuqzneeloca6jtvet3evi');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa');
   assert.equal(CONNECTION_MESSAGE_KIND, 'bafkreicytugpi7eqvzmjvpqgjvrbgi34hz5aaptnylah52d5q64pt2myme');
   assert.equal(CONNECTION_REQUEST_KIND, 'bafkreifmxly52gcjrws5zgthca6htvqcy3yy2rtm5425ayfmelm7o74b7m');
   assert.equal(WRAP_KIND, 'bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy');
-  assert.equal(MESSAGE_KIND, 'bafkreigy5js6bui5fprwofd7vm6zysupaad6npwvbwze76k4vrqexhggom');
-  assert.equal(ROOM_KIND, 'bafkreifeexr7qykakcetrax2e4zwxz3udtyknu2dcm2j5amelxa6egqegy');
+  assert.equal(MESSAGE_KIND, 'bafkreig3aqbebnnmcheu5zhy6oje3cyavpffrb6pvogc7vc7biatezevrm');
+  assert.equal(ROOM_KIND, 'bafkreigg5chvhcn54mygpac2vraobmvmdtoihqu7nysbhcaxgeffyzhb5a');
   assert.equal(ROOM_RECORD_KIND, 'bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm');
   assert.equal(MESSAGE_REACTION_KIND, 'bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q');
-  assert.equal(POST_KIND, 'bafkreiasq2eri2irucprpcv2grqbeduesv2bcswod4tzrjxrmcrp5bwn7e');
-  assert.equal(COMMENT_KIND, 'bafkreigby65g3alb65hvd7awu2cwfirkdpbxkmsv5owkefxvg7knvp7s7m');
+  assert.equal(POST_KIND, 'bafkreih6b7uqxia4fio66euivxan4mstxqs43sakb5yz7ji4hvfqwx5h5q');
+  assert.equal(COMMENT_KIND, 'bafkreidn2kwgyztgvzd3jfxtkk6uxm3hwop6lx7hxrh4utxrutdq4odiga');
   assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');
   assert.equal(REPOST_KIND, 'bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa');
   assert.equal(STANDING_KIND, 'bafkreibzfnlf7bt74zzojzpalqo352jaixdtamyx37iikd7vegi7dlcwqa');
   assert.equal(SITE_KIND, 'bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
-  assert.equal(ARTICLE_KIND, 'bafkreibvkwzbsebpdqxdj5sn4z2ei3x26ugjcmqawcqhve74lthwyn6mva');
+  assert.equal(ARTICLE_KIND, 'bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe');
   assert.equal(LIST_KIND, 'bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm');
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
   assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
@@ -253,7 +253,6 @@ test('a definition writes out no defaults (03 §2)', () => {
   assert.match(field({ type: 'array', of: { type: 'string' }, min: 0 }), /min: 0 is the default/);
   assert.match(field({ type: 'array', of: { type: 'string' }, unique: false }), /unique: false is the default/);
   assert.match(field({ type: 'integer', max: Number.MAX_SAFE_INTEGER }), /max: 9007199254740991 is the default/);
-  assert.match(field({ type: 'object', fields: {}, open: false }), /open: false is the default/);
   assert.equal(field({ type: 'string', max: 0 }), 'no error', 'the empty string alone, which says something');
 });
 
@@ -463,23 +462,12 @@ test('values of each type (03 §5)', () => {
   bad({ type: 'map', of: { type: 'string' } }, { 'reply-version': 'x' }, /member names/);
 });
 
-test('open objects and bodies take members their fields don\'t name (03 §5.13)', () => {
-  const open: Type = { type: 'object', open: true, fields: { a: { type: 'integer' } }, required: ['a'] };
-  assert.equal(err(() => checkValue(open, { a: 1, b: 'x', c: { dE: [1, { f: true }] } }, 'v')), 'no error');
-  // The members it names keep their types, and required still holds.
-  assert.match(err(() => checkValue(open, { a: 'x' }, 'v')), /v\.a: must be an integer/);
-  assert.match(err(() => checkValue(open, { b: 1 }, 'v')), /missing a/);
-  // Names it doesn't give are member names all the way down.
-  assert.match(err(() => checkValue(open, { a: 1, b_c: 1 }, 'v')), /v\.b_c: member names/);
-  assert.match(err(() => checkValue(open, { a: 1, b: [{ $c: 1 }] }, 'v')), /v\.b\[0\]\.\$c: member names/);
-  assert.match(err(() => checkValue({ ...open, open: false }, { a: 1, b: 1 }, 'v')), /unknown member b/);
-  // open is for objects and unions, and is a boolean.
-  assert.equal(defErr(regular({ o: open }, { open: true })), 'no error');
-  assert.match(defErr(regular({ s: { type: 'string', open: true } })), /a string takes no open/);
-  assert.match(defErr(regular({ m: { type: 'map', of: { type: 'string' }, open: true } })), /a map takes no open/);
-  assert.match(defErr(regular({}, { open: 'no' })), /definition\.body\.open: must be true or false/);
-  // A path into a member the definition doesn't name has no type, so nothing indexes it.
-  assert.deepEqual(Object.fromEntries(indexOf(regular({ o: { ...open, fields: { a: { type: 'integer', index: ['exact'] } } } }, { open: true }) as Definition)), { 'o.a': ['exact'] });
+test('an object has only the members its fields name, and no definition says otherwise (03 §5.13)', () => {
+  const o: Type = { type: 'object', fields: { a: { type: 'integer' } }, required: ['a'] };
+  assert.equal(err(() => checkValue(o, { a: 1 }, 'v')), 'no error');
+  assert.match(err(() => checkValue(o, { a: 1, b: 1 }, 'v')), /unknown member b/);
+  assert.match(defErr(regular({ o: { ...o, open: true } })), /unknown member open/);
+  assert.match(defErr(regular({}, { open: true })), /unknown member open/);
 });
 
 test('unions: objects whose variant says which they are (03 §5.16)', () => {
@@ -503,16 +491,9 @@ test('unions: objects whose variant says which they are (03 §5.16)', () => {
   assert.match(check({ variant: 1 }), /missing variant/);
   assert.match(check({ variant: 'audio', url: 'https://example.com/a.mp3' }), /variant must be one of "image", "poll", "link"/);
   assert.match(check('image'), /must be an object/);
-  // An open union takes variants it doesn't name, with any members.
-  const open: Type = { ...u, open: true };
-  assert.equal(check({ variant: 'audio', url: 'https://example.com/a.mp3', durationMs: 1000 }, open), 'no error');
-  assert.match(check({ variant: 'audio', bit_rate: 1 }, open), /v\.bit_rate: member names/);
-  // The variants it names are checked as before.
-  assert.match(check({ variant: 'poll', options: [] }, open), /at least 2/);
 
   const def = (t: Type, more: Record<string, unknown> = {}) => defErr(regular({ u: t }, { types, ...more }));
   assert.equal(def(u), 'no error');
-  assert.equal(def(open), 'no error');
   assert.match(def({ type: 'union' } as Type), /a union needs variants/);
   assert.match(def({ type: 'union', variants: {} }), /a union has at least one variant/);
   assert.match(def({ type: 'union', variants: { n: { type: 'integer' } } }), /variants\.n: a union's variants are objects, or refs to named objects/);

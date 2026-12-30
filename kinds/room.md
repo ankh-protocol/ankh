@@ -50,9 +50,6 @@ does the rest. [Direct messages](../docs/messages.md) goes through it step by st
 | `name` | `string` | no | What a group is called |
 | `avatar` | `avatar` | no | A group's picture, encrypted ([Media and emoji](media.md)) |
 
-The body is open, so an app can add settings of its own
-([Names](design.md#names)).
-
 **The slot is made from `members`** ([03 §3.2](../spec/03-definitions.md#32-slot)),
 so rooms of the same people have the same one, whoever made them. **They are one
 conversation**, and its name is the slot.
@@ -274,8 +271,7 @@ The exact definition, whose hash is the kind's id
       "name": { "type": "string", "min": 1, "max": 128 },
       "avatar": { "type": "ref", "to": "avatar" }
     },
-    "required": ["secret", "members", "relays"],
-    "open": true
+    "required": ["secret", "members", "relays"]
   }
 }
 ```

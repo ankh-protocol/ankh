@@ -33,8 +33,6 @@ In short:
 - `source` isn't a field for what a record is a copy of, as every record can say that
   itself ([02 §2.10](../spec/02-records.md#210-source)). In a body it's where the source
   code is, as in an [App](app.md).
-- Members added to open bodies or objects: names that won't collide
-  (`dittoTheme`, not `theme`).
 
 ## Storage and slots
 
@@ -103,12 +101,12 @@ hashes, slugs, foreign IDs. Never for human text.
 
 - Kinds never change. To change one, make a new one, say on the old one's page
   what replaced it, and read both with `{"kind": {"$in": [<old>, <new>]}}`.
-- For extensibility without a new kind, leave a body, object or union
-  open ([03 §5.13](../spec/03-definitions.md#513-object)). Extras are stored
-  but not checked or indexed, and a misspelled field is one. So leave open what
-  many apps show in ways of their own, such as a [post](post.md), and keep
-  closed what software acts on, such as an [app release](app-release.md).
-- **Clients that edit a record MUST keep the fields they don't know.**
+- **A record has only the fields its kind names**
+  ([03 §5.13](../spec/03-definitions.md#513-object)). An app with more to say makes
+  a kind of its own, and leaves the other as it is: a theme for a profile is a record
+  by the same author, and what's about a post has the post's URI in `subject`. It's
+  checked and indexed, and no other app can lose it by editing the profile.
+- **Clients that edit a record MUST keep the fields they don't use.**
 
 ## Private data
 
@@ -134,5 +132,6 @@ kind of its own, in an `encrypted` field
 - What a relay is to use for its user, such as whom to leave out, it has to read.
   That goes in an indexed field, not an `encrypted` one, still with `readers`
   `["author"]`: only the author's own queries can join it.
-- Leave `of` open (`open` `true`): the app can add members without a new
-  kind, which people would have to allow again.
+- A new member is a new kind, which people have to allow again. So name what the app
+  is likely to need from the start. What changes often can be a `string` that holds
+  JSON, but then the app alone checks what's in it.

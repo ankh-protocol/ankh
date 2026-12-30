@@ -136,7 +136,6 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 | `max` | The most, or the longest | [03 §5](../spec/03-definitions.md#5-types) |
 | `min` | The least, or the shortest | [03 §5](../spec/03-definitions.md#5-types) |
 | `of` | The type of what is in it | [03 §5.12](../spec/03-definitions.md#512-array) |
-| `open` | Members or variants it does not name are allowed | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `pattern` | What the whole string must match | [03 §5.1](../spec/03-definitions.md#51-string) |
 | `ratchet` | Values that only move forward | [03 §6.1](../spec/03-definitions.md#61-ratchet) |
 | `required` | The members an object must have | [03 §5.13](../spec/03-definitions.md#513-object) |

@@ -46,7 +46,7 @@ test('what is encrypted can\'t be published in the clear', () => {
   const key = 'bafkreih2m5xqe';
   for (const [kind, body] of [
     [PRIVATE_BOOKMARK_KIND, { key, bookmark: { subject: ben.identity } }],
-    [DRAFT_KIND, { key, draft: { kind: K.post, body: { content: 'hi' } } }],
+    [DRAFT_KIND, { key, draft: { kind: K.post, body: '{"content":"hi"}' } }],
   ] as [string, Body][]) {
     assert.throws(() => checkRecord(record(ana, { kind, slot: 'x', body }), testKinds), { code: 'invalid' });
   }
