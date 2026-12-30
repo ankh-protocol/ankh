@@ -13,12 +13,14 @@ import { encodeDirect, encodeHello, encodeWant, readFrom, readHeader, TRACKS_TRA
 
 /** What takes messages to a relay, and brings its own. */
 export interface Carrier {
+  /** What it goes over, for whoever wants to know. */
+  readonly transport?: string;
   send(message: Uint8Array): void;
   /** The bytes that wait to be sent. */
   readonly waiting: number;
   onmessage: (message: Uint8Array) => void;
   onclose: (reason: string) => void;
-  close(): void;
+  close(reason?: string): void;
 }
 
 /** What someone sends, and how. Whatever else a track's kind says of it is there too. */
@@ -93,6 +95,8 @@ class PeerState implements Peer {
   shown = false;
   keys = new Map<number, SenderKey & { tracks: Map<number, Uint8Array> }>();
   newest = -1;
+  /** Packets under a key of theirs that isn't here yet, as datagrams and streams don't wait for each other. */
+  early: Uint8Array[] = [];
   tracks: Track[] = [];
   /** By track, and group. */
   groups = new Map<number, Map<number, Order>>();
@@ -175,6 +179,11 @@ export class LiveSession {
   /** Which of their keys they send under now. */
   get keyNumber(): number {
     return this.key.number;
+  }
+
+  /** What it goes over. */
+  get transport(): string | undefined {
+    return this.o.carrier.transport;
   }
 
   /** The bytes that wait to be sent. */
@@ -331,6 +340,7 @@ export class LiveSession {
         peer.shown = true;
         this.o.onpeer?.(peer);
       }
+      for (const packet of peer.early.splice(0)) this.arrived(peer, packet);
     }
   }
 
@@ -360,6 +370,7 @@ export class LiveSession {
   private arrived(peer: PeerState, packet: Uint8Array): void {
     const read = readHeader(packet);
     const key = read && peer.keys.get(read.header.key);
+    if (read && !key && read.header.key > peer.newest && peer.early.length < MAX_HELD) return void peer.early.push(packet);
     if (!read || !key || !peer.pair) return void peer.stats.refused++;
     const { header } = read;
     let k = key.tracks.get(header.track);

@@ -7,8 +7,8 @@ import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
 import { concat } from '../../ref/src/codec.ts';
 import { encodeLeft, from, readDirect, readHeader, readWant, TRACKS_TRACK, TYPE } from '../../ref/src/live/packet.ts';
-import type { LiveInfo, LiveTicket } from '../../ref/src/live/socket.ts';
-import { accept, CLOSE, refusal, type ServerSocket } from './websocket.ts';
+import { MAX_MESSAGE, type LiveInfo, type LiveTicket } from '../../ref/src/live/socket.ts';
+import { accept, CLOSE, refusal } from './websocket.ts';
 
 export interface LiveConfig {
   maxPeople: number;
@@ -36,10 +36,19 @@ export const LIVE_DEFAULTS: LiveConfig = {
   heartbeat: 20,
 };
 
+/** Someone's connection, whatever it's over. */
+export interface Connection {
+  send(message: Uint8Array): void;
+  /** The bytes that wait for the other side to take them. */
+  readonly waiting: number;
+  close(reason: string, code: number): void;
+  onmessage: (message: Uint8Array) => void;
+  /** Once, however it ended. */
+  onclose: (reason: string) => void;
+}
+
 /** How long a ticket works. */
 const TICKET_MS = 30_000;
-/** The largest message: a frame of video. */
-const MAX_MESSAGE = 1_048_576;
 /** How many seconds' worth someone may send at once. */
 const BURST = 2;
 /** The most tracks one may ask for. */
@@ -51,8 +60,8 @@ export const LOCATOR = /^[A-Za-z0-9_-]{43}$/;
 
 interface Member {
   number: number;
-  socket: ServerSocket;
-  hello?: Buffer;
+  socket: Connection;
+  hello?: Uint8Array;
   /** What they asked for: `<sender>/<track>`. */
   wants: Set<string>;
   /** By track, the group that is being left out for them, as part of it was. */
@@ -75,8 +84,12 @@ export interface Live {
   has(locator: string): boolean;
   /** Opens a channel, or joins it. `undefined` if it's full, or the relay has as many as it takes. */
   ticket(locator: string): LiveTicket | undefined;
-  /** Takes a connection, if it has a ticket. */
+  /** Takes a WebSocket, if it has a ticket. */
   upgrade(req: IncomingMessage, socket: Socket, head: Buffer): void;
+  /** Another way to connect, which tickets then have too: what `of` makes of one. */
+  offer(transport: 'webtransport', of: (ticket: string) => NonNullable<LiveTicket['webtransport']>): void;
+  /** Lets in whoever has a ticket, once, with the connection that `open` makes. */
+  enter(ticket: string, open: () => Connection): boolean;
   readonly stats: { channels: number; people: number; passed: number; dropped: number };
   close(): void;
 }
@@ -84,6 +97,8 @@ export interface Live {
 export function createLive(c: LiveConfig, { url, now }: { url: string; now: () => number }): Live {
   const channels = new Map<string, Channel>();
   const tickets = new Map<string, { locator: string; number: number; expiry: NodeJS.Timeout }>();
+  const info: LiveInfo = { url: `${url}/live`, transports: ['websocket'], maxPeople: c.maxPeople, maxBitsPerSecond: c.maxBitsPerSecond, maxMinutes: c.maxMinutes };
+  let webtransport: ((ticket: string) => NonNullable<LiveTicket['webtransport']>) | undefined;
   let passed = 0;
   let dropped = 0;
 
@@ -100,7 +115,7 @@ export function createLive(c: LiveConfig, { url, now }: { url: string; now: () =
     if (!channel) return;
     channels.delete(locator);
     clearTimeout(channel.end);
-    for (const m of channel.members.values()) m.socket.close(CLOSE.goingAway, reason);
+    for (const m of channel.members.values()) m.socket.close(reason, CLOSE.goingAway);
   }
 
   /** A channel is there as long as someone is in it, or on their way. */
@@ -110,7 +125,7 @@ export function createLive(c: LiveConfig, { url, now }: { url: string; now: () =
   }
 
   function send(to: Member, bytes: Uint8Array): void {
-    if (to.socket.waiting > c.maxWaiting) return to.socket.close(CLOSE.tryLater, 'too slow to keep up');
+    if (to.socket.waiting > c.maxWaiting) return to.socket.close('too slow to keep up', CLOSE.tryLater);
     passed++;
     to.socket.send(bytes);
   }
@@ -126,9 +141,10 @@ export function createLive(c: LiveConfig, { url, now }: { url: string; now: () =
     if (header.delivery === 'datagram') ok = waiting <= c.dropDatagrams;
     else if (header.delivery === 'group') {
       // What follows a part that was left out is worth nothing, until the next group.
-      ok = to.dropping.get(track) !== header.group && waiting <= c.dropGroups;
-      if (!ok) to.dropping.set(track, header.group);
-      else to.dropping.delete(track);
+      // The end of an older one may still come, as streams don't wait for each other.
+      const left = to.dropping.get(track) ?? -1;
+      ok = header.group > left && waiting <= c.dropGroups;
+      if (!ok) to.dropping.set(track, Math.max(left, header.group));
     }
     if (!ok) dropped++;
     return ok;
@@ -144,14 +160,14 @@ export function createLive(c: LiveConfig, { url, now }: { url: string; now: () =
     return true;
   }
 
-  function take(channel: Channel, m: Member, message: Buffer): void {
+  function take(channel: Channel, m: Member, message: Uint8Array): void {
     const others = () => [...channel.members.values()].filter((o) => o !== m);
-    const wrong = () => m.socket.close(CLOSE.policy, 'not a message of a live channel');
+    const wrong = () => m.socket.close('not a message of a live channel', CLOSE.policy);
     if (!allowed(m, message.length)) {
       // What may be lost is. All else is too much.
       const type = message[0];
       if (type === TYPE.datagram || type === TYPE.group) return void dropped++;
-      return m.socket.close(CLOSE.policy, 'too much at once');
+      return m.socket.close('too much at once', CLOSE.policy);
     }
     switch (message[0]) {
       case TYPE.hello: {
@@ -190,8 +206,38 @@ export function createLive(c: LiveConfig, { url, now }: { url: string; now: () =
     }
   }
 
+  function enter(ticket: string, open: () => Connection): boolean {
+    const t = tickets.get(ticket);
+    const channel = t && channels.get(t.locator);
+    if (!channel) return false;
+    // It works once.
+    tickets.delete(ticket);
+    clearTimeout(t.expiry);
+    channel.tickets--;
+    const socket = open();
+    const m: Member = { number: t.number, socket, wants: new Set(), dropping: new Map(), allowance: (c.maxBitsPerSecond / 8) * BURST, at: now() };
+    for (const o of channel.members.values()) if (o.hello) send(m, from(o.number, o.hello));
+    channel.members.set(m.number, m);
+    socket.onmessage = (message) => take(channel, m, message);
+    socket.onclose = () => {
+      channel.members.delete(m.number);
+      for (const o of channel.members.values()) {
+        for (const w of o.wants) if (w.startsWith(`${m.number}/`)) o.wants.delete(w);
+        for (const d of o.dropping.keys()) if (d.startsWith(`${m.number}/`)) o.dropping.delete(d);
+        send(o, encodeLeft(m.number));
+      }
+      tidy(t.locator);
+    };
+    return true;
+  }
+
   return {
-    info: { url: `${url}/live`, transports: ['websocket'], maxPeople: c.maxPeople, maxBitsPerSecond: c.maxBitsPerSecond, maxMinutes: c.maxMinutes },
+    info,
+    enter,
+    offer(transport, of) {
+      info.transports.unshift(transport);
+      webtransport = of;
+    },
     has: (locator) => channels.has(locator),
     ticket(locator) {
       const channel = channels.get(locator) ?? (channels.size < c.maxChannels ? open(locator) : undefined);
@@ -206,35 +252,13 @@ export function createLive(c: LiveConfig, { url, now }: { url: string; now: () =
       }, TICKET_MS);
       expiry.unref();
       tickets.set(ticket, { locator, number, expiry });
-      return { sender: number, expires: new Date(now() + TICKET_MS).toISOString(), websocket: `${url.replace(/^http/, 'ws')}/live/connect?ticket=${ticket}` };
+      return { sender: number, expires: new Date(now() + TICKET_MS).toISOString(), websocket: `${url.replace(/^http/, 'ws')}/live/connect?ticket=${ticket}`, ...(webtransport ? { webtransport: webtransport(ticket) } : {}) };
     },
     upgrade(req, socket, head) {
       const ticket = new URL(req.url ?? '/', 'http://relay').searchParams.get('ticket') ?? '';
-      const t = tickets.get(ticket);
-      const channel = t && channels.get(t.locator);
-      const refused = refusal(req) ?? (channel ? undefined : '403 Forbidden');
-      if (refused || !t || !channel) {
-        socket.end(`HTTP/1.1 ${refused}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
-        return;
-      }
-      // It works once.
-      tickets.delete(ticket);
-      clearTimeout(t.expiry);
-      channel.tickets--;
-      const ws = accept(req, socket, head, { maxMessage: MAX_MESSAGE, heartbeat: c.heartbeat * 1000 });
-      const m: Member = { number: t.number, socket: ws, wants: new Set(), dropping: new Map(), allowance: (c.maxBitsPerSecond / 8) * BURST, at: now() };
-      for (const o of channel.members.values()) if (o.hello) send(m, from(o.number, o.hello));
-      channel.members.set(m.number, m);
-      ws.onmessage = (message) => take(channel, m, message);
-      ws.onclose = () => {
-        channel.members.delete(m.number);
-        for (const o of channel.members.values()) {
-          for (const w of o.wants) if (w.startsWith(`${m.number}/`)) o.wants.delete(w);
-          for (const d of o.dropping.keys()) if (d.startsWith(`${m.number}/`)) o.dropping.delete(d);
-          send(o, encodeLeft(m.number));
-        }
-        tidy(t.locator);
-      };
+      const refused = refusal(req) ?? (tickets.has(ticket) ? undefined : '403 Forbidden');
+      if (refused) return void socket.end(`HTTP/1.1 ${refused}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+      enter(ticket, () => accept(req, socket, head, { maxMessage: MAX_MESSAGE, heartbeat: c.heartbeat * 1000 }));
     },
     get stats() {
       return { channels: channels.size, people: [...channels.values()].reduce((n, ch) => n + ch.members.size, 0), passed, dropped };

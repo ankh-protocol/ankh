@@ -5,7 +5,7 @@
 import { cidOf } from '../../ref/src/codec.ts';
 import { channelOf } from '../../ref/src/live/keys.ts';
 import { LiveSession, type Arrived, type Peer, type Track } from '../../ref/src/live/session.ts';
-import { joinChannel } from '../../ref/src/live/socket.ts';
+import { joinChannel, type Transport } from '../../ref/src/live/socket.ts';
 import { decodeEvent, decodeShip, encodeEvent, encodeShip, FORMAT, GAME, matchOf, playerId, RESULT_KIND, TRACK, WORLD, type GameEvent, type Ship } from '../src/formats.ts';
 import { between, moveShot, Pilot, shotOf, TO_WIN, wrap, type Controls, type Shot } from '../src/game.ts';
 import { keyRecordsAt, valid, type Person } from './identity.ts';
@@ -81,8 +81,8 @@ export class Match {
     });
   }
 
-  static async enter(person: Person, secret: string, hooks: Hooks): Promise<Match> {
-    const { carrier } = await joinChannel(person.relay.url, secret, person.auth());
+  static async enter(person: Person, secret: string, hooks: Hooks, transports?: Transport[]): Promise<Match> {
+    const { carrier } = await joinChannel(person.relay.url, secret, { auth: person.auth(), transports });
     const match = new Match(person, secret, (o) => new LiveSession({ secret, carrier, sign: person.sign, keyRecords: keyRecordsAt(person.relay), ...o }), hooks);
     carrier.onclose = (reason) => hooks.onend?.(reason);
     match.session.publish(BASE);

@@ -6,6 +6,7 @@ import type { AnkhRecord } from '../../ref/src/record.ts';
 import { channelOf, createChannelSecret } from '../../ref/src/live/keys.ts';
 import { PACKET_TAG, PERSON_TAG, readHeader } from '../../ref/src/live/packet.ts';
 import type { Peer, Track } from '../../ref/src/live/session.ts';
+import type { Transport } from '../../ref/src/live/socket.ts';
 import { decodeEvent, decodeMedia, decodeShip, FORMAT, GAME, LOBBY_KIND, playerId, TRACK } from '../src/formats.ts';
 import { rival, type Controls } from '../src/game.ts';
 import { Arena, colorOf, GOLD } from './arena.ts';
@@ -17,6 +18,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const relay = new RelayClient(document.querySelector<HTMLMetaElement>('meta[name=relay]')!.content);
 /** With `?tone`, a tone in place of the microphone, for trying it without one. */
 const TONE = new URLSearchParams(location.search).has('tone');
+/** With `?websocket`, no WebTransport, to compare. */
+const TRANSPORTS: Transport[] | undefined = new URLSearchParams(location.search).has('websocket') ? ['websocket'] : undefined;
 const MAX_PLAYERS = 8;
 
 const arena = new Arena($<HTMLCanvasElement>('arena'));
@@ -134,7 +137,7 @@ async function enter(secret: string, listed = false): Promise<void> {
       onend: (reason) => {
         if (match) leave(reason);
       },
-    });
+    }, TRANSPORTS);
     history.replaceState(null, '', `${location.pathname}${location.search}#${secret}`);
     $('status').textContent = '';
     $('home').hidden = true;
@@ -467,7 +470,7 @@ async function addRival(): Promise<void> {
   const person = await Person.create(relay, false);
   await person.rename(RIVALS[n]!);
   // It's a player like any other: it has an identity, says hello, and gets what the relay sends it.
-  const r: Match = await Match.enter(person, secret, { controls: () => rival(r.pilot.ship, [...r.others.values()].map((o) => ({ ...o.ship, ...r.shown(o) })), performance.now() / 1000 + n * 2) });
+  const r: Match = await Match.enter(person, secret, { controls: () => rival(r.pilot.ship, [...r.others.values()].map((o) => ({ ...o.ship, ...r.shown(o) })), performance.now() / 1000 + n * 2) }, TRANSPORTS);
   if (match?.secret !== secret) return r.leave();
   rivals.push(r);
 }
@@ -570,6 +573,7 @@ setInterval(() => {
   const rate = (n: number) => `${((Math.max(0, n) * 8) / 1000).toFixed(0)} kbit/s`;
   const { bytes, payload, packets } = session.sent;
   const facts: [string, string][] = [
+    ['Carried by', session.transport === 'webtransport' ? 'WebTransport' : 'WebSocket'],
     ['People', String(session.peers.length + 1)],
     ['Sent', rate(bytes - counted.sent)],
     ['Received', rate(got - counted.got)],

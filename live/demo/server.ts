@@ -10,6 +10,7 @@ import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { extname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRelay } from '../../relay/src/server.ts';
+import { serveTransport } from '../src/webtransport.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 /** What a browser may have. */
@@ -30,7 +31,7 @@ const freePort = (host: string) =>
     });
   });
 
-export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0.1', relayUrl = undefined as string | undefined } = {}) {
+export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0.1', relayUrl = undefined as string | undefined, transportUrl = undefined as string | undefined } = {}) {
   const at = relayPort || (await freePort(host));
   const relay = createRelay({
     host,
@@ -44,6 +45,8 @@ export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0
     live: {},
   });
   await relay.listen();
+  // The same port as the relay's, but of UDP.
+  const transport = await serveTransport(relay.live!, { port: at, host, url: transportUrl });
 
   const server = createServer((req, res) => {
     void (async () => {
@@ -69,6 +72,7 @@ export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0
     close: async () => {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
+      transport.close();
       await relay.close();
     },
   };
@@ -80,6 +84,6 @@ if (import.meta.main) {
     return i >= 0 ? process.argv[i + 1] : undefined;
   };
   const number = (name: string) => (flag(name) === undefined ? undefined : Number(flag(name)));
-  const demo = await startDemo({ port: number('port'), relayPort: number('relay-port'), host: flag('host'), relayUrl: flag('relay-url') });
+  const demo = await startDemo({ port: number('port'), relayPort: number('relay-port'), host: flag('host'), relayUrl: flag('relay-url'), transportUrl: flag('transport-url') });
   console.log(`Star duel: ${demo.url} (relay: ${demo.relay.config.url})`);
 }

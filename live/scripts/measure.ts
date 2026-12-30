@@ -50,7 +50,7 @@ if (process.argv[2] === 'relay') {
     const began = performance.now();
     const sessions = await Promise.all(
       Array.from({ length: n }, async () => {
-        const { carrier } = await joinChannel(url, secret, auth);
+        const { carrier } = await joinChannel(url, secret, { auth });
         const s: LiveSession = new LiveSession({
           secret,
           carrier,

@@ -16,6 +16,7 @@ cd ref && npm ci && cd ../relay && npm ci && cd ../live && npm ci
 npm start       # the game, at http://127.0.0.1:8790/, and a relay of its own
 npm test && npm run check
 npm run measure # how long packets take through a relay on this machine
+npm run measure:loss # what a bad network does to each transport (Linux, with tc)
 ```
 
 - Each tab is another person. Open two, or press **Play the computer**, which joins as
@@ -27,6 +28,9 @@ npm run measure # how long packets take through a relay on this machine
 - Browsers give a page the microphone and camera only on this machine or over HTTPS. To
   play with another one, put a proxy with a certificate before both ports, and start it with
   `--relay-url https://…`, the relay's URL behind it.
+- It's over WebTransport where it can be, which **Look inside** says. `?websocket` in the address
+  is without it, to compare. Most proxies and tunnels don't pass WebTransport on: UDP port 8791
+  has to be reached itself, at what `--transport-url https://…:8791` says, with `--host 0.0.0.0`.
 
 ## How it works
 
@@ -38,7 +42,8 @@ npm run measure # how long packets take through a relay on this machine
 
 1. **A channel is a secret** of 32 random bytes, in an invitation. From it come a *locator*,
    by which the relay knows the channel, and a key that the relay doesn't have.
-2. **Joining** is `POST /live` with the locator, which gives a ticket for a WebSocket. To
+2. **Joining** is `POST /live` with the locator, which gives a ticket to connect with, by
+   [WebTransport or a WebSocket](#over-the-network). To
    open a channel takes an auth record, for the operation `relay-live`. To join one takes
    none, so the channel doesn't tell the relay who's in it. Looking up their key records there does,
    which the demo does, as it has only the one relay.
@@ -94,6 +99,22 @@ can't keep up it leaves out datagrams, which are stale by the next one, and whol
 video is worth nothing until its next key frame. It never leaves out what's reliable. Whoever
 falls too far behind even so is let go.
 
+### Over the network
+
+The messages are the same over both, and people in one channel can each have another.
+
+| | WebTransport (QUIC, over UDP) | WebSocket (TCP) |
+| --- | --- | --- |
+| Datagrams: voice, ships | Each on its own. One that's lost is skipped | In order with all else |
+| Groups: video | A stream for each. When the next starts, what still waits of the last is dropped | In order with all else |
+| Reliable: shots, keys, the hello | One stream, in order | In order with all else |
+
+So over a WebSocket one lost packet holds up everything after it until it's sent again. Over WebTransport it
+holds up only what it's part of. A ticket has a URL for each that the relay offers, and is good for
+one connection by either. If WebTransport hasn't connected after 3 seconds, as on networks that let no
+UDP through, the app takes the WebSocket. A relay whose certificate no authority signed gives its
+hash in the ticket, which browsers accept for one that's good for 14 days at most.
+
 ### Finding people
 
 Channels aren't listed anywhere. The demo's open matches are records of a kind of its
@@ -117,15 +138,38 @@ All the people are in one process, which does the work of 50 at the end. So the 
 of that process more than of the relay, and joining is mostly key exchanges, which
 grow as the square of the people. The network's own delay comes on top.
 
+### On a bad network
+
+Voice, and video of some 1 Mbit/s, from one person to another for 30 seconds, through a relay 25 ms from each,
+where some of the network's packets are lost on each way. Times are beyond those 50 ms, and late is more than 100 ms:
+
+| Lost, each way | Over | Voice: half within | 99 in 100 within | Late or lost | Video: frames late or lost |
+| --- | --- | --- | --- | --- | --- |
+| 0% | WebSocket | 1 ms | 2 ms | 0% | 0.1% |
+| | WebTransport | 1 ms | 3 ms | 0% | 0% |
+| 1% | WebSocket | 1 ms | 210 ms | 4.9% | 7.1% |
+| | WebTransport | 2 ms | 19 ms | 1.7% | 9.2% |
+| 3% | WebSocket | 197 ms | 1,251 ms | 66% | 73% |
+| | WebTransport | 4 ms | 25 ms | 5.3% | 23% |
+| 5% | WebSocket | 973 ms | 2,487 ms | 89% | 94% |
+| | WebTransport | 5 ms | 30 ms | 9.4% | 54% |
+
+Over WebTransport, voice loses what the network loses on its two ways, and nothing else. The loss here
+is random and made by Linux. A real network's comes in bursts, and these are Node's clients, not browsers.
+
+### On the wire
+
 Between two people, a packet has some 23 bytes that aren't the app's. With 3 to 8 it has 8 more
 for each of the others.
 
 ## What isn't settled
 
 - **The key exchange needs a cryptographer**, above all step 4 and the tags.
-- **WebTransport.** Over a WebSocket, which is TCP, one lost packet holds up all that follow it. On
-  a bad network that's felt in a game. The same packets fit
-  WebTransport's datagrams and streams, but Node has no server for it.
+- **WebTransport in relays.** Node has no server for it. The one here is a library that brings
+  Google's QUIC, compiled, with it, so the reference relay leaves it to `live/`. Its own
+  certificate lasts 13 days, and it doesn't make another.
+- **How much to send.** Nothing adapts to the network yet: video keeps its rate however much is
+  lost, and it's the video that suffers. A sender should go down to what gets through.
 - **Many people.** Every two exchange keys, and every arrival makes everyone's key new. That's fine for
   some 30. For hundreds, MLS (RFC 9420) does it in a logarithm of that.
 - **Broadcasts**, of one to thousands, want relays that pass on to relays, as Media over
@@ -148,13 +192,15 @@ for each of the others.
 | [`ref/src/live/packet.ts`](../ref/src/live/packet.ts) | What's on the wire |
 | [`ref/src/live/keys.ts`](../ref/src/live/keys.ts) | The hello, the keys, and sealing packets |
 | [`ref/src/live/session.ts`](../ref/src/live/session.ts) | `LiveSession`: one participant, which is what an app uses |
-| [`ref/src/live/socket.ts`](../ref/src/live/socket.ts) | Joining, over a WebSocket |
+| [`ref/src/live/socket.ts`](../ref/src/live/socket.ts) | Joining, over WebTransport or a WebSocket |
+| [`ref/src/live/streams.ts`](../ref/src/live/streams.ts) | Which stream or datagram each message goes by, for both ends |
 | [`relay/src/live.ts`](../relay/src/live.ts) | The relay's side |
+| [`src/webtransport.ts`](src/webtransport.ts) | WebTransport for the relay |
 | [`src/`](src/) | The demo's formats and rules |
 | [`demo/`](demo/) | Its page, and the server for it: browsers get the same TypeScript with its types taken out |
 
 ```ts
-const { carrier } = await joinChannel(relay, secret, auth);
+const { carrier } = await joinChannel(relay, secret, { auth });
 const session = new LiveSession({
   secret, carrier, sign, keyRecords,
   ontracks: (peer) => peer.tracks.forEach((t) => session.want(peer, t.track)),

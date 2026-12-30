@@ -48,7 +48,7 @@ async function until(ok: () => boolean): Promise<void> {
 
 /** A connection that only passes bytes, and what it got. */
 async function raw(url: string, secret: string, auth?: string) {
-  const { carrier, ticket } = await joinChannel(url, secret, auth);
+  const { carrier, ticket } = await joinChannel(url, secret, { auth });
   const got: Uint8Array[] = [];
   let closed: string | undefined;
   carrier.onmessage = (m) => got.push(m);
@@ -93,7 +93,7 @@ test('people meet at a relay, and what they say goes only to those who asked', a
   const client = new RelayClient(url);
   const secret = createChannelSecret();
   const enter = async (who: TestIdentity) => {
-    const { carrier } = await joinChannel(url, secret, tokenOf(who, url));
+    const { carrier } = await joinChannel(url, secret, { auth: tokenOf(who, url) });
     const got: string[] = [];
     const session = new LiveSession({
       secret,

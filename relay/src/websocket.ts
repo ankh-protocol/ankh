@@ -16,10 +16,10 @@ export interface ServerSocket {
   send(message: Uint8Array): void;
   /** The bytes that wait for the other side to take them. */
   readonly waiting: number;
-  close(code: number, reason?: string): void;
-  onmessage: (message: Buffer) => void;
+  close(reason: string, code: number): void;
+  onmessage: (message: Uint8Array) => void;
   /** Once, however it ended. */
-  onclose: () => void;
+  onclose: (reason: string) => void;
 }
 
 /** What to answer a request to upgrade that isn't one for a WebSocket, or undefined if it is. */
@@ -68,7 +68,7 @@ export function accept(req: IncomingMessage, socket: Socket, head: Buffer, o: { 
     get waiting() {
       return socket.writableLength;
     },
-    close(code, reason = '') {
+    close(reason, code) {
       if (closing || ended) return;
       closing = true;
       const payload = Buffer.concat([Buffer.of(code >> 8, code & 255), Buffer.from(reason)]);
@@ -85,7 +85,7 @@ export function accept(req: IncomingMessage, socket: Socket, head: Buffer, o: { 
     ended = true;
     clearInterval(beat);
     socket.destroy();
-    ws.onclose();
+    ws.onclose('');
   };
   const beat = setInterval(() => {
     if (!alive) return end();
@@ -122,7 +122,7 @@ export function accept(req: IncomingMessage, socket: Socket, head: Buffer, o: { 
     buffer = buffer.subarray(at + 4 + length);
 
     if (op === OP.close) {
-      ws.close(CLOSE.normal);
+      ws.close('', CLOSE.normal);
       return false;
     }
     if (op === OP.ping) {
@@ -145,7 +145,7 @@ export function accept(req: IncomingMessage, socket: Socket, head: Buffer, o: { 
   }
 
   function broken(code: number): false {
-    ws.close(code);
+    ws.close('', code);
     return false;
   }
 
