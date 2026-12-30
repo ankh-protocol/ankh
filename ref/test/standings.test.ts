@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { AUTH_KIND, DELETION_KIND, LIVE_CHAT_MESSAGE_KIND, LIVE_STREAM_KIND, STANDARD_DEFINITIONS, STANDING_DEFINITION, STANDING_KIND, kindOf, slotFrom } from '../src/kinds.ts';
+import { APP_KIND, AUTH_KIND, DELETION_KIND, STANDARD_DEFINITIONS, STANDING_DEFINITION, STANDING_KIND, kindOf, slotFrom } from '../src/kinds.ts';
 import { DEFAULT_LIMITS, type CountQuery, type Filter, type Query } from '../src/query.ts';
 import type { AnkhRecord } from '../src/record.ts';
 import type { Store } from '../src/store.ts';
@@ -31,13 +31,15 @@ const publish = (s: Store, ...records: AnkhRecord[]) => {
 };
 
 const GUIDE = readFileSync(new URL('../../docs/moderation.md', import.meta.url), 'utf8');
-const CHAT = readFileSync(new URL('../../kinds/live-chat-message.md', import.meta.url), 'utf8');
+const PAGE = readFileSync(new URL('../../kinds/standing.md', import.meta.url), 'utf8');
+/** The page's open place is an app of ana's. */
+const PLACE = 'ankh:' + ana.identity + '/' + APP_KIND + '/lantern';
 /** The guide's blocks of a sort under a heading, with the identities and kinds they stand for. */
 function guide<T>(sort: string, heading: string, page = GUIDE): T[] {
   const from = page.indexOf(heading + '\n');
   assert.ok(from >= 0, heading);
   const end = page.slice(from + heading.length).search(/\n##/);
-  const people: Record<string, string> = { turnstile: turnstile.identity, another: another.identity, me: cat.identity };
+  const people: Record<string, string> = { turnstile: turnstile.identity, another: another.identity, me: cat.identity, owner: ana.identity, place: PLACE };
   const section = page.slice(from, end < 0 ? undefined : from + heading.length + end);
   return [...section.matchAll(/```json ([\w.-]+)\n([\s\S]*?)```/g)].filter((m) => m[1] === sort).map((m) => {
     const json = m[2]!
@@ -152,7 +154,7 @@ test('the guide\'s key signs standings, and signs in to its homes once allowed, 
 test('a standing in one place says nothing of another, and changes nothing there', () => {
   const s = storeWith(T0 + 1_000_000, everyone);
   const as = post(ana, 'a1', 1);
-  const elsewhere = 'ankh:' + turnstile.identity + '/' + LIVE_STREAM_KIND + '/s1';
+  const elsewhere = 'ankh:' + turnstile.identity + '/' + APP_KIND + '/other';
   publish(s, as, record(turnstile, { ...inPlace(elsewhere, ana.identity, 'member'), at: 2 }));
   const [feed] = guide<Query>('query', '## 4. Show only those let in');
   assert.deepEqual(ids(s, feed!), [], 'let in elsewhere');
@@ -168,20 +170,18 @@ test('the guide\'s query hides one post and keeps its author', () => {
   assert.deepEqual(ids(s, feed!), [two.id]);
 });
 
-test('a chat is without the people and messages its host keeps out, there or everywhere, and only the host can', () => {
+test('an open place is without the people and posts its owner keeps out, there or everywhere, and only the owner can', () => {
   let now = T0 + 1_000;
   const s = storeWith(() => now, everyone);
-  // The page's host is ana.
-  const stream = 'ankh:' + ana.identity + '/' + LIVE_STREAM_KIND + '/m4xqz7wtk2rna';
-  const say = (who: TestIdentity, slot: string, at: number) => record(who, { kind: LIVE_CHAT_MESSAGE_KIND, slot, at, body: { stream, content: slot } });
+  const [open] = guide<Query>('query', '## Queries', PAGE);
+  const say = (who: TestIdentity, slot: string, at: number) => record(who, { kind: K.post, slot, at, body: { ...text(slot), topics: ['quantum'] } });
   const [b1, b2, c1] = [say(ben, 'b1', 1), say(ben, 'b2', 2), say(cat, 'c1', 3)];
-  const [chat] = guide<Query>('query', '## Queries', CHAT);
   publish(s, b1, b2, c1);
-  assert.deepEqual(ids(s, chat!), [c1, b2, b1].map((r) => r.id), 'it is open to all');
-  publish(s, record(cat, { ...inPlace(stream, ben.identity, 'excluded'), at: 4 }), record(ana, { ...inPlace(stream, ben.identity, 'member'), at: 5 }));
-  assert.deepEqual(ids(s, chat!), [c1, b2, b1].map((r) => r.id), 'a guest keeps out nobody');
-  publish(s, record(ana, { ...inPlace(stream, uri(b1), 'excluded'), at: 6 }), record(ana, { ...inPlace(ana.identity, cat.identity, 'excluded'), at: 7, expires: 5_000 }));
-  assert.deepEqual(ids(s, chat!), [b2.id]);
+  assert.deepEqual(ids(s, open!), [c1, b2, b1].map((r) => r.id), 'it is open to all');
+  publish(s, record(cat, { ...inPlace(PLACE, ben.identity, 'excluded'), at: 4 }), record(ana, { ...inPlace(PLACE, ben.identity, 'member'), at: 5 }));
+  assert.deepEqual(ids(s, open!), [c1, b2, b1].map((r) => r.id), 'a guest keeps out nobody');
+  publish(s, record(ana, { ...inPlace(PLACE, uri(b1), 'excluded'), at: 6 }), record(ana, { ...inPlace(ana.identity, cat.identity, 'excluded'), at: 7, expires: 5_000 }));
+  assert.deepEqual(ids(s, open!), [b2.id]);
   now = T0 + 6_000;
-  assert.deepEqual(ids(s, chat!), [c1, b2].map((r) => r.id), 'and for a while only');
+  assert.deepEqual(ids(s, open!), [c1, b2].map((r) => r.id), 'and for a while only');
 });

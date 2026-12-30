@@ -413,37 +413,6 @@ export const ACCOUNT_CHECK_DEFINITION: Definition = {
   },
 };
 
-/** kinds/known-accounts.md: the accounts its author's client found to be someone's, for itself, to tell when they change. */
-export const KNOWN_ACCOUNTS_DEFINITION: Definition = {
-  name: 'known-accounts',
-  slot: RANDOM_SLOT,
-  readers: ['author'],
-  body: {
-    type: 'object',
-    fields: {
-      key: { type: 'cid' },
-      known: {
-        type: 'encrypted',
-        key: 'body.key',
-        of: {
-          type: 'object',
-          fields: {
-            identity: { type: 'identity' },
-            accounts: {
-              type: 'array',
-              of: { type: 'object', fields: { subject: { type: 'url', max: 2048 }, seen: { type: 'timestamp' } }, required: ['subject', 'seen'] },
-              max: 64,
-            },
-          },
-          required: ['identity', 'accounts'],
-          open: true,
-        },
-      },
-    },
-    required: ['key', 'known'],
-  },
-};
-
 /** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
@@ -1083,149 +1052,15 @@ export const POLL_VOTE_DEFINITION: Definition = {
   },
 };
 
-/** kinds/calendar-event.md: something that happens at a time, or on whole days. */
-export const CALENDAR_EVENT_DEFINITION: Definition = {
-  name: 'calendar-event',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      content: { type: 'string', max: 100000, index: ['text'] },
-      start: { type: 'timestamp', index: ['exact', 'sort'] },
-      end: { type: 'timestamp', index: ['exact'] },
-      allDay: { type: 'boolean', index: ['exact'] },
-      timezone: { type: 'string', max: 64, pattern: '[A-Za-z0-9_+\\-]+(/[A-Za-z0-9_+\\-]+)*' },
-      location: { type: 'string', min: 1, max: 512, index: ['text'] },
-      geohash: { type: 'string', min: 1, max: 12, pattern: '[0-9b-hjkmnp-z]+', index: ['exact', 'prefix'] },
-      links: LINKS,
-      cancelled: { type: 'boolean', index: ['exact'] },
-      image: { type: 'ref', to: 'image' },
-      mentions: MENTIONS,
-      topics: TOPICS,
-      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
-      labels: LABELS,
-      media: MEDIA_FOUND,
-      refs: REFS,
-    },
-    required: ['title', 'start'],
-    open: true,
-  },
-};
-
-/** kinds/rsvp.md: whether its author is coming to an event. */
-export const RSVP_DEFINITION: Definition = {
-  name: 'rsvp',
-  slot: { type: 'cid', from: ['body.subject'] },
-  body: {
-    type: 'object',
-    fields: {
-      subject: URI,
-      status: { type: 'string', values: ['accepted', 'tentative', 'declined'], index: ['exact'] },
-      start: { type: 'timestamp', index: ['exact'] },
-      content: { type: 'string', max: 10000, index: ['text'] },
-      mentions: FEW_MENTIONS,
-      refs: PLAIN_REFS,
-    },
-    required: ['subject', 'status'],
-  },
-};
-
-/** kinds/fields.md: what a text is in, the main language first. */
-const LANGUAGES: Type = { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] };
 /** kinds/fields.md: the title of a work, and a sentence or two about it. */
 const TITLE: Type = { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] };
 const SUMMARY: Type = { type: 'string', max: 1000, index: ['text'] };
-/** Text about something, in Markdown (kinds/article.md#the-text). */
-const MARKDOWN: Type = { type: 'string', max: 100000, index: ['text'] };
-/** kinds/fields.md: a place, in words and on a map. */
-const PLACE: Record<string, Type> = {
-  location: { type: 'string', min: 1, max: 512, index: ['text'] },
-  geohash: { type: 'string', min: 1, max: 12, pattern: '[0-9b-hjkmnp-z]+', index: ['exact', 'prefix'] },
-};
-const LICENSE: Type = { type: 'string', min: 1, max: 256, index: ['exact'] };
-const CURRENCY: Type = { type: 'string', min: 1, max: 256, index: ['exact'] };
-/** kinds/fields.md#money: how much, and of what, each worth nothing without the other. */
-const money = (min?: number, more: Record<string, Type> = {}): Type => ({
-  type: 'object',
-  fields: { amount: { type: 'integer', ...(min === undefined ? {} : { min }), index: ['exact', 'sort'] }, currency: CURRENCY, ...more },
-  required: ['amount', 'currency'],
-});
-
-/** kinds/fields.md#credits: who made a work or is in it, by name, and by URI if they have one. */
-const CREDITS: Type = {
-  type: 'array',
-  of: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
-      role: WORD,
-      uri: URI,
-    },
-    required: ['name'],
-  },
-  max: 32,
-};
-/** What a work with credits mentions: fewer than a post may, as names are indexed too (03 §7.6). */
-const WORK_MENTIONS: Type = { ...MENTIONS, max: 64 };
-
-/** kinds/fields.md#identifiers: what a thing is known by elsewhere, as URIs. */
-const IDENTIFIERS: Type = { type: 'array', of: { type: 'url', max: 2048 }, max: 16, unique: true, index: ['exact'] };
-
 /** kinds/topic-follow.md: a topic its author wants to read about, known to them and their relays. Its slot is random, as deletions show it. */
 export const TOPIC_FOLLOW_DEFINITION: Definition = {
   name: 'topic-follow',
   slot: RANDOM_SLOT,
   readers: ['author'],
   body: { type: 'object', fields: { topic: { ...TOPIC, index: ['exact'] } }, required: ['topic'] },
-};
-
-/** kinds/user-status.md: what its author is doing now. It always ends. */
-export const USER_STATUS_DEFINITION: Definition = {
-  name: 'user-status',
-  slot: WORD,
-  expires: 'required',
-  maxLifetime: 2_592_000,
-  types: { image: image('public'), emoji: emoji('public'), facet: facet({ link: LINK, emoji: EMOJI_FACET }) },
-  body: {
-    type: 'object',
-    fields: {
-      content: { type: 'string', max: 256, index: ['text'] },
-      quote: URI,
-      emojis: { ...EMOJIS, max: 8 },
-      facets: { ...FACETS, max: 32 },
-      refs: REFS,
-    },
-    required: ['content'],
-  },
-};
-
-/** kinds/highlight.md: a passage of something, picked out by its author. */
-export const HIGHLIGHT_DEFINITION: Definition = {
-  name: 'highlight',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      quote: URI,
-      passage: { type: 'string', min: 1, max: 10000, index: ['text'] },
-      before: { type: 'string', min: 1, max: 256 },
-      after: { type: 'string', min: 1, max: 256 },
-      startMs: { type: 'integer' },
-      endMs: { type: 'integer', min: 1 },
-      content: { type: 'string', max: 10000, index: ['text'] },
-      mentions: FEW_MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-      refs: REFS,
-    },
-    required: ['quote'],
-    requiredAny: [['passage', 'startMs']],
-  },
 };
 
 /** kinds/emoji-pack.md: the most custom emoji in a pack, so that a record of them is within what relays often take (10 §1.1). */
@@ -1249,7 +1084,7 @@ export const EMOJI_PACK_DEFINITION: Definition = {
       summary: SUMMARY,
       image: { type: 'ref', to: 'image' },
       links: LINKS,
-      license: LICENSE,
+      license: { type: 'string', min: 1, max: 256, index: ['exact'] },
       topics: TOPICS,
       labels: LABELS,
     },
@@ -1257,385 +1092,11 @@ export const EMOJI_PACK_DEFINITION: Definition = {
   },
 };
 
-/** kinds/quick-reactions.md: the reactions its author wants at hand, which only they can open. */
-export const QUICK_REACTIONS_DEFINITION: Definition = {
-  name: 'quick-reactions',
-  slot: { type: 'string', max: 0 },
-  readers: ['author'],
-  types: { emoji: emoji('public') },
-  body: {
-    type: 'object',
-    fields: {
-      key: { type: 'cid' },
-      quick: {
-        type: 'encrypted',
-        key: 'body.key',
-        of: {
-          type: 'object',
-          fields: {
-            reactions: { type: 'array', of: { type: 'string', min: 1, max: 128 }, max: 32, unique: true },
-            emojis: EMOJIS,
-          },
-          required: ['reactions'],
-          open: true,
-        },
-      },
-    },
-    required: ['key', 'quick'],
-  },
-};
-
-/** kinds/badge.md: something its author awards: what it's called, looks like and is for. */
-export const BADGE_DEFINITION: Definition = {
-  name: 'badge',
-  slot: NAMED_SLOT,
-  types: { avatar: avatar('public'), image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      name: TITLE,
-      icon: { type: 'ref', to: 'avatar' },
-      image: { type: 'ref', to: 'image' },
-      summary: SUMMARY,
-      content: MARKDOWN,
-      labels: LABELS,
-    },
-    required: ['name', 'icon'],
-  },
-};
-
-/** kinds/badge-award.md: that someone has earned a badge, as its author says. One for each of them, so each can be taken back. */
-export const BADGE_AWARD_DEFINITION: Definition = {
-  name: 'badge-award',
-  slot: { type: 'cid', from: ['body.badge', 'body.recipient'] },
-  body: {
-    type: 'object',
-    fields: {
-      badge: { type: 'address', index: ['exact'] },
-      recipient: URI,
-      content: { type: 'string', max: 10000, index: ['text'] },
-      mentions: FEW_MENTIONS,
-      refs: PLAIN_REFS,
-    },
-    required: ['badge', 'recipient'],
-  },
-};
-
-/** kinds/live-stream.md: something shown live. It's on until `liveUntil`, which whatever sends it keeps putting off. */
-export const LIVE_STREAM_DEFINITION: Definition = {
-  name: 'live-stream',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      start: { type: 'timestamp', index: ['exact', 'sort'] },
-      liveUntil: { type: 'timestamp', index: ['exact'] },
-      end: { type: 'timestamp', index: ['exact'] },
-      streams: {
-        type: 'array',
-        of: { type: 'object', fields: { url: { type: 'url', max: 2048 }, type: { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN } }, required: ['url', 'type'] },
-        min: 1,
-        max: 8,
-      },
-      recording: { type: 'url', max: 2048 },
-      viewers: { type: 'integer' },
-      summary: SUMMARY,
-      content: MARKDOWN,
-      image: { type: 'ref', to: 'image' },
-      links: LINKS,
-      mentions: MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-      refs: REFS,
-    },
-    required: ['title', 'start'],
-    open: true,
-  },
-};
-
-/** kinds/live-chat-message.md: something said in a live stream's chat. */
-export const LIVE_CHAT_MESSAGE_DEFINITION: Definition = {
-  name: 'live-chat-message',
-  slot: RANDOM_SLOT,
-  types: { emoji: emoji('public'), facet: PLAIN_FACET },
-  body: {
-    type: 'object',
-    fields: {
-      stream: { type: 'address', index: ['exact'] },
-      content: { type: 'string', min: 1, max: 2000, index: ['text'] },
-      parent: URI,
-      mentions: FEW_MENTIONS,
-      emojis: EMOJIS,
-      facets: { ...FACETS, max: 64 },
-      refs: PLAIN_REFS,
-    },
-    required: ['stream', 'content'],
-  },
-};
-
-/** kinds/media.md: a sound and a video, as fields of their own. */
-const AUDIO: Type = media('public').variants!.audio!;
-const VIDEO: Type = media('public').variants!.video!;
-
-/** kinds/music-track.md: a song, or another piece of music. */
-export const MUSIC_TRACK_DEFINITION: Definition = {
-  name: 'music-track',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      credits: { ...CREDITS, min: 1 },
-      audio: AUDIO,
-      image: { type: 'ref', to: 'image' },
-      content: MARKDOWN,
-      released: { type: 'timestamp', index: ['exact', 'sort'] },
-      identifiers: IDENTIFIERS,
-      license: LICENSE,
-      links: LINKS,
-      mentions: WORK_MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-    },
-    required: ['title', 'credits', 'audio'],
-    open: true,
-  },
-};
-
-/** kinds/music-album.md: the tracks that came out together, in their order. */
-export const MUSIC_ALBUM_DEFINITION: Definition = {
-  name: 'music-album',
-  slot: NAMED_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      credits: { ...CREDITS, min: 1 },
-      tracks: { type: 'array', of: { type: 'address' }, min: 1, max: 200, unique: true, index: ['exact'] },
-      image: { type: 'ref', to: 'image' },
-      content: MARKDOWN,
-      released: { type: 'timestamp', index: ['exact', 'sort'] },
-      identifiers: IDENTIFIERS,
-      license: LICENSE,
-      links: LINKS,
-      mentions: WORK_MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-    },
-    required: ['title', 'credits', 'tracks'],
-    open: true,
-  },
-};
-
-/** kinds/podcast.md: a podcast: what it is, and nothing that an episode changes. */
-export const PODCAST_DEFINITION: Definition = {
-  name: 'podcast',
-  slot: NAMED_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      image: { type: 'ref', to: 'image' },
-      summary: SUMMARY,
-      content: MARKDOWN,
-      credits: CREDITS,
-      identifiers: IDENTIFIERS,
-      links: LINKS,
-      mentions: WORK_MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-    },
-    required: ['title', 'image'],
-    open: true,
-  },
-};
-
-/** kinds/podcast-episode.md: one episode of a podcast, or a trailer for it, to hear or to watch. */
-export const PODCAST_EPISODE_DEFINITION: Definition = {
-  name: 'podcast-episode',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      podcast: { type: 'address', index: ['exact'] },
-      title: TITLE,
-      audio: AUDIO,
-      video: VIDEO,
-      type: { ...WORD, index: ['exact'] },
-      season: { type: 'integer', min: 1, index: ['exact', 'sort'] },
-      number: { type: 'integer', index: ['exact', 'sort'] },
-      chapters: {
-        type: 'array',
-        of: { type: 'object', fields: { startMs: { type: 'integer' }, title: { type: 'string', min: 1, max: 256 }, url: { type: 'url', max: 2048 } }, required: ['startMs', 'title'] },
-        min: 1,
-        max: 200,
-      },
-      summary: SUMMARY,
-      content: MARKDOWN,
-      image: { type: 'ref', to: 'image' },
-      credits: CREDITS,
-      identifiers: IDENTIFIERS,
-      links: LINKS,
-      mentions: WORK_MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-    },
-    required: ['podcast', 'title'],
-    requiredAny: [['audio', 'video']],
-    open: true,
-  },
-};
-
-/** kinds/publication.md: a book, an issue of a magazine, a paper, a comic: a work with pages, and its files. */
-export const PUBLICATION_DEFINITION: Definition = {
-  name: 'publication',
-  slot: NAMED_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      credits: CREDITS,
-      files: {
-        type: 'array',
-        of: {
-          type: 'object',
-          fields: { ...fileFields('public', { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN }, { type: 'integer', min: 1 }), name: { type: 'string', min: 1, max: 255 } },
-          required: fileRequired('public', 'name'),
-        },
-        min: 1,
-        max: 16,
-      },
-      image: { type: 'ref', to: 'image' },
-      summary: SUMMARY,
-      content: MARKDOWN,
-      released: { type: 'timestamp', index: ['exact', 'sort'] },
-      identifiers: IDENTIFIERS,
-      license: LICENSE,
-      links: LINKS,
-      mentions: WORK_MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-    },
-    required: ['title'],
-    open: true,
-  },
-};
-
-/** kinds/torrent.md: files that people share by BitTorrent. */
-export const TORRENT_DEFINITION: Definition = {
-  name: 'torrent',
-  slot: { type: 'cid', from: ['body.infoHashes'] },
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      infoHashes: { type: 'array', of: { type: 'string', pattern: '[0-9a-f]{40}|[0-9a-f]{64}' }, min: 1, max: 2, unique: true, index: ['exact'] },
-      size: { type: 'integer', min: 1 },
-      files: { type: 'array', of: { type: 'object', fields: { path: { type: 'string', min: 1, max: 1024 }, size: { type: 'integer' } }, required: ['path', 'size'] }, min: 1, max: 500 },
-      trackers: { type: 'array', of: { type: 'url', max: 2048 }, max: 32, unique: true },
-      torrentFile: { type: 'object', fields: { url: { type: 'url', max: 2048 }, cid: { type: 'cid' }, size: { type: 'integer', min: 1 } }, required: ['url', 'cid', 'size'] },
-      content: MARKDOWN,
-      image: { type: 'ref', to: 'image' },
-      identifiers: IDENTIFIERS,
-      license: LICENSE,
-      links: LINKS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-    },
-    required: ['title', 'infoHashes'],
-  },
-};
-
-/** kinds/review.md: what someone thinks of one thing, with or without a rating, in half stars. */
-export const REVIEW_DEFINITION: Definition = {
-  name: 'review',
-  slot: { type: 'cid', from: ['body.subject'] },
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      subject: URI,
-      rating: { type: 'integer', min: 1, max: 10, index: ['exact', 'sort'] },
-      content: MARKDOWN,
-      media: MEDIA_FOUND,
-      mentions: FEW_MENTIONS,
-      languages: LANGUAGES,
-      labels: LABELS,
-      refs: REFS,
-    },
-    required: ['subject'],
-    requiredAny: [['rating', 'content']],
-  },
-};
-
-/** kinds/classified-ad.md: something offered or wanted: a thing, a room, work. */
-export const CLASSIFIED_AD_DEFINITION: Definition = {
-  name: 'classified-ad',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      type: { ...WORD, index: ['exact'] },
-      content: MARKDOWN,
-      media: MEDIA_FOUND,
-      price: money(undefined, { per: { type: 'string', values: ['hour', 'day', 'week', 'month', 'year'], index: ['exact'] } }),
-      condition: { ...WORD, index: ['exact'] },
-      state: { type: 'string', values: ['reserved', 'closed'], index: ['exact'] },
-      ...PLACE,
-      links: LINKS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-    },
-    required: ['title', 'type'],
-    open: true,
-  },
-};
-
-/** kinds/fundraiser.md: what someone is raising money for. */
-export const FUNDRAISER_DEFINITION: Definition = {
-  name: 'fundraiser',
-  slot: NAMED_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: TITLE,
-      summary: SUMMARY,
-      content: MARKDOWN,
-      goal: money(1),
-      end: { type: 'timestamp', index: ['exact', 'sort'] },
-      methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
-      image: { type: 'ref', to: 'image' },
-      media: MEDIA_FOUND,
-      ...PLACE,
-      links: LINKS,
-      mentions: MENTIONS,
-      topics: TOPICS,
-      languages: LANGUAGES,
-      labels: LABELS,
-      refs: REFS,
-    },
-    required: ['title'],
-    open: true,
-  },
+/** kinds/fields.md#money: how much, and of what, each worth nothing without the other. */
+const MONEY: Type = {
+  type: 'object',
+  fields: { amount: { type: 'integer', min: 1, index: ['exact', 'sort'] }, currency: { type: 'string', min: 1, max: 256, index: ['exact'] } },
+  required: ['amount', 'currency'],
 };
 
 /** kinds/tip.md: that its author paid someone, by whatever means. It's regular, as a payment is made once. */
@@ -1646,7 +1107,7 @@ export const TIP_DEFINITION: Definition = {
     fields: {
       subject: URI,
       recipient: URI,
-      paid: money(1),
+      paid: MONEY,
       method: { ...WORD, index: ['exact'] },
       transaction: { type: 'string', min: 1, max: 512, index: ['exact'] },
       proof: { type: 'string', min: 1, max: 10000 },
@@ -1934,7 +1395,6 @@ export const HOMES_KIND = kindOf(HOMES_DEFINITION);
 
 /** The standard kinds, which nothing in the protocol depends on (kinds/README.md). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
-export const USER_STATUS_KIND = kindOf(USER_STATUS_DEFINITION);
 export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
 export const PRIVATE_FOLLOW_KIND = kindOf(PRIVATE_FOLLOW_DEFINITION);
 export const TOPIC_FOLLOW_KIND = kindOf(TOPIC_FOLLOW_DEFINITION);
@@ -1944,36 +1404,18 @@ export const REPORT_KIND = kindOf(REPORT_DEFINITION);
 export const STANDING_KIND = kindOf(STANDING_DEFINITION);
 export const LABEL_KIND = kindOf(LABEL_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
-export const HIGHLIGHT_KIND = kindOf(HIGHLIGHT_DEFINITION);
 export const ARTICLE_KIND = kindOf(ARTICLE_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const EMOJI_PACK_KIND = kindOf(EMOJI_PACK_DEFINITION);
-export const QUICK_REACTIONS_KIND = kindOf(QUICK_REACTIONS_DEFINITION);
 export const LIST_KIND = kindOf(LIST_DEFINITION);
-export const BADGE_KIND = kindOf(BADGE_DEFINITION);
-export const BADGE_AWARD_KIND = kindOf(BADGE_AWARD_DEFINITION);
 export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
 export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
 export const POLL_KIND = kindOf(POLL_DEFINITION);
 export const POLL_VOTE_KIND = kindOf(POLL_VOTE_DEFINITION);
-export const CALENDAR_EVENT_KIND = kindOf(CALENDAR_EVENT_DEFINITION);
-export const RSVP_KIND = kindOf(RSVP_DEFINITION);
-export const LIVE_STREAM_KIND = kindOf(LIVE_STREAM_DEFINITION);
-export const LIVE_CHAT_MESSAGE_KIND = kindOf(LIVE_CHAT_MESSAGE_DEFINITION);
-export const MUSIC_TRACK_KIND = kindOf(MUSIC_TRACK_DEFINITION);
-export const MUSIC_ALBUM_KIND = kindOf(MUSIC_ALBUM_DEFINITION);
-export const PODCAST_KIND = kindOf(PODCAST_DEFINITION);
-export const PODCAST_EPISODE_KIND = kindOf(PODCAST_EPISODE_DEFINITION);
-export const PUBLICATION_KIND = kindOf(PUBLICATION_DEFINITION);
-export const TORRENT_KIND = kindOf(TORRENT_DEFINITION);
-export const REVIEW_KIND = kindOf(REVIEW_DEFINITION);
-export const CLASSIFIED_AD_KIND = kindOf(CLASSIFIED_AD_DEFINITION);
-export const FUNDRAISER_KIND = kindOf(FUNDRAISER_DEFINITION);
 export const LINKED_ACCOUNT_KIND = kindOf(LINKED_ACCOUNT_DEFINITION);
 export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
-export const KNOWN_ACCOUNTS_KIND = kindOf(KNOWN_ACCOUNTS_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const TIP_KIND = kindOf(TIP_DEFINITION);
 export const WRAP_KIND = kindOf(WRAP_DEFINITION);
@@ -2006,16 +1448,13 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
 /** The standard kinds by name, in the order of the groups that kinds/README.md has. */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   profile: PROFILE_DEFINITION,
-  'user-status': USER_STATUS_DEFINITION,
   follow: FOLLOW_DEFINITION,
   'private-follow': PRIVATE_FOLLOW_DEFINITION,
   'topic-follow': TOPIC_FOLLOW_DEFINITION,
   'linked-account': LINKED_ACCOUNT_DEFINITION,
   'account-check': ACCOUNT_CHECK_DEFINITION,
-  'known-accounts': KNOWN_ACCOUNTS_DEFINITION,
   post: POST_DEFINITION,
   article: ARTICLE_DEFINITION,
-  highlight: HIGHLIGHT_DEFINITION,
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,
   repost: REPOST_DEFINITION,
@@ -2023,31 +1462,15 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'poll-vote': POLL_VOTE_DEFINITION,
   draft: DRAFT_DEFINITION,
   'emoji-pack': EMOJI_PACK_DEFINITION,
-  'quick-reactions': QUICK_REACTIONS_DEFINITION,
   list: LIST_DEFINITION,
   'private-bookmark': PRIVATE_BOOKMARK_DEFINITION,
-  badge: BADGE_DEFINITION,
-  'badge-award': BADGE_AWARD_DEFINITION,
   mute: MUTE_DEFINITION,
   'muted-words': MUTED_WORDS_DEFINITION,
   report: REPORT_DEFINITION,
   label: LABEL_DEFINITION,
   standing: STANDING_DEFINITION,
-  'calendar-event': CALENDAR_EVENT_DEFINITION,
-  rsvp: RSVP_DEFINITION,
-  'live-stream': LIVE_STREAM_DEFINITION,
-  'live-chat-message': LIVE_CHAT_MESSAGE_DEFINITION,
-  'music-track': MUSIC_TRACK_DEFINITION,
-  'music-album': MUSIC_ALBUM_DEFINITION,
-  podcast: PODCAST_DEFINITION,
-  'podcast-episode': PODCAST_EPISODE_DEFINITION,
-  publication: PUBLICATION_DEFINITION,
-  torrent: TORRENT_DEFINITION,
-  review: REVIEW_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
   tip: TIP_DEFINITION,
-  fundraiser: FUNDRAISER_DEFINITION,
-  'classified-ad': CLASSIFIED_AD_DEFINITION,
   room: ROOM_DEFINITION,
   message: MESSAGE_DEFINITION,
   'message-reaction': MESSAGE_REACTION_DEFINITION,

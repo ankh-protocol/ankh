@@ -2872,15 +2872,35 @@ Rejected:
 
 ## The standard kinds
 
+### Few kinds at first
+
+**The kinds here are those that the protocol's rules, a social app or Ankh's own tools need**
+([All kinds](../kinds/README.md)).
+
+- A definition never changes, so a kind with a mistake in it is replaced by another, and what was written in
+  the first stays there. One that comes later costs nothing: it needs no new version of the protocol, and every relay takes
+  it at once.
+- Whoever makes an app for events or music knows best what its kinds need. Those made without one are guesses.
+- The rest were designed too, to see whether the protocol can do them, and then left out: events, live streams, music,
+  podcasts, books, torrents, reviews, ads, fundraisers, badges, statuses and highlights. It could. What they taught is
+  worth keeping for whoever makes them:
+  - What's going on now has a time when that runs out, which its program keeps putting off. A field that says
+    "live" stays so when the program crashes.
+  - An event starts at a moment in UTC, with its time zone only to show, so one query sorts them all. One that
+    repeats is a record for each time.
+  - An album names its tracks, and doesn't hold them, as people share single songs.
+  - An award is a record for each person, so that one can be taken back.
+
+The cost: until someone makes them, apps can't share these. And two may make a kind for the same thing.
+
 ### Names of kinds stand alone
 
 **A kind's name says what it is, with nothing around it** ([Names](../kinds/design.md#names)):
-`podcast-episode`, and not `episode`.
+`issue-status`, and not `status`.
 
 - It's shown alone. A signer asks whether an app may sign one, and there it can't be
   explained. A name that's right only on its own page misleads there.
-- `account` was taken for one's own, `status` for a post, and `listing` for something with
-  lists. They're `linked-account`, `user-status` and `classified-ad`.
+- `account` was taken for one's own. It's `linked-account`.
 - The cost is longer names. Nobody types them often, and a record has the hash instead.
 
 ### Posts and comments are two kinds
@@ -3305,14 +3325,14 @@ an app's queries join it** ([Standing](../kinds/standing.md),
 - **A record for each person, not a list.** One can change or expire without writing
   thousands again, and an include finds those of the people on a page, however many
   there are in all.
-- **It says in which place.** With one for each person and author, a host who kept someone out of a chat would
-  have ended their membership elsewhere, and each community would need an identity. `place` is
+- **It says in which place.** With one for each person and author, an owner who kept someone out of one app would
+  have ended their membership in another, and each community would need an identity. `place` is
   required, as a query that forgot an optional one would let in those of every place.
-- **Its subject is a person or a record.** So a host can hide one message and not all that its author
+- **Its subject is a person or a record.** So an app can hide one post and not all that its author
   says, and a community can approve or hide single posts, with nothing else to learn.
 - `standing` is a word of its author's, not one of a list. A list would have to fit
   every community, and nothing but the apps that chose the author goes by it. `excluded` alone means the same to
-  all, as every client of an open place, such as a chat, goes by its owner without having chosen
+  all, as every client of an open place goes by its owner without having chosen
   their words.
 - An include finds the standings of a page's authors by `body.subject`, given the place. It's still a lookup,
   since the slot is made from those two.
@@ -3332,7 +3352,7 @@ Rejected:
   refuses is missing for every app that reads from it.
 - Approving each record as the only way, as in Nostr's communities. Everything waits for someone, and
   relays hold a record for each. Whoever wants it can, with a standing for each record.
-- A kind for keeping someone out of a chat. It would be a standing with one word.
+- A kind for keeping someone out. It would be a standing with one word.
 - A [Label](../kinds/label.md) for that. It says what something is, to those who chose to go by its
   author, and doesn't decide what's shown in a place.
 
@@ -3422,11 +3442,11 @@ attributes and nesting with it, and a dialect of our own, which no editor writes
   [Private bookmark](../kinds/private-bookmark.md), a record for each, encrypted whole:
   relays have no use for what's in it, and it says what someone reads.
 
-The costs: a list of some hundreds is as long as relays take, so a playlist of thousands is several. Every
+The costs: a list of some hundreds is as long as relays take, so one of thousands is several. Every
 change sends it all again. And two devices that write to different relays can still undo each other's.
 
-Rejected: a record for each thing on a list. It has no largest size, and never loses a change, but a
-playlist of twelve was thirteen records, each with a number for its place, and one without a number was left
+Rejected: a record for each thing on a list. It has no largest size, and never loses a change, but one of
+twelve things was thirteen records, each with a number for its place, and one without a number was left
 out of whatever was sorted by it. That's much to ask of apps for what few do.
 
 ### A draft holds a record of any kind
@@ -3461,81 +3481,7 @@ that anyone can check take far more, and nobody would trust a poll of free
 identities for what needs them. Votes that are too many or too late are for clients to
 leave out, as a definition relates no record to another.
 
-### An event has one clock, and one record for each time
-
-**A `calendar-event` starts at a moment in UTC, whether it's at an hour or for all day**
-([Calendar event](../kinds/calendar-event.md)).
-
-- **One query finds what's on**, and sorts it, for every sort of event. Nostr has a kind for
-  dates and one for times, so a calendar asks for both, and puts them in order itself.
-- A date is midnight UTC with `allDay`, though a holiday is no moment. The cost: a client
-  that overlooks `allDay` shows some people the wrong day, so the kind's page says it with
-  a MUST.
-- `timezone` is only for showing. A local time and a zone, as calendars on one computer
-  keep, would stay right if a country changed its clocks, but no relay could sort it
-  without the world's rules for time zones, and two relays with different ones would
-  disagree.
-- **What repeats is a record for each time.** A rule, as iCalendar has, would have to be
-  worked out by every relay before it could say what's on, and each exception to it would
-  be a rule more. As records, one evening can move, be cancelled and be answered by itself.
-  The cost: someone has to publish the next ones.
-- **`cancelled` is a field, not a deletion**, which people who planned to come might take
-  for a relay's fault.
-
-**An `rsvp` is a record at a slot made from the event** ([RSVP](../kinds/rsvp.md)), so each
-person has one answer, and a count of them counts people.
-
-- It repeats the event's `start`, so that nobody is taken to have agreed to a time that was
-  chosen later. The version seen, in `refs`, would tell less: a mended typo is a new
-  version too, and relays needn't keep the old one to compare.
-- `status` is one of three, which iCalendar and Nostr have too, and no open list: an
-  answer that a host's app doesn't know would be none.
-- It's public, which clients have to say. Events and answers for only some people need a
-  kind for rooms ([to do](todo.md#standard-kinds)).
-
-### Works name who made them, and what else they're known by
-
-**A track, an album, a podcast, an episode and a publication have `credits`, a list of names with
-roles and URIs, and `identifiers`, the URIs that the same thing has elsewhere**
-([Credits](../kinds/fields.md#credits), [Identifiers](../kinds/fields.md#identifiers)).
-
-- **Whoever publishes a record often isn't who made the work**, and most who made one have
-  no identity here. A name alone, as Nostr's tracks have, finds nothing for sure, and
-  a mention alone has no name to show. One list has both, and one query finds all that
-  someone sang, hosted or translated.
-- **A review, a comment and the book meet at its ISBN**, though none of their authors knows
-  the others. What an identifier looks like has to be written down for that, or one book
-  has five.
-- Both are claims. A registry that settled them would need someone to run it, and to be
-  asked.
-
-**A `music-album` names its tracks, in one record** ([Music album](../kinds/music-album.md)). It has what a list
-hasn't: who made it, when it came out, and how it may be used. Its name says music, as there are albums of
-photos too. Rejected: an album with the songs in it. It would be all there is to get, but a song on it would
-have no address, and people share, like and collect single songs.
-
-**A playlist, a magazine and a shelf are lists.** Theirs are things that others made, or that are out by
-themselves. Trailers, which Nostr has a kind for, are episodes that say so.
-
-### A stream is live until it says otherwise, by itself
-
-**A `live-stream` has `liveUntil`, which its program keeps putting off, and no field that
-says it's live** ([Live stream](../kinds/live-stream.md)).
-
-- On Nostr, `status` is `live` until someone changes it, so a program that crashes leaves its
-  stream live for good. Clients there guess, by how old the event is.
-- A time that runs out needs no one to end it, and `body.liveUntil` later than now is a
-  query that any relay answers from an index.
-- The cost: a new version every five minutes, about a hundred in a night. Each replaces the
-  one before, so relays keep one.
-- **What's said beside it is a kind of its own**, `live-chat-message`, and no comment. Thousands go by
-  in an evening, and a page that asks for comments on a recording shouldn't have to
-  look through them.
-
-**A `user-status` has to end too**, within 30 days, by the envelope's own `expires`. What someone was
-doing last spring isn't what they're doing.
-
-### An emoji pack is one record, and a badge is many
+### An emoji pack is one record
 
 **An `emoji-pack` holds its emoji itself** ([Emoji pack](../kinds/emoji-pack.md)), as a
 list has what's on it ([above](#a-list-is-one-record)).
@@ -3548,60 +3494,12 @@ list has what's on it ([above](#a-list-is-one-record)).
 - Each `cid` is indexed, so an emoji seen in a post leads to its pack. A pointer from the post
   would tie it to a pack that can go.
 
-**A `badge-award` is a record for each person** ([Badge award](../kinds/badge-award.md)). Nostr's
-is one event for all who got it that day, so none can be taken back from one, or end for one.
-The badges someone wears are a list of awards, as who shows one is for its wearer to say.
-
 ### What one reads about is for relays, not for everyone
 
 **A `topic-follow` has readers, and a random slot** ([Topic follow](../kinds/topic-follow.md)). To
 follow a person is public, as people want to be seen to have followers. A topic has nobody
 to tell, and can say what someone suffers from. A relay still has to read it, to join it with
-posts, as with mutes. `quick-reactions` are encrypted, as no relay has a use for them.
-
-### A highlight can be found again
-
-**A `highlight` has the words, and some of what's before and after them**
-([Highlight](../kinds/highlight.md)), as the
-[W3C's selectors](https://www.w3.org/TR/annotation-model/#text-quote-selector) do. A
-position alone breaks with the first edit, and the words alone may be there twice.
-
-### A review is one per person, and rates in whole numbers
-
-**A `review` is at a slot made from its subject, with a `rating` from 1 to 10**
-([Review](../kinds/review.md)).
-
-- Half stars are what most sites show. A fraction, as Nostr has, can't be in a record, and
-  leaves each app to round it.
-- With so few values, one count [by rating](../spec/08-queries.md#112-for-each-of-several-values)
-  makes an average, and also shows how the ratings are spread. No relay has to know what an
-  average is.
-- Rejected: ratings of several things in one review, such as of a café's food and its
-  staff. Which ones differ with each app, and nothing would compare.
-
-### An ad ends, and clients count what a fundraiser raised
-
-**A `classified-ad` says only what's offered** ([Classified ad](../kinds/classified-ad.md)). What people agree on is
-said in a room. `state` can go back to nothing, as a buyer may not come, and `expires`
-clears away what everyone forgot.
-
-**A `fundraiser` doesn't say what was raised: clients find it out**
-([Fundraiser](../kinds/fundraiser.md)).
-
-- Who gives wants to see it counted at once. A number in the record waits for its author to come
-  back, or for a server with a key of theirs.
-- Such a key would sign the whole record, so whoever stole it from the server could change where the
-  money goes.
-- Its own address shows all that came in, also from those who don't say. One used for other things
-  too would count those.
-- It takes any means of paying, in any currency. Those on Nostr take Bitcoin alone, with goals in
-  dollars.
-
-The costs: cash, bank transfers and most Lightning payments aren't in the total, and clients have to
-ask a server about a blockchain. An address of its own shows everyone each gift.
-
-Rejected: a field, or a kind of its own, for what its author counted, which would be old as soon as
-someone gives, and is only their word.
+posts, as with mutes.
 
 ### A tip is of any means, and its payment confirms it
 
@@ -3645,8 +3543,7 @@ millionths. Rejected: a decimal in a string, which queries can't sort.
 
 **The two are one object, with both required**, so relays refuse a number of nothing in particular.
 As two fields of a body they could only be asked to go together, and each client would have to look.
-A price of 0 has a currency too, so a search in that one finds what's free. The cost is longer paths
-in queries.
+The cost is longer paths in queries.
 
 **A tip has to say what it `paid`**, though the payment decides what counts. It's shown before anyone has
 looked, or where they can't. Leaving it out would hide nothing, as whoever can find the payment
@@ -3710,15 +3607,6 @@ a name, and it needs nothing else of WebFinger.
 ([Account check](../kinds/account-check.md)), because some sites can't be read
 from a browser, and reading them says who is looking. No verifier is named here:
 one that every client trusted would be Keybase's server again.
-
-**What one found is private** ([Known accounts](../kinds/known-accounts.md)).
-Keybase published it, with each follow, so that others could go by it. That also
-published whom each person had checked, and when. Here it's encrypted, the person
-too, and its slot is random, as deleting it shows everyone the slot. The cost: a
-client opens all of them to find one, so it keeps what it found. What it was for
-stays: a
-root can't be replaced, so accounts that change to another identity may be all
-that shows where someone went.
 
 Rejected: a signature by the root, which is offline, so few would link anything;
 and proofs from all sites in one format, as each site lets its users write in

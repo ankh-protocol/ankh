@@ -1,9 +1,9 @@
 // What someone keeps to themselves: kinds/private-follow.md,
-// kinds/private-bookmark.md, kinds/draft.md and kinds/known-accounts.md.
+// kinds/private-bookmark.md and kinds/draft.md.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DELETION_KIND, DRAFT_KIND, FOLLOW_KIND, KNOWN_ACCOUNTS_KIND, PRIVATE_BOOKMARK_KIND, PRIVATE_FOLLOW_KIND, STANDARD_DEFINITIONS } from '../src/kinds.ts';
+import { DELETION_KIND, DRAFT_KIND, FOLLOW_KIND, PRIVATE_BOOKMARK_KIND, PRIVATE_FOLLOW_KIND, STANDARD_DEFINITIONS } from '../src/kinds.ts';
 import { checkRecord, uriOf, type Body } from '../src/record.ts';
 import { K, makeIdentity, record, storeWith, T0, testKinds, text } from './helpers.ts';
 
@@ -34,7 +34,7 @@ test('a private follow makes its author\'s feed, and nobody else learns of it, e
 });
 
 test('no private kind has a slot that tells what it\'s about, or readers but its author', () => {
-  for (const name of ['private-follow', 'private-bookmark', 'draft', 'known-accounts', 'mute']) {
+  for (const name of ['private-follow', 'private-bookmark', 'draft', 'mute']) {
     const d = STANDARD_DEFINITIONS[name]!;
     assert.deepEqual(d.readers, ['author'], name);
     assert.equal(d.slot!.type, 'string', name);
@@ -47,7 +47,6 @@ test('what is encrypted can\'t be published in the clear', () => {
   for (const [kind, body] of [
     [PRIVATE_BOOKMARK_KIND, { key, bookmark: { subject: ben.identity } }],
     [DRAFT_KIND, { key, draft: { kind: K.post, body: { content: 'hi' } } }],
-    [KNOWN_ACCOUNTS_KIND, { key, known: { identity: ben.identity, accounts: [] } }],
   ] as [string, Body][]) {
     assert.throws(() => checkRecord(record(ana, { kind, slot: 'x', body }), testKinds), { code: 'invalid' });
   }

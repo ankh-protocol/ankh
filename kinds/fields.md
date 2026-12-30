@@ -29,13 +29,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `location` | `string` | | Where a person or thing is, in words: `Lisbon`. |
 | `image` | `image` ([Media and emoji](media.md)) | | The one image that stands for it. |
 | `media` | `array` of `media` ([Media and emoji](media.md)) | `exact`, on `variant` | Attached files, in order. |
-| `start`, `end` | `timestamp` | `exact` | When, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
-| `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
-| `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
-| `credits` | `array` of `{name, role, uri}` | `prefix`, `text` on `name`; `exact` on `uri` | Who made a work, or is in it ([Credits](#credits)). |
-| `identifiers` | `array` of URI, `unique` | `exact` | What a thing is known by elsewhere ([Identifiers](#identifiers)). |
-| `released` | `timestamp` | `exact`, `sort` | When a work first came out, at midnight UTC of its date. `published` is when its record was. |
-| `price` | `{amount, currency}` | `exact`, `sort` on `amount`; `exact` on `currency` | What's asked for it ([Money](#money)). |
+| `end` | `timestamp` | `exact` | When it's over, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
 
 Typical constraints, `image` being the type in [Media and emoji](media.md):
 
@@ -67,23 +61,7 @@ Typical constraints, `image` being the type in [Media and emoji](media.md):
   },
   "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" }, "max": 8, "unique": true, "index": ["exact"] },
   "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
-  "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 },
-  "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] },
-  "credits": {
-    "type": "array",
-    "of": {
-      "type": "object",
-      "fields": {
-        "name": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
-        "role": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
-        "uri": { "type": "url", "max": 2048, "index": ["exact"] }
-      },
-      "required": ["name"]
-    },
-    "max": 32
-  },
-  "identifiers": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16, "unique": true, "index": ["exact"] },
-  "released": { "type": "timestamp", "index": ["exact", "sort"] }
+  "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 }
 }
 ```
 
@@ -311,12 +289,11 @@ In a kind without `media`, no picture loads.
 
 ## Money
 
-Money is one object, whatever its field is called: a [Classified ad](classified-ad.md)'s `price`, a
-[Fundraiser](fundraiser.md)'s `goal`, what a [Tip](tip.md) `paid`. Both of its fields are required, as
-neither says anything alone:
+Money is one object, whatever its field is called, such as what a [Tip](tip.md) `paid`. Both of its
+fields are required, as neither says anything alone:
 
-```json classified-ad.body
-"price": { "amount": 18000, "currency": "CHF" }
+```json tip.body
+"paid": { "amount": 2000, "currency": "CHF" }
 ```
 
 `amount` is a whole number of the unit that `currency` names, so that amounts of one
@@ -335,38 +312,11 @@ Each has only the one unit here, whatever its own software counts in. The larges
 is 2^53 − 1 ([03 §5.2](../spec/03-definitions.md#52-integer)), which is over 90,000 bitcoin in
 `msat`.
 
-## Credits
-
-`credits` says who made a work or is in it, whoever publishes its record: a song's artists, a
-podcast's hosts, a book's translator.
-
-```json music-track.body
-"credits": [
-  { "name": "Ivy Moss", "role": "artist", "uri": "did:key:uoCQ1CJy…dKsw" },
-  { "name": "Traditional", "role": "composer" }
-]
-```
-
-| Member | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `name` | `string` | yes | What they're called there, which may not be what their profile says |
-| `role` | `string` | no | What they did, in a lowercase word |
-| `uri` | URI | no | Who they are, as in `mentions` ([Mentions](#mentions)) |
-
-- **They're in the order to show them.** Whoever did two things has two entries.
-- Roles are `artist`, `composer`, `lyricist`, `producer`; `host`, `guest`, `narrator`;
-  `author`, `editor`, `translator`, `illustrator`, `publisher`. Others may be used.
-- **One query finds all that someone is in**, of every kind:
-  `{"body.credits.uri": <them>}`.
-- It's its author's claim, as mentions are. Clients MUST NOT show a work on someone's
-  profile as theirs only because it credits them.
-
 ## Identifiers
 
-`identifiers` are what the same thing is known by elsewhere, as URIs. With them, records by
-people who don't know of each other are found to be about one thing: a
-[Review](review.md) of a book, a [Comment](comment.md) on it and the
-[Publication](publication.md) itself.
+What has no record here has a URI too: a book, a film, a place. When everyone uses the same one,
+records by people who don't know of each other are found to be about one thing: a
+[Comment](comment.md) on a book, a [Post](post.md) that quotes it and the [List](list.md)s it's on.
 
 | Of | Its URI |
 | --- | --- |
@@ -380,10 +330,8 @@ people who don't know of each other are found to be about one thing: a
 
 - Each has the one form that [02 §5.2](../spec/02-records.md#52-referring-to-things) asks
   for, so that equal things are equal strings.
-- The one to use first goes first. **Whoever refers to a thing by one** (as a `subject`, a
-  `parent` or a `quote`) uses the first that this table has for it.
-- Anyone can claim any. Clients SHOULD NOT take a record for the thing itself, or its
-  author for the thing's, because it names an identifier.
+- **Whoever refers to a thing by one** (as a `subject`, a `parent` or a `quote`) uses the first that this
+  table has for it.
 
 ## Labels
 
@@ -398,7 +346,7 @@ their own record. What others say of it is a [Label](label.md).
 | `nudity` | Shows nudity that isn't sexual | the same |
 | `sexual` | Is sexual, without being explicit | the same |
 | `porn` | Is sexually explicit | the same, and never show it to those who may be minors |
-| `explicit` | Has strong language, as a song or an episode may | say so, and leave it out for those who may be minors |
+| `explicit` | Has strong language | say so, and leave it out for those who may be minors |
 | `ai-generated` | Has text or media made by AI | say so |
 | `sponsored` | Its author was paid or rewarded for it | say so |
 | `bot` | On a profile: a program writes its records | say so |
@@ -410,7 +358,7 @@ their own record. What others say of it is a [Label](label.md).
 ## An app's own fields
 
 The bodies of many kinds that people read are open, such as those of a
-[Profile](profile.md), a [Post](post.md), a [Message](message.md) and a [Music track](music-track.md):
+[Profile](profile.md), a [Post](post.md), an [Article](article.md) and a [Message](message.md):
 an app may add fields of its own, such as a theme for a profile.
 
 - Give them names that won't collide ([Names](design.md#names)).

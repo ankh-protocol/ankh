@@ -14,7 +14,7 @@ const json = PAGE.match(/```json push-queries\n([\s\S]*?)```/)![1]!;
 const pushes = JSON.parse(json.replace(/<([a-z-]+)>/g, (_, n: string) => (n === 'me' ? me.identity : kindOf(ALL_DEFINITIONS[n]!)))) as Record<string, Query>;
 
 /** Where each kind has what it's about. */
-const ABOUT = ['ancestors', 'stream', 'subject'];
+const ABOUT = ['ancestors', 'subject'];
 
 test('what mentions the reader is pushed, whatever its kind, but not if it is about what they muted', () => {
   const s = storeWith(T0 + 1_000_000, [me, ivy]);
@@ -33,5 +33,5 @@ test('what mentions the reader is pushed, whatever its kind, but not if it is ab
     assert.equal(live.matches(about(muted!)), false, name + ' about what is muted is not');
     some++;
   }
-  assert.ok(some >= 8);
+  assert.ok(some >= 5);
 });

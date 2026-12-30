@@ -107,8 +107,6 @@ test('the conventions\' examples, assembled into definitions, are valid (kinds/f
   assert.ok(!p(['body', 'fields', 'topics', 'of', 'pattern']).matches('#ankh'));
   for (const tag of ['en', 'pt-BR', 'zh-Hant-TW', 'sr-Latn-RS', 'es-419', 'de-1996', 'sl-rozaj', 'yue']) assert.ok(p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
   for (const tag of ['e', 'en_US', 'en-', '-en', 'pt-br', 'PT', 'EN-us', 'zh-hant', 'zh-TW-Hant']) assert.ok(!p(['body', 'fields', 'languages', 'of', 'pattern']).matches(tag), tag);
-  assert.ok(p(['body', 'fields', 'geohash', 'pattern']).matches('u4pruydqqvj'));
-  assert.ok(!p(['body', 'fields', 'geohash', 'pattern']).matches('u4pruydqqva'), 'a is not in the geohash alphabet');
   const image = p(['types', 'image', 'fields', 'type', 'pattern']);
   const video = p(['body', 'fields', 'media', 'of', 'variants', 'video', 'fields', 'type', 'pattern']);
   const audio = p(['body', 'fields', 'media', 'of', 'variants', 'audio', 'fields', 'type', 'pattern']);

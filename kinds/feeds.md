@@ -22,9 +22,8 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
   ] }
 ```
 
-- **An app that shows more kinds** adds them to `kind`, such as [articles](article.md),
-  [polls](poll.md), [highlights](highlight.md), [episodes](podcast-episode.md) and
-  [events](calendar-event.md). The people on a [List](list.md#queries) can take the place of
+- **An app that shows more kinds** adds them to `kind`, such as [articles](article.md) and
+  [polls](poll.md). The people on a [List](list.md#queries) can take the place of
   those followed.
 - **To have posts on the topics one follows too**, put a second condition beside `author`, in
   an `$or` ([Topic follow](topic-follow.md#queries)).
@@ -74,20 +73,19 @@ what is said in threads they have muted, or of them:
     "body.mentions": "<me>",
     "author": { "$ne": "<me>", "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
     "$or": [
-      { "kind": { "$nin": ["<comment>", "<live-chat-message>", "<reaction>", "<repost>", "<rsvp>", "<review>", "<tip>", "<issue-status>"] } },
+      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>", "<tip>", "<issue-status>"] } },
       { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
-      { "kind": "<live-chat-message>", "body.stream": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
-      { "kind": { "$in": ["<reaction>", "<repost>", "<rsvp>", "<review>", "<tip>", "<issue-status>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
+      { "kind": { "$in": ["<reaction>", "<repost>", "<tip>", "<issue-status>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
   "follows": { "where": {
     "kind": "<follow>", "body.subject": "<me>",
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },
   "rooms": { "where": { "kind": "<wrap>", "body.to": "<me>", "body.kind": "<room>" } } }
 ```
 
-- **What notifies is the app's to ask for.** To hear of no RSVPs, say, it takes `<rsvp>` out of
+- **What notifies is the app's to ask for.** To hear of no reposts, say, it takes `<repost>` out of
   the last list, and leaves it in the first. A kind of which nobody should be told has no `mentions`, such
   as a [Poll vote](poll-vote.md).
-- **Conditions on `ancestors`, `stream` and `subject` go beside the kinds that have
+- **Conditions on `ancestors` and `subject` go beside the kinds that have
   them.** These are all of those here that have `mentions`. An app that knows others that are about
   one thing SHOULD add them, as what isn't named comes through even if that thing is muted.
   On its own, `$nin` finds no record of a kind that doesn't index the

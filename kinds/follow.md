@@ -48,8 +48,6 @@ Someone on the fediverse, whose URI looks like any web page's:
 - **A topic** has no URI, and is followed by another kind, [Topic follow](topic-follow.md).
 - **To follow in private**, publish a [Private follow](private-follow.md) instead,
   which only its author and their relays can read.
-- **What accounts they had** when followed is kept in private, so a change shows
-  ([Known accounts](known-accounts.md)).
 - What else an app keeps of someone followed, such as a name of one's own for
   them, or whether to show their reposts, is
   [Private data](design.md#private-data).
@@ -83,7 +81,7 @@ the one after `:`. So a range from one to the other has all that begins so:
 | Finds those followed | `body.subject` |
 | --- | --- |
 | On Ankh: people | `{"$gte": "did:key:", "$lt": "did:key;"}` |
-| On Ankh: threads, podcasts, lists and other records | `{"$gte": "ankh:", "$lt": "ankh;"}` |
+| On Ankh: threads, lists and other records | `{"$gte": "ankh:", "$lt": "ankh;"}` |
 | On Nostr | `{"$gte": "nostr:", "$lt": "nostr;"}` |
 | On the fediverse, blogs and web pages | `{"$gte": "https:", "$lt": "https;"}`, which `refs` tells apart |
 

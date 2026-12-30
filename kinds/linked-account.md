@@ -179,8 +179,7 @@ A client finds an account **linked** to an identity if both name each other:
 ## What it's worth
 
 - **A stolen signing key** can link the thief's accounts to the identity, but not
-  its identity to the owner's accounts. [Known accounts](known-accounts.md) shows
-  what's new.
+  its identity to the owner's accounts. A client that keeps what it found can show what's new.
 - **Domains and names change hands.** So do GitHub's, once freed. The new owner's
   doesn't name the identity, so the link ends.
 - **Nostr's, Ethereum's and Bitcoin's signatures aren't post-quantum.** Whoever

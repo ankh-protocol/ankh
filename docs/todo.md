@@ -226,16 +226,10 @@ What other networks have that Nostr's common kinds don't:
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
-- Whose a badge, a review or an ad is worth believing, beyond those one follows.
-- Audio and video that only those who paid can open: a [Music track](../kinds/music-track.md) and a
-  [Podcast episode](../kinds/podcast-episode.md) are for everyone.
-- Being in a [Live stream](../kinds/live-stream.md) and not only watching it: who may speak,
-  and how their programs reach each other.
-- What a sale was: an order, that it was paid, and that the thing came. A
-  [Classified ad](../kinds/classified-ad.md) stops where people start to talk.
+- **What was left out of the first kinds** ([Few kinds at first](rationale.md#few-kinds-at-first)): events and answers to
+  them, for everyone or for those in a [Room](../kinds/room.md); live streams and their chats; music, podcasts, books and
+  reviews of them; ads, fundraisers and what a sale was; badges; a status; highlights.
 - Places one follows, near or far, without telling relays exactly where.
-- Events for only some people, such as those in a [Room](../kinds/room.md), with their
-  answers. A [Calendar event](../kinds/calendar-event.md) and its RSVPs are public.
 - What people should know of a kind: what its fields mean, what replaced it, and
   what to show of its records in an app that doesn't know it.
 

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, BADGE_KIND, CALENDAR_EVENT_KIND, ISSUE_KIND, kindOf, LIST_KIND, LIVE_STREAM_KIND, MESSAGE_KIND, MUSIC_TRACK_KIND, PODCAST_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, ISSUE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 import { pages, partOf } from './site';
@@ -22,11 +22,8 @@ const SECRET = 'oX9sPvstYP4GgJVwaj4oecRgmtRco2d9B3fTSHQcIvw';
 const LOCATOR = '53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM';
 /** The CID of a file that isn't anywhere. */
 const FILE = 'bafkreiaphusb7eqgk7cxq6b62cqetdlfb3372pwk2ta6rwblwikxz3shxy';
-/** A cover, a sound and a custom emoji that aren't anywhere either. */
-const COVER = { url: 'https://files.example.com/cover.webp', type: 'image/webp', cid: FILE, size: 120_344, width: 1000, height: 1000, thumbhash: '3OcRJYB4d3h_iIeHeEh3eIhw-j3A', alt: 'Mountains at sunset' };
-const SOUND = { url: 'https://files.example.com/snow.ogg', type: 'audio/ogg', cid: FILE, size: 4_210_688, durationMs: 252_000 };
+/** A custom emoji that isn't anywhere either. */
 const EMOJI = { name: 'blobcat', url: 'https://emoji.example/blobcat.webp', type: 'image/webp', cid: FILE, size: 8412, width: 128, height: 128 };
-const ISBN = 'urn:isbn:9783161484100';
 /** A repository of someone else's, and a commit. */
 const REPOSITORY = formatAddress(IVY, REPOSITORY_KIND, 'lantern');
 const COMMIT = 'b2b4e840bee180905ea2b64f2be46f91e47ba6e9';
@@ -39,16 +36,13 @@ interface Start {
 /** By kind, in the order of the groups on All kinds, but for the protocol’s own, which come last: few sign those by hand. */
 const STARTS: Record<string, Start> = {
   profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example', title: 'Notes' }] } },
-  'user-status': { slot: 'general', body: { content: 'At the lake until Friday' } },
   follow: { body: { subject: IVY } },
   'private-follow': { body: { subject: IVY } },
   'topic-follow': { body: { topic: 'quantum' } },
   'linked-account': { body: { subject: 'https://github.com/heidi' } },
   'account-check': { body: { identity: IVY, subject: 'https://github.com/ivy', linked: true } },
-  'known-accounts': { body: { known: { identity: IVY, accounts: [{ subject: 'https://github.com/ivy', seen: '2026-12-14T18:09:58.412Z' }] } } },
   post: { body: { content: 'Life, prosperity, health.' } },
   article: { slot: 'why-ankh', body: { title: 'Why Ankh uses Falcon', summary: 'Signatures that last, and what they cost.', content: 'A signature has to outlive the machine that made it.\n\n## The sizes\n\nThey’re **larger** than before.', topics: ['cryptography'] } },
-  highlight: { body: { quote: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), passage: 'A signature has to outlive the machine that made it.', content: 'The whole argument, in one line.', mentions: [IVY] } },
   comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },
   reaction: { body: { subject: POST, reactions: ['❤️'], mentions: [IVY] } },
   repost: { body: { subject: POST, mentions: [IVY] } },
@@ -56,31 +50,15 @@ const STARTS: Record<string, Start> = {
   'poll-vote': { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
   draft: { body: { draft: { kind: POST_KIND, body: { content: 'Life, prosperity,' } } } },
   'emoji-pack': { slot: 'blobcats', body: { name: 'Blobcats', emojis: [EMOJI], topics: ['cats'] } },
-  'quick-reactions': { body: { quick: { reactions: ['❤️', '🔥', '😂'] } } },
   list: { slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', summary: 'Who to read on post-quantum signatures.', items: [{ subject: IVY, content: 'Explains lattices with pictures.' }] } },
   'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
-  badge: { slot: 'first-light', body: { name: 'First light', summary: 'Was there when Lantern was first lit.', icon: { ...COVER, size: 14_208, width: 256, height: 256, alt: 'A small flame' } } },
-  'badge-award': { body: { badge: `ankh:${YOU}/${BADGE_KIND}/first-light`, recipient: IVY, content: 'For the matches.', mentions: [IVY] } },
   mute: { body: { subject: IVY } },
   'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
   report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
   label: { body: { subject: POST, words: ['explainer'], content: 'A good place to start.' } },
   standing: { body: { place: YOU, subject: IVY, standing: 'member' } },
-  'calendar-event': { body: { title: 'Signatures and soup', content: 'There is soup.', start: '2027-01-16T17:00:00.000Z', end: '2027-01-16T20:00:00.000Z', timezone: 'Europe/Zurich', location: 'Town library, Chur', topics: ['quantum'] } },
-  rsvp: { body: { subject: formatAddress(IVY, CALENDAR_EVENT_KIND, 'k7wq2mzhx4tna'), status: 'accepted', start: '2027-01-16T17:00:00.000Z', mentions: [IVY] } },
-  'live-stream': { body: { title: 'Sunset from the ridge', summary: 'A camera, a thermos, and whoever walks by.', start: '2027-01-20T15:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], topics: ['mountains'] } },
-  'live-chat-message': { body: { stream: formatAddress(IVY, LIVE_STREAM_KIND, 'm4xqz7wtk2rna'), content: 'Is that a fox?' } },
-  'music-track': { body: { title: 'Snow on the line', credits: [{ name: 'Ivy Moss', role: 'artist', uri: IVY }], audio: SOUND, image: COVER, topics: ['folk'] } },
-  'music-album': { slot: 'snow', body: { title: 'Snow', credits: [{ name: 'Ivy Moss', role: 'artist', uri: IVY }], tracks: [formatAddress(IVY, MUSIC_TRACK_KIND, 'r5mkw3ztq2yha')], image: COVER, topics: ['folk'] } },
-  podcast: { slot: 'above-the-trees', body: { title: 'Above the trees', summary: 'People who live where nothing grows, and why.', image: COVER, credits: [{ name: 'Heidi', role: 'host', uri: YOU }], languages: ['en'] } },
-  'podcast-episode': { body: { podcast: `ankh:${YOU}/${PODCAST_KIND}/above-the-trees`, title: 'The last hut before the pass', season: 1, number: 7, audio: SOUND } },
-  publication: { slot: 'huts-of-the-high-alps', body: { title: 'Huts of the high Alps', credits: [{ name: 'Heidi', role: 'author', uri: YOU }], files: [{ name: 'huts.epub', url: 'https://files.example.com/huts.epub', type: 'application/epub+zip', cid: FILE, size: 6_291_456 }], identifiers: [ISBN], languages: ['en'] } },
-  torrent: { body: { title: 'Maps of the Alps, 1870 to 1920', infoHashes: ['f7a1c3e95b2d4860a9ce17f3052b8d64e1f09a7c'], size: 5_368_709_120, trackers: ['udp://tracker.example:6969/announce'], topics: ['maps'] } },
-  review: { body: { subject: ISBN, rating: 9, content: 'I packed it, and then I packed for half of the huts in it.', refs: [{ uri: ISBN, title: 'Huts of the high Alps' }] } },
   'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
   tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
-  fundraiser: { slot: 'a-roof-for-the-hut', body: { title: 'A roof for the hut', summary: 'The storm took it.', goal: { amount: 1_200_000, currency: 'CHF' }, end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] } },
-  'classified-ad': { body: { title: 'Touring skis, 170 cm', type: 'sale', content: 'Two winters old.', price: { amount: 18_000, currency: 'CHF' }, condition: 'used', location: 'Chur', topics: ['skiing'] } },
   room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com'] } },
   message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
   'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },

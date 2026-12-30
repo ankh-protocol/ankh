@@ -5,7 +5,8 @@ anyone can make one, and nobody has to register it. These are the kinds
 defined here, by what they're for.
 
 An app that does what one of them is for SHOULD use it, so that apps can read what
-others write.
+others write. For anything else, such as events, music or reviews, [make one](design.md): it works on every
+relay at once, and needs nothing changed here.
 
 ## Core
 
@@ -31,13 +32,11 @@ in public whom or what they follow.
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`profile`](profile.md) | Who an identity is | everyone |
-| [`user-status`](user-status.md) | What someone is doing now, until it ends | everyone |
 | [`follow`](follow.md) | Whom or what someone follows, on Ankh or elsewhere | everyone |
 | [`private-follow`](private-follow.md) | The same, without others knowing | its author and their relays |
 | [`topic-follow`](topic-follow.md) | A topic someone wants to read about | its author and their relays |
 | [`linked-account`](linked-account.md) | An account of its author's elsewhere: a name on a domain, or on GitHub, the fediverse, Nostr or a blockchain | everyone |
 | [`account-check`](account-check.md) | Whether an account is an identity's, as someone found | everyone |
-| [`known-accounts`](known-accounts.md) | Whose accounts one checked, to tell when they change | its author |
 
 ## Posts
 
@@ -48,7 +47,6 @@ those of them.
 | --- | --- | --- |
 | [`post`](post.md) | Something said, starting a thread | everyone |
 | [`article`](article.md) | A text with a title, in Markdown | everyone |
-| [`highlight`](highlight.md) | A passage that someone picked out of something | everyone |
 | [`comment`](comment.md) | An answer to anything with a URI | everyone |
 | [`reaction`](reaction.md) | Someone's reactions to one thing | everyone |
 | [`repost`](repost.md) | Something passed on to followers | everyone |
@@ -56,19 +54,15 @@ those of them.
 | [`poll-vote`](poll-vote.md) | What someone chose in a poll | everyone |
 | [`draft`](draft.md) | A record of any kind that isn't finished | its author |
 | [`emoji-pack`](emoji-pack.md) | Custom emoji to pick from | everyone |
-| [`quick-reactions`](quick-reactions.md) | The reactions someone wants at hand | its author |
 
-## Lists and badges
+## Lists
 
-A list is one record, with all that's on it. Playlists, magazines, calendars and shelves are lists too,
-each by its [type](list.md#fields).
+A list is one record, with all that's on it, and its [type](list.md#fields) says what it's of.
 
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`list`](list.md) | A list of people, records or anything else | everyone |
 | [`private-bookmark`](private-bookmark.md) | Something someone wants to find again | its author |
-| [`badge`](badge.md) | Something to award people | everyone |
-| [`badge-award`](badge-award.md) | That someone has earned a badge | everyone |
 
 ## Moderation
 
@@ -81,45 +75,17 @@ them. [Moderation](../docs/moderation.md) says how an app uses these.
 | [`muted-words`](muted-words.md) | Words and topics someone wants to see no more of | its author |
 | [`report`](report.md) | A request to someone who can act on it to look at a person, a record or anything else | whom it's to, its author and the relay |
 | [`label`](label.md) | What someone says of a person, a record or anything else, in a word or a few | everyone |
-| [`standing`](standing.md) | What someone or something is in a place, such as a community or a chat, in a word, as whoever decides there says | everyone |
+| [`standing`](standing.md) | What someone or something is in a place, such as a community or an app, in a word, as whoever decides there says | everyone |
 
-## Events and live
+## Money
 
-What happens at a time, from a call to a festival, and what's shown as it happens.
-
-| Kind | Is | Read by |
-| --- | --- | --- |
-| [`calendar-event`](calendar-event.md) | Something that happens at a time | everyone |
-| [`rsvp`](rsvp.md) | Whether someone is coming to an event | everyone |
-| [`live-stream`](live-stream.md) | Something shown as it happens | everyone |
-| [`live-chat-message`](live-chat-message.md) | Something said in the chat beside a live stream | everyone |
-
-## Music, podcasts and books
-
-What people listen to, watch and read, and what they think of it. Playlists, magazines
-and shelves are [List](list.md)s of these.
-
-| Kind | Is | Read by |
-| --- | --- | --- |
-| [`music-track`](music-track.md) | A song, or another piece of music | everyone |
-| [`music-album`](music-album.md) | Tracks that came out together, in their order | everyone |
-| [`podcast`](podcast.md) | A show with episodes | everyone |
-| [`podcast-episode`](podcast-episode.md) | One episode of a podcast | everyone |
-| [`publication`](publication.md) | A book, an issue of a magazine, or another work with pages | everyone |
-| [`torrent`](torrent.md) | Files that people share by BitTorrent | everyone |
-| [`review`](review.md) | What someone thinks of a thing, with a rating if they like: one of these, or anything else with a URI | everyone |
-
-## Money and trade
-
-Money goes by whatever means someone names, and never through Ankh. These say how to pay, what
-for, and that it was done.
+Money goes by whatever means someone names, and never through Ankh. These say how to pay, and
+that it was done.
 
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`payment-methods`](payment-methods.md) | How to pay someone | everyone |
 | [`tip`](tip.md) | That its author paid someone, by whatever means | everyone |
-| [`fundraiser`](fundraiser.md) | What someone is raising money for | everyone |
-| [`classified-ad`](classified-ad.md) | Something offered or wanted | everyone |
 
 ## Private messages
 

@@ -33,7 +33,7 @@ It's regular, as a payment is made once.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `subject` | URI | yes | What it's for, in its one form ([02 §5.2](../spec/02-records.md#52-referring-to-things)): a record, such as a [Fundraiser](fundraiser.md), a web page, or the recipient, if it's for nothing else |
+| `subject` | URI | yes | What it's for, in its one form ([02 §5.2](../spec/02-records.md#52-referring-to-things)): a record, a web page, or the recipient, if it's for nothing else |
 | `recipient` | URI | yes | Who was paid, on Ankh or elsewhere, as in `mentions` ([Mentions](fields.md#mentions)) |
 | `paid` | `{amount, currency}` | yes | How much, as its author says ([Money](fields.md#money)), so that it can be shown before its payment is found |
 | `method` | `string` | no | By what means, in a word ([Methods](#methods)) |
@@ -79,8 +79,7 @@ shared secret. It opens no payment made with other inputs' keys.
 ## Checking the payment
 
 The payment has to have gone to one of the recipient's own methods: those in their
-[Payment methods](payment-methods.md) or, if they're the author of the `subject` and it's a
-[Fundraiser](fundraiser.md), its `methods`. Then:
+[Payment methods](payment-methods.md). Then:
 
 | `method` | It's paid if |
 | --- | --- |

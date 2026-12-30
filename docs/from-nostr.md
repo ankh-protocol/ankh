@@ -152,29 +152,11 @@ Named by their definition's hash: no registry
 | `30024`, `31234` (NIP-37) | `draft` ([Draft](../kinds/draft.md)), of any kind, encrypted | random |
 | `10001`, `10003`, `30000`, `30003`, `30004` (NIP-51) | `list` ([List](../kinds/list.md)), each of its tags one of its `items`. Encrypted bookmarks are each a `private-bookmark` ([Private bookmark](../kinds/private-bookmark.md)); other encrypted items can't be carried over | a name, `pinned` and `bookmarks` among them; made from the list and the thing |
 | `1068`, `1018` (NIP-88) | `poll` ([Poll](../kinds/poll.md)), whose options have places instead of ids, and `poll-vote` ([Poll vote](../kinds/poll-vote.md)) | regular; made from its subject |
-| `30315` (NIP-38) | `user-status` ([User status](../kinds/user-status.md)), its `r` or `a` as `quote`. It has to end, so one without an `expiration` gets one, 30 days ahead at most | its `d` tag, with `music` as `listening` |
 | `10015` (NIP-51) | `topic-follow` ([Topic follow](../kinds/topic-follow.md)), one for each `t` tag, which only its author and their relays see | random |
-| `9802` (NIP-84) | `highlight` ([Highlight](../kinds/highlight.md)): `content` as `passage`, `a`, `e` or `r` as `quote`, `comment` as `content`, and what's around the passage in `context` as `before` and `after` | random |
 | `30030` (NIP-30, NIP-51) | `emoji-pack` ([Emoji pack](../kinds/emoji-pack.md)). A bridge fetches each picture, for its hash and size, and splits a set of more than 200 | its `d` tag, if it has only the characters allowed |
 | `10030` (NIP-51) | the `list` `emoji-packs`, each `a` tag an item. Its own `emoji` tags become a pack on it | `emoji-packs` |
-| `30009` (NIP-58) | `badge` ([Badge](../kinds/badge.md)), its `thumb` as `icon` | its `d` tag, if it has only the characters allowed |
-| `8` (NIP-58) | `badge-award` ([Badge award](../kinds/badge-award.md)), one for each `p` tag, which can be taken back | made from the badge and the recipient |
-| `10008`, `30008` (NIP-58) | the `list` `badges`, each pair of `a` and `e` an item that names the award | `badges` |
-| `30311` (NIP-53) | `live-stream` ([Live stream](../kinds/live-stream.md)): `streaming` in `streams`, `starts` as `start`, `ends` as `end`, `current_participants` as `viewers`, `p` as `mentions`. `status` is dropped: `liveUntil` says it, and runs out by itself | random |
-| `1311` (NIP-53) | `live-chat-message` ([Live chat message](../kinds/live-chat-message.md)) | random |
-| `36787` | `music-track` ([Music track](../kinds/music-track.md)): `artist` in `credits`, `url` as `audio`, once a bridge has fetched it, `explicit` as a label | random |
-| `34139` | `list` of type `playlist`, each `a` tag an item. One with the `t` tag `album` is a `music-album` ([Music album](../kinds/music-album.md)), each `a` tag one of its `tracks` | a name |
-| `30054`, `30055` | `podcast-episode` ([Podcast episode](../kinds/podcast-episode.md)), a `30055` with the `type` `trailer`. The podcast itself, which these leave to a profile, is a `podcast` ([Podcast](../kinds/podcast.md)) | random; a name |
-| `30040` (NKBIP-01) | `publication` ([Publication](../kinds/publication.md)), once its sections are made a file, or an `article` for each on a `list` | a name |
-| `2003` (NIP-35) | `torrent` ([Torrent](../kinds/torrent.md)): `x` in `infoHashes`, `file` as `files`, `tracker` as `trackers`, `i` as `identifiers` where that's a URI | made from its hashes |
-| `2004` (NIP-35) | `comment` | random |
-| `31985` | `review` ([Review](../kinds/review.md)): `d` as `subject`, `rating` from 0 to 1 as 1 to 10 | made from its subject |
 | `10073`, `10074`, `10075` | the `list`s `books-read`, `books-reading` and `books-to-read`, each `i` tag an item | those names |
-| `30402` (NIP-99) | `classified-ad` ([Classified ad](../kinds/classified-ad.md)): `price` as `price`, with its `amount`, `currency` and `per`, `status` `sold` as `state` `closed`, `g` as `geohash` | random |
-| `9041` (NIP-75), `33863` | `fundraiser` ([Fundraiser](../kinds/fundraiser.md)): `goal`, its `amount` in `msat`, or dollars as `USD` in cents; `w` as `methods`, with `bitcoin:` before it; `closed_at` or `deadline` as `end` | a name |
-| `31922`, `31923` (NIP-52) | `calendar-event` ([Calendar event](../kinds/calendar-event.md)), one kind for both: a date is midnight UTC, with `allDay`. `start_tzid` as `timezone`, `g` as `geohash`, `p` as `mentions`, without roles, `r` as `links`; `D` is dropped, as `start` is found by range. Of several `location`s, a web page goes to `links` | random |
-| `31924` (NIP-52) | `list` of type `events`, each `a` tag an item | a name |
-| `31925` (NIP-52) | `rsvp` ([RSVP](../kinds/rsvp.md)), with the same `status`; `e` as `id` in `refs`; `fb` is dropped | made from its subject |
+| Statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
 | `9734`, `9735` (NIP-57) | `tip` ([Tip](../kinds/tip.md)), by whoever paid, by any means. There's no receipt: clients look for the payment | regular |
 | `9321` (NIP-61) | `tip`, its `method` `cashu`. The token itself goes to its recipient in private | regular |
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `mirrors`, with `/{sha256}` added; `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |

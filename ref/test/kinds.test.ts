@@ -22,29 +22,10 @@ import {
   POLL_KIND,
   POLL_VOTE_KIND,
   TIP_KIND,
-  CALENDAR_EVENT_KIND,
-  RSVP_KIND,
-  USER_STATUS_KIND,
   TOPIC_FOLLOW_KIND,
-  HIGHLIGHT_KIND,
   EMOJI_PACK_KIND,
-  QUICK_REACTIONS_KIND,
-  BADGE_KIND,
-  BADGE_AWARD_KIND,
-  LIVE_STREAM_KIND,
-  LIVE_CHAT_MESSAGE_KIND,
-  MUSIC_TRACK_KIND,
-  MUSIC_ALBUM_KIND,
-  PODCAST_KIND,
-  PODCAST_EPISODE_KIND,
-  PUBLICATION_KIND,
-  TORRENT_KIND,
-  REVIEW_KIND,
-  CLASSIFIED_AD_KIND,
-  FUNDRAISER_KIND,
   LINKED_ACCOUNT_KIND,
   ACCOUNT_CHECK_KIND,
-  KNOWN_ACCOUNTS_KIND,
   PRIVATE_FOLLOW_KIND,
   PRIVATE_BOOKMARK_KIND,
   DRAFT_KIND,
@@ -99,7 +80,6 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(FOLLOW_KIND, 'bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza');
   assert.equal(LINKED_ACCOUNT_KIND, 'bafkreidowovh27ieqbn4vaeteb736ekvejd5vz4klxq37xe2vpy27sscrm');
   assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');
-  assert.equal(KNOWN_ACCOUNTS_KIND, 'bafkreicnsuolkpbbv4hd6nizalycmac7xugnj24cwdfwlgtx3vnpoidk4a');
   assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope');
   assert.equal(PRIVATE_BOOKMARK_KIND, 'bafkreia3ek3a6qdh5luxnuz7osm4awozisfv5xrjvetrpr7naqepp3ibqe');
   assert.equal(DRAFT_KIND, 'bafkreiexj5mimodibnyyxwqx4ppas4tooqnzhjp7hufp25ua6m5fhznata');
@@ -124,26 +104,8 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
   assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
   assert.equal(POLL_VOTE_KIND, 'bafkreihcmsndhlfswxuavhujuhuvysmdro4itoi2qqbdooozkgvxh7i6z4');
-  assert.equal(CALENDAR_EVENT_KIND, 'bafkreiawx27acvdn77nr7gjjzoirh5fgpvtbfpqxv4h72m25tyomypkmsa');
-  assert.equal(RSVP_KIND, 'bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi');
-  assert.equal(USER_STATUS_KIND, 'bafkreieyp473rs3aqowlw4koawwt6tnoelbgo2oqryw7ynujh4ks3su7am');
   assert.equal(TOPIC_FOLLOW_KIND, 'bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y');
-  assert.equal(HIGHLIGHT_KIND, 'bafkreicguiqcpaao2euge37hgdrumtjjset4poizxkinwnkbnngktzd6u4');
   assert.equal(EMOJI_PACK_KIND, 'bafkreib5wn3aza5g3xdoswku26t7xlmpdjpmsnyrhhmyugab3ypvmlc5nu');
-  assert.equal(QUICK_REACTIONS_KIND, 'bafkreibv3lap5g537gpadsxzy2twdjieqykqt6h6g7jer4gxwd5ff7donm');
-  assert.equal(BADGE_KIND, 'bafkreigzwk7ig5gw7nwgxtbxu5y7rhsfdyl67phdrhfrwprytjyun5s3jm');
-  assert.equal(BADGE_AWARD_KIND, 'bafkreifnn2p7fb6lfbse2dkqvisq7f4wmfjdq4dochmfw4ohtc2m4sbnoa');
-  assert.equal(LIVE_STREAM_KIND, 'bafkreifdlzizhbmevvjseephevlaq5alsdsvpe2n2kq43dav4w6dicox4m');
-  assert.equal(LIVE_CHAT_MESSAGE_KIND, 'bafkreicvmhuynqk7agpc6prcinw6bdjb6luwnrsvm6i3b64lym7hvqvrcq');
-  assert.equal(MUSIC_TRACK_KIND, 'bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm');
-  assert.equal(MUSIC_ALBUM_KIND, 'bafkreictqkkv6avz2khm64atjzpxm2fykkmts2rexov2jiya5f32vuynna');
-  assert.equal(PODCAST_KIND, 'bafkreiad2bc54usikfuasiot7kcxza3nv7j66wug4kzgvymiulp6xpspmm');
-  assert.equal(PODCAST_EPISODE_KIND, 'bafkreih3ttvnjkusp2qoxvxqkglzgbeytaeo7rzzheuxmatijmtdn2kwru');
-  assert.equal(PUBLICATION_KIND, 'bafkreigwa6yyh2sx34qibxxtaiv7cjdvhokajkcmvacukwvufppccqjole');
-  assert.equal(TORRENT_KIND, 'bafkreiaoej7mxeqxqk55e57uz54oncj2p677bnzmki3ahm6szk45c7cwly');
-  assert.equal(REVIEW_KIND, 'bafkreietjjmpvfmficja46w345ncev6nftvrvk2x3ntelrusa77jel23dq');
-  assert.equal(CLASSIFIED_AD_KIND, 'bafkreig2x63jk7wse6zpacx3tl5am65hcyckrnlxaogmwqgkoa3tbq4dqu');
-  assert.equal(FUNDRAISER_KIND, 'bafkreib3mnpnnfwyrqbkv2buapdl4aetlv4f573wjfolfjebwvkdqjm76e');
   assert.equal(TIP_KIND, 'bafkreieandgh7jikzvgoh5ls5tqvbekozr7smmj3n7dagwvw223vv2fdsm');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
