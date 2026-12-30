@@ -127,7 +127,7 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` to `account` as an `acct:` URI, once its domain has a names file | `""` |
+| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` to `account` as an `acct:` URI, once its domain has a names file | `""` |
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
 | `10011`, `i` tags | `linked-account` ([Linked account](../kinds/linked-account.md)), one for each. The account names the identity in its bio or by a signature, not in a post | made from the account |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |

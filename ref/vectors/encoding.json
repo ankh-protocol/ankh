@@ -110,9 +110,9 @@
       "name": "a profile: the empty slot",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+      "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
       "slot": "",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci/"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm/"
     },
     {
       "name": "a key record: the slot is the CID that names its key",

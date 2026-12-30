@@ -1278,6 +1278,9 @@ function keyVectors() {
       record: addressable(1, { at: 401_500, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: 'https://heidi.example/avatar.jpg' } as unknown as Body }),
     },
     { name: 'a profile whose avatar is of 131,073 bytes: invalid, though a post\'s image could be', record: addressable(1, { at: 401_550, kind: K.profile, slot: '', body: { name: 'Heidi', avatar: { ...heidiAvatar, size: 131_073 } } }) },
+    { name: 'a profile with a name of 64 characters, the most, each of two UTF-16 units: valid', record: addressable(1, { at: 399_560, kind: K.profile, slot: '', body: { name: '𓋹'.repeat(64) } }) },
+    { name: 'a profile with a name of 65 characters: invalid', record: addressable(1, { at: 401_570, kind: K.profile, slot: '', body: { name: 'a'.repeat(65) } }) },
+    { name: 'a profile with an empty name: invalid, as it\'s left out instead', record: addressable(1, { at: 401_580, kind: K.profile, slot: '', body: { name: '' } }) },
     { name: 'a profile with a link to no absolute URL: invalid', record: addressable(1, { at: 401_600, kind: K.profile, slot: '', body: { name: 'Heidi', links: [{ url: 'heidi.example' }] } }) },
     {
       name: 'payment methods, a Lightning address first, then a silent-payment address and a Monero one: valid',

@@ -530,7 +530,8 @@
           "fields": {
             "name": {
               "type": "string",
-              "max": 256,
+              "min": 1,
+              "max": 64,
               "index": [
                 "prefix",
                 "text"
@@ -637,7 +638,7 @@
           }
         }
       },
-      "id": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+      "id": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
       "indexes": {
         "body.name": [
           "prefix",

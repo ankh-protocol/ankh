@@ -73,7 +73,7 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(SIGNING_KEY_KIND, 'bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy');
   assert.equal(DELETION_KIND, 'bafkreifu42hxdoiuicxlqbmy4itqp66cr5sd3knryth5lumcslsf3fumkm');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
-  assert.equal(PROFILE_KIND, 'bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci');
+  assert.equal(PROFILE_KIND, 'bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm');
   assert.equal(FOLLOW_KIND, 'bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza');
   assert.equal(LINKED_ACCOUNT_KIND, 'bafkreidowovh27ieqbn4vaeteb736ekvejd5vz4klxq37xe2vpy27sscrm');
   assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');

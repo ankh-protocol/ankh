@@ -80,7 +80,7 @@
       },
       "expected": [
         "bafkreibnbxlnycvija5yxnsdye6b745afgyiajxx27hv3xcmz6jm56x6dq",
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i",
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa",
         "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu",
         "bafkreif5gfsuxhzg3ecvgbgvyxghdkjaoaunn4smqlakpjo4oxbon6azs4"
       ]
@@ -177,7 +177,7 @@
           "kind": {
             "$in": [
               "bafkreih6b7uqxia4fio66euivxan4mstxqs43sakb5yz7ji4hvfqwx5h5q",
-              "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci"
+              "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm"
             ]
           }
         },
@@ -187,7 +187,7 @@
       },
       "expected": [
         "bafkreif5gfsuxhzg3ecvgbgvyxghdkjaoaunn4smqlakpjo4oxbon6azs4",
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i",
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa",
         "bafkreihcnircof5fzktifvsqdtdesh4rhcfzpvncgatgyedtmzadgb6ihu",
         "bafkreiev2kdwg7p7p2daufqlvei3tiejcddsa5s2bqozxp2xv3jh3ny6uu",
         "bafkreibjwddknyeo7vd7vgt6d2lx6khoaygrnyhk4n4fzzjtt6lw4hauzq",
@@ -293,7 +293,7 @@
         "bafkreidzd7mfgss2lj2ig2gxgtemipw3ocyvpeyn5gr7mzvbwpvwk76omq",
         "bafkreia3ggxvin777og4jseuyhfxmrsnrnp2bzgjdm4kqtgeykxneda5ny",
         "bafkreigisa5zzelu3yenle2hfubgv632ww2e22u4m4ku2g3rup7gtsache",
-        "bafkreibfrhcysh5sziagtlf237ds3olym576fto7gxqkdssqdoxhar2ftq",
+        "bafkreieiilafbjsofskkedt7dzeaqxoltn45bdfhb6cvjo3pf52sj5hjke",
         "bafkreic2nhi5z7mv3bec333gz66jbvibcdux27ka3tuaqzyudbn6lqfcwi",
         "bafkreiadd2ps2pt2ya5q6da5r4hhvo7brwqzubitfkvfm7hc53y7abi5lu",
         "bafkreihxgo6kzderhyzhck6ckapq6iphxdh3symdn2d2oirml5zrpk64ui",
@@ -301,7 +301,8 @@
         "bafkreigl454jimzjs2z5qneurajlykmxndci7rzqm5sjk4wtwur2nvmwmq",
         "bafkreidsqn6so46a2opd6o5343vbv4fpkryg5ijwjtus5awx4jyirld46e",
         "bafkreig7gatepltnbldwsetdfx76xrhagnnayq4d6mffqfqinp2ay76v3i",
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i",
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa",
+        "bafkreicmm3xynkccavtw72tly2k74qgept5fh6hn2yq5yevxphdfhzwazu",
         "bafkreifgaeyk5oysrz62vbdeq4dphtj3ni72n5obo2kxpc3tovh7apr2l4",
         "bafkreiamlorkjjsk43oxm6swydhi5mrk2lh3umydlcgl6mkhqzsdvojh3y",
         "bafkreiftobwg447pgbsbbnm2ukbsffemkir4ugwe3yebycrw7ji4hukkaq",
@@ -428,14 +429,14 @@
       "name": "autocomplete on a profile name",
       "query": {
         "where": {
-          "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+          "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
           "body.name": {
             "$prefix": "hei"
           }
         }
       },
       "expected": [
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i"
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa"
       ]
     },
     {
@@ -456,7 +457,7 @@
         "bafkreidm7u4ylwfbhe6fi6bykggs7ztmj3vrj3ncpkb37wlklgmm4tex4e",
         "bafkreifmmazlmdhhnjdifehftbhbryxm2e7i5d3ijn556tghppifh3fqh4",
         "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu",
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i",
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa",
         "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu",
         "bafkreif5gfsuxhzg3ecvgbgvyxghdkjaoaunn4smqlakpjo4oxbon6azs4"
       ]
@@ -738,7 +739,7 @@
         }
       },
       "expected": [
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i"
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa"
       ]
     },
     {
@@ -749,7 +750,7 @@
         }
       },
       "expected": [
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i"
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa"
       ]
     },
     {
@@ -915,7 +916,7 @@
         "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu",
         "bafkreigch2sptsljndoui77oiqw6oueagbxlnbaszqwxtwljqxhvmexrqq",
         "bafkreidvkkozz4omxptyksp2o764ged4j6wpfq5neujpgpvocugcuyelym",
-        "bafkreibfrhcysh5sziagtlf237ds3olym576fto7gxqkdssqdoxhar2ftq",
+        "bafkreieiilafbjsofskkedt7dzeaqxoltn45bdfhb6cvjo3pf52sj5hjke",
         "bafkreic2nhi5z7mv3bec333gz66jbvibcdux27ka3tuaqzyudbn6lqfcwi",
         "bafkreiadd2ps2pt2ya5q6da5r4hhvo7brwqzubitfkvfm7hc53y7abi5lu",
         "bafkreihxgo6kzderhyzhck6ckapq6iphxdh3symdn2d2oirml5zrpk64ui",
@@ -923,7 +924,7 @@
         "bafkreigl454jimzjs2z5qneurajlykmxndci7rzqm5sjk4wtwur2nvmwmq",
         "bafkreidsqn6so46a2opd6o5343vbv4fpkryg5ijwjtus5awx4jyirld46e",
         "bafkreig7gatepltnbldwsetdfx76xrhagnnayq4d6mffqfqinp2ay76v3i",
-        "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i",
+        "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa",
         "bafkreifgaeyk5oysrz62vbdeq4dphtj3ni72n5obo2kxpc3tovh7apr2l4",
         "bafkreiamlorkjjsk43oxm6swydhi5mrk2lh3umydlcgl6mkhqzsdvojh3y",
         "bafkreiftobwg447pgbsbbnm2ukbsffemkir4ugwe3yebycrw7ji4hukkaq",
@@ -1391,7 +1392,7 @@
         }
       },
       "expected": [
-        "bafkreibfrhcysh5sziagtlf237ds3olym576fto7gxqkdssqdoxhar2ftq"
+        "bafkreieiilafbjsofskkedt7dzeaqxoltn45bdfhb6cvjo3pf52sj5hjke"
       ]
     },
     {
@@ -1418,7 +1419,7 @@
         }
       },
       "expected": [
-        "bafkreibfrhcysh5sziagtlf237ds3olym576fto7gxqkdssqdoxhar2ftq"
+        "bafkreieiilafbjsofskkedt7dzeaqxoltn45bdfhb6cvjo3pf52sj5hjke"
       ]
     },
     {
@@ -3229,7 +3230,7 @@
         "include": [
           {
             "where": {
-              "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+              "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
               "slot": "",
               "author": {
                 "$in": {
@@ -3267,7 +3268,7 @@
           "bafkreif5gfsuxhzg3ecvgbgvyxghdkjaoaunn4smqlakpjo4oxbon6azs4"
         ],
         "included": [
-          "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i",
+          "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa",
           "bafkreiec6lqambpv6fxbythchhvu4vm7i2wd6bv3h44y2cejmqwihzphtq",
           "bafkreidfwojbbob22xhkzuz2csgxeggyhn4xoahazyi64eezgi72zzxs6e"
         ]
@@ -3503,7 +3504,7 @@
           },
           {
             "where": {
-              "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+              "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
               "slot": "",
               "author": {
                 "$in": {
@@ -3533,7 +3534,7 @@
         ],
         "included": [
           "bafkreif5gfsuxhzg3ecvgbgvyxghdkjaoaunn4smqlakpjo4oxbon6azs4",
-          "bafkreiafdikqskhulyfp3dh3jxnbclmrc6rif5kburh4ip5ozescqszz6i"
+          "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa"
         ]
       }
     },
@@ -3627,7 +3628,7 @@
         "include": [
           {
             "where": {
-              "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+              "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
               "author": {
                 "$in": {
                   "$select": "author"
@@ -3712,7 +3713,7 @@
         "include": [
           {
             "where": {
-              "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+              "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
               "slot": "",
               "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
             }
@@ -3754,7 +3755,7 @@
         "include": [
           {
             "where": {
-              "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+              "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
               "slot": "",
               "author": {
                 "$in": {
@@ -4442,7 +4443,7 @@
           {
             "from": "2025-12-06T23:59:59.000Z",
             "count": 34,
-            "fingerprint": "bafkreiburlcxpkau3z5reki5icblittfdo73sn6hbzngnthmygofvifkha"
+            "fingerprint": "bafkreiawsa2rc2xpbh7akigdj2562s3m22bcxlaqo3dolw7pmb7dn7lzhi"
           },
           {
             "from": "2025-12-07T00:06:42.756Z",
@@ -6180,17 +6181,17 @@
       "name": "a profile, which no rule takes: refused",
       "request": "publish",
       "record": {
-        "id": "bafkreiaafvcpxlv3z5kvwyex7an7faij2f65dytpezr57klqxawfsco34e",
+        "id": "bafkreia65natskk2fm3aife7bexigwcc3kwe47ti2zsch67rjgintjyw5q",
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
         "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
-        "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+        "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
         "published": "2026-07-26T11:18:20.000Z",
         "updated": "2026-07-26T11:18:20.000Z",
         "slot": "",
         "body": {
           "name": "Judy"
         },
-        "sig": "OewZ1SfzItA4dle_01qWb2yeoyJFc6d4aWkGLE2Rp3nrTEIVoQm6MhILhlkm9xl3-unum1-r6aGYaXcPqQGFO656teYtk3_-s1Zh4fnNozcEaJRux0ZzncVAosIN_UOai2ugifcpOZvrP3mJH6c6tbNgDnoO1YpSNwFzZAtfwZz_W13WPhBC_BuvJgokp_9haMOV52Yj5ETTJP6TDzFwe_4N7ljMU37TROopSqPY8vQXY_fjsibpF_qlSLhAGBxmVNug5KjJ--SKVseGpZp2ujZJTMQ5LoBIFu4st7ZBjI8yf_D3UcjFvwDEJagbCnDoDBwb0vDk74neS6-mp_SYLDKXgV-sqQXDjLniYu4pxTAFOS1-cbe41zUYrhyo45TpiEq70Rr1Yx8GWWxEkRc5ZQ8ryYjFytyaX5kyCtROTxbXZpX4ZdHOvL6NUbCwcNr_wnnITNOJpf90plDcxsYG5bOj2abBKLW4Z54xrau9gZp_iOnqaOafpsZcqTEpEcuYPYdKkaiJnpm-l2Ti7tQy9II7sDiG8o9YszcofQOqm5k3EwRDn5p_rbCqkJM1m4_OqTc83qNFOYuY4zWX_16jkWWG6uxopVhFvsfDhdMZZGoAratIZTENisz9PhhJeeFuMQ6K0HtatH14vTVY3dZ_gyZImOR6iUF1FOpXtwUEhGkb579QpaBsq8BOJB_2KZmK6wq2ObkivkxKpsef5M5yiskTLXSl_a7L-4ozvJgZLSan9Zey4XYNxRE07G2sv8U91TbKibxYPW1j-YHKEiuMFXdy-piPkyxIUUEwYli8-1mk4PAxmUQicz0yZFJwnkm3SG-mitN0lwczVaiMW2XY4qjKipYiXCB1aQZIrJHWpQAAAAAAAAAAAAAA"
+        "sig": "OR-FyEiap3UHVKMQ8IbS3w06UFbpYJebeJKPqU8YhpeNv4nZqqQrAmkurtMZr44VBtFsI4sU15e1SeezkgjK1nXInbkAdx4ZbbLLa-BMesngrGOzHGSiCqgr7qwBJJiXdzzsGlSPEYGjVKAdbPOe0RwH8yHns-ihCwGXbzREUMGSt_-g19EYtQeYKhOfKzJmXM3mWaSAoA8ink8Tfjs6zNQ6i06uVObJ5PNWH9HOeZNCN-dxmfQsySkvPlBpEQvnNJ4oa-YyJZck91gtbKBQbrG-4hQ5RER0LHXEPgMuUBn7yXOxIE3TJcWXYhn2BqM0sAlhQSGM2Gfi-fWHqIHi6UzFu4vShPKbJNKhOEkX29yWHx6XrJimhxyNWe17M07JpRlzKDy4inELx6d-NF77lDCGEcrLfn0U9J684qhb9E0yn_o59ZWf-d91m0VxEDUM6_JmCXGR2pj7mgk2Z9eOImqvRC05RxOc9kq8G_31SZXvIY0EYjSfQ6HR5JVfq251riIUlJr67R-tWHWQ9bMogrU2-HufCylrdF5Ys6D8u549Mezy9Lhs-hUDKA0GOm0g0J6pLZbk2Mcw5EGapjKPfbL15mrYo7zQoDOVJG0Q2KsKrd7-xh-tnX340hevRurRl4ikAjSDyLdKLEMDk-F2LCflsiwM5vHpoGOMEtFHisI2HyZt96W8bvkCMyqOqknR17wyLjHviEDsaIehCkhJy37AmUIPkoAZY_BiIvg2qsbEZM5AwA1ddpfrvRm8nClwv9KM093cUrnqakbCoedXRqDiO5O3Pd9Xc75HMZehXrjt9j5IQu20MkCF8RGh7BOLY8DpWLNcNPcRYL_YIdIjccuDJ5Ya_IE5n1GJC-FFhDBoqgAAAAAAAAAA"
       },
       "expected": {
         "status": 403,
@@ -6475,23 +6476,23 @@
       "now": "2026-07-26T11:33:20.000Z",
       "as": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
       "record": {
-        "id": "bafkreih5yuceannxe3lvvoj2lw3uwseduqku6ryseqrylfjtcvt7ofeheq",
+        "id": "bafkreifpbbng7pgwmqmx6qajr5qffbnimd4hfxycogy72dxio3ugav7ska",
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
         "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
-        "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+        "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
         "published": "2026-07-26T11:33:20.000Z",
         "updated": "2026-07-26T11:33:20.000Z",
         "slot": "",
         "body": {
           "name": "Judy"
         },
-        "sig": "OVksNxwbKk6C9mNpPLXmfYzkYnGwp9PUfvI_c-XCBJRs7xJUmz6AbZRZjtPzj3PxHIO0kGJlIHYkRJ8rOpUwS1Lfyvv8Y3QrxgmIUJE8NFja2-fMxb_lj51mXe8Gn8fQgdj9J96ZeVIxraQelzbo7kvU108Kz7RTS0aVZuE8Evgmz1pzHG6KPV3OSHP7klqbZtHXw5lT4SqRdB0WzqEf6Ex2skGSuU03bsjNn1Wlp0ZolWiIlU_jDofCIHT27INebEjxC3PxRi3fe5gmX1evuLZdmJihOtSNk5eDyjKKu8CB8Xy7vDtrb9cq1N-MsVoxx3ta8ry5xYWZ0r_FYdhG5CVzHz3aoN0YlMPCgfAUK0I2x7GXwrs60ThaSIuGm-26UGRBIyQn274_8BP8fTw3dFeFzCBV-5TjGiD0DVT9Z90VbhQ28YHVZ7yRaUJYIcRZnqxnlV-eHPN74Fg0AYpw7M0yk3zV9flS2n4QjdH7DufzGOyXr9_hnVbhtmLRSkaJfP9klKjdC5tsnKl37mk0SvB2Gf0jkIotrr5Dg8KfsXObnju1lOpNWOROB4R6_79zf1if52BKzXiIwzeILK8RqM-hmn8t2td5mpoKL1ZZmzFdaaqd89xNzN0bBvHFqFFsk8cixqeK3XbNJ1ihTyuRkuShijOzD_ZIIDddVB08pCxyiN-uuGYwervzCsE3fwj8HdFKiFWf28exrJtifsA2yVcCLbTEKWaRsEwuT70Z9--QA36BilXTv5KMbuD55KtW5W1kFLscK1-acqt-RB0LcWt_GCdakXrPxhJGqfehyxV1MtODgSoJJN3QamTIvm4KbCMbzJ6ae6pB2C_ihuy5P73Ms6_Mn8MSYIAAAAAAAAAAAAAAAAAAAAAA"
+        "sig": "OV5hgzPUigQFBcnxsPY1J3g7Qqva72t9ppH-T70d1Ysak_cDcz09RhaHzg7-OUIcGHcHplAxsIVmMNFvO5Ho0hCVP82k_Hz-uay9NfxXdiieRoKLulHulf74kkxJXOCVofAIqsZICXQRmTg03aKxSEQmVH1dDUxhpX05XG93qWf12T8FfTDaNvqUBbjNQ7URSuYlznbtk11vCd1CZKpEG1kGSUjToGgMOao_ZYWjy0qehhrfllqIyaV8lYmOAQFp1KmWyxjQdzR-Tu7LcyqBHRQJQORXi7pCRhh4Y20LudB8tNmqqvxeTg7poSNuNGHP6TKTsQYYQ2bmq82Gm2XMDe8N1p92DoOOtVI13s4aYNBozIJ685TSmYusNurzc-mvQLWFosPYF-0iu3t85J25mommxyEdzmQGBt2wwjzg2T07FPNEVxVPjl4r0c9DmhZFjKjflKOAzjK02I_1udRX4OzBrEOmseyGP1-isMu3spQgumveN4-K7UB66MdaFtMkuYhUTZG24jVqn0ZfeJ9kvRc0WOUW-NxoYl57hBIyZrTQtjLA4tF2mMZBYKRHvHBQspvPB7YHE9nZuArXH9DfT7GLRF4W35FJTh5DrE-fT_PdFzEV1jj3RfDzEljcooJFuLpIYu2yvRTEPFMJHPttIDC6TCbRCuhLDinVYtyGT2771uBrEqezUmJmMTR_kDmaAYLZMQsMHOfVW7SIS2AGujSMfFL6bBV001R7qNd_WNdpoIoL2UeLQFgpTw086j4IR3N1X4Frz9zBl8FrUzKthRj3iZQyyL5TvRvdRuHIWiTSyWMmXTOKNHztgt-Fwpd0cx2lisq5FT2TJo3IL1l9D3FZzPS0ED1j4scUaqPrAAAAAAAAAAAAAAAA"
       },
       "replaces": null,
       "expected": {
         "status": 201,
         "body": {
-          "id": "bafkreih5yuceannxe3lvvoj2lw3uwseduqku6ryseqrylfjtcvt7ofeheq"
+          "id": "bafkreifpbbng7pgwmqmx6qajr5qffbnimd4hfxycogy72dxio3ugav7ska"
         }
       }
     },
@@ -6501,23 +6502,23 @@
       "now": "2026-07-26T11:33:20.000Z",
       "as": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
       "record": {
-        "id": "bafkreiayr7ut2ntyqypwamtwsxl5ixrswcut5eivnukti7yvqwn3vk4vwe",
+        "id": "bafkreibalnrklug55pupqjq6lpvadobgxf2djkvhutmfjr2h4pcw4apz4q",
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
         "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
-        "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+        "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
         "published": "2026-07-26T11:33:20.000Z",
         "updated": "2026-07-26T23:33:20.000Z",
         "slot": "",
         "body": {
           "name": "Judy 🎄"
         },
-        "sig": "Oa6HGta5I8UWDGMgSZlS1kugpAjbO9v4PSvVXXZTQrt7r8Z2K0tq6I6KbF-6UWLvHD9uWKIyaNPjBYwh0wjEMm6zY03B4GwuOKgHTOoZ6c9yO6CK__MCELJI5e61CJ89nH76Ft1h4NJhHrDUczx2qZJr6ZJYUiMKbGyPbYUt2LfvhZ15gva80geA4DTl_slKg6g7v0MdPiflByWeVLXxPoxacUkZLeJQ3p30rTBAkcbFW4RRkadNKPxO9NaVmIm-PrgT2IxRLPQNbsKaWqcncSZNHe1yZs2zJxURRhImkVyGqCY6STLFtFOkdJ2vsP70qiRK1Erj9uHEZLhGj38KF7pse9WQTbTaKZNSlaQ7R8TgMOyNoy9uo-VoHs04t_G6HFiHmtWyoKPRhEuUrk1Q88n94KAko4dIgVdYqA1RH4A3rvTrHaieGTHnfRbvjSJu5Er315wfm_Vn7-W9PMlwrfB0hvr7KCP-yFkdGiY9_tQj6f0LzbxR4KQl7xN6nESKpVtkjo5DtRkfSTaKxH_UvPJ_GbGoThGhgiPU-o5DMqEQNUdC3Oz_mrbyVkG_e8-zwxTNyTcZBo-vqDtPXIiP3fZ2iEq71apIbg1D2OFYEIrPW11V5Dg57xWitNkuKAVZBXyKd8FOunCYPG-jDZomjKWqT2NnK3Hna1UnbE7coKZiNmkM_clcEqIdT1fYxxHX1rgNQaqz5fnsEqlSMFYMPQQ4tgnKzS2y4pxMdImyGhcWoLbqO_Josh0m6hE94v7akn6yyJersegYrGhNOkN-0K49GSElov9rMAdGRRmXY2RZyaSpxzhWBsie0HzNTjUDcmlrLA9mrzGaZUMLRm75-GxUUhWsgWgkUHSxthuIAAAAAAAAAAAAAAAA"
+        "sig": "OUagjfnnsGrcnw1YN75L447nv0xfCgji5-BsvLXG-0a2IhJcfMfOWrMoV9QHtXJYXRRD4jlzxu0xQ_ddwjj1LbRRJTq8F1-DOzw_BfYOYAlU2i1v2lfQSLIKYMikzoVIzD07agaWq0fqUN3nbpQ3x0eqIa03BVqeMGVriI-QWx2BuI1AfLyTERb5amQrDLUjNZc797EqQU1hFux4Z5kMSajP_3CZXgwL_8RCS4yjju5F9dCBhHGZTm9lh9A1dYwiH2qEtYu8LqWXxCYjnVJZMoq8hQ3a1i7DInq0VU_0lRPCsVFKH34JjekpBdk5PJ_lRrmdcJtpv3s72Dhz3Hm9byMu80OFGKXPzsLRiSJk0TJIAYhKZEnuea-XmCamCmrUKzYtMFxxzezjB0oSwzFpmkOUy7c-FvGv0WSloGNdvEIZhUN36UZ-L4Eh3bzLDmojPBHTYrd1o4ZT2O42EY5GbbgE-ajYY_AOnL_jqEbk0MlOaSOp-R9d_C8cVHrxiStJer_YvxmHivH9lSPyprlZwN3_PLzNXzewQs10SrhGUqH33qPNizMh73D3y8Ink3pQ1O8RY0yjt6oHR9c_7sfqXYVmR6Js8sT-JXX973Kv3RZJ9DtbkcXvrdCdGpzjctm9FfpLE6bHYjk4lllPm_ZoquQxSCEazhuM-WcjtRvE__EaZRHproCneDpoecN2qGR9P9t_N9-7dprnDBTW2e-POSu6vLAnLFOX3kUccnk2goVS6Y8bpeOhgZZyGngcu1iqG68xXkkk1XQ1VxrUr-OFU5f8XtB7beyTJ4hVtw22SSBaT8KY02j5Oiei6sw9uFKEXqwKGkcPTWUDB7FsjMkSVrAMYgZVHCiVG4bEHh-aYG9IAAAAAAAAAAAA"
       },
-      "replaces": "bafkreih5yuceannxe3lvvoj2lw3uwseduqku6ryseqrylfjtcvt7ofeheq",
+      "replaces": "bafkreifpbbng7pgwmqmx6qajr5qffbnimd4hfxycogy72dxio3ugav7ska",
       "expected": {
         "status": 201,
         "body": {
-          "id": "bafkreiayr7ut2ntyqypwamtwsxl5ixrswcut5eivnukti7yvqwn3vk4vwe"
+          "id": "bafkreibalnrklug55pupqjq6lpvadobgxf2djkvhutmfjr2h4pcw4apz4q"
         }
       }
     },
@@ -6527,23 +6528,23 @@
       "now": "2026-07-26T11:33:22.000Z",
       "as": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
       "record": {
-        "id": "bafkreih2ouwpcf5tsdsnzjqjonravb4zcvwyeptrns6wf4u3ik5kdbzcna",
+        "id": "bafkreihhvi43v6a6n4dwsqd3ne46mle2mkdshyqjm3hrxaynlnb35r4exu",
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
         "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
-        "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+        "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
         "published": "2026-07-26T11:33:20.000Z",
         "updated": "2026-07-26T11:33:21.000Z",
         "slot": "",
         "body": {
           "name": "Judy B."
         },
-        "sig": "OaL1AI0WWhzzgrrRByzFcMIIc1WcClDS9US_q0o1PYPP4R7_J-LDxZjFaqfZmYaEjyNrp92eqjl8WK4FXrhxsKg8M5DPQB_1tKTtYm602WNK2FSKcWfm1DsiaE0QqVN8n3KMwgY7h4qG2jVStIGQRKzcaA2mvXiByK9yGYEX4KOK04WtvEh8iFV3z3OppxKeVa3eLdIOtCEoa9pu59SX0bBKGZ9IEYwkcwqMuizl2TGOpVSZhg-0iZpc6aexsnlHKaeKvamEUhrb5tf5QjixoEqz0MeoaCPHH2uqnssciruIfv0dH2JwqrSW1YvoguaRftcm4Vg28AkcQL2WZyxNs-htc7v_YV_YlPYd1nH2nfQyUvf459mECzTvL3wnpTS4TP-c5he1GL9ZMkin4jvXhmFUPHV92WAP4q7QtSwm-tkLKcmn9RQ9Z3-FQEw0BSrRVyGko0zr3xs5s_UZZU6XcH3p6Fmq6_lUCGeNFVtq50NuXRcNHzccyu00GopW4h745BBP_N19xDG0rQUaDDsqEop91GYjQfe6PFooUnEG4sBf6DnMg52q04IzDRkpW1OtqjV23mhgLCyxpMweE9zqZ0qsQqlyaK_uPkii0RD-Ilmob-CRy-nrX2U96N5VxqefLRMFhvRjXCYbHJVui9wTETeAswhpJXXQM377tbCGjz5MoQpaTPXv6VTn258By5QlFfgyDp7uD2DILGmDI-SNGNOvh1L1Pgxz-rZtrfQ7V_E-neNTlOxXIo834p-NRvPVV1BPdJhCO0JW0pxeyfmLN9zcGYFY0GOPiQoK_nBaRHyAiHoLLVVJYy2HzDSyLDCVEOkJV3mzZSrBIaBqotTvzmcWfPCxxSyIO2qsUYYT1KFAEAAAAAAAAAAA"
+        "sig": "OXLLLrdkDmL6OWrAew1XkoNw7-om9BHLb2ViHsnQJygqF55xVGxOTA8qCa1WOHApuW80vz7379EGN7TtTNocLWo-otM-v-x1bSVHsm6exbxNatn2JjJDsS-6HuVu-KcLVEdZTHRFekmtyXoqy7BWCNazRb7B6I7aCzmI3UzSKVZb7TP3NaojO67bHkFmibeZ2BL7bRDoF8kXw7VS2jIM85jGz6RkfQ2Do_ilB-Zh2n3LsQIiCtVyBx_z6tK_f3p3K-xEaLg6-v_CSaVOBnnpsLjbCD1yRtjx7mzXwysMQSdbgRox0WlPGYRQKxBSiM_kSk5hgmBxmAbZIssTHs6JLFkW1KLsXb86_KtLT996G01qes4jGMgrHJJl6v68-gN45_52hscFd05IX_KRx4RcXlq3sTHtYAiBZ2GRTCwoUBB99P8VmNxtqHvESty59mFo7YFQtbpF0oo9tBZdJF_kTY_Mk0KllCjurXDD0aYZPZ4jms2zl5xRWeoqCgM84MsIgaZ8Ow-9LqElucHxaOyFZCsHIU9DMoX6bs0wKBYLOLHD0l6EyRtiXma6_tMz6dYel6Da96LNrU6Vg-zIP4gm2K02fAZP5xSapL25XXtJP8P4vUR-u4QjCRvfeVS5vG3fk7uXaJKzs5WV5gvK4crCtIZdavphxvUVxBERkHq92z98uu9Gx-Jgr4TZ89HwpJKJ1uMtH0ESqCPJISSpHW1mhl7THBME6ydn_tHI4jUJzjmcNu2m7SK2YbTtcS_OtIrPOiO1a4met4OJmdq3nA3n9j_L02-6iGnT6nIxVgIPweNLtZFmE9nWKR_uJ11tih79xXsLwGhNmjuCMAwfmjyy-gy-IdvTX-QqeT7QQAAAAAAAAAAAAAAAAAAA"
       },
-      "replaces": "bafkreih5yuceannxe3lvvoj2lw3uwseduqku6ryseqrylfjtcvt7ofeheq",
+      "replaces": "bafkreifpbbng7pgwmqmx6qajr5qffbnimd4hfxycogy72dxio3ugav7ska",
       "expected": {
         "status": 201,
         "body": {
-          "id": "bafkreih2ouwpcf5tsdsnzjqjonravb4zcvwyeptrns6wf4u3ik5kdbzcna"
+          "id": "bafkreihhvi43v6a6n4dwsqd3ne46mle2mkdshyqjm3hrxaynlnb35r4exu"
         }
       }
     },
@@ -6578,26 +6579,26 @@
       "now": "2026-07-26T23:33:20.000Z",
       "as": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
       "record": {
-        "id": "bafkreiayr7ut2ntyqypwamtwsxl5ixrswcut5eivnukti7yvqwn3vk4vwe",
+        "id": "bafkreibalnrklug55pupqjq6lpvadobgxf2djkvhutmfjr2h4pcw4apz4q",
         "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
         "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
-        "kind": "bafkreidae2xahg6nvj7pglu7fpxzd7ygfbm6am5o65iqbvcvdyvxvacfci",
+        "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
         "published": "2026-07-26T11:33:20.000Z",
         "updated": "2026-07-26T23:33:20.000Z",
         "slot": "",
         "body": {
           "name": "Judy 🎄"
         },
-        "sig": "Oa6HGta5I8UWDGMgSZlS1kugpAjbO9v4PSvVXXZTQrt7r8Z2K0tq6I6KbF-6UWLvHD9uWKIyaNPjBYwh0wjEMm6zY03B4GwuOKgHTOoZ6c9yO6CK__MCELJI5e61CJ89nH76Ft1h4NJhHrDUczx2qZJr6ZJYUiMKbGyPbYUt2LfvhZ15gva80geA4DTl_slKg6g7v0MdPiflByWeVLXxPoxacUkZLeJQ3p30rTBAkcbFW4RRkadNKPxO9NaVmIm-PrgT2IxRLPQNbsKaWqcncSZNHe1yZs2zJxURRhImkVyGqCY6STLFtFOkdJ2vsP70qiRK1Erj9uHEZLhGj38KF7pse9WQTbTaKZNSlaQ7R8TgMOyNoy9uo-VoHs04t_G6HFiHmtWyoKPRhEuUrk1Q88n94KAko4dIgVdYqA1RH4A3rvTrHaieGTHnfRbvjSJu5Er315wfm_Vn7-W9PMlwrfB0hvr7KCP-yFkdGiY9_tQj6f0LzbxR4KQl7xN6nESKpVtkjo5DtRkfSTaKxH_UvPJ_GbGoThGhgiPU-o5DMqEQNUdC3Oz_mrbyVkG_e8-zwxTNyTcZBo-vqDtPXIiP3fZ2iEq71apIbg1D2OFYEIrPW11V5Dg57xWitNkuKAVZBXyKd8FOunCYPG-jDZomjKWqT2NnK3Hna1UnbE7coKZiNmkM_clcEqIdT1fYxxHX1rgNQaqz5fnsEqlSMFYMPQQ4tgnKzS2y4pxMdImyGhcWoLbqO_Josh0m6hE94v7akn6yyJersegYrGhNOkN-0K49GSElov9rMAdGRRmXY2RZyaSpxzhWBsie0HzNTjUDcmlrLA9mrzGaZUMLRm75-GxUUhWsgWgkUHSxthuIAAAAAAAAAAAAAAAA"
+        "sig": "OUagjfnnsGrcnw1YN75L447nv0xfCgji5-BsvLXG-0a2IhJcfMfOWrMoV9QHtXJYXRRD4jlzxu0xQ_ddwjj1LbRRJTq8F1-DOzw_BfYOYAlU2i1v2lfQSLIKYMikzoVIzD07agaWq0fqUN3nbpQ3x0eqIa03BVqeMGVriI-QWx2BuI1AfLyTERb5amQrDLUjNZc797EqQU1hFux4Z5kMSajP_3CZXgwL_8RCS4yjju5F9dCBhHGZTm9lh9A1dYwiH2qEtYu8LqWXxCYjnVJZMoq8hQ3a1i7DInq0VU_0lRPCsVFKH34JjekpBdk5PJ_lRrmdcJtpv3s72Dhz3Hm9byMu80OFGKXPzsLRiSJk0TJIAYhKZEnuea-XmCamCmrUKzYtMFxxzezjB0oSwzFpmkOUy7c-FvGv0WSloGNdvEIZhUN36UZ-L4Eh3bzLDmojPBHTYrd1o4ZT2O42EY5GbbgE-ajYY_AOnL_jqEbk0MlOaSOp-R9d_C8cVHrxiStJer_YvxmHivH9lSPyprlZwN3_PLzNXzewQs10SrhGUqH33qPNizMh73D3y8Ink3pQ1O8RY0yjt6oHR9c_7sfqXYVmR6Js8sT-JXX973Kv3RZJ9DtbkcXvrdCdGpzjctm9FfpLE6bHYjk4lllPm_ZoquQxSCEazhuM-WcjtRvE__EaZRHproCneDpoecN2qGR9P9t_N9-7dprnDBTW2e-POSu6vLAnLFOX3kUccnk2goVS6Y8bpeOhgZZyGngcu1iqG68xXkkk1XQ1VxrUr-OFU5f8XtB7beyTJ4hVtw22SSBaT8KY02j5Oiei6sw9uFKEXqwKGkcPTWUDB7FsjMkSVrAMYgZVHCiVG4bEHh-aYG9IAAAAAAAAAAAA"
       },
-      "replaces": "bafkreih5yuceannxe3lvvoj2lw3uwseduqku6ryseqrylfjtcvt7ofeheq",
+      "replaces": "bafkreifpbbng7pgwmqmx6qajr5qffbnimd4hfxycogy72dxio3ugav7ska",
       "expected": {
         "status": 409,
         "body": {
           "error": {
             "code": "conflict",
             "message": "the current version isn't the one this replaces, or is dated after it",
-            "current": "bafkreih2ouwpcf5tsdsnzjqjonravb4zcvwyeptrns6wf4u3ik5kdbzcna"
+            "current": "bafkreihhvi43v6a6n4dwsqd3ne46mle2mkdshyqjm3hrxaynlnb35r4exu"
           }
         }
       }

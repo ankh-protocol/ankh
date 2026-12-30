@@ -610,7 +610,7 @@ export const PROFILE_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      name: { type: 'string', max: 256, index: ['prefix', 'text'] },
+      name: { type: 'string', min: 1, max: 64, index: ['prefix', 'text'] },
       avatar: { type: 'ref', to: 'avatar' },
       banner: { type: 'ref', to: 'image' },
       content: { type: 'string', max: 10000, index: ['text'] },

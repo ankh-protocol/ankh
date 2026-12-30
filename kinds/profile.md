@@ -34,7 +34,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `name` | `string` | no | What to call them |
+| `name` | `string` | no | What to call them, up to 64 characters. Left out if they have none, and not `""` |
 | `avatar` | `avatar` | no | Their picture, always shown small ([Media and emoji](media.md)) |
 | `banner` | `image` | no | A wide picture for the top of their page |
 | `content` | `string` | no | Their bio |
@@ -150,7 +150,7 @@ The exact definition, whose hash is the kind's id
   "body": {
     "type": "object",
     "fields": {
-      "name": { "type": "string", "max": 256, "index": ["prefix", "text"] },
+      "name": { "type": "string", "min": 1, "max": 64, "index": ["prefix", "text"] },
       "avatar": { "type": "ref", "to": "avatar" },
       "banner": { "type": "ref", "to": "image" },
       "content": { "type": "string", "max": 10000, "index": ["text"] },

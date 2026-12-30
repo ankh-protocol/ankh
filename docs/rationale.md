@@ -3603,6 +3603,8 @@ author is `payment-methods`, a list of URIs**
   the profile because feeds show it, and another signed record for each author
   would cost far more. Which one it is, its author chooses: some are known by a
   domain, others by a GitHub or Nostr account.
+- A name is of 64 characters at most, as it's beside all that someone writes, and each app would cut a longer one
+  its own way. One that's empty isn't valid, so there's one way to have none.
 - A bio has facets, as a post does. It mentions at most 8, since every
   feed loads it, for each author.
 - A pinned post would cost as much, for something only the profile's page shows,
