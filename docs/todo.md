@@ -242,7 +242,7 @@ Porting them also tests the schema and its limits.
   homes of those mentioned costs, and how much spam arrives that way.
 - **Linked accounts** ([Linked account](../kinds/linked-account.md)): which wallets show the
   text to sign as it is; how many fediverse servers let a browser read an actor;
-  and a verifier that reads X and Instagram, if their sites let it.
+  and what to do about sites that browsers can't read, such as X and Instagram.
 - **Ranking by a relay's own field** ([02 §4.8](../spec/02-records.md#48-a-relays-own)):
   a relay that has one, over many records. How often does a record come twice, or go
   missing, as scores change between pages? And do relays come to use the same names, so that an

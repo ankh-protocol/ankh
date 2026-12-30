@@ -54,8 +54,7 @@ in their [Payment methods](payment-methods.md).
 others with the same `name`.
 
 - It's a claim, as `name` is. Clients MUST NOT show it unless it's linked
-  ([Checking](linked-account.md#checking)), by their own check or that of a verifier
-  the reader chose ([Account check](account-check.md)). Otherwise they show the
+  ([Checking](linked-account.md#checking)). Otherwise they show the
   profile as if it had none.
 - Clients MUST show where the account is, not only what it's called there:
   `heidi on GitHub`, as `heidi` elsewhere may be someone else. For a name,

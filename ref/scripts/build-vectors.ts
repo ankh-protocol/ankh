@@ -59,12 +59,11 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'label', 'tip', 'topic-follow', 'emoji-pack'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'label', 'tip', 'topic-follow', 'emoji-pack'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
   'linked-account': ALL_DEFINITIONS['linked-account']!,
-  'account-check': ALL_DEFINITIONS['account-check']!,
   'private-follow': ALL_DEFINITIONS['private-follow']!,
   'private-bookmark': ALL_DEFINITIONS['private-bookmark']!,
   draft: ALL_DEFINITIONS.draft!,
@@ -1218,7 +1217,7 @@ function keyVectors() {
   const preimage = seed('vector/tip/preimage', 32);
   const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', transaction: hex(H(preimage)), proof: `https://wallet.example/verify/${hex(H(preimage))}`, content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
-  const from = (kind: 'linked-account' | 'account-check' | 'label' | 'standing', ms: number, body: Body, expires?: string) =>
+  const from = (kind: 'linked-account' | 'label' | 'standing', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   /** A record that Heidi encrypts for herself, at a random slot. */
   const toSelf = (ms: number, kind: 'private-bookmark' | 'draft', slot: string, fields: Record<string, unknown>) =>
@@ -1320,6 +1319,7 @@ function keyVectors() {
     { name: 'an issue its author withdrew: valid', record: ivyWithdrawn },
     { name: 'an issue that says it all in its title: valid', record: ivyOpen },
     { name: 'an issue that doesn\'t say of which repository: invalid', record: ivyWrote({ at: 402_736, kind: K.issue, slot: 'c4y7xr3nau6gb', body: { title: 'Help', content: '' } }) },
+    { name: 'an issue with a label that has a space: invalid', record: ivyWrote({ at: 402_737, kind: K.issue, slot: 'c4labelledxya', body: { repository: ivyIssue.body.repository as string, title: 'Help', content: '', labels: ['graphic media'] } }) },
     { name: 'a pull request with its commits in a pack: valid', record: ivyPull },
     { name: 'a pull request that doesn\'t say where its commits begin: invalid', record: ivyWrote({ at: 402_742, kind: K['pull-request'], slot: 'd5z2ys4obv7hc', body: without(pullBody, 'base') as Body }) },
     { name: 'that the issue is closed, by the repository\'s author: valid', record: issueClosed },
@@ -1334,9 +1334,6 @@ function keyVectors() {
     { name: 'an account by its URL, without a proof: valid', record: from('linked-account', 401_952, { subject: 'https://github.com/heidi' }) },
     { name: 'an account at another\'s slot: invalid', record: addressable(1, { at: 401_953, kind: K['linked-account'], slot: from('linked-account', 401_952, { subject: 'https://github.com/heidi' }).slot!, body: { subject: 'https://github.com/ivy' } }) },
     { name: 'an account whose proof never ends: invalid', record: from('linked-account', 401_954, { subject: KEY_ACCOUNTS.nostr.subject, proof: { signature: accountProof('nostr', id).signature, signed: ACCOUNT_SIGNED } }) },
-    { name: 'a check of Ivy\'s account: valid', record: from('account-check', 401_955, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_955 + 7 * 86_400_000)) },
-    { name: 'a check of an account that doesn\'t expire: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }) },
-    { name: 'a check of an account that expires after more than 90 days: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_957 + 90 * 86_400_000)) },
     { name: 'a private follow of Ivy, which only Heidi may read: valid', record: addressable(1, { at: 401_960, kind: K['private-follow'], slot: 'k3vqy6tkc2wna', body: { subject: ivy.identity } }) },
     { name: 'a private follow of a blog, with a preview: invalid, as only a public one has those', record: addressable(1, { at: 401_961, kind: K['private-follow'], slot: 'p7xnd2wqm5rka', body: { subject: 'https://heidi.example/feed.xml', refs: [{ uri: 'https://heidi.example/feed.xml', protocol: 'rss', title: 'Notes' }] } }) },
     { name: 'a private bookmark of a web page, in a folder: valid', record: toSelf(401_962, 'private-bookmark', 'z5hmt8bqw3cxa', { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read' } }) },

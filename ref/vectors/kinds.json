@@ -985,56 +985,6 @@
       }
     },
     {
-      "name": "account-check (the spec's)",
-      "definition": {
-        "name": "account-check",
-        "slot": {
-          "type": "cid",
-          "from": [
-            "body.identity",
-            "body.subject"
-          ]
-        },
-        "expires": "required",
-        "maxLifetime": 7776000,
-        "body": {
-          "type": "object",
-          "fields": {
-            "identity": {
-              "type": "identity",
-              "index": [
-                "exact"
-              ]
-            },
-            "subject": {
-              "type": "url",
-              "max": 2048,
-              "index": [
-                "exact"
-              ]
-            },
-            "linked": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "identity",
-            "subject",
-            "linked"
-          ]
-        }
-      },
-      "id": "bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi",
-      "indexes": {
-        "body.identity": [
-          "exact"
-        ],
-        "body.subject": [
-          "exact"
-        ]
-      }
-    },
-    {
       "name": "post (the spec's)",
       "definition": {
         "name": "post",
@@ -6610,6 +6560,19 @@
                 "exact"
               ]
             },
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+              },
+              "max": 16,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
             "media": {
               "type": "array",
               "of": {
@@ -6933,7 +6896,7 @@
           ]
         }
       },
-      "id": "bafkreicnlbqb7ndl7tynmrjyywkbdfcfwx472yravoltvbddpnxuwpyp7y",
+      "id": "bafkreie735v7uocmnschmxfxbgansptfattgc23jjpnkne3yf3sde5qnkq",
       "indexes": {
         "body.repository": [
           "exact"
@@ -6949,6 +6912,9 @@
           "exact"
         ],
         "body.topics": [
+          "exact"
+        ],
+        "body.labels": [
           "exact"
         ],
         "body.media.variant": [
@@ -7100,6 +7066,19 @@
                 "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_·־׳״་༌‌‍〃〜゛゜゠・꙾～]+"
               },
               "max": 32,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "labels": {
+              "type": "array",
+              "of": {
+                "type": "string",
+                "max": 64,
+                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+              },
+              "max": 16,
               "unique": true,
               "index": [
                 "exact"
@@ -7492,7 +7471,7 @@
           ]
         }
       },
-      "id": "bafkreihyoc7k3mdb2xujs2u44gbzzpx7tyycj4oypcngovcicg4g3sq374",
+      "id": "bafkreic6yintnte3hxwyyrjsq633ppsyr6fy2qbd35btgrv63y6oj4xzzi",
       "indexes": {
         "body.repository": [
           "exact"
@@ -7508,6 +7487,9 @@
           "exact"
         ],
         "body.topics": [
+          "exact"
+        ],
+        "body.labels": [
           "exact"
         ],
         "body.media.variant": [

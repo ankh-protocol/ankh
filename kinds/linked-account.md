@@ -169,11 +169,10 @@ A client finds an account **linked** to an identity if both name each other:
   what was found, `heidi on GitHub, checked today`, and not that someone is
   "verified".
 - **Checking tells the account's server who looks.** Clients SHOULD keep what
-  they found for a day or so, and in feeds SHOULD use only that, or a verifier's
-  word ([Account check](account-check.md)).
+  they found for a day or so, and in feeds SHOULD use only that.
 - Browsers can't read some servers, and some fediverse servers answer only signed
-  requests. A verifier can check those.
-- Whoever fetches for others, as a verifier does, MUST refuse domains that lead
+  requests. To a client there, those are unknown.
+- Whoever fetches for others, as an app's own server may, MUST refuse domains that lead
   to private addresses: anyone can name any domain.
 
 ## What it's worth

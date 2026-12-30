@@ -3638,12 +3638,11 @@ can't, and a domain that runs a fediverse server has given that path away. A DNS
 record can't be read by a browser. `acct:` (RFC 7565) is WebFinger's URI for such
 a name, and it needs nothing else of WebFinger.
 
-**A verifier's word is a record of its own**
-([Account check](../kinds/account-check.md)), because some sites can't be read
-from a browser, and reading them says who is looking. No verifier is named here:
-one that every client trusted would be Keybase's server again.
+The cost: some sites can't be read from a browser, so an app there can't show accounts on them, and
+reading any says who is looking.
 
-Rejected: a signature by the root, which is offline, so few would link anything;
+Rejected: a kind for what someone else found, who can read them. Each reader would have to choose whom to
+believe, and one that every client trusted would be Keybase's server again. Also a signature by the root, which is offline, so few would link anything;
 and proofs from all sites in one format, as each site lets its users write in
 different places.
 

@@ -10,7 +10,6 @@ export const SIGNS = {
   C19: ['𓁰', 'Ptah, god of craftsmen'],
   D2: ['𓁷', 'A face, seen from the front'],
   D4: ['𓁹', 'An eye: to see, and to do'],
-  D10: ['𓂀', 'The Eye of Horus, made whole'],
   D21: ['𓂋', 'A mouth: speech'],
   D28: ['𓂓', 'Two arms raised: the ka, one’s spirit'],
   D35: ['𓂜', 'Two arms spread wide: not'],

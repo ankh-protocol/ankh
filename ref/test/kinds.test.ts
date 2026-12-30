@@ -22,7 +22,6 @@ import {
   TOPIC_FOLLOW_KIND,
   EMOJI_PACK_KIND,
   LINKED_ACCOUNT_KIND,
-  ACCOUNT_CHECK_KIND,
   PRIVATE_FOLLOW_KIND,
   PRIVATE_BOOKMARK_KIND,
   DRAFT_KIND,
@@ -76,7 +75,6 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(PROFILE_KIND, 'bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm');
   assert.equal(FOLLOW_KIND, 'bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza');
   assert.equal(LINKED_ACCOUNT_KIND, 'bafkreidowovh27ieqbn4vaeteb736ekvejd5vz4klxq37xe2vpy27sscrm');
-  assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');
   assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope');
   assert.equal(PRIVATE_BOOKMARK_KIND, 'bafkreiaesrpaa2qon7mxpe36iathqgg27rjmhfq63wuxsxdallvrqxz2gi');
   assert.equal(DRAFT_KIND, 'bafkreihhhh2ayx3xisc2zmghsfgs3jkjobzdgiuqzneeloca6jtvet3evi');

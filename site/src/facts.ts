@@ -63,14 +63,6 @@ export const FACTS: Record<SignName, Facts> = {
       'Painted as a pair on the side of a coffin, eyes let the dead look out at the sunrise.',
     ],
   },
-  D10: {
-    read: 'Read wedjat: “the whole one”.',
-    facts: [
-      'Seth tore out the eye of Horus, and Thoth healed it. So it stood for whatever is sound again, and people wore it for protection.',
-      'Its parts were long said to be the signs for a half, a quarter and so on down to a sixty-fourth. Many scholars now doubt it.',
-      'The markings under it are those of a falcon’s face.',
-    ],
-  },
   D21: {
     read: 'Read er: “mouth”, and the sound r.',
     facts: [

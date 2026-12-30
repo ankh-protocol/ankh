@@ -298,7 +298,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `account-check` | Whether an account is an identity's, as someone found | [Account check](../kinds/account-check.md) |
 | `app` | A program people use | [App](../kinds/app.md) |
 | `app-release` | One version of an app | [App release](../kinds/app-release.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |

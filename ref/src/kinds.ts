@@ -393,23 +393,6 @@ export const STANDING_DEFINITION: Definition = {
   },
 };
 
-/** kinds/account-check.md: what its author found when they checked whether an account is an identity's. */
-export const ACCOUNT_CHECK_DEFINITION: Definition = {
-  name: 'account-check',
-  slot: { type: 'cid', from: ['body.identity', 'body.subject'] },
-  expires: 'required',
-  maxLifetime: 7_776_000,
-  body: {
-    type: 'object',
-    fields: {
-      identity: { type: 'identity', index: ['exact'] },
-      subject: { type: 'url', max: 2048, index: ['exact'] },
-      linked: { type: 'boolean' },
-    },
-    required: ['identity', 'subject', 'linked'],
-  },
-};
-
 /** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
@@ -1246,6 +1229,7 @@ const ISSUE_FIELDS: Record<string, Type> = {
   content: { type: 'string', max: 100000, index: ['text'] },
   mentions: MENTIONS,
   topics: TOPICS,
+  labels: LABELS,
   media: MEDIA_FOUND,
   refs: REFS,
   withdrawn: { type: 'boolean', index: ['exact'] },
@@ -1339,7 +1323,6 @@ export const EMOJI_PACK_KIND = kindOf(EMOJI_PACK_DEFINITION);
 export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
 export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
 export const LINKED_ACCOUNT_KIND = kindOf(LINKED_ACCOUNT_DEFINITION);
-export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const TIP_KIND = kindOf(TIP_DEFINITION);
 export const WRAP_KIND = kindOf(WRAP_DEFINITION);
@@ -1376,7 +1359,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'private-follow': PRIVATE_FOLLOW_DEFINITION,
   'topic-follow': TOPIC_FOLLOW_DEFINITION,
   'linked-account': LINKED_ACCOUNT_DEFINITION,
-  'account-check': ACCOUNT_CHECK_DEFINITION,
   post: POST_DEFINITION,
   article: ARTICLE_DEFINITION,
   comment: COMMENT_DEFINITION,

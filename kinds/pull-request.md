@@ -42,7 +42,7 @@ The slot is random ([Storage and slots](design.md#storage-and-slots)).
 | `mirrors` | `array` of `string` | no | Where the packs are, 1 to 8 URLs to put a hash in ([Mirrors](site.md#mirrors)). There if `packs` is |
 | `draft` | `boolean` | no | `true` if it isn't ready to be taken |
 | `withdrawn` | `boolean` | no | `true` if its author no longer asks for it |
-| `topics`, `mentions`, `media`, `refs` | as in an [Issue](issue.md) | no | As in an issue |
+| `topics`, `labels`, `mentions`, `media`, `refs` | as in an [Issue](issue.md) | no | As in an issue |
 
 **Each of `packs`** has a `cid` and a `size`, as a
 [Repository state](repository-state.md#packs)'s has, but no `tips`. Together they
@@ -144,6 +144,7 @@ The exact definition, whose hash is the kind's id
         "unique": true,
         "index": ["exact"]
       },
+      "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
       "media": {
         "type": "array",
         "of": {

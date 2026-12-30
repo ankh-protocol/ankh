@@ -478,13 +478,6 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-facts', fact('Signed', v.part('body/proof/signature', [icon('key'), mono(v.text('body/proof/signature'))], { className: 'pv-tagged' }), v.when('body/proof/signed', day)), fact('Counts until', v.when('body/proof/until', day))),
     ],
   },
-  'account-check': {
-    caption: 'As an app might show it, to those who chose this verifier',
-    draw: (v) => [
-      div('pv-head', v.person('body/identity'), v.part('body/linked', v.text('body/linked') === 'true' ? 'is also' : 'isn’t'), v.part('body/subject', h('strong', elsewhere(v.text('body/subject'))), { className: 'pv-title' })),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['Checked by ', v.person('author')]), v.when('updated', day), v.when('expires', day, 'Too old after ')),
-    ],
-  },
   'payment-methods': {
     caption: 'As an app might show it',
     draw: (v) => [

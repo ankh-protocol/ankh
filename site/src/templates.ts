@@ -40,7 +40,6 @@ const STARTS: Record<string, Start> = {
   'private-follow': { body: { subject: IVY } },
   'topic-follow': { body: { topic: 'quantum' } },
   'linked-account': { body: { subject: 'https://github.com/heidi' } },
-  'account-check': { body: { identity: IVY, subject: 'https://github.com/ivy', linked: true } },
   post: { body: { content: 'Life, prosperity, health.' } },
   article: { slot: 'why-ankh', body: { title: 'Why Ankh uses Falcon', summary: 'Signatures that last, and what they cost.', content: 'A signature has to outlive the machine that made it.\n\n## The sizes\n\nThey’re **larger** than before.', topics: ['cryptography'] } },
   comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },

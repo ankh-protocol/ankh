@@ -111,7 +111,6 @@ export const SECTIONS: Section[] = [
       kind('private-follow', 'M18'),
       kind('topic-follow', 'M8'),
       kind('linked-account', 'F36'),
-      kind('account-check', 'D10'),
       { part: 'Posts' },
       kind('post', 'G36'),
       kind('article', 'M16'),

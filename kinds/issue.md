@@ -32,6 +32,7 @@ bridge can use an issue's number on another site.
 | `title` | `string` | yes | What it's about, in a line |
 | `content` | `string` | yes | The rest, in [Markdown](fields.md#markdown); `""` if the title says it all |
 | `topics` | `array` of `string` | no | What sort of issue its author says it is, lowercase, no `#`: `bug` |
+| `labels` | `array` of `string` | no | What to hide it for, or mark it as, such as for what a screenshot shows ([Labels](fields.md#labels)) |
 | `mentions` | `array` of URI | no | SHOULD have the repository's author, so they are told, and anyone the text names ([Mentions](fields.md#mentions)) |
 | `media` | `array` of `media` | no | Screenshots and other files, up to 20 ([Media and emoji](media.md)) |
 | `refs` | `array` of refs | no | What else it knows of the URIs it names ([References](fields.md#references)) |
@@ -153,6 +154,7 @@ The exact definition, whose hash is the kind's id
         "unique": true,
         "index": ["exact"]
       },
+      "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
       "media": {
         "type": "array",
         "of": {

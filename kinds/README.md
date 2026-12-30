@@ -36,7 +36,6 @@ in public whom or what they follow.
 | [`private-follow`](private-follow.md) | The same, without others knowing | its author and their relays |
 | [`topic-follow`](topic-follow.md) | A topic someone wants to read about | its author and their relays |
 | [`linked-account`](linked-account.md) | An account of its author's elsewhere: a name on a domain, or on GitHub, the fediverse, Nostr or a blockchain | everyone |
-| [`account-check`](account-check.md) | Whether an account is an identity's, as someone found | everyone |
 
 ## Posts
 
