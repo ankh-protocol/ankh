@@ -14,8 +14,8 @@ ends, so none is left there from last year.
   "body": {
     "content": "Snow on the line :blobcat:",
     "quote": "ankh:did:key:uoCQ1CJy…dKsw/<music-track>/r5mkw3ztq2yha",
-    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
-    "facets": [{ "start": 17, "end": 26, "feature": { "variant": "emoji", "cid": "bafkreiddd4…k2" } }]
+    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…ky", "size": 8412, "width": 128, "height": 128 }],
+    "facets": [{ "start": 17, "end": 26, "feature": { "variant": "emoji", "cid": "bafkreiddd4…ky" } }]
   },
   …
 }

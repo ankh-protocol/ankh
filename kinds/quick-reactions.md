@@ -25,8 +25,8 @@ encrypted, so only their author can read them.
 ## What is in it
 
 ```json quick-reactions.body.quick
-{ "reactions": ["❤️", "🔥", "bafkreiddd4…k2"],
-  "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }] }
+{ "reactions": ["❤️", "🔥", "bafkreiddd4…ky"],
+  "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…ky", "size": 8412, "width": 128, "height": 128 }] }
 ```
 
 | Member | Type | Required | Meaning |

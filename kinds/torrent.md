@@ -7,7 +7,7 @@ and how to join in.
 {
   "author": "did:key:uoCQQb8w…k2lQ",
   "kind": "<torrent>",
-  "slot": "bafkreif3m…8yta",
+  "slot": "bafkreif3m…eyta",
   "published": "2026-12-16T09:00:00.000Z",
   "updated": "2026-12-16T09:00:00.000Z",
   "body": {

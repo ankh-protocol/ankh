@@ -501,7 +501,7 @@ relays can find where they differ without listing what they have
     { "from": "2026-12-01T00:03:11.482Z", "count": 2500, "fingerprint": "bafkreia4x…" },
     { "from": "2026-12-08T15:20:45.107Z", "count": 2500, "fingerprint": "bafkreih7q…" },
     { "from": "2026-12-15T12:01:09.330Z", "count": 2500, "fingerprint": "bafkreik2m…" },
-    { "from": "2026-12-22T02:44:51.918Z", "count": 2500, "fingerprint": "bafkreic9t…" }
+    { "from": "2026-12-22T02:44:51.918Z", "count": 2500, "fingerprint": "bafkreic7t…" }
   ]
 }
 ```

@@ -13,8 +13,8 @@ public.
   "body": {
     "stream": "ankh:did:key:uoCQVf6g…tppw/<live-stream>/m4xqz7wtk2rna",
     "content": "Is that a fox? :blobcat:",
-    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
-    "facets": [{ "start": 15, "end": 24, "feature": { "variant": "emoji", "cid": "bafkreiddd4…k2" } }]
+    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…ky", "size": 8412, "width": 128, "height": 128 }],
+    "facets": [{ "start": 15, "end": 24, "feature": { "variant": "emoji", "cid": "bafkreiddd4…ky" } }]
   },
   …
 }

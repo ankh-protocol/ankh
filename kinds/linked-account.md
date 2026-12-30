@@ -8,7 +8,7 @@ so it counts only if the account says the same of the identity.
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<linked-account>",
-  "slot": "bafkreib4zt…7y1e",
+  "slot": "bafkreib4zt…7yqe",
   "published": "2026-12-26T12:00:00.000Z",
   "updated": "2026-12-26T12:00:00.000Z",
   "body": {

@@ -7,11 +7,11 @@ person has one vote in it, and can change it until the poll ends.
 {
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<poll-vote>",
-  "slot": "bafkreif8k…2wpd",
+  "slot": "bafkreifek…2wpa",
   "published": "2026-12-26T13:10:00.000Z",
   "updated": "2026-12-26T13:10:00.000Z",
   "body": {
-    "subject": "ankh:did:key:uoCQVf6g…tppw/bafkreiccc3…d8",
+    "subject": "ankh:did:key:uoCQVf6g…tppw/bafkreiccc3…de",
     "choices": [0]
   },
   …

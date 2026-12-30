@@ -292,3 +292,15 @@ test('every section that comments, vectors and tests name is there', () => {
   }
   assert.deepEqual(missing, []);
 });
+
+test('every CID the text shows could be one: base32, whose last character has no stray bits (05 §2)', () => {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz234567';
+  const wrong = [...files, ...markdown('docs/'), 'README.md'].flatMap((f) =>
+    [...read(f).matchAll(/\bbafkrei([a-z0-9]*)(?:…([a-z0-9]*))?/g)]
+      .filter(([whole, start, end]) => {
+        const last = end || (whole.length === 59 ? start!.at(-1)! : '');
+        return /[^a-z2-7]/.test(start! + (end ?? '')) || (last !== '' && alphabet.indexOf(last.at(-1)!) % 4 !== 0);
+      })
+      .map(([whole]) => `${f}: ${whole}`));
+  assert.deepEqual(wrong, []);
+});

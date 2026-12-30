@@ -7,7 +7,7 @@ anything else with a URI. Each author reposts a thing once.
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<repost>",
-  "slot": "bafkreic7t…9wqa",
+  "slot": "bafkreic7t…ywqa",
   "published": "2026-12-14T18:25:00.000Z",
   "updated": "2026-12-14T18:25:00.000Z",
   "body": {

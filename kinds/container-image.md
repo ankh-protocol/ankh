@@ -11,7 +11,7 @@ needed.
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<container-image>",
-  "slot": "bafkreid2n…8r4q",
+  "slot": "bafkreid2n…er4q",
   "published": "2026-12-20T10:00:00.000Z",
   "updated": "2026-12-20T10:00:00.000Z",
   "body": {

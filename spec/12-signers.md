@@ -75,15 +75,15 @@ signer never does.
 
 ```json signer-request signer-response
 {
-  "id": "7",
+  "id": "3",
   "method": "disconnect",
   "params": { "identity": "did:key:uoCQ1CJy…dKsw" }
 }
 
-{ "id": "7", "result": true }
+{ "id": "3", "result": true }
 
 {
-  "id": "7",
+  "id": "3",
   "error": { "code": "not-found", "message": "not connected" }
 }
 ```
@@ -362,7 +362,7 @@ The user's own notes:
 
 ```json signer-request signer-response
 {
-  "id": "12",
+  "id": "4",
   "method": "decrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -377,7 +377,7 @@ The user's own notes:
 }
 
 {
-  "id": "12",
+  "id": "4",
   "result": {
     "fields": {
       "notes": { "text": "Buy milk" }
@@ -390,7 +390,7 @@ A wrap from someone else:
 
 ```json signer-request signer-response
 {
-  "id": "13",
+  "id": "5",
   "method": "decrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -409,7 +409,7 @@ A wrap from someone else:
 }
 
 {
-  "id": "13",
+  "id": "5",
   "result": {
     "fields": {
       "ciphertext": {
@@ -474,7 +474,7 @@ to back up.
 
 ```json signer-request signer-response
 {
-  "id": "4",
+  "id": "6",
   "method": "derive",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -483,7 +483,7 @@ to back up.
 }
 
 {
-  "id": "4",
+  "id": "6",
   "result": "_ScnAK7_tTr2hXF5WPUj9VKfQMRFZHsi1MgCknYfJko"
 }
 ```
@@ -529,7 +529,7 @@ the signer, such as on a server. Optional: it takes the root.
 
 ```json signer-request signer-response
 {
-  "id": "6",
+  "id": "7",
   "method": "issue",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -541,7 +541,7 @@ the signer, such as on a server. Optional: it takes the root.
 }
 
 {
-  "id": "6",
+  "id": "7",
   "result": {
     "id": "bafkreie5eq…63bq",
     "author": "did:key:uoCQ1CJy…dKsw",
@@ -585,7 +585,7 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
 
 ```json signer-request signer-response
 {
-  "id": "7",
+  "id": "8",
   "method": "revoke",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -595,9 +595,9 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
 }
 
 {
-  "id": "7",
+  "id": "8",
   "result": {
-    "id": "bafkreif6r…92ka",
+    "id": "bafkreif6r…y2ka",
     "author": "did:key:uoCQ1CJy…dKsw",
     "key": "bafkreiacm6…4dxa",
     "kind": "<signing-key>",
@@ -635,12 +635,12 @@ Optional.
 
 ```json signer-request signer-response
 {
-  "id": "8",
+  "id": "9",
   "method": "nostr-key",
   "params": { "identity": "did:key:uoCQ1CJy…dKsw" }
 }
 
-{ "id": "8", "result": "17162c92…" }
+{ "id": "9", "result": "17162c92…" }
 ```
 
 | Param | |
@@ -666,7 +666,7 @@ Signs a Nostr event
 
 ```json signer-request signer-response
 {
-  "id": "9",
+  "id": "10",
   "method": "nostr-sign",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -680,7 +680,7 @@ Signs a Nostr event
 }
 
 {
-  "id": "9",
+  "id": "10",
   "result": {
     "id": "5c83…",
     "pubkey": "17162c92…",
@@ -712,7 +712,7 @@ Encrypts text to someone on Nostr
 
 ```json signer-request signer-response
 {
-  "id": "10",
+  "id": "11",
   "method": "nostr-nip44-encrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -721,7 +721,7 @@ Encrypts text to someone on Nostr
   }
 }
 
-{ "id": "10", "result": "AgKX…" }
+{ "id": "11", "result": "AgKX…" }
 ```
 
 | Param | |
@@ -739,7 +739,7 @@ Decrypts text that was encrypted between the identity's Nostr key and another
 
 ```json signer-request signer-response
 {
-  "id": "11",
+  "id": "12",
   "method": "nostr-nip44-decrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -748,7 +748,7 @@ Decrypts text that was encrypted between the identity's Nostr key and another
   }
 }
 
-{ "id": "11", "result": "Hello" }
+{ "id": "12", "result": "Hello" }
 ```
 
 | Param | |
@@ -767,7 +767,7 @@ and people that don't have NIP-44 yet. Optional.
 
 ```json signer-request signer-response
 {
-  "id": "14",
+  "id": "13",
   "method": "nostr-nip04-encrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -776,7 +776,7 @@ and people that don't have NIP-44 yet. Optional.
   }
 }
 
-{ "id": "14", "result": "mZ3W…?iv=Yk9s…" }
+{ "id": "13", "result": "mZ3W…?iv=Yk9s…" }
 ```
 
 | Param | |
@@ -797,7 +797,7 @@ another, such as old messages and lists
 
 ```json signer-request signer-response
 {
-  "id": "15",
+  "id": "14",
   "method": "nostr-nip04-decrypt",
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
@@ -806,7 +806,7 @@ another, such as old messages and lists
   }
 }
 
-{ "id": "15", "result": "Hello" }
+{ "id": "14", "result": "Hello" }
 ```
 
 | Param | |

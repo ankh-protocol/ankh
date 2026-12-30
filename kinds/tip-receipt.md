@@ -7,7 +7,7 @@ makes a tip more than a claim.
 {
   "author": "did:key:uoCQ1CJy…dKsw",
   "kind": "<tip-receipt>",
-  "slot": "bafkreid4r…9xum",
+  "slot": "bafkreid4r…yxum",
   "published": "2026-12-24T19:00:20.000Z",
   "updated": "2026-12-24T19:00:20.000Z",
   "body": {

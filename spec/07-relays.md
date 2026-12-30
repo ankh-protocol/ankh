@@ -242,9 +242,9 @@ A request may say which version its record takes the place of, so that no edit
 is lost to one that was made without seeing it:
 
 ```json publish
-{ "record": { "id": "bafkreieee5…c8", "slot": "", "updated": "2026-12-15T08:30:12.007Z", … },
+{ "record": { "id": "bafkreieee5…ce", "slot": "", "updated": "2026-12-15T08:30:12.007Z", … },
   "definitions": [{ "name": "profile", … }],
-  "replaces": "bafkreiddd4…b7" }
+  "replaces": "bafkreiddd4…b4" }
 ```
 
 | `replaces` | The relay takes the record only if |
@@ -259,7 +259,7 @@ is lost to one that was made without seeing it:
   version that is current:
 
   ```json error
-  { "error": { "code": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" } }
+  { "error": { "code": "conflict", "message": "another version is current", "current": "bafkreifff6…dy" } }
   ```
 
 - A relay checks this last, in one step with storing the record, so that of
@@ -615,8 +615,8 @@ first:
 
 ```json scheduled
 { "scheduled": [
-  { "id": "bafkreieee5…c8", "kind": "<profile>", "time": "2026-12-24T08:00:00.000Z",
-    "error": { "code": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" } },
+  { "id": "bafkreieee5…ce", "kind": "<profile>", "time": "2026-12-24T08:00:00.000Z",
+    "error": { "code": "conflict", "message": "another version is current", "current": "bafkreifff6…dy" } },
   { "id": "bafkreiccc3…", "kind": "<post>", "time": "2026-12-31T23:59:59.000Z" }
 ] }
 ```

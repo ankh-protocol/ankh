@@ -788,7 +788,7 @@ else's kinds like guests.
 ### Kind definitions decide the rest
 
 **Definitions set slots and expiry. Clients decide pinning and merging.** The
-protocol defines only the means, plus eight kinds of its own.
+protocol defines only the means, plus six kinds of its own.
 
 ### Definitions state their kinds' own rules
 
@@ -1653,7 +1653,7 @@ Rejected:
 - `/blobs`, for all of it. It's the more exact word, as they have no names, but
   "file" is everyone's.
 
-### Relays ship with eight kinds
+### Relays ship with six kinds
 
 **A relay has only the protocol's own kinds until records teach it others**
 ([07 §4](../spec/07-relays.md#4-kinds)).

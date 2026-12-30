@@ -16,7 +16,7 @@ keep or to pass on.
     "after": "The sizes",
     "content": "The whole argument, in one line.",
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
-    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh", "id": "bafkreiaaa5…c7" }]
+    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh", "id": "bafkreiaaa5…c4" }]
   },
   …
 }

@@ -14,8 +14,8 @@ is one record, so a picker has all of it at once.
     "name": "Blobcats",
     "summary": "Cats, but rounder.",
     "emojis": [
-      { "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 },
-      { "name": "blobcat-nap", "url": "https://emoji.example/blobcat-nap.webp", "type": "image/webp", "cid": "bafkreieee5…m7", "size": 7930, "width": 128, "height": 128 }
+      { "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…ky", "size": 8412, "width": 128, "height": 128 },
+      { "name": "blobcat-nap", "url": "https://emoji.example/blobcat-nap.webp", "type": "image/webp", "cid": "bafkreieee5…m4", "size": 7930, "width": 128, "height": 128 }
     ],
     "license": "Apache-2.0",
     "topics": ["cats"]

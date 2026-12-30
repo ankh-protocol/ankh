@@ -18,13 +18,13 @@ Something said. A post starts a thread and answers nothing: what answers is a
       "variant": "image", "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 900,
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "The ankh on a whiteboard"
     }],
-    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
+    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…ky", "size": 8412, "width": 128, "height": 128 }],
     "facets": [
       { "start": 9, "end": 13, "feature": { "variant": "mention", "uri": "did:key:uoCQ1CJy…dKsw" } },
       { "start": 18, "end": 26, "feature": { "variant": "mention", "uri": "nostr:npub180cvv07t…jh6w6" } },
       { "start": 28, "end": 40, "feature": { "variant": "link", "uri": "https://ankh.dev/why-ankh-uses-falcon" } },
       { "start": 41, "end": 49, "feature": { "variant": "topic", "topic": "quantum" } },
-      { "start": 50, "end": 59, "feature": { "variant": "emoji", "cid": "bafkreiddd4…k2" } }
+      { "start": 50, "end": 59, "feature": { "variant": "emoji", "cid": "bafkreiddd4…ky" } }
     ]
   },
   …

@@ -8,13 +8,13 @@ count of them counts people.
 {
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<reaction>",
-  "slot": "bafkreic7t…9wqa",
+  "slot": "bafkreic7t…ywqa",
   "published": "2026-12-14T18:21:30.000Z",
   "updated": "2026-12-14T18:21:30.000Z",
   "body": {
     "subject": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4",
-    "reactions": ["❤️", "bafkreiddd4…k2"],
-    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
+    "reactions": ["❤️", "bafkreiddd4…ky"],
+    "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…ky", "size": 8412, "width": 128, "height": 128 }],
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4", "id": "bafkreiaaa3…a4" }]
   },
