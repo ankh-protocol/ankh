@@ -3,7 +3,7 @@
 Says who a request is from. An app signs in with it to a relay, or to any website or API,
 with no password. It names the service, and lasts 10 minutes at most.
 
-This is one of [the protocol's own kinds](README.md#part-of-the-protocol). The rules are in
+This is one of [the protocol's own kinds](README.md#core). The rules are in
 [09](../spec/09-authentication.md).
 
 ```json record

@@ -3,7 +3,7 @@
 Deletes records: a post taken back, a follow undone, a reaction withdrawn. Relays remove
 what it names, keep the deletion, and refuse those records from then on.
 
-This is one of [the protocol's own kinds](README.md#part-of-the-protocol). The rules are in
+This is one of [the protocol's own kinds](README.md#core). The rules are in
 [04 §5](../spec/04-versions.md#5-deletion).
 
 ```json record

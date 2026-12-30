@@ -7,7 +7,7 @@ defined here, by what they're for.
 An app that does what one of them is for SHOULD use it, so that apps can read what
 others write.
 
-## Part of the protocol
+## Core
 
 What everything else rests on: keys, deletion, signing in, and where to find someone. The
 protocol's own rules name these six, so every relay has them

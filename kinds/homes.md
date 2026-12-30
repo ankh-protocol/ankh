@@ -4,7 +4,7 @@ The one to three relays that hold all that someone publishes, and take what's me
 them. It's how to find someone: with it, one relay that answers is enough to read them, or
 to reach them.
 
-This is one of [the protocol's own kinds](README.md#part-of-the-protocol). The rules are in
+This is one of [the protocol's own kinds](README.md#core). The rules are in
 [11](../spec/11-homes.md).
 
 ```json record

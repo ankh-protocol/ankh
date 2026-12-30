@@ -3,7 +3,7 @@
 Deletes everything an identity has published, on every relay that gets it. It's for
 someone who wants to be forgotten, or to start over.
 
-This is one of [the protocol's own kinds](README.md#part-of-the-protocol). The rules are in
+This is one of [the protocol's own kinds](README.md#core). The rules are in
 [04 §5.1](../spec/04-versions.md#51-deleting-everything).
 
 ```json record

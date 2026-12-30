@@ -98,7 +98,7 @@ export const SECTIONS: Section[] = [
       kind('fields', 'M20'),
       kind('media', 'Y7'),
       kind('feeds', 'N35A'),
-      { part: 'Part of the protocol' },
+      { part: 'Core' },
       kind('signing-key', 'S20'),
       kind('encryption-key', 'O34'),
       kind('deletion', 'Z9'),

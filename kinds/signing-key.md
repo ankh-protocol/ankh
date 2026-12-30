@@ -4,7 +4,7 @@ Says that a key signs for an identity, what it may sign, and until when. A devic
 an app has one of its own, and every record it signs names it. A record of this kind is
 called a **key record**.
 
-This is one of [the protocol's own kinds](README.md#part-of-the-protocol). The rules are in
+This is one of [the protocol's own kinds](README.md#core). The rules are in
 [01 §4](../spec/01-keys.md#4-key-records) and the sections after it.
 
 ```json record

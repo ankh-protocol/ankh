@@ -3,7 +3,7 @@
 Says which key to encrypt to for an identity. Private messages are sealed to it, and
 its owner encrypts to it what they keep for themselves, such as drafts and bookmarks.
 
-This is one of [the protocol's own kinds](README.md#part-of-the-protocol). The rules are in
+This is one of [the protocol's own kinds](README.md#core). The rules are in
 [06 §1](../spec/06-encryption.md#1-encryption-keys).
 
 ```json record
