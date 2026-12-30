@@ -47,7 +47,7 @@ they and their relays know. To unmute, delete it.
   repost of theirs, and quotes of them, though not the post that quotes them.
   In a [Room](room.md), what they say, and rooms they start.
 - **Of a thread:** its first post, and everything that has the subject among its
-  `ancestors` or as its `subject`. Muting a comment hides what's under it, but only
+  `ancestors`, as its `subject`, or as the `stream` it's said beside. Muting a comment hides what's under it, but only
   as deep as `ancestors` reaches ([Comment](comment.md#fields)).
 
 In a thread, clients SHOULD show that something is hidden, and let the user see

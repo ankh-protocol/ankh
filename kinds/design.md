@@ -56,6 +56,8 @@ In short:
   A record's own people (its author, whom it's to) are
   `identity`. The people a body talks about are URIs, in
   `mentions`, so an account elsewhere is named as an Ankh identity is.
+  They're told of the record ([Notifications](feeds.md#notifications)), so a kind of which
+  nobody should be told has no `mentions`: a [Poll vote](poll-vote.md).
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
   - If the target can only be an identity, it can be the slot itself.

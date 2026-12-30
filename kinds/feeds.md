@@ -74,17 +74,23 @@ what is said in threads they have muted, or of them:
     "body.mentions": "<me>",
     "author": { "$ne": "<me>", "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
     "$or": [
-      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>"] } },
+      { "kind": { "$nin": ["<comment>", "<live-chat-message>", "<reaction>", "<repost>", "<rsvp>", "<review>", "<tip>", "<issue-status>"] } },
       { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
-      { "kind": { "$in": ["<reaction>", "<repost>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
+      { "kind": "<live-chat-message>", "body.stream": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
+      { "kind": { "$in": ["<reaction>", "<repost>", "<rsvp>", "<review>", "<tip>", "<issue-status>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
   "follows": { "where": {
     "kind": "<follow>", "body.subject": "<me>",
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },
   "rooms": { "where": { "kind": "<wrap>", "body.to": "<me>", "body.kind": "<room>" } } }
 ```
 
-- **Conditions on `ancestors` and `subject` go beside the kinds that have
-  them.** On its own, `$nin` finds no record of a kind that doesn't index the
+- **What notifies is the app's to ask for.** To hear of no RSVPs, say, it takes `<rsvp>` out of
+  the last list, and leaves it in the first. A kind of which nobody should be told has no `mentions`, such
+  as a [Poll vote](poll-vote.md).
+- **Conditions on `ancestors`, `stream` and `subject` go beside the kinds that have
+  them.** These are all of those here that have `mentions`. An app that knows others that are about
+  one thing SHOULD add them, as what isn't named comes through even if that thing is muted.
+  On its own, `$nin` finds no record of a kind that doesn't index the
   field ([08 §2.1](../spec/08-queries.md#21-unindexed-paths)), so there would be no
   mentions in posts.
 - Relays can't tell who started a room, as wraps are by nobody. The app opens
