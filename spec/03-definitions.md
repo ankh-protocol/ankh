@@ -113,7 +113,8 @@ Whether a kind has one decides whether its records can be edited:
 | absent | **regular** | Never change. They have neither. |
 
 It is the type of its records' `slot`: `string`, `identity`, `id`, `address` or
-`cid`, with what that type takes (§5).
+`cid`, with what that type takes (§5). Whatever its `max`, which counts characters,
+a slot is at most 512 bytes ([02 §2.5](02-records.md#25-slot)).
 
 An author has one record of the kind for each slot, so the slot's type decides
 what there can be only one of:

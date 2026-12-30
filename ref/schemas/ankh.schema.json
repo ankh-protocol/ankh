@@ -49,7 +49,7 @@
         "slot": {
           "type": "string",
           "maxLength": 512,
-          "description": "Which of its author’s records of the kind it is. Only addressable records have one.",
+          "description": "Which of its author’s records of the kind it is, in at most 512 bytes of UTF-8. Only addressable records have one.",
           "externalDocs": {
             "description": "02 §2.5",
             "url": "../../spec/02-records.md#25-slot"
@@ -234,7 +234,7 @@
         "slot": {
           "type": "string",
           "maxLength": 512,
-          "description": "Which of its author’s records of the kind it is. Only addressable records have one.",
+          "description": "Which of its author’s records of the kind it is, in at most 512 bytes of UTF-8. Only addressable records have one.",
           "externalDocs": {
             "description": "02 §2.5",
             "url": "../../spec/02-records.md#25-slot"
@@ -511,7 +511,7 @@
         "slot": {
           "type": "string",
           "maxLength": 512,
-          "description": "Which of its author’s records of the kind it is. Only addressable records have one.",
+          "description": "Which of its author’s records of the kind it is, in at most 512 bytes of UTF-8. Only addressable records have one.",
           "externalDocs": {
             "description": "02 §2.5",
             "url": "../../spec/02-records.md#25-slot"
@@ -4162,7 +4162,7 @@
                     "slot": {
                       "type": "string",
                       "maxLength": 512,
-                      "description": "Which of its author’s records of the kind it is. Only addressable records have one.",
+                      "description": "Which of its author’s records of the kind it is, in at most 512 bytes of UTF-8. Only addressable records have one.",
                       "externalDocs": {
                         "description": "02 §2.5",
                         "url": "../../spec/02-records.md#25-slot"

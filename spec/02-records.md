@@ -141,7 +141,7 @@ of a kind at each slot, and publishing there again replaces it: with `author`
 and `kind`, it makes the record's address
 ([04 §1](04-versions.md#1-addresses-and-versions)).
 
-At most 512 characters, and may be `""`. The kind says what it holds: a random
+At most 512 bytes in UTF-8, and may be `""`. The kind says what it holds: a random
 string for a post, someone's identity for their standing, `""` for what
 there's only one of ([03 §3.2](03-definitions.md#32-slot)).
 
@@ -480,9 +480,10 @@ ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihxsb5asdf5oy
 - Identities and kinds verbatim; DIDs never contain `/`
   ([01 §1](01-keys.md#1-the-identity)).
 - Well-formed if its identities and CIDs are, and its slots have at most 512
-  characters (§2.5) once decoded; handle even if unsupported.
+  bytes (§2.5) once decoded; handle even if unsupported.
 - **Slots percent-encoded** per UTF-8 byte: `A-Za-z0-9-._~:` verbatim, else
   `%XX` uppercase. Empty slot: URI ends in `/`.
+- So none is over 1,935 characters, and a `url` with a `max` of 2,048 takes any.
 - No authority, query or fragment. What has a query is a link (§5.3).
 - One URI per address or record; MUST reject any other form.
 

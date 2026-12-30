@@ -23,7 +23,7 @@ can add later isn't on it.
 - **Longer identities?** At most 256 characters are well-formed
   ([01 §1](../spec/01-keys.md#1-the-identity)), so a later root of
   Falcon-512 (1,208) or ML-DSA-44 (1,761) would be invalid to older software,
-  not unsupported. Slots hold identities and addresses, so their 512 would
+  not unsupported. Slots hold identities and addresses, so their 512 bytes would
   have to grow too, and maybe the 2,048 of URIs.
 
 ### Where the root lives

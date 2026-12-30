@@ -1,9 +1,9 @@
 // 02 Records: the envelope and its body, checking a record against its kind,
 // the rules of the kinds relays act on, and building records and key records.
 
-import { formatAddress, formatRecordUri, MAX_SLOT_LENGTH, parseAddress } from './address.ts';
+import { formatAddress, formatRecordUri, MAX_SLOT_BYTES, parseAddress } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, NOBODY, rootOf, type RootSigner, type Signer } from './algs.ts';
-import { AnkhError, byteLength, cidOf, describeCid, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid } from './codec.ts';
+import { AnkhError, byteLength, cidOf, describeCid, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid, utf8 } from './codec.ts';
 import {
   checkValue,
   FIELD_NAME,
@@ -339,8 +339,8 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     if (!('slot' in x) || !('updated' in x)) fail('invalid', 'an addressable record has both slot and updated, and a regular record neither');
     time = expectTimestamp(x.updated, 'updated');
     if (time < published) fail('invalid', 'updated cannot be earlier than published');
-    if (typeof x.slot !== 'string' || [...x.slot].length > MAX_SLOT_LENGTH) {
-      fail('invalid', `slot must be a string of at most ${MAX_SLOT_LENGTH} characters`);
+    if (typeof x.slot !== 'string' || utf8(x.slot).length > MAX_SLOT_BYTES) {
+      fail('invalid', `slot must be a string of at most ${MAX_SLOT_BYTES} bytes`);
     }
   }
   if ('expires' in x) {

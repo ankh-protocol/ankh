@@ -3,10 +3,10 @@
 // person, with relays to find it on.
 
 import { isWellFormedIdentity } from './algs.ts';
-import { decodeSlot, encodeSlot, isWellFormedCid } from './codec.ts';
+import { decodeSlot, encodeSlot, isWellFormedCid, utf8 } from './codec.ts';
 
-/** 02 §2.5: a slot is at most 512 characters. */
-export const MAX_SLOT_LENGTH = 512;
+/** 02 §2.5: a slot is at most 512 bytes in UTF-8, so its address fits a `url` of 2,048 characters, at three for each byte (02 §5.1). */
+export const MAX_SLOT_BYTES = 512;
 
 const SCHEME = 'ankh:';
 
@@ -34,7 +34,7 @@ export function parseAddress(s: unknown): Address | undefined {
   if (parts.length !== 3) return undefined;
   const [author, kind, encoded] = parts as [string, string, string];
   const slot = decodeSlot(encoded);
-  if (!isWellFormedIdentity(author) || !isWellFormedCid(kind) || slot === undefined || [...slot].length > MAX_SLOT_LENGTH) return undefined;
+  if (!isWellFormedIdentity(author) || !isWellFormedCid(kind) || slot === undefined || utf8(slot).length > MAX_SLOT_BYTES) return undefined;
   return { author, kind, slot };
 }
 

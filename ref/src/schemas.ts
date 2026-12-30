@@ -146,7 +146,7 @@ const RECORD = {
   author: say(ref('identity'), 'Whose record it is.', '02 §2.2'),
   key: say({ anyOf: [ref('cid'), { type: 'null' }] }, 'The name of the key that signed it. `null` only in a record by nobody.', '02 §2.3'),
   kind: say(ref('kind'), 'What kind of record it is: the hash of its definition.', '02 §2.4'),
-  'slot?': say({ type: 'string', maxLength: 512 }, 'Which of its author’s records of the kind it is. Only addressable records have one.', '02 §2.5'),
+  'slot?': say({ type: 'string', maxLength: 512 }, 'Which of its author’s records of the kind it is, in at most 512 bytes of UTF-8. Only addressable records have one.', '02 §2.5'),
   published: say(ref('timestamp'), 'When it was first published. Every version of an address has the same.', '02 §2.6'),
   'updated?': say(ref('timestamp'), 'When this version was made. Only addressable records have it.', '02 §2.7'),
   'expires?': say(ref('timestamp'), 'When it ends.', '02 §2.8'),

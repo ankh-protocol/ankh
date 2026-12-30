@@ -853,6 +853,20 @@ the top, `author`, `slot` or `body.to`, as queries do**
 **Addressable records always carry `slot`.** If a missing slot meant `""`, a
 forgotten slot would overwrite the default address.
 
+### A slot is bounded in bytes
+
+**A slot is at most 512 bytes, not characters**
+([02 §2.5](../spec/02-records.md#25-slot)).
+
+- In its record's address each byte takes up to three characters, so any address fits
+  the 2,048 that kinds give a URI. With 512 characters, a kind whose slots are long
+  names could have a record in Russian that nobody can answer, as its address is over
+  3,000.
+- A word in a script of two or three bytes a letter gets fewer letters: 256 in
+  Cyrillic, 170 in Chinese. Slots are names, and that's a long one.
+- `max` still counts characters, as it's for what people write and see. So a slot has
+  a limit in each, and a `max` of 512 doesn't promise 512 letters.
+
 ### Kind definitions say how records are indexed
 
 **Each field may declare `exact`, `text` or `prefix`, and kinds declare
@@ -3075,7 +3089,7 @@ that; one reaction record holds all of its author's to that subject**
 - A URI names records, people, web pages and Nostr events alike, as in `parent`
   and `quote`, so one kind does for all of them. Nostr needed a second for web
   pages (kind 17).
-- The URI can't be the slot: a slot has 512 characters, and a URI up to 2,048.
+- The URI can't be the slot: a slot has 512 bytes, and a URI up to 2,048 characters.
   Even an address may not fit, as its own slot is percent-encoded in it, and a
   regular record has none. A slot made `from` a field was there already, for
   keys, and relays check it.

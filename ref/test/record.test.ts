@@ -129,8 +129,8 @@ test('a post is addressable, at a random slot, and answers nothing; a comment na
 test('slot is covered by the id, and holds what the kind says; expires is optional', () => {
   const ev = record(dave, { slot: 'a' });
   assert.match(reason(check({ ...ev, slot: 'other' })), /wrong id/);
-  assert.equal(check(record(dave, { slot: 'é'.repeat(512) })).valid, true, 'a slot of 512 characters');
-  assert.match(reason(check(record(dave, { slot: 'x'.repeat(513) }))), /slot must be a string of at most 512/);
+  assert.equal(check(record(dave, { slot: 'é'.repeat(256) })).valid, true, 'a slot of 512 bytes');
+  for (const slot of ['x'.repeat(513), 'é'.repeat(257)]) assert.match(reason(check(record(dave, { slot }))), /slot must be a string of at most 512 bytes/);
   assert.equal(check(record(dave, { slot: 'a', at: 1, edits: ev })).valid, true);
   // A nickname's slot is an identity, a profile's is empty, a bookmark's an address.
   assert.equal(check(record(dave, { kind: K.nickname, slot: makeIdentity('ed').identity })).valid, true);
