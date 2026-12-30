@@ -1,0 +1,21 @@
+{
+  "name": "@ankh/live",
+  "version": "0.0.0",
+  "description": "Live channels for the Ankh protocol (draft 0), a prototype: a game with voice and video, through a relay that can read none of it",
+  "private": true,
+  "license": "Unlicense",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node demo/server.ts",
+    "test": "node --test test/*.test.ts",
+    "check": "tsc --noEmit",
+    "measure": "node scripts/measure.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 import { Transform } from 'node:stream';
 import * as zlib from 'node:zlib';
 import {
@@ -21,6 +21,7 @@ import {
   isBoundTo,
   isForFilesAlone,
   isIdentity,
+  operationKind,
   isObject,
   SIGNING_KEY_KIND,
   MAX_RECORD_BYTES,
@@ -46,9 +47,11 @@ import {
   wantsStream,
   withKnownWork,
 } from '../../ref/src/index.ts';
+import { LIVE_INFO } from '../../ref/src/live/socket.ts';
 import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, Refusal as FilesRefusal, SILENT_MS, type Files } from './files.ts';
 import { DEFAULTS, filesOf, type Challenges, type Config } from './config.ts';
+import { createLive, LIVE_DEFAULTS, LOCATOR, type Live } from './live.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
 import { SqliteBackend } from './sqlite.ts';
@@ -65,6 +68,8 @@ const HOUR = 3_600_000;
 const ROLLBACK_BATCH = 100;
 /** How long a key's `since` stays before it may be changed again: each change is a small request, and may be much to do. */
 const ROLLBACK_EVERY_MS = 60_000;
+/** What a token to open a live channel is for, if it says. */
+const LIVE_OPERATION = operationKind('relay-live');
 /** The longest a request may take to come, in milliseconds, unless it's for files. */
 const REQUEST_MS = 300_000;
 
@@ -148,6 +153,8 @@ export interface Relay {
   readonly schedule: Scheduler;
   /** The files it keeps for people (14), if it stores any. */
   readonly files: Files | undefined;
+  /** Its live channels, if it has any. */
+  readonly live: Live | undefined;
   /** What it challenges (10 §2). */
   readonly gate: Gatekeeper;
   /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (10 §3). */
@@ -220,6 +227,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const filesAlone = isForFilesAlone({ files: filesConfig && {}, publish: c.publish });
   const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf, send });
 
+  const live = c.live ? createLive({ ...LIVE_DEFAULTS, ...c.live }, { url: c.url, now }) : undefined;
+
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
     name: c.name,
@@ -238,6 +247,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     })),
     ...(files ? { files: { ...files.info, ...(identities ? { restricted: true } : {}) } } : {}),
     ...(c.nostr ? { nostr: c.nostr } : {}),
+    ...(live ? { [LIVE_INFO]: live.info } : {}),
   };
 
   /** Check a request's token for an operation, as `checkAuth` does, unless it was before. Whether it's for the request's body is still to be checked. */
@@ -578,6 +588,19 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, request, headers, 'publish');
   }
 
+  /** `/live`: opens a channel, which takes authentication, or joins one, which takes knowing where it is. */
+  async function openLive(req: IncomingMessage, res: ServerResponse, live: Live): Promise<void> {
+    const viewer = viewerOf(req, LIVE_OPERATION);
+    const body = await readBody(req, 1_024);
+    const locator = isObject(body) ? body.locator : undefined;
+    if (typeof locator !== 'string' || !LOCATOR.test(locator)) throw refuse('invalid', 'locator is 32 bytes in base64url');
+    const there = live.has(locator);
+    if (!there && viewer === undefined) throw refuseAuth('opening a channel takes a token');
+    const ticket = live.ticket(locator);
+    if (!ticket) throw new Refusal(errorResponse('rate-limited', 'the channel is full, or the relay has too many'), { 'Retry-After': '30' });
+    send(req, res, there ? 200 : 201, ticket, { 'Cache-Control': 'no-store', ...offer(viewer) });
+  }
+
   /** `/push` (13 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
   async function registrations(req: IncomingMessage, res: ServerResponse, url: URL, id?: string): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.push);
@@ -668,6 +691,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       if (req.method !== 'DELETE') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/push/ takes DELETE' } } }, { Allow: 'DELETE' });
       return registrations(req, res, url, path.slice('/push/'.length));
     }
+    if (live && path === '/live') {
+      if (req.method !== 'POST') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/live takes POST' } } }, { Allow: 'POST' });
+      return openLive(req, res, live);
+    }
     if (path.startsWith('/challenges/')) {
       const allowed = ['GET', 'HEAD', 'POST'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: `/challenges/ takes ${allowed.join(', ')}` } } }, { Allow: allowed.join(', ') });
@@ -736,6 +763,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     });
   });
 
+  if (live) {
+    server.on('upgrade', (req, socket, head) => {
+      if (pathOf(req) === '/live/connect') live.upgrade(req, socket as Socket, head);
+      else socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    });
+  }
+
   /** When identities were last looked at for dropping: at most hourly, since it reads every key record. */
   let swept = 0;
   let aged = 0;
@@ -768,6 +802,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     push,
     schedule,
     files,
+    live,
     gate,
     dropIdle: () => dropIdle(true),
     server,
@@ -795,6 +830,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       }),
     close: async () => {
       await files?.stop();
+      live?.close();
       await new Promise<void>((resolve) => {
         clearInterval(purge);
         clearInterval(load);

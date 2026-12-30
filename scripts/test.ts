@@ -21,7 +21,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(ROOT);
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
 
-const PACKAGES = ['ref', 'relay', 'push', 'git', 'containers', 'site'];
+const PACKAGES = ['ref', 'relay', 'push', 'git', 'containers', 'live', 'site'];
 const PASSED = join(git('rev-parse', '--path-format=absolute', '--git-common-dir').trim(), 'ankh-passed');
 const KEPT_MS = 30 * 86_400_000;
 /** Changes whenever what a key stands for does. */
