@@ -1,7 +1,7 @@
 // 01: identities and keys.
 
 import { CONTEXT, rootOf, verifyRoot } from './algs.ts';
-import { allowOf, checkRecord, isSigned, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
+import { allowOf, checkRecord, isSigned, issuedKey, revocationOf, sinceOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
 import { SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, type Definition } from './kinds.ts';
 import { matchesRecord, type Filter } from './query.ts';
 import { currentOf } from './backend.ts';
@@ -15,6 +15,8 @@ export interface KeyState {
   /** What the key may sign, if its key record limits it (01 §4.1). The same in every version. */
   allow?: Filter[];
   revoked?: Revocation;
+  /** If it's revoked, when it was compromised, if that is known: what relays received from it later is undone (01 §8.1). */
+  since?: string;
   /** When the key stops signing. */
   until?: string;
 }
@@ -44,6 +46,8 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   if (allow !== undefined) state.allow = allow;
   const revoked = revocationOf(current);
   if (revoked !== undefined) state.revoked = revoked;
+  const since = sinceOf(current);
+  if (since !== undefined) state.since = since;
   const until = untilOf(current);
   if (until !== undefined) state.until = until;
   return state;

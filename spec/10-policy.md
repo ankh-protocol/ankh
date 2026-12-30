@@ -96,7 +96,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 | `work` | The least work the record needs (§4), in bits by algorithm ([02 §7](02-records.md#7-proof-of-work)), at least one | none |
 | `maxBytes` | The largest, as `meta.bytes`; over it, `too-large`. It may be more than 65,536, or less | 65,536 |
 | `keep` | Days it keeps them after they arrive, at least, or `"forever"` | `"forever"` |
-| `history` | Days it keeps old versions after they're replaced, at least, or `"forever"`: as long as their address | it doesn't say |
+| `history` | Days it keeps old versions after they're replaced, at least 30, or `"forever"`: as long as their address. Those that were current for less than an hour it MAY drop sooner ([04 §2](04-versions.md#2-storing-versions)) | 30 |
 
 - **Where `work` names several algorithms, enough by any one is enough.** Each has bits of its own,
   as those of two don't compare. A client does whichever it can do fastest, and

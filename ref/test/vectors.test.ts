@@ -186,6 +186,19 @@ test('publishing vectors answer the same, step by step', () => {
   for (const step of qv.publishing) assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k), step.replaces), step.as)), step.expected, step.name);
 });
 
+test('rollback vectors answer the same, and leave the same, step by step (01 §8.1)', () => {
+  const qv = read('queries.json');
+  let now = 0;
+  const store = newStore(() => now);
+  store.put(qv.judyKey);
+  assert.ok(qv.rollback.length > 10);
+  for (const step of qv.rollback) {
+    now = Date.parse(step.received);
+    assert.deepEqual(publishResponse(step.record.id, store.receive(publishRequest(step.record, (k) => byId.get(k)))), step.expected, step.name);
+    assert.deepEqual(store.query({ where: { author: qv.judyKey.author, kind: { $ne: qv.judyKey.kind } } }).map((e) => e.id).sort(), step.current, step.name);
+  }
+});
+
 test('challenge vectors answer the same, step by step (10 §2)', () => {
   const kv = read('keys.json');
   const qv = read('queries.json');

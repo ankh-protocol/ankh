@@ -8,7 +8,9 @@
 import { rmSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import {
+  createKeyRecord,
   definitionBytes,
+  DELETION_KIND,
   rawCid,
   cidOf,
   kindOf,
@@ -227,4 +229,43 @@ arrive('each the feed of the same 300 follows', () => feed(me), (i) => statement
 arrive('each the feed of the same 300 follows, which each record adds to', () => feed(me), (i) => followBy(me, authors[1_999 - i]!));
 arrive('each a feed of its own, a follow by one of them', (i) => feed(authors[i]!), (i) => followBy(authors[i]!, authors[1_900 - i]!));
 arrive('each a feed of its own, a follow by someone else', (i) => feed(authors[i]!), (i) => followBy(authors[1_500 + i]!, me));
+
+// Undoing what a stolen key did (01 §8.1): it deleted 50,000 posts, edited a page 10,000 times, and posted 40,000 times.
+const victim = makeIdentity('bench/victim');
+let clock = T0 + 1e12 + 1_000;
+const robbed = new Store(() => clock, { backend, rollback: { batch: 100 } });
+robbed.accepts = () => true;
+robbed.publish(victim.issue(0));
+const stolen = (fields: object) => ({ ...make({ author: victim.identity, ...fields } as never), key: victim.issue(0).slot! }) as AnkhRecord;
+const byThem = (i: number, content: string) => stolen({ kind: KIND.statement, published: timestamp(t + i), body: { content: `${content} ${i}` } });
+const page = (i: number) => stolen({ kind: KIND.follow, published: timestamp(t), updated: timestamp(t + i), slot: slotFrom(FOLLOW_DEFINITION, { author: '', body: { subject: me } })!, body: { subject: me, ...(i ? { petname: String(i) } : {}) } });
+const lost = Array.from({ length: 50_000 }, (_, i) => byThem(i, 'mine'));
+backend.transaction(() => [...lost, page(0)].forEach((e) => robbed.put(e)));
+const theft = timestamp(clock);
+clock += 1_000;
+const took = performance.now();
+backend.transaction(() => {
+  for (let i = 0; i < lost.length; i += 250) robbed.put(stolen({ kind: DELETION_KIND, published: timestamp(t + i), body: { ids: lost.slice(i, i + 250).map((e) => e.id) } }));
+});
+console.log(`${((performance.now() - took) / lost.length).toFixed(3).padStart(8)} ms  each of 50,000 records deleted, 250 at a time`);
+backend.transaction(() => {
+  for (let i = 1; i <= 10_000; i++) robbed.put(page(i));
+  for (let i = 0; i < 40_000; i++) robbed.put(byThem(i, 'scam'));
+});
+clock += 1_000;
+const slices: number[] = [];
+const slice = (f: () => unknown) => {
+  const t0 = performance.now();
+  f();
+  slices.push(performance.now() - t0);
+};
+const revocation = createKeyRecord({ root: victim.root, key: victim.signing(0).key, published: victim.issue(0).published, updated: timestamp(clock), revoked: 'compromised', since: theft });
+slice(() => robbed.put(revocation));
+while (!robbed.settled) slice(() => robbed.rollBack());
+const inAll = slices.reduce((a, b) => a + b, 0);
+slices.sort((a, b) => a - b);
+console.log(`${(inAll / 1000).toFixed(1).padStart(8)} s   to undo it all, in ${slices.length} turns: half took under ${slices[slices.length >> 1]!.toFixed(0)} ms, 99% under ${slices[Math.floor(slices.length * 0.99)]!.toFixed(0)} ms, and the longest ${slices.at(-1)!.toFixed(0)} ms`);
+const left = robbed.count({ where: { author: victim.identity, kind: { $in: [KIND.statement, KIND.follow, DELETION_KIND].sort() } } });
+if (left !== lost.length + 1) throw new Error(`${left} records are left, not ${lost.length + 1}`);
+time('the latest statements, 50, after it', () => robbed.page({ where: { kind: KIND.statement }, limit: 50 }));
 backend.close();

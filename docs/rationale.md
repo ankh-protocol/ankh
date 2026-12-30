@@ -254,14 +254,11 @@ public.
 
 **Once a key is marked compromised, relays keep what they have from it and take
 nothing more** ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)).
-Nothing is undone.
 
 - A thief can backdate posts, so no date can be trusted. Only when a record
   arrived says anything: none that comes after the revocation needs taking.
-- It's one rule, with no state but the key record. What a thief did is for the
-  author to judge, and to repair with another key, as only they know what's
-  theirs.
-- **Repair needs nothing new.** An address doesn't name the key, so another key
+- It's one rule, with no state but the key record.
+- **What lasted can be signed again.** An address doesn't name the key, so another key
   can sign a record again, with its `published`, and links to it hold. It
   takes no root, and there's no limit to how many.
 - Clients that keep records do the same, since they may read from a relay that
@@ -271,17 +268,74 @@ Nothing is undone.
 - Retiring a key is setting `until` to now. A `retired` beside `compromised`
   said the same thing twice, and needed a date of its own.
 
-The costs: relays differ in what they have from a frozen key, until its author
-replaces or deletes the thief's records. New relays take none of its records
-until they're signed again, and regular ones can't be. On a new device, real old
-messages look the same as forged ones.
+The costs: relays differ in what they have from a frozen key. New relays take none of
+its records until they're signed again, and regular ones can't be. On a new device, real
+old messages look the same as forged ones.
 
 Rejected:
 
 - A list of records the root endorses. It takes the root to choose them, has to
   fit in the key record, about 850, and does less than signing them again.
-- Removing what a compromised key signed. Its author would lose everything it
-  ever signed, and undoing its deletions would mean keeping what was deleted.
+- Removing all that a compromised key signed. Its author would lose everything it
+  ever signed.
+
+### What a stolen key did can be undone
+
+**The root says from when on a key was stolen, and relays undo what they received from it
+after that** ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)).
+
+- **Otherwise a thief's deletions were for good.** The author's own copy didn't help: the
+  tombstone refused it, and a regular record can't be signed again. Whoever had a phone for
+  an hour could destroy years.
+- **It goes by when a relay received a record**, the one time a thief can't write. The
+  freeze did already. `since` only puts it back to when the key was stolen, not to when
+  someone noticed.
+- **One time does for everything**: deletions, edits and posts, however many, of any
+  kind. It's in the record that is published anyway to revoke the key, so there's
+  no other kind, and definitions have nothing more to say.
+- It's of one key, so what the author did meanwhile on another device stands.
+- The root signs it. Another signing key could bring back what its owner had
+  deleted, and a thief may have two.
+- It can be changed. People guess the time wrong, and what is undone is kept, so nothing is
+  lost by a wrong guess.
+
+**So deleting isn't at once.** Relays keep what's deleted for 30 days
+([04 §5.2](../spec/04-versions.md#52-what-can-come-back)), and replaced versions too, as
+otherwise a thief would edit everything in place of deleting it.
+
+- It's the same on every relay, not each one's choice, so that people know what deleting
+  means, and what can be saved.
+- 30 days is time to notice, and to get to the root. More would keep for longer what people
+  want gone.
+- Nobody can read it meanwhile, or a thief could read what the owner had deleted.
+- An erasure drops all at once. The root signs it, so a thief can't use it to make what
+  they did final.
+- Of replaced versions, those that were current for an hour are enough. An app
+  that saves a draft every few seconds would otherwise fill a relay. The cost is that a
+  version less than an hour old when a thief replaced it may be gone.
+
+It costs relays little: what's deleted is out of their indexes, so no query is slower,
+and finding what a key signed since then is one range of an index. In the
+reference relay, undoing 100,000 records took about a minute and a half, a hundred at a time, with
+others answered in between.
+
+The costs:
+
+- What the author did with the key after `since` is undone too.
+- A relay that first got the author's records after `since` undoes older ones, as they
+  look the same as backdated ones.
+- After 30 days, what was deleted is gone.
+
+Rejected:
+
+- **A record that lists what to undo.** A thief can sign thousands, and the root would have
+  to name each.
+- **Going by the dates in records.** A thief would put theirs before `since`.
+- **A time for all of an identity's keys.** It would undo what the author did on a
+  laptop after their phone was stolen.
+- **Undoing all the key's deletions.** What the author had deleted over the years would be back.
+- **Letting the author read what was deleted**, to choose what comes back. Until the key is
+  revoked, the thief is the author.
 
 ### One key record says it all
 
@@ -1038,8 +1092,9 @@ a last-writer-wins register, which every store agrees on.
   record of its own, and so are one person's reactions to one thing.
 - Deletion goes by `published`, so a late edit from a device that missed the
   deletion can't bring the address back.
-- Old versions are a relay's to keep or drop. Nothing depends on them, and it
-  may have good reason not to go on serving what someone replaced.
+- Old versions are a relay's to keep or drop, after the 30 days in which
+  [a thief's edit can be undone](#what-a-stolen-key-did-can-be-undone). Nothing else
+  depends on them, and it may have good reason not to go on serving what someone replaced.
 
 Rejected: a version graph with heads and merges. History had to travel
 whole, forks waited on clients, and two merges made a new fork (as in
@@ -1120,10 +1175,11 @@ The protocol's other kinds have one use each: checking any record needs
   and refuses even what it never had. That costs a lookup per record.
 - **Being forgotten has to be final, and theft has to be repairable.** A relay
   can't tell which of the two a record signed with the same key is. The root
-  tells them apart, so nothing needs undoing.
+  tells them apart. So this is at once, and what a signing key deletes
+  can be undone for 30 days.
 - It's more than deleting one by one, a few hundred at a time, which a stolen signing key
   can still do. That takes a list of what there is, and time in which the key can
-  be revoked. An erasure is one record, and keeps out what a relay
+  be revoked, and [can be undone](#what-a-stolen-key-did-can-be-undone). An erasure is one record, and keeps out what a relay
   never had.
 - It belongs with closing an identity, which takes the root anyway, to revoke its
   keys.
@@ -2900,6 +2956,8 @@ Rejected:
 
 **The files are kept for people**, so deleting one takes it only from whoever
 deletes it. Otherwise whoever uploaded the same picture as you could delete yours.
+They can take that back for 30 days, as a thief may have done it. It takes no root, as
+having a file kept needs no more than its CID, and shows nobody anything.
 
 **Relays don't change files.** Many strip or resize pictures, but then it's
 another file, with another hash, which the client hasn't seen, and signs anyway.

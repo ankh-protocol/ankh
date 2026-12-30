@@ -1935,6 +1935,43 @@ function keyVectors() {
     step('a post of Ivy\'s that the relay never had, published before the erasure: deleted', ivyPost),
   ];
 
+  // Undoing what a stolen key did (01 §8.1), step by step, to a store that has Judy's first key, each record arriving
+  // when `received` says. After each, `current` is what a query for all of Judy's but key records finds, in order of id.
+  let arriving = T0;
+  const undoer = new Store(() => arriving);
+  undoer.put(judyKey);
+  const arrives = (name: string, seconds: number, record: AnkhRecord) => {
+    arriving = T0 + seconds * 1_000;
+    return {
+      name,
+      received: timestamp(arriving),
+      record,
+      expected: publishResponse(record.id, undoer.receive(publishRequest(record, lookup))),
+      current: undoer.query({ where: { author: judy.identity, kind: { $ne: SIGNING_KEY_KIND } } }).map((e) => e.id).sort(),
+    };
+  };
+  const byPhone = (seconds: number, kind: string, body: Body, more: { slot?: string; edits?: AnkhRecord } = {}) =>
+    createRecord({ author: judy.identity, signer: judy.signing(0), kind, published: more.edits?.published ?? at(seconds * 1_000), ...(more.slot === undefined ? {} : { slot: more.slot, updated: at(seconds * 1_000) }), body });
+  const hello = byPhone(10, K.note, { content: 'Hello.' });
+  const oops = byPhone(20, K.note, { content: 'Oops.' });
+  const mine = byPhone(30, K.essay, { title: 'Mine' }, { slot: 'about' });
+  const stolenSince = (since: number, updated: number) => judy.issue(0, { at: updated * 1_000, edits: judyKey, revoked: 'compromised', since: since * 1_000 });
+  const rollback = [
+    arrives('a note', 10, hello),
+    arrives('another', 20, oops),
+    arrives('an essay', 30, mine),
+    arrives('a deletion of the second note', 40, byPhone(40, DELETION_KIND, { ids: [oops.id] })),
+    arrives('by the thief: a deletion of the first note, dated before it', 110, byPhone(5, DELETION_KIND, { ids: [hello.id] })),
+    arrives('by the thief: an edit of the essay', 120, byPhone(120, K.essay, { title: 'Theirs' }, { slot: 'about', edits: mine })),
+    arrives('by the thief: a note, dated before the theft', 130, byPhone(15, K.note, { content: 'Buy my coin.' })),
+    arrives('the key revoked, since after Judy\'s own deletion: what the thief did is undone', 200, stolenSince(100, 200)),
+    arrives('the first note again: duplicate, as it\'s back', 210, hello),
+    arrives('the thief\'s note again: key-revoked', 220, byPhone(15, K.note, { content: 'Buy my coin.' })),
+    arrives('the key revoked since before Judy\'s own deletion: that is undone too', 300, stolenSince(35, 300)),
+    arrives('the first time again: her own deletion holds again', 400, stolenSince(100, 400)),
+    arrives('the key as if it weren\'t revoked, made later: nothing changes', 500, judy.issue(0, { at: 500_000, edits: judyKey })),
+  ];
+
   // Requests to publish (07 §2), in order, to a store that knows only the protocol's own kinds.
   const requester = new Store(() => T0 + 20_000_000_000);
   for (const e of [...keyRecords, judyKey]) requester.put(e);
@@ -2065,7 +2102,7 @@ function keyVectors() {
     },
     queriesFile: {
       description:
-        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; countsBy, with a count for each of several values (08 §11.2); and splits, counts in ranges of time (08 §11.1), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing versions, private records and deletions (07 §2.1, 04 §5): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read of kinds with readers (08 §12); one without is anonymous.',
+        'Queries (08) over a store holding the key records in keys.json, the definitions of the kinds records.json lists, from kinds.json, and the valid records in records.json, with the ids each returns, in order; answers to queries with fields, as a relay sends them; pages of queries with include (08 §9), as the ids of their records and of those included, in order; queries that are refused, asked anonymously, with the error; and counts (08 §11) over the same store; countsBy, with a count for each of several values (08 §11.2); and splits, counts in ranges of time (08 §11.1), with what a relay answers; and requests to publish (07 §2): bodies of POST /records sent in order, anonymously, to a fresh store holding the key records in keys.json and judyKey, that knows only the protocol\'s own kinds (03 §9) and the index modes 03 §7 defines, with what the relay answers; and publishing versions, private records and deletions (07 §2.1, 04 §5): steps published in order to another fresh store holding the same, each record sent with the definitions it needs, from kinds.json, and with replaces if the step has it (07 §2.1), and as the identity in as (authenticated, 09 §7) or anonymously, with what the relay answers; and challenges (10 §2) and rules (10 §1.1): steps sent in order to another fresh store holding the same, of a relay whose information document is relayInfo, as a record published, with the definitions it needs (what the relay answers) or as the auth record of a request to the relay at relay (the identity it authenticates, or the refusal); and scheduling (07 §7): steps taken in order, each at its now, by another fresh store holding the same as the one for requests: a record, with the definitions it needs, from kinds.json, and with replaces if the step has it, published, scheduled, or due, which is when the relay publishes one it was sent before, as the identity in as, with what it answers, or for one that is due, would answer; and rollback (01 §8.1): steps taken in order, each arriving at its received, by another fresh store holding only judyKey, with what it answers, and in current, in order, the ids that a query for all of Judy\'s but key records then finds. A query, page or count with as is asked by that identity, authenticated (09 §7), which decides what it may read of kinds with readers (08 §12); one without is anonymous.',
       now: at(20_000_000_000),
       queries,
       answers,
@@ -2081,6 +2118,7 @@ function keyVectors() {
       relayInfo: gatedInfo,
       challenges,
       scheduled,
+      rollback,
     },
   };
 }

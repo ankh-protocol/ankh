@@ -258,7 +258,7 @@ first:
 | --- | --- |
 | `files` | A page of them, of the relay's choice of length |
 | `next` | Where the next page starts: `GET /files?after=<next>`. Absent on the last. It's made of unreserved characters |
-| `used` | Bytes of all that's kept for the identity |
+| `used` | Bytes of all that's kept for the identity, and maybe of what it deleted lately (§6) |
 | `quota` | The most the relay keeps for it. Absent: it doesn't say |
 
 - **Nobody can list another's files.** It needs a token, and the list is of its
@@ -269,8 +269,18 @@ first:
 
 `DELETE /files/<cid>` answers `204`, or `not-found` if the file isn't kept for
 the identity. Whoever else keeps it still does. Once nobody does, the relay
-SHOULD stop giving it to anyone, and drop it.
+SHOULD stop giving it to anyone.
 
+**Whoever deleted a file can have it kept again for 30 days**, by asking for that (§4)
+without uploading it, as a thief may have deleted it with their key. So a relay MUST have
+the file until then, and SHOULD then drop it, unless someone keeps it.
+
+- To anyone else it's as if the relay hadn't got it: it's `not-found`, or `missing`.
+- It MAY count toward what the relay keeps for the identity until then, in `used` too
+  (§5).
+- An erasure ([04 §5.1](04-versions.md#51-deleting-everything)) that the relay takes ends
+  it: the relay MUST drop what its author had deleted, unless someone else keeps it. So who
+  wants all gone at once SHOULD delete the files, and then publish the erasure.
 - **Caches and other relays may still have it.** Clients SHOULD say so to
   whoever deletes something, as with records
   ([04 §5](04-versions.md#5-deletion)).
@@ -279,7 +289,7 @@ SHOULD stop giving it to anyone, and drop it.
   those that nothing else of the user's names, and with an erasure, all that §5
   lists.
 - A relay MAY drop a file, or refuse one, for reasons of its own, such as the
-  law. It answers `not-found` to readers and `blocked` to uploaders.
+  law, and at once. It answers `not-found` to readers and `blocked` to uploaders.
 
 ## 7. What it says of itself
 

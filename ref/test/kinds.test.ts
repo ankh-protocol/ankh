@@ -69,7 +69,7 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 };
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
-  assert.equal(SIGNING_KEY_KIND, 'bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy');
+  assert.equal(SIGNING_KEY_KIND, 'bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney');
   assert.equal(DELETION_KIND, 'bafkreifu42hxdoiuicxlqbmy4itqp66cr5sd3knryth5lumcslsf3fumkm');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
   assert.equal(PROFILE_KIND, 'bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm');

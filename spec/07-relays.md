@@ -121,7 +121,7 @@ is in the table.
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
 | `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [14 §1](14-files.md#1-relays-that-store-files)) |
-| `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations; see `Retry-After` |
+| `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations, or changes to a key's `since` ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)); see `Retry-After` |
 | `failed` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
 HTTP's own errors (`405`, `415`…) use `invalid`. Treat unknown codes by
@@ -326,6 +326,8 @@ Answers have key records only if asked: a client gets those it lacks.
 ### 3.1 What relays do with key records
 
 - MUST refuse deletions of key records ([04 §5](04-versions.md#5-deletion)).
+- MUST undo what they received from a compromised key after its `since`
+  ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)).
 - MUST take key records without authentication: a request can only be
   authenticated once they're there. They may still challenge them
   ([10 §2](10-policy.md#2-challenges)).
@@ -356,12 +358,12 @@ relay MUST serve that of every kind it has as it would any file
 ([14 §2](14-files.md#2-reading)):
 
 ```http definition
-GET /ankh/files/bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy.json HTTP/2
+GET /ankh/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney.json HTTP/2
 
 HTTP/2 200
 Content-Type: application/json
 Cache-Control: public, max-age=31536000, immutable
-ETag: "bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy"
+ETag: "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney"
 …
 
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"signing-key",…}

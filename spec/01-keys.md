@@ -110,6 +110,7 @@ Body:
 | `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), which no signing key signs. |
 | `until` | Timestamp after which the key signs nothing (§8). |
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
+| `since` | Timestamp of when it leaked, with `revoked`: relays undo what they received from it later (§8.1). Without `revoked` it does nothing. |
 
 ```json definition
 {
@@ -124,7 +125,8 @@ Body:
       "publicKey": { "type": "key", "role": ["signing"] },
       "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
       "until": { "type": "timestamp" },
-      "revoked": { "type": "string", "values": ["compromised"], "ratchet": true }
+      "revoked": { "type": "string", "values": ["compromised"], "ratchet": true },
+      "since": { "type": "timestamp" }
     },
     "required": ["publicKey"]
   }
@@ -231,7 +233,7 @@ to a fresh key pair: **a key issued twice signs whatever either allows.**
 ## 6. A key's state
 
 **The current version** ([04 §1](04-versions.md#1-addresses-and-versions)) **says it
-all:** `revoked` and `until` are what it has. Older versions add nothing, so one
+all:** `revoked`, `since` and `until` are what it has. Older versions add nothing, so one
 record checks everything the key signed.
 
 - Of several relays' answers, the current version among them.
@@ -246,6 +248,7 @@ Publish a new version, keeping `allow` and whatever else still holds.
 | Renew a key | a later `until` |
 | **Retire** one no longer used, with no sign of a leak | `until` now |
 | **Revoke** one that may have leaked, or if unsure | `revoked` `compromised` |
+| Also **undo** what it did after it leaked | `revoked` `compromised`, and `since` (§8.1) |
 
 **A signing key SHOULD have an `until`,** such as 90 days away, renewed before
 then. Whoever hasn't heard that a key was revoked still goes by it, such as a
@@ -259,10 +262,13 @@ and `until` is what ends that. Without one, nothing does.
   ([04 §1](04-versions.md#1-addresses-and-versions)).
 - Key records can't be deleted.
 
+**But the record can still be changed.** Of two versions with `revoked`, the later is
+current. So the root can revoke a key at once, and say or correct `since` afterwards.
+
 ## 8. What relays and clients do
 
-Records from revoked or retired keys stay valid, and nothing already held is
-removed. What a key says decides which others are taken.
+Records from revoked or retired keys stay valid. What a key says decides which
+others are taken, and with `since`, which of those already held still count (§8.1).
 
 **Relays** take:
 
@@ -275,10 +281,11 @@ A thief holding a key past its `until` can backdate records; mark it
 `compromised` to stop that.
 
 **A compromised key is frozen:** a relay keeps the records it has from it,
-serves them as before, and takes no others, whatever their dates.
+serves them as before, but for what `since` undoes, and takes no others, whatever
+their dates.
 
 **Clients** MUST NOT sign with a key that's revoked or past its `until`. They
-SHOULD keep a copy of all their user publishes, which repairs need (§8.1).
+SHOULD keep a copy of all their user publishes, which repairs need (§8.2).
 
 Those that keep others' records freeze keys too:
 
@@ -293,18 +300,75 @@ Those that keep others' records freeze keys too:
   show it as unverified if its key is compromised, unless it had it before
   ([Wrap](../kinds/wrap.md)).
 
-### 8.1 After a compromise (non-normative)
+### 8.1 Undoing what a stolen key did
 
-Undoing what a thief did is up to the author, with another key:
+A relay treats a `compromised` key with `since` as if it had heard at that time that
+the key was compromised, and undoes what it has taken from it since then:
+
+```json signing-key.body
+{
+  "publicKey": "usCQ…",
+  "until": "2027-03-07T01:13:20.000Z",
+  "revoked": "compromised",
+  "since": "2026-12-14T18:00:00.000Z"
+}
+```
+
+**Undone** is every record signed with the key whose `meta.received`
+([02 §4.3](02-records.md#43-metareceived)) is later than `since`. It's as if the relay
+had never taken it:
+
+| Undone | So |
+| --- | --- |
+| A deletion | What it deleted is back, unless another deletion deletes it too ([04 §5](04-versions.md#5-deletion)) |
+| A version | Of those that are left at its address, one is current as ever, whatever the `ratchet` of the one undone said ([04 §1](04-versions.md#1-addresses-and-versions)) |
+| Any other | It's gone |
+
+- **It goes by when the relay received a record**, and by none of the dates in it, as
+  whoever has the key can write any.
+- **Relays MUST do it**, and MUST refuse what else the key signs at once. They MAY
+  undo the rest a bit at a time, and SHOULD do so soon.
+- **They MUST keep what they undo for 30 days**, as what's deleted, and give it to
+  nobody ([04 §5.2](04-versions.md#52-what-can-come-back)). If another version of the key record
+  changes `since`, or leaves it out, they go by that one: some of it may be back,
+  and more undone.
+- **What comes back** has the id, dates and `meta.received` it had, and a new
+  `meta.seq` ([02 §4.2](02-records.md#42-metaseq)), as does a version that is
+  current again. So whoever follows the relay gets it.
+- Relays MUST take the first `since` of a key whenever it comes. They MAY refuse
+  another soon after it, as `rate-limited`, since each may be much work.
+- What others wrote isn't undone, nor what the author signed with other keys or the
+  root.
+
+**Relays differ**, as each goes by when it got a record. One that first copied the
+author's records after `since` undoes older ones too, if the key signed them. It can't
+tell them from what a thief backdated.
+
+**Clients** that keep others' records SHOULD ask one of the author's homes for what it
+has from the key, `{"author": …, "key": …}`, and leave out the rest. That goes for
+deletions too: one that the key signed, and the home doesn't have, deletes nothing.
+
+### 8.2 After a compromise (non-normative)
+
+**With `since`, most of it is one record.** The author's app finds what the key
+signed, `{"author": …, "key": …}`, sorts it by `meta.seq`, and shows it with its
+`meta.received`, so that they can say from when on it wasn't them. If they don't know,
+revoke the key now, and say when later. The app should say what else would come back:
+what they deleted themselves after that time.
+
+What they did with the key after `since` is undone too, so they do it again with
+another. The rest is as without `since`. It's up to the author, with another key:
 
 - **Sign again what should last.** An address doesn't name a key, so a new
   version with the same `published` keeps its place in feeds, and what links
   to it. New relays take it, and not the frozen one.
 - **Replace** what the thief edited, and **delete** what they wrote, on every
   relay that has it. `{"author": …, "key": …}` finds a key's records.
-- **What they deleted** is gone from relays, and is refused with its old
-  `published`. With a new one, it starts its address over
+- **What they deleted**, if `since` doesn't bring it back, is gone from relays, and is
+  refused with its old `published`. With a new one, it starts its address over
   ([04 §5](04-versions.md#5-deletion)).
+- **Files they deleted** can be kept again without being uploaded, for 30 days
+  ([14 §6](14-files.md#6-deleting)). Ask for all that the author's records name.
 - **The encryption key** is safe from a stolen signing key, which can't sign one.
   If the device also held the decapsulation key, change it
   ([06 §1](06-encryption.md#1-encryption-keys)).

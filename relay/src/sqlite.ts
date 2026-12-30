@@ -13,6 +13,9 @@
 // The backend only finds candidates. The Store checks each one with the
 // reference implementation's matching, so the SQL here never decides what a
 // query means: it narrows, and orders.
+//
+// What's deleted or undone (04 §5.2) moves from `records` and `terms` to `bin`,
+// which no query reads, so keeping it slows none of them.
 
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import {
@@ -32,6 +35,7 @@ import {
   type AnkhRecord,
   type Arrival,
   type Backend,
+  type Binned,
   type Counted,
   type Definition,
   type Entry,
@@ -41,6 +45,7 @@ import {
   type Passed,
   type Position,
   type Proof,
+  type Rollback,
   type Row,
   type Scan,
   type ScanOptions,
@@ -69,7 +74,8 @@ CREATE TABLE IF NOT EXISTS records (
   tie TEXT NOT NULL,
   json TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS records_address ON records (address) WHERE address IS NOT NULL;
+CREATE INDEX IF NOT EXISTS records_address ON records (address, step DESC, updated DESC, tie) WHERE address IS NOT NULL;
+CREATE INDEX IF NOT EXISTS records_current ON records (address) WHERE address IS NOT NULL AND current = 1;
 CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
 CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, expires);
@@ -91,8 +97,14 @@ CREATE INDEX IF NOT EXISTS terms_arrival ON terms (field, value, seq, current);
 CREATE INDEX IF NOT EXISTS terms_seq ON terms (seq, field, value);
 CREATE INDEX IF NOT EXISTS terms_sorted ON terms (field, value, published, tie, seq, current) WHERE substr(field, -1) = '~';
 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5 (content, tokenize = "unicode61 remove_diacritics 0");
-CREATE TABLE IF NOT EXISTS tombstones (name TEXT PRIMARY KEY, time TEXT NOT NULL) WITHOUT ROWID;
-CREATE TABLE IF NOT EXISTS deleted (id TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY (id, by)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS bin (id TEXT PRIMARY KEY, key TEXT, address TEXT, published TEXT NOT NULL, updated TEXT NOT NULL, received TEXT NOT NULL, binned INTEGER NOT NULL, rolled INTEGER NOT NULL, marked INTEGER NOT NULL DEFAULT 0, json TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS bin_address ON bin (address) WHERE address IS NOT NULL;
+CREATE INDEX IF NOT EXISTS bin_rolled ON bin (key, received) WHERE rolled = 1;
+CREATE INDEX IF NOT EXISTS bin_marked ON bin (id) WHERE marked = 1;
+CREATE INDEX IF NOT EXISTS bin_binned ON bin (binned);
+CREATE TABLE IF NOT EXISTS bin_of (who TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (who, id)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS bin_of_id ON bin_of (id);
+CREATE TABLE IF NOT EXISTS rollbacks (key TEXT PRIMARY KEY, author TEXT NOT NULL, after INTEGER NOT NULL, upto INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS scheduled (identity TEXT NOT NULL, id TEXT NOT NULL, time TEXT NOT NULL, failed TEXT, json TEXT NOT NULL, PRIMARY KEY (identity, id));
@@ -118,6 +130,8 @@ const WORK = 'meta.work.';
 const AUTHOR_KIND = 'author+kind';
 /** What a record deletes, its `meta.deletes` (02 §4.6). */
 const DELETES = 'deletes';
+/** A record's id that one deletes, with who wrote that: anyone may name an id, but only some may delete it (04 §5). */
+const DELETES_BY = 'deletes+author';
 /** Who may delete a record besides its author (03 §3.6). */
 const DELETER = 'deleter';
 const PREFIX = '^';
@@ -142,7 +156,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 26;
+const SCHEMA_VERSION = 27;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -467,6 +481,11 @@ export class SqliteBackend implements Backend {
     return (this.st('SELECT json FROM records WHERE address = ?').all(address) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
   }
 
+  current(address: string): AnkhRecord | undefined {
+    const r = this.st('SELECT json FROM records WHERE address = ? AND current = 1').get(address) as { json: string } | undefined;
+    return r && (JSON.parse(r.json) as AnkhRecord);
+  }
+
   insert(e: AnkhRecord, { seq, received }: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void {
     this.transaction(() => {
       const address = isAddressable(e) ? addressOf(e) : null;
@@ -481,7 +500,11 @@ export class SqliteBackend implements Backend {
         // A null member, a record by nobody's key, is absent (08 §2.2).
         for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
-      for (const x of deletes) terms.push([DELETES, x]);
+      for (const x of deletes) {
+        terms.push([DELETES, x]);
+        // An id has no colon, as addresses and identities do.
+        if (!x.includes(':')) terms.push([DELETES_BY, `${x} ${e.author}`]);
+      }
       for (const x of new Set(deleters)) terms.push([DELETER, x]);
       const text: string[] = [];
       for (const [path, modes] of index) {
@@ -511,13 +534,15 @@ export class SqliteBackend implements Backend {
    * strings are compared.
    */
   private updateCurrent(address: string): void {
-    const rows = this.st('SELECT seq, current FROM records WHERE address = ? ORDER BY step DESC, updated DESC, tie ASC').all(address) as { seq: number; current: number }[];
-    rows.forEach((v, i) => {
-      const current = i === 0 ? 1 : 0;
-      if (current === v.current) return;
-      this.st('UPDATE records SET current = ? WHERE seq = ?').run(current, v.seq);
-      this.st('UPDATE terms SET current = ? WHERE seq = ?').run(current, v.seq);
-    });
+    const first = (this.st('SELECT seq FROM records WHERE address = ? ORDER BY step DESC, updated DESC, tie ASC LIMIT 1').get(address) as { seq: number } | undefined)?.seq;
+    const mark = (seq: number, current: 0 | 1) => {
+      this.st('UPDATE records SET current = ? WHERE seq = ?').run(current, seq);
+      this.st('UPDATE terms SET current = ? WHERE seq = ?').run(current, seq);
+    };
+    // One just stored is marked current, so there may be two.
+    const marked = (this.st('SELECT seq FROM records WHERE address = ? AND current = 1').all(address) as { seq: number }[]).map((r) => r.seq);
+    for (const seq of marked) if (seq !== first) mark(seq, 0);
+    if (first !== undefined && !marked.includes(first)) mark(first, 1);
   }
 
   setProof(id: string, alg: string, proof: Proof, bits: number): void {
@@ -619,20 +644,87 @@ export class SqliteBackend implements Backend {
     }
   }
 
-  tombstone(name: string): string | undefined {
-    return (this.st('SELECT time FROM tombstones WHERE name = ?').get(name) as { time: string } | undefined)?.time;
+  deletion(name: string, by?: string): string | undefined {
+    const [field, value] = by === undefined ? [DELETES, name] : [DELETES_BY, `${name} ${by}`];
+    return (this.st('SELECT published FROM terms WHERE field = ? AND value = ? ORDER BY published DESC LIMIT 1').get(field, value) as { published: string } | undefined)?.published;
   }
 
-  setTombstone(name: string, time: string): void {
-    this.st('INSERT INTO tombstones (name, time) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET time = excluded.time').run(name, time);
+  bin(id: string, now: number, rolled: boolean, deleters: readonly string[]): void {
+    this.transaction(() => {
+      const r = this.st(
+        'INSERT OR REPLACE INTO bin (id, key, address, published, updated, received, binned, rolled, json) SELECT id, key, address, published, updated, received, ?, ?, json FROM records WHERE id = ? RETURNING json',
+      ).get(now, rolled ? 1 : 0, id) as { json: string } | undefined;
+      if (!r) return;
+      const { author } = JSON.parse(r.json) as AnkhRecord;
+      for (const who of new Set([author, ...deleters])) this.st('INSERT OR IGNORE INTO bin_of (who, id) VALUES (?, ?)').run(who, id);
+      this.delete(id);
+    });
   }
 
-  isDeleted(id: string, by: string): boolean {
-    return this.st('SELECT 1 FROM deleted WHERE id = ? AND by = ?').get(id, by) !== undefined;
+  private binnedOf(rows: unknown[]): Binned[] {
+    return (rows as { json: string; received: string }[]).map((r) => ({ record: JSON.parse(r.json) as AnkhRecord, received: r.received }));
   }
 
-  addDeleted(id: string, by: string): void {
-    this.st('INSERT OR IGNORE INTO deleted (id, by) VALUES (?, ?)').run(id, by);
+  binned(id: string): Binned | undefined {
+    return this.binnedOf(this.st('SELECT json, received FROM bin WHERE id = ?').all(id))[0];
+  }
+
+  mark(name: string): void {
+    // An id has no colon, as an address does.
+    this.st(`UPDATE bin SET marked = 1 WHERE ${name.includes(':') ? 'address' : 'id'} = ?`).run(name);
+  }
+
+  marked(limit: number): Binned[] {
+    return this.binnedOf(this.st('SELECT json, received FROM bin WHERE marked = 1 LIMIT ?').all(limit));
+  }
+
+  *binnedInvolving(who: string, until: string): Iterable<AnkhRecord> {
+    for (let after = LEAST; ; ) {
+      const rows = this.st('SELECT b.id, b.published, b.json FROM bin_of o JOIN bin b ON b.id = o.id WHERE o.who = ? AND o.id > ? ORDER BY o.id LIMIT 256').all(who, after) as { id: string; published: string; json: string }[];
+      for (const r of rows) if (r.published <= until) yield JSON.parse(r.json) as AnkhRecord;
+      if (rows.length < 256) return;
+      after = rows.at(-1)!.id;
+    }
+  }
+
+  rolled(key: string, upto: string | undefined, limit: number): Binned[] {
+    const upTo = upto === undefined ? '' : ' AND received <= ?';
+    return this.binnedOf(this.st(`SELECT json, received FROM bin WHERE rolled = 1 AND key = ?${upTo} ORDER BY received LIMIT ?`).all(key, ...(upto === undefined ? [] : [upto]), limit));
+  }
+
+  setRolled(id: string, rolled: boolean): void {
+    this.st('UPDATE bin SET rolled = ?, marked = 0 WHERE id = ?').run(rolled ? 1 : 0, id);
+  }
+
+  unbin(id: string): void {
+    if (this.st('DELETE FROM bin WHERE id = ?').run(id).changes > 0) this.st('DELETE FROM bin_of WHERE id = ?').run(id);
+  }
+
+  emptyBin(before: number, limit: number): void {
+    this.transaction(() => {
+      for (const { id } of this.st('SELECT id FROM bin WHERE binned < ? ORDER BY binned LIMIT ?').all(before, limit) as { id: string }[]) this.unbin(id);
+    });
+  }
+
+  signedSince({ key, after, upto }: Rollback, since: string, limit: number): Row[] {
+    // What was received later has a higher seq than any that time gives (02 §4.2), so the index starts there. One that came back has a higher one still, but not its time.
+    const from = Math.max(after, Date.parse(since) * 1_000);
+    const rows = this.st(
+      "SELECT r.seq, r.json FROM terms t INDEXED BY terms_arrival CROSS JOIN records r ON r.seq = t.seq WHERE t.field = 'key' AND t.value = ? AND t.seq > ? AND t.seq <= ? AND r.received > ? ORDER BY t.seq LIMIT ?",
+    ).all(key, from, upto, since, limit) as { seq: number; json: string }[];
+    return rows.map((r) => this.row(r)!);
+  }
+
+  rollbacks(): Rollback[] {
+    return this.st('SELECT key, author, after, upto FROM rollbacks').all() as unknown as Rollback[];
+  }
+
+  setRollback({ key, author, after, upto }: Rollback): void {
+    this.st('INSERT OR REPLACE INTO rollbacks (key, author, after, upto) VALUES (?, ?, ?, ?)').run(key, author, after, upto);
+  }
+
+  endRollback(key: string): void {
+    this.st('DELETE FROM rollbacks WHERE key = ?').run(key);
   }
 
   definition(kind: string): Definition | undefined {

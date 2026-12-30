@@ -46,6 +46,10 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 - **The derivation key** gives every app's secrets
   ([12 §3.5](../spec/12-signers.md#35-derive)) and the default Nostr key
   ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)), and nothing replaces it.
+- **A relay that came late** undoes too much
+  ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)): what it copied after
+  `since`, however old. Could it go by when another relay received it, such as one of the
+  author's homes, without a thief being able to choose which?
 
 ### Kinds
 

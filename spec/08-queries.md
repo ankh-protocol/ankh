@@ -434,6 +434,10 @@ data: {"id":"bafkreiccc3…"}
 - With `"current"`, also for an address's version that matched, once a new version
   that doesn't match takes its place. One that does comes as a `record`, and is all
   that's sent.
+- When a stolen key's actions are undone
+  ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)), it's sent for what is gone, as
+  for what's deleted. What comes back, and a version that's current again, comes as a
+  `record`.
 - Only who could read the record is told (§12).
 - It goes by the filter, not by what the stream sent, so clients leave out ids they
   don't know. Nothing is sent when a record expires, as its `expires` says when, or

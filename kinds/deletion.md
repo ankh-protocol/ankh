@@ -22,7 +22,9 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 - **Only one's own records**, but for kinds that say otherwise, such as a [Wrap](wrap.md),
   which whoever it's to may delete ([03 §3.6](../spec/03-definitions.md#36-deleters)).
 - **It's for good.** A deletion can't be deleted, so to undo one, publish the record anew,
-  with a later `published`.
+  with a later `published`. Only one that a thief made can be undone, by the root, for 30
+  days, and until then relays have what it deleted, but give it to nobody
+  ([04 §5.2](../spec/04-versions.md#52-what-can-come-back)).
 - To delete everything at once, there's an [Erasure](erasure.md).
 
 ## Fields

@@ -40,7 +40,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
 
 ```cid
-bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy
+bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney
 ```
 
 **Type:** `codec/hash`, e.g. `raw/sha2-256`; a truncated hash adds

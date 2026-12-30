@@ -6,7 +6,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { authHeader, bindRequest, createAuth, DEFAULT_RULES, FILE_OPERATIONS, SIGNING_KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
+import { authHeader, bindRequest, createAuth, DEFAULT_RULES, ERASURE_KIND, FILE_OPERATIONS, SIGNING_KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed } from '../../ref/test/openapi.ts';
 import { filesOf } from '../src/config.ts';
@@ -82,6 +82,35 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   assert.equal((await r.call('GET', pathOf('a picture'))).status, 200, 'Ben keeps it');
   assert.equal((await r.call('DELETE', pathOf('a picture'), { as: ben })).status, 204);
   assert.equal((await r.call('GET', pathOf('a picture'))).status, 404);
+});
+
+test('a file that was deleted can be kept again for 30 days, by whoever deleted it, unless they erase all (14 §6)', async (t) => {
+  const r = await start(t, { files: { quota: 12 } as never });
+  const DAY = 86_400_000;
+  const keep = async (who: TestIdentity) => (await r.call('POST', '/files', { as: who, body: JSON.stringify({ files: [{ cid: rawCid(utf8('a picture')), size: 9 }] }) })).json.files[0].state;
+  const drop = async () => assert.equal((await r.call('DELETE', pathOf('a picture'), { as: ann })).status, 204);
+  const empty = () => r.relay.files!.store.emptyBin(r.clock.now - 30 * DAY);
+  assert.equal((await r.put('a picture')).status, 201);
+  await drop();
+  assert.equal((await r.call('GET', pathOf('a picture'))).status, 404);
+  assert.equal((await r.call('GET', '/files', { as: ann })).json.files.length, 0);
+  assert.equal((await r.call('GET', '/files', { as: ann })).json.used, 9, 'it takes room until it\'s dropped');
+  assert.equal((await r.put('more')).status, 413);
+  assert.equal(await keep(ben), 'missing', 'nobody else is told that it\'s there');
+  r.clock.now += 30 * DAY;
+  empty();
+  assert.equal(await keep(ann), 'kept');
+  assert.equal((await r.call('GET', pathOf('a picture'))).text, 'a picture');
+  await drop();
+  r.clock.now += 30 * DAY + 1;
+  empty();
+  assert.equal(await keep(ann), 'missing');
+  assert.equal((await r.call('GET', '/files', { as: ann })).json.used, 0);
+
+  assert.equal((await r.put('a picture')).status, 201);
+  await drop();
+  assert.equal((await r.publish(record(ann, { signer: ann.root, kind: ERASURE_KIND, at: 1_000, body: { identity: ann.identity } }))).status, 201);
+  assert.equal(await keep(ann), 'missing');
 });
 
 test('a token is held to its operations and its request, for files as for records, the second time too (09 §4, §8)', async (t) => {

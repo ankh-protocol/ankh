@@ -3183,7 +3183,7 @@
               "const": "forever"
             }
           ],
-          "description": "Days it keeps old versions at least, or `\"forever\"`.",
+          "description": "Days it keeps old versions, at least 30, or `\"forever\"`.",
           "externalDocs": {
             "description": "10 §1.1",
             "url": "../../spec/10-policy.md#11-which-records-it-takes"
@@ -4466,6 +4466,14 @@
                   "externalDocs": {
                     "description": "01 §4.1",
                     "url": "../../spec/01-keys.md#41-limited-keys"
+                  }
+                },
+                "since": {
+                  "$ref": "#/$defs/timestamp",
+                  "description": "When it leaked: what relays received from it later is undone.",
+                  "externalDocs": {
+                    "description": "01 §8.1",
+                    "url": "../../spec/01-keys.md#81-undoing-what-a-stolen-key-did"
                   }
                 }
               },

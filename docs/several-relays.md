@@ -218,7 +218,9 @@ some have, ask those that lack it whether something deleted it
 
 Check that a deletion is valid, that its author may delete the record, and if it
 names an address or an author, that its `published` isn't before the record's
-([04 §5](../spec/04-versions.md#5-deletion)). Then leave the record out.
+([04 §5](../spec/04-versions.md#5-deletion)). Then leave the record out, unless a stolen
+key signed the deletion, and it was undone
+([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)).
 The app MAY publish the deletion to the relay that lacks it, as anyone can.
 
 It takes one request for a whole page. If the relay doesn't answer soon, show the

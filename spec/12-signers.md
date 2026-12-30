@@ -590,7 +590,8 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
     "publicKey": "usCQ…",
-    "allow": [{ "kind": "<post>" }]
+    "allow": [{ "kind": "<post>" }],
+    "since": "2026-12-14T18:00:00.000Z"
   }
 }
 
@@ -605,7 +606,8 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
     "body": {
       "publicKey": "usCQ…",
       "allow": [{ "kind": "<post>" }],
-      "revoked": "compromised"
+      "revoked": "compromised",
+      "since": "2026-12-14T18:00:00.000Z"
     },
     …
   }
@@ -617,13 +619,16 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
 | `identity` | Whose key it is |
 | `publicKey` | The key |
 | `allow` | Its limits, if it has any, as they were issued |
+| `since` | When it leaked. Optional: what relays received from it later is undone ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)) |
 
-The result is a new version of its key record, with `revoked` `compromised`
-([01 §7](01-keys.md#7-changing-and-revoking-keys)), for the client to publish.
+The result is a new version of its key record, with `revoked` `compromised`, and
+`since` if it was given ([01 §7](01-keys.md#7-changing-and-revoking-keys)), for the
+client to publish. For a key that's revoked already, it changes `since`.
 
 **The signer** MUST ask every time; no permission covers this. It SHOULD say
 that what the key signed stays, but new relays won't take it
-([01 §8](01-keys.md#8-what-relays-and-clients-do)).
+([01 §8](01-keys.md#8-what-relays-and-clients-do)); and with `since`, that all the key did
+from then on is undone, what the user did with it too.
 
 ### 3.8 `nostr-key`
 

@@ -37,6 +37,7 @@ file in [Media and emoji](../kinds/media.md).
 | Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
 | Subscription | A query that stays open | [08 §10](../spec/08-queries.md#10-subscriptions) |
 | Target | Where to push, and the keys for it | [13 §2](../spec/13-push.md#2-targets) |
+| Undone | Of what a stolen key did: as if a relay had never taken it | [01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [02 §8](../spec/02-records.md#8-validation) |
 | Unlisted | Of a record: found only by who knows a value in it | [08 §12.1](../spec/08-queries.md#121-unlisted-records) |
 | Work | Computing done for one record, proved by its `work`, and counted in bits | [02 §7](../spec/02-records.md#7-proof-of-work) |

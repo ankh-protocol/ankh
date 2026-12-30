@@ -13,6 +13,7 @@ import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestI
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
 import { createRelay, type Relay } from '../src/server.ts';
+import type { SqliteBackend } from '../src/sqlite.ts';
 
 const kim = makeIdentity('relay/kim');
 const lev = makeIdentity('relay/lev');
@@ -885,6 +886,42 @@ test('include: a page and a stream with the profiles and keys of their authors (
     ]);
   } finally {
     await r.close();
+  }
+});
+
+test('a rollback goes on after its answer, and after a restart, and streams hear of it (01 §8.1)', async () => {
+  const database = join(dir, 'rollback.db');
+  const r = await start({ database });
+  // It learns the kind from this one.
+  await r.publish(post(kim, 'by someone else'));
+  // The clock stands still, so what was received before the theft is said to have been.
+  const said = Array.from({ length: 250 }, (_, i) => post(lev, `said ${i}`));
+  for (const e of said) assert.equal(r.relay.store.publish(e).ok, true);
+  r.relay.store.backend.transaction(() => (r.relay.store.backend as SqliteBackend).db.exec("UPDATE records SET received = '2025-12-07T00:00:00.000Z'"));
+  const deletions = said.map((e) => record(lev, { kind: DELETION_KIND, at: (clock += 1_000), body: { ids: [e.id] } }));
+  for (const e of deletions) assert.equal(r.relay.store.publish(e).ok, true);
+  assert.equal((await r.count({ where: { kind: K.statement } })).body.count, 1);
+
+  const res = await fetch(r.url + queryTarget('/query', { where: { kind: K.statement }, limit: 0 }), { headers: { Accept: 'text/event-stream' } });
+  const flowing = events(res, (all) => all.filter((e) => e.event === 'record').length === said.length);
+  await new Promise((ok) => setTimeout(ok, 50));
+  const revoked = (since: number, at: number) => lev.issue(0, { at, edits: lev.issue(0), revoked: 'compromised', since });
+  await r.publish(revoked(1_000, 500));
+  assert.deepEqual(new Set((await flowing).filter((e) => e.event === 'record').map((e) => (e.data as AnkhRecord).id)), new Set(said.map((e) => e.id)));
+  while (!r.relay.store.settled) await new Promise((ok) => setTimeout(ok, 10));
+  const again = await r.call('/records', { method: 'POST', body: JSON.stringify(publishRequest(revoked(2_000, 600), testKinds)) });
+  assert.deepEqual([again.status, again.headers.get('retry-after')], [429, '60']);
+  // As if it had stopped in the middle.
+  const { backend } = r.relay.store;
+  for (const e of said) backend.bin(e.id, NOW, true, []);
+  backend.setRollback({ author: lev.identity, key: lev.issue(0).slot!, after: 0, upto: 0 });
+  await r.close();
+  const later = await start({ database, people: [] });
+  try {
+    while (!later.relay.store.settled) await new Promise((ok) => setTimeout(ok, 10));
+    assert.equal((await later.count({ where: { kind: K.statement } })).body.count, said.length + 1);
+  } finally {
+    await later.close();
   }
 });
 

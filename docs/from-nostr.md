@@ -330,7 +330,7 @@ The root signs **key records**, for the keys that sign
 | Nostr | Ankh |
 | --- | --- |
 | one secp256k1 key | SLH-DSA root, Falcon signing keys |
-| leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)) |
+| leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)). With `since`, they undo what they received from it after that time, deletions too ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)) |
 | NIP-26 | limited keys, `allow` ([01 §4.1](../spec/01-keys.md#41-limited-keys)) |
 | `pubkey` | key record, fetched once ([07 §3](../spec/07-relays.md#3-keys)), or with a page by `include` ([08 §9](../spec/08-queries.md#9-includes)) |
 | NIP-05 | `/.well-known/ankh.json` ([Names](../kinds/linked-account.md#names)), the same but for identities in place of keys |

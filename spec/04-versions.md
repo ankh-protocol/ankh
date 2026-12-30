@@ -47,8 +47,12 @@ A relay takes any version unless it's deleted (§5), whatever others it has,
 and whatever order they come in. Only a request that says what it replaces is
 refused for what is there ([07 §2.1](07-relays.md#21-replacing-a-version)).
 
-It MAY drop versions that aren't current. Its rules say how long it keeps them
-at least, as `history` ([10 §1.1](10-policy.md#11-which-records-it-takes)).
+**It MUST keep a version that was current for an hour or more for 30 days after another
+takes its place**, or as long as it keeps the address, if that's less. So if the other
+was a thief's, it can be undone
+([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)). It MAY drop the rest of those
+that aren't current, or keep them longer. Its rules say how long it does at least, as
+`history` ([10 §1.1](10-policy.md#11-which-records-it-takes)).
 
 ## 3. Order
 
@@ -126,7 +130,10 @@ say who may. The kind `deletion` is for only deleting:
   ([Storage and slots](../kinds/design.md#storage-and-slots)).
 - **Stores remove** named ids and every version at each address with
   `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
-  them again with `deleted`. A later `published` starts the address over.
+  them again with `deleted`. A later `published` starts the address over. For 30 days,
+  what's removed can still come back (§5.2).
+- **Of several deletions of one thing, each holds by itself.** If one is undone, what
+  the others delete stays deleted.
 - Relays MUST keep every deletion that deleted something they had, or it could
   come back, and SHOULD keep the rest, but those an erasure removes (§5.1). They pass them
   on. `meta.deletes` finds them, of every kind
@@ -177,6 +184,8 @@ It deletes every record its author may delete, and their deletions, if `publishe
 - **What they may delete** is every record whose kind's `deleters` name them:
   by default all they wrote, and also what others wrote that names them, such
   as wraps to them ([Wrap](../kinds/wrap.md)).
+- **It's at once, and can't be undone.** Relays MUST also drop what they had only
+  removed from sight (§5.2).
 - It also cancels what they have scheduled
   ([07 §7.3](07-relays.md#73-listing-and-canceling)), or that would be published
   after everything else is gone.
@@ -191,3 +200,20 @@ It deletes every record its author may delete, and their deletions, if `publishe
 - It is for every relay: it can't name some of them. Clients SHOULD send it to
   each relay that may have the identity's records.
 - Relays that don't follow it, and people who kept copies, still have them.
+
+### 5.2 What can come back
+
+A stolen key can delete all it can name, and its owner can undo that
+([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)). So a relay that deletes or undoes a
+record MUST keep it for 30 days after that.
+
+- **Until then nobody can read it**, not even its author: whoever stole the key could
+  read what its owner had deleted. It's in no answer, count or stream.
+- It's dropped sooner if it expires (§4), if an erasure reaches it (§5.1), or if the relay
+  must, such as by law.
+- It comes back as it was, once nothing deletes it and its key's `since` doesn't undo
+  it. That is all that brings one back. To undo a deletion of one's own, publish the
+  record anew.
+- Relays SHOULD drop it after the 30 days, so that people know what deleting means.
+- Clients SHOULD say, when someone deletes something, that relays may have it for 30
+  days more, and that others may have copies.

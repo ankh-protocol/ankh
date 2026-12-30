@@ -11,7 +11,7 @@ import { didMethod, keyTypeName, MULTICODEC_NAME, NOBODY, parseKey, rootOf } fro
 import { AnkhError, b64u, canonical, cidType, fail, isCid, isObject, isTimestamp, timestamp, utf8 } from './codec.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress } from './address.ts';
-import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, revocationOf, sizeOf, timeOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
+import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, revocationOf, sizeOf, timeOf, sinceOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
 import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
@@ -84,9 +84,9 @@ import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
 import { checkOwnMeta, DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
 import { withKnownWork, workOf, type Bits } from './work.ts';
-import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row } from './backend.ts';
+import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Binned, type Passed, type Position, type Row } from './backend.ts';
 
-export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Passed, type Position, type Row, type Scan, type ScanOptions } from './backend.ts';
+export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Binned, type Passed, type Position, type Rollback, type Row, type Scan, type ScanOptions } from './backend.ts';
 
 /**
  * A record the store has: just stored, or already there. Of a version just
@@ -118,6 +118,8 @@ export type PutResult =
   | { ok: false; code: 'auth-required'; message: string }
   | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string }
   /** `unsupported`: in forms a later version adds, which this one can't check (02 §8, 07 §2). */
+  /** The key's `since` was changed a moment ago (01 §8.1): in this many seconds it may be again. */
+  | { ok: false; code: 'rate-limited'; retryAfter: number; message: string }
   | { ok: false; code: 'deleted' | 'expired' | 'future' | 'invalid' | 'key-revoked' | 'key-expired' | 'refused' | 'restricted' | 'too-large' | 'unsupported'; message: string };
 
 /**
@@ -133,6 +135,9 @@ export type DefinitionResult =
 export const MAX_FUTURE_MS = 10 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 04 §5.2: how long what's deleted or undone can still come back, in days. */
+export const BIN_DAYS = 30;
 
 /** What a row that a backend passed over counts for toward `maxRead`: it takes about a tenth of reading a record. */
 const PASSED = 0.1;
@@ -176,6 +181,12 @@ export interface StoreOptions {
    * default the least work `rules` and `auth` ask, and nothing else.
    */
   gate?: Gate;
+  /**
+   * Undoing what a stolen key did (01 §8.1): how many records at a time, after
+   * which `rollBack` goes on, and how long, in milliseconds, before a `since`
+   * that was set may be changed again. All at once, and at any time, by default.
+   */
+  rollback?: { batch?: number; every?: number };
   /** Where it keeps what it holds. In memory by default. */
   backend?: Backend;
   /**
@@ -266,6 +277,7 @@ export class Store {
   readonly gate: Gate;
   readonly backend: Backend;
   readonly maxRead: { page: number; set: number };
+  private readonly rollback: { batch: number; every: number };
   /** The `meta` fields the store gives (02 §4, 10 §1): every core one, and those of its own. */
   readonly meta: MetaFields;
   private readonly own: Readonly<Record<string, OwnField>>;
@@ -287,6 +299,8 @@ export class Store {
   /** What the last record stored deleted or replaced, for streams to say so; and what `meta.seq` and `meta.received` the deleted ones had. */
   private departed: Departed[] = [];
   private readonly departures = new Map<string, Arrival>();
+  /** What came back as the last record was stored, or by the last `rollBack` (01 §8.1). */
+  private returned: AnkhRecord[] = [];
 
   constructor(now: () => number = () => Date.now(), options: StoreOptions = {}) {
     this.now = now;
@@ -300,6 +314,7 @@ export class Store {
     this.gate = options.gate ?? new Gatekeeper(now);
     this.backend = options.backend ?? new MemoryBackend();
     this.maxRead = options.maxRead ?? { page: Infinity, set: Infinity };
+    this.rollback = { batch: options.rollback?.batch ?? Infinity, every: options.rollback?.every ?? 0 };
     this.keepCountsFrom = options.keepCountsFrom ?? 1_000;
     this.splits = new Splits((e, where) => this.matchesFilter(e, where), options.entriesAtATime ?? 10_000);
   }
@@ -383,8 +398,7 @@ export class Store {
 
   /** An address's current version (04 §1), unless it has expired, or the store has none. */
   current(address: string): AnkhRecord | undefined {
-    const versions = this.versions(address);
-    const e = versions[0] && currentOf(versions, this.definition(versions[0].kind));
+    const e = this.backend.current(address);
     return e && !this.isExpired(e) ? e : undefined;
   }
 
@@ -562,6 +576,8 @@ export class Store {
       const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
+    const wait = hold === undefined && e.kind === SIGNING_KEY_KIND ? this.unsettled(e) : 0;
+    if (wait > 0) return { ok: false, code: 'rate-limited', retryAfter: Math.ceil(wait / 1000), message: 'the key\'s since was changed a moment ago' };
     if (hold !== undefined) {
       if (timeOf(e) <= timestamp(this.now())) return { ok: false, code: 'invalid', message: 'the record\'s time has come: publish it instead' };
       if (timeOf(e) > timestamp(this.now() + hold * DAY_MS)) return { ok: false, code: 'future', message: `records are scheduled at most ${hold} days ahead` };
@@ -745,22 +761,24 @@ export class Store {
     const d = this.definition(e.kind);
     if (d && publishOf(d) === 'pass') return undefined;
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
+    const message = this.whyDeleted(e);
+    return message === undefined ? undefined : { ok: false, code: 'deleted', message };
+  }
+
+  /** Whether the deletions held delete a record, whether or not the store has it (04 §5): how, if they do. */
+  private whyDeleted(e: AnkhRecord): string | undefined {
     const gone = this.reachedBy(e, (who) => {
-      const at = this.backend.tombstone(who);
+      const at = this.backend.deletion(who);
       return at !== undefined && e.published <= at;
     });
-    if (gone) return { ok: false, code: 'deleted', message: 'its author\'s records, or those of someone who may delete it, were deleted after it was published' };
+    if (gone) return 'its author\'s records, or those of someone who may delete it, were deleted after it was published';
     if (!isAddressable(e)) {
       // A deletion that came first counts if its author is one who may delete the record.
-      const deleted = this.deletersOf(e).some((who) => this.backend.isDeleted(e.id, who));
-      return deleted ? { ok: false, code: 'deleted', message: 'the record was deleted' } : undefined;
+      return this.deletersOf(e).some((who) => this.backend.deletion(e.id, who) !== undefined) ? 'the record was deleted' : undefined;
     }
     // A deletion of an address goes by when it was first published, which its edits keep (04 §5).
-    const deletedAt = this.backend.tombstone(addressOf(e));
-    if (deletedAt !== undefined && e.published <= deletedAt) {
-      return { ok: false, code: 'deleted', message: 'the address was deleted after it was first published' };
-    }
-    return undefined;
+    const deletedAt = this.backend.deletion(addressOf(e));
+    return deletedAt !== undefined && e.published <= deletedAt ? 'the address was deleted after it was first published' : undefined;
   }
 
   /** Store a record that is already known to be valid (04 §2, §4, 04 §5), in place of the version `replaces` says (07 §2.1). */
@@ -780,6 +798,11 @@ export class Store {
     const result = this.keep(e);
     if (before && isAhead(before, e, d)) result.current = before.id;
     else if (before) this.departed.push({ record: before, current: true, deleted: false });
+    // Another `since`, or the first: what the key did is looked at anew (01 §8.1).
+    if (e.kind === SIGNING_KEY_KIND && result.current === undefined && sinceOf(e) !== (before && sinceOf(before))) {
+      this.backend.setRollback({ author: e.author, key: e.slot!, after: 0, upto: this.backend.lastSeq() });
+      this.roll(this.rollback.batch);
+    }
     return result;
   }
 
@@ -806,13 +829,14 @@ export class Store {
   }
 
   /** Keep a record, then delete what it deletes. */
-  private keep(e: AnkhRecord): Stored {
+  private keep(e: AnkhRecord, arrival = this.arrival()): Stored {
     const deleted = this.deletedBy(e);
     const deletes = [...deleted.ids, ...deleted.addresses, ...deleted.identities];
     const d = this.definition(e.kind);
     const deleters = this.deletersOf(e).filter((who) => who !== e.author);
     const before = !this.keeps || !isAddressable(e) ? undefined : this.holds(e);
-    this.backend.insert(e, this.arrival(), this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
+    this.backend.unbin(e.id);
+    this.backend.insert(e, arrival, this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
     this.changed(e);
     if (this.keeps && (before === undefined || isAhead(e, before, d))) this.shift(before, e);
     if (deletes.length > 0) this.applyDeletion(e, deleted);
@@ -845,21 +869,19 @@ export class Store {
     return this.algs.get(k);
   }
 
-  /** Remove what a deletion names, and keep it as a tombstone (04 §5). */
+  /** Hide what a deletion names (04 §5). That it's kept is what refuses them from then on. */
   private applyDeletion(d: AnkhRecord, { ids, addresses, identities }: Deleted): void {
     for (const id of ids) {
-      this.backend.addDeleted(id, d.author);
       const e = this.backend.get(id)?.record;
       // An id names a regular record, which the deletion's author may delete.
-      if (e && !isAddressable(e) && this.deletersOf(e).includes(d.author)) this.depart(e, true);
+      if (e && !isAddressable(e) && this.deletersOf(e).includes(d.author)) this.depart(e, true, { rolled: false });
     }
     this.removeAddresses(addresses, d.published);
     for (const who of identities) this.removeAll(d, who);
   }
 
-  /** Remove every record that deletion `d` reaches by naming an identity, and remember that they were deleted (04 §5.1). */
+  /** Remove every record that deletion `d` reaches by naming an identity, for good, also those that were hidden (04 §5.1). */
   private removeAll(d: AnkhRecord, who: string): void {
-    this.bury(who, d.published);
     // Which version of each address was current before any of them went.
     const were = new Map<string, string | undefined>();
     for (const e of this.backend.involving(who, d.published)) {
@@ -868,26 +890,144 @@ export class Store {
       if (address !== undefined && this.departed.length < MAX_DEPARTED && !were.has(address)) were.set(address, this.current(address)?.id);
       this.depart(e, address === undefined || were.get(address) === e.id);
     }
+    for (const e of this.backend.binnedInvolving(who, d.published)) if (this.reachedBy(e, (x) => x === who)) this.backend.unbin(e.id);
   }
 
-  /** Remember when an address, or an identity's records, were last deleted. */
-  private bury(name: string, time: string): void {
-    const was = this.backend.tombstone(name);
-    if (was === undefined || was < time) this.backend.setTombstone(name, time);
-  }
-
-  /** Remove a record that another deletes, and remember it for streams. */
-  private depart(e: AnkhRecord, current: boolean): void {
+  /** Remove a record that another deletes, or that is undone, and remember it for streams. With `bin` it's only hidden, and could come back. */
+  private depart(e: AnkhRecord, current: boolean, bin?: { rolled: boolean }): void {
     if (this.departed.length < MAX_DEPARTED) {
       const arrival = this.backend.arrival(e.id);
       if (arrival) this.departures.set(e.id, arrival);
       this.departed.push({ record: e, current, deleted: true });
     }
+    this.remove(e, bin);
+  }
+
+  /** 04 §5.2: forget what was deleted or undone over 30 days ago, up to `limit` records. */
+  emptyBin(limit = 10_000): void {
+    this.backend.emptyBin(this.now() - BIN_DAYS * DAY_MS, limit);
+  }
+
+  // -------------------------------------------------------------------------
+  // Undoing what a stolen key did (01 §8.1)
+
+  /** From when on what was received from the key that signed a record is undone, if its key record says. */
+  private undoneSince(e: AnkhRecord): string | undefined {
+    if (!isSigned(e) || isRootSigned(this.definition(e.kind))) return undefined;
+    const k = this.backend.current(formatAddress(e.author, SIGNING_KEY_KIND, e.key));
+    return k && sinceOf(k);
+  }
+
+  private isUndone({ record, received }: Binned): boolean {
+    const since = this.undoneSince(record);
+    return since !== undefined && received > since;
+  }
+
+  /** How long, in milliseconds, until this version of a key record may change a `since` that was set. A first one is always taken. */
+  private unsettled(e: AnkhRecord): number {
+    if (this.rollback.every <= 0) return 0;
+    const before = this.backend.current(addressOf(e));
+    const since = before && sinceOf(before);
+    if (since === undefined || since === sinceOf(e) || before!.id === e.id || !isAhead(e, before!, this.definition(e.kind))) return 0;
+    return Date.parse(this.backend.arrival(before!.id)!.received) + this.rollback.every - this.now();
+  }
+
+  /** Go on undoing, or redoing, what keys did, a batch at a time, until this says that all is done. After each, `departedFrom` and `cameBack` say what changed. */
+  rollBack(): boolean {
+    this.forgetDeparted();
+    return this.transaction(() => this.roll(this.rollback.batch));
+  }
+
+  /** Whether all that is to be undone has been. */
+  get settled(): boolean {
+    return this.backend.rollbacks().length === 0;
+  }
+
+  /** What came back with the last record stored, or the last `rollBack`: what a stolen key had deleted, or replaced. */
+  cameBack(): readonly AnkhRecord[] {
+    return this.returned;
+  }
+
+  private roll(limit: number): boolean {
+    let left = limit;
+    /** Look at what a list gives until it gives no more, or enough was done: then false. */
+    const all = <T>(list: () => T[], look: (x: T) => void): boolean => {
+      for (let xs; (xs = list()).length > 0; ) {
+        for (const x of xs) {
+          if (left-- <= 0) return false;
+          look(x);
+        }
+      }
+      return true;
+    };
+    // One looked at before another may have brought it back, or hidden it again.
+    const hidden = (b: Binned) => {
+      if (this.backend.binned(b.record.id)) this.reconsider(b);
+    };
+    for (const r of this.backend.rollbacks()) {
+      const k = this.backend.current(formatAddress(r.author, SIGNING_KEY_KIND, r.key));
+      const since = k && sinceOf(k);
+      // What was undone, and with this `since` isn't.
+      if (!all(() => this.backend.rolled(r.key, since, 100), hidden)) return false;
+      // What it did later than that. A few at a time, as each may have been a page.
+      const did = () => (since === undefined ? [] : this.backend.signedSince(r, since, 100));
+      const undone = all(did, ({ record, seq }) => {
+        r.after = seq;
+        // Marking what it names is a few times less to do than undoing a record.
+        if (this.backend.get(record.id)?.seq === seq) left -= Math.floor(this.undo(record) / 5);
+      });
+      if (!undone) {
+        this.backend.setRollback(r);
+        return false;
+      }
+      // What that had deleted. It was only marked, as one deletion may name hundreds.
+      if (!all(() => this.backend.marked(100), hidden)) {
+        this.backend.setRollback(r);
+        return false;
+      }
+      this.backend.endRollback(r.key);
+    }
+    return true;
+  }
+
+  /** Undo a record: hide it, put back what it replaced, and mark what it deleted. Returns how many names that is. */
+  private undo(e: AnkhRecord): number {
+    const address = isAddressable(e) ? addressOf(e) : undefined;
+    const was = address === undefined ? e.id : this.backend.current(address)?.id;
+    this.depart(e, was === e.id, { rolled: true });
+    if (address !== undefined && was === e.id) this.putBack(address);
+    const { ids, addresses } = this.deletedBy(e);
+    const names = [...ids, ...addresses];
+    for (const name of names) this.backend.mark(name);
+    return names.length;
+  }
+
+  /** The version that's current at an address again arrives anew, for those who go by `meta.seq`, unless it's to be undone too. */
+  private putBack(address: string): void {
+    const e = this.backend.current(address);
+    if (!e) return;
+    const { received } = this.backend.arrival(e.id)!;
+    if (this.isUndone({ record: e, received })) return;
     this.remove(e);
+    this.restore({ record: e, received });
+  }
+
+  /** Bring back a record that's hidden, unless something still deletes it, or its key is stolen since before it was received. */
+  private reconsider(b: Binned): void {
+    const undone = this.isUndone(b);
+    if (undone || this.whyDeleted(b.record) !== undefined) return this.backend.setRolled(b.record.id, undone);
+    this.backend.unbin(b.record.id);
+    if (!this.isExpired(b.record)) this.restore(b);
+  }
+
+  private restore({ record, received }: Binned): void {
+    this.keep(record, { seq: this.arrival().seq, received });
+    this.returned.push(record);
   }
 
   private forgetDeparted(): void {
     this.departed = [];
+    this.returned = [];
     this.departures.clear();
   }
 
@@ -906,9 +1046,10 @@ export class Store {
     }).map(({ record }) => record.id);
   }
 
-  private remove(e: AnkhRecord): void {
+  private remove(e: AnkhRecord, bin?: { rolled: boolean }): void {
     const before = this.keeps ? this.holds(e) : undefined;
-    this.backend.delete(e.id);
+    if (bin) this.backend.bin(e.id, this.now(), bin.rolled, this.deletersOf(e).filter((who) => who !== e.author));
+    else this.backend.delete(e.id);
     this.changed(e);
     if (before) this.shift(before, isAddressable(e) ? this.holds(e) : undefined);
   }
@@ -930,7 +1071,9 @@ export class Store {
 
   /** What a record's address has as its current version, though it has expired; or a regular record itself. */
   private holds(e: AnkhRecord, also: AnkhRecord[] = []): AnkhRecord | undefined {
-    return isAddressable(e) ? currentOf([...also, ...this.versions(addressOf(e))], this.definition(e.kind)) : e;
+    if (!isAddressable(e)) return e;
+    const held = this.backend.current(addressOf(e));
+    return currentOf(held ? [...also, held] : also, this.definition(e.kind));
   }
 
   /** Do what writes all together or not at all; if it's undone, the counts kept may be of what isn't there. */
@@ -962,12 +1105,11 @@ export class Store {
     this.joins.touch(e);
   }
 
-  /** Remove the versions at each address first published no later than `time`, and remember the addresses as deleted (04 §5). */
+  /** Hide the versions at each address first published no later than `time` (04 §5). */
   private removeAddresses(addresses: string[], time: string): void {
     for (const address of addresses) {
-      this.bury(address, time);
       const was = this.current(address)?.id;
-      for (const v of this.versions(address)) if (v.published <= time) this.depart(v, v.id === was);
+      for (const v of this.versions(address)) if (v.published <= time) this.depart(v, v.id === was, { rolled: false });
     }
   }
 

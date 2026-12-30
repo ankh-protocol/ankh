@@ -9,7 +9,7 @@ build step.
 cd ../ref && npm ci && cd ../relay
 npm start -- --port 8787 --database relay.db
 curl http://127.0.0.1:8787/info
-curl http://127.0.0.1:8787/files/bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy.json   # the signing-key kind
+curl http://127.0.0.1:8787/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney.json   # the signing-key kind
 ```
 
 To query by hand, `POST` the query, in any form
@@ -85,7 +85,7 @@ then answers `unsupported` to queries, counts, scheduling and push
   "url": "https://files.example.com",
   "database": "/var/lib/ankh/relay.db",
   "name": "Example Files",
-  "publish": [{ "where": { "kind": "bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy" }, "work": { "hashwx": 8 } }],
+  "publish": [{ "where": { "kind": "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney" }, "work": { "hashwx": 8 } }],
   "files": { "dir": "/var/lib/ankh/files", "quota": 1073741824 }
 }
 ```
@@ -189,6 +189,12 @@ proxy answer with a file of your own, before `handle @nostr`:
   the database, with their targets' secrets, and in memory, where each record
   that arrives is checked against all of them. What waits to be sent, or sent
   again, is only in memory: a relay that stops loses it.
+- **What's deleted or undone** ([04 §5.2](../spec/04-versions.md#52-what-can-come-back)) moves
+  from the tables that queries read to one of its own, for 30 days. Deletions are what
+  refuses it, so one that is undone needs nothing else changed. Undoing what a stolen key
+  did ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)) goes a hundred records at
+  a time, answering others in between, and on where it was after a restart. A `since` that
+  was set can be changed again after a minute. Every replaced version is kept, however short it was current.
 - **Files** ([`src/files.ts`](src/files.ts)) are in a folder, with a database of their own
   for who keeps what. An upload is hashed as it's written to `new/` there, and moves to its
   place, named by its CID, only once that's right. Its media type is
@@ -196,7 +202,7 @@ proxy answer with a file of your own, before `handle @nostr`:
   ([14 §2](../spec/14-files.md#2-reading)), which is told once, as it arrives. It gets 8 from elsewhere at once, and 2
   for one identity. What waits is in memory, so a restart forgets it. A kind's definition
   is read from the relay's records, even if it's uploaded too. Whoever has files here isn't
-  idle, and transfers don't count as `busy`. It keeps files until they're deleted, and can't
+  idle, and transfers don't count as `busy`. It keeps files until they're deleted, and for 30 days after, which count toward the `quota`, and can't
   resume uploads yet ([to do](../docs/todo.md#files)).
 - **Auth records** are cached until they expire, or their key's record changes.
 - **Definitions** are served in canonical form, rebuilt from storage.

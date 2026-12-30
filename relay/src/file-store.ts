@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { timestamp, type KeptFile } from '../../ref/src/index.ts';
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const SCHEMA = `
 CREATE TABLE files (cid TEXT PRIMARY KEY, size INTEGER NOT NULL, type TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE keeps (
@@ -18,6 +18,9 @@ CREATE TABLE keeps (
   UNIQUE (identity, cid)
 );
 CREATE INDEX keeps_cid ON keeps (cid);
+CREATE TABLE bin (identity TEXT NOT NULL, cid TEXT NOT NULL, binned INTEGER NOT NULL, PRIMARY KEY (identity, cid)) WITHOUT ROWID;
+CREATE INDEX bin_cid ON bin (cid);
+CREATE INDEX bin_binned ON bin (binned);
 CREATE TABLE blocked (cid TEXT PRIMARY KEY) WITHOUT ROWID;
 `;
 
@@ -64,8 +67,15 @@ export class FileStore {
     for (const f of readdirSync(join(this.dir, 'new'))) rmSync(join(this.dir, 'new', f), { force: true });
   }
 
-  get(cid: string): Stored | undefined {
-    return this.sql('SELECT size, type FROM files WHERE cid = ?').get(cid) as Stored | undefined;
+  /** A file that someone keeps, or that this identity did until lately (14 §6). */
+  get(cid: string, identity?: string): Stored | undefined {
+    const file = this.sql('SELECT size, type FROM files WHERE cid = ?').get(cid) as Stored | undefined;
+    return file && (this.sql('SELECT 1 FROM keeps WHERE cid = ? LIMIT 1').get(cid) || (identity !== undefined && this.isBinned(identity, cid))) ? file : undefined;
+  }
+
+  /** Did this identity delete the file, less than 30 days ago (14 §6)? */
+  isBinned(identity: string, cid: string): boolean {
+    return this.sql('SELECT 1 FROM bin WHERE identity = ? AND cid = ?').get(identity, cid) !== undefined;
   }
 
   /** Have a file, whose bytes at `from` were checked. */
@@ -82,14 +92,32 @@ export class FileStore {
 
   /** Keep a file it has for an identity. False if it was already. */
   keep(identity: string, cid: string, now: number): boolean {
+    this.sql('DELETE FROM bin WHERE identity = ? AND cid = ?').run(identity, cid);
     return this.sql('INSERT INTO keeps (identity, cid, uploaded) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').run(identity, cid, now).changes > 0;
   }
 
-  /** Keep a file no longer for an identity, and drop it if nobody else keeps it (14 §6). False if it wasn't kept. */
-  release(identity: string, cid: string): boolean {
+  /** Keep a file no longer for an identity, but for `emptyBin` to drop (14 §6). False if it wasn't kept. */
+  release(identity: string, cid: string, now: number): boolean {
     if (this.sql('DELETE FROM keeps WHERE identity = ? AND cid = ?').run(identity, cid).changes === 0) return false;
-    if (!this.sql('SELECT 1 FROM keeps WHERE cid = ? LIMIT 1').get(cid)) this.drop(cid);
+    this.sql('INSERT OR REPLACE INTO bin (identity, cid, binned) VALUES (?, ?, ?)').run(identity, cid, now);
     return true;
+  }
+
+  /** Drop what was deleted before a time, in milliseconds, but for what someone else keeps or deleted later. */
+  emptyBin(before: number): void {
+    this.forget(this.sql('SELECT identity, cid FROM bin WHERE binned < ? ORDER BY binned LIMIT 10000').all(before) as unknown as InBin[]);
+  }
+
+  /** Drop at once what an identity had deleted, as an erasure asks (14 §6). */
+  empty(identity: string): void {
+    this.forget(this.sql('SELECT identity, cid FROM bin WHERE identity = ?').all(identity) as unknown as InBin[]);
+  }
+
+  private forget(gone: InBin[]): void {
+    for (const { identity, cid } of gone) {
+      this.sql('DELETE FROM bin WHERE identity = ? AND cid = ?').run(identity, cid);
+      if (!this.sql('SELECT 1 FROM keeps WHERE cid = ? UNION ALL SELECT 1 FROM bin WHERE cid = ? LIMIT 1').get(cid, cid)) this.drop(cid);
+    }
   }
 
   private drop(cid: string): void {
@@ -97,14 +125,15 @@ export class FileStore {
     rmSync(this.path(cid), { force: true });
   }
 
-  /** Whether anything is kept for an identity. */
+  /** Whether anything is kept for an identity, or was until lately. */
   has(identity: string): boolean {
-    return this.sql('SELECT 1 FROM keeps WHERE identity = ? LIMIT 1').get(identity) !== undefined;
+    return this.sql('SELECT 1 FROM keeps WHERE identity = ? UNION ALL SELECT 1 FROM bin WHERE identity = ? LIMIT 1').get(identity, identity) !== undefined;
   }
 
-  /** Bytes of all that's kept for an identity. */
+  /** Bytes of all that's kept for an identity, and of what it deleted that isn't dropped yet: or who uploads and deletes over and over would have no limit. */
   used(identity: string): number {
-    return (this.sql('SELECT coalesce(sum(f.size), 0) AS used FROM keeps k JOIN files f ON f.cid = k.cid WHERE k.identity = ?').get(identity) as { used: number }).used;
+    const all = 'SELECT cid FROM keeps WHERE identity = ? UNION ALL SELECT cid FROM bin WHERE identity = ?';
+    return (this.sql(`SELECT coalesce(sum(f.size), 0) AS used FROM (${all}) k JOIN files f ON f.cid = k.cid`).get(identity, identity) as { used: number }).used;
   }
 
   /** A page of what's kept for an identity, the latest first, and where the next starts (14 §5). */
@@ -118,6 +147,7 @@ export class FileStore {
   block(cid: string): void {
     this.sql('INSERT INTO blocked (cid) VALUES (?) ON CONFLICT DO NOTHING').run(cid);
     this.sql('DELETE FROM keeps WHERE cid = ?').run(cid);
+    this.sql('DELETE FROM bin WHERE cid = ?').run(cid);
     this.drop(cid);
   }
 
@@ -128,6 +158,11 @@ export class FileStore {
   close(): void {
     this.db.close();
   }
+}
+
+interface InBin {
+  identity: string;
+  cid: string;
 }
 
 interface Row extends Stored {

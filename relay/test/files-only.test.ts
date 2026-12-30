@@ -306,6 +306,9 @@ test('files are kept for each who asks, listed for them alone, and go with the l
   assert.deepEqual(error(await drop('one', hal)), [404, 'not-found']);
   assert.equal((await drop('two', hal)).status, 204);
   assert.equal((await s.call('GET', `/files/${cidOf('two')}`)).status, 404);
+  // It has the bytes for 30 days more, for whoever deleted it (14 §6).
+  assert.ok(existsSync(s.relay.files!.store.path(cidOf('two'))));
+  s.relay.files!.store.emptyBin(Infinity);
   assert.ok(!existsSync(s.relay.files!.store.path(cidOf('two'))));
 
   for (let i = 0; i < 100; i++) await s.put(`file ${i}`);

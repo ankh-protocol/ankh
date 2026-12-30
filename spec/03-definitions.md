@@ -630,7 +630,8 @@ deletes nothing.
   it. An id's record is checked once it's known, by whoever acts on it.
 - An `identity` is only for a kind with `key` `root` (§3.11), whose records name
   their author ([04 §5.1](04-versions.md#51-deleting-everything)).
-- What is deleted stays deleted, so its kind has no `slot`, `expires`
+- What is deleted stays deleted, unless its key was stolen
+  ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)), so its kind has no `slot`, `expires`
   `forbidden`, `deleters` `[]`, `publish` `store`, no `readers` or
   `unlisted`, and not `key` `null`.
 

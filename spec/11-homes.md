@@ -191,6 +191,9 @@ has a copy.
   something of theirs, and relays that fetch from homes MUST NOT connect to
   private or loopback addresses.
 - **A stolen signing key** without limits can publish a `homes` record, and so
-  can an app allowed to sign them. Another key or app replaces it
-  ([01 §8.1](01-keys.md#81-after-a-compromise-non-normative)).
+  can an app allowed to sign them. Another key or app replaces it, or the root undoes
+  it ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)).
+- **A home added after a theft** got everything later than `since`, so it undoes all that
+  the stolen key signed. The one before has it still. Clients SHOULD say so before
+  someone drops that one.
 - Homes are public, and tell others which relays someone relies on.

@@ -208,7 +208,8 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   function refusal(identity: string, cid: string, size: number): ErrorCode | undefined {
     if (store.isBlocked(cid)) return 'blocked';
     if (size > c.maxBytes) return 'too-large';
-    if (c.quota !== undefined && store.used(identity) + coming(identity) + size > c.quota) return 'too-large';
+    // One it deleted lately counts already (14 §6).
+    if (c.quota !== undefined && !store.isBinned(identity, cid) && store.used(identity) + coming(identity) + size > c.quota) return 'too-large';
     return undefined;
   }
 
@@ -279,7 +280,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     const { files: asked, from } = readKeepRequest(await readJson(req, bound), { loopback: c.loopback });
     const one = ({ cid, size }: { cid: string; size: number }): KeepState => {
       if (!isCid(cid)) return { cid, state: 'refused', error: { code: 'unsupported' } };
-      const file = store.get(cid);
+      const file = store.get(cid, author);
       if (file && file.size !== size) return { cid, state: 'refused', error: { code: 'invalid' } };
       if (file && store.kept(author, cid)) return { cid, state: 'kept' };
       const fetching = fetches.get(cid);
@@ -363,7 +364,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
       if (req.method === 'PUT') return upload(req, res, cid);
       const { author, bound } = whose(req, FILE_OPERATIONS.delete);
       if (bound?.cid !== undefined) throw otherBody();
-      if (!store.release(author, cid)) throw new Refusal('not-found', 'the file isn\'t kept for this identity');
+      if (!store.release(author, cid, o.now())) throw new Refusal('not-found', 'the file isn\'t kept for this identity');
       res.writeHead(204, { ...CORS, ...PRIVATE });
       res.end();
       return;

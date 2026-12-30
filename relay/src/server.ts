@@ -33,6 +33,7 @@ import {
   queryTarget,
   RELAY_OPERATIONS,
   Store,
+  BIN_DAYS,
   timestamp,
   type AnkhRecord,
   type AuthResult,
@@ -60,6 +61,10 @@ const COMPRESS_FROM = 1_024;
 /** How long a found record by id may be cached, in seconds: a year, unless it expires sooner. */
 const LONG = 31_536_000;
 const HOUR = 3_600_000;
+/** Records undone at a time, once a key is said to be stolen (01 §8.1), others being answered in between. */
+const ROLLBACK_BATCH = 100;
+/** How long a key's `since` stays before it may be changed again: each change is a small request, and may be much to do. */
+const ROLLBACK_EVERY_MS = 60_000;
 /** The longest a request may take to come, in milliseconds, unless it's for files. */
 const REQUEST_MS = 300_000;
 
@@ -192,7 +197,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     peak = inFlight;
     return gate.adjust(busy);
   }
-  const store = new Store(now, { backend, rules: c.publish, auth: c.auth, gate, maxRead: c.maxRead });
+  const store = new Store(now, { backend, rules: c.publish, auth: c.auth, gate, maxRead: c.maxRead, rollback: { batch: ROLLBACK_BATCH, every: ROLLBACK_EVERY_MS } });
   const push = new Pusher({ store, backend, limits: c.limits, url: c.url, contact: c.contact, loopback: c.push.loopback });
   const schedule = new Scheduler({ store, backend, limits: c.limits, published });
   /** When each identity last authenticated or published, so the idle can be dropped (10 §3). */
@@ -360,13 +365,15 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
   }
 
-  /** Tell the subscriptions a record matches about it (08 §10), resolving their subqueries again first if what they found may have changed; and push it (13 §3.1). */
-  function broadcast(e: AnkhRecord): void {
-    push.arrive(e);
+  /** Tell the subscriptions about a record that arrived, if they match it (08 §10), of what came back with it, and of what it deleted or replaced, resolving their subqueries again first if what they found may have changed; and push it (13 §3.1). */
+  function broadcast(e?: AnkhRecord): void {
+    if (e) push.arrive(e);
+    // What comes back isn't news, so it isn't pushed.
+    const came = [...(e ? [e] : []), ...store.cameBack()];
     for (const sub of subscriptions) {
       try {
         if (sub.live.stale) sub.live.refresh();
-        for (const m of [...sub.live.arrive(e), ...sub.live.gone()]) sub.send(m.event, m.data);
+        for (const m of [...came.flatMap((x) => sub.live.arrive(x)), ...sub.live.gone()]) sub.send(m.event, m.data);
         // Too much to remember: the client reopens it, and it starts over.
         if (sub.live.remembered - sub.rememberedAtLive > c.limits.maxSubqueryValues) sub.close();
       } catch (err) {
@@ -381,8 +388,29 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const e = withKnownWork(sent);
     // Another version of a key may revoke it, so its tokens are checked anew.
     if (e.kind === SIGNING_KEY_KIND) for (const [header, a] of auths) if (a.key === e.slot && a.author === e.author) auths.delete(header);
+    const erased = store.deletedBy(e).identities;
     schedule.took(e);
     broadcast(e);
+    for (const who of erased) files?.store.empty(who);
+    rollBack();
+  }
+
+  let rolling: NodeJS.Immediate | undefined;
+  /** Go on undoing what a stolen key did (01 §8.1), a batch at a time, answering others in between. */
+  function rollBack(): void {
+    if (rolling !== undefined || store.settled) return;
+    rolling = setImmediate(() => {
+      rolling = undefined;
+      try {
+        store.rollBack();
+        broadcast();
+      } catch (err) {
+        // The purge tries again.
+        console.error(err);
+        return;
+      }
+      rollBack();
+    });
   }
 
   /** The largest record any of its rules takes, or that it takes whatever they say (10 §1.1). */
@@ -420,6 +448,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const headers: Record<string, string> = result.ok ? offer(author === NOBODY ? viewer : author) : {};
     if (r.status === 201) headers.Location = c.url + queryTarget('/query', { versions: 'all', where: { id } });
     if (r.status === 401) headers['WWW-Authenticate'] = 'Ankh';
+    if (!result.ok && result.code === 'rate-limited') headers['Retry-After'] = String(result.retryAfter);
     send(req, res, r.status, r.body, headers, 'published');
     if (r.status === 201 || r.status === 202) published(input as AnkhRecord);
   }
@@ -749,6 +778,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
           store.gone(backend.purgeExpired(timestamp(now())));
           dropOld();
           dropIdle();
+          store.emptyBin();
+          files?.store.emptyBin(now() - BIN_DAYS * 24 * HOUR);
+          rollBack();
           push.tick();
           schedule.run();
         }, c.purgeInterval * 1000);
@@ -758,6 +790,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
           load.unref();
         }
         schedule.start();
+        rollBack();
         server.listen(c.port, c.host, () => resolve());
       }),
     close: async () => {
@@ -765,6 +798,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       await new Promise<void>((resolve) => {
         clearInterval(purge);
         clearInterval(load);
+        clearImmediate(rolling);
         push.close();
         schedule.close();
         for (const s of subscriptions) s.close();

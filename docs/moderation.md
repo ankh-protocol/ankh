@@ -44,8 +44,8 @@ The program gets a signing key that can do nothing but its work
 ```
 
 If the server is broken into, the root revokes that key and issues another
-([01 §8.1](../spec/01-keys.md#81-after-a-compromise-non-normative) says how to
-undo what a thief did with it). The app needn't change.
+([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did) says how it
+undoes what a thief did with the old one). The app needn't change.
 
 ## 2. Choose the standings
 

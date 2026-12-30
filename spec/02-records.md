@@ -123,7 +123,7 @@ the key record that issued it, so it says what to fetch to check `sig`
 ### 2.4 `kind`
 
 ```json record
-"kind": "bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy"
+"kind": "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney"
 ```
 
 The CID of the kind's definition ([03 §2](03-definitions.md#2-kind-ids)), which
@@ -371,8 +371,10 @@ to look back:
   one: 18:10:00 on December 14, 2026.
 - Gaps mean nothing, and neither does the number itself, whatever it looks
   like: only which of two is higher.
-- It never changes while the relay holds the record, and doesn't compare
-  across relays.
+- It never changes while the relay holds the record, but for one that comes back, or is
+  current again, when a stolen key's actions are undone
+  ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)): that gets a new one. It
+  doesn't compare across relays.
 
 To follow a relay as records arrive, see
 [08 §10](08-queries.md#10-subscriptions).
@@ -386,7 +388,12 @@ To follow a relay as records arrive, see
 This relay's clock when it stored the record, as a timestamp
 ([05 §7](05-encoding.md#7-timestamps)). It's for people to read, and isn't an
 order: clocks are set back. `meta.seq` is the order. It never changes while
-the relay holds the record, and doesn't compare across relays.
+the relay holds the record, or if it comes back
+([04 §5.2](04-versions.md#52-what-can-come-back)), and doesn't compare across relays.
+
+What a stolen key did is undone by it
+([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)), so it MUST be when this relay
+stored the record, and never what another relay or a client says.
 
 ### 4.4 `meta.bytes`
 
@@ -474,7 +481,7 @@ Every record has one URI:
 | Regular | `ankh:<identity>/<id>` |
 
 ```uri
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - Identities and kinds verbatim; DIDs never contain `/`

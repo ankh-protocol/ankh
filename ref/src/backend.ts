@@ -38,6 +38,24 @@ export interface Position {
   id: string;
 }
 
+/** A record that is hidden, but could come back: one deleted (04 §5.2), or received from a key after it was stolen (01 §8.1). */
+export interface Binned {
+  record: AnkhRecord;
+  /** Its `meta.received`, which it has again if it comes back. */
+  received: string;
+}
+
+/** A key of which something is still to be undone, or done again, as its `since` changed (01 §8.1). */
+export interface Rollback {
+  author: string;
+  /** The slot of its key record. */
+  key: string;
+  /** What the store took from the key after this `meta.seq` hasn't been looked at. */
+  after: number;
+  /** The last `meta.seq` when this began. What came later is only what the rollback itself put back. */
+  upto: number;
+}
+
 export interface ScanOptions {
   /** The filter, its subqueries already replaced by the sets they produce. */
   where: Filter;
@@ -72,6 +90,8 @@ export interface Backend {
   work?(id: string, alg: string): number | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
+  /** Which of them is current (04 §1), expired or not, without reading the others. */
+  current(address: string): AnkhRecord | undefined;
   /**
    * Keep a record. Its `seq` is higher than every one before it. `index` is
    * what its kind indexes, as far as the store supports its modes (08 §13),
@@ -91,12 +111,36 @@ export interface Backend {
    * their `deleters`, with `published` no later than `until`. The Store may delete each as it comes.
    */
   involving(who: string, until: string): Iterable<AnkhRecord>;
-  /** When an address, or all of an identity's records, by its name, were last deleted: the `published` of the latest deletion. */
-  tombstone(name: string): string | undefined;
-  setTombstone(name: string, time: string): void;
-  /** Whether a deletion by `by`, its author, named this id (04 §5). */
-  isDeleted(id: string, by: string): boolean;
-  addDeleted(id: string, by: string): void;
+  /**
+   * The `published` of the latest deletion held that names this address or
+   * identity, or this id: for an id, only of those by `by`, as anyone may name
+   * it (04 §5). The deletions are all it goes by, so one that is undone deletes nothing.
+   */
+  deletion(name: string, by?: string): string | undefined;
+  /** Hide a record it holds from everything but what's below. `rolled`: for it was received from a key after that was stolen, and not only deleted. `deleters` as `insert` has them. */
+  bin(id: string, now: number, rolled: boolean, deleters: readonly string[]): void;
+  binned(id: string): Binned | undefined;
+  /** Mark what is hidden with this id, or at this address, as what may come back, for `marked` to find. */
+  mark(name: string): void;
+  /** Up to `limit` of those marked. */
+  marked(limit: number): Binned[];
+  /** As `involving`, of those hidden. */
+  binnedInvolving(who: string, until: string): Iterable<AnkhRecord>;
+  /** Up to `limit` of those hidden with `rolled` from this key, and received no later than `upto`, if it's given. */
+  rolled(key: string, upto: string | undefined, limit: number): Binned[];
+  /** Say of one that stays hidden whether it's `rolled`, and that it isn't marked any more. */
+  setRolled(id: string, rolled: boolean): void;
+  /** Forget one that is hidden. */
+  unbin(id: string): void;
+  /** Forget up to `limit` of those hidden before a time, in milliseconds. */
+  emptyBin(before: number, limit: number): void;
+  /** Up to `limit` records it holds that were signed with a rollback's key, received after `since`, with a `seq` over its `after` and up to its `upto`, in that order. */
+  signedSince(r: Rollback, since: string, limit: number): Row[];
+  /** The rollbacks that aren't done. */
+  rollbacks(): Rollback[];
+  /** Begin one, or say how far it is, in place of the key's before. */
+  setRollback(r: Rollback): void;
+  endRollback(key: string): void;
   /** Kinds learned from their definitions (07 §2, §4). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
@@ -186,8 +230,12 @@ export class MemoryBackend implements Backend {
   private readonly arrivals = new Map<string, Arrival>();
   /** Versions by address. */
   private readonly addresses = new Map<string, Set<string>>();
-  private readonly tombstones = new Map<string, string>();
-  private readonly deleted = new Set<string>();
+  /** What each deletion held deletes, by its id. */
+  private readonly deletes = new Map<string, readonly string[]>();
+  /** The deletions held, by what they name. */
+  private readonly deletions = new Map<string, Set<string>>();
+  private readonly bins = new Map<string, Binned & { at: number; rolled: boolean; marked?: boolean; deleters: readonly string[] }>();
+  private readonly rolling = new Map<string, Rollback>();
   /** Who may delete each record held besides its author, if anyone. */
   private readonly deleters = new Map<string, readonly string[]>();
   /** How far along their kinds' ratchets records are, if at all (04 §1). */
@@ -207,9 +255,23 @@ export class MemoryBackend implements Backend {
     return [...(this.addresses.get(address) ?? [])].map((id) => this.records.get(id)!.record);
   }
 
-  insert(e: AnkhRecord, arrival: Arrival, _index?: IndexMap, _indexed?: Record<string, unknown>, _deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
+  current(address: string): AnkhRecord | undefined {
+    const id = this.currentId(this.addresses.get(address) ?? new Set());
+    return id === undefined ? undefined : this.records.get(id)!.record;
+  }
+
+  private currentId(ids: Set<string>): string | undefined {
+    // What is furthest along the kind's ratchet, then as if it had none (04 §1).
+    const step = (id: string) => this.steps.get(id) ?? 0;
+    const furthest = Math.max(...[...ids].map(step));
+    return currentOf([...ids].filter((id) => step(id) === furthest).map((id) => this.records.get(id)!.record), undefined)?.id;
+  }
+
+  insert(e: AnkhRecord, arrival: Arrival, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
     if (step > 0) this.steps.set(e.id, step);
     if (deleters.length > 0) this.deleters.set(e.id, deleters);
+    if (deletes.length > 0) this.deletes.set(e.id, deletes);
+    for (const name of deletes) this.deletions.set(name, (this.deletions.get(name) ?? new Set()).add(e.id));
     this.records.set(e.id, { record: e, seq: arrival.seq });
     this.arrivals.set(e.id, arrival);
     this.seq = arrival.seq;
@@ -232,6 +294,12 @@ export class MemoryBackend implements Backend {
     this.arrivals.delete(id);
     this.deleters.delete(id);
     this.steps.delete(id);
+    for (const name of this.deletes.get(id) ?? []) {
+      const by = this.deletions.get(name)!;
+      by.delete(id);
+      if (by.size === 0) this.deletions.delete(name);
+    }
+    this.deletes.delete(id);
     if (!isAddressable(row.record)) return;
     const address = addressOf(row.record);
     const set = this.addresses.get(address);
@@ -245,20 +313,70 @@ export class MemoryBackend implements Backend {
     }
   }
 
-  tombstone(name: string): string | undefined {
-    return this.tombstones.get(name);
+  deletion(name: string, by?: string): string | undefined {
+    let last: string | undefined;
+    for (const id of this.deletions.get(name) ?? []) {
+      const d = this.records.get(id)!.record;
+      if ((by === undefined || d.author === by) && (last === undefined || d.published > last)) last = d.published;
+    }
+    return last;
   }
 
-  setTombstone(name: string, time: string): void {
-    this.tombstones.set(name, time);
+  bin(id: string, now: number, rolled: boolean, deleters: readonly string[]): void {
+    const row = this.records.get(id);
+    if (!row) return;
+    const { received } = this.arrivals.get(id)!;
+    this.delete(id);
+    this.bins.set(id, { record: row.record, received, at: now, rolled, deleters });
   }
 
-  isDeleted(id: string, by: string): boolean {
-    return this.deleted.has(`${id} ${by}`);
+  binned(id: string): Binned | undefined {
+    return this.bins.get(id);
   }
 
-  addDeleted(id: string, by: string): void {
-    this.deleted.add(`${id} ${by}`);
+  mark(name: string): void {
+    for (const [id, b] of this.bins) if (id === name || (isAddressable(b.record) && addressOf(b.record) === name)) b.marked = true;
+  }
+
+  marked(limit: number): Binned[] {
+    return [...this.bins.values()].filter((b) => b.marked).slice(0, limit);
+  }
+
+  *binnedInvolving(who: string, until: string): Iterable<AnkhRecord> {
+    for (const { record: e, deleters } of [...this.bins.values()]) if (e.published <= until && (e.author === who || deleters.includes(who))) yield e;
+  }
+
+  rolled(key: string, upto: string | undefined, limit: number): Binned[] {
+    return [...this.bins.values()].filter((b) => b.rolled && b.record.key === key && (upto === undefined || b.received <= upto)).slice(0, limit);
+  }
+
+  setRolled(id: string, rolled: boolean): void {
+    const b = this.bins.get(id);
+    if (b) Object.assign(b, { rolled, marked: false });
+  }
+
+  unbin(id: string): void {
+    this.bins.delete(id);
+  }
+
+  emptyBin(before: number, limit: number): void {
+    for (const id of [...this.bins].filter(([, b]) => b.at < before).slice(0, limit).map(([id]) => id)) this.bins.delete(id);
+  }
+
+  signedSince({ key, after, upto }: Rollback, since: string, limit: number): Row[] {
+    return [...this.records.values()].filter((r) => r.record.key === key && r.seq > after && r.seq <= upto && this.arrivals.get(r.record.id)!.received > since).sort((a, b) => a.seq - b.seq).slice(0, limit);
+  }
+
+  rollbacks(): Rollback[] {
+    return [...this.rolling.values()];
+  }
+
+  setRollback(r: Rollback): void {
+    this.rolling.set(r.key, r);
+  }
+
+  endRollback(key: string): void {
+    this.rolling.delete(key);
   }
 
   definition(kind: string): Definition | undefined {
@@ -274,11 +392,8 @@ export class MemoryBackend implements Backend {
     const rows: Row[] = [];
     for (const row of this.records.values()) if (!isAddressable(row.record)) rows.push(row);
     for (const ids of this.addresses.values()) {
-      // What is furthest along the kind's ratchet, then as if it had none (04 §1).
-      const step = (id: string) => this.steps.get(id) ?? 0;
-      const furthest = Math.max(...[...ids].map(step));
-      const e = currentOf([...ids].filter((id) => step(id) === furthest).map((id) => this.records.get(id)!.record), undefined);
-      if (e) rows.push(this.records.get(e.id)!);
+      const id = this.currentId(ids);
+      if (id !== undefined) rows.push(this.records.get(id)!);
     }
     return { rows, sorted: false };
   }

@@ -176,6 +176,7 @@ export const SIGNING_KEY_DEFINITION: Definition = {
       allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
       until: { type: 'timestamp' },
       revoked: { type: 'string', values: ['compromised'], ratchet: true },
+      since: { type: 'timestamp' },
     },
     required: ['publicKey'],
   },

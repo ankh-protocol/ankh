@@ -276,6 +276,11 @@ export function revocationOf(e: Pick<AnkhRecord, 'body'>): Revocation | undefine
   return e.body.revoked as Revocation | undefined;
 }
 
+/** From when on what a relay received from the key is undone (01 §8.1): a compromised key's `since`, which does nothing without that. Assumes the record passed checkRecord. */
+export function sinceOf(e: Pick<AnkhRecord, 'body'>): string | undefined {
+  return revocationOf(e) === undefined ? undefined : (e.body.since as string | undefined);
+}
+
 /** A key record's `until`, if it has one. Assumes the record passed checkRecord. */
 export function untilOf(e: Pick<AnkhRecord, 'body'>): string | undefined {
   return e.body.until as string | undefined;
@@ -468,6 +473,8 @@ export function createKeyRecord(o: {
   published?: string;
   updated: string;
   revoked?: Revocation;
+  /** With `revoked`, when it was compromised: what relays received from it later is undone (01 §8.1). */
+  since?: string;
   until?: string;
   /** What the key may sign (01 §4.1); every version of its key record has the same. */
   allow?: Filter[];
@@ -478,6 +485,7 @@ export function createKeyRecord(o: {
   if (o.allow !== undefined) body.allow = o.allow as Body[];
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
+  if (o.since !== undefined) body.since = o.since;
   return build(
     {
       author: o.root.identity,

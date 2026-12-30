@@ -262,7 +262,9 @@ replaces, so an edit from her other phone isn't lost
 }
 ```
 
-Relays remove it, and refuse it if someone publishes it again.
+Relays remove it, and refuse it if someone publishes it again. If a thief had done that
+with her phone's key, her root could undo it for 30 days
+([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)).
 
 *Rules: [04 §1](../spec/04-versions.md#1-addresses-and-versions),
 [04 §5](../spec/04-versions.md#5-deletion).*

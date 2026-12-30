@@ -382,6 +382,40 @@ export const deleting: Test[] = [
     await t.publish(deletion(t, ann, { ids: [ann.record.id] }));
     equal(await t.ids({ id: ann.record.id }), [ann.record.id], 'What the id of a key record finds, after a deletion that names it,');
   }],
+  ['01 §8.1', 'Undoes what it received from a stolen key after since: what it deleted and edited is back, and what it wrote is gone', async (t) => {
+    queries(t);
+    const { ann } = await t.people();
+    const key = signer('falcon512');
+    const record = t.keyRecord(ann, key);
+    await t.taken(record, {}, 'the key');
+    const said = t.entry(ann, 'said before the theft', {}, { signer: key });
+    const v1 = t.record(ann, K.page, { title: 'before' }, { slot: 'stolen', signer: key });
+    const regretted = t.entry(ann, 'deleted before the theft', {}, { signer: key });
+    const own = t.label(t.record(ann, DELETION_KIND, { ids: [regretted.id] }, { expires: null, signer: key }), 'a deletion');
+    for (const e of [said, v1, regretted, own]) await t.taken(e);
+    const received = async (id: string) => {
+      const { records } = await t.pages({ where: { id }, fields: { 'meta.received': 1 } });
+      return ((records[0]?.meta as { received?: string } | undefined) ?? {}).received;
+    };
+    const since = await received(own.id);
+    must(since !== undefined, 'It doesn’t say when it received a record, by meta.received.');
+    await t.sleep(20);
+    const theirs = [
+      t.label(t.record(ann, DELETION_KIND, { ids: [said.id] }, { expires: null, signer: key }), 'the thief’s deletion'),
+      t.record(ann, K.page, { title: 'after' }, { slot: 'stolen', signer: key, edits: v1 }),
+      t.entry(ann, 'by the thief, with an old date', {}, { signer: key, at: timestamp(t.start) }),
+    ];
+    for (const e of theirs) await t.taken(e);
+    await t.taken(t.keyRecord(ann, key, { published: record.published, revoked: 'compromised', since }), {}, 'the key, revoked');
+    const all = [said, v1, regretted, own, ...theirs].map((e) => e.id).sort();
+    const left = () => t.ids({ id: { $in: all } }).then((ids) => ids.sort());
+    const expected = [said.id, v1.id, own.id].sort();
+    // It may take its time, but not to take nothing more from the key.
+    for (let i = 0; i < 10 && canonical(await left()) !== canonical(expected); i++) await t.sleep(500);
+    equal(await left(), expected, 'What’s left of what the key did');
+    equal(await currentAt(t, ann, 'stolen'), v1.id, 'The current version of what the thief edited');
+    refused(await t.publish(theirs[2]!), 'key-revoked');
+  }],
   ['04 §4', 'Refuses a record that has expired', async (t) => {
     const { ann } = await t.people();
     refused(await t.publish(t.entry(ann, 'long gone', {}, { expires: timestamp(t.now() - 60_000) })), 'expired');

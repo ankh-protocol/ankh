@@ -18,6 +18,8 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 ```
 
 - **The root signs it**, so neither an app nor a stolen signing key can.
+- **It's at once.** What a [Deletion](deletion.md) deletes, relays have for 30 days more. This
+  drops that too.
 - **It goes by `published`**: all that's from before it goes, and what's published later
   is taken as usual.
 - **Keys stay**, as do erasures, and what others wrote.

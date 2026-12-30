@@ -128,6 +128,7 @@ export function checkRules(rules: unknown): PublishRule[] {
     checkAsks(r, at);
     if ('maxBytes' in r && !isCount(r.maxBytes)) fail('invalid', `${at}: maxBytes is a number of bytes`);
     for (const m of ['keep', 'history']) if (m in r && !isDays(r[m])) fail('invalid', `${at}: ${m} is a number of days, or "forever"`);
+    if (typeof r.history === 'number' && r.history < 30) fail('invalid', `${at}: history is at least 30 days`);
   }
   return rules as PublishRule[];
 }
