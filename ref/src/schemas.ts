@@ -730,6 +730,7 @@ const RELAYS: Record<string, Schema> = {
           'What files it takes. Absent: it stores none.',
           '14 §7',
         ),
+        'nostr?': say(obj({}, { open: true }), 'It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.', '07 §5.2'),
       },
       { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },
     ),

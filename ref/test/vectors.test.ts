@@ -18,6 +18,7 @@ import { ALL_DEFINITIONS, checkDefinition, definitionBytes, kindOf, kinds, type 
 import { validateRecord } from '../src/validate.ts';
 import { facetsOf, facetText, type Facet } from '../src/facets.ts';
 import { readInfo } from '../src/info.ts';
+import { ankhRelayOf, nostrRelayOf } from '../src/nostr-relays.ts';
 import type { Store, StoreRule } from '../src/store.ts';
 import { checkRegistration, checkVapid, decryptPush, encryptPush, registrationId } from '../src/push.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
@@ -77,6 +78,8 @@ test('encoding vectors verify', () => {
     assert.deepEqual(parsed, { uri: l.uri, relays: l.relays, parameters: l.parameters }, l.name);
     assert.deepEqual(parseLink(formatLink(l.uri, l.relays, l.parameters)), parsed, l.name);
   }
+  for (const { name, base, info, url } of v.nostrRelays.fromInfo) assert.equal(nostrRelayOf(base, info) ?? null, url, name);
+  for (const { name, url, nip11, base } of v.nostrRelays.fromNip11) assert.equal(ankhRelayOf(url, nip11) ?? null, base, name);
   for (const u of v.recordUris) {
     if (u.valid) {
       assert.equal(formatRecordUri(u.author, u.id), u.uri, u.name);

@@ -416,6 +416,126 @@
       "link": "ankh:?relay=https://relay.example.com"
     }
   ],
+  "nostrRelays": {
+    "fromInfo": [
+      {
+        "name": "on Nostr",
+        "base": "https://relay.example.com",
+        "info": {
+          "nostr": {}
+        },
+        "url": "wss://relay.example.com"
+      },
+      {
+        "name": "at a path, with settings that nobody knows",
+        "base": "https://example.com/ankh",
+        "info": {
+          "nostr": {
+            "later": 1
+          }
+        },
+        "url": "wss://example.com/ankh"
+      },
+      {
+        "name": "on another port",
+        "base": "https://relay.example.com:8443",
+        "info": {
+          "nostr": {}
+        },
+        "url": "wss://relay.example.com:8443"
+      },
+      {
+        "name": "not on Nostr",
+        "base": "https://relay.example.com",
+        "info": {},
+        "url": null
+      },
+      {
+        "name": "a URL instead of an object",
+        "base": "https://relay.example.com",
+        "info": {
+          "nostr": "wss://other.example"
+        },
+        "url": null
+      }
+    ],
+    "fromNip11": [
+      {
+        "name": "on Ankh",
+        "url": "wss://relay.example.com",
+        "nip11": {
+          "name": "Example Relay",
+          "supported_nips": [
+            1,
+            11
+          ],
+          "ankh": {}
+        },
+        "base": "https://relay.example.com"
+      },
+      {
+        "name": "with a slash at the end, as many are written",
+        "url": "wss://relay.example.com/",
+        "nip11": {
+          "ankh": {}
+        },
+        "base": "https://relay.example.com"
+      },
+      {
+        "name": "at a path, with settings that nobody knows",
+        "url": "wss://example.com/ankh/",
+        "nip11": {
+          "ankh": {
+            "later": 1
+          }
+        },
+        "base": "https://example.com/ankh"
+      },
+      {
+        "name": "in capitals, with the port that it has anyway",
+        "url": "WSS://Relay.Example.com:443",
+        "nip11": {
+          "ankh": {}
+        },
+        "base": "https://relay.example.com"
+      },
+      {
+        "name": "it doesn't say",
+        "url": "wss://relay.example.com",
+        "nip11": {
+          "supported_nips": [
+            1,
+            11
+          ]
+        },
+        "base": null
+      },
+      {
+        "name": "a URL instead of an object",
+        "url": "wss://relay.example.com",
+        "nip11": {
+          "ankh": "https://other.example"
+        },
+        "base": null
+      },
+      {
+        "name": "without TLS, and not on loopback",
+        "url": "ws://relay.example.com",
+        "nip11": {
+          "ankh": {}
+        },
+        "base": null
+      },
+      {
+        "name": "with a query, which no base URL has",
+        "url": "wss://relay.example.com/?a=1",
+        "nip11": {
+          "ankh": {}
+        },
+        "base": null
+      }
+    ]
+  },
   "cids": [
     {
       "name": "a CID of an object: raw, sha2-256",

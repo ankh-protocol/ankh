@@ -89,6 +89,8 @@ export interface RelayInfo {
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
   /** What files it takes, if it stores any (14 §7). */
   files?: FilesInfo;
+  /** It's on Nostr too, at the same URL (07 §5.2). */
+  nostr?: Record<string, unknown>;
 }
 
 /** An information document with what it leaves out filled in. */
@@ -149,6 +151,7 @@ export function readInfo(x: unknown): FullInfo {
   for (const m of ACCEPTS) if (m in accept && !isStrings(accept[m])) fail('invalid', `accept: ${m} is an array of strings`);
   if ('meta' in x) checkOwnMeta(x.meta);
   if ('files' in x) checkFilesInfo(x.files);
+  if ('nostr' in x && !isObject(x.nostr)) fail('invalid', 'nostr is an object');
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }
 

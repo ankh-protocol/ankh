@@ -40,6 +40,7 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([10 §2](../spec/10-policy.md#2-challenges), [10 §3](../spec/10-policy.md#3-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([10 §4](../spec/10-policy.md#4-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([13](../spec/13-push.md)) to private addresses, and over `http`, for trying it out. |
 | `files` | | on, for whoever may publish | What files it takes ([Files](#files)). `false`: none, and it has only definitions. |
+| `nostr` | | none | `{}` if there's a Nostr relay at the same URL ([Beside a Nostr relay](#beside-a-nostr-relay)), for `/info`. |
 | `purgeInterval` | | `60` | Seconds between purges of expired records. |
 | `heartbeat` | | `30` | Seconds a stream is idle before a comment ([08 §10](../spec/08-queries.md#10-subscriptions)). |
 
@@ -92,6 +93,54 @@ then answers `unsupported` to queries, counts, scheduling and push
 To drop a file for good, whoever keeps it, and take it from nobody again, run it
 with the same configuration and `--block <cid>`. The relay may be running
 meanwhile. Caches in front of it have to be cleared too.
+
+### Beside a Nostr relay
+
+A relay may be on Nostr too, at the same URL
+([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)). This one doesn't speak
+Nostr, so run it beside one that does, and have the proxy tell them apart. Give this
+one its `https` URL, and `nostr`:
+
+```json
+{ "url": "https://relay.example.com", "nostr": {} }
+```
+
+With [Caddy](https://caddyserver.com), a Nostr relay at port 7777, and this at 8787:
+
+```caddyfile
+relay.example.com {
+	@nostr {
+		path /
+		expression `{header.Upgrade}.lowerAscii() == "websocket" || {header.Accept}.contains("application/nostr+json") || {header.Content-Type}.startsWith("application/nostr+json+rpc")`
+	}
+	handle @nostr {
+		header +Vary Accept
+		reverse_proxy 127.0.0.1:7777
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8787
+	}
+}
+```
+
+The Nostr relay's NIP-11 document should have `"ankh": {}`. If it can't add that, have the
+proxy answer with a file of your own, before `handle @nostr`:
+
+```caddyfile
+	@nip11 {
+		path /
+		method GET HEAD
+		expression `{header.Accept}.contains("application/nostr+json") && {header.Upgrade} == ""`
+	}
+	handle @nip11 {
+		root /etc/ankh
+		rewrite /nip11.json
+		header Content-Type application/nostr+json
+		header Access-Control-Allow-Origin *
+		header Vary Accept
+		file_server
+	}
+```
 
 ## How it works
 

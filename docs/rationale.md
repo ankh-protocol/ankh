@@ -2804,6 +2804,36 @@ Rejected:
   disagree with `publish`.
 - Files on every relay. Many would then have none, and not say so.
 
+### A relay can be on Nostr too, at the same URL
+
+**A relay's Nostr URL is its base URL, with `wss` for `https`**
+([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)).
+
+- A Nostr relay's URL is in people's relay lists, in links and in what they sign to log in
+  to it. One that becomes an Ankh relay too keeps all of them.
+- Nothing else is there. Nostr has only WebSockets, NIP-11's document and NIP-86's requests at
+  a relay's URL, each told apart by its headers. Ankh has only paths under it, and Blossom's
+  are others.
+- Either URL gives the other, so neither document has one that could be wrong, or lead to
+  someone else's relay.
+- A proxy can send each to its own program, so it takes no new software.
+
+**Each side's document names the other**, as clients have fetched one of them already. `nostr`
+in `/info` is required, as whoever runs the relay writes that. `ankh` in NIP-11 only should be
+there, as Nostr software may have no way to add it. NIP-11 has clients ignore what they don't
+know, and its `supported_nips` has numbers of NIPs, which Ankh isn't.
+
+It's optional, unlike [all else that relays do](#a-high-floor): no app on Ankh needs it.
+
+Rejected:
+
+- A path of its own, `/nostr`. Every relay on Nostr would have to change its URL, or answer at
+  two, which Nostr clients would take for two relays.
+- A URL in `nostr` or `ankh`, for the reason above.
+- What the Nostr side supports, in `/info`. NIP-11 says it, and the two could disagree.
+- Records made of events, and events of records, as part of it. That's a bridge, which
+  anyone can run, and which has many more questions to answer than where a relay is.
+
 ### Files of its own, and not Blossom's
 
 **A small HTTP API puts files at `/files/<cid>`** ([14](../spec/14-files.md)).

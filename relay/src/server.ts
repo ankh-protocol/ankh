@@ -232,6 +232,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       history: 'forever',
     })),
     ...(files ? { files: { ...files.info, ...(identities ? { restricted: true } : {}) } } : {}),
+    ...(c.nostr ? { nostr: c.nostr } : {}),
   };
 
   /** Check a request's token for an operation, as `checkAuth` does, unless it was before. Whether it's for the request's body is still to be checked. */
@@ -663,7 +664,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         return count(req, res, url);
       default: {
         const text = `${c.name}\n\n${c.description}\n\nAn Ankh relay. Its information document is at ${c.url}/info.\n`;
-        res.writeHead(200, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+        res.writeHead(200, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...(c.nostr ? { Vary: 'Accept' } : {}) });
         res.end(req.method === 'HEAD' ? undefined : text);
       }
     }

@@ -95,7 +95,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     // Only what differs from every other relay: it takes everything, and asks nothing.
     assert.deepEqual(info.body.auth, { work: { hashwx: 0 } });
     assert.deepEqual(info.body.publish, [{ where: {}, history: 'forever' }]);
-    for (const m of ['accept', 'meta', 'operator']) assert.ok(!(m in info.body), m);
+    for (const m of ['accept', 'meta', 'operator', 'nostr']) assert.ok(!(m in info.body), m);
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
     assert.equal(pre.headers.get('access-control-allow-headers'), '*, Authorization');
@@ -917,6 +917,24 @@ test('a relay doesn\'t start with a limit under the least (10 §1.2)', () => {
   };
   assert.equal(load({ maxLimit: 100 }).limits.maxLimit, 100);
   for (const maxLimit of [99, 100.5, '100', null]) assert.throws(() => load({ maxLimit }), /maxLimit is at least 100/);
+});
+
+test('a relay beside a Nostr relay says so, and that what is at its base URL goes by Accept (07 §5.2)', async () => {
+  const file = join(dir, 'config.json');
+  const load = (nostr: unknown) => {
+    writeFileSync(file, JSON.stringify({ nostr }));
+    return loadConfig(['--config', file], {});
+  };
+  for (const wrong of [true, null, 'wss://relay.example.com']) assert.throws(() => load(wrong), /nostr is an object/);
+  const r = await start({ people: [], config: { nostr: load({}).nostr! } });
+  try {
+    assert.deepEqual(readInfo((await r.call('/info')).body).nostr, {});
+    const page = await fetch(r.url);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('vary'), 'Accept');
+  } finally {
+    await r.close();
+  }
 });
 
 test('a relay doesn\'t start with work that it can\'t check (02 §7)', () => {

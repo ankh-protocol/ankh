@@ -13,6 +13,7 @@ import { encodeRepositoryManifest, gitFile, isRefName, issueState, packsToMerge,
 import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, parseImageName, type ImageRef } from '../src/containers.ts';
 import { endsPiece, fingerprint } from '../src/sync.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
+import { ankhRelayOf, nostrRelayOf } from '../src/nostr-relays.ts';
 import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, operationKind, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { resolveKey } from '../src/keys.ts';
 import {
@@ -651,6 +652,29 @@ function encodingVectors() {
     { name: 'relays, and nothing to find on them', valid: false, link: `ankh:?relay=${relay}` },
   ];
 
+  // Relays that are on Nostr too (07 §5.2): the one URL from the other, and what each side's document says.
+  const toNostr = (name: string, base: string, info: object) => ({ name, base, info, url: nostrRelayOf(base, info) ?? null });
+  const toAnkh = (name: string, url: string, nip11: object) => ({ name, url, nip11, base: ankhRelayOf(url, nip11) ?? null });
+  const nostrRelays = {
+    fromInfo: [
+      toNostr('on Nostr', relay, { nostr: {} }),
+      toNostr('at a path, with settings that nobody knows', 'https://example.com/ankh', { nostr: { later: 1 } }),
+      toNostr('on another port', 'https://relay.example.com:8443', { nostr: {} }),
+      toNostr('not on Nostr', relay, {}),
+      toNostr('a URL instead of an object', relay, { nostr: 'wss://other.example' }),
+    ],
+    fromNip11: [
+      toAnkh('on Ankh', 'wss://relay.example.com', { name: 'Example Relay', supported_nips: [1, 11], ankh: {} }),
+      toAnkh('with a slash at the end, as many are written', 'wss://relay.example.com/', { ankh: {} }),
+      toAnkh('at a path, with settings that nobody knows', 'wss://example.com/ankh/', { ankh: { later: 1 } }),
+      toAnkh('in capitals, with the port that it has anyway', 'WSS://Relay.Example.com:443', { ankh: {} }),
+      toAnkh('it doesn\'t say', 'wss://relay.example.com', { supported_nips: [1, 11] }),
+      toAnkh('a URL instead of an object', 'wss://relay.example.com', { ankh: 'https://other.example' }),
+      toAnkh('without TLS, and not on loopback', 'ws://relay.example.com', { ankh: {} }),
+      toAnkh('with a query, which no base URL has', 'wss://relay.example.com/?a=1', { ankh: {} }),
+    ],
+  };
+
   // CIDs (05 §2): supported, well-formed in forms a later version may add, and malformed.
   const cidCase = (name: string, cid: string) => ({ name, cid, wellFormed: isWellFormedCid(cid), supported: isCid(cid), type: cidType(cid) ?? null });
   const someHash = H(utf8('ankh'));
@@ -779,6 +803,7 @@ function encodingVectors() {
     addresses,
     recordUris,
     links,
+    nostrRelays,
     cids,
     identities,
     keys,

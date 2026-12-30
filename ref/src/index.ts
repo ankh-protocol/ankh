@@ -36,6 +36,7 @@ export * from './work.ts';
 export * from './hashwx.ts';
 export * from './challenge.ts';
 export * from './info.ts';
+export * from './nostr-relays.ts';
 export * from './uploads.ts';
 export * from './push.ts';
 export * from './schemas.ts';

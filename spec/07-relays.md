@@ -27,7 +27,8 @@ could be recorded now and read later.
 
 Paths append to the base URL. Relays MUST serve all of these, but for what one for
 files alone leaves out (§5.1). Those that store files serve more under `/files`
-([14 §1](14-files.md#1-relays-that-store-files)). Other paths are the operator's.
+([14 §1](14-files.md#1-relays-that-store-files)), and those that are on Nostr too speak
+it at the base URL itself (§5.2). Other paths are the operator's.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -419,7 +420,7 @@ records its rules don't take
 fields, more forms, whatever else `/info` names
 ([10 §1](10-policy.md#1-relay-information)), more encodings, higher limits,
 keeping old versions longer. Storing files
-([14](14-files.md)) is optional too, and relays SHOULD.
+([14](14-files.md)) is optional too, and relays SHOULD. So is being on Nostr (§5.2).
 
 ### 5.1 Relays for files alone
 
@@ -437,6 +438,33 @@ A relay that stores files, and whose rules take only key records
 - The rest is as for every relay: `/info`, publishing, and all of §1.
 
 No other relay may leave out any of §5, whatever it takes.
+
+### 5.2 Relays that are on Nostr too
+
+A relay MAY also be a [Nostr](https://github.com/nostr-protocol/nips) relay, at the same
+URL. So a Nostr relay can become an Ankh relay too, and everything that names it still
+leads to it.
+
+- **Its Nostr URL is its base URL with `wss` for `https`:** `https://relay.example.com` is
+  `wss://relay.example.com`, and `https://example.com/ankh` is `wss://example.com/ankh`. It
+  MUST be there, with or without a `/` at the end. On loopback, `ws` stands for `http`.
+- **Its `/info` MUST have a member `nostr`** ([10 §1](10-policy.md#1-relay-information)), an
+  object, which may be `{}`. A relay without one isn't on Nostr. Clients MUST ignore members
+  of it that they don't know. What its Nostr side does and asks is in its
+  [NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md) document, at the same
+  URL.
+- **Its NIP-11 document SHOULD have a member `ankh`,** an object, which may be `{}`. It tells
+  Nostr clients that there's an Ankh relay at that URL, with `https` for `wss` and no `/` at
+  the end. It's only a hint: a client that finds it fetches `/info`, which counts. One
+  that doesn't find it MAY try `/info` anyway, as not all Nostr software can add it.
+- It MUST take WebSockets over HTTP/1.1 there, beside HTTP/2 or HTTP/3 (§1.3), as many
+  Nostr clients open them only so.
+- A `GET` of the base URL may be for a page or for the NIP-11 document, so answers to it
+  carry `Vary: Accept`.
+- **The two are apart.** Ankh's rules, tokens, challenges and deletions say nothing of Nostr
+  events, nor Nostr's of records. A relay MAY make records of events, or the other way
+  round, but `nostr` doesn't say that it does.
+- It's still a whole Ankh relay: it does all of §5, or of §5.1 if it's for files alone.
 
 ## 6. Syncing
 

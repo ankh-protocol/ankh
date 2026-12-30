@@ -238,6 +238,13 @@ And of one that stores files ([14 §1](../spec/14-files.md#1-relays-that-store-f
 | `/files/<cid>` | A file | [14 §2](../spec/14-files.md#2-reading), [14 §3](../spec/14-files.md#3-uploading), [14 §6](../spec/14-files.md#6-deleting) |
 | `/files/<cid>.<ext>` | A file, read as the type its extension says | [14 §2.1](../spec/14-files.md#21-extensions) |
 
+And of one that's on Nostr too ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
+
+| Name | Is | Defined in |
+| --- | --- | --- |
+| `ankh` | In its NIP-11 document: there's an Ankh relay at the same URL | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
+| `nostr` | In its `/info`: there's a Nostr relay at the same URL | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
+
 ## Errors
 
 A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [12 §2.2](../spec/12-signers.md#22-errors).

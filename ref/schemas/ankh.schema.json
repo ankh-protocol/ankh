@@ -3067,6 +3067,15 @@
             "description": "14 §7",
             "url": "../../spec/14-files.md#7-what-it-says-of-itself"
           }
+        },
+        "nostr": {
+          "type": "object",
+          "properties": {},
+          "description": "It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.",
+          "externalDocs": {
+            "description": "07 §5.2",
+            "url": "../../spec/07-relays.md#52-relays-that-are-on-nostr-too"
+          }
         }
       },
       "additionalProperties": {
