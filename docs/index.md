@@ -293,6 +293,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `account-check` | Whether an account is an identity's, as someone found | [Account check](../kinds/account-check.md) |
+| `album` | Songs that came out together | [Album](../kinds/album.md) |
 | `app` | A program people use | [App](../kinds/app.md) |
 | `app-release` | One version of an app | [App release](../kinds/app-release.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
@@ -319,8 +320,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
-| `list` | A list of people, records or anything else | [List](../kinds/list.md) |
-| `list-item` | One thing on a list | [List item](../kinds/list-item.md) |
+| `list` | A list of people, records or anything else, and what's on it | [List](../kinds/list.md) |
 | `live-chat-message` | Something said in the chat beside a live stream | [Live chat message](../kinds/live-chat-message.md) |
 | `live-stream` | Something shown as it happens | [Live stream](../kinds/live-stream.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |

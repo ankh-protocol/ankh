@@ -130,13 +130,6 @@ export const FACTS: Record<SignName, Facts> = {
       'In 2011 archaeologists found pits of such hands in front of a throne room at Avaris.',
     ],
   },
-  D50: {
-    read: 'Read djeba: “finger”, and “ten thousand”.',
-    facts: [
-      'It’s a number by its sound: the two words had the same consonants.',
-      'It was a measure as well. Four fingers made a palm, and seven palms a royal cubit.',
-    ],
-  },
   D54: {
     read: 'Often silent: put after a word to show that it moves.',
     facts: [
@@ -682,6 +675,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Nobody knows why one sign wrote both.',
       'It’s in the word for “to perish” too. The stars around the pole, which never set, were “those that don’t know perishing”, and the dead hoped to join them.',
       'Ink came off papyrus with water, so a scribe could wipe a sheet and use it again. On some, the first text still shows.',
+    ],
+  },
+  V30: {
+    read: 'Read neb: “lord”, and also “every” and “all”.',
+    facts: [
+      'It’s in one of a king’s oldest titles, “lord of the Two Lands”, and in the wish “all life”, where it follows the ankh.',
+      'Baskets like it were coiled from palm and grass. Many were found in tombs, some with food still in them.',
     ],
   },
   V33: {

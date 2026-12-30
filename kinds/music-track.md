@@ -1,7 +1,7 @@
 # Music track
 
-A song, or another piece of music. An album or a playlist is a
-[List](#albums-and-playlists) of them. What's spoken is a
+A song, or another piece of music, that came out by itself. Those that came out together are an
+[Album](album.md), which has them in it. What's spoken is a
 [Podcast episode](podcast-episode.md), or a sound in a [Post](post.md).
 
 ```json record
@@ -63,17 +63,10 @@ show each line as it's sung. Those that aren't timed go in `content`.
 
 ## Albums and playlists
 
-Both are [List](list.md)s, whose [items](list-item.md) are tracks, by their addresses, in
-the order of `position`:
-
-| `type` | Is |
-| --- | --- |
-| `album` | What came out together. Its author SHOULD be its tracks' |
-| `playlist` | What anyone put together |
-
-- A track is on as many as people like, and says nothing of them. Its album is found by
-  asking which lists of type `album` by its author it's on.
-- **A track that isn't on Ankh** can be on one too, by its URI.
+- **An [Album](album.md) has its songs in it**, and refers to no track. A song that's out by itself too is in
+  both, as two things of their own. Their `audio` is the same file, so one is found from the other by its `cid`.
+- **A playlist is a [List](list.md)** of type `playlist`, which anyone makes, of tracks by their addresses, or by
+  an [identifier](fields.md#identifiers) that a recording has elsewhere.
 
 ## Reading
 
@@ -87,16 +80,10 @@ the order of `position`:
 | --- | --- |
 | All by an artist, whoever published it | `{"kind": <music-track>, "body.credits.uri": <them>}` |
 | An artist's own | `{"kind": <music-track>, "author": <them>}` |
-| Of a genre, the newest first | `{"kind": <music-track>, "body.topics": "folk"}`, sorted by `body.released` |
+| Of a genre, the last published first | `{"kind": <music-track>, "body.topics": "folk"}` |
+| Of a genre, the last to come out first | the same, sorted by `body.released`, which leaves out those that don't say |
+| The one with some sound | `{"kind": <music-track>, "body.audio.cid": <cid>}` |
 | As someone types | `{"kind": <music-track>, "$or": [{"body.title": {"$prefix": "sno"}}, {"body.credits.name": {"$prefix": "sno"}}]}` |
-
-**An album**, `<uri>` being its address, with its tracks:
-
-```json query
-{ "where": { "kind": "<list-item>", "author": "<them>", "body.list": "<uri>" },
-  "sort": { "body.position": 1 },
-  "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.subject" } } } }] }
-```
 
 ## Definition
 
@@ -158,7 +145,7 @@ The exact definition, whose hash is the kind's id
         "fields": {
           "url": { "type": "url", "max": 2048 },
           "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
-          "cid": { "type": "cid" },
+          "cid": { "type": "cid", "index": ["exact"] },
           "size": { "type": "integer", "min": 1 },
           "durationMs": { "type": "integer", "min": 1 },
           "alt": { "type": "string", "max": 4000 },

@@ -437,15 +437,8 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-head', v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.part('body/type', v.text('body/type'), { className: 'pv-badge' }), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
       v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div('pv-rows', v.each('body/items').map((p) => div('pv-row', v.person(`${p}/subject`, { note: 'What’s on the list. It could be anything with a URI.' }), v.part(`${p}/content`, v.text(`${p}/content`))))),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.when('updated', day)),
-    ],
-  },
-  'list-item': {
-    caption: 'As an app might show it, on its list',
-    draw: (v) => [
-      div('pv-head', 'On', v.part('body/list', h('strong', 'Cryptographers'), { className: 'pv-title', note: 'The record has only the address. The name is from the [List](kinds/list.md) there.' })),
-      div('pv-rows', div('pv-row', v.person('body/subject', { note: 'What’s on the list. It could be anything with a URI.' }), v.part('body/content', v.text('body/content')))),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['Added by ', v.person('author')]), v.when('published', day)),
     ],
   },
   poll: {
@@ -574,6 +567,14 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-head', v.part('body/image', picture('banner', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/audio/durationMs', length(v.text('body/audio/durationMs')))),
       div('pv-facts', v.each('body/credits').map((p) => fact(capital(v.text(`${p}/role`)), v.part(`${p}/name`, v.text(`${p}/name`)))), fact('Words', v.part('body/audio/captions', 'timed, in English', { note: 'A player shows each line as it’s sung.' })), fact('License', v.plain('body/license'))),
+      line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' })), v.when('body/released', day, 'Out ')),
+    ],
+  },
+  album: {
+    caption: 'As a player might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/image', picture('banner', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.each('body/credits').map((p) => v.part(`${p}/name`, v.text(`${p}/name`)))),
+      div('pv-rows', v.each('body/tracks').map((p, i) => div('pv-row', mono(String(i + 1)), v.part(`${p}/title`, h('strong', v.text(`${p}/title`)), { note: 'Its number is its place in `tracks`.' }), v.part(`${p}/audio/durationMs`, length(v.text(`${p}/audio/durationMs`)))))),
       line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' })), v.when('body/released', day, 'Out ')),
     ],
   },

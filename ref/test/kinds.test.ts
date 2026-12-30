@@ -18,7 +18,6 @@ import {
   HOMES_KIND,
   ARTICLE_KIND,
   LIST_KIND,
-  LIST_ITEM_KIND,
   LABEL_KIND,
   POLL_KIND,
   POLL_VOTE_KIND,
@@ -35,6 +34,7 @@ import {
   LIVE_STREAM_KIND,
   LIVE_CHAT_MESSAGE_KIND,
   MUSIC_TRACK_KIND,
+  ALBUM_KIND,
   PODCAST_KIND,
   PODCAST_EPISODE_KIND,
   PUBLICATION_KIND,
@@ -120,8 +120,7 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(SITE_KIND, 'bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
   assert.equal(ARTICLE_KIND, 'bafkreibvkwzbsebpdqxdj5sn4z2ei3x26ugjcmqawcqhve74lthwyn6mva');
-  assert.equal(LIST_KIND, 'bafkreie224thpjbgcjfbbr44s2tucjtt4arlttg4vx77pplcb6gu3wqeji');
-  assert.equal(LIST_ITEM_KIND, 'bafkreia4e6ojtqy2jy3figoobuxqfmtsd36lcd2ltbuc4d3ummwrtz3dhi');
+  assert.equal(LIST_KIND, 'bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm');
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
   assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
   assert.equal(POLL_VOTE_KIND, 'bafkreihcmsndhlfswxuavhujuhuvysmdro4itoi2qqbdooozkgvxh7i6z4');
@@ -136,7 +135,8 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(BADGE_AWARD_KIND, 'bafkreifnn2p7fb6lfbse2dkqvisq7f4wmfjdq4dochmfw4ohtc2m4sbnoa');
   assert.equal(LIVE_STREAM_KIND, 'bafkreifdlzizhbmevvjseephevlaq5alsdsvpe2n2kq43dav4w6dicox4m');
   assert.equal(LIVE_CHAT_MESSAGE_KIND, 'bafkreicvmhuynqk7agpc6prcinw6bdjb6luwnrsvm6i3b64lym7hvqvrcq');
-  assert.equal(MUSIC_TRACK_KIND, 'bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm');
+  assert.equal(MUSIC_TRACK_KIND, 'bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm');
+  assert.equal(ALBUM_KIND, 'bafkreibegbkkzswzvijjr6ozt2gzejzbefyeemppwjuf7t4pplr7ag4vse');
   assert.equal(PODCAST_KIND, 'bafkreiad2bc54usikfuasiot7kcxza3nv7j66wug4kzgvymiulp6xpspmm');
   assert.equal(PODCAST_EPISODE_KIND, 'bafkreih3ttvnjkusp2qoxvxqkglzgbeytaeo7rzzheuxmatijmtdn2kwru');
   assert.equal(PUBLICATION_KIND, 'bafkreigwa6yyh2sx34qibxxtaiv7cjdvhokajkcmvacukwvufppccqjole');

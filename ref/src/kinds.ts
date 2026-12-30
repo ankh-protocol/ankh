@@ -933,7 +933,10 @@ export const ARTICLE_DEFINITION: Definition = {
   },
 };
 
-/** kinds/list.md: a list of things with URIs: what it's called and is for. What's on it are list items. */
+/** kinds/list.md: the most things on a list. */
+const MAX_LIST_ITEMS = 1000;
+
+/** kinds/list.md: a list of things with URIs, all in one record, in their order. */
 export const LIST_DEFINITION: Definition = {
   name: 'list',
   slot: NAMED_SLOT,
@@ -944,29 +947,17 @@ export const LIST_DEFINITION: Definition = {
       name: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
       type: { ...WORD, index: ['exact'] },
       summary: { type: 'string', max: 1000, index: ['text'] },
+      items: {
+        type: 'array',
+        of: { type: 'object', fields: { subject: URI, content: { type: 'string', min: 1, max: 1000, index: ['text'] } }, required: ['subject'] },
+        max: MAX_LIST_ITEMS,
+      },
       image: { type: 'ref', to: 'image' },
       topics: TOPICS,
       labels: LABELS,
+      refs: { ...REFS, max: MAX_LIST_ITEMS },
     },
-    required: ['name', 'type'],
-  },
-};
-
-/** kinds/list-item.md: one thing on a list, once. */
-export const LIST_ITEM_DEFINITION: Definition = {
-  name: 'list-item',
-  slot: { type: 'cid', from: ['body.list', 'body.subject'] },
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      list: { type: 'address', index: ['exact'] },
-      subject: URI,
-      position: { type: 'integer', index: ['exact', 'sort'] },
-      content: { type: 'string', max: 10000, index: ['text'] },
-      refs: REFS,
-    },
-    required: ['list', 'subject'],
+    required: ['name', 'type', 'items'],
   },
 };
 
@@ -1389,7 +1380,10 @@ export const LIVE_CHAT_MESSAGE_DEFINITION: Definition = {
 const AUDIO: Type = media('public').variants!.audio!;
 const VIDEO: Type = media('public').variants!.video!;
 
-/** kinds/music-track.md: a song, or another piece of music. */
+/** Music's `audio`. Its `cid` is indexed, so a song by itself and the album it's on are found from each other. */
+const MUSIC: Type = { ...AUDIO, fields: { ...AUDIO.fields, cid: { type: 'cid', index: ['exact'] } } };
+
+/** kinds/music-track.md: a song, or another piece of music, that came out by itself. */
 export const MUSIC_TRACK_DEFINITION: Definition = {
   name: 'music-track',
   slot: RANDOM_SLOT,
@@ -1399,7 +1393,7 @@ export const MUSIC_TRACK_DEFINITION: Definition = {
     fields: {
       title: TITLE,
       credits: { ...CREDITS, min: 1 },
-      audio: AUDIO,
+      audio: MUSIC,
       image: { type: 'ref', to: 'image' },
       content: MARKDOWN,
       released: { type: 'timestamp', index: ['exact', 'sort'] },
@@ -1412,6 +1406,42 @@ export const MUSIC_TRACK_DEFINITION: Definition = {
       labels: LABELS,
     },
     required: ['title', 'credits', 'audio'],
+    open: true,
+  },
+};
+
+/** kinds/album.md: songs that came out together, all in one record, in their order. */
+export const ALBUM_DEFINITION: Definition = {
+  name: 'album',
+  slot: NAMED_SLOT,
+  types: { image: image('public') },
+  body: {
+    type: 'object',
+    fields: {
+      title: TITLE,
+      credits: { ...CREDITS, min: 1 },
+      tracks: {
+        type: 'array',
+        of: {
+          type: 'object',
+          fields: { title: TITLE, audio: MUSIC, credits: { ...CREDITS, min: 1 }, identifiers: IDENTIFIERS, labels: LABELS },
+          required: ['title', 'audio'],
+        },
+        min: 1,
+        max: 200,
+      },
+      image: { type: 'ref', to: 'image' },
+      content: MARKDOWN,
+      released: { type: 'timestamp', index: ['exact', 'sort'] },
+      identifiers: IDENTIFIERS,
+      license: LICENSE,
+      links: LINKS,
+      mentions: WORK_MENTIONS,
+      topics: TOPICS,
+      languages: LANGUAGES,
+      labels: LABELS,
+    },
+    required: ['title', 'credits', 'tracks'],
     open: true,
   },
 };
@@ -1934,7 +1964,6 @@ export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const EMOJI_PACK_KIND = kindOf(EMOJI_PACK_DEFINITION);
 export const QUICK_REACTIONS_KIND = kindOf(QUICK_REACTIONS_DEFINITION);
 export const LIST_KIND = kindOf(LIST_DEFINITION);
-export const LIST_ITEM_KIND = kindOf(LIST_ITEM_DEFINITION);
 export const BADGE_KIND = kindOf(BADGE_DEFINITION);
 export const BADGE_AWARD_KIND = kindOf(BADGE_AWARD_DEFINITION);
 export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
@@ -1946,6 +1975,7 @@ export const RSVP_KIND = kindOf(RSVP_DEFINITION);
 export const LIVE_STREAM_KIND = kindOf(LIVE_STREAM_DEFINITION);
 export const LIVE_CHAT_MESSAGE_KIND = kindOf(LIVE_CHAT_MESSAGE_DEFINITION);
 export const MUSIC_TRACK_KIND = kindOf(MUSIC_TRACK_DEFINITION);
+export const ALBUM_KIND = kindOf(ALBUM_DEFINITION);
 export const PODCAST_KIND = kindOf(PODCAST_DEFINITION);
 export const PODCAST_EPISODE_KIND = kindOf(PODCAST_EPISODE_DEFINITION);
 export const PUBLICATION_KIND = kindOf(PUBLICATION_DEFINITION);
@@ -2007,7 +2037,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'emoji-pack': EMOJI_PACK_DEFINITION,
   'quick-reactions': QUICK_REACTIONS_DEFINITION,
   list: LIST_DEFINITION,
-  'list-item': LIST_ITEM_DEFINITION,
   'private-bookmark': PRIVATE_BOOKMARK_DEFINITION,
   badge: BADGE_DEFINITION,
   'badge-award': BADGE_AWARD_DEFINITION,
@@ -2021,6 +2050,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'live-stream': LIVE_STREAM_DEFINITION,
   'live-chat-message': LIVE_CHAT_MESSAGE_DEFINITION,
   'music-track': MUSIC_TRACK_DEFINITION,
+  album: ALBUM_DEFINITION,
   podcast: PODCAST_DEFINITION,
   'podcast-episode': PODCAST_EPISODE_DEFINITION,
   publication: PUBLICATION_DEFINITION,

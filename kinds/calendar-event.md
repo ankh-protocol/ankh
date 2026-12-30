@@ -144,14 +144,14 @@ events that say no `end`:
 - **Near a border of its cell**, a place has a `geohash` unlike its neighbor's. So clients
   SHOULD ask for the eight cells around too, each in an `$or`.
 
-**What's on a calendar** ([List item](list-item.md)), `<them>` being its author:
+**What's on a calendar**, `<them>` being its author, and `meetups` its slot:
 
 ```json query
 { "where": {
     "kind": "<calendar-event>",
     "meta.uri": { "$in": {
-      "$from": { "kind": "<list-item>", "author": "<them>", "body.list": "ankh:did:key:uoCQVf6g…tppw/<list>/meetups" },
-      "$select": "body.subject" } } },
+      "$from": { "kind": "<list>", "author": "<them>", "slot": "meetups" },
+      "$select": "body.items.subject" } } },
   "sort": { "body.start": 1 } }
 ```
 

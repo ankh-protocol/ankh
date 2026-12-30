@@ -71,17 +71,16 @@ Each has `name`, `url`, `type`, `cid` and `size`, all required, as a `file` in `
 ## Magazines and series
 
 A magazine, a series or a comic with many issues is a [List](list.md) of type `series`,
-whose items are its publications. Whoever wants to hear of new ones [follows](follow.md)
-the list:
+whose items are its publications, the first first. Whoever wants to hear of new ones
+[follows](follow.md) the list. Those changed last, with their publications:
 
 ```json query
 { "where": {
-    "kind": "<list-item>",
-    "body.list": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "ankh:", "$lt": "ankh;" } }, "$select": "body.subject" } } },
-  "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.subject" } } } }] }
+    "kind": "<list>", "body.type": "series",
+    "meta.uri": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "ankh:", "$lt": "ankh;" } }, "$select": "body.subject" } } },
+  "sort": { "updated": -1 },
+  "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.items.subject" } } } }] }
 ```
-
-As with any list, only items by its author count ([Whose items count](list-item.md#whose-items-count)).
 
 ## What people say of it
 

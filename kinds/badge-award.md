@@ -50,15 +50,15 @@ their addresses:
 { "where": {
     "kind": "<badge-award>", "body.recipient": "<them>",
     "meta.uri": { "$in": {
-      "$from": { "kind": "<list-item>", "author": "<them>", "body.list": "ankh:did:key:uoCQVf6g…tppw/<list>/badges" },
-      "$select": "body.subject" } } },
+      "$from": { "kind": "<list>", "author": "<them>", "slot": "badges" },
+      "$select": "body.items.subject" } } },
   "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.badge" } } } }] }
 ```
 
 - **Only awards to them are found**, so an item that names someone else's, or one that has
   been taken back or has ended, shows nothing. One that isn't by the badge's author is
   ignored here too.
-- They're shown in the list's order ([Order](list-item.md#order)).
+- They're shown in the list's order.
 - A client tells a user of an award, and offers to add it. It MUST NOT add one by itself.
 
 ## Queries

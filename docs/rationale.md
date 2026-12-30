@@ -3403,27 +3403,31 @@ types a line break in an issue may have meant one. And an essay's footnotes
 have to be links or a list at its end. Rejected: a few safe tags, since each brings
 attributes and nesting with it, and a dialect of our own, which no editor writes.
 
-### A list is a record for each thing on it
+### A list is one record
 
-**A `list` says what a list is, and a `list-item` puts one thing on it**
-([List](../kinds/list.md), [List item](../kinds/list-item.md)).
+**A `list` has all that's on it** ([List](../kinds/list.md)).
 
-- Nostr's lists are one event each. Two devices that add to one at a time lose one of
-  the changes, every change sends it all again, and a long one no longer fits.
-- It's what follows are already, so queries join a list of people with their posts
-  in the same way.
-- The slot is made from the list and the thing, so nothing is on one twice, and
-  adding it again does no harm.
-- One pair of kinds does for bookmarks, pinned posts, shops of apps and lists of
-  people. They differ only in what a client offers to do with them, which `type` says.
+- **It's simple to show, and most apps only do that.** One record has everything, in its order, with one signature
+  to check, and deleting it leaves nothing behind.
+- Lists are short, and one person changes one now and then. What everyone changes all the time, and what
+  feeds are made of, is whom they follow: that's a [record for each](../kinds/follow.md).
+- Nostr's lists are one event each too, and two devices that add to one at a time lose one of the
+  changes. Here an edit says which version it replaces, so a relay refuses the second, and the app adds to
+  what's there.
+- Queries join a list of people with their posts, as they do follows. What's on a list is indexed, so
+  what's on whose lists is found too.
+- One kind does for pinned posts, shelves, shops of apps and lists of people. They differ only in what
+  a client offers to do with them, which `type` says.
 - **Lists are public.** What someone wants to find again is a
   [Private bookmark](../kinds/private-bookmark.md), a record for each, encrypted whole:
-  relays have no use for what's in it, and it says what someone reads. An encrypted list
-  would be one record again.
+  relays have no use for what's in it, and it says what someone reads.
 
-The costs: a list of a thousand is a thousand signatures to check, about 1 MB. A client that
-shows only part of it needs only that part. And deleting a list leaves its items,
-which its author's client has to delete too.
+The costs: a list of some hundreds is as long as relays take, so a playlist of thousands is several. Every
+change sends it all again. And two devices that write to different relays can still undo each other's.
+
+Rejected: a record for each thing on a list. It has no largest size, and never loses a change, but a
+playlist of twelve was thirteen records, each with a number for its place, and one without a number was left
+out of whatever was sorted by it. That's much to ask of apps for what few do.
 
 ### A draft holds a record of any kind
 
@@ -3491,7 +3495,7 @@ person has one answer, and a count of them counts people.
 
 ### Works name who made them, and what else they're known by
 
-**A track, a podcast, an episode and a publication have `credits`, a list of names with
+**A track, an album, a podcast, an episode and a publication have `credits`, a list of names with
 roles and URIs, and `identifiers`, the URIs that the same thing has elsewhere**
 ([Credits](../kinds/fields.md#credits), [Identifiers](../kinds/fields.md#identifiers)).
 
@@ -3505,9 +3509,14 @@ roles and URIs, and `identifiers`, the URIs that the same thing has elsewhere**
 - Both are claims. A registry that settled them would need someone to run it, and to be
   asked.
 
-**An album, a playlist, a magazine and a shelf are lists.** A kind for each would have been
-a list again, with its problems solved once more. Trailers, which Nostr has a kind for,
-are episodes that say so.
+**An `album` has its songs in it, and is no list of tracks** ([Album](../kinds/album.md)). It's made once, by one
+artist, and heard in its order, so one record that comes whole is all there is to get. A song that's out by itself
+too is there twice, which costs a few hundred bytes, as the sound is one file. The cost: a song on an album has no
+address, so what people say of it goes by the recording's page elsewhere, or by a track that the artist
+publishes too.
+
+**A playlist, a magazine and a shelf are lists.** Theirs are things that others made, or that are out by
+themselves. Trailers, which Nostr has a kind for, are episodes that say so.
 
 ### A stream is live until it says otherwise, by itself
 
@@ -3529,14 +3538,14 @@ doing last spring isn't what they're doing.
 
 ### An emoji pack is one record, and a badge is many
 
-**An `emoji-pack` holds its emoji itself** ([Emoji pack](../kinds/emoji-pack.md)), though a
-list is a record for each thing on it ([above](#a-list-is-a-record-for-each-thing-on-it)).
+**An `emoji-pack` holds its emoji itself** ([Emoji pack](../kinds/emoji-pack.md)), as a
+list has what's on it ([above](#a-list-is-one-record)).
 
 - A picker needs all of a pack or none of it, and 200 pictures' names and hashes fit in one
   record. One for each would be 200 signatures to check before a row of cats is there.
 - The cost is that two devices can undo each other's changes, which is why an edit says what it
   replaces. A pack is edited by one person, now and then.
-- The packs someone uses are a list, as people add and drop those one at a time.
+- The packs someone uses are a list, since most are made by others.
 - Each `cid` is indexed, so an emoji seen in a post leads to its pack. A pointer from the post
   would tie it to a pack that can go.
 
@@ -3668,7 +3677,7 @@ author is `payment-methods`, a list of URIs**
 - A bio has facets, as a post does. It mentions at most 8, since every
   feed loads it, for each author.
 - A pinned post would cost as much, for something only the profile's page shows,
-  so it isn't here. It's on a [list](#a-list-is-a-record-for-each-thing-on-it).
+  so it isn't here. It's on a [list](#a-list-is-one-record).
 
 ### An account counts only if it names the identity back
 

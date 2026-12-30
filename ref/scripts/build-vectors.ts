@@ -58,7 +58,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'poll-vote', 'calendar-event', 'rsvp', 'tip', 'user-status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-chat-message', 'music-track', 'podcast', 'podcast-episode', 'publication', 'torrent', 'review', 'classified-ad', 'fundraiser'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'label', 'poll', 'poll-vote', 'calendar-event', 'rsvp', 'tip', 'user-status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-chat-message', 'music-track', 'album', 'podcast', 'podcast-episode', 'publication', 'torrent', 'review', 'classified-ad', 'fundraiser'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -92,7 +92,6 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   homes: ALL_DEFINITIONS.homes!,
   article: ALL_DEFINITIONS.article!,
   list: ALL_DEFINITIONS.list!,
-  'list-item': ALL_DEFINITIONS['list-item']!,
   label: ALL_DEFINITIONS.label!,
   poll: ALL_DEFINITIONS.poll!,
   'poll-vote': ALL_DEFINITIONS['poll-vote']!,
@@ -109,6 +108,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'live-stream': ALL_DEFINITIONS['live-stream']!,
   'live-chat-message': ALL_DEFINITIONS['live-chat-message']!,
   'music-track': ALL_DEFINITIONS['music-track']!,
+  album: ALL_DEFINITIONS.album!,
   podcast: ALL_DEFINITIONS.podcast!,
   'podcast-episode': ALL_DEFINITIONS['podcast-episode']!,
   publication: ALL_DEFINITIONS.publication!,
@@ -1218,7 +1218,7 @@ function keyVectors() {
   const preimage = seed('vector/tip/preimage', 32);
   const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', transaction: hex(H(preimage)), proof: `https://wallet.example/verify/${hex(H(preimage))}`, content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
-  const from = (kind: 'linked-account' | 'account-check' | 'list-item' | 'label' | 'poll-vote' | 'rsvp' | 'standing' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
+  const from = (kind: 'linked-account' | 'account-check' | 'label' | 'poll-vote' | 'rsvp' | 'standing' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   /** A record that Heidi encrypts for herself, at a random slot. */
   const toSelf = (ms: number, kind: 'known-accounts' | 'private-bookmark' | 'draft' | 'quick-reactions', slot: string, fields: Record<string, unknown>) =>
@@ -1362,12 +1362,11 @@ function keyVectors() {
     { name: 'an article, in Markdown, mentioning Ivy by a link: valid', record: addressable(1, { at: 403_700, kind: K.article, slot: 'Falcon_1.0', body: { title: 'Why Falcon', summary: 'Small signatures.', content: '## Sizes\n\nThanks, [Ivy](' + ivy.identity + ').', mentions: [ivy.identity], topics: ['quantum'], languages: ['en'] } }) },
     { name: 'an article without a title: invalid', record: addressable(1, { at: 403_701, kind: K.article, slot: 'untitled', body: { content: 'x' } }) },
     { name: 'an article whose slot has a /: invalid', record: addressable(1, { at: 403_702, kind: K.article, slot: 'a/b', body: { title: 'x', content: 'x' } }) },
-    { name: 'a list of people: valid', record: addressable(1, { at: 403_710, kind: K.list, slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people' } }) },
-    { name: 'a list that doesn\'t say what it\'s of: invalid', record: addressable(1, { at: 403_711, kind: K.list, slot: 'things', body: { name: 'Things' } }) },
-    { name: 'Ivy on that list, the slot made from the list and her: valid', record: from('list-item', 403_712, { list: formatAddress(id, K.list, 'cryptographers'), subject: ivy.identity, position: 1000, content: 'Explains lattices with pictures.' }) },
-    { name: 'a book on the list, before her: valid', record: from('list-item', 403_713, { list: formatAddress(id, K.list, 'cryptographers'), subject: 'urn:isbn:9780765382030', position: 500 }) },
-    { name: 'an item at the slot of a reaction to the same thing, made without the list: invalid', record: addressable(1, { at: 403_714, kind: K['list-item'], slot: subjectSlot(ivy.identity), body: { list: formatAddress(id, K.list, 'cryptographers'), subject: ivy.identity } }) },
-    { name: 'an item on a list that\'s a web page: invalid, as a list is an address', record: from('list-item', 403_715, { list: 'https://example.com/list', subject: ivy.identity }) },
+    { name: 'a list of people, in its order: valid', record: addressable(1, { at: 403_710, kind: K.list, slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', items: [{ subject: ivy.identity, content: 'Explains lattices with pictures.' }, { subject: id }] } }) },
+    { name: 'a list that doesn\'t say what it\'s of: invalid', record: addressable(1, { at: 403_711, kind: K.list, slot: 'things', body: { name: 'Things', items: [] } }) },
+    { name: 'a list with nothing on it yet: valid', record: addressable(1, { at: 403_712, kind: K.list, slot: 'books-to-read', body: { name: 'To read', type: 'books', items: [] } }) },
+    { name: 'a list that doesn\'t say what\'s on it: invalid', record: addressable(1, { at: 403_713, kind: K.list, slot: 'nothing', body: { name: 'Nothing', type: 'books' } }) },
+    { name: 'a playlist with a song on it twice, once by its page elsewhere: valid', record: addressable(1, { at: 403_801, kind: K.list, slot: 'road-trip', body: { name: 'Road trip', type: 'playlist', items: [{ subject: uriOf(track) }, { subject: 'https://musicbrainz.org/recording/3ab07ea4-22fa-4b2c-8a2a-2a4b3f9f1d11' }, { subject: uriOf(track) }] } }) },
     { name: 'a label of Ivy\'s post, with the version seen: valid', record: from('label', 403_720, { subject: ivyPostAddress, words: ['spoiler', 'long-read'], refs: [refOf(ivyPost)] }) },
     { name: 'a label without words: invalid, as it\'s deleted instead', record: from('label', 403_721, { subject: ivyPostAddress, words: [] }) },
     { name: 'a label with a capital: invalid', record: from('label', 403_722, { subject: ivyPostAddress, words: ['Spoiler'] }) },
@@ -1399,6 +1398,8 @@ function keyVectors() {
     { name: 'a tip that doesn\'t say to whom: invalid', record: regular(1, { at: 403_744, kind: K.tip, body: { subject: ivyPostAddress, paid: { amount: 500, currency: 'USD' } } }) },
     // To hear, watch and read.
     { name: 'a track, with who made it and what it may be used for: valid', record: track },
+    { name: 'an album, with a guest on one of its songs, and the song that\'s out by itself: valid', record: own('album', 403_808, 'snow', { title: 'Snow', credits: [{ name: 'Ivy Moss', role: 'artist', uri: ivy.identity }], tracks: [{ title: 'Snow on the line', audio: sound }, { title: 'Thaw', audio: { ...sound, ...mediaFile('thaw.ogg', 'audio/ogg', 3_904_512) }, credits: [{ name: 'Ivy Moss', role: 'artist', uri: ivy.identity }, { name: 'Heidi', role: 'artist', uri: id }] }], image: cover, topics: ['folk'] }) },
+    { name: 'an album with nothing on it: invalid', record: own('album', 403_809, 'silence', { title: 'Silence', credits: [{ name: 'Heidi' }], tracks: [] }) },
     { name: 'a track whose credits are empty: invalid', record: own('music-track', 403_802, 't2nocreditsxa', { title: 'Hum', credits: [], audio: sound }) },
     { name: 'a track whose audio is only a URL: invalid', record: own('music-track', 403_803, 't2nohashxyzab', { title: 'Hum', credits: [{ name: 'Heidi' }], audio: { url: 'https://files.example.com/hum.ogg' } }) },
     { name: 'a podcast: valid', record: podcast },
@@ -1846,8 +1847,11 @@ function keyVectors() {
     { name: 'posts mentioning a Nostr account, by its nostr: URI', query: { where: { kind: K.post, 'body.mentions': FIATJAF } } },
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
     // Kinds that others' records are joined to.
-    { name: 'what\'s on a list, in its order', query: { where: { kind: K['list-item'], author: id, 'body.list': formatAddress(id, K.list, 'cryptographers') }, sort: { 'body.position': 1 } } },
-    { name: 'posts by the people on a list', query: { where: { kind: K.post, author: { $in: { $from: { kind: K['list-item'], author: id, 'body.list': formatAddress(id, K.list, 'cryptographers') }, $select: 'body.subject' } } } } },
+    { name: 'the lists that Ivy is on', query: { where: { kind: K.list, 'body.items.subject': ivy.identity } } },
+    { name: 'a playlist with the tracks on it', query: { where: { kind: K.list, author: id, slot: 'road-trip' }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.items.subject' } } } }] } },
+    { name: 'the album that a track is on, by its sound', query: { where: { kind: K.album, 'body.tracks.audio.cid': sound.cid } } },
+    { name: 'albums as someone types the name of a song on them', query: { where: { kind: K.album, 'body.tracks.title': { $prefix: 'tha' } } } },
+    { name: 'posts by the people on a list', query: { where: { kind: K.post, author: { $in: { $from: { kind: K.list, author: id, slot: 'cryptographers' }, $select: 'body.items.subject' } } } } },
     { name: 'votes for a poll\'s second option', query: { where: { kind: K['poll-vote'], 'body.choices': 1 } } },
     { name: 'events on from the 17th up to the 26th, the first first: one without an end too, but not one over by then', query: { where: { kind: K['calendar-event'], 'body.start': { $lt: '2027-01-26T00:00:00.000Z' }, $or: [{ 'body.end': { $gt: '2027-01-17T00:00:00.000Z' } }, { 'body.start': { $gte: '2027-01-17T00:00:00.000Z' } }] }, sort: { 'body.start': 1 } } },
     { name: 'events on the 25th: the one that started the day before', query: { where: { kind: K['calendar-event'], 'body.start': { $lt: '2027-01-26T00:00:00.000Z' }, $or: [{ 'body.end': { $gt: '2027-01-25T00:00:00.000Z' } }, { 'body.start': { $gte: '2027-01-25T00:00:00.000Z' } }] } } },

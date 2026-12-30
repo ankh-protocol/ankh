@@ -63,8 +63,8 @@ apps share. One query gets every pack on it, which is all that a picker needs:
 { "where": {
     "kind": "<emoji-pack>",
     "meta.uri": { "$in": {
-      "$from": { "kind": "<list-item>", "author": "<me>", "body.list": "ankh:did:key:uoCQVf6g…tppw/<list>/emoji-packs" },
-      "$select": "body.subject" } } } }
+      "$from": { "kind": "<list>", "author": "<me>", "slot": "emoji-packs" },
+      "$select": "body.items.subject" } } } }
 ```
 
 - An emoji that someone wants by itself goes in a pack of their own, on the same list.
@@ -82,7 +82,7 @@ add an emoji keep only one of them.
 | --- | --- |
 | **Packs with an emoji** seen in a post | `{"kind": <emoji-pack>, "body.emojis.cid": <cid>}` |
 | Packs by a word in their name, or an emoji's | `{"kind": <emoji-pack>, "$text": "blobcat"}` |
-| How many use one | `{"kind": <list-item>, "body.subject": <uri>}`, counted |
+| How many use one | `{"kind": <list>, "slot": "emoji-packs", "body.items.subject": <uri>}`, counted |
 
 ## Definition
 

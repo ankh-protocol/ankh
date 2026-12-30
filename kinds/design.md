@@ -26,7 +26,7 @@ In short:
 - **A kind's `name` says what it is without its page**, as people see it alone: a signer
   asks whether an app may sign one. So it's `podcast-episode`, as an `episode` could be of
   anything. Lowercase, with hyphens.
-- **A part of something starts with what it's part of**: `list-item`, `poll-vote`,
+- **A part of something starts with what it's part of**: `badge-award`, `poll-vote`,
   `app-release`. What everyone calls it stays as it is (`post`, `message`, `rsvp`).
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
   what they hold (`image`, `poll`, `link`).
@@ -66,6 +66,10 @@ In short:
     is for people, records and the rest of the web alike. The URI itself may
     not fit a slot.
   - If there's one for each target in each place, it's made `from` both: a [Standing](standing.md).
+
+- **Several things that belong together go in one record**, as the songs of an [Album](album.md) and what's on
+  a [List](list.md) do: it comes whole, in its order, with one signature. Each has a record of its own only if
+  they're many without end, or change all the time from several devices, as with a [Follow](follow.md).
 
 | Pattern | Slot | Examples |
 | --- | --- | --- |

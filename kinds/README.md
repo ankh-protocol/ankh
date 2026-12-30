@@ -60,13 +60,12 @@ those of them.
 
 ## Lists and badges
 
-A list has a record for each thing on it, so two devices can add to it at once. Playlists,
-magazines, calendars and shelves are lists too, each by its [type](list.md#fields).
+A list is one record, with all that's on it. Playlists, magazines, calendars and shelves are lists too,
+each by its [type](list.md#fields).
 
 | Kind | Is | Read by |
 | --- | --- | --- |
-| [`list`](list.md) | A list of people, records or anything else: what it's called and is for | everyone |
-| [`list-item`](list-item.md) | One thing on a list | everyone |
+| [`list`](list.md) | A list of people, records or anything else | everyone |
 | [`private-bookmark`](private-bookmark.md) | Something someone wants to find again | its author |
 | [`badge`](badge.md) | Something to award people | everyone |
 | [`badge-award`](badge-award.md) | That someone has earned a badge | everyone |
@@ -97,12 +96,13 @@ What happens at a time, from a call to a festival, and what's shown as it happen
 
 ## Music, podcasts and books
 
-What people listen to, watch and read, and what they think of it. Albums, playlists, magazines
+What people listen to, watch and read, and what they think of it. Playlists, magazines
 and shelves are [List](list.md)s of these.
 
 | Kind | Is | Read by |
 | --- | --- | --- |
-| [`music-track`](music-track.md) | A song, or another piece of music | everyone |
+| [`music-track`](music-track.md) | A song, or another piece of music, that came out by itself | everyone |
+| [`album`](album.md) | Songs that came out together, all in it | everyone |
 | [`podcast`](podcast.md) | A show with episodes | everyone |
 | [`podcast-episode`](podcast-episode.md) | One episode of a podcast | everyone |
 | [`publication`](publication.md) | A book, an issue of a magazine, or another work with pages | everyone |
