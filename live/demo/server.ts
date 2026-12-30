@@ -45,8 +45,8 @@ export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0
     live: {},
   });
   await relay.listen();
-  // The same port as the relay's, but of UDP.
-  const transport = await serveTransport(relay.live!, { port: at, host, url: transportUrl });
+  // The same port as the relay's, but of UDP. Where the relay is reached at another URL, it's only there if it's said where.
+  const transport = relayUrl !== undefined && transportUrl === undefined ? undefined : await serveTransport(relay.live!, { port: at, host, url: transportUrl });
 
   const server = createServer((req, res) => {
     void (async () => {
@@ -72,7 +72,7 @@ export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0
     close: async () => {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-      transport.close();
+      transport?.close();
       await relay.close();
     },
   };

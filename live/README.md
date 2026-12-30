@@ -31,6 +31,7 @@ npm run measure:loss # what a bad network does to each transport (Linux, with tc
 - It's over WebTransport where it can be, which **Look inside** says. `?websocket` in the address
   is without it, to compare. Most proxies and tunnels don't pass WebTransport on: UDP port 8791
   has to be reached itself, at what `--transport-url https://…:8791` says, with `--host 0.0.0.0`.
+  With `--relay-url` alone, it's over WebSockets.
 
 ## How it works
 
