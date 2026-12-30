@@ -278,14 +278,14 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     const { author, bound } = whose(req, FILE_OPERATIONS.upload);
     const { files: asked, from } = readKeepRequest(await readJson(req, bound), { loopback: c.loopback });
     const one = ({ cid, size }: { cid: string; size: number }): KeepState => {
-      if (!isCid(cid)) return { cid, state: 'refused', error: 'unsupported' };
+      if (!isCid(cid)) return { cid, state: 'refused', error: { code: 'unsupported' } };
       const file = store.get(cid);
-      if (file && file.size !== size) return { cid, state: 'refused', error: 'invalid' };
+      if (file && file.size !== size) return { cid, state: 'refused', error: { code: 'invalid' } };
       if (file && store.kept(author, cid)) return { cid, state: 'kept' };
       const fetching = fetches.get(cid);
       if (fetching?.by.has(author)) return { cid, state: 'fetching' };
-      const error = refusal(author, cid, size);
-      if (error) return { cid, state: 'refused', error };
+      const code = refusal(author, cid, size);
+      if (code) return { cid, state: 'refused', error: { code } };
       if (file) {
         store.keep(author, cid, o.now());
         return { cid, state: 'kept' };

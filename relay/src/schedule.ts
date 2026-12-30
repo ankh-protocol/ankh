@@ -5,7 +5,7 @@
 // reads records can find them. The rules are the store's (ref/src/store.ts):
 // `hold` says what may be scheduled, and `release` publishes it.
 
-import { errorResponse, fail, publishResponse, timeOf, timestamp, type AnkhRecord, type ErrorBody, type PublishRequest, type PutResult, type RelayLimits, type Store } from '../../ref/src/index.ts';
+import { errorResponse, fail, publishResponse, timeOf, timestamp, type AnkhRecord, type ErrorBody, type Failure, type PublishRequest, type PutResult, type RelayLimits, type Store } from '../../ref/src/index.ts';
 import type { SqliteBackend } from './sqlite.ts';
 
 /** How long one that failed stays in the list: the least a relay may keep it (07 §7.2). */
@@ -23,7 +23,7 @@ export interface StoredScheduled {
   key: string;
   request: PublishRequest;
   /** Why it failed, and when. */
-  error?: ErrorBody;
+  error?: Failure;
   failed?: string;
 }
 
@@ -32,7 +32,7 @@ export interface ListedScheduled {
   id: string;
   kind: string;
   time: string;
-  error?: ErrorBody;
+  error?: Failure;
 }
 
 export class Scheduler {
@@ -128,7 +128,7 @@ export class Scheduler {
       if (!('duplicate' in result)) this.published(record);
       return;
     }
-    const error = result ? (publishResponse(s.id, result).body as ErrorBody) : errorResponse('error', 'the relay failed').body;
+    const { error } = result ? (publishResponse(s.id, result).body as ErrorBody) : errorResponse('failed', 'the relay failed').body;
     this.backend.putScheduled({ ...s, error, failed: timestamp(this.store.now()) });
   }
 

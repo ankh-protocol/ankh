@@ -48,7 +48,7 @@ async function ask(url: string, init: RequestInit = {}): Promise<unknown> {
   const res = await bounded(url, init);
   const body: unknown = await res.json().catch(() => undefined);
   if (res.ok) return body;
-  throw new RelayError(url, isObject(body) && typeof body.error === 'string' ? (body as { error: string }) : { error: 'error', message: `it answered ${res.status}` });
+  throw RelayError.from(url, body, `it answered ${res.status}`);
 }
 
 /** What went wrong, in words. `fetch` says only that it failed, and has why in its cause. */
@@ -252,7 +252,7 @@ export class FileRelay {
     const answer = await this.signed('/files', json({ files }));
     const states = (isObject(answer) && Array.isArray(answer.files) ? answer.files : []) as KeepState[];
     const refused = states.find((s) => s.state === 'refused');
-    if (refused?.state === 'refused') throw new Error(`${new URL(this.url).host} won't take ${refused.cid}: ${refused.error}`);
+    if (refused?.state === 'refused') throw new Error(`${new URL(this.url).host} won't take ${refused.cid}: ${refused.error.code}`);
     const kept = new Set(states.filter((s) => s.state === 'kept').map((s) => s.cid));
     return new Set(files.map((f) => f.cid).filter((cid) => !kept.has(cid)));
   }

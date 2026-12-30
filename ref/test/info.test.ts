@@ -65,7 +65,7 @@ test('a record goes by the first rule that matches it, and is refused if none do
   assert.equal(code(s.publish(record(ben, { at: 4, body: text('hi') }))), 'restricted');
   const essay = record(ann, { slot: 'a', at: 5 });
   const refused = s.publish(essay);
-  assert.deepEqual(publishResponse(essay.id, refused), { status: 403, body: { error: 'refused', message: 'none of this relay\'s rules takes this record' } });
+  assert.deepEqual(publishResponse(essay.id, refused), { status: 403, body: { error: { code: 'refused', message: 'none of this relay\'s rules takes this record' } } });
 });
 
 test('a record is at most 65,536 bytes, unless its rule says more or less, or it is taken whatever the rules say (10 §1.1)', () => {

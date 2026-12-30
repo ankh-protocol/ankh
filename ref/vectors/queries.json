@@ -4987,8 +4987,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          }
         }
       }
     },
@@ -5094,8 +5096,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          }
         }
       }
     },
@@ -5118,8 +5122,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          }
         }
       }
     },
@@ -5201,8 +5207,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions lacks that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm, which must be sent whether or not the relay has it"
+          }
         }
       }
     },
@@ -5264,8 +5272,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions: the record doesn't need that of bafkreib5igacjentwtvkrci2w3e24czh6at3pllylb77qlhxz74rdr4eky"
+          "error": {
+            "code": "invalid",
+            "message": "definitions: the record doesn't need that of bafkreib5igacjentwtvkrci2w3e24czh6at3pllylb77qlhxz74rdr4eky"
+          }
         }
       }
     },
@@ -5323,8 +5333,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions: that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm is there twice"
+          "error": {
+            "code": "invalid",
+            "message": "definitions: that of bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm is there twice"
+          }
         }
       }
     },
@@ -5349,8 +5361,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions lacks that of bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y, which must be sent whether or not the relay has it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions lacks that of bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y, which must be sent whether or not the relay has it"
+          }
         }
       }
     },
@@ -5439,8 +5453,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definition.body.fields.n: text indexes strings and arrays of strings"
+          "error": {
+            "code": "invalid",
+            "message": "definition.body.fields.n: text indexes strings and arrays of strings"
+          }
         }
       }
     },
@@ -5505,8 +5521,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions lacks that of bafkreieiecbnubol7r5rxfvi5mchvldfjbtmbxbktlvez6y77ocsftyv2m, which must be sent whether or not the relay has it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions lacks that of bafkreieiecbnubol7r5rxfvi5mchvldfjbtmbxbktlvez6y77ocsftyv2m, which must be sent whether or not the relay has it"
+          }
         }
       }
     },
@@ -5542,8 +5560,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions lacks that of bafkreihdbxnjbzamofe5g256oy4xutmppz6is4hnibiokmzwcnsx4ffnk4, which must be sent whether or not the relay has it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions lacks that of bafkreihdbxnjbzamofe5g256oy4xutmppz6is4hnibiokmzwcnsx4ffnk4, which must be sent whether or not the relay has it"
+          }
         }
       }
     },
@@ -5660,8 +5680,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "a regular record replaces nothing"
+          "error": {
+            "code": "invalid",
+            "message": "a regular record replaces nothing"
+          }
         }
       }
     },
@@ -5696,8 +5718,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "replaces must be the id of a version, or null"
+          "error": {
+            "code": "invalid",
+            "message": "replaces must be the id of a version, or null"
+          }
         }
       }
     },
@@ -5752,8 +5776,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "a request to publish has record, definitions and replaces, not id"
+          "error": {
+            "code": "invalid",
+            "message": "a request to publish has record, definitions and replaces, not id"
+          }
         }
       }
     },
@@ -5775,8 +5801,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "definitions must be an array: send the definition of the record's kind with it"
+          "error": {
+            "code": "invalid",
+            "message": "definitions must be an array: send the definition of the record's kind with it"
+          }
         }
       }
     },
@@ -5818,8 +5846,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "a request to publish has record, definitions and replaces, not relays"
+          "error": {
+            "code": "invalid",
+            "message": "a request to publish has record, definitions and replaces, not relays"
+          }
         }
       }
     }
@@ -5936,9 +5966,11 @@
       "expected": {
         "status": 409,
         "body": {
-          "error": "conflict",
-          "message": "the current version isn't the one this replaces, or is dated after it",
-          "current": "bafkreiethaevo47lu4gk7fdxlziomgtus2e7fv6x5qiewrij63myymoimm"
+          "error": {
+            "code": "conflict",
+            "message": "the current version isn't the one this replaces, or is dated after it",
+            "current": "bafkreiethaevo47lu4gk7fdxlziomgtus2e7fv6x5qiewrij63myymoimm"
+          }
         }
       }
     },
@@ -5962,9 +5994,11 @@
       "expected": {
         "status": 409,
         "body": {
-          "error": "conflict",
-          "message": "the current version isn't the one this replaces, or is dated after it",
-          "current": "bafkreiethaevo47lu4gk7fdxlziomgtus2e7fv6x5qiewrij63myymoimm"
+          "error": {
+            "code": "conflict",
+            "message": "the current version isn't the one this replaces, or is dated after it",
+            "current": "bafkreiethaevo47lu4gk7fdxlziomgtus2e7fv6x5qiewrij63myymoimm"
+          }
         }
       }
     },
@@ -6037,9 +6071,11 @@
       "expected": {
         "status": 409,
         "body": {
-          "error": "conflict",
-          "message": "the current version isn't the one this replaces, or is dated after it",
-          "current": "bafkreibwb3qqwrxg3ag6l7lu7locflbhhfdrkheadl3odu22akok2s4dfe"
+          "error": {
+            "code": "conflict",
+            "message": "the current version isn't the one this replaces, or is dated after it",
+            "current": "bafkreibwb3qqwrxg3ag6l7lu7locflbhhfdrkheadl3odu22akok2s4dfe"
+          }
         }
       }
     },
@@ -6107,8 +6143,10 @@
       "expected": {
         "status": 401,
         "body": {
-          "error": "auth-required",
-          "message": "replaces is for those who may read the record"
+          "error": {
+            "code": "auth-required",
+            "message": "replaces is for those who may read the record"
+          }
         }
       }
     },
@@ -6132,8 +6170,10 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "restricted",
-          "message": "replaces is for those who may read the record"
+          "error": {
+            "code": "restricted",
+            "message": "replaces is for those who may read the record"
+          }
         }
       }
     },
@@ -6225,8 +6265,10 @@
       "expected": {
         "status": 410,
         "body": {
-          "error": "deleted",
-          "message": "the record was deleted"
+          "error": {
+            "code": "deleted",
+            "message": "the record was deleted"
+          }
         }
       }
     },
@@ -6294,8 +6336,10 @@
       "expected": {
         "status": 410,
         "body": {
-          "error": "deleted",
-          "message": "the address was deleted after it was first published"
+          "error": {
+            "code": "deleted",
+            "message": "the address was deleted after it was first published"
+          }
         }
       }
     },
@@ -6360,8 +6404,10 @@
       "expected": {
         "status": 410,
         "body": {
-          "error": "deleted",
-          "message": "its author's records, or those of someone who may delete it, were deleted after it was published"
+          "error": {
+            "code": "deleted",
+            "message": "its author's records, or those of someone who may delete it, were deleted after it was published"
+          }
         }
       }
     },
@@ -6386,8 +6432,10 @@
       "expected": {
         "status": 410,
         "body": {
-          "error": "deleted",
-          "message": "its author's records, or those of someone who may delete it, were deleted after it was published"
+          "error": {
+            "code": "deleted",
+            "message": "its author's records, or those of someone who may delete it, were deleted after it was published"
+          }
         }
       }
     }
@@ -6444,16 +6492,18 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "challenge-required",
-          "message": "this relay asks for 16 bits of work by hashwx",
-          "challenges": [
-            {
-              "type": "work",
-              "alg": "hashwx",
-              "id": "bafkreib7qwhrqhvzy5li6qg7jchav36db4y3g2eak6wwslsiejxz4ttnfa",
-              "bits": 16
-            }
-          ]
+          "error": {
+            "code": "challenge-required",
+            "message": "this relay asks for 16 bits of work by hashwx",
+            "challenges": [
+              {
+                "type": "work",
+                "alg": "hashwx",
+                "id": "bafkreib7qwhrqhvzy5li6qg7jchav36db4y3g2eak6wwslsiejxz4ttnfa",
+                "bits": 16
+              }
+            ]
+          }
         }
       }
     },
@@ -6579,8 +6629,10 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "refused",
-          "message": "none of this relay's rules takes this record"
+          "error": {
+            "code": "refused",
+            "message": "none of this relay's rules takes this record"
+          }
         }
       }
     },
@@ -6603,8 +6655,10 @@
       "expected": {
         "status": 413,
         "body": {
-          "error": "too-large",
-          "message": "such records are at most 4096 bytes in canonical form"
+          "error": {
+            "code": "too-large",
+            "message": "such records are at most 4096 bytes in canonical form"
+          }
         }
       }
     },
@@ -6626,16 +6680,18 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "challenge-required",
-          "message": "this relay asks for 8 bits of work by hashwx",
-          "challenges": [
-            {
-              "type": "work",
-              "alg": "hashwx",
-              "id": "bafkreidytw2ghrfdaonoq2julh75mfhjjkao62igp3vv33kq6nrdklnlbm",
-              "bits": 8
-            }
-          ]
+          "error": {
+            "code": "challenge-required",
+            "message": "this relay asks for 8 bits of work by hashwx",
+            "challenges": [
+              {
+                "type": "work",
+                "alg": "hashwx",
+                "id": "bafkreidytw2ghrfdaonoq2julh75mfhjjkao62igp3vv33kq6nrdklnlbm",
+                "bits": 8
+              }
+            ]
+          }
         }
       }
     },
@@ -6684,8 +6740,10 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "future",
-          "message": "the record is dated more than ten minutes from now"
+          "error": {
+            "code": "future",
+            "message": "the record is dated more than ten minutes from now"
+          }
         }
       }
     },
@@ -6735,8 +6793,10 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "restricted",
-          "message": "a record is scheduled by its author"
+          "error": {
+            "code": "restricted",
+            "message": "a record is scheduled by its author"
+          }
         }
       }
     },
@@ -6761,8 +6821,10 @@
       "expected": {
         "status": 400,
         "body": {
-          "error": "invalid",
-          "message": "the record's time has come: publish it instead"
+          "error": {
+            "code": "invalid",
+            "message": "the record's time has come: publish it instead"
+          }
         }
       }
     },
@@ -6808,8 +6870,10 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "future",
-          "message": "records are scheduled at most 90 days ahead"
+          "error": {
+            "code": "future",
+            "message": "records are scheduled at most 90 days ahead"
+          }
         }
       }
     },
@@ -6964,9 +7028,11 @@
       "expected": {
         "status": 409,
         "body": {
-          "error": "conflict",
-          "message": "the current version isn't the one this replaces, or is dated after it",
-          "current": "bafkreiacddxwuzjprn4x7eginixz63nc356ab4kaguy3yvbuk44udbg3yq"
+          "error": {
+            "code": "conflict",
+            "message": "the current version isn't the one this replaces, or is dated after it",
+            "current": "bafkreiacddxwuzjprn4x7eginixz63nc356ab4kaguy3yvbuk44udbg3yq"
+          }
         }
       }
     },
@@ -7089,8 +7155,10 @@
       "expected": {
         "status": 403,
         "body": {
-          "error": "key-revoked",
-          "message": "the key was compromised, so nothing more is taken from it"
+          "error": {
+            "code": "key-revoked",
+            "message": "the key was compromised, so nothing more is taken from it"
+          }
         }
       }
     }

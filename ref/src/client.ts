@@ -3,7 +3,7 @@
 
 import { cidOf, fail, isObject } from './codec.ts';
 import type { Challenge } from './challenge.ts';
-import { queryTarget, type ErrorBody, type PublishBody } from './http.ts';
+import { queryTarget, type Failure, type PublishBody } from './http.ts';
 import { readInfo, ruleFor, type FullInfo } from './info.ts';
 import type { KindLookup } from './kinds.ts';
 import { publishRequest } from './publish.ts';
@@ -17,12 +17,18 @@ export class RelayError extends Error {
   readonly challenges: Challenge[];
   /** With `conflict`: the version that is current (07 §2.1). */
   readonly current?: string;
-  constructor(relay: string, body: Partial<Omit<ErrorBody, 'error'>> & { error: string }) {
-    super(body.message ?? body.error);
+  constructor(relay: string, error: Omit<Failure, 'code'> & { code: string }) {
+    super(error.message ?? error.code);
     this.relay = relay;
-    this.code = body.error;
-    this.challenges = body.challenges ?? [];
-    if (body.current !== undefined) this.current = body.current;
+    this.code = error.code;
+    this.challenges = error.challenges ?? [];
+    if (error.current !== undefined) this.current = error.current;
+  }
+
+  /** From the body a relay refused a request with, or `otherwise` in words if that isn't an error (07 §1.6). */
+  static from(relay: string, body: unknown, otherwise: string): RelayError {
+    const error = isObject(body) ? body.error : undefined;
+    return new RelayError(relay, isObject(error) && typeof error.code === 'string' ? (error as unknown as Failure) : { code: 'failed', message: otherwise });
   }
 
   /** The work that would do instead of anything else, if it asks for some that this version can do, of no more than `most` (10 §2). */
@@ -65,11 +71,11 @@ export class RelayClient {
       res = await this.fetch(this.url + target, { ...init, signal, headers: { ...init.headers, ...(auth === undefined ? {} : { Authorization: auth }) } });
     } catch (e) {
       if (signal?.aborted) throw e;
-      throw new RelayError(this.url, { error: 'unavailable', message: `${this.url} doesn't answer` });
+      throw new RelayError(this.url, { code: 'unavailable', message: `${this.url} doesn't answer` });
     }
     if (res.ok) return res;
     const body: unknown = await res.json().catch(() => undefined);
-    throw new RelayError(this.url, isObject(body) && typeof body.error === 'string' ? (body as unknown as ErrorBody) : { error: 'error', message: `${this.url} answered ${res.status}` });
+    throw RelayError.from(this.url, body, `${this.url} answered ${res.status}`);
   }
 
   /** What it says of itself (10 §1). */
@@ -96,7 +102,7 @@ export class RelayClient {
       ? this.request(target, { headers, cache: 'no-store' }, o)
       : this.request('/query', { method: 'POST', body: JSON.stringify(query), headers: { ...headers, 'Content-Type': 'application/json' }, cache: 'no-store' }, o));
     const body: unknown = await res.json();
-    if (!isObject(body) || !Array.isArray(body.records)) return fail('error', `${this.url} answered with no records`);
+    if (!isObject(body) || !Array.isArray(body.records)) return fail('failed', `${this.url} answered with no records`);
     return { records: body.records as AnkhRecord[], included: Array.isArray(body.included) ? (body.included as AnkhRecord[]) : [] };
   }
 
@@ -127,7 +133,7 @@ export class RelayClient {
         const event = field('event');
         if (event === 'record') take(JSON.parse(field('data')) as AnkhRecord);
         else if (event === 'live') o.live?.();
-        else if (event === 'closed') throw new RelayError(this.url, JSON.parse(field('data')) as ErrorBody);
+        else if (event === 'closed') throw RelayError.from(this.url, JSON.parse(field('data')), `${this.url} ended the subscription`);
       }
     }
   }

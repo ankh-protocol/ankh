@@ -43,7 +43,7 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
     if (method !== 'HEAD') assertAnswer(method, path, res.status, type, json);
     if (json !== undefined && path !== '/openapi.json') assertDescribed(res.headers, json, `${method} ${path} ${res.status}`);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
-    return { status: res.status, headers: res.headers, text: body, json, error: json?.error };
+    return { status: res.status, headers: res.headers, text: body, json, error: json?.error?.code };
   };
   const publish = (e: Parameters<typeof publishRequest>[0]) => call('POST', '/records', { body: JSON.stringify(publishRequest(e, testKinds)) });
   for (const p of people) assert.equal((await publish(p.issue(0))).status, 201);
@@ -70,7 +70,7 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
 
   // Refused as any request to a relay is (09 §7).
   const missing = await r.put('ben\'s', { as: ben });
-  assert.deepEqual([missing.status, missing.error, missing.json.key], [409, 'key-missing', ben.signing(0).id]);
+  assert.deepEqual([missing.status, missing.error, missing.json.error.key], [409, 'key-missing', ben.signing(0).id]);
   assert.equal((await r.publish(ben.issue(0))).status, 201);
   assert.equal((await r.put('ben\'s', { as: ben })).status, 201);
   assert.equal((await r.call('PUT', pathOf('x'), { body: 'x' })).status, 401);

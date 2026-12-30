@@ -82,7 +82,7 @@ class Refusal extends Error {
   readonly response: Response<ErrorBody>;
   readonly headers: Record<string, string>;
   constructor(response: Response<ErrorBody>, headers: Record<string, string> = {}) {
-    super(response.body.message ?? response.body.error);
+    super(response.body.error.message ?? response.body.error.code);
     this.response = response;
     this.headers = headers;
   }
@@ -113,7 +113,7 @@ function decompress(body: Buffer, e: string, max: number): Buffer {
   if (e === 'zstd') return zlib.zstdDecompressSync(body, o);
   if (e === 'br') return zlib.brotliDecompressSync(body, o);
   if (e === 'gzip') return zlib.gunzipSync(body, o);
-  throw new Refusal({ status: 415, body: { error: 'invalid', message: `this relay takes request bodies in ${ENCODINGS.join(', ')}` } }, { 'Accept-Encoding': ENCODINGS.join(', ') });
+  throw new Refusal({ status: 415, body: { error: { code: 'invalid', message: `this relay takes request bodies in ${ENCODINGS.join(', ')}` } } }, { 'Accept-Encoding': ENCODINGS.join(', ') });
 }
 
 /** A stream that compresses an event stream; the relay flushes it after each stored record, at `live`, and after each message that follows (07 §1.3). */
@@ -575,7 +575,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (!block) throw new Refusal(errorResponse('not-found', 'this relay has no definition with this CID'), { 'Cache-Control': 'no-cache' });
     const { headers: asked } = req;
     const { status, headers, start, end } = fileAnswer(cid, { size: block.length, type: DEFINITION_TYPE }, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
-    if (status === 416) throw new Refusal({ status, body: { error: 'invalid', message: 'the file has no such range' } }, headers);
+    if (status === 416) throw new Refusal({ status, body: { error: { code: 'invalid', message: 'the file has no such range' } } }, headers);
     let bytes: Buffer = Buffer.from(block.subarray(start, end));
     const encoding = status === 200 && bytes.length >= COMPRESS_FROM ? acceptedEncoding(asked['accept-encoding']) : undefined;
     if (encoding) {
@@ -631,22 +631,22 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (filesAlone && /^\/(query|count|scheduled|push)(\/|$)/.test(path)) throw refuse('unsupported', 'this relay is for files alone');
     if (path.startsWith('/scheduled/')) {
       const allowed = ['GET', 'HEAD', 'DELETE'];
-      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/scheduled/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: `/scheduled/ takes ${allowed.join(', ')}` } } }, { Allow: allowed.join(', ') });
       return scheduled(req, res, url, path.slice('/scheduled/'.length));
     }
     if (path.startsWith('/push/')) {
-      if (req.method !== 'DELETE') throw new Refusal({ status: 405, body: { error: 'invalid', message: '/push/ takes DELETE' } }, { Allow: 'DELETE' });
+      if (req.method !== 'DELETE') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/push/ takes DELETE' } } }, { Allow: 'DELETE' });
       return registrations(req, res, url, path.slice('/push/'.length));
     }
     if (path.startsWith('/challenges/')) {
       const allowed = ['GET', 'HEAD', 'POST'];
-      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `/challenges/ takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+      if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: `/challenges/ takes ${allowed.join(', ')}` } } }, { Allow: allowed.join(', ') });
       return challenge(req, res, path.slice('/challenges/'.length));
     }
     const description = described.at(path);
     const allowed = description ? ['GET', 'HEAD'] : methods[path];
-    if (!allowed) throw new Refusal({ status: 404, body: { error: 'invalid', message: 'no such endpoint' } });
-    if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: 'invalid', message: `${path} takes ${allowed.join(', ')}` } }, { Allow: allowed.join(', ') });
+    if (!allowed) throw new Refusal({ status: 404, body: { error: { code: 'invalid', message: 'no such endpoint' } } });
+    if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: `${path} takes ${allowed.join(', ')}` } } }, { Allow: allowed.join(', ') });
     if (description) return send(req, res, 200, description.body, { 'Content-Type': description.type, 'Cache-Control': 'public, max-age=300' });
     switch (path) {
       case '/info':
@@ -700,9 +700,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         return send(req, res, r.status, r.body, { ...always, ...(r.status === 401 ? { 'WWW-Authenticate': 'Ankh' } : {}) });
       }
       // What checks JSON calls itself for each level of it, so this is JSON nested deeper than the stack goes.
-      if (err instanceof RangeError && /call stack/.test(err.message)) return send(req, res, 400, { error: 'invalid', message: 'nested too deeply' });
+      if (err instanceof RangeError && /call stack/.test(err.message)) return send(req, res, 400, { error: { code: 'invalid', message: 'nested too deeply' } });
       console.error(err);
-      send(req, res, 500, { error: 'error', message: 'the relay failed' }, always);
+      send(req, res, 500, { error: { code: 'failed', message: 'the relay failed' } }, always);
     });
   });
 

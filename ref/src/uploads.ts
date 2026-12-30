@@ -43,7 +43,7 @@ export interface KeepRequest {
 }
 
 /** What became of one file of a request to keep it (14 §4). */
-export type KeepState = { cid: string; state: 'kept' | 'fetching' | 'missing' } | { cid: string; state: 'refused'; error: ErrorCode };
+export type KeepState = { cid: string; state: 'kept' | 'fetching' | 'missing' } | { cid: string; state: 'refused'; error: { code: ErrorCode } };
 
 const MIRROR = compilePattern(MIRROR_PATTERN);
 const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;

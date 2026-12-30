@@ -96,10 +96,11 @@ freshness is the relay's choice.
 ### 1.6 Errors
 
 ```json error
-{ "error": "key-missing", "message": "publish the key record first", "key": "bafkreig3y…3ekm" }
+{ "error": { "code": "key-missing", "message": "publish the key record first", "key": "bafkreig3y…3ekm" } }
 ```
 
-Clients act on `error`. `message` is optional.
+Clients act on `code`. `message` is optional, for people. What else a code comes with
+is in the table.
 
 | Code | Status | Meaning |
 | --- | --- | --- |
@@ -120,7 +121,7 @@ Clients act on `error`. `message` is optional.
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
 | `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [14 §1](14-files.md#1-relays-that-store-files)) |
 | `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations; see `Retry-After` |
-| `error` | `500` | Relay failure; `503` + `Retry-After` if temporary |
+| `failed` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
 HTTP's own errors (`405`, `415`…) use `invalid`. Treat unknown codes by
 status.
@@ -258,7 +259,7 @@ is lost to one that was made without seeing it:
   version that is current:
 
   ```json error
-  { "error": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" }
+  { "error": { "code": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" } }
   ```
 
 - A relay checks this last, in one step with storing the record, so that of
@@ -615,7 +616,7 @@ first:
 ```json scheduled
 { "scheduled": [
   { "id": "bafkreieee5…c8", "kind": "<profile>", "time": "2026-12-24T08:00:00.000Z",
-    "error": { "error": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" } },
+    "error": { "code": "conflict", "message": "another version is current", "current": "bafkreifff6…d9" } },
   { "id": "bafkreiccc3…", "kind": "<post>", "time": "2026-12-31T23:59:59.000Z" }
 ] }
 ```

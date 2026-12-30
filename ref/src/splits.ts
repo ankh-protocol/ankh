@@ -191,7 +191,7 @@ class Pieces {
     this.pieces.forEach((p, i) => {
       if (p.count === 0 || before(p.last, times) || after(p.first, times)) return;
       let held: readonly Entry[] | undefined;
-      const entries = () => (held ??= (read({ ...(i === 0 ? {} : { after: this.pieces[i - 1]!.end! }), ...(p.end ? { upto: p.end } : {}), limit: Infinity }) ?? fail('error', 'what was read once can be read again')).entries);
+      const entries = () => (held ??= (read({ ...(i === 0 ? {} : { after: this.pieces[i - 1]!.end! }), ...(p.end ? { upto: p.end } : {}), limit: Infinity }) ?? fail('failed', 'what was read once can be read again')).entries);
       if (!before(p.first, times) && !after(p.last, times)) {
         runs.push({ count: p.count, first: p.first, last: p.last, hash: p.hash, entries });
         return;

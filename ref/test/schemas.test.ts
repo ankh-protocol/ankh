@@ -96,9 +96,9 @@ test('names have the sections docs/index.md gives them', () => {
   same('On a type', member('type'));
   same('In a query', (n) => member('query')(n) ?? SCHEMAS[n]?.at);
   same('Operators', (n) => (member('operators')(n) ?? member('filter')(n) ?? member('subquery')(n)));
-  same('Errors', (n) => SCHEMAS.error!.properties!.error!.oneOf!.find((x) => x.const === n)?.at);
+  same('Errors', (n) => SCHEMAS.failure!.properties!.code!.oneOf!.find((x) => x.const === n)?.at);
   same("A relay's limits", (n) => SCHEMAS.info!.properties!.limits!.properties![n]?.at);
   assert.deepEqual([...SIGNER_METHODS].sort(), rows("Signers' methods").map(([n]) => n).sort());
   same("Signers' methods", (n) => SCHEMAS['signer-request']!.anyOf!.map((x) => x.properties!.method!).find((x) => x.const === n)?.at);
-  assert.deepEqual(SCHEMAS.error!.properties!.error!.oneOf!.map((x) => x.const), Object.keys(ERROR_STATUS));
+  assert.deepEqual(SCHEMAS.failure!.properties!.code!.oneOf!.map((x) => x.const), Object.keys(ERROR_STATUS));
 });

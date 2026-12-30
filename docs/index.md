@@ -250,8 +250,8 @@ A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [12 §
 | `challenge-required` | Meet a challenge first | [10 §2](../spec/10-policy.md#2-challenges) |
 | `conflict` | The version it replaces isn't the current one | [07 §2.1](../spec/07-relays.md#21-replacing-a-version) |
 | `deleted` | It was deleted | [04 §5](../spec/04-versions.md#5-deletion) |
-| `error` | The relay failed | [07 §1.6](../spec/07-relays.md#16-errors) |
 | `expired` | It has ended | [04 §4](../spec/04-versions.md#4-expiration) |
+| `failed` | The relay failed | [07 §1.6](../spec/07-relays.md#16-errors) |
 | `future` | Its time is too far ahead | [07 §2](../spec/07-relays.md#2-publishing-records), [07 §7.1](../spec/07-relays.md#71-scheduling) |
 | `invalid` | Malformed, or against a rule | [02 §8](../spec/02-records.md#8-validation) |
 | `key-expired` | Made after the key's `until` | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |

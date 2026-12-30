@@ -68,7 +68,7 @@ async function start(o: { clock?: { now: number }; database?: string; config?: P
     relay, url, clock, database, call, as,
     publish: (e: AnkhRecord, who?: TestIdentity) => call('POST', '/records', who && as(who), publishRequest(e, testKinds)),
     schedule: (e: AnkhRecord, who: TestIdentity, replaces?: string | null) => call('POST', '/scheduled', as(who), publishRequest(e, testKinds, replaces)),
-    list: async (who: TestIdentity) => (await call('GET', '/scheduled', as(who))).body.scheduled as { id: string; time: string; error?: { error: string; current?: string } }[],
+    list: async (who: TestIdentity) => (await call('GET', '/scheduled', as(who))).body.scheduled as { id: string; time: string; error?: { code: string; current?: string } }[],
     /** The ids anyone finds of a kind. */
     found: async (kind: string) => ((await call('GET', queryTarget('/query', { where: { kind } }))).body.records as AnkhRecord[]).map((e) => e.id),
     /** Let this much time pass, and the relay look at what is due. */
@@ -91,9 +91,9 @@ test('a scheduled record is hidden until its time, then published like any other
     await r.publish(bea.issue(0));
     const e = later(ada, HOUR);
     const request = publishRequest(e, testKinds);
-    assert.equal((await r.publish(e)).body.error, 'future');
+    assert.equal((await r.publish(e)).body.error.code, 'future');
     assert.equal((await r.call('POST', '/scheduled', undefined, request)).status, 401);
-    assert.equal((await r.schedule(e, bea)).body.error, 'restricted', 'only its author');
+    assert.equal((await r.schedule(e, bea)).body.error.code, 'restricted', 'only its author');
 
     const made = await r.schedule(e, ada);
     assert.equal(made.status, 201);
@@ -107,10 +107,10 @@ test('a scheduled record is hidden until its time, then published like any other
     // Nobody else can tell, by the record or its kind.
     assert.deepEqual(await r.found(K.post), []);
     assert.equal((await r.call('GET', `/files/${K.post}`)).status, 404);
-    assert.equal((await r.publish(e)).body.error, 'future');
+    assert.equal((await r.publish(e)).body.error.code, 'future');
     assert.deepEqual(await r.list(bea), []);
-    assert.equal((await r.call('GET', `/scheduled/${e.id}`, r.as(bea))).body.error, 'not-found');
-    assert.equal((await r.call('DELETE', `/scheduled/${e.id}`, r.as(bea))).body.error, 'not-found');
+    assert.equal((await r.call('GET', `/scheduled/${e.id}`, r.as(bea))).body.error.code, 'not-found');
+    assert.equal((await r.call('DELETE', `/scheduled/${e.id}`, r.as(bea))).body.error.code, 'not-found');
 
     // Its author sees it, from any device.
     assert.deepEqual(await r.list(ada), [{ id: e.id, kind: K.post, time: at(START + HOUR) }]);
@@ -187,7 +187,7 @@ test('one that is refused when it\'s due stays listed with the error, and isn\'t
     assert.equal((await r.schedule(updated, ada, meanwhile.id)).body.duplicate, true);
     r.pass(HOUR);
     const [failed] = await r.list(ada);
-    assert.equal(failed!.error?.error, 'conflict');
+    assert.equal(failed!.error?.code, 'conflict');
     assert.equal(failed!.error?.current, meanwhile.id);
     r.pass(HOUR);
     assert.deepEqual(await r.found(K.profile), [updated.id]);
@@ -205,7 +205,7 @@ test('one that is refused when it\'s due stays listed with the error, and isn\'t
     await r.publish(ada.issue(0, { at: START + 1, revoked: 'compromised' }));
     r.pass(20 * DAY);
     const { scheduled } = (await r.call('GET', '/scheduled', next)).body;
-    assert.equal(scheduled[0].error.error, 'key-revoked');
+    assert.equal(scheduled[0].error.code, 'key-revoked');
     assert.deepEqual(await r.found(K.post), []);
     assert.equal((await r.call('DELETE', `/scheduled/${e.id}`, next)).status, 204, 'another key clears it');
   } finally {
@@ -217,13 +217,13 @@ test('limits: how many, how far ahead, and never what is due', async () => {
   const r = await start();
   try {
     await r.publish(ada.issue(0));
-    assert.equal((await r.schedule(later(ada, 0), ada)).body.error, 'invalid');
-    assert.equal((await r.schedule(later(ada, 90 * DAY + 1), ada)).body.error, 'future');
+    assert.equal((await r.schedule(later(ada, 0), ada)).body.error.code, 'invalid');
+    assert.equal((await r.schedule(later(ada, 90 * DAY + 1), ada)).body.error.code, 'future');
     const all = Array.from({ length: 100 }, () => later(ada, 90 * DAY));
     for (const e of all) assert.equal((await r.schedule(e, ada)).status, 201);
     const more = later(ada, HOUR);
     const refused = await r.schedule(more, ada);
-    assert.equal(refused.body.error, 'rate-limited');
+    assert.equal(refused.body.error.code, 'rate-limited');
     assert.equal(refused.headers.get('retry-after'), null);
     assert.equal((await r.schedule(all[0]!, ada)).body.duplicate, true, 'one it has is no more');
     await r.call('DELETE', `/scheduled/${all[0]!.id}`, r.as(ada));
@@ -248,7 +248,7 @@ test('tokens and limited keys: only for scheduling, and only what the key schedu
     assert.equal((await r.call('GET', '/scheduled', app)).body.scheduled.length, 1);
     assert.equal((await r.list(ada)).length, 2);
 
-    assert.equal((await r.call('GET', '/scheduled', { ...r.as(ada), kinds: [RELAY_OPERATIONS.publish] })).body.error, 'restricted');
+    assert.equal((await r.call('GET', '/scheduled', { ...r.as(ada), kinds: [RELAY_OPERATIONS.publish] })).body.error.code, 'restricted');
     assert.equal((await r.call('GET', '/scheduled', { ...r.as(ada), kinds: [RELAY_OPERATIONS.schedule] })).status, 200);
   } finally {
     await r.close();

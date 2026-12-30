@@ -14,7 +14,7 @@ const header = (description: string, s: Schema = { type: 'string' }) => ({ descr
 /** The errors an endpoint answers with, by status, besides those any may. */
 function errors(...codes: ErrorCode[]): Json {
   const by = new Map<number, ErrorCode[]>();
-  for (const code of [...codes, 'rate-limited', 'error'] as const) by.set(ERROR_STATUS[code], [...(by.get(ERROR_STATUS[code]) ?? []), code]);
+  for (const code of [...codes, 'rate-limited', 'failed'] as const) by.set(ERROR_STATUS[code], [...(by.get(ERROR_STATUS[code]) ?? []), code]);
   return Object.fromEntries(
     [...by].sort(([a], [b]) => a - b).map(([status, cs]) => [
       String(status),

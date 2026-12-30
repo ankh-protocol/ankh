@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkQuery, DEFAULT_LIMITS } from '../src/query.ts';
-import { errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget, wantsStream } from '../src/http.ts';
+import { type ErrorBody, errorFrom, parseQueryString, percentEncode, publishResponse, queryTarget, wantsStream } from '../src/http.ts';
 import { DEFINITIONS, record, makeIdentity, newStore, T0, teach } from './helpers.ts';
 
 const fay = makeIdentity('fay');
@@ -27,7 +27,7 @@ test('a retry after a lost answer confirms storage, and the client queries for t
   // Another device edited the same version, so this one isn't stored, and the answer names what is there.
   const conflict = publish(b, v1.id);
   assert.equal(conflict.status, 409);
-  assert.deepEqual({ ...conflict.body, message: '' }, { error: 'conflict', message: '', current: a.id });
+  assert.deepEqual({ ...(conflict.body as ErrorBody).error, message: '' }, { code: 'conflict', message: '', current: a.id });
   // The client takes in the other's change, and names that version. It never sees this first answer.
   const both = record(fay, { slot: v1.slot, at: 4, edits: a, body: { content: 'both edits' } });
   assert.deepEqual(publish(both, a.id), { status: 201, body: { id: both.id } });
@@ -55,16 +55,16 @@ test('a refused query becomes an error response with its code and status', () =>
     }
     assert.fail('the query was accepted');
   };
-  assert.deepEqual(refuse({ where: {}, limit: -1 }), { status: 400, body: { error: 'invalid', message: 'limit is a whole number' } });
+  assert.deepEqual(refuse({ where: {}, limit: -1 }), { status: 400, body: { error: { code: 'invalid', message: 'limit is a whole number' } } });
   const many = { where: { author: { $in: ['a', 'b', 'c'] } } };
   assert.deepEqual(refuse(many, { ...DEFAULT_LIMITS, maxQueryValues: 2 }), {
     status: 422,
-    body: { error: 'unsupported', message: 'author: more than 2 values' },
+    body: { error: { code: 'unsupported', message: 'author: more than 2 values' } },
   });
 });
 
 test('anything else is the relay failing', () => {
-  assert.deepEqual(errorFrom(new Error('disk full')), { status: 500, body: { error: 'error', message: 'disk full' } });
+  assert.deepEqual(errorFrom(new Error('disk full')), { status: 500, body: { error: { code: 'failed', message: 'disk full' } } });
 });
 
 test('a query has one URL: its canonical form, percent-encoded byte by byte', () => {

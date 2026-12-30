@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { type ErrorBody, CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -64,7 +64,7 @@ function client(relay: Relay, url: string) {
       assertAnswer(init.method ?? 'GET', path, res.status, type, body);
       if (init.method !== 'HEAD' && ![206, 304].includes(res.status) && path !== '/openapi.json') assertDescribed(res.headers, body, `${init.method ?? 'GET'} ${path} ${res.status}`);
     }
-    return { status: res.status, headers: res.headers, body: body as Record<string, unknown> & { records: AnkhRecord[] } };
+    return { status: res.status, headers: res.headers, body: body as Record<string, unknown> & { records: AnkhRecord[]; error: ErrorBody['error'] } };
   };
   const send = (body: unknown, as?: TestIdentity) => call('/records', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, as });
   return {
@@ -105,7 +105,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
     const wrong = await r.call('/records');
     assert.equal(wrong.status, 405);
-    assert.equal(wrong.body.error, 'invalid');
+    assert.equal(wrong.body.error.code, 'invalid');
   } finally {
     await r.close();
   }
@@ -179,7 +179,7 @@ test('publishing: 201 with the record\'s query in Location, 200 for a duplicate,
     assert.equal(again.status, 304);
     const unknown = await r.publish(record(lev, { body: text('who?') }));
     assert.equal(unknown.status, 409);
-    assert.equal(unknown.body.error, 'key-missing');
+    assert.equal(unknown.body.error.code, 'key-missing');
   } finally {
     await r.close();
   }
@@ -196,7 +196,7 @@ test('of two edits of one version sent at once, one is taken, and the other told
     assert.deepEqual(answers.map((a) => a.status).sort(), [201, 409]);
     const won = edits[answers.findIndex((a) => a.status === 201)]!;
     const lost = answers.find((a) => a.status === 409)!;
-    assert.deepEqual([lost.body.error, lost.body.current], ['conflict', won.id]);
+    assert.deepEqual([lost.body.error.code, lost.body.error.current], ['conflict', won.id]);
     assert.deepEqual(ids((await r.query({ where: { slot: 'race' }, versions: 'all' })).body.records).sort(), [v1.id, won.id].sort());
   } finally {
     await r.close();
@@ -211,8 +211,8 @@ test('definitions come with every record, and are served at /files/, cached for 
     const ask = record(kim, { kind, at: (clock += 1_000), body: { question: 'Tea or coffee?' } });
     const refused = async (body: unknown) => {
       const res = await r.send(body);
-      assert.deepEqual([res.status, res.body.error], [400, 'invalid']);
-      return String(res.body.message);
+      assert.deepEqual([res.status, res.body.error.code], [400, 'invalid']);
+      return String(res.body.error.message);
     };
     assert.match(await refused({ record: ask, definitions: [] }), new RegExp(`definitions lacks that of ${kind}`));
     assert.match(await refused(ask), /record, definitions and replaces/);
@@ -258,18 +258,18 @@ test('definitions come with every record, and are served at /files/, cached for 
     for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/files/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
     // Nothing in the query string, and nothing under it.
-    assert.deepEqual([(await r.call(`/files/${kind}?format=raw`)).status, (await r.call(`/files/${kind}?format=raw`)).body.error], [400, 'invalid']);
-    assert.deepEqual([(await r.call('/files/nope')).status, (await r.call('/files/nope')).body.error], [400, 'invalid']);
-    assert.deepEqual([(await r.call(`/files/${kind}/fields`)).status, (await r.call(`/files/${kind}/fields`)).body.error], [400, 'invalid']);
+    assert.deepEqual([(await r.call(`/files/${kind}?format=raw`)).status, (await r.call(`/files/${kind}?format=raw`)).body.error.code], [400, 'invalid']);
+    assert.deepEqual([(await r.call('/files/nope')).status, (await r.call('/files/nope')).body.error.code], [400, 'invalid']);
+    assert.deepEqual([(await r.call(`/files/${kind}/fields`)).status, (await r.call(`/files/${kind}/fields`)).body.error.code], [400, 'invalid']);
     const unsupported = 'b' + b32.encode(new Uint8Array([0x01, 0x55, 0x16, 0x20, ...new Uint8Array(32)]));
-    assert.equal((await r.call(`/files/${unsupported}`)).body.error, 'unsupported');
+    assert.equal((await r.call(`/files/${unsupported}`)).body.error.code, 'unsupported');
     assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
     assert.equal((await r.call(`/files/${kind}`, { method: 'POST' })).status, 405);
 
     // Together, a request's definitions have a limit of their own.
     const long: Definition = { name: 'long', body: { type: 'object', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } } };
     const large = await r.send({ record: record(kim, { kind: kindOf(long), body: { word: 'word-1' } }), definitions: [long] });
-    assert.deepEqual([large.status, large.body.error], [413, 'too-large']);
+    assert.deepEqual([large.status, large.body.error.code], [413, 'too-large']);
   } finally {
     await r.close();
   }
@@ -283,8 +283,8 @@ test('bodies that aren\'t the JSON 05 §1 allows are refused, whatever they\'re 
     const headers = { 'Content-Type': 'application/json' };
     const refused = async (path: string, body: string | Buffer<ArrayBuffer>, message: RegExp) => {
       const res = await r.call(path, { method: 'POST', body, headers, as: path === '/push' ? kim : undefined });
-      assert.deepEqual([res.status, res.body.error], [400, 'invalid'], path);
-      assert.match(String(res.body.message), message, path);
+      assert.deepEqual([res.status, res.body.error.code], [400, 'invalid'], path);
+      assert.match(String(res.body.error.message), message, path);
     };
     // Each reads as a valid request to a parser that keeps the last of two.
     await refused('/records', sent.replace('{"record":', '{"record":null,"record":'), /twice/);
@@ -315,7 +315,7 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     assert.equal((await r.call(`/query?q=${encodeURIComponent(JSON.stringify({ where: { kind: K.statement }, limit: 2 }))}`)).status, 400);
     assert.equal((await r.call(`/query?q=${percentEncode(canonical(q))}&x=1`)).status, 400);
     const surrogate = await r.call(`/query?q=${percentEncode('{"sort":{"\\ud800":-1},"where":{}}')}`);
-    assert.deepEqual([surrogate.status, surrogate.body.error], [400, 'invalid']);
+    assert.deepEqual([surrogate.status, surrogate.body.error.code], [400, 'invalid']);
     // A descending sort is taken however the query is sent, though -1 is allowed nowhere else.
     for (const sorted of [{ ...q, sort: { published: -1 } }, { where: { ...q.where, $text: 'post' }, sort: { 'meta.score': -1 } }]) {
       const body = JSON.stringify(sorted);
@@ -324,7 +324,7 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     }
     for (const body of ['{"where":{},"limit":-1}', '{"where":{"meta.work.hashwx":-1}}', '{"where":{},"sort":{"published":-2}}', '{"where":{},"sort":{"published":-1,"published":-1}}']) {
       const res = await r.call('/query', { method: 'POST', body });
-      assert.deepEqual([res.status, res.body.error], [400, 'invalid'], body);
+      assert.deepEqual([res.status, res.body.error.code], [400, 'invalid'], body);
     }
     const seen: string[] = [];
     let after: string | undefined;
@@ -399,7 +399,7 @@ test('counts', async () => {
     const { records } = (await r.query({ where, distinct: 'author' })).body as { records: AnkhRecord[] };
     assert.deepEqual(records.map((e) => e.author), [lev.identity, kim.identity]);
     const stream = await r.call(queryTarget('/query', { where, distinct: 'author' }), { headers: { Accept: 'text/event-stream' } });
-    assert.deepEqual([stream.status, stream.body.error], [400, 'invalid']);
+    assert.deepEqual([stream.status, stream.body.error.code], [400, 'invalid']);
   } finally {
     await r.close();
   }
@@ -431,7 +431,7 @@ test('authentication: records read only by their readers, answers to authenticat
     assert.equal((await r.publish(inside, lev)).status, 201);
     const q = { where: { kind: K.mute } };
     assert.deepEqual(ids((await r.query(q, { as: lev })).body.records), [inside.id]);
-    assert.equal((await r.query(q)).body.error, 'auth-required');
+    assert.equal((await r.query(q)).body.error.code, 'auth-required');
     assert.deepEqual((await r.query(q, { as: max })).body.records, []);
     const asLev = await r.query(q, { as: lev });
     assert.match(asLev.headers.get('cache-control')!, /^private/);
@@ -468,7 +468,7 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
     assert.ok(!JSON.stringify(info.body).includes(kim.identity));
     const answer = async (e: AnkhRecord) => {
       const { status, body } = await r.publish(e);
-      return [status, body.error];
+      return [status, body.error?.code];
     };
     assert.deepEqual(await answer(post(kim, 'hi')), [201, undefined]);
     assert.deepEqual(await answer(post(lev, 'hi')), [403, 'restricted']);
@@ -480,9 +480,9 @@ test('rules for records, whose lists of who is let in /info keeps to itself; and
     assert.deepEqual(await answer(record(kim, { ...following(lev.identity), at: 1 })), [403, 'refused']);
     const q = { where: { kind: K.statement } };
     assert.equal((await r.query(q, { as: kim })).status, 200);
-    assert.deepEqual([(await r.query(q, { as: lev })).status, (await r.query(q, { as: lev })).body.error], [403, 'restricted']);
+    assert.deepEqual([(await r.query(q, { as: lev })).status, (await r.query(q, { as: lev })).body.error.code], [403, 'restricted']);
     const many = await r.call('/query', { method: 'POST', body: JSON.stringify({ where: { 'body.topics': { $in: Array.from({ length: 200 }, (_, i) => `topic-${i}`) } } }) });
-    assert.deepEqual([many.status, many.body.error], [413, 'too-large']);
+    assert.deepEqual([many.status, many.body.error.code], [413, 'too-large']);
   } finally {
     await r.close();
   }
@@ -530,7 +530,7 @@ test('an auth record that lists operations is for those endpoints alone, from th
         for (const name of names.filter((n) => n !== allowed)) {
           const other = await calls[name](headers);
           assert.equal(other.status, 403, `${name} with a token for ${allowed}`);
-          assert.equal(other.body.error, 'restricted');
+          assert.equal(other.body.error.code, 'restricted');
         }
       };
       await refused();
@@ -551,7 +551,7 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
     const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: ROOM_KIND, key: cidOf({ publicKey: 'an encryption key' }), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1105))) } });
     const anonymous = await r.publish(wrap);
     assert.equal(anonymous.status, 401);
-    assert.equal(anonymous.body.error, 'auth-required');
+    assert.equal(anonymous.body.error.code, 'auth-required');
     assert.equal(anonymous.headers.get('www-authenticate'), 'Ankh');
     const q = { where: { kind: WRAP_KIND, 'body.to': lev.identity } };
     // The relay doesn't know wraps yet, so it can't tell that they have readers. Once it learns, streams of them that aren't authenticated end (08 §12).
@@ -559,19 +559,19 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
     assert.equal((await r.publish(wrap, max)).status, 201);
     const seen = await early;
     assert.deepEqual(seen.map((e) => e.event), ['live', 'closed']);
-    assert.equal((seen[1]!.data as { error: string }).error, 'auth-required');
+    assert.equal((seen[1]!.data as { error: { code: string } }).error.code, 'auth-required');
     const asLev = await r.query(q, { as: lev });
     assert.deepEqual(asLev.body.records, [wrap]);
     assert.match(asLev.headers.get('cache-control')!, /^private/);
     assert.deepEqual((await r.query(q, { as: max })).body.records, []);
     for (const res of [await r.query(q), await r.count(q)]) {
-      assert.deepEqual([res.status, res.body.error, res.headers.get('www-authenticate')], [401, 'auth-required', 'Ankh']);
+      assert.deepEqual([res.status, res.body.error.code, res.headers.get('www-authenticate')], [401, 'auth-required', 'Ankh']);
     }
     assert.equal((await r.count(q, lev)).body.count, 1);
     // Whom it's to deletes it (04 §5).
     assert.equal((await r.publish(record(lev, { kind: DELETION_KIND, at: 6, body: { ids: [wrap.id] } }))).status, 201);
     assert.deepEqual((await r.query(q, { as: lev })).body.records, []);
-    assert.equal((await r.publish(wrap, max)).body.error, 'deleted');
+    assert.equal((await r.publish(wrap, max)).body.error.code, 'deleted');
   } finally {
     await r.close();
   }
@@ -595,15 +595,15 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     assert.equal((await r.publish(kim.issue(0))).status, 201);
     const lev0 = lev.issue(0);
     const levRefused = await r.publish(lev0);
-    assert.deepEqual((levRefused.body.challenges as Challenge[])[0], { type: 'work', alg: 'hashwx', id: lev0.id, bits: 1 });
+    assert.deepEqual((levRefused.body.error.challenges as Challenge[])[0], { type: 'work', alg: 'hashwx', id: lev0.id, bits: 1 });
     assert.equal((await r.publish(createKeyRecord({ root: lev.root, key: lev.signing(0).key, updated: at(5), bits: { hashwx: 1 } }))).status, 201);
     const q = queryTarget('/query', { where: { kind: K.statement } });
     // An auth record without the work asked.
     const lazy = auth(kim);
     const refused = await r.call(q, { headers: lazy });
     assert.equal(refused.status, 403);
-    assert.equal(refused.body.error, 'challenge-required');
-    const [work, page] = refused.body.challenges as [Challenge & { type: 'work' }, Challenge & { type: 'url' }];
+    assert.equal(refused.body.error.code, 'challenge-required');
+    const [work, page] = refused.body.error.challenges as [Challenge & { type: 'work' }, Challenge & { type: 'url' }];
     assert.equal(work.type, 'work');
     assert.equal(work.bits, 10);
     assert.equal(page.type, 'url');
@@ -630,7 +630,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     assert.equal((await r.call(q, { headers: auth(lev, 10) })).status, 200);
     now += 15 * 60_000;
     assert.deepEqual(relay.dropIdle(), [kim.identity]);
-    assert.equal((await r.call(q, { headers: auth(kim, 10) })).body.error, 'key-missing');
+    assert.equal((await r.call(q, { headers: auth(kim, 10) })).body.error.code, 'key-missing');
   } finally {
     await r.close();
   }
@@ -681,7 +681,7 @@ test('under load every work challenge asks a bit more (10 §4)', async () => {
     const auth = createAuth({ author: kim.identity, signer: kim.signing(0), url: r.url, now: NOW });
     const refused = await r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(auth) } });
     assert.equal(refused.status, 403);
-    assert.deepEqual(refused.body.challenges, [{ type: 'work', alg: 'hashwx', id: auth.id, bits: 1 }]);
+    assert.deepEqual(refused.body.error.challenges, [{ type: 'work', alg: 'hashwx', id: auth.id, bits: 1 }]);
     assert.equal((await r.query({ where: { kind: K.statement } })).status, 200, 'anonymous requests carry no work to ask');
   } finally {
     await r.close();
@@ -900,7 +900,7 @@ test('the database keeps records, kinds and deletions across restarts', async ()
   const again = await start({ database, people: [] });
   try {
     assert.deepEqual(ids((await again.query({ where: { kind: K.statement, author: kim.identity } })).body.records), [e.id]);
-    assert.equal((await again.publish(gone)).body.error, 'deleted');
+    assert.equal((await again.publish(gone)).body.error.code, 'deleted');
     // Kinds learned from their definitions are still known, and served: a new record of one is taken.
     assert.equal((await again.call(`/files/${K.statement}`)).status, 200);
     assert.equal((await again.publish(post(kim, 'still known'))).status, 201);
@@ -964,13 +964,13 @@ test('by default it asks 8 bits of work, of records and of requests, whatever el
     const [key, lazyKey] = both(({ n, bits }) => createKeyRecord({ root: kim.root, key: signer.key, updated: at(n), bits }));
     const [worked, lazy] = both(({ bits }) => post(kim, 'hello', { bits }));
     const refused = await r.publish(lazyKey);
-    assert.deepEqual([refused.status, refused.body], [403, { error: 'challenge-required', message: 'this relay asks for 8 bits of work by hashwx', challenges: [{ type: 'work', alg: 'hashwx', id: lazyKey.id, bits: 8 }] }]);
+    assert.deepEqual([refused.status, refused.body], [403, { error: { code: 'challenge-required', message: 'this relay asks for 8 bits of work by hashwx', challenges: [{ type: 'work', alg: 'hashwx', id: lazyKey.id, bits: 8 }] } }]);
     assert.equal((await r.publish(key)).status, 201);
-    assert.equal((await r.publish(lazy)).body.error, 'challenge-required');
+    assert.equal((await r.publish(lazy)).body.error.code, 'challenge-required');
     assert.equal((await r.publish(worked)).status, 201);
     const [auth, lazyAuth] = both(({ n, bits }) => createAuth({ author: kim.identity, signer, url, now: NOW + n, bits }));
     const ask = (e: AnkhRecord) => r.call(queryTarget('/query', { where: { kind: K.statement } }), { headers: { Authorization: authHeader(e) } });
-    assert.equal((await ask(lazyAuth)).body.error, 'challenge-required');
+    assert.equal((await ask(lazyAuth)).body.error.code, 'challenge-required');
     assert.deepEqual(ids((await ask(auth)).body.records), [worked.id]);
   } finally {
     await r.close();

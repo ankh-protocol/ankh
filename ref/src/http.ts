@@ -23,14 +23,14 @@ export const ERROR_STATUS = {
   'too-large': 413,
   unsupported: 422,
   'rate-limited': 429,
-  error: 500,
+  failed: 500,
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
-/** The body of an error response (07 §1.6). */
-export interface ErrorBody {
-  error: ErrorCode;
+/** What went wrong (07 §1.6). */
+export interface Failure {
+  code: ErrorCode;
   message?: string;
   /** With `key-missing`: the slot of the key record the relay doesn't have. */
   key?: string;
@@ -38,6 +38,11 @@ export interface ErrorBody {
   challenges?: Challenge[];
   /** With `conflict`: the address's current version, which isn't the one the request replaces (07 §2.1). */
   current?: string;
+}
+
+/** The body of an error response (07 §1.6). */
+export interface ErrorBody {
+  error: Failure;
 }
 
 /** The body of a successful publish (07 §2). */
@@ -118,8 +123,8 @@ export function parseQueryString(search: string): { query: unknown; after?: stri
 }
 
 /** An error response. */
-export function errorResponse(error: ErrorCode, message?: string, extra: Omit<ErrorBody, 'error' | 'message'> = {}): Response<ErrorBody> {
-  return { status: ERROR_STATUS[error], body: { error, ...(message ? { message } : {}), ...extra } };
+export function errorResponse(code: ErrorCode, message?: string, extra: Omit<Failure, 'code' | 'message'> = {}): Response<ErrorBody> {
+  return { status: ERROR_STATUS[code], body: { error: { code, ...(message ? { message } : {}), ...extra } } };
 }
 
 /** The response to an `AnkhError`, such as `checkQuery` throws for a query it refuses. */
@@ -127,7 +132,7 @@ export function errorFrom(err: unknown): Response<ErrorBody> {
   if (err instanceof AnkhError && err.code in ERROR_STATUS) {
     return errorResponse(err.code as ErrorCode, err.message.slice(err.code.length + 2));
   }
-  return errorResponse('error', err instanceof Error ? err.message : undefined);
+  return errorResponse('failed', err instanceof Error ? err.message : undefined);
 }
 
 /** The relay's answer to `POST /records` (07 §2). */

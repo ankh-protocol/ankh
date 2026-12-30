@@ -28,10 +28,11 @@ const code = (r: PutResult) => (r.ok ? 'ok' : r.code);
 /** Assert that a relay answers a publish with an error, its code's status and, if given, a message. */
 function refused(r: PutResult, code: ErrorCode, message?: RegExp) {
   const { status, body } = publishResponse('x', r);
-  assert.equal((body as ErrorBody).error, code);
+  const { error } = body as ErrorBody;
+  assert.equal(error.code, code);
   assert.equal(status, ERROR_STATUS[code]);
-  if (message) assert.match((body as ErrorBody).message ?? '', message);
-  return body as ErrorBody;
+  if (message) assert.match(error.message ?? '', message);
+  return error;
 }
 
 test('a request to publish carries the definition of its record\'s kind, always, and the store learns the kind with the record', () => {
@@ -209,7 +210,7 @@ test('a request may say which version it replaces, and is refused if another is 
   assert.ok(!r.ok && r.code === 'conflict' && r.current === phoneEdit.id);
   const answer = publishResponse(laptopEdit.id, r);
   assert.equal(answer.status, 409);
-  assert.equal((answer.body as { current?: string }).current, phoneEdit.id);
+  assert.equal((answer.body as ErrorBody).error.current, phoneEdit.id);
   assert.equal(s.current(address)?.id, phoneEdit.id);
   assert.equal(s.get(laptopEdit.id), undefined, 'nothing is stored');
 

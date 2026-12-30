@@ -215,7 +215,7 @@ It answers `200`, with every file in the order asked:
 | `kept` | The relay has it, and keeps it for the identity now |
 | `fetching` | The relay is getting it from one of `from`. Ask again, without `from`, after a few seconds |
 | `missing` | The relay doesn't have it, and isn't getting it: upload it (§3) |
-| `refused` | It wouldn't take it, for the reason in `error`, a code as an upload's (§3) |
+| `refused` | It wouldn't take it, for the reason in `error`, whose `code` is as an upload's (§3) |
 
 - **It takes no more than the CID**, as anyone who knows that can read the file
   already.

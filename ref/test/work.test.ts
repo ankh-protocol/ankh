@@ -140,7 +140,7 @@ test('with two algorithms, enough by any one is enough, and the most by each is 
     assert.deepEqual(refused.challenges, [{ type: 'work', alg: 'hashwx', id: plain.id, bits: 60 }, { type: 'work', alg: 'tally', id: plain.id, bits: 5 }], '4 and 4 aren\'t 8 of anything');
     assert.equal(refused.message, 'this relay asks for 60 bits of work by hashwx, or 5 bits of work by tally');
     // A client does the one it can.
-    const work = new RelayError('https://relay.example', { error: refused.code, challenges: refused.challenges }).work({ hashwx: 24, tally: 10 });
+    const work = new RelayError('https://relay.example', { code: refused.code, challenges: refused.challenges }).work({ hashwx: 24, tally: 10 });
     assert.deepEqual(work, { tally: 5 });
     const done = withWork(plain, work!);
     assert.deepEqual(s.publish(done), { ok: true });
@@ -198,7 +198,7 @@ test('a relay that asks for work refuses records with less, says how much, and t
   assert.equal(status, ERROR_STATUS['challenge-required']);
   assert.equal(status, 403);
   const challenges = [{ type: 'work' as const, alg: 'hashwx', id: lazy.id, bits: 10 }];
-  assert.deepEqual(body, { error: 'challenge-required', message: 'this relay asks for 10 bits of work by hashwx', challenges } satisfies ErrorBody);
+  assert.deepEqual(body, { error: { code: 'challenge-required', message: 'this relay asks for 10 bits of work by hashwx', challenges } } satisfies ErrorBody);
   assert.deepEqual(s.publish(withWork(lazy, { hashwx: challenges[0]!.bits })), { ok: true }, 'the same record, not signed again');
   // The next rule asks none.
   assert.deepEqual(s.publish(record(ivy, { slot: 'a', at: 2 })), { ok: true });

@@ -1517,12 +1517,26 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
   chooses it, and only should be at the client, as a web app can't choose or see
   its browser's.
 - HTTP/2 makes many small requests cheap, so there are no batches.
-- Errors are status plus code. Paging uses cursors. Live queries use SSE.
+- Errors are status plus code ([below](#one-form-of-error)). Paging uses cursors.
+  Live queries use SSE.
 - Auth is a signed record in `Authorization`
   ([below](#one-way-to-sign-in-anywhere)). CORS is required.
 
 Rejected: WebSockets, which can't be cached, need their own framing and
 auth, and push people to build gateways.
+
+### One form of error
+
+**What went wrong is always `error`, an object with a `code`**
+([07 §1.6](../spec/07-relays.md#16-errors)): as a relay's whole answer, for a
+scheduled record that failed, and for a file it wouldn't keep.
+
+- The last two are lists, whose entries have members of their own. With the code
+  itself in `error`, what comes with it would be among those, and `key` wouldn't say
+  whose it is.
+- Signers need the object too, as `error` is beside `id` there
+  ([12 §2.2](../spec/12-signers.md#22-errors)).
+- A relay's own failure is `failed`, not `error`, which every one of them is.
 
 ### CORS allows everything
 

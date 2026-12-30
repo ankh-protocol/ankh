@@ -319,16 +319,16 @@ test('registrations are listed without their secrets, replaced, removed, limited
     assert.deepEqual([refused.status, refused.headers.get('cache-control')], [401, 'no-store']);
 
     // Only its owner removes one, once.
-    assert.equal((await r.call('DELETE', `/push/${first.body.id}`, r.as(bea))).body.error, 'not-found');
+    assert.equal((await r.call('DELETE', `/push/${first.body.id}`, r.as(bea))).body.error.code, 'not-found');
     const removed = await r.call('DELETE', `/push/${first.body.id}`, r.as(ada));
     assert.deepEqual([removed.status, removed.body], [204, undefined]);
     assert.equal((await r.call('DELETE', `/push/${first.body.id}`, r.as(ada))).status, 404);
     assert.equal((await r.call('GET', `/push/${first.body.id}`, r.as(ada))).status, 405);
 
     for (let i = 2; i < 21; i++) assert.equal((await r.call('POST', '/push', r.as(ada), reg(i))).status, 200);
-    assert.equal((await r.call('POST', '/push', r.as(ada), reg(21))).body.error, 'rate-limited');
+    assert.equal((await r.call('POST', '/push', r.as(ada), reg(21))).body.error.code, 'rate-limited');
     assert.equal((await r.call('POST', '/push', r.as(ada), reg(20))).status, 200, 'one it has is replaced');
-    assert.equal((await r.call('POST', '/push', r.as(ada), { ...reg(20), queries: {} })).body.error, 'invalid');
+    assert.equal((await r.call('POST', '/push', r.as(ada), { ...reg(20), queries: {} })).body.error.code, 'invalid');
 
     // They end with their time.
     clock.now += REGISTRATION_MS;
@@ -356,7 +356,7 @@ test('a limited key sees only what it registered, and a registration ends with i
     const names = async (as: Parameters<typeof r.call>[2]) => (await r.call('GET', '/push', as)).body.registrations.map((x: { name: string }) => x.name).sort();
     assert.deepEqual(await names(app), ['app']);
     assert.deepEqual(await names(r.as(ada)), ['app', 'phone']);
-    assert.equal((await r.call('DELETE', `/push/${phone}`, app)).body.error, 'not-found');
+    assert.equal((await r.call('DELETE', `/push/${phone}`, app)).body.error.code, 'not-found');
 
     await r.publish(createKeyRecord({ root: ada.root, key: signer.key, published: new Date(T0).toISOString(), updated: new Date(T0 + 1).toISOString(), allow, revoked: 'compromised' }));
     assert.deepEqual(await names(r.as(ada)), ['phone']);
@@ -452,7 +452,7 @@ test('a relay doesn\'t push to private addresses, however they are written (13 Â
   try {
     await r.publish(ada.issue(0));
     const { target } = createPushTarget('http://127.0.0.1:1/x');
-    assert.equal((await r.call('POST', '/push', r.as(ada), { name: 'x', target, queries: mentions(ada) })).body.error, 'invalid', 'nor over http');
+    assert.equal((await r.call('POST', '/push', r.as(ada), { name: 'x', target, queries: mentions(ada) })).body.error.code, 'invalid', 'nor over http');
   } finally {
     await r.close();
   }

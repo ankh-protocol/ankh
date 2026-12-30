@@ -83,7 +83,7 @@ test('a url challenge is offered beside work; once its page is done, the identit
   assert.ok(gate.complete(token));
   assert.deepEqual(gate.status(token), { status: 'done' });
   assert.deepEqual(s.publish(lazy), { ok: true });
-  assert.deepEqual(publishResponse(lazy.id, refused).body, { error: 'challenge-required', message: 'this relay asks for 12 bits of work by hashwx', challenges: [work, url] });
+  assert.deepEqual(publishResponse(lazy.id, refused).body, { error: { code: 'challenge-required', message: 'this relay asks for 12 bits of work by hashwx', challenges: [work, url] } });
   // Finishing it again gives nothing more.
   now += 30 * MINUTE;
   assert.ok(gate.complete(token));

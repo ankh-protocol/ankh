@@ -18,8 +18,8 @@ const CORS = {
 };
 
 /** An error as relays answer one (07 §1.6). */
-const fail = (status: number, error: string, message: string, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify({ error, message }), {
+const fail = (status: number, code: string, message: string, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify({ error: { code, message } }), {
     status,
     headers: { ...CORS, 'Content-Type': 'application/json', ...headers },
   });

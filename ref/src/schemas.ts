@@ -516,7 +516,7 @@ const ERROR_WORDS: Record<keyof typeof ERROR_STATUS, [string, string]> = {
   'too-large': ['It’s over a limit.', '10 §1.2'],
   unsupported: ['It has a form, or asks for something, that the relay can’t do.', '08 §13'],
   'rate-limited': ['Too many requests. See `Retry-After`.', '07 §1.6'],
-  error: ['The relay failed.', '07 §1.6'],
+  failed: ['The relay failed.', '07 §1.6'],
 };
 
 const LIMIT_WORDS: Record<keyof typeof LIMIT_FLOORS, [string, string]> = {
@@ -572,11 +572,17 @@ const RELAYS: Record<string, Schema> = {
   },
   error: {
     title: 'Error',
+    ...obj({ error: say(ref('failure'), 'What went wrong.', '07 §1.6') }),
+    description: 'Why a relay refused a request.',
+    at: '07 §1.6',
+  },
+  failure: {
+    title: 'What went wrong',
     ...obj(
       {
-        error: say(
+        code: say(
           { type: 'string', oneOf: Object.entries(ERROR_WORDS).map(([code, [description, at]]) => ({ const: code, description, at })) },
-          'What went wrong, as a code to act on.',
+          'The same everywhere, to act on.',
           '07 §1.6',
         ),
         'message?': say(str, 'The same, for people.', '07 §1.6'),
@@ -586,7 +592,7 @@ const RELAYS: Record<string, Schema> = {
       },
       { open: true },
     ),
-    description: 'Why a relay refused a request.',
+    description: 'Why a relay refused something, or failed.',
     at: '07 §1.6',
   },
   scheduled: {
@@ -598,7 +604,7 @@ const RELAYS: Record<string, Schema> = {
             id: say(ref('cid'), 'The record’s id, to get or cancel it by.', '07 §7.3'),
             kind: say(ref('kind'), 'The record’s kind.', '07 §7.3'),
             time: say(ref('timestamp'), 'When it’s to be published: the record’s time.', '07 §7.3'),
-            'error?': say(ref('error'), 'Why it failed when its time came. Absent: it waits.', '07 §7.2'),
+            'error?': say(ref('failure'), 'Why it failed when its time came. Absent: it waits.', '07 §7.2'),
           }),
         ),
         'The identity’s scheduled records, the earliest first.',
@@ -869,7 +875,7 @@ const FILES: Record<string, Schema> = {
               'What became of it.',
               '14 §4',
             ),
-            'error?': say({ type: 'string', enum: Object.keys(ERROR_STATUS) }, 'With `refused`: why, as a code.', '14 §4'),
+            'error?': say(ref('failure'), 'With `refused`: why.', '14 §4'),
           }),
         ),
         'Every file asked for, in the same order.',

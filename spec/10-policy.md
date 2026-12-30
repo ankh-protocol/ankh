@@ -155,12 +155,14 @@ without auth that would be challenged gets `auth-required` first.
 
 ```json error
 {
-  "error": "challenge-required",
-  "challenges": [
-    { "type": "work", "alg": "hashwx", "id": "bafkreiccc3…", "bits": 22 },
-    { "type": "url", "url": "https://relay.example.com/challenges/9f3kq2…", "expires": "2026-12-14T18:10:00.000Z",
-      "description": "30 days of access" }
-  ]
+  "error": {
+    "code": "challenge-required",
+    "challenges": [
+      { "type": "work", "alg": "hashwx", "id": "bafkreiccc3…", "bits": 22 },
+      { "type": "url", "url": "https://relay.example.com/challenges/9f3kq2…", "expires": "2026-12-14T18:10:00.000Z",
+        "description": "30 days of access" }
+    ]
+  }
 }
 ```
 

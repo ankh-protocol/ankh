@@ -71,7 +71,7 @@ async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { key
 
 const cidOf = (text: string) => rawCid(utf8(text));
 const named = (text: string) => ({ cid: cidOf(text), size: utf8(text).length });
-const error = (r: { status: number; json?: { error: string } }) => [r.status, r.json?.error];
+const error = (r: { status: number; json?: { error: { code: string } } }) => [r.status, r.json?.error.code];
 
 /** Somewhere else, to get files from. */
 async function elsewhere(t: TestContext, listener: RequestListener): Promise<string> {
@@ -220,7 +220,7 @@ test('files over the limits are refused, before or as they come (14 §3, §7)', 
   const at = `${s.url}/files/${cidOf('big')}`;
   for (const length of [true, false]) {
     const r = await pour(at, s.token(), 17_000_000, { length });
-    assert.deepEqual([r.status, JSON.parse(r.body).error], [413, 'too-large'], `length ${length}`);
+    assert.deepEqual([r.status, JSON.parse(r.body).error.code], [413, 'too-large'], `length ${length}`);
   }
   assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
   assert.equal((await s.put('x'.repeat(600))).status, 201);
@@ -228,8 +228,8 @@ test('files over the limits are refused, before or as they come (14 §3, §7)', 
   assert.equal((await s.put('x'.repeat(600))).status, 200, 'what is kept already takes no more');
   assert.equal((await s.put('y'.repeat(600), { as: hal })).status, 201, 'each has a quota');
   assert.deepEqual(await s.keep([named('y'.repeat(600)), { cid: cidOf('big'), size: 17_000_000 }]), [
-    { cid: cidOf('y'.repeat(600)), state: 'refused', error: 'too-large' },
-    { cid: cidOf('big'), state: 'refused', error: 'too-large' },
+    { cid: cidOf('y'.repeat(600)), state: 'refused', error: { code: 'too-large' } },
+    { cid: cidOf('big'), state: 'refused', error: { code: 'too-large' } },
   ]);
   const list = (await s.call('GET', '/files', { as: gus })).json;
   assert.deepEqual([list.used, list.quota], [600, 1_000]);
@@ -243,7 +243,7 @@ test('tokens: whose, for which operation, and for which request (14 §8)', async
   assert.deepEqual(error(none), [401, 'auth-required']);
   assert.equal(none.headers.get('www-authenticate'), 'Ankh');
   const unknown = await s.put(text);
-  assert.deepEqual([...error(unknown), unknown.json.key], [409, 'key-missing', gus.signing(0).id]);
+  assert.deepEqual([...error(unknown), unknown.json.error.key], [409, 'key-missing', gus.signing(0).id]);
   assert.equal((await s.sendKey(gus.issue(0))).status, 201);
   assert.equal((await s.sendKey(gus.issue(0))).status, 200);
   assert.equal((await s.put(text)).status, 201);
@@ -287,13 +287,13 @@ test('files are kept for each who asks, listed for them alone, and go with the l
   assert.deepEqual(await s.keep([named('two'), named('none'), { cid: cidOf('one'), size: 4 }], undefined, hal), [
     { cid: cidOf('two'), state: 'kept' },
     { cid: cidOf('none'), state: 'missing' },
-    { cid: cidOf('one'), state: 'refused', error: 'invalid' },
+    { cid: cidOf('one'), state: 'refused', error: { code: 'invalid' } },
   ]);
   assert.equal((await s.call('POST', '/files', { as: hal, body: JSON.stringify({ files: [] }) })).status, 400);
   const vectors = JSON.parse(readFileSync(new URL('../../ref/vectors/files.json', import.meta.url), 'utf8'));
   const [other] = vectors.requests.find((r: { name: string }) => r.name.includes('isn\'t supported')).request.files;
-  assert.deepEqual(await s.keep([other]), [{ cid: other.cid, state: 'refused', error: 'unsupported' }]);
-  assert.equal((await s.call('GET', `/files/${other.cid}`)).json.error, 'unsupported');
+  assert.deepEqual(await s.keep([other]), [{ cid: other.cid, state: 'refused', error: { code: 'unsupported' } }]);
+  assert.equal((await s.call('GET', `/files/${other.cid}`)).json.error.code, 'unsupported');
   const list = async (as = gus, more = '') => (await s.call('GET', `/files${more}`, { as })).json;
   assert.deepEqual((await list()).files.map((f: { cid: string }) => f.cid), [cidOf('two'), cidOf('one')]);
   assert.deepEqual((await list(hal)).files.map((f: { cid: string }) => f.cid), [cidOf('two')]);
@@ -322,7 +322,7 @@ test('a blocked file is given to nobody and taken from nobody (14 §6)', async (
   s.relay.files!.store.block(cidOf('bad'));
   assert.equal((await s.call('GET', `/files/${cidOf('bad')}`)).status, 404);
   assert.deepEqual(error(await s.put('bad')), [403, 'blocked']);
-  assert.deepEqual(await s.keep([named('bad')]), [{ cid: cidOf('bad'), state: 'refused', error: 'blocked' }]);
+  assert.deepEqual(await s.keep([named('bad')]), [{ cid: cidOf('bad'), state: 'refused', error: { code: 'blocked' } }]);
 });
 
 test('a relay that lets in only some, and what it says of itself (14 §7)', async (t) => {

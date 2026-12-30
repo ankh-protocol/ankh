@@ -57,7 +57,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -270,7 +270,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -440,7 +440,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -621,7 +621,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -770,7 +770,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -928,7 +928,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1052,7 +1052,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1201,7 +1201,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1410,7 +1410,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1592,7 +1592,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1717,7 +1717,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1936,7 +1936,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2060,7 +2060,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2252,7 +2252,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2397,7 +2397,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2522,7 +2522,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2646,7 +2646,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2803,7 +2803,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2930,7 +2930,7 @@
             }
           },
           "500": {
-            "description": "`error`",
+            "description": "`failed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5083,6 +5083,29 @@
         "type": "object",
         "properties": {
           "error": {
+            "$ref": "#/components/schemas/failure",
+            "description": "What went wrong.",
+            "externalDocs": {
+              "description": "07 §1.6",
+              "url": "../../spec/07-relays.md#16-errors"
+            }
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false,
+        "description": "Why a relay refused a request.",
+        "externalDocs": {
+          "description": "07 §1.6",
+          "url": "../../spec/07-relays.md#16-errors"
+        }
+      },
+      "failure": {
+        "title": "What went wrong",
+        "type": "object",
+        "properties": {
+          "code": {
             "type": "string",
             "oneOf": [
               {
@@ -5222,7 +5245,7 @@
                 }
               },
               {
-                "const": "error",
+                "const": "failed",
                 "description": "The relay failed.",
                 "externalDocs": {
                   "description": "07 §1.6",
@@ -5230,7 +5253,7 @@
                 }
               }
             ],
-            "description": "What went wrong, as a code to act on.",
+            "description": "The same everywhere, to act on.",
             "externalDocs": {
               "description": "07 §1.6",
               "url": "../../spec/07-relays.md#16-errors"
@@ -5273,9 +5296,9 @@
           }
         },
         "required": [
-          "error"
+          "code"
         ],
-        "description": "Why a relay refused a request.",
+        "description": "Why a relay refused something, or failed.",
         "externalDocs": {
           "description": "07 §1.6",
           "url": "../../spec/07-relays.md#16-errors"
@@ -5315,7 +5338,7 @@
                   }
                 },
                 "error": {
-                  "$ref": "#/components/schemas/error",
+                  "$ref": "#/components/schemas/failure",
                   "description": "Why it failed when its time came. Absent: it waits.",
                   "externalDocs": {
                     "description": "07 §7.2",
@@ -6658,28 +6681,8 @@
                   }
                 },
                 "error": {
-                  "type": "string",
-                  "enum": [
-                    "invalid",
-                    "auth-required",
-                    "blocked",
-                    "restricted",
-                    "key-revoked",
-                    "key-expired",
-                    "future",
-                    "challenge-required",
-                    "refused",
-                    "key-missing",
-                    "conflict",
-                    "not-found",
-                    "deleted",
-                    "expired",
-                    "too-large",
-                    "unsupported",
-                    "rate-limited",
-                    "error"
-                  ],
-                  "description": "With `refused`: why, as a code.",
+                  "$ref": "#/components/schemas/failure",
+                  "description": "With `refused`: why.",
                   "externalDocs": {
                     "description": "14 §4",
                     "url": "../../spec/14-files.md#4-keeping-files-without-sending-them"
