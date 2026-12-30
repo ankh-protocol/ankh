@@ -46,9 +46,9 @@ There is no `mentions`. That would tell the person reported
 | `scam` | Tries to cheat people of money, keys or passwords |
 | `harassment` | Bullies or stalks someone, or gives away where they live |
 | `hate` | Attacks people for what they are, such as their race, religion or sex |
-| `violence` | Threatens or calls for violence, or shows it without a label |
+| `violence` | Threatens or calls for violence |
 | `self-harm` | Encourages suicide or self-harm, or shows that someone is at risk |
-| `sexual` | Is sexual, without a label that says so ([Labels](fields.md#labels)) |
+| `unlabeled` | Shows what readers may not want to see, such as nudity, sex or injuries, without the label for it ([Labels](fields.md#labels)) |
 | `sexual-minors` | Sexualizes minors |
 | `non-consensual` | Shows someone naked or in a sexual act who didn't agree to it |
 | `impersonation` | Pretends to be someone else |

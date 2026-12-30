@@ -3347,6 +3347,8 @@ the relay can read it** ([Report](../kinds/report.md)).
   would keep them from limiting or sorting reports.
 - `reason` is a word from a list, so that the worst can be looked at first, in any
   language. As with labels, it's a pattern, so a new one needs no new kind.
+- No word is both a reason and a label with another meaning, as labelers use both. So porn without its label is
+  `unlabeled`, and not `sexual`, which as a label says that it isn't explicit.
 
 **Its slot is random**, as a mute's is and for the same reason: deletions are
 public. The cost: one person can have several reports of one thing, so whoever

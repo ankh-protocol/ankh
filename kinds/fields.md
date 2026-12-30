@@ -344,7 +344,7 @@ their own record. What others say of it is a [Label](label.md).
 | `nudity` | Shows nudity that isn't sexual | the same |
 | `sexual` | Is sexual, without being explicit | the same |
 | `porn` | Is sexually explicit | the same, and never show it to those who may be minors |
-| `explicit` | Has strong language | say so, and leave it out for those who may be minors |
+| `strong-language` | Has strong language | say so, and leave it out for those who may be minors |
 | `ai-generated` | Has text or media made by AI | say so |
 | `sponsored` | Its author was paid or rewarded for it | say so |
 | `bot` | On a profile: a program writes its records | say so |

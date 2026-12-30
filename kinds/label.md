@@ -40,7 +40,7 @@ author, a **labeler**: an app, a community, or a friend.
 There is no `mentions`, as a label isn't sent to whoever it's of.
 
 **The words** are those of `labels` in [Shared fields](fields.md#labels), where one
-fits, and of a [report's reasons](report.md#reasons). Any others are the labeler's own,
+fits, and of a [report's reasons](report.md#reasons), but for `unlabeled`: a labeler gives the label that's missing. Any others are the labeler's own,
 who says elsewhere what they mean.
 
 ## Writing
