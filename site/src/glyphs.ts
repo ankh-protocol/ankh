@@ -84,7 +84,6 @@ export const SIGNS = {
   S34: ['𓋹', 'The ankh: life'],
   S38: ['𓋾', 'A crook: to rule'],
   S42: ['𓌂', 'A scepter of authority'],
-  U9: ['𓌽', 'Grain, poured from a measure'],
   U13: ['𓍁', 'A plough'],
   U15: ['𓍃', 'A sledge'],
   U17: ['𓍅', 'A pick, digging out a pool'],

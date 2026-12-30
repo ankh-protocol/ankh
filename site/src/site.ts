@@ -153,7 +153,6 @@ export const SECTIONS: Section[] = [
       { part: 'Money and trade' },
       kind('payment-methods', 'S12'),
       kind('tip', 'D37'),
-      kind('tip-receipt', 'U9'),
       kind('fundraiser', 'R4'),
       kind('classified-ad', 'E1'),
       { part: 'Private messages', realm: 'storm' },

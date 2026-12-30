@@ -1597,7 +1597,6 @@ export const FUNDRAISER_DEFINITION: Definition = {
       summary: SUMMARY,
       content: MARKDOWN,
       goal: { type: 'integer', min: 1 },
-      raised: { type: 'integer' },
       currency: CURRENCY,
       end: { type: 'timestamp', index: ['exact', 'sort'] },
       methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
@@ -1616,7 +1615,7 @@ export const FUNDRAISER_DEFINITION: Definition = {
   },
 };
 
-/** kinds/tip.md: that its author paid someone, by whatever means. It's regular, so that what a receipt confirms can't change. */
+/** kinds/tip.md: that its author paid someone, by whatever means. It's regular, as a payment is made once. */
 export const TIP_DEFINITION: Definition = {
   name: 'tip',
   body: {
@@ -1634,17 +1633,6 @@ export const TIP_DEFINITION: Definition = {
       refs: PLAIN_REFS,
     },
     required: ['subject', 'recipient'],
-  },
-};
-
-/** kinds/tip-receipt.md: that a tip arrived, by whom it was to. */
-export const TIP_RECEIPT_DEFINITION: Definition = {
-  name: 'tip-receipt',
-  slot: { type: 'cid', from: ['body.subject'] },
-  body: {
-    type: 'object',
-    fields: { subject: URI, mentions: FEW_MENTIONS },
-    required: ['subject'],
   },
 };
 
@@ -1966,7 +1954,6 @@ export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
 export const KNOWN_ACCOUNTS_KIND = kindOf(KNOWN_ACCOUNTS_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
 export const TIP_KIND = kindOf(TIP_DEFINITION);
-export const TIP_RECEIPT_KIND = kindOf(TIP_RECEIPT_DEFINITION);
 export const WRAP_KIND = kindOf(WRAP_DEFINITION);
 export const ROOM_KIND = kindOf(ROOM_DEFINITION);
 export const ROOM_RECORD_KIND = kindOf(ROOM_RECORD_DEFINITION);
@@ -2037,7 +2024,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   review: REVIEW_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
   tip: TIP_DEFINITION,
-  'tip-receipt': TIP_RECEIPT_DEFINITION,
   fundraiser: FUNDRAISER_DEFINITION,
   'classified-ad': CLASSIFIED_AD_DEFINITION,
   room: ROOM_DEFINITION,

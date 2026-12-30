@@ -79,7 +79,6 @@ const STARTS: Record<string, Start> = {
   review: { body: { subject: ISBN, rating: 9, content: 'I packed it, and then I packed for half of the huts in it.', refs: [{ uri: ISBN, title: 'Huts of the high Alps' }] } },
   'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
   tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, amount: 21_000_000, currency: 'msat', method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
-  'tip-receipt': { body: { subject: `ankh:${IVY}/${FILE}`, mentions: [IVY] } },
   fundraiser: { slot: 'a-roof-for-the-hut', body: { title: 'A roof for the hut', summary: 'The storm took it.', goal: 1_200_000, currency: 'CHF', end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] } },
   'classified-ad': { body: { title: 'Touring skis, 170 cm', type: 'sale', content: 'Two winters old.', amount: 18_000, currency: 'CHF', condition: 'used', location: 'Chur', topics: ['skiing'] } },
   room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com'] } },

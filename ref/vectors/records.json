@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, offer, card, correction, linked-account, account-check, known-accounts, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, app-release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, list-item, label, poll, poll-vote, calendar-event, rsvp, tip, tip-receipt, user-status, topic-follow, highlight, emoji-pack, quick-reactions, badge, badge-award, live-stream, live-chat-message, music-track, podcast, podcast-episode, publication, torrent, review, classified-ad, fundraiser. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, offer, card, correction, linked-account, account-check, known-accounts, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, app-release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, list-item, label, poll, poll-vote, calendar-event, rsvp, tip, user-status, topic-follow, highlight, emoji-pack, quick-reactions, badge, badge-award, live-stream, live-chat-message, music-track, podcast, podcast-episode, publication, torrent, review, classified-ad, fundraiser. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreiasq2eri2irucprpcv2grqbeduesv2bcswod4tzrjxrmcrp5bwn7e",
     "comment": "bafkreigby65g3alb65hvd7awu2cwfirkdpbxkmsv5owkefxvg7knvp7s7m",
@@ -55,7 +55,6 @@
     "calendar-event": "bafkreiawx27acvdn77nr7gjjzoirh5fgpvtbfpqxv4h72m25tyomypkmsa",
     "rsvp": "bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi",
     "tip": "bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4",
-    "tip-receipt": "bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a",
     "user-status": "bafkreieyp473rs3aqowlw4koawwt6tnoelbgo2oqryw7ynujh4ks3su7am",
     "topic-follow": "bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y",
     "highlight": "bafkreicguiqcpaao2euge37hgdrumtjjset4poizxkinwnkbnngktzd6u4",
@@ -72,7 +71,7 @@
     "torrent": "bafkreiaoej7mxeqxqk55e57uz54oncj2p677bnzmki3ahm6szk45c7cwly",
     "review": "bafkreietjjmpvfmficja46w345ncev6nftvrvk2x3ntelrusa77jel23dq",
     "classified-ad": "bafkreid6y3gmo26stiaqehh4wgtqkbj53dtw2c25wy3buffpkjmmotxfau",
-    "fundraiser": "bafkreicbeefamdu737cigwcnj3nmzgbht2izfjt3coiealwq7vuznnydym"
+    "fundraiser": "bafkreigkgzu6qpxw5t44p6ratoplyb36glc5yuwyhv3ocbmh7vfl7ralt4"
   },
   "cases": [
     {
@@ -3096,9 +3095,9 @@
       }
     },
     {
-      "name": "a tip to Ivy for her post, by Lightning, which her receipt would confirm: valid",
+      "name": "a tip to Ivy for her post, by Lightning, with where to ask whether it was paid: valid",
       "record": {
-        "id": "bafkreicq4vu3hjdbfjllg6yr6ojemjgxildmnqsn2koy4ef2eqaperkymm",
+        "id": "bafkreiaabeo3qviywgk2i4yhk4zsh4iacckyopda32ehdpvavjhmvjiybq",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
         "kind": "bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4",
@@ -3110,13 +3109,13 @@
           "currency": "msat",
           "method": "lightning",
           "transaction": "2acc51b185df3722aecac460d8dc664b533f3538ed781e58924572597e95c0a5",
-          "proof": "44766633aaac992b91864bc01b3543e362b08b1242aac79008b81ea3ca80920c",
+          "proof": "https://wallet.example/verify/2acc51b185df3722aecac460d8dc664b533f3538ed781e58924572597e95c0a5",
           "content": "Thanks!",
           "mentions": [
             "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
           ]
         },
-        "sig": "OcPkltLxNYq3N1EbRtPRSRfjv-xwsN99ln4q9ZHTOYWjpHBPn9SMvUjUpPMaxDGbnuIyrnJ9n8bH0S2KNzlQa_pN20k9apL3AQIo8Tl9GmBTrBZ0qUb_XBR6ph3ll-66ca2uHaOcIkxMrGTjPJeG1V6qq9K2iqy8c2ifmo5cjDNxuMr7DZy1i29DAm3gmFkZYsk1uglWWSnZs3E7aix2vpBScQmmdblbRlWaudNxVPItEPqUFm0FgOLZP_7fVufuoTm6pB_ufRqoW0ltpTSJi0WjerpGw8J6DZVGhKWtNVchp8O4pbY9O4GLVBkVOtt_pJpX6ZawU0ang1vzTTO3-Mw3AmnP9u6nCOXnyOS5w1DWuQyX_sRU8SXbdWWuZllUmnMWZPtLvFkO3Tq-6DqRwvHlXH3cvGOy2va3fwbLNInGHV6LZMRN434nDMh6yufTi7hiky487zlZwTaDi4eELN3qGo1arCGiYattOarGisFmsMVLJsoI6K4chuDEVezYyM4vIMKyyxUk2sx91wrq1vvrkKpTCMZiNelMs7TTQOpxBgyv0Z7_agPSR5GydRAd29QHwH8h3wYGe4YqtLWlcqhmfk0-mjl-nzImMz8VJd2SJricympIkPDkCddpdZS3cDehcGQeVQIE6mJ5D9KZv447MDT9PbfFj7ZdlX9gSoSHHFswQjC0bJwfpcUsQg1rOzhj0jg0WzDHaG_6iFmeG3Z6DK2uNlVAyqa1x9nLzjRz35nv98jh-Z79KIdOlhKs9-0Rja_lkOt05hOfjlntw8nLswxck4p8-KnjjC1ztMNNP_psA03w9VS1CeR6IxQxRukKY1DFSdtnbbiqe0bHMTolX9EFSHTLkszC3MgAAAAAAAAAAAAAAAAA"
+        "sig": "OXMTnDhWQAaF8PlgEB2EmT-YT6acx-svgVu336Ze1jP_lEPjMs5pR6P1TBtbIkH4VdGikbOX8xoHqQt4pf0pV3Im3uRZKispWlt0UDzN_2cphCGnBgsCovgXjM5nGGXJ6bF6kld_t9iwOVAn9u6u4pXH-r8zZpe24Wt08CoUQ-9dE-m3mrGw0cb3pjOLF0ib1ocG0JJPBqt3X_t0VzJPvhZi4QJiRv85oMZ0IprvacpK6cm8A0Bkbbb0bjDfpJijdIqVH4O1c6LYG8jDdwqi5Feus_2gtKYqyQLfwCIIT1e12IFrKfZUD2SwPfEWk0Fo07t0WZYslNWoDSNczxQv1v0hVTKsUd9eIXHB5ZmWqc6UjKGvdGGGZahV7sdx0o70EaW_z_aP45p0WgcihDNQGSKlzigslPHA3JNGlyB_1hv8OqvlIvGNZvGUMTKKIc7x1W1e3td5GHJYo_5dkNXBl_1cESejcmOQE7pOGzmCkor3VvwRwJ3PKsG1hEejeYgBtTYIAgVY49B7zi4xfyFnYN3W3e_FlpRZptHiJs7jxN5AlaUUgqjYdjBr9qveFCmDKqj3HbhS15mRFTZ32SSkMb9rTHUaTp0_gpirPr0jyOKmTEe00aYpckjAMMlvpr6YMAJS_l3Q7ncbg7KtX6fQ6RbJcTsUSVsVLYRfePRO_AtyshIlln885EjxWPNlJotUnxsm7Z3OvS6tWre40eCJmUVypxFpPze6-mhYAvEOLWgzWaphIAonmRH6bhGoMv8Cg-W3Hz0aKUzPqqzD05Sg0Wm3mALOn7z8-idqLdXFwuWOdmYO7M8gccgOWSQr2ZjAmDtLauXA2bcXfrL7E1x6a0REpOH_83-9I3ffPAdWAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -3207,26 +3206,6 @@
         "code": "invalid",
         "reason": "invalid: body: missing recipient",
         "unresolved": false
-      }
-    },
-    {
-      "name": "a receipt for the tip, by its author, not its recipient: valid, but clients ignore it",
-      "record": {
-        "id": "bafkreiesp4btsksqmqidrbdnoyzsy2cxj5v2r4zx4kjdnxkfdr3i2uurci",
-        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a",
-        "published": "2025-12-07T00:06:43.745Z",
-        "updated": "2025-12-07T00:06:43.745Z",
-        "slot": "bafkreieutmqcdlwforoaoriwxxmavmon772qaofeti55dmpizdqnhrnf5e",
-        "body": {
-          "subject": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreicq4vu3hjdbfjllg6yr6ojemjgxildmnqsn2koy4ef2eqaperkymm"
-        },
-        "sig": "OZElmDQ0gAEvYKShitYsTVmHUlOrTe9xe0YEdO2EZjtULjqT57UGZLWh9E9rKHMI_iOyGOOEna_tao1mn6FSbDpPzPQdLGiLqZdkxa3evha48WC1frwtzmWOxaZcX0utnpKSlzcKEmg27wBs7XBzD0CVRnG2ZC5Q7bIoqo7eG4mbSEIyGNjUS_R1tgkI3HnURaqW3_DfOmlhnTHmRcp-kJih_C6-aJahaKFV9byV7hBWYpQ6lOZhrW3kevLwgXSe9FGQ2SkwD0fX1bGiUVzm-12GgbBQdJpbvZ6nSa3H66kpnsL1G2nQs6am9OEm52a5czXqmgpbvx1dsqW31SXRbC0XQdZrQy6HtQc8ZE4bNTRyr_bMW1UXKDRoO82KaX_kvUWpQEYOXa6cvIY55o2xj1xzzSD50bmFFX_NfPpeHjRmts5lbHGiuSFGfb1-eZUs7GH_drsn2m7eMkV8y0U5EGTm9JVsHb4bfer1aW37BPMpQEWZtmlb5lMiI6bGPhP0lOmY5-msk27lZzIyr2kIWmq-s07DYRzHszNvhvy5vBv9VAb7l9-ZirShubdfiQ_xrEBg2AeFDmwbPH1Wedlv6jC34lUmo1g1kHbVU51eLLQDZKocX-_3HQStk5ZE0O20L6J_S1YyhJkQ86dIRxsZJlw45joqipOUUTxBT_SHem1N05SMuvqvVQD8Lm6GNMCwdC8cvWDHd2kZdzNXSIu53VIJDvJujk7vf3qwNo3fQPDb6B1bdTsqILESjQ97F0pmfSu96qaLfBe47iSNlRKJL86nCxpUgRrmKrjGxRif7CXyQBq1pf1mCIrVy34ZWYVvPifu64ZddBJcFeE04qyy9z-uYhOKySW0YHSMSzk1yh14AAAAAAAAAAAA"
-      },
-      "expected": {
-        "valid": true,
-        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
       }
     },
     {
@@ -4355,24 +4334,23 @@
     {
       "name": "a fundraiser, with what has come in: valid",
       "record": {
-        "id": "bafkreify5k7dgpnjd6qvlxnr3brunyxv7q4wa742de3oguomyuw3vtt2qi",
+        "id": "bafkreifl2vx5wwvqooqrib3rslrw7nmpgpjvk4psz3wmfoazkvmkp2nr5a",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreicbeefamdu737cigwcnj3nmzgbht2izfjt3coiealwq7vuznnydym",
+        "kind": "bafkreigkgzu6qpxw5t44p6ratoplyb36glc5yuwyhv3ocbmh7vfl7ralt4",
         "published": "2025-12-07T00:06:43.860Z",
         "updated": "2025-12-07T00:06:43.860Z",
         "slot": "a-roof-for-the-hut",
         "body": {
           "title": "A roof for the hut",
           "goal": 1200000,
-          "raised": 740000,
           "currency": "CHF",
           "end": "2027-03-01T00:00:00.000Z",
           "topics": [
             "mountains"
           ]
         },
-        "sig": "OS9x8FQOsbneuKZjTd-j3gxhqf6KO_TQi1ed3AvspZsKOEaWh2UefIQXivUwTrpZ1p3hdxOcW0krOBkzrk8bwaLwbmbfKOl2xRS9nud6WWYwnLneozK1w-qNPXM-_Qzi8Qx2TQuPOq8dPobESvo0lAtZD2DUic-_mvwheywiIzjKdCuOCeJkDxXX1JL-ex08GYmrQbFpKo-xgkENvQ_LM6rO9FriUrigRIt2gh5pNuGaWfMNOKrcuB-ZImSdmaTiKp3nuU4XpkLMqklmFkjOQ55pqgPXgOixOErRr25KQ09AnPuOznSK-aEcCx-fbYnqTWE2ZkzOIcitQxqRihwiANAdjTqulqeLPkUSmCvTvXpX-no2CKrzFYMybmWEwLfTZ_-022lIIgft7FMgWFoSlRdt488NP4z1ovoLmKxMYjGl2mNM5lsknBUa1z1OEAw2pZiz_rTwLlKs6tPLZbVsRt0KQ57iFlkumySRI227CLe8xhujq0UFJzZEYi8d5dbjqVaGl7OSweQLRlcggBfcW0xjvvOM64nHIApLXXVCM6ie-VzRPZXMEE_fmqm8jaMqdS8-irz9OK73wxve1NRNtjEizMvevButOWQjZLh__NX9W0-WcY7ZF4FovtKnJhX_hpT8u1v5ls_yzy3m-_R08S0snaN0apCikUqUe61yKAkSRy9Xv9c5VmPImTTOGIEbYzdfuKIcumgdN4-2z5Sd9QKZ-tEbGDk-k5PrrOpXylmh8NV9mvQdlI75kD4fxlZllmnmFbeWcVLZFJw8GVeawnJl2X-RFxyC5VPgfarXmGDKpX5qzWG0Vlsb9tzBQ1FptHxt2AOk4DgWmPQlVnUq_TtUiQgq1PwiIvjPN-iKAAAAAAAAAAAAAAAA"
+        "sig": "OTv4UvZzwS-kei0IMT-Cd6KaasY3iidR5ROj5_vba4hOeR5cbLES-gffNPB9zFdVWJv4ngV3Ls8afB8Sgu14ly5-N29o1SxHzv-bx0uE7PfACaN1fZIcPHpnNZVmGu5Ga_LgP8zZqlTVyItTXm_9mLsm7VrNJGyJG4e2HY0h4GQt-wZyDCHGSpmzJMrmExKXtFRqNNXNj2iWH5EuN_lc-4KPMXeUllS0bRKqD5n5qJLP6nXjJIz23oZtIt_WINc120YJxLVL7La0tSxHsTu8xhKT86vvl9dW6tHteUfVkWSfLCHKJe3Th7M_X21rQIGQg6O3RPvoCmkCGrw63-dtanTjHcYihLFHNT4EZvb1RS9N6iC_3ygtMmMYWmSj5yTrOgc26tJHoNjTk2m-eHMtQjvClTQZ-myAzUZtjyRyl5igy7x3WrmapOkaFOYlzynI6RVWsQeq00nfUVE0uX4kyp46ZaZh1mhjP_l_56_m97FXSYfukSyXtFaeuTzesNME0-VV-cevRcU5xzoSClc_IIBk9KjEU4O-vGSIe1MRJcKFr5_hhDldNpwXPjUoIRCVNrcFztlFBdfmt_zOghfGlvD13Vl8s6e2fJdLFLqQXptKlhzWtTXOxr0MNXAJloR8OnlaQxpIG9mk92ifcdlbKbiwSzIUhvVa0MMRHMOuiC6cfk2ZIIWfyDF3jZGtfd9SZiEn0sF0sbbYXNQix9yEtFEjTNl6HJVmG6o82QWt4vL-PhiFJ6GVcFS10qGpMAlXGodatWsWPVJPm28JRtbUhjIUEkd-GYt-uSy4v7zsfquxikCTlNZGY_iMa9iA5y2MxnFaalJThsxJKTBPY7tQZuISOjVxq4G3WYUGgbLNIAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -4382,10 +4360,10 @@
     {
       "name": "a fundraiser for a goal of nothing: invalid",
       "record": {
-        "id": "bafkreiebunuhrslre4hm5upk7pglctnhj6ej354vqsjerfpwl2xav7vv3q",
+        "id": "bafkreieogql5mflt7acknx7clcilozlrrir2g5wlvixnw7dilsxbzfw76u",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreicbeefamdu737cigwcnj3nmzgbht2izfjt3coiealwq7vuznnydym",
+        "kind": "bafkreigkgzu6qpxw5t44p6ratoplyb36glc5yuwyhv3ocbmh7vfl7ralt4",
         "published": "2025-12-07T00:06:43.861Z",
         "updated": "2025-12-07T00:06:43.861Z",
         "slot": "nothing",
@@ -4394,7 +4372,7 @@
           "goal": 0,
           "currency": "CHF"
         },
-        "sig": "OYklpLHiczBSHgE5mQt3VCIGyns7TLLtCp0LWNUyE_NeeAF-BfCFaJzqwklpHb8UPJmjVJmKYNZQ_osjHZ1MannfXc09dp4n1UQj-jlTWyOjiKJU0yY3SRsyriSVgyZL5N-pPY7Aaz6_CC0FI25w11m53pHDbDICS3qYvUvZ3nspG42mBUOxSV8-u5qYRogTnZ2V6ku33fTL5-u5rRa-qahFsu4VSyCxYvEpMUOkDq2WTO823Igg8ErjPE9qMZ5acRduv1NgbhqSZJvxOOgPHlkYhC9NSVo3OKMGqFrJDXVNI6hL1-ToepdmyQJjTHuVzG1SChF_d7GMdUYLvCmr8k1XmmOsxwPJTEHNcTCPoHL5P6l249YZ0k7c51B5zMKfpKcmGivUZmzcvCNNIchi3HpGMeGXsZqUav_oQswkfs1F_ecOLzG4RdYeV0ON4GZLR_6g5JmH-Ytx6Khw9m4y2jtzvve3x97B9IomDNrTPcmkNMhenp25l0EyUQq0f3Dt21mqcqqY7ygKrkVYS-bWPhYbRJfX3boyEJeQBGWM4a_IIh1uki1XNpnpSLyRrD1Roe5dmFi9ZafeHWSrPNF-dvdsWcCZ5BELXGkD0UBSfJl0iCiUmRViRlw6snM28TJOyqmpaHvGIZA3DIKPFSk3tikhNE9Su8J1cZpMivHjeK5PWdLQosKyUaJymvdt1Ow9d600_6v63S5dHLE87VeUP99Rgn13EMWXiuEuySyFfcaK2nL70IYnBZmYqm86PZpQELPjuaB5NI_iXETpc7QhBUM-ZKsnt_fQPVvMM4c1UxhmjFLd9gowpGEYwmppX5x6xwVGFVkCDZLyFGsLqRwxRYk29tp3rZH92ONSlY0j_cAAAAAAAAAAAAAA"
+        "sig": "OVqisHkMBG81rFE11Qu-WuMdMfWr0tauaSVPAu-fpUAElXfMMB-A1n2vzbm5XD9y5NDbufYf9rWeI6Uwz6rf5ifYXTOmwXTsrVB0u3tCObUHvQYYHmPrHEVh6IoZk1P6qGTOAstY89AiqmXGp7qgzpN4x9aXe9rRSAWTUnoxiPugwAc04CI4IieJ3eZp_-rrccauSRQ85Z89Hc24cqkxpEhXfbGKVJfxga7AifT7Cu2cuE46lKdNmHfqAeG6VD_vHHmRWDAsH0s75JMWqPeFJOk_5NEGJFrZG7nqCSsY3n4qyAicbSIzLPXpVs27We3vjsj4cjH6jgRrKMatBziZs6EKcjpu3IUrV0pZhJN1dql428OZxWeONNX9teU-qLnrJX9-jeKubWL52H3r5MI5WXHz7zznANaQxtMplS6msJvK2x9bgQKc4Vv5cns9ZxHvxV1Mru_5qp4tVeLvLjTFySGQf3leDExYmsrkJoGgYnBPfcZlqZlOncjuQdv94Ujn_gtP1sykhPbrkGotPfaAm8Qdh-o2gjFOjw_M2LCnfz8HwxR3jIblWggD_wPmE_15C2eZmlswisYVZcuSjsVk9WLKShGnav6iS8SQ7t15JUc3WqqlixVGhMKkt2Q4jeaJBVPmcc0NdvRC4lq8-4-XiFQ5iP-8xwnLwUCg4NBW6djQ9TJVSP5qtWWBYbqVWMNN0c3w4ieHfaUx3e9Ftlfdhy-wQ0bFwHZts8ETqdqk4kEbYvJjZwZxPJaoKfDumh8P6ILJrzv6bOSWob_6HL1CsGO9lMr-BQzNVzq8XDr14MoipuddmoJN4Bfpm1OEQFqsTtWCnUu55uheMOp0odfY1xCJZr2zk_2iYx1S3s6RGAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,

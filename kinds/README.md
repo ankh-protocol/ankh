@@ -118,7 +118,6 @@ for, and that it was done.
 | --- | --- | --- |
 | [`payment-methods`](payment-methods.md) | How to pay someone | everyone |
 | [`tip`](tip.md) | That its author paid someone, by whatever means | everyone |
-| [`tip-receipt`](tip-receipt.md) | That a tip arrived, as whoever it was to says | everyone |
 | [`fundraiser`](fundraiser.md) | What someone is raising money for | everyone |
 | [`classified-ad`](classified-ad.md) | Something offered or wanted | everyone |
 

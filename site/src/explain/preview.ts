@@ -640,26 +640,19 @@ const DRAWINGS: Record<string, Drawing> = {
         v.part('body/image', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-media' }),
         v.part('body/title', v.text('body/title'), { as: 'div', className: 'pv-hero' }),
         v.part('body/summary', v.text('body/summary'), { as: 'div' }),
-        line(v.part('body/raised', h('strong', money(v.text('body/raised'), v.text('body/currency'))), { className: 'pv-title', note: 'As its author counts.' }), 'of', v.part('body/goal', money(v.text('body/goal'), v.text('body/currency')))),
+        line('Goal', v.part('body/goal', h('strong', money(v.text('body/goal'), v.text('body/currency'))), { className: 'pv-title', note: 'In hundredths of a franc, as `currency` says. What was raised, the app finds out itself.' })),
         v.part('body/content', [before, h('strong', bold!), after], { as: 'div', className: 'pv-content' }),
         div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.part('body/location', [icon('pin'), v.text('body/location')], { className: 'pv-tagged' }), v.when('body/end', day, 'Until ')),
       ];
     },
   },
   tip: {
-    caption: 'As an app might show it, once its recipient confirms it',
+    caption: 'As an app might show it, once it has found the payment',
     draw: (v) => [
       div('pv-event', v.person('author'), 'tipped', v.person('body/recipient', { note: 'Who was paid.' }), v.part('body/amount', h('strong', money(v.text('body/amount'), v.text('body/currency'))), { className: 'pv-title', note: 'In thousandths of a satoshi, as `currency` says.' })),
       v.fetched('body/subject', 'Why Ankh uses Falcon'),
       v.content(),
       div('pv-foot', h('span', ['By ', v.part('body/method', v.text('body/method'))]), h('span', ['Payment ', v.plain('body/transaction')]), v.when('published')),
-    ],
-  },
-  'tip-receipt': {
-    caption: 'As an app might show it',
-    draw: (v) => [
-      v.fetched('body/subject', 'tipped 21,000 sats'),
-      div('pv-event', icon('check'), v.person('author', { note: 'Whoever the tip was to. Nobody else’s receipt counts.' }), 'got it', v.when('published')),
     ],
   },
   post: {

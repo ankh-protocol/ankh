@@ -48,7 +48,7 @@ What's to be read later too, such as a question under the recording, is a
   can be read, it MAY leave some out, but not those of whom its user follows.
 - **With a recording**, each is shown as long after the stream's `start` as its `published` is.
 - **[Tip](tip.md)s for the stream**, by its address, belong in the chat too, once
-  confirmed.
+  their payment is found ([Checking the payment](tip.md#checking-the-payment)).
 - **The host puts someone out** of the chat with a [Standing](standing.md) of `muted`, by the
   stream's author. Clients SHOULD leave out what those who have one say.
 

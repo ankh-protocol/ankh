@@ -60,7 +60,8 @@ It MUST be authenticated as the reader, as nobody else may read their mutes
 
 Mentions are their authors' claims, so clients SHOULD check that a comment,
 reaction or repost is of something of the reader's before saying so. A
-[Tip](tip.md) is one too, until the reader, or their wallet, finds that it arrived.
+[Tip](tip.md) is one too, until the client finds its payment
+([Checking the payment](tip.md#checking-the-payment)).
 
 **As push notifications**, an app registers the same with each home
 ([13 §1.1](../spec/13-push.md#11-registering)), and for new private

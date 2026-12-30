@@ -9482,54 +9482,6 @@
       }
     },
     {
-      "name": "tip-receipt (the spec's)",
-      "definition": {
-        "name": "tip-receipt",
-        "slot": {
-          "type": "cid",
-          "from": [
-            "body.subject"
-          ]
-        },
-        "body": {
-          "type": "object",
-          "fields": {
-            "subject": {
-              "type": "url",
-              "max": 2048,
-              "index": [
-                "exact"
-              ]
-            },
-            "mentions": {
-              "type": "array",
-              "of": {
-                "type": "url",
-                "max": 2048
-              },
-              "max": 8,
-              "unique": true,
-              "index": [
-                "exact"
-              ]
-            }
-          },
-          "required": [
-            "subject"
-          ]
-        }
-      },
-      "id": "bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a",
-      "indexes": {
-        "body.subject": [
-          "exact"
-        ],
-        "body.mentions": [
-          "exact"
-        ]
-      }
-    },
-    {
       "name": "fundraiser (the spec's)",
       "definition": {
         "name": "fundraiser",
@@ -9654,9 +9606,6 @@
             "goal": {
               "type": "integer",
               "min": 1
-            },
-            "raised": {
-              "type": "integer"
             },
             "currency": {
               "type": "string",
@@ -10093,7 +10042,7 @@
           "open": true
         }
       },
-      "id": "bafkreicbeefamdu737cigwcnj3nmzgbht2izfjt3coiealwq7vuznnydym",
+      "id": "bafkreigkgzu6qpxw5t44p6ratoplyb36glc5yuwyhv3ocbmh7vfl7ralt4",
       "indexes": {
         "body.title": [
           "prefix",

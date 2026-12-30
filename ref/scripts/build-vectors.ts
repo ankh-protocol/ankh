@@ -58,7 +58,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'poll-vote', 'calendar-event', 'rsvp', 'tip', 'tip-receipt', 'user-status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-chat-message', 'music-track', 'podcast', 'podcast-episode', 'publication', 'torrent', 'review', 'classified-ad', 'fundraiser'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'poll-vote', 'calendar-event', 'rsvp', 'tip', 'user-status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-chat-message', 'music-track', 'podcast', 'podcast-episode', 'publication', 'torrent', 'review', 'classified-ad', 'fundraiser'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -99,7 +99,6 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'calendar-event': ALL_DEFINITIONS['calendar-event']!,
   rsvp: ALL_DEFINITIONS.rsvp!,
   tip: ALL_DEFINITIONS.tip!,
-  'tip-receipt': ALL_DEFINITIONS['tip-receipt']!,
   'user-status': ALL_DEFINITIONS['user-status']!,
   'topic-follow': ALL_DEFINITIONS['topic-follow']!,
   highlight: ALL_DEFINITIONS.highlight!,
@@ -1217,9 +1216,9 @@ function keyVectors() {
   // A poll of Heidi's, and a tip of hers to Ivy.
   const poll = regular(1, { at: 403_730, kind: K.poll, body: { content: 'Which signature?', options: ['Falcon-512', 'ML-DSA-44'], end: at(700_000), languages: ['en'] } });
   const preimage = seed('vector/tip/preimage', 32);
-  const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, amount: 21_000_000, currency: 'msat', method: 'lightning', transaction: hex(H(preimage)), proof: hex(preimage), content: 'Thanks!', mentions: [ivy.identity] } });
+  const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, amount: 21_000_000, currency: 'msat', method: 'lightning', transaction: hex(H(preimage)), proof: `https://wallet.example/verify/${hex(H(preimage))}`, content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
-  const from = (kind: 'linked-account' | 'account-check' | 'list-item' | 'label' | 'poll-vote' | 'rsvp' | 'tip-receipt' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
+  const from = (kind: 'linked-account' | 'account-check' | 'list-item' | 'label' | 'poll-vote' | 'rsvp' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   /** A record that Heidi encrypts for herself, at a random slot. */
   const toSelf = (ms: number, kind: 'known-accounts' | 'private-bookmark' | 'draft' | 'quick-reactions', slot: string, fields: Record<string, unknown>) =>
@@ -1240,7 +1239,7 @@ function keyVectors() {
   const sunset = stream(403_820, 'm4xqz7wtk2rna', { liveUntil: '2027-01-20T17:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], viewers: 41 });
   const ISBN = 'urn:isbn:9783161484100';
   const offered = (ms: number, slot: string, body: object) => own('classified-ad', ms, slot, { title: 'Touring skis', type: 'sale', ...body } as Body);
-  const roof = own('fundraiser', 403_860, 'a-roof-for-the-hut', { title: 'A roof for the hut', goal: 1_200_000, raised: 740_000, currency: 'CHF', end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] });
+  const roof = own('fundraiser', 403_860, 'a-roof-for-the-hut', { title: 'A roof for the hut', goal: 1_200_000, currency: 'CHF', end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] });
   const { room, locator, message, reaction, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   /** A message of Heidi's in the room. */
   const said = (ms: number, body: Body) => addressable(1, { at: ms, kind: K.message, slot: `m${ms}`, body: { locator, ...body } });
@@ -1391,12 +1390,11 @@ function keyVectors() {
     { name: 'an RSVP to the event, for the time it\'s at: valid', record: from('rsvp', 403_757, { subject: uriOf(soup), status: 'accepted', start: '2027-01-16T17:00:00.000Z', content: 'I\'ll bring bread.' }) },
     { name: 'an RSVP with an answer that isn\'t one of the three: invalid', record: from('rsvp', 403_758, { subject: uriOf(soup), status: 'maybe' }) },
     { name: 'an RSVP that doesn\'t say what to: invalid', record: from('rsvp', 403_759, { status: 'accepted' }) },
-    { name: 'a tip to Ivy for her post, by Lightning, which her receipt would confirm: valid', record: tip },
+    { name: 'a tip to Ivy for her post, by Lightning, with where to ask whether it was paid: valid', record: tip },
     { name: 'a tip in cash, that says neither for how much nor by what means: valid', record: regular(1, { at: 403_741, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity } }) },
     { name: 'a tip of a token, by its CAIP-19 id: valid', record: regular(1, { at: 403_742, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, amount: 5_000_000, currency: 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', method: 'ethereum' } }) },
     { name: 'a tip of nothing: invalid', record: regular(1, { at: 403_743, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, amount: 0, currency: 'USD' } }) },
     { name: 'a tip that doesn\'t say to whom: invalid', record: regular(1, { at: 403_744, kind: K.tip, body: { subject: ivyPostAddress, amount: 500, currency: 'USD' } }) },
-    { name: 'a receipt for the tip, by its author, not its recipient: valid, but clients ignore it', record: from('tip-receipt', 403_745, { subject: uriOf(tip) }) },
     // To hear, watch and read.
     { name: 'a track, with who made it and what it may be used for: valid', record: track },
     { name: 'a track whose credits are empty: invalid', record: own('music-track', 403_802, 't2nocreditsxa', { title: 'Hum', credits: [], audio: sound }) },
@@ -1854,7 +1852,7 @@ function keyVectors() {
     { name: 'events not cancelled', query: { where: { kind: K['calendar-event'], 'body.cancelled': { $ne: true } } } },
     { name: 'events that Heidi said she\'s coming to', query: { where: { kind: K['calendar-event'], 'meta.uri': { $in: { $from: { kind: K.rsvp, author: id, 'body.status': 'accepted' }, $select: 'body.subject' } } } } },
     { name: 'tips, the largest first', query: { where: { kind: K.tip, 'body.amount': { $exists: true } }, sort: { 'body.amount': -1 } } },
-    { name: 'tips to Ivy that she has confirmed: none, as the only receipt is by Heidi', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'meta.uri': { $in: { $from: { kind: K['tip-receipt'], author: ivy.identity }, $select: 'body.subject' } } } } },
+    { name: 'tips to Ivy that may be checked, as they name a payment', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'body.transaction': { $exists: true } } } },
     // To hear, watch and read, and what people say of it.
     { name: 'all that Ivy is credited in, of every kind', query: { where: { kind: { $in: [K['music-track'], K['podcast-episode'], K.podcast, K.publication] }, 'body.credits.uri': ivy.identity } } },
     { name: 'tracks as someone types a name: the start of their title, or of anyone\'s in their credits', query: { where: { kind: K['music-track'], $or: [{ 'body.title': { $prefix: 'trad' } }, { 'body.credits.name': { $prefix: 'trad' } }] } } },

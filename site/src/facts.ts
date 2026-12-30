@@ -603,13 +603,6 @@ export const FACTS: Record<SignName, Facts> = {
       'Sekhmet, the goddess with a lion’s head, is “the powerful one”.',
     ],
   },
-  U9: {
-    read: 'Put after words for grain, and for measuring it.',
-    facts: [
-      'The usual measure, the heqat, held nearly five liters.',
-      'Wages were grain, and so were taxes. Tombs show scribes at the heaps, counting the measures aloud and writing them down.',
-    ],
-  },
   U13: {
     read: 'Read heb: “to plough”. Also peret: “seed”.',
     facts: [

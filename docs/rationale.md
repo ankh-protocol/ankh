@@ -3562,48 +3562,64 @@ position alone breaks with the first edit, and the words alone may be there twic
 - Rejected: ratings of several things in one review, such as of a café's food and its
   staff. Which ones differ with each app, and nothing would compare.
 
-### An ad ends, and a fundraiser counts what tips can't
+### An ad ends, and clients count what a fundraiser raised
 
 **A `classified-ad` says only what's offered** ([Classified ad](../kinds/classified-ad.md)). What people agree on is
 said in a room. `state` can go back to nothing, as a buyer may not come, and `expires`
 clears away what everyone forgot.
 
-**A `fundraiser` has `raised`, by its author's word** ([Fundraiser](../kinds/fundraiser.md)).
+**A `fundraiser` doesn't say what was raised: clients find it out**
+([Fundraiser](../kinds/fundraiser.md)).
 
-- Most gifts leave no tip: they come by bank, in cash, or from someone who'd rather not
-  say. A sum of tips alone would show a full jar as empty, so its author counts, and
-  confirmed tips are there to check some of it by.
+- Who gives wants to see it counted at once. A number in the record waits for its author to come
+  back, or for a server with a key of theirs.
+- Such a key would sign the whole record, so whoever stole it from the server could change where the
+  money goes.
+- Its own address shows all that came in, also from those who don't say. One used for other things
+  too would count those.
 - It takes any means of paying, in any currency. Those on Nostr take Bitcoin alone, with goals in
   dollars.
 
-### A tip is of any means, and its recipient confirms it
+The costs: cash, bank transfers and most Lightning payments aren't in the total, and clients have to
+ask a server about a blockchain. An address of its own shows everyone each gift.
 
-**A `tip` says that its author paid, by whatever means, and a `tip-receipt` by its
-recipient that it arrived** ([Tip](../kinds/tip.md),
-[Tip receipt](../kinds/tip-receipt.md)).
+Rejected: a field, or a kind of its own, for what its author counted, which would be old as soon as
+someone gives, and is only their word.
 
+### A tip is of any means, and its payment confirms it
+
+**A `tip` says that its author paid, by whatever means, and counts if a client finds the
+payment** ([Tip](../kinds/tip.md)).
+
+- **Its recipient may be away.** Most have no server that signs for them, so what
+  waits for them to confirm it would show hours or days after it was paid.
 - NIP-57 is for Lightning alone. Its receipts are made by the recipient's Lightning
-  server, whose key has to be looked up, and which has to know of Nostr.
-- **Only the recipient can always tell.** A Lightning preimage shows that some
-  invoice was paid, not whose. A silent payment, a bank transfer or cash shows others
-  nothing at all. So the one who got the money says so, or their wallet with a
-  key limited to that.
-- **`proof` is there where a method has one**, for those who want to check before
-  a receipt comes. Nothing depends on it.
+  server, whose key has to be looked up, and which has to know of Nostr. LNURL's `verify`
+  asks the same server, which needn't know of Ankh.
+- **What a payment shows depends on the means.** An ordinary address shows who was paid,
+  a silent payment and Monero do with a proof, and that names who paid as well.
+  A Lightning preimage shows that some invoice was paid, not whose, so there it's the provider's
+  word, and only for an invoice that says whose it is.
+- **The amount and the address are taken from the payment and the recipient's own methods**, so
+  a tip can't claim more than was paid, or a payment to someone else.
 - `method` is a word, not one of a list, so a new means needs no new kind.
-- **Two records, by two people**: each signs what they know. The tip is regular, so
-  what was confirmed can't turn into something else.
-- It has one recipient. A payment to three people is three payments, and each
-  of them confirms their own.
+- It has one recipient. A payment to three people is three tips, each checked
+  against that person's methods.
 
-The costs: a recipient can confirm what never came, to look well paid, so totals are
-their word. No protocol for any means of paying prevents that, as people can
-also pay themselves. A tip nobody confirms counts for nothing. And it's public, which
-clients have to say.
+The costs: a tip in cash or by bank never counts, as nobody else can look. Clients
+need code for each means they check, and someone to ask. It ties an identity to a payment in public,
+which clients have to say. On an ordinary address, someone can claim another's payment, which counts
+once all the same, but maybe under no name. And people can pay themselves, which no protocol for
+any means of paying prevents.
 
-Rejected: a kind for each means, which apps that only show tips would have to know
-one by one; and asking a wallet to pay, which is between an app and a wallet, and not a
-record.
+Rejected:
+
+- **A receipt by the recipient**, even beside this one, for what can't be checked. It comes late, needs a
+  key on a server to come at once, and is only their word: they can confirm what never came.
+- A kind for each means, which apps that only show tips would have to know
+  one by one.
+- Asking a wallet to pay, which is between an app and a wallet, and not a
+  record.
 
 **`amount` counts one fixed unit for each currency**
 ([Money](../kinds/fields.md#money)), chosen so that what people really pay fits in

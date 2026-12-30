@@ -15,9 +15,9 @@ as a [Tip](tip.md) is.
     "summary": "The storm took it. We want it back before spring.",
     "content": "The wood is paid for. What's missing is **a helicopter**.",
     "goal": 1200000,
-    "raised": 740000,
     "currency": "CHF",
     "end": "2027-03-01T00:00:00.000Z",
+    "methods": ["bitcoin:bc1q…"],
     "image": {
       "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 164220, "width": 1500, "height": 500,
       "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A", "alt": "Mountains at sunset"
@@ -40,8 +40,7 @@ that its address reads well. It stays when the title changes.
 | `summary` | `string` | no | A sentence or two about it |
 | `content` | `string` | no | The whole story, in [Markdown](fields.md#markdown) |
 | `goal` | `integer` | no | How much it takes, in the unit of `currency` ([Money](fields.md#money)) |
-| `raised` | `integer` | no | How much has come in, by every means, as its author counts ([What was raised](#what-was-raised)) |
-| `currency` | `string` | no | Of what `goal` and `raised` are: `CHF`, `msat`. MUST be there with either |
+| `currency` | `string` | no | Of what `goal` is: `CHF`, `msat`. MUST be there with it |
 | `end` | `timestamp` | no | When it ends or ended |
 | `methods` | `array` of URI | no | How to give, 1 to 16 ways, as in [Payment methods](payment-methods.md). Without it, its author's own |
 | `image` | `image` | no | The one picture that stands for it ([Media and emoji](media.md)) |
@@ -61,24 +60,39 @@ Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fi
 
 1. Pay by one of its `methods`, or else its author's [Payment methods](payment-methods.md).
 2. **To say so in public**, publish a [Tip](tip.md) whose `subject` is the fundraiser's address,
-   and whose `recipient` is its author. They confirm it with a [Tip receipt](tip-receipt.md).
+   and whose `recipient` is its author. It counts once its payment is found
+   ([Checking the payment](tip.md#checking-the-payment)).
 
 Whoever would rather not be seen to give stops after the first.
 
 ## What was raised
 
-| | Counts | By whom |
-| --- | --- | --- |
-| `raised` | All that came in, also in cash, by bank and from those who don't say | its author, or their wallet or server |
-| Confirmed tips | Only gifts that both sides made public | the client |
+Clients find it out themselves, so a gift shows as soon as it's made, and its author
+needn't be there. They add up:
 
-- **Clients show `raised`, as its author's word**, or without it the sum of the confirmed
-  tips. They MUST NOT add the two up, as the tips are in `raised` already.
-- A method that hides what comes in, such as a silent payment, is no hindrance to `raised`.
-  Its author counts.
-- A program can keep it current, with a key limited to this kind
-  ([01 §4.1](../spec/01-keys.md#41-limited-keys)). It says which version it replaces
-  ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)), so as not to undo an edit of the text.
+1. **All that came to its own public addresses**: those among its `methods` where anyone can
+   see what comes in, such as an ordinary Bitcoin or Ethereum address. That has the gifts of those who
+   don't say so, too. It's what came in, not what's left, and without change from what was
+   sent out.
+2. **Tips for it that were paid any other way**, to its author, once their payment is found
+   ([Checking the payment](tip.md#checking-the-payment)). One whose `transaction` is among the
+   first is in the sum already.
+
+- **If it has no `methods`**, its author's own are for other things too, so only tips count.
+- **It's at least that much**, and clients SHOULD say so: gifts in cash, by bank, or to a method that
+  hides what comes in don't count unless a tip can be checked. Its author can tell of them in the
+  text.
+- What isn't in the goal's `currency` is converted, and the sum shown as an estimate.
+- What isn't in a block yet is shown as on its way.
+
+## Writing
+
+- **For a total that is right at once**, put a new, ordinary address in `methods`, used for nothing
+  else. Everyone can then see each gift to it, and where the money goes from there. A silent-payment
+  address hides that, but then only gifts whose givers prove them count
+  ([Silent payments](tip.md#silent-payments)).
+- **Keep its addresses in `methods`** for as long as it's there, or what came to them no longer counts.
+- A goal in the currency that's collected, such as `msat`, needs no converting.
 - **To end it early**, set `end` to now. After it, clients MUST show that it's over, and
   not offer to give.
 
@@ -99,7 +113,7 @@ News of it are [Post](post.md)s that quote it.
 | Those not over that have an end | `{"kind": <fundraiser>, "body.end": {"$gt": <now>}}` |
 | On a topic | `{"kind": <fundraiser>, "body.topics": "mountains"}` |
 | Someone's | `{"kind": <fundraiser>, "author": <them>}` |
-| Its confirmed tips | in [Tip](tip.md#queries), with its address as `subject` |
+| Tips for it | in [Tip](tip.md#queries), with its address as `subject` |
 
 ## Definition
 
@@ -145,7 +159,6 @@ The exact definition, whose hash is the kind's id
       "summary": { "type": "string", "max": 1000, "index": ["text"] },
       "content": { "type": "string", "max": 100000, "index": ["text"] },
       "goal": { "type": "integer", "min": 1 },
-      "raised": { "type": "integer" },
       "currency": { "type": "string", "min": 1, "max": 256, "index": ["exact"] },
       "end": { "type": "timestamp", "index": ["exact", "sort"] },
       "methods": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true },

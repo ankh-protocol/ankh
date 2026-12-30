@@ -353,7 +353,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `site` | A website | [Site](../kinds/site.md) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
-| `tip-receipt` | That a tip arrived | [Tip receipt](../kinds/tip-receipt.md) |
 | `topic-follow` | A topic someone wants to read about, known to them and their relays | [Topic follow](../kinds/topic-follow.md) |
 | `torrent` | Files that people share by BitTorrent | [Torrent](../kinds/torrent.md) |
 | `user-status` | What someone is doing now, until it ends | [User status](../kinds/user-status.md) |

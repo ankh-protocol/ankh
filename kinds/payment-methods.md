@@ -36,7 +36,9 @@ LNURL, `bitcoin:`
 - Methods are public and stay put, so an on-chain one SHOULD be an address
   that can be paid many times unlinked: a silent-payment address (`sp1…`,
   [BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
-  not an address every payment would reuse.
+  not an address every payment would reuse. An ordinary address does let anyone find what a
+  [Tip](tip.md#checking-the-payment) says was paid, with no proof, and shows all else that
+  came to it.
 - A wallet's key can be limited to this kind
   ([01 §4.1](../spec/01-keys.md#41-limited-keys)), so it keeps them current
   and can't touch the rest.

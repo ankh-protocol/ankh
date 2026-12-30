@@ -41,8 +41,8 @@ In short:
 - **Make kinds addressable** by default. Regular only when records must
   never change: kinds that delete ([04 §5](../spec/04-versions.md#5-deletion)),
   authentications ([09](../spec/09-authentication.md)), and what others' records
-  answer for good, such as a [Poll](poll.md) that people vote in or a [Tip](tip.md)
-  that its recipient confirms.
+  answer for good, such as a [Poll](poll.md) that people vote in; and for what happens once,
+  such as a payment ([Tip](tip.md)).
 - **A log**, whose readers must all take the same records in the same order,
   is a regular kind with `expires` `forbidden` and `deleters` `[]`, so none
   goes missing. It names one relay, and is read there by `meta.seq`
