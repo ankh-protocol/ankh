@@ -33,6 +33,8 @@ async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { key
   const port = await freePort();
   const url = `http://127.0.0.1:${port}${o.path ?? ''}`;
   const relay = createRelay({ url, port, database: join(dir, 'relay.db'), publish: o.publish ?? [{ where: { kind: KEY_KIND } }], auth: { work: { hashwx: 0 } }, files: { ...config, dir } }, () => NOW);
+  // As in relay.test.ts: a test signs for longer than idle connections are kept.
+  relay.server.keepAliveTimeout = 0;
   await relay.listen();
   let open = true;
   const close = async () => {

@@ -300,6 +300,23 @@ export interface RootSigner extends Signer {
  */
 export const createSigningKey = (seed?: Uint8Array): Uint8Array => falcon512padded.keygen(seed).secretKey;
 
+// What comes before the 64 bytes of an SLH-DSA-SHA2-128s private key in PKCS #8.
+const SLH_PKCS8 = Uint8Array.of(0x30, 0x52, 2, 1, 0, 0x30, 0x0b, 6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 3, 0x14, 4, 0x40);
+
+/** Signs as a root by Node's own crypto, several times as fast as JavaScript. Undefined where it can't: in a browser, or an older Node. */
+function signNatively(message: Uint8Array, secretKey: Uint8Array, context: Uint8Array): Uint8Array | undefined {
+  const crypto = globalThis.process?.getBuiltinModule?.('node:crypto');
+  if (!crypto) return undefined;
+  try {
+    const key = crypto.createPrivateKey({ key: Buffer.from(concat(SLH_PKCS8, secretKey)), format: 'der', type: 'pkcs8' });
+    const sig = new Uint8Array(crypto.sign(null, message, { key, context }));
+    // One that ignored the context would sign something else.
+    return slh_dsa_sha2_128s.verify(sig, message, secretKey.subarray(32), { context }) ? sig : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Make a signer from its secret: a root's FIPS 205 key generation seed, or a
  * Falcon-512 private key. Without one, it's a new key's. With `deterministic`,
@@ -317,12 +334,9 @@ export function signer(alg: SigAlg, secret?: Uint8Array, opts: { deterministic?:
       key,
       identity: DID_KEY + key,
       sign(cid, context) {
-        return b64u.encode(
-          slh_dsa_sha2_128s.sign(cidBytes(cid), secretKey, {
-            context: utf8(context),
-            ...(opts.deterministic ? { extraEntropy: false } : {}),
-          }),
-        );
+        const [message, ctx] = [cidBytes(cid), utf8(context)];
+        if (opts.deterministic) return b64u.encode(slh_dsa_sha2_128s.sign(message, secretKey, { context: ctx, extraEntropy: false }));
+        return b64u.encode(signNatively(message, secretKey, ctx) ?? slh_dsa_sha2_128s.sign(message, secretKey, { context: ctx }));
       },
     };
   }

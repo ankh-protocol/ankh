@@ -18,10 +18,14 @@ export function seed(label: string, length: number): Uint8Array {
 const roots = new Map<string, RootSigner>();
 const keys = new Map<string, Signer>();
 
-/** A deterministic root key, cached. */
+// Vectors have the same signatures each time they're made. Other tests don't need
+// that of a root's, which are much faster to make without it.
+const deterministic = !/(?<!vectors)\.test\.ts$/.test(process.argv[1] ?? '');
+
+/** A root key made from its label, cached. */
 export function root(label: string): RootSigner {
   const k = `slh128s/${label}`;
-  if (!roots.has(k)) roots.set(k, signer('slh128s', seed(k, ROOT_SEED_LENGTH), { deterministic: true }));
+  if (!roots.has(k)) roots.set(k, signer('slh128s', seed(k, ROOT_SEED_LENGTH), { deterministic }));
   return roots.get(k)!;
 }
 
