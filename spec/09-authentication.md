@@ -178,7 +178,7 @@ With `request`, a token is good for one request and no other:
 | Field | Value |
 | --- | --- |
 | `method` | The request's method, as sent |
-| `target` | What follows `url` in the request's URL, as sent: path and query, or `""` |
+| `target` | What follows `url` in the request's URL, as sent: path and query, or `""`. At most 4,096 characters |
 | `cid` | The CID ([05 §2](05-encoding.md#2-hashing)) of the body's bytes, before any `Content-Encoding`. Absent exactly when there's no body, or an empty one |
 
 ```json auth.body
@@ -196,6 +196,8 @@ With `request`, a token is good for one request and no other:
   every one, even if it never asks for it. It MUST NOT act on the body before
   checking `cid`.
 - Strings are compared as they are. Nothing is decoded or normalized.
+- A query whose `target` would be longer goes as the body of a `POST`
+  ([08 §1](08-queries.md#1-a-query)), which `cid` covers.
 - A service MAY ask for it (§5), for requests that spend or delete, say.
 - The same request sent twice carries the same token. To stop that, a service
   MAY refuse a record's `id` it has taken before, until it expires. A client
