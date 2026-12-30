@@ -13,8 +13,10 @@ In short:
    ([below](#storage-and-slots)).
 3. Use the [Shared fields](fields.md) for what they mean, and
    [Media and emoji](media.md) for files.
-4. Index what people will ask for, and nothing else ([below](#indexes)).
-5. Say what it's for and what its fields mean, on a page with its definition,
+4. Say what it's of by the kind, not by a field in it. A kind for anything, with a `type` in each
+   record, leaves relays nothing to check, and signers nothing to ask about.
+5. Index what people will ask for, and nothing else ([below](#indexes)).
+6. Say what it's for and what its fields mean, on a page with its definition,
    as [Post](post.md) is.
 
 ## Names
@@ -65,14 +67,14 @@ In short:
     not fit a slot.
   - If there's one for each target in each place, it's made `from` both: a [Standing](standing.md).
 
-- **Several things that belong together go in one record**, as what's on a [List](list.md) and
-  the emoji of an [Emoji pack](emoji-pack.md) do: it comes whole, in its order, with one signature. Each has a record of its own only if
-  they're many without end, or change all the time from several devices, as with a [Follow](follow.md).
+- **Several things that belong together go in one record**, as the
+  emoji of an [Emoji pack](emoji-pack.md) do: it comes whole, in its order, with one signature.
+  Each has a record of its own only if they're many without end, or change all the time from several devices, as with a [Follow](follow.md).
 
 | Pattern | Slot | Examples |
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
-| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists, sites |
+| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, emoji packs, sites |
 | One per target | the target's identity; or made from `subject`, and what else there's one for each of | standings, reactions, reposts, follows, labels, votes |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages, issues, mutes, reports, drafts |
 

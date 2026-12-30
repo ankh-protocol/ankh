@@ -894,34 +894,6 @@ export const ARTICLE_DEFINITION: Definition = {
   },
 };
 
-/** kinds/list.md: the most things on a list. */
-const MAX_LIST_ITEMS = 1000;
-
-/** kinds/list.md: a list of things with URIs, all in one record, in their order. */
-export const LIST_DEFINITION: Definition = {
-  name: 'list',
-  slot: NAMED_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
-      type: { ...WORD, index: ['exact'] },
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      items: {
-        type: 'array',
-        of: { type: 'object', fields: { subject: URI, content: { type: 'string', min: 1, max: 1000, index: ['text'] } }, required: ['subject'] },
-        max: MAX_LIST_ITEMS,
-      },
-      image: { type: 'ref', to: 'image' },
-      topics: TOPICS,
-      labels: LABELS,
-      refs: { ...REFS, max: MAX_LIST_ITEMS },
-    },
-    required: ['name', 'type', 'items'],
-  },
-};
-
 /** kinds/follow.md: that its author follows something with a URI. */
 export const FOLLOW_DEFINITION: Definition = {
   name: 'follow',
@@ -1397,7 +1369,6 @@ export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const EMOJI_PACK_KIND = kindOf(EMOJI_PACK_DEFINITION);
-export const LIST_KIND = kindOf(LIST_DEFINITION);
 export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
 export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
 export const POLL_KIND = kindOf(POLL_DEFINITION);
@@ -1449,9 +1420,8 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   poll: POLL_DEFINITION,
   'poll-vote': POLL_VOTE_DEFINITION,
   draft: DRAFT_DEFINITION,
-  'emoji-pack': EMOJI_PACK_DEFINITION,
-  list: LIST_DEFINITION,
   'private-bookmark': PRIVATE_BOOKMARK_DEFINITION,
+  'emoji-pack': EMOJI_PACK_DEFINITION,
   mute: MUTE_DEFINITION,
   'muted-words': MUTED_WORDS_DEFINITION,
   report: REPORT_DEFINITION,

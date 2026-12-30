@@ -62,8 +62,8 @@ only the pictures in `media`.
 - **One that isn't finished** is a [Draft](draft.md), which only its author can read.
 - **A long one may be refused.** Every relay takes records up to the `maxBytes` its
   rules say ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), often
-  65,536 bytes. A client SHOULD say so before, not after. A book is several articles, on a
-  [List](list.md).
+  65,536 bytes. A client SHOULD say so before, not after. A book is several articles,
+  each with a link to the next.
 
 ## Queries
 

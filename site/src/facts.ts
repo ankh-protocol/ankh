@@ -538,13 +538,6 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s how hieroglyphs were read again. Scholars guessed that the rings held royal names, and those of Ptolemy and Cleopatra gave Champollion his first sounds.',
     ],
   },
-  V12: {
-    read: 'Put after words for tying, and for rolls of papyrus.',
-    facts: [
-      'A papyrus was rolled up, tied with a string, and the knot sealed with a lump of clay. Many of the lumps have outlived their papyri, and still have the weave of it on their backs.',
-      'Scribes loved lists. Some are of everything there is, in order, from the sky and the stars down to cuts of meat.',
-    ],
-  },
   V17: {
     read: 'Read sa: “protection”.',
     facts: [

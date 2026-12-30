@@ -3426,31 +3426,29 @@ types a line break in an issue may have meant one. And an essay's footnotes
 have to be links or a list at its end. Rejected: a few safe tags, since each brings
 attributes and nesting with it, and a dialect of our own, which no editor writes.
 
-### A list is one record
+### There is no kind for lists
 
-**A `list` has all that's on it** ([List](../kinds/list.md)).
+**No kind is a list of anything.** What people keep in lists on Nostr is a kind of its own here if
+the protocol or most apps need it, each with the fields and readers that fit:
+[follows](../kinds/follow.md), [mutes](../kinds/mute.md), [standings](../kinds/standing.md),
+[topics](../kinds/topic-follow.md), [bookmarks](../kinds/private-bookmark.md).
 
-- **It's simple to show, and most apps only do that.** One record has everything, in its order, with one signature
-  to check, and deleting it leaves nothing behind.
-- Lists are short, and one person changes one now and then. What everyone changes all the time, and what
-  feeds are made of, is whom they follow: that's a [record for each](../kinds/follow.md).
-- Nostr's lists are one event each too, and two devices that add to one at a time lose one of the
-  changes. Here an edit says which version it replaces, so a relay refuses the second, and the app adds to
-  what's there.
-- Queries join a list of people with their posts, as they do follows. What's on a list is indexed, so
-  what's on whose lists is found too.
-- One kind does for pinned posts, shelves, shops of apps and lists of people. They differ only in what
-  a client offers to do with them, which `type` says.
-- **Lists are public.** What someone wants to find again is a
-  [Private bookmark](../kinds/private-bookmark.md), a record for each, encrypted whole:
-  relays have no use for what's in it, and it says what someone reads.
+- One kind for them all needs a word in each record that says what it's of. That's a second
+  kind inside the first, whose name isn't a hash, so two apps can mean different things by it.
+- Relays can't check it. A list of people could have a book on it, and one of emoji packs a person.
+- Signers ask by kind, so whoever lets an app change a shelf of books lets it change
+  everything else that's a list too.
+- Pinned posts, shelves, sets of people to read and shops of apps have no kind at all yet. A definition can't
+  change once it's out, so each is better made with an app that needs it, and anyone can make one.
 
-The costs: a list of some hundreds is as long as relays take, so one of thousands is several. Every
-change sends it all again. And two devices that write to different relays can still undo each other's.
+The cost: until someone does, apps don't share these, such as which emoji packs someone uses.
 
-Rejected: a record for each thing on a list. It has no largest size, and never loses a change, but one of
-twelve things was thirteen records, each with a number for its place, and one without a number was left
-out of whatever was sorted by it. That's much to ask of apps for what few do.
+### A bookmark is private
+
+**A `private-bookmark` is a record for each thing, encrypted whole**
+([Private bookmark](../kinds/private-bookmark.md)). Relays have no use for what's in it, and it says
+what someone reads. Two devices that each add one can't undo each other's. To recommend a thing to others,
+people post or repost it.
 
 ### A draft holds a record of any kind
 
@@ -3487,14 +3485,12 @@ leave out, as a definition relates no record to another.
 
 ### An emoji pack is one record
 
-**An `emoji-pack` holds its emoji itself** ([Emoji pack](../kinds/emoji-pack.md)), as a
-list has what's on it ([above](#a-list-is-one-record)).
+**An `emoji-pack` holds its emoji itself** ([Emoji pack](../kinds/emoji-pack.md)).
 
 - A picker needs all of a pack or none of it, and 200 pictures' names and hashes fit in one
   record. One for each would be 200 signatures to check before a row of cats is there.
 - The cost is that two devices can undo each other's changes, which is why an edit says what it
   replaces. A pack is edited by one person, now and then.
-- The packs someone uses are a list, since most are made by others.
 - Each `cid` is indexed, so an emoji seen in a post leads to its pack. A pointer from the post
   would tie it to a pack that can go.
 
@@ -3577,7 +3573,7 @@ author is `payment-methods`, a list of URIs**
 - A bio has facets, as a post does. It mentions at most 8, since every
   feed loads it, for each author.
 - A pinned post would cost as much, for something only the profile's page shows,
-  so it isn't here. It's on a [list](#a-list-is-one-record).
+  so it isn't here.
 
 ### An account counts only if it names the identity back
 

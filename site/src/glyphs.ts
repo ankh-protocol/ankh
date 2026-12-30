@@ -74,7 +74,6 @@ export const SIGNS = {
   U38: ['𓍝', 'The scales the heart is weighed on'],
   V1: ['𓍢', 'A coil of rope: a hundred'],
   V10: ['𓍷', 'A cartouche, the ring round a name'],
-  V12: ['𓍼', 'A string, tied'],
   V17: ['𓎃', 'A herdsman’s shelter, rolled up: protection'],
   V29: ['𓎝', 'A swab of fiber: to wipe'],
   V33: ['𓎤', 'A bag of linen, tied'],

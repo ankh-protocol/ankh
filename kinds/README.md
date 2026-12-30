@@ -53,16 +53,8 @@ those of them.
 | [`poll`](poll.md) | A question with answers to choose from | everyone |
 | [`poll-vote`](poll-vote.md) | What someone chose in a poll | everyone |
 | [`draft`](draft.md) | A record of any kind that isn't finished | its author |
-| [`emoji-pack`](emoji-pack.md) | Custom emoji to pick from | everyone |
-
-## Lists
-
-A list is one record, with all that's on it, and its [type](list.md#fields) says what it's of.
-
-| Kind | Is | Read by |
-| --- | --- | --- |
-| [`list`](list.md) | A list of people, records or anything else | everyone |
 | [`private-bookmark`](private-bookmark.md) | Something someone wants to find again | its author |
+| [`emoji-pack`](emoji-pack.md) | Custom emoji to pick from | everyone |
 
 ## Moderation
 

@@ -15,9 +15,6 @@ it is. To remove it, delete it.
 }
 ```
 
-Bookmarks that others may see are on a [List](list.md) of type `bookmarks`.
-Clients SHOULD make private ones unless the user wants them seen.
-
 ## Fields
 
 | Field | Type | Required | Meaning |

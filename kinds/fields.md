@@ -315,7 +315,7 @@ is 2^53 − 1 ([03 §5.2](../spec/03-definitions.md#52-integer)), which is over 
 
 What has no record here has a URI too: a book, a film, a place. When everyone uses the same one,
 records by people who don't know of each other are found to be about one thing: a
-[Comment](comment.md) on a book, a [Post](post.md) that quotes it and the [List](list.md)s it's on.
+[Comment](comment.md) on a book, a [Post](post.md) that quotes it and a [Label](label.md) of it.
 
 | Of | Its URI |
 | --- | --- |

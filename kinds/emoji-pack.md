@@ -56,19 +56,14 @@ several packs.
 
 ## The packs someone uses
 
-They are a [List](list.md) of type `emoji-packs`, at the slot `emoji-packs`, which all their
-apps share. One query gets every pack on it, which is all that a picker needs:
+Which they are is [Private data](design.md#private-data) of the app that they pick emoji in, as
+their addresses. One query gets them all, which is all that a picker needs:
 
 ```json query
-{ "where": {
-    "kind": "<emoji-pack>",
-    "meta.uri": { "$in": {
-      "$from": { "kind": "<list>", "author": "<me>", "slot": "emoji-packs" },
-      "$select": "body.items.subject" } } } }
+{ "where": { "kind": "<emoji-pack>", "meta.uri": { "$in": ["ankh:did:key:uoCQ1CJy…dKsw/<emoji-pack>/blobcats"] } } }
 ```
 
-- An emoji that someone wants by itself goes in a pack of their own, on the same list.
-- The list is public, as all lists are, and so shows which packs are liked.
+An emoji that someone wants by itself goes in a pack of their own.
 
 ## Writing
 
@@ -82,7 +77,6 @@ add an emoji keep only one of them.
 | --- | --- |
 | **Packs with an emoji** seen in a post | `{"kind": <emoji-pack>, "body.emojis.cid": <cid>}` |
 | Packs by a word in their name, or an emoji's | `{"kind": <emoji-pack>, "$text": "blobcat"}` |
-| How many use one | `{"kind": <list>, "slot": "emoji-packs", "body.items.subject": <uri>}`, counted |
 
 ## Definition
 

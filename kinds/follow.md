@@ -81,7 +81,7 @@ the one after `:`. So a range from one to the other has all that begins so:
 | Finds those followed | `body.subject` |
 | --- | --- |
 | On Ankh: people | `{"$gte": "did:key:", "$lt": "did:key;"}` |
-| On Ankh: threads, lists and other records | `{"$gte": "ankh:", "$lt": "ankh;"}` |
+| On Ankh: threads and other records | `{"$gte": "ankh:", "$lt": "ankh;"}` |
 | On Nostr | `{"$gte": "nostr:", "$lt": "nostr;"}` |
 | On the fediverse, blogs and web pages | `{"$gte": "https:", "$lt": "https;"}`, which `refs` tells apart |
 

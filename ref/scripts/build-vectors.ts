@@ -58,7 +58,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'label', 'poll', 'poll-vote', 'tip', 'topic-follow', 'emoji-pack'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'label', 'poll', 'poll-vote', 'tip', 'topic-follow', 'emoji-pack'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -90,7 +90,6 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'issue-status': ALL_DEFINITIONS['issue-status']!,
   homes: ALL_DEFINITIONS.homes!,
   article: ALL_DEFINITIONS.article!,
-  list: ALL_DEFINITIONS.list!,
   label: ALL_DEFINITIONS.label!,
   poll: ALL_DEFINITIONS.poll!,
   'poll-vote': ALL_DEFINITIONS['poll-vote']!,
@@ -1321,15 +1320,10 @@ function keyVectors() {
     { name: 'Ivy\'s standing with Heidi, in all that\'s hers: valid', record: from('standing', 401_958, { place: id, subject: ivy.identity, standing: 'member' }) },
     { name: 'a standing written with a capital: invalid', record: from('standing', 401_959, { place: id, subject: ivy.identity, standing: 'Member' }) },
     { name: 'a standing that doesn\'t say where: invalid', record: from('standing', 401_959, { subject: ivy.identity, standing: 'member' }) },
-    // Texts, lists, labels, polls and tips.
+    // Texts, labels, polls and tips.
     { name: 'an article, in Markdown, mentioning Ivy by a link: valid', record: addressable(1, { at: 403_700, kind: K.article, slot: 'Falcon_1.0', body: { title: 'Why Falcon', summary: 'Small signatures.', content: '## Sizes\n\nThanks, [Ivy](' + ivy.identity + ').', mentions: [ivy.identity], topics: ['quantum'], languages: ['en'] } }) },
     { name: 'an article without a title: invalid', record: addressable(1, { at: 403_701, kind: K.article, slot: 'untitled', body: { content: 'x' } }) },
     { name: 'an article whose slot has a /: invalid', record: addressable(1, { at: 403_702, kind: K.article, slot: 'a/b', body: { title: 'x', content: 'x' } }) },
-    { name: 'a list of people, in its order: valid', record: addressable(1, { at: 403_710, kind: K.list, slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', items: [{ subject: ivy.identity, content: 'Explains lattices with pictures.' }, { subject: id }] } }) },
-    { name: 'a list that doesn\'t say what it\'s of: invalid', record: addressable(1, { at: 403_711, kind: K.list, slot: 'things', body: { name: 'Things', items: [] } }) },
-    { name: 'a list with nothing on it yet: valid', record: addressable(1, { at: 403_712, kind: K.list, slot: 'books-to-read', body: { name: 'To read', type: 'books', items: [] } }) },
-    { name: 'a list that doesn\'t say what\'s on it: invalid', record: addressable(1, { at: 403_713, kind: K.list, slot: 'nothing', body: { name: 'Nothing', type: 'books' } }) },
-    { name: 'a list of what to read, in its order, with a page and a book beside a record: valid', record: addressable(1, { at: 403_801, kind: K.list, slot: 'why-post-quantum', body: { name: 'Why post-quantum', type: 'reading', items: [{ subject: ivyPostAddress }, { subject: 'https://example.com/why-ankh' }, { subject: 'urn:isbn:9783161484100' }] } }) },
     { name: 'a label of Ivy\'s post, with the version seen: valid', record: from('label', 403_720, { subject: ivyPostAddress, words: ['spoiler', 'long-read'], refs: [refOf(ivyPost)] }) },
     { name: 'a label without words: invalid, as it\'s deleted instead', record: from('label', 403_721, { subject: ivyPostAddress, words: [] }) },
     { name: 'a label with a capital: invalid', record: from('label', 403_722, { subject: ivyPostAddress, words: ['Spoiler'] }) },
@@ -1744,9 +1738,7 @@ function keyVectors() {
     { name: 'posts mentioning a Nostr account, by its nostr: URI', query: { where: { kind: K.post, 'body.mentions': FIATJAF } } },
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
     // Kinds that others' records are joined to.
-    { name: 'the lists that Ivy is on', query: { where: { kind: K.list, 'body.items.subject': ivy.identity } } },
-    { name: 'a list with the records on it', query: { where: { kind: K.list, author: id, slot: 'why-post-quantum' }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.items.subject' } } } }] } },
-    { name: 'posts by the people on a list', query: { where: { kind: K.post, author: { $in: { $from: { kind: K.list, author: id, slot: 'cryptographers' }, $select: 'body.items.subject' } } } } },
+    { name: 'reactions with an emoji of a pack: the cids of its emoji, which are in an array of objects', query: { where: { kind: K.reaction, 'body.reactions': { $in: { $from: { kind: K['emoji-pack'] }, $select: 'body.emojis.cid' } } } } },
     { name: 'votes for a poll\'s second option', query: { where: { kind: K['poll-vote'], 'body.choices': 1 } } },
     { name: 'tips in one currency, the largest first', query: { where: { kind: K.tip, 'body.paid.currency': 'msat' }, sort: { 'body.paid.amount': -1 } } },
     { name: 'tips to Ivy that may be checked, as they name a payment', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'body.transaction': { $exists: true } } } },

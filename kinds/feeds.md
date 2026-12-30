@@ -23,8 +23,7 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 ```
 
 - **An app that shows more kinds** adds them to `kind`, such as [articles](article.md) and
-  [polls](poll.md). The people on a [List](list.md#queries) can take the place of
-  those followed.
+  [polls](poll.md).
 - **To have posts on the topics one follows too**, put a second condition beside `author`, in
   an `$or` ([Topic follow](topic-follow.md#queries)).
 - **From several relays**, ask a few for the newest posts, all for the ids of the page,

@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, offer, card, correction, linked-account, account-check, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, app-release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, label, poll, poll-vote, tip, topic-follow, emoji-pack. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, offer, card, correction, linked-account, account-check, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, app-release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, label, poll, poll-vote, tip, topic-follow, emoji-pack. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreih6b7uqxia4fio66euivxan4mstxqs43sakb5yz7ji4hvfqwx5h5q",
     "comment": "bafkreidn2kwgyztgvzd3jfxtkk6uxm3hwop6lx7hxrh4utxrutdq4odiga",
@@ -46,7 +46,6 @@
     "homes": "bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y",
     "notes": "bafkreihu2vvcdaxd5y36ppa5otwszh23u5b2gknnnx4lhraeyrzh34nqte",
     "article": "bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe",
-    "list": "bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm",
     "label": "bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy",
     "poll": "bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla",
     "poll-vote": "bafkreihcmsndhlfswxuavhujuhuvysmdro4itoi2qqbdooozkgvxh7i6z4",
@@ -2385,136 +2384,6 @@
         "code": "invalid",
         "reason": "invalid: slot: must match the pattern \"[A-Za-z0-9._~\\\\-]+\"",
         "unresolved": false
-      }
-    },
-    {
-      "name": "a list of people, in its order: valid",
-      "record": {
-        "id": "bafkreibumtb6djuf6bfchpjjpsxwdpbz3fguydnaji4xtmbfvabyqy3k3m",
-        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm",
-        "published": "2025-12-07T00:06:43.710Z",
-        "updated": "2025-12-07T00:06:43.710Z",
-        "slot": "cryptographers",
-        "body": {
-          "name": "Cryptographers",
-          "type": "people",
-          "items": [
-            {
-              "subject": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg",
-              "content": "Explains lattices with pictures."
-            },
-            {
-              "subject": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-            }
-          ]
-        },
-        "sig": "OQVjZjgChm9nXJ9aS3XOexKKVlnQqVimltAbn5DpDOH0S2Ey57Yjdoygp-zUHSxb_b1mDZo70kiwCLvWvOGJ8y07oVYaGW3psGZlDeI-duc4VqszcZmrPPWN2-sz0UcT6tS68ixBe7rX_0r3KklkValzP7eDqL5zKu46-M2JKwTQ5gsOQe6GPoUSZRdOBk0n43OZX-pzcPqh5D48wVSJBEBToUXg-k8skdHn1LAN1xt7TX20SqQDRaq4caEUD4jaZuppPbcv_WQuCw4FC2gSO141o8qnCSKzX44o-SUxN4bTVf9RA3NmffKL9Fn6Sr4L0TOVb265h_8LpNaUzxKEoLIzNB4YkzboMx-JOn9qjK1BomQxLR9ogTo1Zr-LBSc4mjdlUaERlvLXLx-avqnqMTE4RuVy0mAZwaJx5HnutmqnHFMbI8iO3EwR9flamg3dkksB_MaWSys2R54My4GH0tJ62eMQa0yusRVm5o5fIGK8bGRBt3LZOxOe_zdEvuZj86s1guDPReyo6-8XsuvQx8og4mBpEqbNfvpt-1o3hcb0sAa46GEPvtMOeSeaKBoKdgrOmYc0FecCvElN3D8jZfJpoh0PDBWvYpWuf0uNQpkv1yOlfTtLRrl5ilY3h8DQ5yzb6hbtT7lutIvkypXwvWbKP-4bCmB_08hCNNXSWewSBya4QIxVW9GC32aj1OIJS1G1hDpAoPGjaq-Kf-bvMLEbuWWpan4S9vUnjhB5ehfOyamcBX9HmUW8-_D4McnRmcQ0qIo158rizSky5e5oqHxZN_22CA_-ZtmhhAX5mMt5w08SOEw2obRQ5qZuDPVpSaqVYfYgZmZvF4oQ2AIBHLalJg511bDOUAfb07xKCAAAAAAAAAAAAAAA"
-      },
-      "expected": {
-        "valid": true,
-        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
-      }
-    },
-    {
-      "name": "a list that doesn't say what it's of: invalid",
-      "record": {
-        "id": "bafkreiecrwj7uu4r4nbs7qhsvdi5mi3wnsitonuezz6q4uz435fut6w3hm",
-        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm",
-        "published": "2025-12-07T00:06:43.711Z",
-        "updated": "2025-12-07T00:06:43.711Z",
-        "slot": "things",
-        "body": {
-          "name": "Things",
-          "items": []
-        },
-        "sig": "OVsNq_i9W2f_SWXxFIG5R2CYBl2EE2qwfbnJTCp56WXQkX8SIsdxB3ozgxDFftFSatnUbuEd8WlRdMsAijPS2LFygY-27NDR_nD6B95BJaN28tZ0lb6tmSjkVJ4jHQ_PW2iJOGpyB1ccxOdEu7blAwPLglHqWFoDsf9LZ1JP7C3UkbbIawlXqCtbyuVp6rVf7vOlSnRlahWx2ZpimXUKINe3LvcgxNWw8Zle8zrU4ybJn1JenSXQYYa_KHqDBFrvObvEnmsZV2JwapddkCakMNrQ7NqpUqvh56Smkc2g-iRmJS3csH71j_D3ywhrxIXCG5lGG5zJNgvFSz6SVRof8qBYOfBZrPdB3JBKv8eiWPXzEz1BIEgNzklqfGi-mMaD7oNCW98WjujKoH0VE5NBrZPkcozGYN6_4SL427Eyl32pePKIa1CNeTBbxyrCzLr3essQSmyNIqrcWrEsFokZUllP7iW40OMWegoknVRfZDkDI4laEkG_NJtkNPT5VgmXb1Uv1WfLpMmrvvg42bb3aMigQ5LIzp2pC97e55cP_Ce_llHnVTryCuL0bO619l3qaGIt3OCS3I7zJJCxh1eTQ5hwEJnbgL1mmqoRAix7rBGjPg16m0COyK_oKZYiC_6OVE2jLbMos2F6srne12GbRozni6wvEHhcmIavzzzX5vyus1p2LcfTWnl1NvPJDp-YtEvlspAgCd-g1GtwDEu9sWoIDMoN2XDLTAvm6B0fJnFXkzFyfhXrVignGhT-agxjN3OH-LhLI1AwTQxxta5uXW3VZwJIU3cNZGvxGxvGPxZi3SjM_09YehiFUwNYcjjRDH4_4ojqSvLz8bNxbutSeLblFTbOjWfY4hIKFPIAAAAAAAAAAAAAAAAA"
-      },
-      "expected": {
-        "valid": false,
-        "code": "invalid",
-        "reason": "invalid: body: missing type",
-        "unresolved": false
-      }
-    },
-    {
-      "name": "a list with nothing on it yet: valid",
-      "record": {
-        "id": "bafkreieq5rrptp5qzinjr5tiqkdd7htueym34piygxp2osu7db7kkbh5fe",
-        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm",
-        "published": "2025-12-07T00:06:43.712Z",
-        "updated": "2025-12-07T00:06:43.712Z",
-        "slot": "books-to-read",
-        "body": {
-          "name": "To read",
-          "type": "books",
-          "items": []
-        },
-        "sig": "OfI0XlBWhvvewo9OEcAJYxF04kvZeqTDHPRZ6h72nf62KE9G85B7HaMqJwqm5_D7v1enQjmERvoIKI4vMWjzdmOq33gSiI-agv7XOlmiVZHCEANbA0QTZqs7bfiQzNhXIay3D1_HNnVJUm1I6zMa1chwW4WGXUZidmLhWtlo-PhlkMNts2n0d9J5f5qqezjfGGUCIe9WTJbsXBEbOpt-4iNp3i1coDzKUM7H7pjd87azdIqZVYi0LxH5rWVLvA42mRW-QkyQM_k9TUYD6JLGoe_1fqorfBvnXhphzZU7WRMnzZ4tGi9bOoKQ9eML-8tIimS6ixyhuJ9B73oo0tjJtYgxGnURlDIaQpoTbN235m4Ydh-lQ6qo3ywJJorp1-zzR9EvrjvyZnbxvVxqkJtreS3ZYWv6-ptjpoo_uQgz-Ljsqkb2JTeKrAqp2rdqkEf6e0qATl4Zc5EnxJ0oC8SD8ZhSTm43kESI0WUTu1xiio9DM_-oKkqef2lYE6OjMDOHpQGG0ikTmD0G7cV_Go1hzlbhn9zqMqjpMLbdgzJkphTE2pR7aapKH7DtLOkokbSoW5bPGtgCLSPrtagwr9ybfvoDBJ4mUy1j-69PiEVxUWDf2UsXBDUPk83o0aTla2mzTrTz11W7lDtyInf89sRtD7tzAmoHbx2yijBl-kUrneOTv9ah57s_BrVpkecxsj6t5Rm_VTn_VyobefteOTEIjeP8pzSwBX5iQBH2mai1YEE3oKQ9zry3dslfWRSHspe26M-fmiSedElJ1_reK4bNr368eJ1PwUXKbCM6TdKFEuyg41S6ZNGl7q22bDMOdZpIjXI-5cMtbT43pZkN0yEtKLurEalDK-cnqkxUKRuNqo1NIAAAAAAAAAAA"
-      },
-      "expected": {
-        "valid": true,
-        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
-      }
-    },
-    {
-      "name": "a list that doesn't say what's on it: invalid",
-      "record": {
-        "id": "bafkreibohyct3hhbm7hizdipuct35hukjrrjuvxnawaoop4fkbjmt4p3he",
-        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm",
-        "published": "2025-12-07T00:06:43.713Z",
-        "updated": "2025-12-07T00:06:43.713Z",
-        "slot": "nothing",
-        "body": {
-          "name": "Nothing",
-          "type": "books"
-        },
-        "sig": "OYUFTO7B4PDILHf3tF04VAtgBmcdK7PVXdtAr1RZyz87A1a4wqAVvjECaepkSwDhRgwzHSZiFAcnc8tzbz7Z5ONKgcsKTc5Xo3Wd7C3uOw1PpEwx9KJu9dH9foIOqd9w3cqdn2xFRikucnDylhlfLGy6F4krizRr-4cxZqbfHRuFje7eJL03XiZAUTKTvkRL5SnkTl6mQE1QSGTWNWdmPqmEiJrXj8buDRkiKMcNCHaJElu05DDJxh29SUOYfj17FQGt-Qk8j35h87jmTb6SV_LIoxZub_OOHkGv9iqyaFtIpWiuPDlrO7Se9NMGV53a_2FyeqQQweIY9ztdueTyF21UHcezqzXBDIDIn81ENtgn62_q8cUi7T9514SmcS4siwDD9mcycaCHMhxs3hlz2DgX6Qpw_CMb-16fMvyYnspjWKWxvqiGkqXixeWzfbS00jEifIHBvw3e_7aA3KwPWT9LaNpH7b41GEtnj50hoyhWJVpFCoETUhW4hbbm9hpWmfU_tIs1LS4K4qna5ra42TfCtZhR4eT9aC4rzxaptnaDRKEqkZEyyXKMIUlDXxymVmaQsDtGa0CoY9KmsxYhrHSZr9vbtltH_gSzRJimJraW_uMIKqPeNHACfIzN7hpYrg3h0ElpOhYr0Jvw6DM8TKmqfScvTZ4ofjX3HXzrwIs7hr_xlPhun3dJB2No-pv6hoDwl5NaTO-UmDc7Yto19NSBaE6JDW0wzb_mE7uIkzo-bq1vHeehZPJNYxVNjNMYfHvOgpvM5UZfd2I2MThzQzzN0fH5FQaw79Yw4rkhaFM3geLQo5yzBQkoFAis4u_2u2h5WTYspdtRCCqxjZkji0sWgKLox5UJ2zsqazL8QAAAAAAAAAAAAAAA"
-      },
-      "expected": {
-        "valid": false,
-        "code": "invalid",
-        "reason": "invalid: body: missing items",
-        "unresolved": false
-      }
-    },
-    {
-      "name": "a list of what to read, in its order, with a page and a book beside a record: valid",
-      "record": {
-        "id": "bafkreig3akr4pfn3t3lb2kctmx4pdwjxjwnoujsv4hkzxwurmou5kvlfvy",
-        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm",
-        "published": "2025-12-07T00:06:43.801Z",
-        "updated": "2025-12-07T00:06:43.801Z",
-        "slot": "why-post-quantum",
-        "body": {
-          "name": "Why post-quantum",
-          "type": "reading",
-          "items": [
-            {
-              "subject": "ankh:did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg/bafkreih6b7uqxia4fio66euivxan4mstxqs43sakb5yz7ji4hvfqwx5h5q/dl4h5ttapvxwb"
-            },
-            {
-              "subject": "https://example.com/why-ankh"
-            },
-            {
-              "subject": "urn:isbn:9783161484100"
-            }
-          ]
-        },
-        "sig": "OaI5391c15whgUYwWhbOfFCU-yuuAGxy4hfYcazgxMVtBMpfmhVc7tnx1CzJsTPixF066yGrZjXLknZjfFKJN2dhQzr-lOHL-_eTLGO_pk6VT33a9m3b-8S88tGycK76aU3IOljSgEBy8U-jnbyotlc4OIDAm5nms1GHsViT6MpRKlO8sGnaDxJpJozMi-2f2qOd091lNSYBw0r-LOMpXrztsXiThclEnXoZ5IWyOaZRw4mhvswjlaP2KTgcaYtbMZvKNE9pOp0YZo-rmYju1qgB7pXSnp1iWXLj2__4XUF8WW6lMj5W782kiSfSeZpCnbowsQcdGbEilImKsPlvKpoco58aEXUU9ba7COuToUhzWN5S2V-F-qaJhiZHTCsTXCQJo4BDyW4reVpEmLM8gB-KZKlTm9aIgi6nPtAKp5lo2Pjdc4jbONh2pSBks7RUC6tg30tq9PKk0rO2mn86LwRXP3lEWYtGF5vL3W1GiHl6vP09claVDk2xcbZEeDzQLCwOMYHULpJzWt6lMltmIcggx8aN_0iRyzS2h5LXJQkHj4V4I2wbNnFhFzS5hle6GCQ5gsbtHOymF2Y8ig6ZToQ3EFd0b1GlF9kCtDUb-EQSb2a2PpiG5gOtuqdSJsOVrGgolGzu5iJv5BIFIw3twcpQlQpUi-JzJ_4ox_l89LRepl-xSe4Gx1RwIHj9x5KjYsxH4kyvX_ZhHJt2qYOdHYtcfbTAmr152k5PvbMf8I3mmmnu8jjKDUziHNtSO8hip7ptHpxyTyI-VU5nXfGkQfrWpeZARAhVa8Vw5mykPH_u2hi1O_tVbf_w4NhJIW9DFBQc2Uef2JY_TIMJrbY_QF-3BwzxzQ60AqEpgAAAAAAAAAAAAAAAAAAA"
-      },
-      "expected": {
-        "valid": true,
-        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
       }
     },
     {

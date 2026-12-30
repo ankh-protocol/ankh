@@ -422,15 +422,6 @@ const DRAWINGS: Record<string, Drawing> = {
       ];
     },
   },
-  list: {
-    caption: 'As an app might show it',
-    draw: (v) => [
-      div('pv-head', v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.part('body/type', v.text('body/type'), { className: 'pv-badge' }), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
-      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
-      div('pv-rows', v.each('body/items').map((p) => div('pv-row', v.person(`${p}/subject`, { note: 'What’s on the list. It could be anything with a URI.' }), v.part(`${p}/content`, v.text(`${p}/content`))))),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.when('updated', day)),
-    ],
-  },
   poll: {
     caption: 'As an app might show it, before one votes',
     draw: (v) => [

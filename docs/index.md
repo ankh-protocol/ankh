@@ -311,7 +311,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
-| `list` | A list of people, records or anything else, and what's on it | [List](../kinds/list.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |

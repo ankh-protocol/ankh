@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, ISSUE_KIND, kindOf, LIST_KIND, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, ISSUE_KIND, kindOf, MESSAGE_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 import { pages, partOf } from './site';
@@ -50,7 +50,6 @@ const STARTS: Record<string, Start> = {
   'poll-vote': { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
   draft: { body: { draft: { kind: POST_KIND, body: '{"content":"Life, prosperity,"}' } } },
   'emoji-pack': { slot: 'blobcats', body: { name: 'Blobcats', emojis: [EMOJI], topics: ['cats'] } },
-  list: { slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', summary: 'Who to read on post-quantum signatures.', items: [{ subject: IVY, content: 'Explains lattices with pictures.' }] } },
   'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
   mute: { body: { subject: IVY } },
   'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
