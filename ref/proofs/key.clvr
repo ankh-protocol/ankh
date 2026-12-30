@@ -1,0 +1,132 @@
+// Ankh 01 §§6-8. What the key records of one signing key say, and which of its
+// records a relay takes.
+//
+// rank is as in version.clvr: the higher is current, and its step, the top
+// byte, is 1 for a version that has revoked, which is a ratchet, and 0 for one
+// that hasn't. valid: signed by the author's root, and at this key's address.
+// end: its until, in milliseconds since 0000-01-01, or NEVER without one.
+const NEVER: U64 = 0xffff_ffff_ffff_ffffu64
+
+fun revokes(rank: U128): Bool = (rank >> 120) != 0u128
+
+fun later(a: U128, b: U128): U128 = if (b > a) b else a
+fun pick(first: Bool, a: U64, b: U64): U64 = if (first) a else b
+fun counted(valid: Bool, rank: U128): U128 = if (valid) rank else 0u128
+
+enum Records { None, Then(val before: Records, val valid: Bool, val rank: U128, val end: U64) }
+
+fun current(h: &Records): U128 = when (h) {
+  Records.None -> 0u128
+  is Records.Then -> later(current(h.before), counted(h.valid, h.rank))
+}
+
+// The until of the current one.
+fun ends(h: &Records): U64 = when (h) {
+  Records.None -> NEVER
+  is Records.Then -> pick(counted(h.valid, h.rank) > current(h.before), h.end, ends(h.before))
+}
+
+fun then(h: &Records, more: &Records): Records = when (more) {
+  Records.None -> h.share()
+  is Records.Then -> Records.Then(then(h, more.before), more.valid, more.rank, more.end)
+}
+
+// 01 §6: records by others, for other keys, or that aren't valid say nothing.
+law others_say_nothing(h: Records, rank: U128, t: U64):
+  current(Records.Then(h.share(), false, rank, t)) == current(h) && ends(Records.Then(h.share(), false, rank, t)) == ends(h)
+  proof by simp
+
+// Nor do older versions.
+law older_ones_add_nothing(h: Records, rank: U128, t: U64):
+  rank > current(h) || (current(Records.Then(h.share(), true, rank, t)) == current(h) && ends(Records.Then(h.share(), true, rank, t)) == ends(h))
+  proof by simp
+
+law the_current_one_says_it_all(h: Records, rank: U128, t: U64):
+  rank <= current(h) || (current(Records.Then(h.share(), true, rank, t)) == rank && ends(Records.Then(h, true, rank, t)) == t)
+  proof by simp
+
+law of_both(a: Records, b: Records): current(then(a, b)) == later(current(a), current(b))
+  proof by
+    induction b
+    simp
+
+law nothing_is_less(x: U128): (x < 0u128) == false
+  proof by bv
+
+law ends_of_first(a: Records): ends(then(a, Records.None)) == pick(current(Records.None) > current(a), ends(Records.None), ends(a))
+  proof by simp [nothing_is_less]
+
+law ends_next(a: Records, b: Records, valid: Bool, rank: U128, t: U64):
+  (ends(then(a.share(), Records.Then(b.share(), valid, rank, t))) == pick(current(Records.Then(b.share(), valid, rank, t)) > current(a), ends(Records.Then(b.share(), valid, rank, t)), ends(a))) ==
+  (counted(valid, rank) > later(current(a), current(b)) || ends(then(a, b)) == pick(current(b) > current(a), ends(b), ends(a)))
+  proof by
+    use of_both(a, b)
+    simp
+
+law ends_of_both(a: Records, b: Records): ends(then(a, b)) == pick(current(b) > current(a), ends(b), ends(a))
+  proof by
+    induction b
+    simp [ends_next, ends_of_first]
+
+// Whoever has the same versions finds the same, in whatever order they came.
+// Of one rank there is one version, so with the same current one, they have
+// its until.
+law any_order(a: Records, b: Records):
+  current(then(a, b)) == current(then(b, a)) && (current(a) == current(b) || ends(then(a, b)) == ends(then(b, a)))
+  proof by
+    rewrite of_both, ends_of_both
+    simp
+
+// 01 §7: revocation is permanent.
+law a_later_rank_keeps_it(a: U128, b: U128): !revokes(a) || revokes(later(a, b))
+  proof by bv
+
+law revoked_for_good(h: Records, more: Records): !revokes(current(h)) || revokes(current(then(h, more)))
+  proof by
+    rewrite of_both
+    simp [a_later_rank_keeps_it]
+
+// 01 §8: which records a relay takes that it doesn't have, by the time of each.
+const TAKEN: U8 = 0u8
+const MISSING: U8 = 1u8
+const REVOKED: U8 = 2u8
+const EXPIRED: U8 = 3u8
+
+fun answer(current: U128, end: U64, time: U64): U8 =
+  if (current == 0u128) MISSING else if (revokes(current)) REVOKED else if (time > end) EXPIRED else TAKEN
+
+fun takes(h: &Records, time: U64): U8 = answer(current(h), ends(h), time)
+
+law until_is_included(rank: U128, t: U64):
+  rank == 0u128 || revokes(rank) || (answer(rank, t, t) == TAKEN && (t == NEVER || answer(rank, t, t +% 1u64) == EXPIRED))
+  proof by bv
+
+law revoked_comes_first(rank: U128, end: U64, time: U64): !revokes(rank) || answer(rank, end, time) == REVOKED
+  proof by bv
+
+// A compromised key is frozen: nothing more is taken from it, however it's
+// dated and whatever key records come later.
+law frozen_rank(a: U128, b: U128, end: U64, time: U64): !revokes(a) || answer(later(a, b), end, time) == REVOKED
+  proof by bv
+
+law frozen(h: Records, more: Records, time: U64):
+  !revokes(current(h)) || answer(current(then(h, more)), ends(then(h, more)), time) == REVOKED
+  proof by
+    rewrite of_both
+    simp [frozen_rank]
+
+// Dating a record back doesn't help with a revoked key, but does with one only
+// past its until, which is why a leaked key is to be revoked.
+law dated_back(rank: U128, end: U64, time: U64, back: U64):
+  !(answer(rank, end, time) == EXPIRED && back <= end) || answer(rank, end, back) == TAKEN
+  proof by bv
+
+// Retiring isn't permanent: a version dated after it, made without seeing it,
+// brings the key back.
+law retiring_can_be_undone(): {
+  val issued = Records.Then(Records.None, true, 1u128 << 64, 90u64)
+  val retired = Records.Then(issued, true, 2u128 << 64, 2u64)
+  val renewed = Records.Then(retired.share(), true, 3u128 << 64, 180u64)
+  takes(retired, 50u64) == EXPIRED && takes(renewed, 50u64) == TAKEN
+}
+  proof by decide

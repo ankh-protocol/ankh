@@ -1,0 +1,106 @@
+// Ankh 04 §§1, 2. Which version at an address is current. Expiration and
+// deletion are left out: these are versions that a store may still serve.
+//
+// step: how far along the kind's ratchet, 0 for a kind without one or a version
+// without the field. updated: milliseconds since 0000-01-01, which fit 56 bits.
+// id: where the version's id sorts among those there are.
+
+// 04 §1 as one word, higher for the version that is current rather than
+// another. No version is 0.
+fun rank(step: U8, updated: U64, id: U64): U128 =
+  (step.toU128() << 120) | (updated.toU128() << 64) | (~id).toU128()
+
+fun time(t: U64): Bool = t > 0u64 && t < 0x100_0000_0000_0000u64
+
+// The three rules of 04 §1, in order: the ratchet, then the latest, then the lowest id.
+law the_rules(s: U8, t: U64, a: U64, r: U8, u: U64, b: U64):
+  !time(t) || !time(u) ||
+    (rank(s, t, a) > rank(r, u, b)) == (s > r || (s == r && (t > u || (t == u && a < b))))
+  proof by bv
+
+law of_two_one_is_current(s: U8, t: U64, a: U64, r: U8, u: U64, b: U64):
+  !time(t) || !time(u) || (rank(s, t, a) == rank(r, u, b)) == (s == r && t == u && a == b)
+  proof by bv
+
+law any_is_more_than_none(s: U8, t: U64, a: U64): !time(t) || rank(s, t, a) > 0u128
+  proof by bv
+
+// What came, the last outermost, by rank.
+enum Versions { None, Then(val before: Versions, val rank: U128) }
+
+fun later(a: U128, b: U128): U128 = if (b > a) b else a
+
+// How a store finds it: one that comes takes the place of a lower one.
+fun current(h: &Versions): U128 = when (h) {
+  Versions.None -> 0u128
+  is Versions.Then -> later(current(h.before), h.rank)
+}
+
+fun holds(h: &Versions, rank: U128): Bool = when (h) {
+  Versions.None -> false
+  is Versions.Then -> h.rank == rank || holds(h.before, rank)
+}
+
+fun then(h: &Versions, more: &Versions): Versions = when (more) {
+  Versions.None -> h.share()
+  is Versions.Then -> Versions.Then(then(h, more.before), more.rank)
+}
+
+law none_is_ahead(h: Versions, v: U128): !holds(h, v) || v <= current(h)
+  proof by
+    induction h
+    simp
+
+law it_is_one_of_them(h: Versions): current(h) == 0u128 || holds(h, current(h))
+  proof by
+    induction h
+    simp
+
+law of_both(a: Versions, b: Versions): current(then(a, b)) == later(current(a), current(b))
+  proof by
+    induction b
+    simp
+
+// Any order of arrival is got from any other by exchanging what came one after
+// the other. Nor does it matter to get any again.
+law any_order(s: Versions, a: Versions, b: Versions, more: Versions):
+  current(then(then(then(s.share(), a.share()), b.share()), more.share())) == current(then(then(then(s, b), a), more))
+  proof by
+    rewrite of_both
+    simp
+
+law sent_again(s: Versions, a: Versions, b: Versions):
+  current(then(then(then(s.share(), a.share()), b.share()), a.share())) == current(then(then(s, a), b))
+  proof by
+    rewrite of_both
+    simp
+
+// 04 §2: a relay may drop versions that aren't current. Whatever comes later,
+// it finds the same as one that kept them all.
+law dropped(h: Versions, more: Versions):
+  current(then(Versions.Then(Versions.None, current(h)), more.share())) == current(then(h, more))
+  proof by
+    rewrite of_both
+    simp
+
+fun step(rank: U128): U8 = (rank >> 120).truncU8()
+
+law step_of(s: U8, t: U64, id: U64): !time(t) || step(rank(s, t, id)) == s
+  proof by bv
+
+law no_step_back(a: U128, b: U128): step(a) <= step(later(a, b))
+  proof by bv
+
+// 03 §6.1: an address only moves forward, whatever comes, dated whenever.
+law only_forward(h: Versions, more: Versions): step(current(h)) <= step(current(then(h, more)))
+  proof by
+    rewrite of_both
+    simp [no_step_back]
+
+// 04 §1.1: an edit dated after the version it edits, by its own clock or one
+// millisecond after, is ahead of it, unless it goes back on the ratchet.
+law an_edit_is_ahead(s: U8, t: U64, a: U64, r: U8, clock: U64, b: U64): {
+  val u = if (clock > t) clock else t +% 1u64
+  !time(t) || !time(u) || r < s || rank(r, u, b) > rank(s, t, a)
+}
+  proof by bv

@@ -10,10 +10,10 @@
 //   npm test -- --all      also what passed before
 //   npm test -- --list     what would run, without running it
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, homedir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +30,13 @@ const KEEPS = { ANKH_KEPT: join(KEPT, 'keys'), NODE_COMPILE_CACHE: join(KEPT, 'c
 const KEPT_MS = 30 * 86_400_000;
 /** Changes whenever what a key stands for does. */
 const VERSION = `1 ${process.version}`;
+
+/** CleverLang, which checks the proofs, if it's here. */
+const clever = [process.env.CLEVER, 'clever', join(homedir(), '.clever/bin/clever')].flatMap((command) => {
+  if (!command) return [];
+  const { status, stdout } = spawnSync(command, ['--version'], { encoding: 'utf8' });
+  return status === 0 ? [{ command, version: stdout.trim() }] : [];
+})[0];
 
 const args = process.argv.slice(2);
 const all = args.includes('--all');
@@ -138,18 +145,21 @@ interface Check {
   dir: string;
   run: string[][];
   env?: Record<string, string>;
+  /** The version of a program it needs that isn't among the packages. */
+  tool?: string;
   inputs: () => string[];
 }
 
 const checks: Check[] = [];
 for (const dir of PACKAGES) {
   const own = under(dir);
-  for (const test of own.filter((f) => /^\w+\/test\/[^/]+\.test\.ts$/.test(f))) {
+  for (const test of own.filter((f) => (clever ? /^\w+\/(test|proofs)\/[^/]+\.test\.ts$/ : /^\w+\/test\/[^/]+\.test\.ts$/).test(f))) {
     const run = [[process.execPath, test.slice(dir.length + 1)]];
-    checks.push({ name: test, dir, run, inputs: () => closure([test], false) });
+    const proof = clever && test.includes('/proofs/') ? { env: { CLEVER: clever.command }, tool: clever.version } : {};
+    checks.push({ name: test, dir, run, ...proof, inputs: () => closure([test], false) });
     // The tests of the store are also those of the relay's (relay/README.md).
     const backend = 'relay/src/sqlite.ts';
-    if (dir === 'ref' && /\b(newStore|storeWith)\b/.test(text(test))) checks.push({ name: `${test} on SQLite`, dir, run, env: { ANKH_BACKEND: join(ROOT, backend) }, inputs: () => closure([test, backend], false) });
+    if (dir === 'ref' && /\b(newStore|storeWith)\b/.test(text(test))) checks.push({ name: `${test} on SQLite`, dir, run, ...proof, env: { ...proof.env, ANKH_BACKEND: join(ROOT, backend) }, inputs: () => closure([test, backend], false) });
   }
   if (dir === 'site') {
     // It has pages of all that's written, and links to files anywhere.
@@ -163,7 +173,7 @@ for (const dir of PACKAGES) {
 function keyOf(c: Check): string {
   const inputs = c.inputs();
   const locks = PACKAGES.filter((p) => p === c.dir || inputs.some((f) => f.startsWith(`${p}/`))).map((p) => `${p}/package-lock.json`);
-  return hash(VERSION, c.name, JSON.stringify(c.run.map((r) => r.slice(1))), ...[...new Set([...inputs, ...locks, `${c.dir}/package.json`])].flatMap((f) => [f, readFileSync(f)]));
+  return hash(VERSION, c.name, JSON.stringify(c.run.map((r) => r.slice(1))), ...(c.tool === undefined ? [] : [c.tool]), ...[...new Set([...inputs, ...locks, `${c.dir}/package.json`])].flatMap((f) => [f, readFileSync(f)]));
 }
 
 /** Installs a package's dependencies, if they aren't those its lock file has. */
@@ -212,6 +222,7 @@ const timeFile = (c: Check) => join(PASSED, 'times', c.name.replace(/\W+/g, '-')
 const lastTook = (c: Check) => (existsSync(timeFile(c)) ? Number(readFileSync(timeFile(c), 'utf8')) : Infinity);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
+if (!clever) console.log('The proofs in ref/proofs aren\'t checked: CleverLang isn\'t installed (CONTRIBUTING.md)');
 const chosen = checks.filter((c) => !wanted.length || wanted.some((w) => c.name.includes(w)));
 if (!chosen.length) {
   console.error(`No check has ${wanted.join(' or ')} in its name.`);

@@ -1,0 +1,348 @@
+// Ankh 08 §11.1. Splitting what a count counts into ranges of time.
+//
+// Records in order of updated, and of id where that's the same, the last
+// outermost. Only their times matter for where a range ends. Counts are at most
+// 2^53 - 1, as JSON has them here.
+const MOST: U64 = 0x1f_ffff_ffff_ffffu64
+
+enum Records { None, Then(val before: Records, val time: U64) }
+
+fun later(a: U64, b: U64): U64 = if (b > a) b else a
+fun pick(first: Bool, a: U64, b: U64): U64 = if (first) a else b
+
+fun length(all: &Records): U64 = when (all) {
+  Records.None -> 0u64
+  is Records.Then -> length(all.before) +% 1u64
+}
+
+fun last(all: &Records): U64 = when (all) {
+  Records.None -> 0u64
+  is Records.Then -> later(last(all.before), all.time)
+}
+
+fun inOrder(all: &Records): Bool = when (all) {
+  Records.None -> true
+  is Records.Then -> last(all.before) <= all.time && inOrder(all.before)
+}
+
+// A range that has `held` ends before a record at `time`, once it has `size` or
+// more, but not between two of the same time. With none before it, one starts.
+fun starts(held: U64, last: U64, size: U64, time: U64): Bool = held == 0u64 || (held >= size && time != last)
+
+// How many the last range has.
+fun held(all: &Records, size: U64): U64 = when (all) {
+  Records.None -> 0u64
+  is Records.Then -> pick(starts(held(all.before, size), last(all.before), size, all.time), 1u64, held(all.before, size) +% 1u64)
+}
+
+// How many are in those before it.
+fun done(all: &Records, size: U64): U64 = when (all) {
+  Records.None -> 0u64
+  is Records.Then -> pick(starts(held(all.before, size), last(all.before), size, all.time), done(all.before, size) +% held(all.before, size), done(all.before, size))
+}
+
+law one_more(d: U64, h: U64, s: Bool): pick(s, d +% h, d) +% pick(s, 1u64, h +% 1u64) == (d +% h) +% 1u64
+  proof by bv
+
+law one_is_counted(all: Records, time: U64, size: U64):
+  done(Records.Then(all.share(), time), size) +% held(Records.Then(all.share(), time), size) == (done(all, size) +% held(all, size)) +% 1u64
+  proof by
+    use one_more(done(all, size), held(all, size), starts(held(all, size), last(all), size, time))
+    cases starts(held(all, size), last(all), size, time)
+    simp
+
+law none_is_counted(size: U64): done(Records.None, size) +% held(Records.None, size) == length(Records.None)
+  proof by simp
+
+// Every record is in one range: together they have as many as were counted.
+law each_in_one(all: Records, size: U64): done(all, size) +% held(all, size) == length(all)
+  proof by
+    induction all
+    simp [one_is_counted, none_is_counted]
+
+// No time is in two ranges: one that starts does so after all before it.
+law no_time_in_two(all: Records, size: U64, time: U64):
+  held(all, size) == 0u64 || (time < last(all) || (!starts(held(all, size), last(all), size, time) || last(all) < time))
+  proof by simp
+
+fun then(all: &Records, more: &Records): Records = when (more) {
+  Records.None -> all.share()
+  is Records.Then -> Records.Then(then(all, more.before), more.time)
+}
+
+// There are at most `split` ranges. size is count / split, rounded up, so
+// split * size is at least the count.
+fun short(all: &Records): Bool = when (all) {
+  Records.None -> true
+  is Records.Then -> length(all.before) < MOST && short(all.before)
+}
+
+fun ends(held: U64, last: U64, size: U64, time: U64): Bool = held != 0u64 && starts(held, last, size, time)
+
+fun roomy(all: &Records, size: U64, split: U64): Bool =
+  short(all) && length(all) <= MOST && length(all) <= split *% size && split *% size <= 0x100_0000_0000_0000u64
+
+// How many of `split` are left once those before the last range have ended.
+fun left(all: &Records, size: U64, split: U64): U64 = when (all) {
+  Records.None -> split
+  is Records.Then -> pick(ends(held(all.before, size), last(all.before), size, all.time), left(all.before, size, split) -% 1u64, left(all.before, size, split))
+}
+
+// size, for each range that ended.
+fun least(all: &Records, size: U64): U64 = when (all) {
+  Records.None -> 0u64
+  is Records.Then -> pick(ends(held(all.before, size), last(all.before), size, all.time), least(all.before, size) +% size, least(all.before, size))
+}
+
+law one_fewer(m: U64, l: U64, size: U64): (m +% size) +% (l -% 1u64) *% size == m +% l *% size
+  proof by ring
+
+law shared_out_next(all: Records, time: U64, size: U64, split: U64):
+  least(Records.Then(all.share(), time), size) +% left(Records.Then(all.share(), time), size, split) *% size == least(all, size) +% left(all, size, split) *% size
+  proof by
+    use one_fewer(least(all, size), left(all, size, split), size)
+    cases ends(held(all, size), last(all), size, time)
+    simp
+
+law nothing_added(x: U64): 0u64 +% x == x
+  proof by bv
+
+law shared_out_none(size: U64, split: U64): least(Records.None, size) +% left(Records.None, size, split) *% size == split *% size
+  proof by
+    use nothing_added(split *% size)
+    simp
+
+law shared_out(all: Records, size: U64, split: U64): least(all, size) +% left(all, size, split) *% size == split *% size
+  proof by
+    induction all
+    simp [shared_out_next, shared_out_none]
+
+law enough_in_each_next(m: U64, d: U64, h: U64, n: U64, last: U64, size: U64, time: U64):
+  !(m <= d && d <= n && n < MOST && d +% h == n) ||
+    (pick(ends(h, last, size, time), m +% size, m) <= pick(starts(h, last, size, time), d +% h, d) && pick(starts(h, last, size, time), d +% h, d) <= n +% 1u64)
+  proof by bv
+
+fun ordered(a: U64, b: U64, c: U64): Bool = a <= b && b <= c
+
+law least_next(all: Records, time: U64, size: U64):
+  (!short(Records.Then(all.share(), time)) || ordered(least(Records.Then(all.share(), time), size), done(Records.Then(all.share(), time), size), length(Records.Then(all.share(), time)))) ==
+  ((!short(all) || ordered(least(all, size), done(all, size), length(all))) ||
+    (!(length(all) < MOST) || ordered(pick(ends(held(all, size), last(all), size, time), least(all, size) +% size, least(all, size)), pick(starts(held(all, size), last(all), size, time), done(all, size) +% held(all, size), done(all, size)), length(all) +% 1u64)))
+  proof by
+    use enough_in_each_next(least(all, size), done(all, size), held(all, size), length(all), last(all), size, time)
+    use each_in_one(all, size)
+    cases short(all)
+    cases length(all) < MOST
+    cases least(all, size) <= done(all, size)
+    cases done(all, size) <= length(all)
+    cases done(all, size) +% held(all, size) == length(all)
+    simp
+
+law least_none(size: U64): !short(Records.None) || ordered(least(Records.None, size), done(Records.None, size), length(Records.None))
+  proof by simp
+
+law enough_in_each(all: Records, size: U64): !short(all) || ordered(least(all, size), done(all, size), length(all))
+  proof by
+    induction all
+    simp [least_next, least_none]
+
+// So while there's a last range, one is left for it.
+law left_for_it(m: U64, d: U64, h: U64, n: U64, l: U64, rest: U64, all: U64):
+  !(ordered(m, d, n) && n < MOST +% 1u64 && d +% h == n && h != 0u64 && n <= all && all <= 0x100_0000_0000_0000u64) ||
+    (!(m +% rest == all) || (l != 0u64 || rest != 0u64))
+  proof by bv
+
+law one_is_left(all: Records, size: U64, split: U64):
+  !(short(all) && length(all) <= MOST && length(all) <= split *% size && split *% size <= 0x100_0000_0000_0000u64) || (held(all, size) == 0u64 || left(all, size, split) != 0u64)
+  proof by
+    use left_for_it(least(all, size), done(all, size), held(all, size), length(all), left(all, size, split), left(all, size, split) *% size, split *% size)
+    use enough_in_each(all, size)
+    use shared_out(all, size, split)
+    use each_in_one(all, size)
+    cases left(all, size, split) == 0u64
+    simp
+
+law one_is_left_if_roomy(all: Records, size: U64, split: U64): !roomy(all, size, split) || (held(all, size) == 0u64 || left(all, size, split) != 0u64)
+  proof by
+    use one_is_left(all, size, split)
+    simp
+
+law fewer_left(l: U64, split: U64, h: U64, last: U64, size: U64, time: U64):
+  !(l <= split && (h == 0u64 || l != 0u64)) || pick(ends(h, last, size, time), l -% 1u64, l) <= split
+  proof by bv
+
+// It holds before each of them.
+fun allRoomy(all: &Records, size: U64, split: U64): Bool = when (all) {
+  Records.None -> true
+  is Records.Then -> allRoomy(all.before, size, split) && roomy(all.before, size, split)
+}
+
+law left_next(all: Records, time: U64, size: U64, split: U64):
+  (!allRoomy(Records.Then(all.share(), time), size, split) || left(Records.Then(all.share(), time), size, split) <= split) ==
+  ((!allRoomy(all, size, split) || left(all, size, split) <= split) || (!roomy(all, size, split) || pick(ends(held(all, size), last(all), size, time), left(all, size, split) -% 1u64, left(all, size, split)) <= split))
+  proof by
+    use fewer_left(left(all, size, split), split, held(all, size), last(all), size, time)
+    use one_is_left_if_roomy(all, size, split)
+    cases roomy(all, size, split)
+    cases allRoomy(all, size, split)
+    cases left(all, size, split) <= split
+    cases held(all, size) == 0u64
+    cases left(all, size, split) == 0u64
+    simp
+
+law left_none(size: U64, split: U64): !allRoomy(Records.None, size, split) || left(Records.None, size, split) <= split
+  proof by simp
+
+law no_more_left(all: Records, size: U64, split: U64): !allRoomy(all, size, split) || left(all, size, split) <= split
+  proof by
+    induction all
+    simp [left_next, left_none]
+
+// The ranges are those that have ended, and the last.
+fun ended(all: &Records, size: U64): U64 = when (all) {
+  Records.None -> 0u64
+  is Records.Then -> pick(ends(held(all.before, size), last(all.before), size, all.time), ended(all.before, size) +% 1u64, ended(all.before, size))
+}
+
+law one_for_another(e: U64, l: U64): (e +% 1u64) +% (l -% 1u64) == e +% l
+  proof by bv
+
+law ended_none(size: U64, split: U64): ended(Records.None, size) +% left(Records.None, size, split) == split
+  proof by
+    use nothing_added(split)
+    simp
+
+law ended_or_left_next(all: Records, time: U64, size: U64, split: U64):
+  ended(Records.Then(all.share(), time), size) +% left(Records.Then(all.share(), time), size, split) == ended(all, size) +% left(all, size, split)
+  proof by
+    use one_for_another(ended(all, size), left(all, size, split))
+    cases ends(held(all, size), last(all), size, time)
+    simp
+
+law ended_or_left(all: Records, size: U64, split: U64): ended(all, size) +% left(all, size, split) == split
+  proof by
+    induction all
+    simp [ended_or_left_next, ended_none]
+
+law so_fewer_ended(e: U64, l: U64, split: U64): !(e +% l == split) || (l == 0u64 || (!(l <= split) || e < split))
+  proof by bv
+
+// So there are at most as many ranges as were asked for.
+law at_most_split(all: Records, size: U64, split: U64):
+  !(roomy(all, size, split) && allRoomy(all, size, split)) || (held(all, size) == 0u64 || ended(all, size) < split)
+  proof by
+    use so_fewer_ended(ended(all, size), left(all, size, split), split)
+    use ended_or_left(all, size, split)
+    use one_is_left_if_roomy(all, size, split)
+    use no_more_left(all, size, split)
+    cases roomy(all, size, split)
+    cases allRoomy(all, size, split)
+    cases left(all, size, split) == 0u64
+    cases left(all, size, split) <= split
+    cases ended(all, size) < split
+    simp
+
+// Pieces are kept with how many records they have, and the times of the first
+// and last (rationale). So the ranges of later splits are counted without
+// reading each record again. No range ends in a run of them that fits in it,
+fun grown(held: U64, run: &Records): U64 = when (run) {
+  Records.None -> held
+  is Records.Then -> grown(held, run.before) +% 1u64
+}
+
+// Before each of the run, the range has some, but not enough yet.
+fun fits(held: U64, run: &Records, size: U64): Bool = when (run) {
+  Records.None -> true
+  is Records.Then -> fits(held, run.before, size) && grown(held, run.before) != 0u64 && grown(held, run.before) < size
+}
+
+law a_run_fits(all: Records, run: Records, size: U64):
+  !fits(held(all, size), run, size) || (held(then(all, run), size) == grown(held(all, size), run) && ended(then(all, run), size) == ended(all, size))
+  proof by
+    induction run
+    simp
+
+law grown_by_its_length_next(h: U64, l: U64): h +% (l +% 1u64) == (h +% l) +% 1u64
+  proof by bv
+
+law grown_by_its_length(h: U64, run: Records): grown(h, run) == h +% length(run)
+  proof by
+    induction run
+    simp [grown_by_its_length_next, nothing_added]
+
+// nor in one whose records all have the time of the last before it.
+fun allAt(held: U64, run: &Records, time: U64): Bool = when (run) {
+  Records.None -> true
+  is Records.Then -> allAt(held, run.before, time) && run.time == time && grown(held, run.before) != 0u64
+}
+
+law a_run_of_one_time(all: Records, run: Records, size: U64):
+  !allAt(held(all, size), run, last(all)) ||
+    (held(then(all, run), size) == grown(held(all, size), run) && ended(then(all, run), size) == ended(all, size) && last(then(all, run)) == last(all))
+  proof by
+    induction run
+    simp
+
+// A fingerprint is of pieces, one of which ends after each id that ends in aa.
+// Where the last one starts:
+enum Ids { None, Then(val before: Ids, val cuts: Bool) }
+
+fun size(ids: &Ids): U64 = when (ids) {
+  Ids.None -> 0u64
+  is Ids.Then -> size(ids.before) +% 1u64
+}
+
+fun cut(ids: &Ids): U64 = when (ids) {
+  Ids.None -> 0u64
+  is Ids.Then -> pick(ids.cuts, size(ids.before) +% 1u64, cut(ids.before))
+}
+
+fun and(ids: &Ids, more: &Ids): Ids = when (more) {
+  Ids.None -> ids.share()
+  is Ids.Then -> Ids.Then(and(ids, more.before), more.cuts)
+}
+
+law nothing_after(x: U64): x +% 0u64 == x
+  proof by bv
+
+law size_of_both(a: Ids, b: Ids): size(and(a, b)) == size(a) +% size(b)
+  proof by
+    induction b
+    simp
+
+fun any(ids: &Ids): Bool = when (ids) {
+  Ids.None -> false
+  is Ids.Then -> ids.cuts || any(ids.before)
+}
+
+law cut_and_none(a: Ids): cut(and(a, Ids.None)) == pick(any(Ids.None), size(a) +% cut(Ids.None), cut(a))
+  proof by simp
+
+law cut_and_next(a: Ids, b: Ids, cuts: Bool):
+  (cut(and(a, Ids.Then(b.share(), cuts))) == pick(any(Ids.Then(b.share(), cuts)), size(a) +% cut(Ids.Then(b.share(), cuts)), cut(a))) ==
+  (cut(and(a, b)) == pick(any(b), size(a) +% cut(b), cut(a)) || cuts)
+  proof by
+    use size_of_both(a, b)
+    use grown_by_its_length_next(size(a), size(b))
+    cases cuts
+    simp
+
+// What comes after some ids is cut as if it were alone.
+law cut_as_if_alone(a: Ids, b: Ids): cut(and(a, b)) == pick(any(b), size(a) +% cut(b), cut(a))
+  proof by
+    induction b
+    simp [cut_and_next, cut_and_none]
+
+law none_is_cut(b: Ids): any(b) || cut(b) == 0u64
+  proof by
+    induction b
+    simp
+
+// So the hash of each whole piece can be kept, whatever comes before or after.
+law whole_pieces_stay(a: Ids, b: Ids): !(cut(a) == size(a)) || cut(and(a, b)) == size(a) +% cut(b)
+  proof by
+    use cut_as_if_alone(a, b)
+    use none_is_cut(b)
+    use nothing_after(size(a))
+    cases any(b)
+    simp

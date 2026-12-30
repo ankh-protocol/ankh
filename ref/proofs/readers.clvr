@@ -1,0 +1,112 @@
+// Ankh 08 §§12, 12.1. What a query's answer tells of records that whoever asks
+// may not read, or that are unlisted.
+//
+// Identities, kinds, ids and values are distinct labels. It's of whole answers:
+// where a relay that reads only so much ends a page isn't here.
+enum Names { None, And(val before: Names, val name: U64) }
+
+fun has(names: &Names, name: U64): Bool = when (names) {
+  Names.None -> false
+  is Names.And -> names.name == name || has(names.before, name)
+}
+
+// What a store holds. limited: its kind has readers, who these are. unlisted:
+// its kind is found only by this value. matches: the filter's conditions hold.
+enum Store {
+  Empty,
+  And(val before: Store, val id: U64, val kind: U64, val limited: Bool, val readers: Names, val unlisted: Bool, val value: U64, val matches: Bool)
+}
+
+fun shown(kindNamed: Bool, valueNamed: Bool, limited: Bool, reads: Bool, unlisted: Bool, matches: Bool): Bool =
+  matches && (!limited || (reads && kindNamed)) && (!unlisted || (kindNamed && valueNamed))
+
+// Who asks, or 0 without authentication; and the kinds and the unlisted values
+// that the filter names at its top level.
+fun finds(store: &Store, who: U64, kinds: &Names, values: &Names, id: U64): Bool = when (store) {
+  Store.Empty -> false
+  is Store.And -> (store.id == id && shown(has(kinds, store.kind), has(values, store.value), store.limited, has(store.readers, who), store.unlisted, store.matches)) || finds(store.before, who, kinds, values, id)
+}
+
+fun one(b: Bool): U64 = if (b) 1u64 else 0u64
+
+fun count(store: &Store, who: U64, kinds: &Names, values: &Names): U64 = when (store) {
+  Store.Empty -> 0u64
+  is Store.And -> count(store.before, who, kinds, values) +% one(shown(has(kinds, store.kind), has(values, store.value), store.limited, has(store.readers, who), store.unlisted, store.matches))
+}
+
+fun then(store: &Store, more: &Store): Store = when (more) {
+  Store.Empty -> store.share()
+  is Store.And -> Store.And(then(store, more.before), more.id, more.kind, more.limited, more.readers.share(), more.unlisted, more.value, more.matches)
+}
+
+law found_in_either(a: Store, b: Store, who: U64, kinds: Names, values: Names, id: U64):
+  finds(then(a, b), who, kinds, values, id) == (finds(a, who, kinds, values, id) || finds(b, who, kinds, values, id))
+  proof by
+    induction b
+    simp
+
+law regroup(a: U64, b: U64, c: U64): (a +% b) +% c == a +% (b +% c)
+  proof by bv
+
+law nothing_added(a: U64): a +% 0u64 == a && 0u64 +% a == a
+  proof by bv
+
+law counted_in_either(a: Store, b: Store, who: U64, kinds: Names, values: Names):
+  count(then(a, b), who, kinds, values) == count(a, who, kinds, values) +% count(b, who, kinds, values)
+  proof by
+    induction b
+    simp [regroup, nothing_added]
+
+// 08 §12: to anyone else they don't exist.
+law only_readers(kindNamed: Bool, valueNamed: Bool, unlisted: Bool, matches: Bool):
+  !shown(kindNamed, valueNamed, true, false, unlisted, matches)
+  proof by bv
+
+// 08 §12: a filter matches them only if it names their kind.
+law only_by_kind(valueNamed: Bool, reads: Bool, unlisted: Bool, matches: Bool):
+  !shown(false, valueNamed, true, reads, unlisted, matches)
+  proof by bv
+
+// 08 §12.1: and an unlisted one only if it names its value too, whoever asks.
+law only_by_value(kindNamed: Bool, limited: Bool, reads: Bool, matches: Bool):
+  !shown(kindNamed, false, limited, reads, true, matches)
+  proof by bv
+
+law others_as_ever(kindNamed: Bool, valueNamed: Bool, reads: Bool, matches: Bool):
+  shown(kindNamed, valueNamed, false, reads, false, matches) == matches
+  proof by bv
+
+// So one that isn't shown changes nothing: with it anywhere among the records or
+// without it, the answer and the count are the same.
+law as_if_not_there(s: Store, more: Store, r: U64, kind: U64, limited: Bool, readers: Names, unlisted: Bool, value: U64, matches: Bool, who: U64, kinds: Names, values: Names, id: U64):
+  shown(has(kinds, kind), has(values, value), limited, has(readers, who), unlisted, matches) ||
+    finds(then(Store.And(s.share(), r, kind, limited, readers, unlisted, value, matches), more.share()), who, kinds, values, id) == finds(then(s, more), who, kinds, values, id)
+  proof by
+    rewrite found_in_either
+    simp
+
+law not_counted(s: Store, more: Store, r: U64, kind: U64, limited: Bool, readers: Names, unlisted: Bool, value: U64, matches: Bool, who: U64, kinds: Names, values: Names):
+  shown(has(kinds, kind), has(values, value), limited, has(readers, who), unlisted, matches) ||
+    count(then(Store.And(s.share(), r, kind, limited, readers, unlisted, value, matches), more.share()), who, kinds, values) == count(then(s, more), who, kinds, values)
+  proof by
+    use nothing_added(count(s, who, kinds, values))
+    rewrite counted_in_either
+    simp
+
+// 08 §12: no other filter's answer depends on who asked.
+fun namesNoneLimited(store: &Store, kinds: &Names): Bool = when (store) {
+  Store.Empty -> true
+  is Store.And -> !(store.limited && has(kinds, store.kind)) && namesNoneLimited(store.before, kinds)
+}
+
+law whoever_asks(s: Store, a: U64, b: U64, kinds: Names, values: Names, id: U64):
+  !namesNoneLimited(s, kinds) || finds(s, a, kinds, values, id) == finds(s, b, kinds, values, id)
+  proof by
+    induction s
+    simp
+
+law whoever_counts(s: Store, a: U64, b: U64, kinds: Names, values: Names):
+  !namesNoneLimited(s, kinds) || count(s, a, kinds, values) == count(s, b, kinds, values)
+  proof by
+    induction s
+    simp

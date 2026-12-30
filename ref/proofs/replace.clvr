@@ -1,0 +1,94 @@
+// Ankh 07 §2.1. Publishing versions at one address with a request that may say
+// which version its own replaces.
+//
+// rank is as in version.clvr: the higher is current, 0 is none, and no two
+// versions have the same. So here it stands for the version's id too. Every
+// version taken is kept: none is deleted, expires or is dropped as old.
+enum Versions { None, Then(val before: Versions, val rank: U128) }
+
+fun later(a: U128, b: U128): U128 = if (b > a) b else a
+
+fun current(h: &Versions): U128 = when (h) {
+  Versions.None -> 0u128
+  is Versions.Then -> later(current(h.before), h.rank)
+}
+
+fun holds(h: &Versions, rank: U128): Bool = when (h) {
+  Versions.None -> false
+  is Versions.Then -> h.rank == rank || holds(h.before, rank)
+}
+
+// said: the request has a replaces, which is the version `replaces`, or 0 for null.
+fun fits(current: U128, rank: U128, said: Bool, replaces: U128): Bool =
+  !said || current == 0u128 || (current == replaces && rank > current)
+
+const TAKEN: U8 = 0u8
+const DUPLICATE: U8 = 1u8
+const CONFLICT: U8 = 2u8
+
+fun verdict(had: Bool, fits: Bool): U8 = if (had) DUPLICATE else if (fits) TAKEN else CONFLICT
+
+fun answer(h: &Versions, rank: U128, said: Bool, replaces: U128): U8 =
+  verdict(holds(h, rank), fits(current(h), rank, said, replaces))
+
+fun keep(h: &Versions, rank: U128, answer: U8): Versions = if (answer == TAKEN) Versions.Then(h.share(), rank) else h.share()
+
+// The table of 07 §2.1.
+law absent_asks_nothing(h: Versions, v: U128, r: U128): holds(h, v) || answer(h, v, false, r) == TAKEN
+  proof by simp
+
+law an_id_is_current_or_nothing_is(h: Versions, v: U128, r: U128):
+  holds(h, v) || (r == 0u128 || (answer(h, v, true, r) == TAKEN) == (current(h) == 0u128 || (current(h) == r && v > r)))
+  proof by simp
+
+law null_is_nothing_there(h: Versions, v: U128): holds(h, v) || (answer(h, v, true, 0u128) == TAKEN) == (current(h) == 0u128)
+  proof by simp
+
+// With replaces, what's taken becomes current, and took the place of what the
+// request says or of nothing. So no edit is lost to one that didn't know of it.
+law nothing_is_lost(h: Versions, v: U128, r: U128):
+  v == 0u128 || (!(answer(h, v, true, r) == TAKEN) || (current(Versions.Then(h.share(), v)) == v && (current(h) == 0u128 || current(h) == r)))
+  proof by simp
+
+// Of two requests that replace one version, or that both say there is none, a
+// relay takes at most one, whichever comes first.
+law one_of_two(h: Versions, a: U128, b: U128, r: U128):
+  a == 0u128 || (a == r || (!(answer(h, a, true, r) == TAKEN) || !(answer(Versions.Then(h, a), b, true, r) == TAKEN)))
+  proof by simp
+
+// A request whose answer was lost can be sent again as it was, whatever other
+// versions came in between: it's a duplicate, and changes nothing.
+fun then(h: &Versions, more: &Versions): Versions = when (more) {
+  Versions.None -> h.share()
+  is Versions.Then -> Versions.Then(then(h, more.before), more.rank)
+}
+
+law still_held(h: Versions, more: Versions, v: U128): !holds(h, v) || holds(then(h, more), v)
+  proof by
+    induction more
+    simp
+
+law held_once_taken(h: Versions, v: U128): holds(Versions.Then(h, v), v)
+  proof by simp
+
+law sent_again(h: Versions, more: Versions, v: U128, said: Bool, r: U128):
+  answer(then(Versions.Then(h, v), more), v, said, r) == DUPLICATE
+  proof by
+    use held_once_taken(h, v)
+    use still_held(Versions.Then(h.share(), v), more, v)
+    cases holds(then(Versions.Then(h, v), more), v)
+    simp
+
+// A refusal stores nothing. The client that then makes its change to the
+// version it's told of, dated after it, has it taken if no other came first.
+law refused_changes_nothing(h: Versions, v: U128): current(keep(h, v, CONFLICT)) == current(h)
+  proof by simp
+
+law then_it_is_taken(h: Versions, v: U128): v <= current(h) || (holds(h, v) || answer(h, v, true, current(h)) == TAKEN)
+  proof by simp
+
+// replaces isn't in the record: whoever has the same versions has the same one
+// current, whatever was asked when they were published.
+law not_in_the_record(h: Versions, v: U128, said: Bool, r: U128):
+  !(answer(h, v, said, r) == TAKEN) || current(keep(h, v, answer(h, v, said, r))) == later(current(h), v)
+  proof by simp

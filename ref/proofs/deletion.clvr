@@ -1,0 +1,214 @@
+// Ankh 04 §§5, 5.1. What a store has left of the records it's sent, when some
+// of them delete others, whatever order they come in. All of them are valid.
+//
+// Identities, ids and addresses are distinct labels. Times are milliseconds
+// since 0000-01-01. A record that several people may delete is gone once any of
+// them deletes it, so each, `who`, is looked at alone.
+// No key was stolen: undoing what one signed (01 §8.1) takes deletions back,
+// and is as if they had never been sent.
+// Of two erasures by one identity at the same time, the one that comes first
+// stays. They do the same, so nothing here says which it is.
+
+// What a deletion names: ids of regular records, and addresses.
+enum Items { Nil, More(val item: U64, val rest: Items) }
+
+fun contains(items: &Items, item: U64): Bool = when (items) {
+  Items.Nil -> false
+  is Items.More -> items.item == item || contains(items.rest, item)
+}
+
+// Does a deletion, or with `all` an erasure, delete a record that `who` may
+// delete? plain: the record doesn't itself delete. One that does can't be
+// deleted, but goes with all that its author, `who`, has.
+fun reaches(all: Bool, items: &Items, author: U64, time: U64, who: U64, item: U64, published: U64, plain: Bool): Bool =
+  author == who && published <= time && (all || (plain && contains(items, item)))
+
+// An erasure takes earlier deletions with it, as they do nothing that it
+// doesn't. It's why a deletion by id reaches nothing published after it.
+law an_erased_deletion_adds_nothing(all: Bool, named: Items, e: U64, et: U64, dall: Bool, items: Items, d: U64, id: U64, dt: U64, who: U64, item: U64, p: U64, plain: Bool):
+  !reaches(all, named.share(), e, et, d, id, dt, false) ||
+    (!reaches(dall, items, d, dt, who, item, p, plain) || reaches(all, named, e, et, who, item, p, plain))
+  proof by simp
+
+// What was sent, the last outermost. taken: the store kept the deletion, or
+// had it, and so remembers what it names.
+enum Sent {
+  Nothing,
+  Plain(val before: Sent, val id: U64),
+  Deletion(val before: Sent, val id: U64, val author: U64, val published: U64, val all: Bool, val items: Items, val taken: Bool)
+}
+
+// By the text: does any that was sent delete it?
+fun deleted(sent: &Sent, who: U64, item: U64, published: U64, plain: Bool): Bool = when (sent) {
+  Sent.Nothing -> false
+  is Sent.Plain -> deleted(sent.before, who, item, published, plain)
+  is Sent.Deletion -> reaches(sent.all, sent.items, sent.author, sent.published, who, item, published, plain) || deleted(sent.before, who, item, published, plain)
+}
+
+// By what the store remembers: does any that it took delete it?
+fun refuses(sent: &Sent, who: U64, item: U64, published: U64, plain: Bool): Bool = when (sent) {
+  Sent.Nothing -> false
+  is Sent.Plain -> refuses(sent.before, who, item, published, plain)
+  is Sent.Deletion -> (sent.taken && reaches(sent.all, sent.items, sent.author, sent.published, who, item, published, plain)) || refuses(sent.before, who, item, published, plain)
+}
+
+// It takes every deletion but those that an erasure it took already deletes.
+fun byTheRules(sent: &Sent): Bool = when (sent) {
+  Sent.Nothing -> true
+  is Sent.Plain -> byTheRules(sent.before)
+  is Sent.Deletion -> (sent.taken || refuses(sent.before, sent.author, sent.id, sent.published, false)) && byTheRules(sent.before)
+}
+
+law refuses_nothing(who: U64, item: U64, p: U64, plain: Bool): refuses(Sent.Nothing, who, item, p, plain) == false
+  proof by simp
+
+law refuses_plain(s: Sent, id: U64, who: U64, item: U64, p: U64, plain: Bool):
+  refuses(Sent.Plain(s.share(), id), who, item, p, plain) == refuses(s, who, item, p, plain)
+  proof by simp
+
+law refused_through_next(s: Sent, eid: U64, e: U64, et: U64, all: Bool, named: Items, taken: Bool, d: U64, id: U64, dt: U64, dall: Bool, items: Items, who: U64, item: U64, p: U64, plain: Bool):
+  (!refuses(Sent.Deletion(s.share(), eid, e, et, all, named.share(), taken), d, id, dt, false) ||
+    (!reaches(dall, items.share(), d, dt, who, item, p, plain) || refuses(Sent.Deletion(s.share(), eid, e, et, all, named.share(), taken), who, item, p, plain))) ==
+  ((taken && reaches(all, named, e, et, who, item, p, plain)) ||
+    (!refuses(s, d, id, dt, false) || (!reaches(dall, items.share(), d, dt, who, item, p, plain) || refuses(s, who, item, p, plain))))
+  proof by
+    cases refuses(s, d, id, dt, false)
+    cases refuses(s, who, item, p, plain)
+    simp
+
+// Whatever a refused deletion would delete is refused already.
+law refused_through(sent: Sent, d: U64, id: U64, dt: U64, dall: Bool, items: Items, who: U64, item: U64, p: U64, plain: Bool):
+  !refuses(sent, d, id, dt, false) || (!reaches(dall, items, d, dt, who, item, p, plain) || refuses(sent, who, item, p, plain))
+  proof by
+    induction sent
+    simp [refused_through_next, refuses_nothing, refuses_plain]
+
+law agrees_nothing(who: U64, item: U64, p: U64, plain: Bool):
+  refuses(Sent.Nothing, who, item, p, plain) == deleted(Sent.Nothing, who, item, p, plain)
+  proof by simp
+
+law agrees_plain(s: Sent, id: U64, who: U64, item: U64, p: U64, plain: Bool):
+  (!byTheRules(Sent.Plain(s.share(), id)) || refuses(Sent.Plain(s.share(), id), who, item, p, plain) == deleted(Sent.Plain(s.share(), id), who, item, p, plain)) ==
+  (!byTheRules(s) || refuses(s, who, item, p, plain) == deleted(s, who, item, p, plain))
+  proof by simp
+
+law agrees_next(s: Sent, id: U64, d: U64, dt: U64, all: Bool, items: Items, taken: Bool, who: U64, item: U64, p: U64, plain: Bool):
+  (!byTheRules(Sent.Deletion(s.share(), id, d, dt, all, items.share(), taken)) ||
+    refuses(Sent.Deletion(s.share(), id, d, dt, all, items.share(), taken), who, item, p, plain) == deleted(Sent.Deletion(s.share(), id, d, dt, all, items.share(), taken), who, item, p, plain)) ==
+  ((!byTheRules(s) || refuses(s, who, item, p, plain) == deleted(s, who, item, p, plain)) ||
+    (!(taken || refuses(s, d, id, dt, false)) ||
+      ((taken && reaches(all, items.share(), d, dt, who, item, p, plain)) || refuses(s, who, item, p, plain)) == (reaches(all, items, d, dt, who, item, p, plain) || deleted(s, who, item, p, plain))))
+  proof by
+    cases byTheRules(s)
+    cases taken
+    cases refuses(s, d, id, dt, false)
+    cases refuses(s, who, item, p, plain)
+    cases deleted(s, who, item, p, plain)
+    cases reaches(all, items, d, dt, who, item, p, plain)
+    use refused_through(s, d, id, dt, all, items, who, item, p, plain)
+    simp
+
+// So what a store refuses is what the text says is deleted, though it forgets
+// the deletions it refused.
+law refuses_what_is_deleted(sent: Sent, who: U64, item: U64, p: U64, plain: Bool):
+  !byTheRules(sent) || refuses(sent, who, item, p, plain) == deleted(sent, who, item, p, plain)
+  proof by
+    induction sent
+    simp [agrees_next, agrees_plain, agrees_nothing]
+
+fun arrived(sent: &Sent, id: U64): Bool = when (sent) {
+  Sent.Nothing -> false
+  is Sent.Plain -> sent.id == id || arrived(sent.before, id)
+  is Sent.Deletion -> arrived(sent.before, id)
+}
+
+// The store takes a record unless it remembers its deletion, and removes what
+// it has once it takes a deletion of it.
+fun holds(sent: &Sent, id: U64, who: U64, item: U64, published: U64): Bool = when (sent) {
+  Sent.Nothing -> false
+  is Sent.Plain -> holds(sent.before, id, who, item, published) || (sent.id == id && !refuses(sent.before, who, item, published, true))
+  is Sent.Deletion -> holds(sent.before, id, who, item, published) && !(sent.taken && reaches(sent.all, sent.items, sent.author, sent.published, who, item, published, true))
+}
+
+law holds_the_rest(sent: Sent, id: U64, who: U64, item: U64, p: U64):
+  holds(sent, id, who, item, p) == (arrived(sent, id) && !refuses(sent, who, item, p, true))
+  proof by
+    induction sent
+    simp
+
+// The main law: whatever was sent in one order and another, both leave the same,
+// if by the text the same is deleted.
+law any_order(x: Sent, y: Sent, id: U64, who: U64, item: U64, p: U64):
+  !byTheRules(x) || (!byTheRules(y) || (!(arrived(x, id) == arrived(y, id)) || (!(deleted(x, who, item, p, true) == deleted(y, who, item, p, true)) ||
+    holds(x, id, who, item, p) == holds(y, id, who, item, p))))
+  proof by
+    use refuses_what_is_deleted(x, who, item, p, true)
+    use refuses_what_is_deleted(y, who, item, p, true)
+    use holds_the_rest(x, id, who, item, p)
+    use holds_the_rest(y, id, who, item, p)
+    cases byTheRules(x)
+    cases byTheRules(y)
+    cases arrived(x, id)
+    cases arrived(y, id)
+    cases deleted(x, who, item, p, true)
+    cases deleted(y, who, item, p, true)
+    simp
+
+fun then(sent: &Sent, more: &Sent): Sent = when (more) {
+  Sent.Nothing -> sent.share()
+  is Sent.Plain -> Sent.Plain(then(sent, more.before), more.id)
+  is Sent.Deletion -> Sent.Deletion(then(sent, more.before), more.id, more.author, more.published, more.all, more.items.share(), more.taken)
+}
+
+// By the text the order doesn't matter: any is got from any other by
+// exchanging what came one after the other. Nor does sending any again.
+law deleted_by_either(a: Sent, b: Sent, who: U64, item: U64, p: U64, plain: Bool):
+  deleted(then(a, b), who, item, p, plain) == (deleted(a, who, item, p, plain) || deleted(b, who, item, p, plain))
+  proof by
+    induction b
+    simp
+
+law arrived_in_either(a: Sent, b: Sent, id: U64): arrived(then(a, b), id) == (arrived(a, id) || arrived(b, id))
+  proof by
+    induction b
+    simp
+
+law exchanged(s: Sent, a: Sent, b: Sent, more: Sent, id: U64, who: U64, item: U64, p: U64, plain: Bool):
+  deleted(then(then(then(s.share(), a.share()), b.share()), more.share()), who, item, p, plain) == deleted(then(then(then(s.share(), b.share()), a.share()), more.share()), who, item, p, plain) &&
+  arrived(then(then(then(s.share(), a.share()), b.share()), more.share()), id) == arrived(then(then(then(s, b), a), more), id)
+  proof by
+    rewrite deleted_by_either, arrived_in_either
+    simp
+
+law sent_again(s: Sent, a: Sent, id: U64, who: U64, item: U64, p: U64, plain: Bool):
+  deleted(then(then(s.share(), a.share()), a.share()), who, item, p, plain) == deleted(then(s.share(), a.share()), who, item, p, plain) &&
+  arrived(then(then(s.share(), a.share()), a.share()), id) == arrived(then(s, a), id)
+  proof by
+    rewrite deleted_by_either, arrived_in_either
+    simp
+
+// Nothing deleted comes back, whatever is sent later.
+law stays_deleted(s: Sent, more: Sent, id: U64, who: U64, item: U64, p: U64):
+  !byTheRules(then(s.share(), more.share())) || (!deleted(s, who, item, p, true) || !holds(then(s, more), id, who, item, p))
+  proof by
+    use refuses_what_is_deleted(then(s, more), who, item, p, true)
+    use holds_the_rest(then(s, more), id, who, item, p)
+    use deleted_by_either(s, more, who, item, p, true)
+    simp
+
+// 04 §5.1: only what was published by then is deleted.
+law later_ones_stay(items: Items, author: U64, time: U64, all: Bool, who: U64, item: U64, p: U64, plain: Bool):
+  p <= time || !reaches(all, items, author, time, who, item, p, plain)
+  proof by simp
+
+law an_erasure_takes_all(items: Items, who: U64, time: U64, item: U64, p: U64, plain: Bool):
+  reaches(true, items, who, time, who, item, p, plain) == (p <= time)
+  proof by simp
+
+law a_deletion_reaches_what_it_names(items: Items, author: U64, time: U64, who: U64, item: U64, p: U64):
+  reaches(false, items.share(), author, time, who, item, p, true) == (author == who && p <= time && contains(items, item))
+  proof by simp
+
+law a_deletion_reaches_no_deletion(items: Items, author: U64, time: U64, who: U64, item: U64, p: U64):
+  !reaches(false, items, author, time, who, item, p, false)
+  proof by simp

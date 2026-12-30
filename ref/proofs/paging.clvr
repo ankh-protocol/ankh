@@ -1,0 +1,139 @@
+// Ankh 08 §5. Reading all that a query matches, page after page.
+//
+// A record's place is one word, lower for what comes first: its sort value,
+// then published, then id, in the sort's direction. No two records have the
+// same, as no two have one id. What matches may change between pages, but a
+// record's place doesn't, so this isn't of sorts by a relay's own field. Nor is
+// it of distinct (§5.1).
+const END: U128 = 0xffff_ffff_ffff_ffff_ffff_ffff_ffff_ffffu128
+
+// 08 §5's order, of a value, a time and an id that each fit their part of it.
+// Descending is the same order from the other end.
+fun place(value: U32, published: U32, id: U64, down: Bool): U128 {
+  val up = (value.toU128() << 96) | (published.toU128() << 64) | id.toU128()
+  if (down) ~up else up
+}
+
+law ties_go_by_published_and_id(v: U32, t: U32, a: U64, w: U32, u: U32, b: U64):
+  (place(v, t, a, false) < place(w, u, b, false)) == (v < w || (v == w && (t < u || (t == u && a < b)))) &&
+  (place(v, t, a, true) < place(w, u, b, true)) == (place(w, u, b, false) < place(v, t, a, false))
+  proof by bv
+
+law no_two_in_one_place(v: U32, t: U32, a: U64, w: U32, u: U32, b: U64, down: Bool):
+  a == b || place(v, t, a, down) != place(w, u, b, down)
+  proof by bv
+
+// What matches as a page is read. It may change from one to the next.
+enum Matches { None, And(val before: Matches, val place: U128) }
+
+fun has(matches: &Matches, place: U128): Bool = when (matches) {
+  Matches.None -> false
+  is Matches.And -> matches.place == place || has(matches.before, place)
+}
+
+// A page has all that matches after the cursor it's given, up to where it ends:
+// the last it sent, or if the relay stopped reading there, the last it read. So
+// it may be of any length, or empty. The last page of all ends at END.
+fun sends(matches: &Matches, after: U128, end: U128, place: U128): Bool = has(matches, place) && after < place && place <= end
+
+// The pages someone read, the last outermost, each with the next of the one
+// before. The first is after 0, which is before every place.
+enum Read { Nothing, Page(val before: Read, val matches: Matches, val end: U128) }
+
+fun further(a: U128, b: U128): U128 = if (b > a) b else a
+
+fun reached(read: &Read): U128 = when (read) {
+  Read.Nothing -> 0u128
+  is Read.Page -> further(reached(read.before), read.end)
+}
+
+fun forward(read: &Read): Bool = when (read) {
+  Read.Nothing -> true
+  is Read.Page -> reached(read.before) <= read.end && forward(read.before)
+}
+
+fun one(b: Bool): U64 = if (b) 1u64 else 0u64
+
+fun times(read: &Read, place: U128): U64 = when (read) {
+  Read.Nothing -> 0u64
+  is Read.Page -> times(read.before, place) +% one(sends(read.matches, reached(read.before), read.end, place))
+}
+
+law one_or_none(n: U64): (n +% 0u64) == n && (0u64 +% n) == n
+  proof by bv
+
+law not_yet_next(r: Read, m: Matches, end: U128, p: U128):
+  (!forward(Read.Page(r.share(), m.share(), end)) || (p <= reached(Read.Page(r.share(), m.share(), end)) || times(Read.Page(r.share(), m.share(), end), p) == 0u64)) ==
+  ((!forward(r) || (p <= reached(r) || times(r, p) == 0u64)) || (!(reached(r) <= end) || p <= end))
+  proof by
+    use one_or_none(times(r, p))
+    cases p <= end
+    cases reached(r) <= end
+    cases p <= reached(r)
+    simp
+
+law not_yet_first(p: U128): !forward(Read.Nothing) || (p <= reached(Read.Nothing) || times(Read.Nothing, p) == 0u64)
+  proof by simp
+
+law not_yet(r: Read, p: U128): !forward(r) || (p <= reached(r) || times(r, p) == 0u64)
+  proof by
+    induction r
+    simp [not_yet_next, not_yet_first]
+
+// Nothing is sent twice, though it came or went in between.
+law not_twice_next(r: Read, m: Matches, end: U128, p: U128):
+  (!forward(Read.Page(r.share(), m.share(), end)) || times(Read.Page(r.share(), m.share(), end), p) <= 1u64) ==
+  ((!forward(r) || times(r, p) <= 1u64) || !(reached(r) <= end))
+  proof by
+    use one_or_none(times(r, p))
+    use not_yet(r, p)
+    cases forward(r)
+    cases reached(r) <= end
+    cases p <= reached(r)
+    simp
+
+law not_twice_first(p: U128): !forward(Read.Nothing) || times(Read.Nothing, p) <= 1u64
+  proof by simp
+
+law not_twice(r: Read, p: U128): !forward(r) || times(r, p) <= 1u64
+  proof by
+    induction r
+    simp [not_twice_next, not_twice_first]
+
+// The pages follow each other, and it matched whenever one was read.
+fun allAlong(read: &Read, place: U128): Bool = when (read) {
+  Read.Nothing -> true
+  is Read.Page -> reached(read.before) <= read.end && has(read.matches, place) && allAlong(read.before, place)
+}
+
+fun passed(read: &Read, place: U128): U64 = one(0u128 < place && place <= reached(read))
+
+law once_next(r: Read, m: Matches, end: U128, p: U128):
+  (!allAlong(Read.Page(r.share(), m.share(), end), p) || times(Read.Page(r.share(), m.share(), end), p) == passed(Read.Page(r.share(), m.share(), end), p)) ==
+  ((!allAlong(r, p) || times(r, p) == passed(r, p)) || !(reached(r) <= end && has(m, p)))
+  proof by
+    use one_or_none(times(r, p))
+    cases allAlong(r, p)
+    cases has(m, p)
+    cases reached(r) <= end
+    cases p <= reached(r)
+    cases 0u128 < p
+    simp
+
+law once_first(p: U128): !allAlong(Read.Nothing, p) || times(Read.Nothing, p) == passed(Read.Nothing, p)
+  proof by simp
+
+// What matches all along is sent exactly once, on the page that gets to it.
+law once(r: Read, p: U128): !allAlong(r, p) || times(r, p) == passed(r, p)
+  proof by
+    induction r
+    simp [once_next, once_first]
+
+// So once all pages are read, the last of which ends at END, each is on one.
+law then_all_are(r: Read, m: Matches, p: U128): p == 0u128 || passed(Read.Page(r, m, END), p) == 1u64
+  proof by simp
+
+// And in order: what's on a later page comes after all that was on this one.
+law in_order(m: Matches, a: U128, b: U128, p: U128, n: Matches, c: U128, d: U128, q: U128):
+  b > c || (!sends(m, a, b, p) || (!sends(n, c, d, q) || p < q))
+  proof by simp

@@ -1,0 +1,146 @@
+// Ankh 12 §4. Whether a client may sign a record without the user being asked.
+//
+// Fields and values are distinct labels. A rule gives values for some of the
+// paths in its kind's scope, and either allows or refuses.
+enum Values { None, And(val field: U64, val value: U64, val rest: Values) }
+
+// Does a record have this value at this path? It has one there, or none.
+fun has(record: &Values, field: U64, value: U64): Bool = when (record) {
+  Values.None -> false
+  is Values.And -> (record.field == field && record.value == value) || has(record.rest, field, value)
+}
+
+fun covers(rule: &Values, record: &Values): Bool = when (rule) {
+  Values.None -> true
+  is Values.And -> has(record, rule.field, rule.value) && covers(rule.rest, record)
+}
+
+law a_rule_without_values_covers_all(record: Values): covers(Values.None, record)
+  proof by simp
+
+law more_values_cover_less(rule: Values, field: U64, value: U64, record: Values):
+  !covers(Values.And(field, value, rule.share()), record) || covers(rule, record)
+  proof by simp
+
+law another_value_is_not_covered(rule: Values, field: U64, value: U64, record: Values):
+  has(record, field, value) || !covers(Values.And(field, value, rule), record)
+  proof by simp
+
+// matches: it's for this kind, and covers the record. count: how many values it
+// gives, at most the 8 paths of a scope.
+enum Rules { None, And(val before: Rules, val matches: Bool, val count: U8, val refuses: Bool) }
+
+// One word for what overrides what: more values do, then a refusal. 0 is no rule.
+fun weight(matches: Bool, count: U8, refuses: Bool): U32 =
+  if (matches) (count.toU32() +% 1u32) *% 2u32 +% (if (refuses) 1u32 else 0u32) else 0u32
+
+fun heavier(a: U32, b: U32): U32 = if (b > a) b else a
+
+fun strongest(rules: &Rules): U32 = when (rules) {
+  Rules.None -> 0u32
+  is Rules.And -> heavier(strongest(rules.before), weight(rules.matches, rules.count, rules.refuses))
+}
+
+const ASK: U8 = 0u8
+const ALLOW: U8 = 1u8
+const REFUSE: U8 = 2u8
+
+fun answer(strongest: U32): U8 = if (strongest == 0u32) ASK else if ((strongest & 1u32) == 1u32) REFUSE else ALLOW
+
+law what_overrides_what(c: U8, r: Bool, d: U8, s: Bool):
+  (weight(true, c, r) > weight(true, d, s)) == (c > d || (c == d && r && !s)) &&
+  answer(weight(true, c, r)) == (if (r) REFUSE else ALLOW) && answer(weight(false, c, r)) == ASK
+  proof by bv
+
+fun then(rules: &Rules, more: &Rules): Rules = when (more) {
+  Rules.None -> rules.share()
+  is Rules.And -> Rules.And(then(rules, more.before), more.matches, more.count, more.refuses)
+}
+
+law of_both(a: Rules, b: Rules): strongest(then(a, b)) == heavier(strongest(a), strongest(b))
+  proof by
+    induction b
+    simp
+
+// It doesn't matter which was made first, nor to have any twice.
+law any_order(a: Rules, b: Rules, c: Rules):
+  answer(strongest(then(then(a.share(), b.share()), c.share()))) == answer(strongest(then(then(a, c), b)))
+  proof by
+    rewrite of_both
+    simp
+
+law had_twice(a: Rules, b: Rules): answer(strongest(then(then(a.share(), b.share()), b.share()))) == answer(strongest(then(a, b)))
+  proof by
+    rewrite of_both
+    simp
+
+law without_rules_it_asks(): answer(strongest(Rules.None)) == ASK
+  proof by decide
+
+fun among(rules: &Rules, w: U32): Bool = when (rules) {
+  Rules.None -> false
+  is Rules.And -> weight(rules.matches, rules.count, rules.refuses) == w || among(rules.before, w)
+}
+
+law none_is_heavier(rules: Rules, w: U32): !among(rules, w) || w <= strongest(rules)
+  proof by
+    induction rules
+    simp
+
+// A refusal stands unless a rule with more values allows.
+law weighed(c: U8, w: U32): !(weight(true, c, true) <= w) || (answer(w) != ALLOW || weight(true, c, true) < w)
+  proof by bv
+
+law a_refusal_stands(rules: Rules, count: U8):
+  !among(rules, weight(true, count, true)) || (answer(strongest(rules)) != ALLOW || weight(true, count, true) < strongest(rules))
+  proof by
+    use none_is_heavier(rules, weight(true, count, true))
+    use weighed(count, strongest(rules))
+    cases among(rules, weight(true, count, true))
+    cases weight(true, count, true) <= strongest(rules)
+    cases weight(true, count, true) < strongest(rules)
+    cases answer(strongest(rules)) == ALLOW
+    simp
+
+// Refusing more never lets a client do more.
+law refused_more(w: U32, m: Bool, c: U8): answer(heavier(w, weight(m, c, true))) != ALLOW || answer(w) == ALLOW
+  proof by bv
+
+law refusing_more(rules: Rules, m: Bool, c: U8): answer(strongest(Rules.And(rules.share(), m, c, true))) != ALLOW || answer(strongest(rules)) == ALLOW
+  proof by
+    use refused_more(strongest(rules), m, c)
+    simp
+
+// A signer that keeps only what the user allowed, and no refusals, needn't
+// weigh them: it asks unless some rule matches.
+fun allowsOnly(rules: &Rules): Bool = when (rules) {
+  Rules.None -> true
+  is Rules.And -> !rules.refuses && allowsOnly(rules.before)
+}
+
+fun any(rules: &Rules): Bool = when (rules) {
+  Rules.None -> false
+  is Rules.And -> rules.matches || any(rules.before)
+}
+
+fun said(matches: Bool): U8 = if (matches) ALLOW else ASK
+
+law one_more(w: U32, any: Bool, m: Bool, c: U8): answer(w) != said(any) || answer(heavier(w, weight(m, c, false))) == said(m || any)
+  proof by bv
+
+law any_will_do_next(rules: Rules, m: Bool, c: U8, r: Bool):
+  (!allowsOnly(Rules.And(rules.share(), m, c, r)) || answer(strongest(Rules.And(rules.share(), m, c, r))) == said(any(Rules.And(rules.share(), m, c, r)))) ==
+  ((!allowsOnly(rules) || answer(strongest(rules)) == said(any(rules))) || (r || answer(heavier(strongest(rules), weight(m, c, false))) == said(m || any(rules))))
+  proof by
+    use one_more(strongest(rules), any(rules), m, c)
+    cases r
+    cases allowsOnly(rules)
+    simp
+
+law none_will_do(): answer(strongest(Rules.None)) == said(any(Rules.None))
+  proof by decide
+
+law any_will_do(rules: Rules): !allowsOnly(rules) || answer(strongest(rules)) == said(any(rules))
+  proof by
+    induction rules
+    simp [any_will_do_next, none_will_do]
