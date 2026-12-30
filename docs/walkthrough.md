@@ -69,7 +69,7 @@ Having a `slot` means she can edit a post. `index` means relays can find posts b
 topic, and by the words in them. The definition's hash is the **kind**:
 
 ```notation
-<post> = bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu
+<post> = bafkreiasq2eri2irucprpcv2grqbeduesv2bcswod4tzrjxrmcrp5bwn7e
 ```
 
 Nobody registers it, and nobody can change what it means.

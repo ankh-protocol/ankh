@@ -1935,8 +1935,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -2033,7 +2032,7 @@
           "open": true
         }
       },
-      "id": "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
+      "id": "bafkreiasq2eri2irucprpcv2grqbeduesv2bcswod4tzrjxrmcrp5bwn7e",
       "indexes": {
         "body.content": [
           "text"
@@ -2470,8 +2469,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -2553,7 +2551,7 @@
           "open": true
         }
       },
-      "id": "bafkreicv7sazfemzbfxpiauamhhx3um6brsxrxsrmzcw7rjsaahst4e5c4",
+      "id": "bafkreibvkwzbsebpdqxdj5sn4z2ei3x26ugjcmqawcqhve74lthwyn6mva",
       "indexes": {
         "body.title": [
           "prefix",
@@ -3416,8 +3414,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -3517,7 +3514,7 @@
           "open": true
         }
       },
-      "id": "bafkreieskyusubijfcz3diiodxgtn4qa7gp5t22nno4kxadc5y3x3dmuai",
+      "id": "bafkreigby65g3alb65hvd7awu2cwfirkdpbxkmsv5owkefxvg7knvp7s7m",
       "indexes": {
         "body.content": [
           "text"
@@ -6086,8 +6083,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -6169,7 +6165,7 @@
           "open": true
         }
       },
-      "id": "bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq",
+      "id": "bafkreiawx27acvdn77nr7gjjzoirh5fgpvtbfpqxv4h72m25tyomypkmsa",
       "indexes": {
         "body.title": [
           "prefix",
@@ -9157,8 +9153,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -9282,7 +9277,7 @@
           ]
         }
       },
-      "id": "bafkreieb6dzgfpau3f4je4luq27ieohzmzftid77n6ejltoszwnqupb7fq",
+      "id": "bafkreietjjmpvfmficja46w345ncev6nftvrvk2x3ntelrusa77jel23dq",
       "indexes": {
         "body.subject": [
           "exact"
@@ -9926,8 +9921,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -10098,7 +10092,7 @@
           "open": true
         }
       },
-      "id": "bafkreiexs5ncbtlegfjqpanset7odnpc3qxvm4bygp65qkfbekzu3ed5fa",
+      "id": "bafkreicbeefamdu737cigwcnj3nmzgbht2izfjt3coiealwq7vuznnydym",
       "indexes": {
         "body.title": [
           "prefix",
@@ -10499,8 +10493,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -10659,7 +10652,7 @@
           "open": true
         }
       },
-      "id": "bafkreidxfram574ksel5xdzrw2fcrnsqdutcfryn2yo674hxvv2xgl6jda",
+      "id": "bafkreid6y3gmo26stiaqehh4wgtqkbj53dtw2c25wy3buffpkjmmotxfau",
       "indexes": {
         "body.title": [
           "prefix",
@@ -11213,8 +11206,7 @@
                     "type": "cid"
                   },
                   "size": {
-                    "type": "integer",
-                    "min": 0
+                    "type": "integer"
                   },
                   "secret": {
                     "type": "key",
@@ -11482,7 +11474,7 @@
           "open": true
         }
       },
-      "id": "bafkreidtndzwqfovrt3k3bqtircvqbmlqiux66qcqv34w2hpfpsix7t6rq",
+      "id": "bafkreigy5js6bui5fprwofd7vm6zysupaad6npwvbwze76k4vrqexhggom",
       "indexes": {}
     },
     {
@@ -12066,8 +12058,7 @@
                     "type": "cid"
                   },
                   "size": {
-                    "type": "integer",
-                    "min": 0
+                    "type": "integer"
                   },
                   "name": {
                     "type": "string",
@@ -12250,7 +12241,7 @@
           ]
         }
       },
-      "id": "bafkreihhwa6mkdraqekis44iczpnbpdxbrfhddps27r65a4qkxdcswyrie",
+      "id": "bafkreidaoviidnocj4hecpodmleedtx6himf7lfxdfhontmlzx2jebboly",
       "indexes": {
         "body.name": [
           "prefix",
@@ -13316,8 +13307,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -13405,7 +13395,7 @@
           ]
         }
       },
-      "id": "bafkreidf6ipnvzzoo2o7qa2keswxbbdisfha7xaudd5gsk3qbmouh4xzpu",
+      "id": "bafkreicnlbqb7ndl7tynmrjyywkbdfcfwx472yravoltvbddpnxuwpyp7y",
       "indexes": {
         "body.repository": [
           "exact"
@@ -13812,8 +13802,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -13965,7 +13954,7 @@
           ]
         }
       },
-      "id": "bafkreihzkdwyzz6h436j7my5xqk7rhqbq2n753n7qpqp3xluymaxp3254i",
+      "id": "bafkreihyoc7k3mdb2xujs2u44gbzzpx7tyycj4oypcngovcicg4g3sq374",
       "indexes": {
         "body.repository": [
           "exact"
@@ -14930,8 +14919,7 @@
                         "type": "cid"
                       },
                       "size": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       },
                       "name": {
                         "type": "string",
@@ -15028,7 +15016,7 @@
           "open": true
         }
       },
-      "id": "bafkreihx27smh2q3aswoog3dyhiggs5hbskduk2whki3ulk4nfjfhzzlnq",
+      "id": "bafkreic556lelquiddv53lomq3bmstzyx4fnh7p6vki2fgspl62c7ajmpa",
       "indexes": {
         "body.content": [
           "text"
@@ -15376,8 +15364,7 @@
                       ]
                     },
                     "durationMs": {
-                      "type": "integer",
-                      "min": 0
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -15465,8 +15452,7 @@
                         ]
                       },
                       "durationMs": {
-                        "type": "integer",
-                        "min": 0
+                        "type": "integer"
                       }
                     },
                     "required": [
@@ -15490,7 +15476,7 @@
           "open": true
         }
       },
-      "id": "bafkreibsm53b2shr52xpn6cwrisna4tvlcebrxnsialrz3ljq5i5dmoxku",
+      "id": "bafkreigecsw7zm2roia2oa7avlw45qdwogjpnoadbkg4duwkagq7kd5esq",
       "indexes": {
         "body.content": [
           "text"
@@ -16015,6 +16001,188 @@
         }
       },
       "reason": "definition.body.fields.k.role: must be an array"
+    },
+    {
+      "name": "expires optional, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "expires": "optional"
+      },
+      "reason": "definition.expires: \"optional\" is the default, so it's left out"
+    },
+    {
+      "name": "publish store, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "publish": "store"
+      },
+      "reason": "definition.publish: \"store\" is the default, so it's left out"
+    },
+    {
+      "name": "deleters that are the author alone, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "deleters": [
+          "author"
+        ]
+      },
+      "reason": "definition.deleters: [\"author\"] is the default, so it's left out"
+    },
+    {
+      "name": "types that are empty",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "types": {}
+      },
+      "reason": "definition.types: {} is the default, so it's left out"
+    },
+    {
+      "name": "scope that is empty",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {}
+        },
+        "scope": []
+      },
+      "reason": "definition.scope: must have at least 1 elements"
+    },
+    {
+      "name": "required that is empty",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {},
+          "required": []
+        }
+      },
+      "reason": "definition.body.required: must have at least 1 elements"
+    },
+    {
+      "name": "open false, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {},
+          "open": false
+        }
+      },
+      "reason": "definition.body.open: false is the default, so it's left out"
+    },
+    {
+      "name": "unique false, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {
+            "a": {
+              "type": "array",
+              "of": {
+                "type": "string"
+              },
+              "unique": false
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.a.unique: false is the default, so it's left out"
+    },
+    {
+      "name": "ratchet false, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "values": [
+                "a",
+                "b"
+              ],
+              "ratchet": false
+            }
+          }
+        },
+        "slot": {
+          "type": "string"
+        }
+      },
+      "reason": "definition.body.fields.s.ratchet: false is the default, so it's left out"
+    },
+    {
+      "name": "min 0, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {
+            "s": {
+              "type": "string",
+              "min": 0
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.s.min: 0 is the default, so it's left out"
+    },
+    {
+      "name": "an integer of at most 2^53 - 1, the default",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {
+            "n": {
+              "type": "integer",
+              "max": 9007199254740991
+            }
+          }
+        }
+      },
+      "reason": "definition.body.fields.n.max: 9007199254740991 is the default, so it's left out"
+    },
+    {
+      "name": "a default in a named type",
+      "definition": {
+        "name": "example",
+        "body": {
+          "type": "object",
+          "fields": {
+            "r": {
+              "type": "ref",
+              "to": "t"
+            }
+          }
+        },
+        "types": {
+          "t": {
+            "type": "integer",
+            "min": 0
+          }
+        }
+      },
+      "reason": "definition.types.t.min: 0 is the default, so it's left out"
     },
     {
       "name": "space, which definitions no longer have",

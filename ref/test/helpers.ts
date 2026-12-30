@@ -190,7 +190,7 @@ export const DEFINITIONS = {
           index: ['exact'],
           variants: {
             image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, alt: { type: 'string', max: 4000 } }, required: ['url'] },
-            video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer', min: 0 } }, required: ['url'] },
+            video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer' } }, required: ['url'] },
             poll: { type: 'object', fields: { options: { type: 'array', of: { type: 'string', max: 100 }, min: 2, max: 10 } }, required: ['options'] },
             link: { type: 'ref', to: 'link' },
           },
@@ -210,7 +210,7 @@ export const DEFINITIONS = {
             index: ['exact'],
             variants: {
               image: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] } }, required: ['url'] },
-              video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer', min: 0 } }, required: ['url'] },
+              video: { type: 'object', fields: { url: { type: 'url', max: 2048, index: ['exact'] }, durationMs: { type: 'integer' } }, required: ['url'] },
             },
           },
         },

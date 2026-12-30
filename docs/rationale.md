@@ -742,6 +742,22 @@ with every record
 ([below](#definitions-travel-with-every-record)). Rejected: Nostr's numbers, and
 AT Protocol's NSIDs, which resolve through DNS and so can change.
 
+### Definitions leave out defaults
+
+**A definition that writes out a default is invalid**
+([03 §2](../spec/03-definitions.md#2-kind-ids)).
+
+- With `"expires": "optional"` added, a kind works the same and has another id, so no
+  query for one finds the records of the other. Nobody would mean that.
+- A tool would do it for them, by filling defaults in as it reads a definition and
+  writing them out again. Refused, that's found at once, not when records go missing.
+- Ignoring defaults in the hash would do too, but then the bytes a relay serves
+  wouldn't be those the id is of.
+
+Rejected: a rule for the order of lists such as `required`. Sorted, hours came after
+days, and an end before its start. A tool that writes a definition again seldom
+reorders a list.
+
 ### What's in the protocol, and what's only a kind
 
 **If someone else could have published it as a kind, and every relay and

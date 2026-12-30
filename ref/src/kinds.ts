@@ -127,7 +127,7 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
         values: { type: 'array', of: { type: 'string', max: 256 }, min: 1, max: 64, unique: true },
         of: { type: 'ref', to: 'type' },
         fields: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
-        required: { type: 'array', of: { type: 'string', max: 64 }, max: 64, unique: true },
+        required: { type: 'array', of: { type: 'string', max: 64 }, min: 1, max: 64, unique: true },
         requiredAny: { type: 'array', of: { type: 'array', of: { type: 'string', max: 64 }, min: 2, max: 16, unique: true }, min: 1, max: 8, unique: true },
         unique: { type: 'boolean' },
         to: { type: 'string', max: 69 },
@@ -159,7 +159,7 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
       types: { type: 'map', of: { type: 'ref', to: 'type' }, max: 64 },
       readers: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
       unlisted: { type: 'string', max: 69 },
-      scope: { type: 'array', of: { type: 'string', max: 69 }, max: 8, unique: true },
+      scope: { type: 'array', of: { type: 'string', max: 69 }, min: 1, max: 8, unique: true },
     },
     required: ['name', 'body'],
   },
@@ -341,7 +341,7 @@ const media = (secrecy: Secrecy): Type => ({
     file: {
       type: 'object',
       fields: {
-        ...fileFields(secrecy, { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN }, { type: 'integer', min: 0 }),
+        ...fileFields(secrecy, { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN }, { type: 'integer' }),
         name: { type: 'string', min: 1, max: 255 },
         alt: ALT,
       },
@@ -2381,6 +2381,25 @@ const SCALARS: ReadonlySet<string> = new Set(['string', 'integer', 'boolean', 't
 const SORTABLE: ReadonlySet<string> = new Set(['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']);
 /** 03 §3.2: what a slot may hold. */
 const SLOT_TYPES: ReadonlySet<string> = new Set(['string', 'identity', 'id', 'address', 'cid']);
+/** 03 §2: the members that are one way by default, and how, on each type that takes them. A definition doesn't write it. */
+const DEFAULTS: Partial<Record<TypeName, Partial<Type>>> = {
+  string: { min: 0, ratchet: false },
+  integer: { min: 0, max: Number.MAX_SAFE_INTEGER },
+  base64url: { min: 0 },
+  array: { min: 0, unique: false },
+  object: { open: false },
+  union: { open: false },
+};
+/** The same of a definition's own members. */
+const DEFINITION_DEFAULTS: Partial<Definition> = { expires: 'optional', deleters: ['author'], publish: 'store', types: {} };
+
+/** 03 §2: refuse members that say what holds without them, so that no tool makes another kind by writing them out. */
+function noDefaults(x: object, defaults: object, where: string): void {
+  for (const [k, v] of Object.entries(defaults)) {
+    if (Object.hasOwn(x, k) && canonical((x as Record<string, unknown>)[k]) === canonical(v)) fail('invalid', `${where}.${k}: ${canonical(v)} is the default, so it's left out`);
+  }
+}
+
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** 03 §7: a mode is a word of the letters a–z. */
 const MODE = /^[a-z]+$/;
@@ -2462,6 +2481,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
     }
   }
   for (const k of takes.required ?? []) if (!(k in t)) fail('invalid', `${where}: ${a(t.type)} needs ${k}`);
+  noDefaults(t, DEFAULTS[t.type] ?? {}, where);
   if (t.min !== undefined && t.max !== undefined && t.min > t.max) fail('invalid', `${where}: min is greater than max`);
   if (t.pattern !== undefined) {
     try {
@@ -2611,6 +2631,7 @@ export function checkDefinition(x: unknown): IndexMap {
     // A signing key may be stolen, so none deletes everything (04 §5.1).
     if (d.key !== 'root' && Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).type === 'identity' && (t.type === 'array' ? t.of! : t).deletes)) why('key root, if what it deletes is an identity\'s');
   }
+  noDefaults(d, DEFINITION_DEFAULTS, 'definition');
   if (out.paths.size > MAX_INDEX_PATHS) fail('invalid', `definition: indexes ${out.paths.size} paths, more than ${MAX_INDEX_PATHS}`);
   checked.set(x, out.paths);
   return out.paths;

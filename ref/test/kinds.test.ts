@@ -109,24 +109,24 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(CONNECTION_MESSAGE_KIND, 'bafkreicytugpi7eqvzmjvpqgjvrbgi34hz5aaptnylah52d5q64pt2myme');
   assert.equal(CONNECTION_REQUEST_KIND, 'bafkreifmxly52gcjrws5zgthca6htvqcy3yy2rtm5425ayfmelm7o74b7m');
   assert.equal(WRAP_KIND, 'bafkreiajt4lwlkmbjb66s2lpgpsmk37y35sfatv4k7einugcix3s6kddoy');
-  assert.equal(MESSAGE_KIND, 'bafkreidtndzwqfovrt3k3bqtircvqbmlqiux66qcqv34w2hpfpsix7t6rq');
+  assert.equal(MESSAGE_KIND, 'bafkreigy5js6bui5fprwofd7vm6zysupaad6npwvbwze76k4vrqexhggom');
   assert.equal(ROOM_KIND, 'bafkreifeexr7qykakcetrax2e4zwxz3udtyknu2dcm2j5amelxa6egqegy');
   assert.equal(ROOM_RECORD_KIND, 'bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm');
   assert.equal(MESSAGE_REACTION_KIND, 'bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q');
-  assert.equal(POST_KIND, 'bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu');
-  assert.equal(COMMENT_KIND, 'bafkreieskyusubijfcz3diiodxgtn4qa7gp5t22nno4kxadc5y3x3dmuai');
+  assert.equal(POST_KIND, 'bafkreiasq2eri2irucprpcv2grqbeduesv2bcswod4tzrjxrmcrp5bwn7e');
+  assert.equal(COMMENT_KIND, 'bafkreigby65g3alb65hvd7awu2cwfirkdpbxkmsv5owkefxvg7knvp7s7m');
   assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');
   assert.equal(REPOST_KIND, 'bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa');
   assert.equal(STANDING_KIND, 'bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe');
   assert.equal(SITE_KIND, 'bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
-  assert.equal(ARTICLE_KIND, 'bafkreicv7sazfemzbfxpiauamhhx3um6brsxrxsrmzcw7rjsaahst4e5c4');
+  assert.equal(ARTICLE_KIND, 'bafkreibvkwzbsebpdqxdj5sn4z2ei3x26ugjcmqawcqhve74lthwyn6mva');
   assert.equal(LIST_KIND, 'bafkreie224thpjbgcjfbbr44s2tucjtt4arlttg4vx77pplcb6gu3wqeji');
   assert.equal(LIST_ITEM_KIND, 'bafkreia4e6ojtqy2jy3figoobuxqfmtsd36lcd2ltbuc4d3ummwrtz3dhi');
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
   assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
   assert.equal(POLL_VOTE_KIND, 'bafkreihcmsndhlfswxuavhujuhuvysmdro4itoi2qqbdooozkgvxh7i6z4');
-  assert.equal(CALENDAR_EVENT_KIND, 'bafkreia2k2zez3ekauyweipykv6ze6vcnbxhiroketpkw65ewur2trx5hq');
+  assert.equal(CALENDAR_EVENT_KIND, 'bafkreiawx27acvdn77nr7gjjzoirh5fgpvtbfpqxv4h72m25tyomypkmsa');
   assert.equal(RSVP_KIND, 'bafkreigv22btzht3coyxaoo2mccuuphqwh6kplzprdzc5n3muhkn7m2ihi');
   assert.equal(USER_STATUS_KIND, 'bafkreieyp473rs3aqowlw4koawwt6tnoelbgo2oqryw7ynujh4ks3su7am');
   assert.equal(TOPIC_FOLLOW_KIND, 'bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y');
@@ -142,9 +142,9 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(PODCAST_EPISODE_KIND, 'bafkreih3ttvnjkusp2qoxvxqkglzgbeytaeo7rzzheuxmatijmtdn2kwru');
   assert.equal(PUBLICATION_KIND, 'bafkreigwa6yyh2sx34qibxxtaiv7cjdvhokajkcmvacukwvufppccqjole');
   assert.equal(TORRENT_KIND, 'bafkreiaoej7mxeqxqk55e57uz54oncj2p677bnzmki3ahm6szk45c7cwly');
-  assert.equal(REVIEW_KIND, 'bafkreieb6dzgfpau3f4je4luq27ieohzmzftid77n6ejltoszwnqupb7fq');
-  assert.equal(CLASSIFIED_AD_KIND, 'bafkreidxfram574ksel5xdzrw2fcrnsqdutcfryn2yo674hxvv2xgl6jda');
-  assert.equal(FUNDRAISER_KIND, 'bafkreiexs5ncbtlegfjqpanset7odnpc3qxvm4bygp65qkfbekzu3ed5fa');
+  assert.equal(REVIEW_KIND, 'bafkreietjjmpvfmficja46w345ncev6nftvrvk2x3ntelrusa77jel23dq');
+  assert.equal(CLASSIFIED_AD_KIND, 'bafkreid6y3gmo26stiaqehh4wgtqkbj53dtw2c25wy3buffpkjmmotxfau');
+  assert.equal(FUNDRAISER_KIND, 'bafkreicbeefamdu737cigwcnj3nmzgbht2izfjt3coiealwq7vuznnydym');
   assert.equal(TIP_KIND, 'bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4');
   assert.equal(TIP_RECEIPT_KIND, 'bafkreib2pe2iusnrwui526unp4wovskk5roultatcy5ryuyo4nxoibde6a');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
@@ -250,16 +250,14 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.match(defErr(regular({}, { key: 'signing', deleters: [] })), /definition.key/);
   for (const deleters of [undefined, ['author']]) assert.match(defErr(regular({}, { key: 'root', ...(deleters ? { deleters } : {}) })), /key: root only with deleters \[\]/);
   assert.match(defErr(regular({ a: { type: 'string' } }, { key: 'root', deleters: [], scope: ['body.a'] })), /scope: not with key root/);
-  for (const expires of ['optional', 'required']) assert.equal(defErr(regular({}, { expires, maxLifetime: 60 })), 'no error');
+  assert.equal(defErr(regular({}, { expires: 'required', maxLifetime: 60 })), 'no error');
   assert.equal(defErr(regular({}, { maxLifetime: 60 })), 'no error', 'no expires is optional');
   assert.match(defErr(regular({}, { expires: 'forbidden', maxLifetime: 60 })), /maxLifetime: not with expires forbidden/);
   assert.match(defErr(regular({}, { maxLifetime: 0 })), /maxLifetime: must be at least 1/);
   // deleters (03 §3.6): author, fields of identities in a regular kind, or no one. There is no editable: an addressable record can always be replaced.
   const addressable = (more: Record<string, unknown>) => defErr({ name: 'x', slot: { type: 'string' }, body: { type: 'object', fields: {} }, ...more });
-  for (const deleters of [[], ['author']]) {
-    assert.equal(addressable({ deleters }), 'no error');
-    assert.equal(defErr(regular({}, { deleters })), 'no error');
-  }
+  assert.equal(addressable({ deleters: [] }), 'no error');
+  assert.equal(defErr(regular({}, { deleters: [] })), 'no error');
   assert.match(addressable({ editable: true }), /unknown member editable/);
   assert.match(addressable({ deletable: false }), /unknown member deletable/);
   const people = { to: { type: 'array', of: { type: 'identity' } }, from: { type: 'identity' }, note: { type: 'string' } };
@@ -276,18 +274,34 @@ test('definitions: required, scope, expires and maxLifetime', () => {
   assert.match(addressable({ readers: ['slot'] }), /readers: slot is not of type identity/);
   assert.match(defErr(regular({}, { space: 'optional' })), /unknown member space/);
   // publish: store, pass or refuse. store, the boolean it replaced, is gone.
-  for (const publish of ['store', 'pass', 'refuse']) assert.equal(defErr(regular({}, { publish })), 'no error', publish);
+  for (const publish of ['pass', 'refuse']) assert.equal(defErr(regular({}, { publish })), 'no error', publish);
   assert.match(defErr(regular({}, { publish: false })), /publish: must be a string/);
   assert.match(defErr(regular({}, { publish: 'drop' })), /publish: must be one of/);
   assert.match(defErr(regular({}, { store: false })), /unknown member store/);
   assert.match(defErr(regular({}, { expires: 'never' })), /expires: must be one of/);
 });
 
+test('a definition writes out no defaults (03 §2)', () => {
+  const field = (t: unknown) => defErr(regular({ f: t }));
+  assert.match(defErr(regular({}, { expires: 'optional' })), /definition.expires: "optional" is the default, so it's left out/);
+  assert.match(defErr(regular({}, { publish: 'store' })), /publish: "store" is the default/);
+  assert.match(defErr(regular({}, { deleters: ['author'] })), /deleters: \["author"\] is the default/);
+  assert.match(defErr(regular({}, { types: {} })), /types: \{\} is the default/);
+  assert.match(defErr(regular({}, { scope: [] })), /at least 1/);
+  assert.match(field({ type: 'object', fields: {}, required: [] }), /at least 1/);
+  for (const type of ['string', 'integer', 'base64url']) assert.match(field({ type, min: 0 }), /fields.f.min: 0 is the default/, type);
+  assert.match(field({ type: 'array', of: { type: 'string' }, min: 0 }), /min: 0 is the default/);
+  assert.match(field({ type: 'array', of: { type: 'string' }, unique: false }), /unique: false is the default/);
+  assert.match(field({ type: 'integer', max: Number.MAX_SAFE_INTEGER }), /max: 9007199254740991 is the default/);
+  assert.match(field({ type: 'object', fields: {}, open: false }), /open: false is the default/);
+  assert.equal(field({ type: 'string', max: 0 }), 'no error', 'the empty string alone, which says something');
+});
+
 test('types take only the members the table gives them (03 §5)', () => {
   const field = (t: unknown) => defErr(regular({ f: t }));
   const ok: unknown[] = [
     { type: 'string', min: 1, max: 2, values: ['a', 'bb'] },
-    { type: 'integer', min: 0, max: 9 },
+    { type: 'integer', min: 1, max: 9 },
     { type: 'boolean' },
     { type: 'timestamp' },
     { type: 'identity' },
@@ -297,7 +311,7 @@ test('types take only the members the table gives them (03 §5)', () => {
     { type: 'key' },
     { type: 'url', max: 2000 },
     { type: 'base64url', min: 4, max: 1000 },
-    { type: 'array', of: { type: 'string' }, min: 0, max: 3, unique: true },
+    { type: 'array', of: { type: 'string' }, min: 1, max: 3, unique: true },
     { type: 'object', fields: { a: { type: 'string' } }, required: ['a'] },
     { type: 'map', of: { type: 'integer' }, max: 5 },
   ];

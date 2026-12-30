@@ -240,7 +240,7 @@ test('unlisted: a required string or CID of the body, indexed exact, in a kind w
   assert.doesNotThrow(() => checkDefinition(def()));
   assert.doesNotThrow(() => checkDefinition(def({}, { type: 'cid', index: ['exact'] })));
   assert.doesNotThrow(() => checkDefinition(def({ slot: { type: 'string' } })));
-  assert.throws(() => checkDefinition(def({}, undefined, [])), /body\.at is not body\. and a required field/);
+  assert.throws(() => checkDefinition(def({}, undefined, ['to'])), /body\.at is not body\. and a required field/);
   assert.throws(() => checkDefinition(def({ unlisted: 'author' })), /author is not body\./);
   assert.throws(() => checkDefinition(def({}, { type: 'string' })), /indexed exact/);
   assert.throws(() => checkDefinition(def({}, { type: 'integer', index: ['exact'] })), /string or cid/);

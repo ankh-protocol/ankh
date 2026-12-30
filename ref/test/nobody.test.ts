@@ -71,7 +71,7 @@ test('readers: the author, or required fields of identities, indexed exact (03 Â
   assert.match(defErr(def({ readers: ['body.z'] })), /readers: body.z is neither author, slot nor body. and a field/);
   assert.match(defErr(def({ readers: [] })), /at least 1/);
   assert.equal(defErr(def({ readers: ['author'] })), 'no error', 'the author alone');
-  assert.match(defErr(def({ required: [] })), /not a required field/);
+  assert.match(defErr(def({ required: ['y'] })), /not a required field/);
   assert.match(defErr(def({}, { type: 'string', index: ['exact'] })), /type identity, or an array of them/);
   assert.match(defErr(def({}, { type: 'array', of: { type: 'url' }, index: ['exact'] })), /type identity, or an array of them/);
   assert.match(defErr(def({}, { type: 'identity' })), /not indexed exact/);

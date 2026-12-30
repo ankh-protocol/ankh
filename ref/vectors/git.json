@@ -956,49 +956,49 @@
   "states": [
     {
       "name": "no status: open",
-      "issue": "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
+      "issue": "bafkreifmmazlmdhhnjdifehftbhbryxm2e7i5d3ijn556tghppifh3fqh4",
       "statuses": [],
       "expected": "open"
     },
     {
       "name": "closed by the repository's author, among other statuses",
-      "issue": "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
+      "issue": "bafkreifmmazlmdhhnjdifehftbhbryxm2e7i5d3ijn556tghppifh3fqh4",
       "statuses": [
-        "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
-        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
-        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
-        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
+        "bafkreid4vlj26ev3qbvvt26yxj3kjav3b5kthuvt34nj3tr2ehfnryks7i",
+        "bafkreidm7u4ylwfbhe6fi6bykggs7ztmj3vrj3ncpkb37wlklgmm4tex4e",
+        "bafkreigrw5vp5avc4bmnthstepl7kx4oluuszzgnduz2ouwokgvchshksa",
+        "bafkreib7zbvveketbp62rzuikyx2mlo5gxe2xfc2dik3wudy2pevb77nrm"
       ],
       "expected": "closed"
     },
     {
       "name": "closed only by someone else: open",
-      "issue": "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
+      "issue": "bafkreifmmazlmdhhnjdifehftbhbryxm2e7i5d3ijn556tghppifh3fqh4",
       "statuses": [
-        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
-        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
+        "bafkreigrw5vp5avc4bmnthstepl7kx4oluuszzgnduz2ouwokgvchshksa",
+        "bafkreib7zbvveketbp62rzuikyx2mlo5gxe2xfc2dik3wudy2pevb77nrm"
       ],
       "expected": "open"
     },
     {
       "name": "a pull request that was merged",
-      "issue": "bafkreihoksf4kqldrgi5jq2gjtbb2shuhjsq3bw7t6jk4bnu5vd4x2zrri",
+      "issue": "bafkreidyowg3zrxybpxghty3ydgpjp3yomzveo2uzd5xphxm4zhanwwyvi",
       "statuses": [
-        "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
-        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
-        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
-        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
+        "bafkreid4vlj26ev3qbvvt26yxj3kjav3b5kthuvt34nj3tr2ehfnryks7i",
+        "bafkreidm7u4ylwfbhe6fi6bykggs7ztmj3vrj3ncpkb37wlklgmm4tex4e",
+        "bafkreigrw5vp5avc4bmnthstepl7kx4oluuszzgnduz2ouwokgvchshksa",
+        "bafkreib7zbvveketbp62rzuikyx2mlo5gxe2xfc2dik3wudy2pevb77nrm"
       ],
       "expected": "merged"
     },
     {
       "name": "withdrawn by its author",
-      "issue": "bafkreidymg4kfxgzs7p57htaos6d2vjt7xr5kgu6d4xvslyklvigiolc4e",
+      "issue": "bafkreie6zkg7nlvztkutq4vsifuzhicevgncwvsxnvxhi3gqxasbriq7wm",
       "statuses": [
-        "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
-        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
-        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
-        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy"
+        "bafkreid4vlj26ev3qbvvt26yxj3kjav3b5kthuvt34nj3tr2ehfnryks7i",
+        "bafkreidm7u4ylwfbhe6fi6bykggs7ztmj3vrj3ncpkb37wlklgmm4tex4e",
+        "bafkreigrw5vp5avc4bmnthstepl7kx4oluuszzgnduz2ouwokgvchshksa",
+        "bafkreib7zbvveketbp62rzuikyx2mlo5gxe2xfc2dik3wudy2pevb77nrm"
       ],
       "expected": "withdrawn"
     }

@@ -116,7 +116,7 @@ test('encrypted is only a field\'s type, names its key, and what\'s in it takes 
   assert.throws(def({ type: 'encrypted', key: 'body.key' }), /needs of/);
   assert.throws(def({ type: 'encrypted', of: string }), /needs key/);
   assert.throws(def({ ...encrypted(string), key: 'key' }), /x\.key: slot, or body\. and a required field, of type cid/);
-  assert.throws(def(encrypted(string), { required: [] }), /x\.key/);
+  assert.throws(def(encrypted(string), { required: ['x'] }), /x\.key/);
   assert.throws(def({ ...encrypted(string), key: 'slot' }), /x\.key/, 'a regular kind has no slot');
   assert.doesNotThrow(def({ ...encrypted(string), key: 'slot' }, { slot: { type: 'cid' } }));
   assert.throws(def({ ...encrypted(string), key: 'slot' }, { slot: { type: 'string' } }), /x\.key/);

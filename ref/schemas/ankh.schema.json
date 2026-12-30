@@ -757,6 +757,7 @@
             },
             "maxLength": 69
           },
+          "minItems": 1,
           "maxItems": 8,
           "uniqueItems": true,
           "description": "The values that signers ask about, and permissions narrow to.",
@@ -1012,6 +1013,7 @@
             "type": "string",
             "maxLength": 64
           },
+          "minItems": 1,
           "maxItems": 64,
           "uniqueItems": true,
           "description": "The members it must have.",

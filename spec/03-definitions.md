@@ -75,6 +75,15 @@ kind never changes**; a change is a new kind. Definitions aren't signed and
 belong to nobody. They don't say what their fields mean, so whoever makes a kind
 documents it elsewhere.
 
+**A definition MUST NOT write out a default**, and one that does is invalid. It would
+mean the same with another id, and so be another kind:
+
+- `expires` is never `optional`, `publish` never `store`, `deleters` never
+  `["author"]`.
+- `min` is never 0, and an `integer`'s `max` never `2^53 - 1`.
+- `open`, `unique` and `ratchet` are never `false`.
+- `types`, `required` and `scope` are never empty.
+
 ## 3. Members
 
 | Member | Required | Says | Default |
@@ -729,7 +738,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
         "values": { "type": "array", "of": { "type": "string", "max": 256 }, "min": 1, "max": 64, "unique": true },
         "of": { "type": "ref", "to": "type" },
         "fields": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
-        "required": { "type": "array", "of": { "type": "string", "max": 64 }, "max": 64, "unique": true },
+        "required": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 1, "max": 64, "unique": true },
         "requiredAny": { "type": "array", "of": { "type": "array", "of": { "type": "string", "max": 64 }, "min": 2, "max": 16, "unique": true }, "min": 1, "max": 8, "unique": true },
         "unique": { "type": "boolean" },
         "to": { "type": "string", "max": 69 },
@@ -761,7 +770,7 @@ go, and what each needs or excludes beside it. The schema can't state those.
       "types": { "type": "map", "of": { "type": "ref", "to": "type" }, "max": 64 },
       "readers": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true },
       "unlisted": { "type": "string", "max": 69 },
-      "scope": { "type": "array", "of": { "type": "string", "max": 69 }, "max": 8, "unique": true }
+      "scope": { "type": "array", "of": { "type": "string", "max": 69 }, "min": 1, "max": 8, "unique": true }
     },
     "required": ["name", "body"]
   }
