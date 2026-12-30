@@ -27,6 +27,8 @@ author, a **labeler**: an app, a community, or a friend.
 | what someone else's is, to all | a label |
 | that someone should look at it | a [Report](report.md), which only they can read |
 | that someone is let in | a [Standing](standing.md) |
+| that someone has earned something | a [Badge award](badge-award.md) |
+| what you think of it, or how good it is | a [Review](review.md) |
 
 ## Fields
 

@@ -38,6 +38,7 @@ fediverse account, a blog's feed and a web page are all `https:`.
 - **One of an Ankh identity goes to its homes too**
   ([11 §3](../spec/11-homes.md#3-publishing)), so they are told, and can find
   their followers there. People elsewhere aren't told.
+- **A topic** has no URI, and is followed by another kind, [Topic follow](topic-follow.md).
 - **To follow in private**, publish a [Private follow](private-follow.md) instead,
   which only its author and their relays can read.
 - **What accounts they had** when followed is kept in private, so a change shows

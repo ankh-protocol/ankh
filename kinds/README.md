@@ -28,26 +28,43 @@ for SHOULD use it, so that apps can read what others write.
 | Kind | Is | Slot | Defined in |
 | --- | --- | --- | --- |
 | `profile` | Who an identity is | `""` | [Profile](profile.md) |
+| `status` | What someone is doing now, until it ends | what sort of thing it is | [Status](status.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | made from its subject | [Follow](follow.md) |
 | `private-follow` | The same, known only to them and their relays | random | [Private follow](private-follow.md) |
+| `topic-follow` | A topic someone wants to read about, known to them and their relays | random | [Topic follow](topic-follow.md) |
 | `mute` | A person or thread someone wants to see no more of, known to them and their relays | random | [Mute](mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of, encrypted | `""` | [Muted words](muted-words.md) |
 | `report` | A request to someone who can act on it to look at a person, a record or anything else, known to them and the relay | random | [Report](report.md) |
 | `standing` | What someone is in an app or a community, in a word, as whoever lets people in says | the identity it's of | [Standing](standing.md) |
 | `label` | What someone says of a person, a record or anything else, in a word or a few | made from its subject | [Label](label.md) |
 | `post` | Something said, starting a thread | random | [Post](post.md) |
+| `highlight` | A passage that someone picked out of something | random | [Highlight](highlight.md) |
 | `article` | A text with a title, in Markdown | a name | [Article](article.md) |
 | `comment` | An answer to anything with a URI | random | [Comment](comment.md) |
 | `reaction` | Someone's reactions to one thing | made from its subject | [Reaction](reaction.md) |
 | `repost` | Something passed on to followers | made from its subject | [Repost](repost.md) |
+| `emoji-pack` | Custom emoji to pick from | a name | [Emoji pack](emoji-pack.md) |
+| `quick-reactions` | The reactions someone wants at hand, encrypted | `""` | [Quick reactions](quick-reactions.md) |
 | `list` | A list of people, records or anything else: what it's called and is for | a name | [List](list.md) |
 | `list-item` | One thing on a list | made from both | [List item](list-item.md) |
+| `badge` | Something to award people | a name | [Badge](badge.md) |
+| `badge-award` | That someone has earned a badge | made from both | [Badge award](badge-award.md) |
 | `private-bookmark` | Something someone wants to find again, encrypted | random | [Private bookmark](private-bookmark.md) |
 | `draft` | A record of any kind that isn't finished, encrypted | random | [Draft](draft.md) |
 | `poll` | A question with answers to choose from | none: regular | [Poll](poll.md) |
 | `vote` | What someone chose in a poll | made from its subject | [Vote](vote.md) |
 | `calendar-event` | Something that happens at a time | random | [Calendar event](calendar-event.md) |
 | `rsvp` | Whether someone is coming to an event | made from its subject | [RSVP](rsvp.md) |
+| `live-stream` | Something shown as it happens | random | [Live stream](live-stream.md) |
+| `live-message` | Something said in the chat beside a live stream | random | [Live message](live-message.md) |
+| `track` | A piece of music, or something else to listen to by itself | random | [Track](track.md) |
+| `podcast` | A show with episodes | a name | [Podcast](podcast.md) |
+| `episode` | One episode of a podcast | random | [Episode](episode.md) |
+| `publication` | A book, an issue of a magazine, or another work with pages | a name | [Publication](publication.md) |
+| `torrent` | Files that people share by BitTorrent | made from its hashes | [Torrent](torrent.md) |
+| `review` | What someone thinks of a thing, with a rating if they like | made from its subject | [Review](review.md) |
+| `listing` | Something offered or wanted | random | [Listing](listing.md) |
+| `fundraiser` | What someone is raising money for | a name | [Fundraiser](fundraiser.md) |
 | `account` | An account of its author's elsewhere | made from its subject | [Account](account.md) |
 | `account-check` | Whether an account is an identity's, as someone found | made from both | [Account check](account-check.md) |
 | `known-accounts` | Whose accounts were checked, to tell when they change, encrypted | random | [Known accounts](known-accounts.md) |
@@ -77,6 +94,11 @@ Profiles, follows, mutes, reports, posts, articles, comments, reactions and repo
 are what a social app is made of. [Feeds and notifications](feeds.md) has the
 queries that make feeds and notifications of them.
 
+A [Status](status.md) says what someone is doing now. A [Topic follow](topic-follow.md) is
+of a topic, whoever writes on it. A [Highlight](highlight.md) passes on a part of
+something. Custom emoji come in [Emoji pack](emoji-pack.md)s, and
+[Quick reactions](quick-reactions.md) are those someone wants at hand.
+
 A [Standing](standing.md) says who has been let in to an app or a community, so that
 it can show only what they write. [Moderation](../docs/moderation.md) says how to
 build one that does.
@@ -84,10 +106,19 @@ build one that does.
 **[List](list.md)s** are of people, bookmarks, pinned posts or anything else, with a
 record for each [thing on them](list-item.md). A [Label](label.md) says what someone else
 thinks of a person or a record, for those who go by them. A [Poll](poll.md) can't change
-once people [vote](vote.md).
+once people [vote](vote.md). A [Badge](badge.md) is [awarded](badge-award.md) by whoever made it.
 
 **Events** are [Calendar event](calendar-event.md)s, from a call to a festival, and each
 [RSVP](rsvp.md) says whether someone is coming. A calendar is a list of them.
+
+**To hear, watch and read** are [Track](track.md)s, the [Episode](episode.md)s of a
+[Podcast](podcast.md), [Live stream](live-stream.md)s with [what's said beside
+them](live-message.md), [Publication](publication.md)s and [Torrent](torrent.md)s. Albums,
+playlists and magazines are lists of them. A [Review](review.md) says what someone thinks of
+one, or of anything else with a URI.
+
+**To trade and to give**: a [Listing](listing.md) offers something or looks for it, and a
+[Fundraiser](fundraiser.md) says what money is needed for.
 
 **Money** goes by whatever means someone names in their
 [Payment methods](payment-methods.md). A [Tip](tip.md) says in public that it was paid, and

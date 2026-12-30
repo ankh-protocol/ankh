@@ -74,6 +74,14 @@ const blobcat = () =>
     32,
   );
 
+/** The other one of its pack, asleep (kinds/emoji-pack.md). */
+const sleepyCat = () =>
+  svg(
+    '<path d="M3 24c0-7 5-11 13-11 3 0 5-3 7-3 1 0 1 3 3 5 5 5 4 12-6 12H9c-4 0-6-1-6-3z" fill="#fcc21b" stroke="#c98a06"/><path d="M17 20c.8.9 2 .9 2.800 0M23 20c.8.9 2 .9 2.800 0" stroke="#3b2a12"/><path d="M26 4h4l-4 4h4" stroke="#7d86a8"/>',
+    'pv-emoji',
+    32,
+  );
+
 /** A picture, in place of one of the examples', whose URLs lead nowhere. */
 const picture = (name: keyof typeof PICTURES, className: string) => {
   const [width, height, body] = PICTURES[name];
@@ -88,6 +96,7 @@ const PICTURES = {
   whiteboard: [480, 270, '<path fill="#b9b3a6" d="M0 0h480v270H0z"/><path fill="#8d95a3" d="M52 24h376v210H52z"/><path fill="#fbfcfd" d="M60 32h360v194H60z"/><path fill="#6f7785" d="M150 234h180v9H150z"/><path fill="#1c3fb4" d="M172 228h34v7h-34z"/><path fill="#cf3a1c" d="M216 228h34v7h-34z"/><path fill="none" stroke="#1c3fb4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M240 121c-27-20-29-67 1-68 29 0 26 48-1 68zM197 129c28-3 58-2 86 0M240 124c2 28-1 52 1 80"/><path fill="none" stroke="#cf3a1c" stroke-width="4" stroke-linecap="round" d="M330 78c-14-3-30 1-44 10M286 88l11-10M286 88l14 4M340 70h44M340 84h30M92 180h54M92 194h38M92 166h46"/>'],
   pen: [64, 64, '<path fill="#132a86" d="M0 0h64v64H0z"/><path fill="#f6b73c" d="m32 8 13 25-8 14H27l-8-14z"/><path fill="none" stroke="#132a86" stroke-width="2.500" d="M32 8v24"/><circle cx="32" cy="34" r="3.500" fill="#132a86"/><path fill="#fff" d="M26 49h12v7H26z"/>'],
   lantern: [64, 64, '<path fill="#1d2140" d="M0 0h64v64H0z"/><circle cx="32" cy="36" r="22" fill="#f0ac24" opacity=".25"/><path fill="none" stroke="#e8e2d0" stroke-width="3" d="M24 18a8 8 0 0 1 16 0"/><path fill="#e8e2d0" d="M22 18h20l3 6H19zM19 50h26v5H19z"/><path fill="#ffe3a0" d="M22 24h20v26H22z"/><path fill="#ea7a1c" d="M32 29c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z"/><path fill="#fff1c9" d="M32 38c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 1-3 3-6z"/>'],
+  flame: [64, 64, '<path fill="#1d2140" d="M0 0h64v64H0z"/><circle cx="32" cy="34" r="24" fill="#f0ac24" opacity=".22"/><path fill="#ea7a1c" d="M32 10c12 13 16 19 16 29a16 16 0 0 1-32 0c0-6 3-10 7-14 1 4 3 6 5 6 1-8 1-14 4-21z"/><path fill="#ffe3a0" d="M32 32c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 2-7 7-13z"/>'],
 } as const satisfies Record<string, readonly [number, number, string]>;
 
 /** Who the examples' identities are. An app has a name and a picture from each one's profile. */
@@ -285,6 +294,19 @@ const IVYS_POST = 'How big is a post-quantum signature?';
 /** The event of Heidi's that an RSVP is to (kinds/calendar-event.md). */
 const EVENT = 'Signatures and soup';
 
+/** The track of Ivy's that a status is about (kinds/track.md). */
+const SONG = 'Snow on the line';
+
+const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** Milliseconds as a player shows them. */
+const length = (ms: string) => {
+  const s = Math.floor(Number(ms) / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+const bytes = (n: string) => (Number(n) >= 1024 ** 3 ? `${(Number(n) / 1024 ** 3).toFixed(1)} GiB` : `${(Number(n) / 1024 ** 2).toFixed(1)} MiB`);
+
 /** One entry of a list of facts. */
 const fact = (name: string, ...value: Child[]) => div('pv-fact', h('span', { className: ['pv-name'] }, name), h('span', { className: ['pv-value'] }, value as ElementContent[]));
 
@@ -297,8 +319,9 @@ const elsewhere = (uri: string) => {
   return `${github[1]} on GitHub`;
 };
 
-/** A tip's amount in words (kinds/fields.md#money). */
+/** An amount in words (kinds/fields.md#money). */
 const money = (amount: string, currency: string) => {
+  if (currency === 'CHF') return new Intl.NumberFormat('en-GB', { style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: Number(amount) % 100 ? 2 : 0 }).format(Number(amount) / 100);
   if (currency !== 'msat') throw new Error(`explain/preview.ts can't write an amount of ${currency}`);
   return `${(Number(amount) / 1000).toLocaleString('en-US')} sats`;
 };
@@ -468,6 +491,158 @@ const DRAWINGS: Record<string, Drawing> = {
         v.fetched('body/subject', EVENT),
         div('pv-event', v.person('author'), v.part('body/status', [icon('check'), says[v.text('body/status')]], { className: 'pv-tagged pv-badge' }), v.when('body/start', moment, 'on ')),
         v.content(),
+      ];
+    },
+  },
+  status: {
+    caption: 'As an app might show it, beside a name',
+    draw: (v) => [
+      div('pv-head', v.person('author'), v.part('slot', v.text('slot'), { className: 'pv-badge', note: 'What sort of thing they’re doing.' })),
+      v.content(),
+      v.fetched('body/quote', SONG),
+      div('pv-foot', v.when('updated', time, 'Since '), v.when('expires', time, 'Until ')),
+    ],
+  },
+  'topic-follow': {
+    caption: 'As an app might show it, to its author alone',
+    draw: (v) => [
+      div('pv-event', v.person('author'), 'follows', v.part('body/topic', `#${v.text('body/topic')}`, { className: 'pv-topic' })),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('lock'), 'Only you see this']), v.when('published', day, 'Since ')),
+    ],
+  },
+  highlight: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      v.part('body/passage', h('strong', `“${v.text('body/passage')}”`), { as: 'div', className: 'pv-content' }),
+      v.fetched('body/quote', 'Why Ankh uses Falcon'),
+      v.content(),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Picked by ', v.person('author')]), v.when('published', day)),
+    ],
+  },
+  'emoji-pack': {
+    caption: 'As a picker might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      line(v.each('body/emojis').map((p, i) => v.part(p, [i ? sleepyCat() : blobcat(), h('span', { className: ['pv-name'] }, v.text(`${p}/name`))], { className: 'pv-tagged pv-badge' }))),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), h('span', ['License: ', v.plain('body/license')]), v.when('updated', day, 'Changed ')),
+    ],
+  },
+  'quick-reactions': {
+    caption: 'As a relay sees it: something it can’t open',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-title'] }, [h('strong', 'Quick reactions')]), v.person('author'), v.when('updated', day, 'Changed ')),
+      v.sealed('body/quick', 'Only its author sees which reactions they want at hand.'),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
+    ],
+  },
+  badge: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/icon', picture('flame', 'pv-picture'), { className: 'pv-square' }), v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' })),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Awarded by ', v.person('author', { note: 'Nobody else can award it.' })]), v.when('published', day, 'Since ')),
+    ],
+  },
+  'badge-award': {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-event', v.person('author', { note: 'It counts, as the badge is theirs.' }), 'awarded', v.person('body/recipient', { note: 'Who has earned it.' })),
+      div('pv-line', v.part('body/badge', [h('span', { className: ['pv-square'] }, [picture('flame', 'pv-picture')]), h('strong', { className: ['pv-title'] }, 'First light')], { className: 'pv-tagged', note: 'The record has only the address. The name and icon are from the [Badge](kinds/badge.md) there.' })),
+      v.content(),
+      div('pv-foot', v.when('published', day)),
+    ],
+  },
+  'live-stream': {
+    caption: 'As an app might show it, while it’s live',
+    draw: (v) => [
+      v.part('body/streams', [picture('banner', 'pv-picture')], { as: 'div', className: 'pv-media', note: 'A player shows what’s sent there.' }),
+      div('pv-head', v.part('body/liveUntil', 'Live', { className: 'pv-badge', note: 'Shown while this is later than now. Its program keeps putting it off.' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' })),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      line(v.person('author'), v.part('body/viewers', `${v.text('body/viewers')} watching`), v.when('body/start', time, 'Since '), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
+    ],
+  },
+  'live-message': {
+    caption: 'As an app might show it, beside the stream',
+    draw: (v) => [
+      div('pv-room', v.part('body/stream', 'Sunset from the ridge', { note: 'The record has only the address. The title is from the [Live stream](kinds/live-stream.md) there.' })),
+      div('pv-chat', div('pv-head', v.person('author'), v.when('published', time)), v.content()),
+    ],
+  },
+  track: {
+    caption: 'As a player might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/image', picture('banner', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/audio/durationMs', length(v.text('body/audio/durationMs')))),
+      div('pv-facts', v.each('body/credits').map((p) => fact(capital(v.text(`${p}/role`)), v.part(`${p}/name`, v.text(`${p}/name`)))), fact('Words', v.part('body/audio/captions', 'timed, in English', { note: 'A player shows each line as it’s sung.' })), fact('License', v.plain('body/license'))),
+      line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' })), v.when('body/released', day, 'Out ')),
+    ],
+  },
+  podcast: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/image', picture('banner', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' })),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      line(v.each('body/credits').map((p) => v.part(`${p}/name`, [capital(v.text(`${p}/role`)), ': ', h('strong', v.text(`${p}/name`))])), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' })), v.each('body/identifiers').map((p) => v.part(p, [icon('link'), 'RSS'], { className: 'pv-tagged pv-link', note: 'Its feed, for apps that know nothing of Ankh.' }))),
+    ],
+  },
+  episode: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/podcast', [h('span', { className: ['pv-square'] }, [picture('banner', 'pv-picture')]), 'Above the trees'], { className: 'pv-tagged', note: 'The record has only the address. The name and cover are from the [Podcast](kinds/podcast.md) there.' }), h('span', ['Season ', v.part('body/season', v.text('body/season')), ', episode ', v.part('body/number', v.text('body/number'))])),
+      v.part('body/title', v.text('body/title'), { as: 'div', className: 'pv-hero' }),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div('pv-rows', v.each('body/chapters').map((p) => v.part(p, [mono(length(v.text(`${p}/startMs`))), h('strong', v.text(`${p}/title`))], { as: 'div', className: 'pv-row' }))),
+      div('pv-foot', v.part('body/audio/durationMs', length(v.text('body/audio/durationMs'))), v.each('body/credits').map((p) => v.part(`${p}/name`, `${capital(v.text(`${p}/role`))}: ${v.text(`${p}/name`)}`)), v.when('published', day)),
+    ],
+  },
+  publication: {
+    caption: 'As a library might show it',
+    draw: (v) => [
+      div('pv-head', v.part('body/image', picture('banner', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' })),
+      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+      div('pv-facts', v.each('body/credits').map((p) => fact(capital(v.text(`${p}/role`)), v.part(`${p}/name`, v.text(`${p}/name`)))), fact('Known as', v.each('body/identifiers').map((p) => v.part(p, mono(v.text(p).replace('urn:isbn:', 'ISBN '))))), fact('Out', v.when('body/released', day))),
+      div('pv-rows', v.each('body/files').map((p) => v.part(p, [icon('download'), h('strong', v.text(`${p}/name`)), h('span', { className: ['pv-name'] }, bytes(v.text(`${p}/size`)))], { as: 'div', className: 'pv-row' }))),
+    ],
+  },
+  torrent: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      v.part('body/title', h('strong', v.text('body/title')), { as: 'div', className: 'pv-title' }),
+      v.content(),
+      div('pv-rows', v.each('body/files').map((p) => v.part(p, [mono(v.text(`${p}/path`)), h('span', { className: ['pv-name'] }, bytes(v.text(`${p}/size`)))], { as: 'div', className: 'pv-row' }))),
+      div('pv-facts', fact('Known by', v.each('body/infoHashes').map((p) => v.part(p, mono(middle(v.text(p))))))),
+      line(v.part('body/torrentFile', [icon('download'), 'Download'], { className: 'pv-tagged pv-link', note: 'An app opens it, or a magnet link made of its hashes.' }), v.part('body/size', bytes(v.text('body/size'))), v.person('author')),
+    ],
+  },
+  review: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      v.part('body/subject', [h('strong', v.text('body/refs/0/title')), ' ', mono(v.text('body/subject').replace('urn:isbn:', 'ISBN '))], { as: 'div', className: 'pv-title' }),
+      div('pv-head', v.person('author'), v.part('body/rating', `${Number(v.text('body/rating')) / 2} of 5 stars`, { className: 'pv-badge', note: 'In half stars.' }), v.when('published', day)),
+      v.content(),
+    ],
+  },
+  listing: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      v.part('body/media/0', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-media' }),
+      div('pv-head', v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/amount', money(v.text('body/amount'), v.text('body/currency')), { className: 'pv-badge', note: 'In hundredths of a franc, as `currency` says.' })),
+      v.content(),
+      line(v.part('body/type', `For ${v.text('body/type')}`), v.part('body/condition', capital(v.text('body/condition'))), v.part('body/location', [icon('pin'), v.text('body/location')], { className: 'pv-tagged' }), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.when('expires', day, 'Until ')),
+    ],
+  },
+  fundraiser: {
+    caption: 'As an app might show it',
+    draw: (v) => {
+      const [before, bold, after] = v.text('body/content').split('**');
+      return [
+        v.part('body/image', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-media' }),
+        v.part('body/title', v.text('body/title'), { as: 'div', className: 'pv-hero' }),
+        v.part('body/summary', v.text('body/summary'), { as: 'div' }),
+        line(v.part('body/raised', h('strong', money(v.text('body/raised'), v.text('body/currency'))), { className: 'pv-title', note: 'As its author counts.' }), 'of', v.part('body/goal', money(v.text('body/goal'), v.text('body/currency')))),
+        v.part('body/content', [before, h('strong', bold!), after], { as: 'div', className: 'pv-content' }),
+        div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.part('body/location', [icon('pin'), v.text('body/location')], { className: 'pv-tagged' }), v.when('body/end', day, 'Until ')),
       ];
     },
   },

@@ -263,15 +263,15 @@ test('a query is refused if what it asks of the kinds it names is what none of t
 
 test('sorting on a body path its kind indexes sort: records without a value there, or of kinds that don\'t, are left out', () => {
   const s = world();
-  const listing = (who: typeof ana, slot: string, price?: number) => post(who, { kind: K.listing, slot, body: { title: slot, ...(price === undefined ? {} : { price }) } });
-  const cheap = listing(ana, 'cheap', 300);
-  const dear = listing(ben, 'dear', 1200);
-  const middle = listing(cat, 'middle', 800);
-  const tied = listing(ana, 'tied', 800);
-  const unpriced = listing(ben, 'unpriced');
+  const offer = (who: typeof ana, slot: string, price?: number) => post(who, { kind: K.offer, slot, body: { title: slot, ...(price === undefined ? {} : { price }) } });
+  const cheap = offer(ana, 'cheap', 300);
+  const dear = offer(ben, 'dear', 1200);
+  const middle = offer(cat, 'middle', 800);
+  const tied = offer(ana, 'tied', 800);
+  const unpriced = offer(ben, 'unpriced');
   // An essay is in the answer to the same filter, but its kind doesn't index price.
   put(s, cheap, dear, middle, tied, unpriced, post(cat, { slot: 'x', body: text('x') }));
-  const where = { kind: { $in: [K.listing, K.essay] } };
+  const where = { kind: { $in: [K.offer, K.essay] } };
   const byPrice = (dir: 1 | -1) => s.query({ where, sort: { 'body.price': dir } }).map((e) => e.id);
   const mid = [middle.id, tied.id];
   // Those of one price go by when they were published, whatever their ids.

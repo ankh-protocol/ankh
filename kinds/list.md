@@ -45,18 +45,27 @@ What's on it are [List item](list-item.md)s, a record for each.
 | `apps` | [App](app.md)s | show it as a store |
 | `reading` | articles, books and web pages, in order | go from one to the next |
 | `events` | [Calendar event](calendar-event.md)s | show it as a calendar |
+| `album`, `playlist` | [Track](track.md)s, in order ([Albums and playlists](track.md#albums-and-playlists)) | play it |
+| `series` | [Publication](publication.md)s, such as a magazine's issues | tell of new ones |
+| `books` | books, by their [identifiers](fields.md#identifiers) or as [Publication](publication.md)s | show it as a shelf |
+| `emoji-packs` | [Emoji pack](emoji-pack.md)s | add it all to what its user picks from |
+| `badges` | [Badge award](badge-award.md)s | show them on its author's profile |
 
 Others may be used. A client that doesn't know one shows each thing on it as it
 would elsewhere.
 
 ## Slots that apps share
 
-Each person has one list of these, at a slot that every app knows:
+Each person has one list of each of these, at a slot that every app knows:
 
 | Slot | `type` | Is |
 | --- | --- | --- |
 | `bookmarks` | `bookmarks` | Where an app puts a bookmark, unless told where |
 | `pinned` | `pinned` | What their profile shows first. Items by someone else are ignored |
+| `top-people` | `people` | Whom they want seen first on their profile, in order. Clients show the first eight, or as many as they have room for |
+| `emoji-packs` | `emoji-packs` | The custom emoji that they pick from ([The packs someone uses](emoji-pack.md#the-packs-someone-uses)) |
+| `badges` | `badges` | The badges that they wear ([Wearing them](badge-award.md#wearing-them)) |
+| `books-to-read`, `books-reading`, `books-read` | `books` | Their shelves. A book goes from one to the next |
 
 ## Private bookmarks
 

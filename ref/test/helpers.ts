@@ -138,8 +138,8 @@ export const DEFINITIONS = {
     body: { type: 'object', fields: { scores: { type: 'array', of: { type: 'integer' }, index: ['exact'] } } },
   },
   /** Something for sale, sorted by its price (03 §7). */
-  listing: {
-    name: 'listing',
+  offer: {
+    name: 'offer',
     slot: { type: 'string' },
     body: {
       type: 'object',

@@ -131,6 +131,9 @@
         }
       },
       "expected": [
+        "bafkreigpqt5vm5vkjjds3bwttmsvpgaeujegltbfk3bk3vbv2ztllm4mqa",
+        "bafkreibsmp3xgsrbv3agynjxjjkaoy5aqjfdc5q2cps2aoo5whpvzhcuiu",
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm",
         "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq"
       ]
     },
@@ -153,6 +156,9 @@
         }
       },
       "expected": [
+        "bafkreigpqt5vm5vkjjds3bwttmsvpgaeujegltbfk3bk3vbv2ztllm4mqa",
+        "bafkreibsmp3xgsrbv3agynjxjjkaoy5aqjfdc5q2cps2aoo5whpvzhcuiu",
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm",
         "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
         "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu"
       ]
@@ -238,9 +244,9 @@
         "bafkreig2ikh2n5dtmjfxi5ib526ldqyrjaiirooxa5cs3ofs2b4ehkwzei",
         "bafkreifz3gjxf7vg4ur7ypo5bbktuwhinwkjqu7fhzi7a2o3hkq7idylf4",
         "bafkreicrxko4i7ou3kpw7xqsitsoaabxen6zhtsh6ha3suwvbx34m2ac3m",
-        "bafkreiextz2ojcavynl6ehxhqene4dm3wwslxefj3zpixl42isgcvswdny",
-        "bafkreig2zogsxmrwr7tzdo4xb6xekwbtxjpz4fwbq7srlgdtsk5jislddm",
-        "bafkreic3avuc5qo4eg7wr4af7z4u3guiftaa6jmspyzh23byecql32pv3y",
+        "bafkreignvtcq5nuo7fp2ft5yxsdz4uop3ea2wnqhp77s3gnt56263ymk4a",
+        "bafkreighmslncafcrgiz52zz6ulk43hf2o6t7tjocmhaali5qqg753jqvi",
+        "bafkreigd2jfc4oe3bndidh7tp6vmqvggvhplit2wnxsvqg2yt5x5ognfwq",
         "bafkreicirbalhd7npwpjzzqkkodraqfholmtnqxsprrflthmipbvp2pew4",
         "bafkreiabu55elmoyjgh2g37rexnz4b7ysxfu3lrapchszleoa7aoyrpr6e",
         "bafkreicp2xt5thnz6xsvozwte6o4z25mseohsq4pffbbhfw6tay2xrad5u",
@@ -263,6 +269,29 @@
         "bafkreiccsus5g7f4wrehjombjto2vvimbxniwdkkw7tonzchfrtopfycre",
         "bafkreif2r2supnh52ypt7suq7phu5xf7cldcfrpmh7zywwrk6zbdpqvjxa",
         "bafkreidcbzoilm2idy5cy63eby6qjpyorujdihabxvrz62hgwqslubh6xm",
+        "bafkreigpqt5vm5vkjjds3bwttmsvpgaeujegltbfk3bk3vbv2ztllm4mqa",
+        "bafkreiaoh5xhxkoiujfkdpbq7gvj5ngoait6jhq45gbduwwubql2rj74jy",
+        "bafkreibagwnboooimiawub3mtc2alhc2b6cbt5opg3ghsororhjq3fvuti",
+        "bafkreigsh2j23m2n6zcmqtgr3tghldmnhzmiczw5tx4dgoamx3dd4topnu",
+        "bafkreib6zvysvicj6bqgx34qkuqd5li5p2o6nrolpktr54ar2hrnv4jkq4",
+        "bafkreig6nggpj6hlstpndibtnulbl3s4d5phudyssc4ysqi2fsupniw72e",
+        "bafkreievdbnyt5pl7mp35uexnwneibgojwwrqvxeslwu6nh4jfc7beactm",
+        "bafkreidsblcfbm4pfhhqyc4ptdzyuam6fb7kz3i3hvd3qjriveddw43wry",
+        "bafkreibsmp3xgsrbv3agynjxjjkaoy5aqjfdc5q2cps2aoo5whpvzhcuiu",
+        "bafkreif2mrvxwasw6cvvxembbg336ehuu52m7jg4o2v4ywcxaxzz3vayiu",
+        "bafkreiftj2cn4clfwpxw4le3y4vfyjado6ozsvljxmp2jfzaaagi35esta",
+        "bafkreiaxa6zpnwokaqot2fbys4jztjm6lca5we6aaaxwwkbxyskl3dgime",
+        "bafkreigxirfbgjppjhvd4omzf3xn34vszjlvtj6exl32mfx5q5uiew5j4u",
+        "bafkreicdx4wi5idf6nmg3fya2rimock3ops2nbz6qxndydhkgzocl5pmta",
+        "bafkreibwqexckbf37cenkp2mtn7ayn3j6jj5sqdmb5k2e6dj22gmurho2u",
+        "bafkreig4y6a7ftbvn65ear46dbrameslk43szu3lxagi3ath2zhnftrylu",
+        "bafkreibvobxhxeemn7qbmymf6xcs73z7n5z4ju7dlkgegyd6sxtxg3if7y",
+        "bafkreibcfnwawd45mvpmw6taapxxy5kjr5yp6mc2246a6k2kckex4zp7di",
+        "bafkreihv2qmlbm3uotaal45iclywltr23fj6tu767n3p4kp6446vog2quq",
+        "bafkreigqe5m6h6w5rsoopxx43optvznp2tbkojjwazovk3ebcq3kv2evzu",
+        "bafkreicdqnk6jahfdisa5uh73gcea34q3zvrrmo7rxx7i5ws5wxfgjeaui",
+        "bafkreih2luktzvkf6aq2cx4dn6pa5733p22yp5tdud2lgxbbp5b7jshi7e",
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm",
         "bafkreih6fbx7kov2w7g2z6kree5o7fycrx66icdqipx2eua4eom4wtvngq",
         "bafkreic334ddw7r5enkpsa3k4sqeeuiktw67sxdd25xe6hrbenlwp5oyci",
         "bafkreihqdj777blssbplrwwarpzafkvzkqpxhvpgqkpjnl5kaxkeiu7p5q",
@@ -296,30 +325,7 @@
         "bafkreiclhco5rzzspxojorovuskjzqi7khlzaiqrur466nn6bedvi24ud4",
         "bafkreie7txcnclkl273y67l4qabkb5z2mpvmattmstl4dduunnrfcgjgme",
         "bafkreia44s5ie6l4p5ivdbidlmgyzfjavcjeakfc2zsdg5ggb54q4bt6ia",
-        "bafkreig4p3q7tgirdtomup5kue33phb2kvp6oipq5rqkx3gkp7ix5hjdle",
-        "bafkreihpx7p73wlwmxqzgpd7g3axwuksqlxvhzwmt4t5o5tjywlqh3qfhy",
-        "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
-        "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
-        "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
-        "bafkreihoksf4kqldrgi5jq2gjtbb2shuhjsq3bw7t6jk4bnu5vd4x2zrri",
-        "bafkreiczz3mhyxr5dxckz3lymb7irtma4dv5k5xy2wbde4xuc2mxed2to4",
-        "bafkreidymg4kfxgzs7p57htaos6d2vjt7xr5kgu6d4xvslyklvigiolc4e",
-        "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
-        "bafkreih3xh5hjw3ranj73rm2yt5lahpvmiuwx53os2evv5i5urbeftwihm",
-        "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu",
-        "bafkreigch2sptsljndoui77oiqw6oueagbxlnbaszqwxtwljqxhvmexrqq",
-        "bafkreidvkkozz4omxptyksp2o764ged4j6wpfq5neujpgpvocugcuyelym",
-        "bafkreihsaiuwya77vnqzvuwh3ihcy6y6ccqvybnol5enqcwjvo2m4xhjou",
-        "bafkreia7siwejl6ngo5kyqnmn4olbqcys3xcy6vkycnptpvnm3vup7bzvu",
-        "bafkreigvb2g5gupmc7fwu2hak2c3im6bnuhjznx3hsp524xqz5x6g4mbva",
-        "bafkreigfzq7eofsvmpcrexvhd4udrbw35wnvibdsqpi3ntewmrf7g6zy5q",
-        "bafkreieg5dtzynvzizsnywvsg4lwrfgsvbuxj62petzcd7ogvbyk22vsq4",
-        "bafkreian5ls5ei4uiy4bc6jzg5srg2gh6tmyd42hmmst3hnox7efbvbmai",
-        "bafkreicg3ntc3ijazo4rtz2itmmzlb3pz2ooxvn7aydun6essnx533xa64",
-        "bafkreicj43hexom25wui3ryr2mn3orpye4gz4hmfljubzpdqeuzuveianm",
-        "bafkreigl454jimzjs2z5qneurajlykmxndci7rzqm5sjk4wtwur2nvmwmq",
-        "bafkreidsqn6so46a2opd6o5343vbv4fpkryg5ijwjtus5awx4jyirld46e",
-        "bafkreig7gatepltnbldwsetdfx76xrhagnnayq4d6mffqfqinp2ay76v3i"
+        "bafkreig4p3q7tgirdtomup5kue33phb2kvp6oipq5rqkx3gkp7ix5hjdle"
       ]
     },
     {
@@ -396,18 +402,18 @@
       ]
     },
     {
-      "name": "sorted by a body path its kind indexes sort, the cheapest first; a listing with no price is left out",
+      "name": "sorted by a body path its kind indexes sort, the cheapest first; an offer with no price is left out",
       "query": {
         "where": {
-          "kind": "bafkreialzhaf5kyaolud5idbkvsbfs2a2zzojo5bslfyxfan7svv2u5ewy"
+          "kind": "bafkreien3mp2uorj7cwysjk7wnqgwqlg36gvsw6rmltp2yv67dlrfwacnq"
         },
         "sort": {
           "body.price": 1
         }
       },
       "expected": [
-        "bafkreig2zogsxmrwr7tzdo4xb6xekwbtxjpz4fwbq7srlgdtsk5jislddm",
-        "bafkreic3avuc5qo4eg7wr4af7z4u3guiftaa6jmspyzh23byecql32pv3y"
+        "bafkreighmslncafcrgiz52zz6ulk43hf2o6t7tjocmhaali5qqg753jqvi",
+        "bafkreigd2jfc4oe3bndidh7tp6vmqvggvhplit2wnxsvqg2yt5x5ognfwq"
       ]
     },
     {
@@ -456,6 +462,11 @@
         }
       },
       "expected": [
+        "bafkreigpqt5vm5vkjjds3bwttmsvpgaeujegltbfk3bk3vbv2ztllm4mqa",
+        "bafkreibagwnboooimiawub3mtc2alhc2b6cbt5opg3ghsororhjq3fvuti",
+        "bafkreigsh2j23m2n6zcmqtgr3tghldmnhzmiczw5tx4dgoamx3dd4topnu",
+        "bafkreibsmp3xgsrbv3agynjxjjkaoy5aqjfdc5q2cps2aoo5whpvzhcuiu",
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm",
         "bafkreids47yfrdh55bm2ytb2y67yck4nkmqulufyceuzgjxxdmtr3solve",
         "bafkreiaelgnsq5x7ogbybqin2rjqfp7syegdqhwgel6wfulj6otog6vxme",
         "bafkreifvn32fv2u2xrdodhq3pfs2qwv5ikb6bn7dfxx43zmbzktjmeewee",
@@ -712,6 +723,9 @@
         "bafkreibpml5z5ymv2ck7vlsotg6svqbjexwab5yrmqw3lwhtobljikdra4",
         "bafkreigeldx2mtabqgpjou5kz7oakoh6nanemgyhddgemxnmvtlpevcorq",
         "bafkreihcymohpussmkk2k4vlhyvmu6ipc26mkycbzgnkwxedgmxprdafnq",
+        "bafkreidsblcfbm4pfhhqyc4ptdzyuam6fb7kz3i3hvd3qjriveddw43wry",
+        "bafkreig4y6a7ftbvn65ear46dbrameslk43szu3lxagi3ath2zhnftrylu",
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm",
         "bafkreiewgedo4hswomaglufidaqqgl62tqjanyclp5bi7vlourcv5pvhve",
         "bafkreihvmov4bmrdan6dd7jgf3okydsezw66n3n4dlcdrqq4xey6jmlaya",
         "bafkreids47yfrdh55bm2ytb2y67yck4nkmqulufyceuzgjxxdmtr3solve",
@@ -854,9 +868,9 @@
         "bafkreig2ikh2n5dtmjfxi5ib526ldqyrjaiirooxa5cs3ofs2b4ehkwzei",
         "bafkreifz3gjxf7vg4ur7ypo5bbktuwhinwkjqu7fhzi7a2o3hkq7idylf4",
         "bafkreicrxko4i7ou3kpw7xqsitsoaabxen6zhtsh6ha3suwvbx34m2ac3m",
-        "bafkreiextz2ojcavynl6ehxhqene4dm3wwslxefj3zpixl42isgcvswdny",
-        "bafkreig2zogsxmrwr7tzdo4xb6xekwbtxjpz4fwbq7srlgdtsk5jislddm",
-        "bafkreic3avuc5qo4eg7wr4af7z4u3guiftaa6jmspyzh23byecql32pv3y",
+        "bafkreignvtcq5nuo7fp2ft5yxsdz4uop3ea2wnqhp77s3gnt56263ymk4a",
+        "bafkreighmslncafcrgiz52zz6ulk43hf2o6t7tjocmhaali5qqg753jqvi",
+        "bafkreigd2jfc4oe3bndidh7tp6vmqvggvhplit2wnxsvqg2yt5x5ognfwq",
         "bafkreicirbalhd7npwpjzzqkkodraqfholmtnqxsprrflthmipbvp2pew4",
         "bafkreiabu55elmoyjgh2g37rexnz4b7ysxfu3lrapchszleoa7aoyrpr6e",
         "bafkreicp2xt5thnz6xsvozwte6o4z25mseohsq4pffbbhfw6tay2xrad5u",
@@ -878,6 +892,29 @@
         "bafkreiccsus5g7f4wrehjombjto2vvimbxniwdkkw7tonzchfrtopfycre",
         "bafkreif2r2supnh52ypt7suq7phu5xf7cldcfrpmh7zywwrk6zbdpqvjxa",
         "bafkreidcbzoilm2idy5cy63eby6qjpyorujdihabxvrz62hgwqslubh6xm",
+        "bafkreigpqt5vm5vkjjds3bwttmsvpgaeujegltbfk3bk3vbv2ztllm4mqa",
+        "bafkreiaoh5xhxkoiujfkdpbq7gvj5ngoait6jhq45gbduwwubql2rj74jy",
+        "bafkreibagwnboooimiawub3mtc2alhc2b6cbt5opg3ghsororhjq3fvuti",
+        "bafkreigsh2j23m2n6zcmqtgr3tghldmnhzmiczw5tx4dgoamx3dd4topnu",
+        "bafkreib6zvysvicj6bqgx34qkuqd5li5p2o6nrolpktr54ar2hrnv4jkq4",
+        "bafkreig6nggpj6hlstpndibtnulbl3s4d5phudyssc4ysqi2fsupniw72e",
+        "bafkreievdbnyt5pl7mp35uexnwneibgojwwrqvxeslwu6nh4jfc7beactm",
+        "bafkreidsblcfbm4pfhhqyc4ptdzyuam6fb7kz3i3hvd3qjriveddw43wry",
+        "bafkreibsmp3xgsrbv3agynjxjjkaoy5aqjfdc5q2cps2aoo5whpvzhcuiu",
+        "bafkreif2mrvxwasw6cvvxembbg336ehuu52m7jg4o2v4ywcxaxzz3vayiu",
+        "bafkreiftj2cn4clfwpxw4le3y4vfyjado6ozsvljxmp2jfzaaagi35esta",
+        "bafkreiaxa6zpnwokaqot2fbys4jztjm6lca5we6aaaxwwkbxyskl3dgime",
+        "bafkreigxirfbgjppjhvd4omzf3xn34vszjlvtj6exl32mfx5q5uiew5j4u",
+        "bafkreicdx4wi5idf6nmg3fya2rimock3ops2nbz6qxndydhkgzocl5pmta",
+        "bafkreibwqexckbf37cenkp2mtn7ayn3j6jj5sqdmb5k2e6dj22gmurho2u",
+        "bafkreig4y6a7ftbvn65ear46dbrameslk43szu3lxagi3ath2zhnftrylu",
+        "bafkreibvobxhxeemn7qbmymf6xcs73z7n5z4ju7dlkgegyd6sxtxg3if7y",
+        "bafkreibcfnwawd45mvpmw6taapxxy5kjr5yp6mc2246a6k2kckex4zp7di",
+        "bafkreihv2qmlbm3uotaal45iclywltr23fj6tu767n3p4kp6446vog2quq",
+        "bafkreigqe5m6h6w5rsoopxx43optvznp2tbkojjwazovk3ebcq3kv2evzu",
+        "bafkreicdqnk6jahfdisa5uh73gcea34q3zvrrmo7rxx7i5ws5wxfgjeaui",
+        "bafkreih2luktzvkf6aq2cx4dn6pa5733p22yp5tdud2lgxbbp5b7jshi7e",
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm",
         "bafkreih6fbx7kov2w7g2z6kree5o7fycrx66icdqipx2eua4eom4wtvngq",
         "bafkreic334ddw7r5enkpsa3k4sqeeuiktw67sxdd25xe6hrbenlwp5oyci",
         "bafkreihqdj777blssbplrwwarpzafkvzkqpxhvpgqkpjnl5kaxkeiu7p5q",
@@ -913,29 +950,7 @@
         "bafkreiaib4u4m46idmsj3y2fw2hcudbgatg43xjhm43egivizvy537iavi",
         "bafkreib2gvzndcv2r7gtzuxmr7wpiwjnfboum2l5ir6phn5stccrmbsrua",
         "bafkreihccamef27zzems76eubalspxolx7dkjfutdympxhsdf2qgm265r4",
-        "bafkreihoksf4kqldrgi5jq2gjtbb2shuhjsq3bw7t6jk4bnu5vd4x2zrri",
-        "bafkreiczz3mhyxr5dxckz3lymb7irtma4dv5k5xy2wbde4xuc2mxed2to4",
-        "bafkreidymg4kfxgzs7p57htaos6d2vjt7xr5kgu6d4xvslyklvigiolc4e",
-        "bafkreihgqi3wu32nrbc4c376bidilrujb6oi5ho4lwwlnr4dufu3tlcjuq",
-        "bafkreih3xh5hjw3ranj73rm2yt5lahpvmiuwx53os2evv5i5urbeftwihm",
-        "bafkreige44ggkry6pmisbvep25cnouvd3hvnb64mjxy34ybaq3i7w4ebnu",
-        "bafkreigch2sptsljndoui77oiqw6oueagbxlnbaszqwxtwljqxhvmexrqq",
-        "bafkreidvkkozz4omxptyksp2o764ged4j6wpfq5neujpgpvocugcuyelym",
-        "bafkreigfzq7eofsvmpcrexvhd4udrbw35wnvibdsqpi3ntewmrf7g6zy5q",
-        "bafkreieg5dtzynvzizsnywvsg4lwrfgsvbuxj62petzcd7ogvbyk22vsq4",
-        "bafkreian5ls5ei4uiy4bc6jzg5srg2gh6tmyd42hmmst3hnox7efbvbmai",
-        "bafkreicg3ntc3ijazo4rtz2itmmzlb3pz2ooxvn7aydun6essnx533xa64",
-        "bafkreicj43hexom25wui3ryr2mn3orpye4gz4hmfljubzpdqeuzuveianm",
-        "bafkreigl454jimzjs2z5qneurajlykmxndci7rzqm5sjk4wtwur2nvmwmq",
-        "bafkreidsqn6so46a2opd6o5343vbv4fpkryg5ijwjtus5awx4jyirld46e",
-        "bafkreig7gatepltnbldwsetdfx76xrhagnnayq4d6mffqfqinp2ay76v3i",
-        "bafkreif7cnonwb2xb422jpg4hu7uafjcn5rfw27hfob6pjg2sdb747y44y",
-        "bafkreifgaeyk5oysrz62vbdeq4dphtj3ni72n5obo2kxpc3tovh7apr2l4",
-        "bafkreibs2eufmmq67v4vhafdigu3vm7qxvvr37elsyyl5bphvbg3klys7y",
-        "bafkreifvvibyiy6dt64lobmdhbf6godxailx6h5qtfkrh7mjbfjey7geza",
-        "bafkreibhuxutrttehztyv3ntpm4lrfp24lhoafk2godcxojihpv5z3t4eu",
-        "bafkreigaewkyjwjqjltmjbw23eeccidueog2fln67lnamlov3rv446kbmq",
-        "bafkreig3erlbrloudxhhuyrjclay5png5vbjknkfkeelzq6nl2yamuh7qu"
+        "bafkreihoksf4kqldrgi5jq2gjtbb2shuhjsq3bw7t6jk4bnu5vd4x2zrri"
       ]
     },
     {
@@ -1994,6 +2009,232 @@
         }
       },
       "expected": []
+    },
+    {
+      "name": "all that Ivy is credited in, of every kind",
+      "query": {
+        "where": {
+          "kind": {
+            "$in": [
+              "bafkreiaf4rigaecnprlbx4anmxfvcu2npnrozmqf7t46cpwgulao3sd75y",
+              "bafkreibbygaf5cqu2pnyclwxj3x4666dkgj7lpv5o22v26xrlnn2dwlluy",
+              "bafkreiad2bc54usikfuasiot7kcxza3nv7j66wug4kzgvymiulp6xpspmm",
+              "bafkreigwa6yyh2sx34qibxxtaiv7cjdvhokajkcmvacukwvufppccqjole"
+            ]
+          },
+          "body.credits.uri": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
+        }
+      },
+      "expected": [
+        "bafkreicdqnk6jahfdisa5uh73gcea34q3zvrrmo7rxx7i5ws5wxfgjeaui",
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm"
+      ]
+    },
+    {
+      "name": "tracks as someone types a name: the start of their title, or of anyone's in their credits",
+      "query": {
+        "where": {
+          "kind": "bafkreiaf4rigaecnprlbx4anmxfvcu2npnrozmqf7t46cpwgulao3sd75y",
+          "$or": [
+            {
+              "body.title": {
+                "$prefix": "trad"
+              }
+            },
+            {
+              "body.credits.name": {
+                "$prefix": "trad"
+              }
+            }
+          ]
+        }
+      },
+      "expected": [
+        "bafkreigfqfgda3izor6pdns5fvzhs24lp3mgds5luwuqu76c5qguiidypm"
+      ]
+    },
+    {
+      "name": "a podcast's episodes, without its trailers",
+      "query": {
+        "where": {
+          "kind": "bafkreibbygaf5cqu2pnyclwxj3x4666dkgj7lpv5o22v26xrlnn2dwlluy",
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "body.podcast": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreiad2bc54usikfuasiot7kcxza3nv7j66wug4kzgvymiulp6xpspmm/above-the-trees",
+          "body.type": {
+            "$ne": "trailer"
+          }
+        }
+      },
+      "expected": [
+        "bafkreicdqnk6jahfdisa5uh73gcea34q3zvrrmo7rxx7i5ws5wxfgjeaui"
+      ]
+    },
+    {
+      "name": "the podcast that has a feed",
+      "query": {
+        "where": {
+          "kind": "bafkreiad2bc54usikfuasiot7kcxza3nv7j66wug4kzgvymiulp6xpspmm",
+          "body.identifiers": "https://heidi.example/podcast.xml"
+        }
+      },
+      "expected": [
+        "bafkreih2luktzvkf6aq2cx4dn6pa5733p22yp5tdud2lgxbbp5b7jshi7e"
+      ]
+    },
+    {
+      "name": "what's live at a time: neither what's over nor what's to come",
+      "query": {
+        "where": {
+          "kind": "bafkreifdlzizhbmevvjseephevlaq5alsdsvpe2n2kq43dav4w6dicox4m",
+          "body.liveUntil": {
+            "$gt": "2027-01-20T17:20:00.000Z"
+          }
+        }
+      },
+      "expected": [
+        "bafkreicdx4wi5idf6nmg3fya2rimock3ops2nbz6qxndydhkgzocl5pmta"
+      ]
+    },
+    {
+      "name": "the same, once its program has stopped for that long: none",
+      "query": {
+        "where": {
+          "kind": "bafkreifdlzizhbmevvjseephevlaq5alsdsvpe2n2kq43dav4w6dicox4m",
+          "body.liveUntil": {
+            "$gt": "2027-01-20T17:30:00.000Z"
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "packs with an emoji",
+      "query": {
+        "where": {
+          "kind": "bafkreib5wn3aza5g3xdoswku26t7xlmpdjpmsnyrhhmyugab3ypvmlc5nu",
+          "body.emojis.cid": "bafkreicxcbzz3dlojeygi6grkweqpfycer4nwej22eq47tquriaovubaum"
+        }
+      },
+      "expected": [
+        "bafkreibsmp3xgsrbv3agynjxjjkaoy5aqjfdc5q2cps2aoo5whpvzhcuiu"
+      ]
+    },
+    {
+      "name": "who has earned a badge",
+      "query": {
+        "where": {
+          "kind": "bafkreifnn2p7fb6lfbse2dkqvisq7f4wmfjdq4dochmfw4ohtc2m4sbnoa",
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "body.badge": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreigzwk7ig5gw7nwgxtbxu5y7rhsfdyl67phdrhfrwprytjyun5s3jm/first-light"
+        }
+      },
+      "expected": [
+        "bafkreig4y6a7ftbvn65ear46dbrameslk43szu3lxagi3ath2zhnftrylu"
+      ]
+    },
+    {
+      "name": "records with a topic that Heidi follows, asked by her",
+      "query": {
+        "where": {
+          "body.topics": {
+            "$in": {
+              "$from": {
+                "kind": "bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y",
+                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+              },
+              "$select": "body.topic"
+            }
+          },
+          "kind": {
+            "$in": [
+              "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
+              "bafkreib5wn3aza5g3xdoswku26t7xlmpdjpmsnyrhhmyugab3ypvmlc5nu"
+            ]
+          }
+        }
+      },
+      "as": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+      "expected": [
+        "bafkreibsmp3xgsrbv3agynjxjjkaoy5aqjfdc5q2cps2aoo5whpvzhcuiu"
+      ]
+    },
+    {
+      "name": "the same topics, asked for by someone else: none, as only a topic follow's author reads it",
+      "query": {
+        "where": {
+          "body.topics": {
+            "$in": {
+              "$from": {
+                "kind": "bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y",
+                "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
+              },
+              "$select": "body.topic"
+            }
+          },
+          "kind": {
+            "$in": [
+              "bafkreib2yu4h74mjrhb6i2oupat3mz37p47umj2jomfhvwk73qiu27v3qu",
+              "bafkreib5wn3aza5g3xdoswku26t7xlmpdjpmsnyrhhmyugab3ypvmlc5nu"
+            ]
+          }
+        }
+      },
+      "as": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+      "expected": []
+    },
+    {
+      "name": "reviews of a book that gave it 9, whichever app they're by",
+      "query": {
+        "where": {
+          "kind": "bafkreieb6dzgfpau3f4je4luq27ieohzmzftid77n6ejltoszwnqupb7fq",
+          "body.subject": "urn:isbn:9783161484100",
+          "body.rating": 9
+        }
+      },
+      "expected": [
+        "bafkreig6nggpj6hlstpndibtnulbl3s4d5phudyssc4ysqi2fsupniw72e"
+      ]
+    },
+    {
+      "name": "what's for sale in a currency up to an amount, the cheapest first",
+      "query": {
+        "where": {
+          "kind": "bafkreicyu2yz55zhntr4klq3bqrmet2tc6mdvyvqfdfuqjclnfqjhwapti",
+          "body.type": "sale",
+          "body.currency": "CHF",
+          "body.amount": {
+            "$lte": 20000
+          },
+          "body.state": {
+            "$ne": "closed"
+          }
+        },
+        "sort": {
+          "body.amount": 1
+        }
+      },
+      "expected": [
+        "bafkreibagwnboooimiawub3mtc2alhc2b6cbt5opg3ghsororhjq3fvuti",
+        "bafkreigsh2j23m2n6zcmqtgr3tghldmnhzmiczw5tx4dgoamx3dd4topnu"
+      ]
+    },
+    {
+      "name": "listings near a place, still to be had",
+      "query": {
+        "where": {
+          "kind": "bafkreicyu2yz55zhntr4klq3bqrmet2tc6mdvyvqfdfuqjclnfqjhwapti",
+          "body.geohash": {
+            "$prefix": "u0qf"
+          },
+          "body.state": {
+            "$exists": false
+          }
+        }
+      },
+      "expected": [
+        "bafkreiaoh5xhxkoiujfkdpbq7gvj5ngoait6jhq45gbduwwubql2rj74jy",
+        "bafkreigsh2j23m2n6zcmqtgr3tghldmnhzmiczw5tx4dgoamx3dd4topnu"
+      ]
     },
     {
       "name": "the latest post of each author",
@@ -4620,22 +4861,22 @@
         "split": 3
       },
       "expected": {
-        "count": 114,
+        "count": 137,
         "ranges": [
           {
             "from": "2025-12-06T23:59:59.000Z",
-            "count": 38,
-            "fingerprint": "bafkreidoddfuutmjwjeiz5h2x3ptzxx3ozmzrqkphiovquvwtowd5y4aw4"
+            "count": 46,
+            "fingerprint": "bafkreibkorjqln6kqa5nhpnncm7ryf2efgsecfraslkrlmcq7jy2wfbloy"
           },
           {
-            "from": "2025-12-07T00:06:43.585Z",
-            "count": 38,
-            "fingerprint": "bafkreih5x5ollw4jqedklkocsr5r5wtz5u34s5jxdcm4raw5tj5ric5hh4"
+            "from": "2025-12-07T00:06:43.626Z",
+            "count": 46,
+            "fingerprint": "bafkreidc2y2vk6kkfgsr7wi67bdvhjxirxfi32whx4r5axvwvnecuot5x4"
           },
           {
-            "from": "2025-12-07T00:06:45.020Z",
-            "count": 38,
-            "fingerprint": "bafkreifrvsqrn7b2xgo2psuajgk7ekrip74iulphwkxzy7bzies57x5wpi"
+            "from": "2025-12-07T00:06:44.500Z",
+            "count": 45,
+            "fingerprint": "bafkreiboprajd4u4dmelduqlueonbekkoai5w3djwdcfh67pbrjybn4nve"
           }
         ]
       }

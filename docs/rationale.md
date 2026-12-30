@@ -3336,6 +3336,102 @@ person has one answer, and a count of them counts people.
 - It's public, which clients have to say. Events and answers for only some people need a
   kind for rooms ([to do](todo.md#standard-kinds)).
 
+### Works name who made them, and what else they're known by
+
+**A track, a podcast, an episode and a publication have `credits`, a list of names with
+roles and URIs, and `identifiers`, the URIs that the same thing has elsewhere**
+([Credits](../kinds/fields.md#credits), [Identifiers](../kinds/fields.md#identifiers)).
+
+- **Whoever publishes a record often isn't who made the work**, and most who made one have
+  no identity here. A name alone, as Nostr's tracks have, finds nothing for sure, and
+  a mention alone has no name to show. One list has both, and one query finds all that
+  someone sang, hosted or translated.
+- **A review, a comment and the book meet at its ISBN**, though none of their authors knows
+  the others. What an identifier looks like has to be written down for that, or one book
+  has five.
+- Both are claims. A registry that settled them would need someone to run it, and to be
+  asked.
+
+**An album, a playlist, a magazine and a shelf are lists.** A kind for each would have been
+a list again, with its problems solved once more. Trailers, which Nostr has a kind for,
+are episodes that say so.
+
+### A stream is live until it says otherwise, by itself
+
+**A `live-stream` has `liveUntil`, which its program keeps putting off, and no field that
+says it's live** ([Live stream](../kinds/live-stream.md)).
+
+- On Nostr, `status` is `live` until someone changes it, so a program that crashes leaves its
+  stream live for good. Clients there guess, by how old the event is.
+- A time that runs out needs no one to end it, and `body.liveUntil` later than now is a
+  query that any relay answers from an index.
+- The cost: a new version every five minutes, about a hundred in a night. Each replaces the
+  one before, so relays keep one.
+- **What's said beside it is a kind of its own**, `live-message`, and no comment. Thousands go by
+  in an evening, and a page that asks for comments on a recording shouldn't have to
+  look through them.
+
+**A `status` has to end too**, within 30 days, by the envelope's own `expires`. What someone was
+doing last spring isn't what they're doing.
+
+### An emoji pack is one record, and a badge is many
+
+**An `emoji-pack` holds its emoji itself** ([Emoji pack](../kinds/emoji-pack.md)), though a
+list is a record for each thing on it ([above](#a-list-is-a-record-for-each-thing-on-it)).
+
+- A picker needs all of a pack or none of it, and 200 pictures' names and hashes fit in one
+  record. One for each would be 200 signatures to check before a row of cats is there.
+- The cost is that two devices can undo each other's changes, which is why an edit says what it
+  replaces. A pack is edited by one person, now and then.
+- The packs someone uses are a list, as people add and drop those one at a time.
+- Each `cid` is indexed, so an emoji seen in a post leads to its pack. A pointer from the post
+  would tie it to a pack that can go.
+
+**A `badge-award` is a record for each person** ([Badge award](../kinds/badge-award.md)). Nostr's
+is one event for all who got it that day, so none can be taken back from one, or end for one.
+The badges someone wears are a list of awards, as who shows one is for its wearer to say.
+
+### What one reads about is for relays, not for everyone
+
+**A `topic-follow` has readers, and a random slot** ([Topic follow](../kinds/topic-follow.md)). To
+follow a person is public, as people want to be seen to have followers. A topic has nobody
+to tell, and can say what someone suffers from. A relay still has to read it, to join it with
+posts, as with mutes. `quick-reactions` are encrypted, as no relay has a use for them.
+
+### A highlight can be found again
+
+**A `highlight` has the words, and some of what's before and after them**
+([Highlight](../kinds/highlight.md)), as the
+[W3C's selectors](https://www.w3.org/TR/annotation-model/#text-quote-selector) do. A
+position alone breaks with the first edit, and the words alone may be there twice.
+
+### A review is one per person, and rates in whole numbers
+
+**A `review` is at a slot made from its subject, with a `rating` from 1 to 10**
+([Review](../kinds/review.md)).
+
+- Half stars are what most sites show. A fraction, as Nostr has, can't be in a record, and
+  leaves each app to round it.
+- With so few values, one count [by rating](../spec/08-queries.md#112-for-each-of-several-values)
+  makes an average, and also shows how the ratings are spread. No relay has to know what an
+  average is.
+- Rejected: ratings of several things in one review, such as of a café's food and its
+  staff. Which ones differ with each app, and nothing would compare.
+
+### A listing ends, and a fundraiser counts what tips can't
+
+**A `listing` says only what's offered** ([Listing](../kinds/listing.md)). What people agree on is
+said in a room. `state` can go back to nothing, as a buyer may not come, and `expires`
+clears away what everyone forgot.
+
+**A `fundraiser` has `raised`, by its author's word** ([Fundraiser](../kinds/fundraiser.md)).
+
+- Most gifts leave no tip: they come by bank, in cash, or from someone who'd rather not
+  say. A sum of tips alone would show a full jar as empty, so its author counts, and
+  confirmed tips are there to check some of it by.
+- It takes any means of paying, in any currency. Those on Nostr take Bitcoin alone, with goals in
+  dollars.
+
 ### A tip is of any means, and its recipient confirms it
 
 **A `tip` says that its author paid, by whatever means, and a `tip-receipt` by its

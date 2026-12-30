@@ -15,7 +15,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `summary` | `string` | `text` | A sentence or two about it. |
 | `mentions` | `array` of URI, `unique` | `exact` | People named, by URI ([Mentions](#mentions)); clients notify them. |
 | `facets` | `array` of facets ([Facets](#facets)) | | Mentions, links, topics, custom emoji and styles in `content`, by code points. |
-| `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name. |
+| `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name, or that a pack has. |
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`; letters, digits, `_`, and the signs some scripts write words with, such as `・` and the zero-width joiners. |
 | `parent` | URI ([Storage and slots](design.md#storage-and-slots)) | `exact` | What this directly answers. |
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
@@ -33,6 +33,9 @@ Use these names, types and indexes for these meanings, and not for others:
 | `start`, `end` | `timestamp` | `exact` | When, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
 | `timezone` | `string` | | IANA zone to show times in: `America/Chicago`. |
 | `geohash` | `string`, with a pattern | `exact`, `prefix` | [Geohash](https://en.wikipedia.org/wiki/Geohash); `$prefix` finds what's near. |
+| `credits` | `array` of `{name, role, uri}` | `prefix`, `text` on `name`; `exact` on `uri` | Who made a work, or is in it ([Credits](#credits)). |
+| `identifiers` | `array` of URI, `unique` | `exact` | What a thing is known by elsewhere ([Identifiers](#identifiers)). |
+| `released` | `timestamp` | `exact`, `sort` | When a work first came out, at midnight UTC of its date. `published` is when its record was. |
 | `amount` | `integer` | `exact`, `sort` | How much money, in the unit that `currency` says ([Money](#money)). |
 | `currency` | `string` | `exact` | What money, and in what unit: `msat`, `USD` ([Money](#money)). |
 
@@ -67,7 +70,22 @@ Typical constraints, `image` being the type in [Media and emoji](media.md):
   "languages": { "type": "array", "of": { "type": "string", "max": 35, "pattern": "[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*" }, "max": 8, "unique": true, "index": ["exact"] },
   "labels": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }, "max": 16, "unique": true, "index": ["exact"] },
   "links": { "type": "array", "of": { "type": "object", "fields": { "url": { "type": "url", "max": 2048 }, "title": { "type": "string", "min": 1, "max": 128 } }, "required": ["url"] }, "max": 16 },
-  "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] }
+  "geohash": { "type": "string", "min": 1, "max": 12, "pattern": "[0-9b-hjkmnp-z]+", "index": ["exact", "prefix"] },
+  "credits": {
+    "type": "array",
+    "of": {
+      "type": "object",
+      "fields": {
+        "name": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+        "role": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
+        "uri": { "type": "url", "max": 2048, "index": ["exact"] }
+      },
+      "required": ["name"]
+    },
+    "max": 32
+  },
+  "identifiers": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 16, "unique": true, "index": ["exact"] },
+  "released": { "type": "timestamp", "index": ["exact", "sort"] }
 }
 ```
 
@@ -256,6 +274,56 @@ Each has only the one unit here, whatever its own software counts in. The larges
 is 2^53 − 1 ([03 §5.2](../spec/03-definitions.md#52-integer)), which is over 90,000 bitcoin in
 `msat`.
 
+## Credits
+
+`credits` says who made a work or is in it, whoever publishes its record: a song's artists, a
+podcast's hosts, a book's translator.
+
+```json track.body
+"credits": [
+  { "name": "Ivy Moss", "role": "artist", "uri": "did:key:uoCQ1CJy…dKsw" },
+  { "name": "Traditional", "role": "composer" }
+]
+```
+
+| Member | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `name` | `string` | yes | What they're called there, which may not be what their profile says |
+| `role` | `string` | no | What they did, in a lowercase word |
+| `uri` | URI | no | Who they are, as in `mentions` ([Mentions](#mentions)) |
+
+- **They're in the order to show them.** Whoever did two things has two entries.
+- Roles are `artist`, `composer`, `lyricist`, `producer`; `host`, `guest`, `narrator`;
+  `author`, `editor`, `translator`, `illustrator`, `publisher`. Others may be used.
+- **One query finds all that someone is in**, of every kind:
+  `{"body.credits.uri": <them>}`.
+- It's its author's claim, as mentions are. Clients MUST NOT show a work on someone's
+  profile as theirs only because it credits them.
+
+## Identifiers
+
+`identifiers` are what the same thing is known by elsewhere, as URIs. With them, records by
+people who don't know of each other are found to be about one thing: a
+[Review](review.md) of a book, a [Comment](comment.md) on it and the
+[Publication](publication.md) itself.
+
+| Of | Its URI |
+| --- | --- |
+| A book | `urn:isbn:` and its ISBN, of 13 digits without hyphens: `urn:isbn:9783161484100`. One of 10 is written as its 13 |
+| A magazine or a series | `urn:issn:` and its ISSN: `urn:issn:0028-0836` |
+| A paper | `https://doi.org/` and its DOI, in lowercase |
+| A recording | its page on MusicBrainz: `https://musicbrainz.org/recording/…` |
+| A podcast | the URL of its RSS feed, and its GUID: `urn:uuid:…` |
+| A place | its page on OpenStreetMap: `https://www.openstreetmap.org/node/…` |
+| A film, and anything else | its page on Wikidata: `https://www.wikidata.org/wiki/Q…` |
+
+- Each has the one form that [02 §5.2](../spec/02-records.md#52-referring-to-things) asks
+  for, so that equal things are equal strings.
+- The one to use first goes first. **Whoever refers to a thing by one** (as a `subject`, a
+  `parent` or a `quote`) uses the first that this table has for it.
+- Anyone can claim any. Clients SHOULD NOT take a record for the thing itself, or its
+  author for the thing's, because it names an identifier.
+
 ## Labels
 
 `labels` are lowercase words with hyphens. Each is what the author says of
@@ -269,6 +337,7 @@ their own record. What others say of it is a [Label](label.md).
 | `nudity` | Shows nudity that isn't sexual | the same |
 | `sexual` | Is sexual, without being explicit | the same |
 | `porn` | Is sexually explicit | the same, and never show it to those who may be minors |
+| `explicit` | Has strong language, as a song or an episode may | say so, and leave it out for those who may be minors |
 | `ai-generated` | Has text or media made by AI | say so |
 | `sponsored` | Its author was paid or rewarded for it | say so |
 | `bot` | On a profile: a program writes its records | say so |
@@ -279,9 +348,9 @@ their own record. What others say of it is a [Label](label.md).
 
 ## An app's own fields
 
-The bodies of a [Profile](profile.md), a [Post](post.md), a
-[Comment](comment.md), a [Message](message.md) and a [Room](room.md) are open: an
-app may add fields of its own, such as a theme for a profile.
+The bodies of many kinds that people read are open, such as those of a
+[Profile](profile.md), a [Post](post.md), a [Message](message.md) and a [Track](track.md):
+an app may add fields of its own, such as a theme for a profile.
 
 - Give them names that won't collide ([Names](design.md#names)).
 - Relays keep them, but don't check or index them. So clients MUST check one

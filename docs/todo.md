@@ -215,10 +215,9 @@ What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 
 ### Standard kinds
 
-Definitions for what Nostr's common kinds do, with their problems fixed: sets
-of custom emoji to pick from ([Custom emoji](../kinds/media.md#custom-emoji));
-and approvals and removals of single records, where a
-[Standing](../kinds/standing.md) is of a person. And what other networks have that Nostr's common kinds don't:
+Definitions for what Nostr's common kinds do, with their problems fixed: approvals and
+removals of single records, where a [Standing](../kinds/standing.md) is of a person. And
+what other networks have that Nostr's common kinds don't:
 
 - An app's name and description in several languages.
 - That whoever holds an Android certificate is who publishes the app.
@@ -227,7 +226,14 @@ and approvals and removals of single records, where a
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
-- That someone is live now.
+- Whose a badge, a review or a listing is worth believing, beyond those one follows.
+- Audio and video that only those who paid can open: a [Track](../kinds/track.md) and an
+  [Episode](../kinds/episode.md) are for everyone.
+- Being in a [Live stream](../kinds/live-stream.md) and not only watching it: who may speak,
+  and how their programs reach each other.
+- What a sale was: an order, that it was paid, and that the thing came. A
+  [Listing](../kinds/listing.md) stops where people start to talk.
+- Places one follows, near or far, without telling relays exactly where.
 - Events for only some people, such as those in a [Room](../kinds/room.md), with their
   answers. A [Calendar event](../kinds/calendar-event.md) and its RSVPs are public.
 - What people should know of a kind: what its fields mean, what replaced it, and

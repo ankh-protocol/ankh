@@ -64,9 +64,9 @@ In short:
 | Pattern | Slot | Examples |
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
-| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists, sites |
-| One per target | the target's identity; or made from `subject` | standings; reactions, reposts, follows, labels, votes, RSVPs |
-| New each time | random, unique among the author's slots of the kind | posts, comments, messages, events, mutes, reports, drafts |
+| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists, sites, podcasts |
+| One per target | the target's identity; or made from `subject` | standings; reactions, reposts, follows, labels, votes, RSVPs, reviews |
+| New each time | random, unique among the author's slots of the kind | posts, comments, messages, events, tracks, listings, mutes, reports, drafts |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
 (`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits. Their

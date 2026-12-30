@@ -25,6 +25,13 @@ export const FACTS: Record<SignName, Facts> = {
       'In a tale of the Middle Kingdom, a peasant who has been robbed complains to an official so well that he’s kept waiting, through nine speeches, just so that they can be written down. He wins in the end.',
     ],
   },
+  A28: {
+    read: 'Often silent: put after words for being high, and for joy.',
+    facts: [
+      'The same man ends the words for rejoicing and for mourning. Arms go up for both.',
+      'Put after “high”, he shows it as a child would: as far up as he can reach.',
+    ],
+  },
   A32: {
     read: 'Often silent: put after words for dancing and joy.',
     facts: [
@@ -108,6 +115,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Prayers for the dead begin “an offering that the king gives”. For some two thousand years they hardly changed.',
     ],
   },
+  D45: {
+    read: 'Read djeser: “sacred”, or “set apart”.',
+    facts: [
+      'It’s in the name of Djoser, whose step pyramid is the oldest. In his own time he was called Netjerikhet on it: “Djoser” is only known from later.',
+      'Hatshepsut’s temple at Deir el-Bahari was called Djeser-djeseru: “most sacred of the sacred”.',
+    ],
+  },
   D46: {
     read: 'Read djeret: “hand”, and the sound d.',
     facts: [
@@ -130,11 +144,25 @@ export const FACTS: Record<SignName, Facts> = {
       'Turned to walk the other way, they end words for going back.',
     ],
   },
+  E1: {
+    read: 'Read ka, “bull”, or put after words for cattle.',
+    facts: [
+      'There was no money for most of Egypt’s history, but there were prices, in weights of copper. One potsherd has an ox for 120 deben, paid for with fat, five tunics, a kilt and a hide.',
+      'The Apis was one living bull at a time, known by his markings. When he died he was mummified, and the search for the next began.',
+    ],
+  },
   E14: {
     read: 'Read tjesem: “hound”.',
     facts: [
       'Dogs had names, and we know dozens: Brave One, Reliable, Good Herdsman, and one called Useless.',
       'A guard dog, Abuwtiyuw, was buried like a noble. The king gave a coffin, fine linen and incense, and the stone that says so survives.',
+    ],
+  },
+  E17: {
+    read: 'Read sab: “jackal”, and “judge” or “dignitary”.',
+    facts: [
+      'Why a judge is a jackal, nobody knows. The two words may only have sounded alike.',
+      'Gods of the dead were jackals too. It may be since real ones were seen about the graves, at the edge of the desert.',
     ],
   },
   E23: {
@@ -151,6 +179,20 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s the first sign in the name of Unas, whose pyramid is the oldest with texts carved inside.',
       'A province of Upper Egypt was called after the hare. Its capital, Hermopolis, was the city of Thoth, god of writing.',
       'Osiris had the name Wennefer, spelled with a hare. Greeks made Onnophris of it, and it lives on as Onuphrius, a saint’s name.',
+    ],
+  },
+  F20: {
+    read: 'Read nes, “tongue”, and also imy-r, “overseer”.',
+    facts: [
+      'That second one is a pun: imy-r sounds like “what’s in the mouth”, and that’s a tongue.',
+      'So nearly every man in charge of anything, from granaries to the whole country, could have a tongue in his title.',
+    ],
+  },
+  F21: {
+    read: 'Read sedjem: “to hear”.',
+    facts: [
+      'People left stones carved with ears at temples, so that the god would hear them. One has 376.',
+      'Ptah was called “the ear that hears”. A workman who had gone blind blamed a false oath by him, and begged him to listen.',
     ],
   },
   F34: {
@@ -221,6 +263,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Akhenaten’s hymn to the sun marvels at the chick that speaks in its shell, and is given breath there to keep it alive.',
     ],
   },
+  I8: {
+    read: 'Read hefen: “a hundred thousand”.',
+    facts: [
+      'When the flood went down, the pools it left were full of them.',
+      'King Narmer’s mace-head counts 120,000 captives with one tadpole and two fingers, each finger being ten thousand. Few think that there were so many.',
+    ],
+  },
   L1: {
     read: 'Read kheper: “to become”, “to come into being”.',
     facts: [
@@ -250,11 +299,25 @@ export const FACTS: Record<SignName, Facts> = {
       'Years were counted from the start of each reign, and then from one again. So every date needs a king.',
     ],
   },
+  M8: {
+    read: 'Read sha, or akhet: the season of the flood.',
+    facts: [
+      'The year had three seasons of four months: the flood, the growing and the harvest. Five days were left over, and were added at the end.',
+      'There was no leap day, so the calendar slid by a day every four years. In time, the season called the flood came when the river was low.',
+    ],
+  },
   M12: {
     read: 'Read kha: “a thousand”.',
     facts: [
       'Tombs ask those who pass to wish the dead “a thousand of bread, a thousand of beer”. Saying it aloud was enough to provide it.',
       'The lotus of the Nile is a water lily. It opens in the morning and shuts later in the day, so it stood for rebirth.',
+    ],
+  },
+  M13: {
+    read: 'Read wadj: “green”, and “fresh”.',
+    facts: [
+      'The oldest roll of papyrus that’s known was found in the tomb of Hemaka, an official of about 2900 BC. It’s blank.',
+      'The oldest with writing are a boat crew’s logbook, and accounts. The crew, under one Merer, carried stone to Giza in the days of Khufu.',
     ],
   },
   M16: {
@@ -279,12 +342,33 @@ export const FACTS: Record<SignName, Facts> = {
       'There was still farm work to do there. So people were buried with little figures, shabtis, to answer “Here I am” when it was their turn.',
     ],
   },
+  N5: {
+    read: 'Read ra, “sun”, or heru, “day”, or put after words for time.',
+    facts: [
+      'A month was three weeks of ten days each.',
+      'The sun had a name for each part of its way: Khepri in the morning, Ra at noon, and Atum in the evening.',
+    ],
+  },
+  N8: {
+    read: 'Often silent: put after words for sunlight, and for rising and shining.',
+    facts: [
+      'Akhenaten had his god drawn as a sun whose rays end in hands. Some of them hold out an ankh to him.',
+      'His temples for it had no roofs, so that the light could come in.',
+    ],
+  },
   N11: {
     read: 'Read iah: “moon”. Also “month”.',
     facts: [
       'The first calendar went by the moon, and each month began on the morning when the old crescent could no longer be seen.',
       'Thoth was the moon’s god, and reckoned time by it.',
       'Its waning was the eye of Horus being hurt, and its waxing the eye being healed.',
+    ],
+  },
+  N14: {
+    read: 'Read seba, “star”, or dua, “morning”.',
+    facts: [
+      'The same sounds are in the word for “to teach”, which is spelled with a star.',
+      'Thirty-six groups of stars, each rising in its turn, told the hours of the night. Tables of them were painted inside coffin lids.',
     ],
   },
   N25: {
@@ -307,6 +391,12 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s seen from above, but the shrubs are seen from the side. Egyptian artists drew each thing from where it’s easiest to know.',
       'The god Wepwawet is “the opener of the ways”. His jackal went ahead of the king in processions.',
       'Letters went by hand. In the Amarna letters, kings complain to each other of messengers who are kept waiting for years.',
+    ],
+  },
+  N33: {
+    read: 'Often silent: put after words for sand, metals and minerals.',
+    facts: [
+      'Three of them do for any number, as three of anything meant “many”. Three strokes were the usual way to make a plural.',
     ],
   },
   N35A: {
@@ -412,12 +502,32 @@ export const FACTS: Record<SignName, Facts> = {
       'Tutankhamun was buried with some fifty. A few still had notes in ink saying what had been packed, which didn’t always match what was in them.',
     ],
   },
+  Q7: {
+    read: 'Often silent: put after words for fire, heat and cooking.',
+    facts: [
+      'The men who cut the royal tombs worked by lamps of fat, with wicks of twisted linen. Scribes counted the wicks that were handed out each day, and many of their counts survive.',
+    ],
+  },
+  R4: {
+    read: 'Read hetep: “offering”, and also “to be satisfied”, or “at peace”.',
+    facts: [
+      'It’s in the name of Amenhotep, “Amun is satisfied”, and of Imhotep, “who comes in peace”.',
+      'A god was given meals each day in the temple. Once he’d had his fill, the food went to the priests.',
+    ],
+  },
   R8: {
     read: 'Read netjer: “god”.',
     facts: [
       'Poles with flags stood in front of temples. You can still see the slots for them in the walls at Karnak and Luxor.',
       'Three of them are “gods”: writing a thing three times was one way to say many.',
       'Natron, the salt that dried mummies, has this word in it. So do our natrium, and its symbol, Na.',
+    ],
+  },
+  S5: {
+    read: 'Read sekhemty: “the two powerful ones”.',
+    facts: [
+      'It’s the white crown of the south inside the red crown of the north. On the palette of Narmer the same king wears one on each side.',
+      'For all the pictures of them, no white crown has ever been found, and nobody knows what they were made of.',
     ],
   },
   S12: {
@@ -543,6 +653,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'It’s a mat of papyrus that a herdsman carried over his shoulder, and put up against the weather. Some think that it was a life jacket for boatmen.',
       'Taweret, a hippopotamus who looked after mothers, rests her paw on one.',
+    ],
+  },
+  V33: {
+    read: 'Often silent: put after words for linen, and for what’s kept in a bag.',
+    facts: [
+      'Linen was wealth. It was stored, stolen, handed down, and paid with.',
+      'In a tomb at Beni Hasan, travelers from the east arrive with their children and donkeys. The text beside them counts 37, and says that they bring black eye paint.',
     ],
   },
   V39: {

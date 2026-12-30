@@ -31,7 +31,7 @@ afterwards.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `subject` | URI | yes | What it's for, in its one form ([02 §5.2](../spec/02-records.md#52-referring-to-things)): a record, a web page, or the recipient, if it's for nothing else |
+| `subject` | URI | yes | What it's for, in its one form ([02 §5.2](../spec/02-records.md#52-referring-to-things)): a record, such as a [Fundraiser](fundraiser.md), a web page, or the recipient, if it's for nothing else |
 | `recipient` | URI | yes | Who was paid, on Ankh or elsewhere, as in `mentions` ([Mentions](fields.md#mentions)) |
 | `amount` | `integer` | no | How much, in the smallest unit of `currency` ([Money](fields.md#money)) |
 | `currency` | `string` | no | Of what: `msat`, `USD` ([Money](fields.md#money)) |
