@@ -6,7 +6,7 @@ import { rawCid, utf8 } from '../src/codec.ts';
 import { decodeCursor } from '../src/cursor.ts';
 import type { Query } from '../src/query.ts';
 import type { AnkhRecord } from '../src/record.ts';
-import { at, K, makeIdentity, record, storeWith, T0 } from '../test/helpers.ts';
+import { at, K, makeIdentity, record, storeWith, T0, text } from '../test/helpers.ts';
 import { list, places, prove, random, u128, u64 } from './prove.ts';
 
 const ann = makeIdentity('proofs-ann');
@@ -28,20 +28,20 @@ test('a store sends what the model says on each page, though records come in bet
   const { below, shuffled } = random(8);
   // Of few prices and times, so that many tie.
   const offers = Array.from({ length: 12 }, (_, i) => record(ann, { kind: K.offer, slot: `${i}`, at: below(3), body: { price: below(3) } }));
-  // Ben's alone to read, so a page may end at one that isn't sent.
-  const hidden = Array.from({ length: 8 }, (_, i) => record(ben, { kind: K.notes, slot: '', at: i % 3, published: i % 3, expires: 10_000 + i }));
-  const all = [...offers, ...hidden];
+  // Read, but not sent, as only the store checks an $or, so a page may end at one.
+  const others = Array.from({ length: 8 }, (_, i) => record(ben, { at: i % 3, body: text(`${i}`) }));
+  const all = [...offers, ...others];
   prove(new URL('./paging.clvr', import.meta.url), Array.from({ length: 10 }, () => {
     const dir = below(2) === 0 ? 1 : -1;
     const [query, position]: [Query, (e: AnkhRecord) => Position] = [
       [{ where: { kind: K.offer }, sort: { 'body.price': dir } } as Query, (e: AnkhRecord): Position => ({ value: e.body.price as number, published: e.published, id: e.id })],
-      [{ where: { author: { $in: [ann.identity, ben.identity] }, kind: { $in: [K.offer, K.notes] } }, versions: 'all', sort: { published: dir } } as Query, (e: AnkhRecord): Position => ({ value: e.published, id: e.id })],
+      [{ where: { author: { $in: [ann.identity, ben.identity] }, kind: { $in: [K.offer, K.statement] }, $or: [{ author: ann.identity }] }, versions: 'all', sort: { published: dir } } as Query, (e: AnkhRecord): Position => ({ value: e.published, id: e.id })],
     ][below(2)] as [Query, (e: AnkhRecord) => Position];
     const key = (p: Position) => JSON.stringify([p.value, p.published, p.id]);
     const place = places((query.versions ? all : offers).map(position).sort((a, b) => comparePositions(a, b, dir)).map(key));
 
     const store = storeWith(T0 + 1_000, [ann, ben], { maxRead: { page: 4, set: 1_000 } });
-    for (const e of hidden) assert.ok(store.put(e).ok);
+    for (const e of others) assert.ok(store.put(e).ok);
     const coming = shuffled(offers);
     const held: AnkhRecord[] = [];
     const arrive = (n: number) => {
@@ -57,7 +57,7 @@ test('a store sends what the model says on each page, though records come in bet
     const checks: string[] = [];
     const sent = new Map<string, number>();
     do {
-      const page = store.page({ ...query, limit: 1 + below(4) }, { after, viewer: ann.identity });
+      const page = store.page({ ...query, limit: 1 + below(4) }, { after });
       const matches = list('Matches.None', held, (before, e) => `Matches.And(${before}, ${u128(place(key(position(e))))})`);
       const end = page.next === undefined ? 'END' : u128(place(key(decodeCursor(store.backend.cursorKey(), query, page.next))));
       const ids = new Set(page.records.map((e) => e.id));

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { b64u, cidOf, concat, timestamp } from '../src/codec.ts';
 import { CIPHERTEXT_TYPE } from '../src/algs.ts';
-import { DELETION_KIND, ERASURE_KIND, SIGNING_KEY_KIND, WRAP_KIND } from '../src/kinds.ts';
+import { DELETION_KIND, ERASURE_KIND, kindOf, SIGNING_KEY_KIND, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { addressOf, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { BIN_DAYS, type PutResult, type Store, type StoreOptions } from '../src/store.ts';
-import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
+import { at, K, makeIdentity, record, storeWith, T0, teach, text } from './helpers.ts';
 
 const nia = makeIdentity('rollback-nia');
 const otto = makeIdentity('rollback-otto');
@@ -80,6 +80,20 @@ test('what a stolen key deleted, edited and wrote is undone, by when it was rece
     assert.equal(w.send(delIds([kept.id], 80_000, 1)), 'ok');
     assert.equal(w.s.get(kept.id), undefined);
   }
+});
+
+test('what a stolen key wrote is undone if not everyone may find it too, a few at a time (01 §8.1, 08 §12)', () => {
+  const MEMO: Definition = { name: 'memo', readers: ['author', 'body.to'], body: { type: 'object', fields: { to: { type: 'identity', index: ['exact'] } }, required: ['to'] } };
+  const w = world({ rollback: { batch: 1 } });
+  assert.ok(teach(w.s, MEMO).ok);
+  const memo = (ms: number) => record(nia, { kind: kindOf(MEMO), at: ms, body: { to: otto.identity } });
+  const mine = memo(1_000);
+  assert.equal(w.send(mine, 1_000), 'ok');
+  const theirs = [memo(60_000), record(nia, { at: 61_000, body: text('A scam.') }), memo(62_000)];
+  theirs.forEach((e, i) => assert.equal(w.send(e, 60_000 + i * 1_000), 'ok'));
+  assert.equal(w.send(stolen(50_000, 70_000), 70_000), 'ok');
+  assert.ok(w.s.get(mine.id));
+  for (const e of theirs) assert.equal(w.s.get(e.id), undefined);
 });
 
 test('since can be changed, and does nothing without revoked (01 §8.1)', () => {

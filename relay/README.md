@@ -152,13 +152,20 @@ proxy answer with a file of your own, before `handle @nostr`:
 - **Indexes:** one `terms` row per lookup value, by field, value, time, id, and
   by arrival. The rarest value drives the read. Text goes in FTS5, ranked by
   BM25.
+- **Hidden records** ([08 §12](../spec/08-queries.md#12-readers)), those with readers or
+  unlisted, are in none of those indexes. They have `terms` of their own, read only by
+  reader and kind, or by the unlisted value. So they count toward `maxRead`
+  only for those who may find them. Sorted by a body path, all that someone may find of
+  such a kind is sorted for each page. A search of it reads all they may find.
+  Best first, the store ranks all that matches, of other kinds too, by how many of the
+  words it has, not by BM25, and refuses if that's more than `maxRead`'s `set`.
 - **Arrival:** `meta.seq` ([02 §4.2](../spec/02-records.md#42-metaseq)) is the
   row number: the clock in microseconds, or one more than the last given,
   which the database keeps.
 - **Size, work and arrival:** `meta.bytes` and `meta.received` are columns, and `work` is a
   table, with a row for each record and algorithm, so another algorithm takes no other
   schema. Under 1,000 matches of a size, or of some bits of work, are found by an index. Otherwise SQL passes over what doesn't match, without
-  loading it, and says so, as that counts toward `maxRead`.
+  loading it, and says so, as that counts toward `maxRead`. Hidden records' work isn't in that index.
 - **Pages:** cursor = last sort value, `published` and id, so nothing repeats or skips,
   encrypted with a random key that the database keeps. A new database refuses the
   cursors of the one before. Each

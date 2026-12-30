@@ -835,13 +835,16 @@ export function namesValue(f: Filter, path: string, value: unknown): boolean {
   return isObject(v) ? v.$eq === value || (Array.isArray(v.$in) && within(v.$in, value)) : v === value;
 }
 
-/** The kinds a filter names with a condition on `kind` at its top level: the kind, or `$eq` or `$in` with it. */
-function kindsNamed(f: Filter): string[] {
-  const v = f.kind;
+/** The strings a filter names with a condition on a path at its top level: the string, or `$eq` or `$in` with it. */
+export function stringsNamed(f: Filter, path: string): string[] {
+  const v = f[path];
   if (typeof v === 'string') return [v];
   if (!isObject(v)) return [];
-  return [v.$eq, ...(Array.isArray(v.$in) ? v.$in : [])].filter((k) => typeof k === 'string');
+  return [v.$eq, ...(Array.isArray(v.$in) ? v.$in : [])].filter((x) => typeof x === 'string');
 }
+
+/** The kinds a filter names. */
+const kindsNamed = (f: Filter) => stringsNamed(f, 'kind');
 
 /** Every kind the filters of a query name, its subqueries' and includes' too: those that may be of records with readers (08 §12). */
 export function kindsAsked(q: Pick<Query, 'where' | 'include'>): string[] {

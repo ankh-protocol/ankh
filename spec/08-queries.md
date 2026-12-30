@@ -175,9 +175,8 @@ POST /query?after=<cursor>
 - No `next` means the end. Short or empty pages may still have `next`.
 - Cursors are opaque, URL-unreserved, valid for their query only. Relays MUST
   make them a position (sort value, `published` and `id`), not an offset.
-- That position may be of a record that whoever asks can't read (§12), as where
-  a relay stopped reading. So relays MUST encrypt it, or keep it and give a
-  random name for it. They MUST refuse a cursor of another query as `invalid`.
+- That position may be of a record that isn't sent, as where a relay stopped reading.
+  So relays MUST encrypt it, or keep it and give a random name for it. They MUST refuse a cursor of another query as `invalid`.
   `limit`, `fields` and `include` may change from page to page.
 - Records arriving before the position are missed; streams (§10) miss nothing.
 - Sorted by a relay's own field ([02 §4.8](02-records.md#48-a-relays-own)), a record
@@ -590,6 +589,10 @@ authenticated ([09 §7](09-authentication.md#7-relays)) as
 - To anyone else they don't exist: queries, subscriptions, counts,
   subqueries (§8 rule 2), and publish answers' `current`
   ([07 §2](07-relays.md#2-publishing-records)) leave them out.
+  Nor does anything else in an answer show that there is one: a page ends, and a
+  query is refused, where it would be without them, and they change no other
+  record's `meta.score`. Two things may still tell of one: a gap in `meta.seq`, and,
+  to whoever may read an old version, that the current one isn't sent.
   Records of kinds with `publish` `pass` go only to subscriptions
   authenticated as a reader.
 - **A filter matches them only if it names their kind**, with a top-level
@@ -627,6 +630,8 @@ at its top level:
   subqueries and includes alike.
 - An `$in` that is a subquery (§8) names the values it finds. It finds only what
   whoever asks could read, so it tells them nothing new.
+- As with readers, where a page ends, what is refused and other records'
+  `meta.score` MUST NOT show that there is one, but for what §12 excepts.
 - **It isn't an error.** What else a filter matches, it still matches, and what
   it leaves out isn't told, as that would show there is something.
 - Reading them needs no authentication for its own sake. A relay that asks for

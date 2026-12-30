@@ -2057,23 +2057,16 @@ without counting anything twice.
 **Whoever gets a cursor can't read where it is** ([08 §5](../spec/08-queries.md#5-paging)).
 
 - It's the place of the last record that a relay read, not the last it sent. A relay may
-  stop after so many records though it found nothing to send. If it stopped at someone's
-  private message, a readable cursor would give anyone its id and time.
+  stop after so many records though it found nothing to send. No relay may stop at a record
+  that [whoever asks may not find](#what-is-hidden-doesnt-count). But if one did by mistake,
+  a readable cursor would give anyone its id and time, and nobody would notice.
 - Encrypted with a key of the relay's own, it needs nothing kept for each page, and can be
   the same each time, so pages can be cached.
 - It's good for one query. In another, over records of one's own, it would show which of
-  them come after the hidden one.
+  them come after such a record.
 
 The cost: it's 400 characters long, or more if the sort value is long, which shows that
 value's length to within a power of two.
-
-**It doesn't hide that there was something to pass over.** An empty page with a `next` says so.
-Whoever has as many private records of their own as a relay reads for a page can ask for
-theirs and someone else's from some time on. Whether there's a `next` then tells if the other
-has a record since. If the page after it is empty, that record is hidden. Asking again with
-other times finds when it was made, to the millisecond. In a query sorted by a field,
-publishing records around the cursor narrows down the hidden value.
-That's [still open](todo.md#requests).
 
 ### One of each author
 
@@ -2218,6 +2211,34 @@ The cost: a side of many connections, such as a signer with many apps, needs a
 subscription for each, as each has its own identity and a request
 authenticates one. Without `readers`, one subscription would cover them all
 ([to do](todo.md#requests)).
+
+### What is hidden doesn't count
+
+**Where a page ends, and what a relay refuses, is as if records that whoever asks may not
+find weren't there** ([08 §12](../spec/08-queries.md#12-readers)).
+
+- Leaving them out of the answer isn't enough. A relay reads only so many records for a
+  page. If hidden ones count, Eve can publish as many private records as that, and ask for
+  hers and Ben's from some time on. Whether there's a `next` tells her if Ben has one since.
+  Asking again with other times finds when he made it, to the millisecond.
+- Sorted by a field, records published around the place where a page ended narrow down
+  a hidden value.
+- How well a record matches a search often goes by how many records have the word. With
+  hidden ones among them, everyone's `meta.score` tells which words those have.
+- It also keeps pages useful. On a relay with mostly private messages, the latest records of
+  all kinds would be one empty page after another.
+
+So the reference relay keeps hidden records apart, and reads them only by who may read them,
+or by their secret value.
+
+Some things may still tell of one:
+
+- **How long an answer takes,** as with any database that holds both.
+- **A gap in `meta.seq`.** The reference relay numbers records by its clock, so a gap shows
+  only between two that arrive in the same moment. One that was deleted leaves the same gap.
+- **An old version.** Someone who could read a record, and is no longer among its readers, still
+  finds the version they could read, but not as the current one. So they know that there's
+  a newer one. To hide that, a relay would have to tell them that the old one is current.
 
 ### Unlisted records, for those who share a secret
 

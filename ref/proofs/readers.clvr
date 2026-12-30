@@ -2,7 +2,7 @@
 // may not read, or that are unlisted.
 //
 // Identities, kinds, ids and values are distinct labels. It's of whole answers:
-// where a relay that reads only so much ends a page isn't here.
+// ref/test/hidden.test.ts checks where a relay that reads only so much ends a page.
 enum Names { None, And(val before: Names, val name: U64) }
 
 fun has(names: &Names, name: U64): Bool = when (names) {

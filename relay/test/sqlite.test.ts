@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createNobodyRecord, currentOf, DELETION_KIND, ERASURE_KIND, formatAddress, SIGNING_KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { createNobodyRecord, currentOf, DELETION_KIND, ERASURE_KIND, formatAddress, kindOf, SIGNING_KEY_KIND, MemoryBackend, rawCid, Store, utf8, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord, type Definition } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, teach, following, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -274,47 +274,110 @@ test('a page that reads its limit of records without finding enough ends short, 
   assert.deepEqual(all, mem.query(q).map((e) => e.id));
 });
 
-test('a cursor tells nothing of a record that whoever asks can\'t read, and outlives a restart (08 §5)', () => {
-  const [ann, ben] = [people[0]!, people[1]!];
+test('a cursor can\'t be read, is good for its query alone, and outlives a restart (08 §5)', () => {
+  const ann = people[0]!;
   const dir = mkdtempSync(join(tmpdir(), 'ankh-cursor-'));
   try {
     const open = () => {
       const backend = new SqliteBackend(join(dir, 'relay.db'));
-      return { backend, store: new Store(() => NOW, { backend, maxRead: { page: 5, set: 1_000 } }) };
+      return { backend, store: new Store(() => NOW, { backend }) };
     };
     const { backend, store } = open();
-    for (const d of [DEFINITIONS.notes, DEFINITIONS.statement]) teach(store, d);
-    const said = record(ann, { at: 1, body: text('For all.') });
-    const hidden = Array.from({ length: 12 }, (_, i) => record(ben, { kind: K.notes, slot: '', at: 100 + i, published: 100 + i }));
-    // Signatures, and bodies, are checked elsewhere.
-    for (const e of [ann.issue(0), said, ...hidden]) assert.ok(store.put(e).ok);
-    const q = { where: { published: { $gte: said.published } }, versions: 'all', limit: 3 };
+    teach(store, DEFINITIONS.statement);
+    const said = Array.from({ length: 8 }, (_, i) => record(ann, { at: 1 + i, body: text(`${i}`) })).reverse();
+    for (const e of [ann.issue(0), ...said]) assert.ok(store.put(e).ok);
+    const q = { where: { published: { $gte: said.at(-1)!.published } }, versions: 'all', limit: 3 };
     const { records, next } = store.page(q);
-    assert.deepEqual(records, []);
+    assert.deepEqual(records.map((e) => e.id), said.slice(0, 3).map((e) => e.id));
     assert.equal(store.page(q).next, next, 'the same each time');
     const bytes = Buffer.from(next!, 'base64url').toString('latin1');
-    for (const e of hidden) for (const x of [e.id, e.published]) assert.ok(!bytes.includes(x));
+    for (const x of [said[2]!.id, said[2]!.published]) assert.ok(!bytes.includes(x));
     const changed = `${next!.slice(0, 100)}${next![100] === 'A' ? 'B' : 'A'}${next!.slice(101)}`;
     for (const other of [{ where: { author: ann.identity } }, { sort: { published: 1 } }, { versions: 'current' }, { distinct: 'author' }, { accept: { cid: [] } }]) {
       assert.throws(() => store.page({ ...q, ...other }, { after: next }), { code: 'invalid', message: /for this query/ }, JSON.stringify(other));
     }
-    for (const same of [{ limit: 1 }, { fields: { id: 1 } }]) assert.deepEqual(store.page({ ...q, ...same }, { after: next }).records, []);
-    const readable = Buffer.from(JSON.stringify([hidden[0]!.published, hidden[0]!.id])).toString('base64url');
+    for (const same of [{ limit: 1 }, { fields: { id: 1 } }]) assert.equal(store.page({ ...q, ...same }, { after: next }).records[0]!.id, said[3]!.id);
+    const readable = Buffer.from(JSON.stringify([said[2]!.published, said[2]!.id])).toString('base64url');
     for (const after of [changed, readable]) assert.throws(() => store.page(q, { after }), { code: 'invalid' });
     backend.close();
 
     const again = open();
-    const found: unknown[] = [];
-    for (let after = next; after; ) {
-      const p = again.store.page(q, { after });
-      found.push(...p.records.map((e) => e.id));
-      after = p.next;
-    }
-    assert.deepEqual(found, [said.id]);
+    assert.deepEqual(again.store.page(q, { after: next }).records.map((e) => e.id), said.slice(3, 6).map((e) => e.id));
     again.backend.close();
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test('how well a record matches a search doesn\'t depend on records that whoever asks may not find (08 §12)', () => {
+  const [ann, ben] = [people[0]!, people[1]!];
+  const open = Array.from({ length: 6 }, (_, i) => record(ann, { at: i, body: text(i === 1 ? 'the rare word, and more of it' : 'a common word') }));
+  // Of a kind with readers, whose text is indexed.
+  const definition = { ...DEFINITIONS.statement, name: 'example-letter', readers: ['author'] };
+  const letters = Array.from({ length: 30 }, (_, i) => record(ben, { kind: kindOf(definition), at: 100 + i, body: text('rare rare rare') }));
+  const [without, among] = [[], letters].map((more) => {
+    const store = new Store(() => NOW, { backend: new SqliteBackend(':memory:') });
+    for (const d of [DEFINITIONS.statement, definition]) assert.deepEqual(teach(store, d), { ok: true });
+    for (const e of [ann.issue(0), ben.issue(0), ...more, ...open]) assert.ok(store.put(e).ok);
+    return store;
+  }) as [Store, Store];
+  const q = { where: { $text: 'word rare' }, sort: { 'meta.score': -1 }, fields: { id: 1, 'meta.score': 1 } };
+  const sent = without.page(q).records;
+  assert.equal(sent.length, 1);
+  assert.deepEqual(among.page(q).records, sent);
+  assert.equal(among.page({ where: { kind: kindOf(definition), $text: 'rare' }, limit: 50 }, { viewer: ben.identity }).records.length, 30);
+});
+
+test('naming hidden kinds costs no more than the query says, and the rest is still found by what is rarest (08 §12)', () => {
+  const [ann, ben] = [people[0]!, people[1]!];
+  const body = { type: 'object', fields: { at: { type: 'string', max: 100, index: ['exact'] }, price: { type: 'integer', index: ['sort'] }, title: { type: 'string', max: 100, index: ['text'] } }, required: ['at'] } as const;
+  const drops = Array.from({ length: 20 }, (_, i) => ({ name: `example-drop-${i}`, slot: { type: 'string' }, unlisted: 'body.at', body }) as unknown as Definition);
+  const [open, memo] = [{ name: 'example-open', slot: { type: 'string' }, body }, { name: 'example-memo', slot: { type: 'string' }, readers: ['author'], body }] as unknown as [Definition, Definition];
+  const backend = new SqliteBackend(':memory:');
+  let ran = 0;
+  const prepare = backend.db.prepare.bind(backend.db);
+  backend.db.prepare = (sql: string) => {
+    const st = prepare(sql);
+    for (const how of ['all', 'get', 'iterate'] as const) {
+      const f = st[how].bind(st) as (...x: unknown[]) => never;
+      st[how] = (...x: unknown[]) => (ran++, f(...x));
+    }
+    return st;
+  };
+  const store = new Store(() => NOW, { backend, maxRead: { page: 50, set: 100 } });
+  for (const d of [open, memo, ...drops]) assert.deepEqual(teach(store, d), { ok: true });
+  for (const e of [ann.issue(0), ben.issue(0)]) assert.ok(store.put(e).ok);
+  const made = (kind: string, slot: string, title = 'common', who = ann) => record(who, { kind, slot, at: Number(slot), published: Number(slot), body: { at: 'here', price: Number(slot), title } });
+  backend.transaction(() => {
+    // Enough to be past what a plan counts up to.
+    const one = made(kindOf(open), '0');
+    for (let i = 0; i < 1_500; i++) assert.ok(store.put({ ...one, id: rawCid(utf8(`${i}`)), slot: `${i}`, published: at(i), updated: at(i), body: { ...one.body, price: i } }).ok);
+  });
+  const [rare, mine] = [made(kindOf(open), '2000', 'rare'), made(kindOf(memo), '2001', 'rare')];
+  const older = made(kindOf(memo), '1', 'rare', ann);
+  for (const e of [rare, mine, older]) assert.ok(store.put(e).ok);
+
+  const kinds = drops.map(kindOf);
+  const cost = (q: unknown) => {
+    ran = 0;
+    assert.deepEqual(store.page(q), { records: [] });
+    return ran;
+  };
+  const places = Array.from({ length: 200 }, (_, i) => `place ${i}`);
+  for (const sort of [{ published: -1 }, { 'body.price': 1 }]) {
+    const few = cost({ where: { kind: { $in: kinds.slice(0, 1) }, 'body.at': { $in: places } }, sort });
+    assert.ok(cost({ where: { kind: { $in: kinds }, 'body.at': { $in: places } }, sort }) < few + 100, 'not a lookup for each kind and value');
+  }
+  cost({ where: { kind: { $in: kinds }, 'body.at': { $in: places }, id: rare.id } });
+
+  // At once, not after pages of what doesn't match, in every order.
+  for (const [sort, ids] of [[{ published: -1 }, [mine, rare, older]], [{ published: 1 }, [older, rare, mine]], [{ 'body.price': 1 }, [older, rare, mine]], [{ 'body.price': -1 }, [mine, rare, older]], [{ 'meta.seq': 1 }, [rare, mine, older]]] as const) {
+    const q = { where: { kind: { $in: [open, memo].map(kindOf) }, $text: 'rare' }, sort };
+    assert.deepEqual(store.page(q, { viewer: ann.identity }).records.map((e) => e.id), ids.map((e) => e.id), JSON.stringify(sort));
+    const first = store.page({ ...q, limit: 1 }, { viewer: ann.identity });
+    assert.deepEqual(store.page(q, { viewer: ann.identity, after: first.next }).records.map((e) => e.id), ids.slice(1).map((e) => e.id), JSON.stringify(sort));
+  }
+  backend.close();
 });
 
 test('a deleted address can\'t come back, and the current version is kept as versions arrive and go', () => {
@@ -383,7 +446,7 @@ test('a split count reads no record, however many there are, and only ids and ti
     assert.ok(count > 4 && ranges.length > 1);
     assert.equal(ranges.reduce((n, r) => n + r.count, 0), count);
   }
-  const plan = backend.db.prepare("EXPLAIN QUERY PLAN SELECT r.tie AS id, r.updated, r.kind FROM records r INDEXED BY records_updated WHERE 1 AND (r.expires IS NULL OR r.expires > ?) AND r.current = 1 AND r.kind IN (?) AND r.updated >= ? ORDER BY r.updated, r.tie").all('', '', '') as { detail: string }[];
+  const plan = backend.db.prepare("EXPLAIN QUERY PLAN SELECT r.tie AS id, r.updated FROM records r INDEXED BY records_updated WHERE 1 AND r.hidden = 0 AND (r.expires IS NULL OR r.expires > ?) AND r.current = 1 AND r.kind IN (?) AND r.updated >= ? ORDER BY r.updated, r.tie").all('', '', '') as { detail: string }[];
   assert.deepEqual(plan.map((p) => p.detail), ['SEARCH r USING COVERING INDEX records_updated (updated>?)']);
 });
 
@@ -398,8 +461,8 @@ test('a page starts where the last one ended, without reading what came before a
   };
   const position = { value: 'x', published: 'z', id: 'y' };
   const wheres = [{}, { kind: K.statement }, { kind: { $in: [K.statement, K.essay] } }];
-  for (const where of wheres) for (const sort of ['published', 'updated']) for (const dir of [1, -1] as const) [...backend.scan({ where, versions: 'current', sort, dir, after: position, now: '' }).rows];
-  for (const dir of [1, -1] as const) [...backend.scan({ where: {}, versions: 'current', sort: 'body.price', dir, after: position, now: '' }).rows];
+  for (const where of wheres) for (const sort of ['published', 'updated']) for (const dir of [1, -1] as const) [...backend.scan({ where, versions: 'current', sort, dir, after: position, now: '', opens: [] }).rows];
+  for (const dir of [1, -1] as const) [...backend.scan({ where: {}, versions: 'current', sort: 'body.price', dir, after: position, now: '', opens: [] }).rows];
   const pages = [...asked].filter((sql) => sql.includes('AS sv'));
   assert.ok(pages.length >= 10 && pages.some((sql) => sql.includes('t.value AS sv')));
   for (const sql of pages) {
