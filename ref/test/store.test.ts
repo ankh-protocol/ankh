@@ -444,6 +444,7 @@ test('expired records are refused and stop being served', () => {
   now = T0 + 30_000;
   assert.equal(live.query({ where: { kind: K.typing } }).length, 0);
   assert.equal(live.get(typing.id), undefined);
+  assert.equal(code(live.publish(typing)), 'expired', 'not a duplicate, though it was never dropped');
   assert.equal(code(live.publish(ev({ kind: K.typing, at: 1, expires: 20_000, body: {} }))), 'expired');
 });
 

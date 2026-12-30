@@ -723,10 +723,11 @@ export class Store {
     return this.deletersOf(e).some(named) || (d !== undefined && canDelete(d) && named(e.author));
   }
 
-  /** What the store answers to a record it has. If it came with more work by an algorithm this time, it keeps that proof (02 §7). */
+  /** What the store answers to a record it has. One that has expired is as if it were gone (04 §4), though it's dropped only later. If it came with more work by an algorithm this time, it keeps that proof (02 §7). */
   private had(e: AnkhRecord): PutResult | undefined {
     const row = this.backend.get(e.id);
     if (!row) return undefined;
+    if (this.isExpired(row.record)) return { ok: false, code: 'expired', message: 'the record has expired' };
     for (const [alg, proof] of Object.entries(e.work ?? {})) {
       if (proof === row.record.work?.[alg]) continue;
       const bits = workOf(e, alg);
