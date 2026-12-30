@@ -67,13 +67,13 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCode
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Expose-Headers': 'Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge',
+  'Access-Control-Expose-Headers': '*',
 };
 
 const PREFLIGHT = {
   ...CORS,
-  'Access-Control-Allow-Methods': 'GET, HEAD, PUT, POST, DELETE',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match',
+  'Access-Control-Allow-Methods': '*',
+  'Access-Control-Allow-Headers': '*, Authorization',
   'Access-Control-Max-Age': '86400',
 };
 

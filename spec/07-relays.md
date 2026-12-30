@@ -72,11 +72,12 @@ Relays MUST allow cross-origin requests to every endpoint
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)):
 
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
-  `Access-Control-Expose-Headers: Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge`.
+  `Access-Control-Expose-Headers: *`.
 - `OPTIONS` → `204` with `Access-Control-Allow-Origin: *`,
-  `Access-Control-Allow-Methods: GET, HEAD, PUT, POST, DELETE`,
-  `Access-Control-Allow-Headers: Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match`,
+  `Access-Control-Allow-Methods: *`,
+  `Access-Control-Allow-Headers: *, Authorization`,
   `Access-Control-Max-Age: 86400`.
+- `Authorization` is named as `*` doesn't cover it.
 - No cookies; auth is a header ([09 §7](09-authentication.md#7-relays)). A
   `GET` without it needs no preflight.
 

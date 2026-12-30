@@ -115,7 +115,7 @@ test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async 
   assert.equal((await s.call('POST', `/files/${file.cid}`)).status, 405);
   const pre = await s.call('OPTIONS', `/files/${file.cid}`);
   assert.equal(pre.status, 204);
-  assert.match(pre.headers.get('access-control-allow-methods')!, /PUT/);
+  assert.equal(pre.headers.get('access-control-allow-methods'), '*');
 });
 
 test('an extension says the type, whatever the uploader did (14 §2.1)', async (t) => {

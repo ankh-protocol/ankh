@@ -98,8 +98,8 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     for (const m of ['accept', 'meta', 'operator']) assert.ok(!(m in info.body), m);
     const pre = await r.call('/query', { method: 'OPTIONS' });
     assert.equal(pre.status, 204);
-    assert.match(pre.headers.get('access-control-allow-headers')!, /Authorization/);
-    assert.equal(pre.headers.get('access-control-allow-methods'), 'GET, HEAD, PUT, POST, DELETE');
+    assert.equal(pre.headers.get('access-control-allow-headers'), '*, Authorization');
+    assert.equal(pre.headers.get('access-control-allow-methods'), '*');
     assert.equal((await r.call('/nothing')).status, 404);
     // A subscription is a query asked for as a stream, with no endpoint of its own (08 §10).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
@@ -656,7 +656,7 @@ test('answers offer another url challenge before what let an identity through en
     const offer = offered(page)!;
     assert.ok(offer.startsWith(`${url}/challenges/`));
     assert.match(page.headers.get('cache-control')!, /private/);
-    assert.match(page.headers.get('access-control-expose-headers')!, /Ankh-Challenge/);
+    assert.equal(page.headers.get('access-control-expose-headers'), '*');
     assert.equal(offered(await r.call(queryTarget('/count', where), { headers: auth(kim) })), offer);
     const stream = await fetch(url + queryTarget('/query', where), { headers: { ...auth(kim), Accept: 'text/event-stream' } });
     assert.equal(offered(stream), offer);

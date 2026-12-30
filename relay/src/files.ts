@@ -70,7 +70,7 @@ const MEDIA_TYPE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Expose-Headers': 'Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate',
+  'Access-Control-Expose-Headers': '*',
 };
 /** What's kept for someone is for them alone (14 §5). */
 const PRIVATE = { 'Cache-Control': 'no-store' };

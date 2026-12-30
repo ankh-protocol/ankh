@@ -14,7 +14,7 @@ import { importNow } from './live.ts';
 /** The CORS headers relays send with every response (07 §1.4). */
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Expose-Headers': 'Location, ETag, Accept-Ranges, Content-Length, Content-Range, Retry-After, WWW-Authenticate, Accept-Encoding, Ankh-Challenge',
+  'Access-Control-Expose-Headers': '*',
 };
 
 /** An error as relays answer one (07 §1.6). */
@@ -30,8 +30,8 @@ function definition(request: Request, url: URL, kinds: Kind[]): Response {
       status: 204,
       headers: {
         ...CORS,
-        'Access-Control-Allow-Methods': 'GET, POST, DELETE',
-        'Access-Control-Allow-Headers': 'Authorization, Content-Type, Content-Encoding, Range, If-Range, If-None-Match',
+        'Access-Control-Allow-Methods': '*',
+        'Access-Control-Allow-Headers': '*, Authorization',
         'Access-Control-Max-Age': '86400',
       },
     });

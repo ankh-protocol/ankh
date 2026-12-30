@@ -1524,6 +1524,20 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 Rejected: WebSockets, which can't be cached, need their own framing and
 auth, and push people to build gateways.
 
+### CORS allows everything
+
+**Relays answer `*` for origins, methods and headers alike**
+([07 §1.4](../spec/07-relays.md#14-cors)).
+
+- Listing them protects no one. Any origin is let in, and with no cookies, a page
+  can only act as someone who gave it a token.
+- Lists go stale. Uploads could be resumed by every app but those on the web, as
+  `PATCH` and its headers weren't listed.
+- `*` works only for requests without cookies, and with `Access-Control-Allow-Origin: *`
+  so does everything else.
+- Browsers do let `*` cover `Authorization`, though the standard says it doesn't. It's
+  named so that nothing depends on which of them changes.
+
 ### Answers link to their schemas
 
 **A `Link` header on each JSON answer says where its JSON Schema is, and
