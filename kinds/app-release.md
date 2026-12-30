@@ -178,10 +178,11 @@ A release that turns out to be harmful is edited to have `state` `withdrawn`, an
 `content` that says why.
 
 - **It's for good**: whatever is published at its address after that, the
-  withdrawn one stays current
+  release stays withdrawn
   ([03 §6.1](../spec/03-definitions.md#61-ratchet)), so whoever steals a key
-  can't bring it back. One withdrawn by mistake is published again as a new
-  version.
+  can't bring it back on a relay that has the withdrawal. They can still change
+  what `content` says. One withdrawn by mistake is published again as a new
+  version of the app.
 - Clients MUST NOT offer it, or update to it.
 - Those that have it installed SHOULD tell the user, and offer the latest.
 

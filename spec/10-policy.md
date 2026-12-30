@@ -116,7 +116,9 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
   with `rate-limited`.
 - After `keep`, the relay may drop a record. That deletes nothing: it's taken
   again if someone publishes it. An address goes with all its versions, by the
-  rule of its current one, counting from when the last of them arrived.
+  rule of its current one, counting from when the last of them arrived, and with
+  them how far along its `ratchet` it was
+  ([03 §6.1](03-definitions.md#61-ratchet)).
 - `keep` never drops records that delete others, key records or `homes`
   ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records)).
 - Without `keep`, a relay drops no record for its age.

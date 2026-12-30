@@ -300,6 +300,23 @@ Rejected: working the state out from every version, revoked if any said so.
 Every lookup had to ask for them all, and one that forgot would miss
 a revocation only in the rarest case.
 
+### A ratchet holds a field, not the record
+
+**A version further along is current, and of those equally far, the latest is**
+([03 §6.1](../spec/03-definitions.md#61-ratchet)). So relays that have the same
+versions agree, in whatever order they came.
+
+Rejected:
+
+- A `freeze`: a filter in the definition, and no edits after a version that
+  matches it. "After" is the order in which versions arrived, and that differs
+  between relays: with two that match, each would keep the one it got first, for
+  good. By date, the latest of them is what a ratchet gives, and with the earliest,
+  a backdated one replaces what was frozen. A filter also has no steps, such as
+  placed, shipped and delivered.
+- Relays keeping for good whatever has moved along a ratchet, as they do key
+  records. Any kind can have one, so anyone could get around a relay's `keep`.
+
 ## Records
 
 ### Records, not events

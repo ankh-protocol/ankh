@@ -47,7 +47,7 @@ never published by itself, only in a [Room record](room-record.md).
 - **To edit** it, send a new version
   ([04 §1.1](../spec/04-versions.md#11-editing)).
 - **To delete** it, send a version with `state` `deleted`, `content` `""` and no
-  other field but `locator`. It stays the current version, whatever comes after.
+  other field but `locator`. The message stays deleted, whatever comes after.
   Clients MUST then drop what the others said. Relays still hold those,
   encrypted, unless they're deleted too
   ([Deleting](room-record.md#deleting)).

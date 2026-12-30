@@ -606,6 +606,12 @@ An address can only move forward: the version whose value is last in `values`
 is current ([04 §1](04-versions.md#1-addresses-and-versions)), whatever the
 dates. So an order delivered stays delivered, and a key revoked stays revoked.
 
+- **Only that field is held.** Of versions equally far along, the latest is
+  current, so the rest of the record can still be edited.
+- **A relay goes by the versions it has.** One that drops an address
+  ([10 §1.1](10-policy.md#11-which-records-it-takes)) takes any version there
+  again, even one from before the field moved.
+
 `true` goes on a `string` with `values`, in an addressable kind, and on one
 field at most.
 
