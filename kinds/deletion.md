@@ -31,7 +31,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 | --- | --- | --- | --- |
 | `ids` | `array` of `id` | no | Records without a slot to delete, by id, up to 256 |
 | `addresses` | `array` of `address` | no | Addresses to delete, up to 256, with every version there up to the deletion's `published` |
-| `content` | `string` | no | Why, for people |
+| `content` | `string` | no | Why, for people, up to 1,000 characters |
 
 It has `ids`, `addresses` or both.
 
@@ -76,7 +76,7 @@ The exact definition, whose hash is the kind's id
         "of": { "type": "address", "deletes": true },
         "min": 1, "max": 256, "unique": true
       },
-      "content": { "type": "string" }
+      "content": { "type": "string", "max": 1000 }
     },
     "requiredAny": [["ids", "addresses"]]
   }

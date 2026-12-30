@@ -123,7 +123,8 @@
               "unique": true
             },
             "content": {
-              "type": "string"
+              "type": "string",
+              "max": 1000
             }
           },
           "requiredAny": [
@@ -134,7 +135,7 @@
           ]
         }
       },
-      "id": "bafkreihdbxnjbzamofe5g256oy4xutmppz6is4hnibiokmzwcnsx4ffnk4",
+      "id": "bafkreifu42hxdoiuicxlqbmy4itqp66cr5sd3knryth5lumcslsf3fumkm",
       "indexes": {}
     },
     {

@@ -108,7 +108,7 @@ say who may. The kind `deletion` is for only deleting:
         "of": { "type": "address", "deletes": true },
         "min": 1, "max": 256, "unique": true
       },
-      "content": { "type": "string" }
+      "content": { "type": "string", "max": 1000 }
     },
     "requiredAny": [["ids", "addresses"]]
   }

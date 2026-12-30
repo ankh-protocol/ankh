@@ -194,7 +194,7 @@ export const DELETION_DEFINITION: Definition = {
     fields: {
       ids: { type: 'array', of: { type: 'id', deletes: true }, min: 1, max: 256, unique: true },
       addresses: { type: 'array', of: { type: 'address', deletes: true }, min: 1, max: 256, unique: true },
-      content: { type: 'string' },
+      content: { type: 'string', max: 1000 },
     },
     requiredAny: [['ids', 'addresses']],
   },
