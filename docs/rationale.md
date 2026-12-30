@@ -2857,6 +2857,10 @@ strings** ([03 §5.10](../spec/03-definitions.md#510-url),
 - Hashtags have what Twitter's do besides letters and digits, such as the
   zero-width non-joiner that Persian words need and the middle dot of Japanese
   and Catalan ones. Without them, those tags couldn't be written.
+- NIP-19 gives no order for what's in an `naddr`, so libraries differ, and one
+  article on Nostr would have two threads of comments. Ascending is what most of them
+  write, and what's [proposed for NIP-19](https://github.com/nostr-protocol/nips/pull/2590).
+  Relays don't check it, as they know nothing of Nostr's identifiers.
 
 ### Mentions, up to 128
 

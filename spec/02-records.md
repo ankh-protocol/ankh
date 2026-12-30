@@ -488,6 +488,10 @@ URIs compare as strings, so queries and joins use them as they are
 each too: URLs as in [03 §5.10](03-definitions.md#510-url), without a fragment; Nostr
 events, addresses and people as `nostr:note1…`, `nostr:naddr1…` and
 `nostr:npub1…`, with no relays in them (not `nevent1…` or `nprofile1…`).
+An `naddr1…` has exactly three TLVs
+([NIP-19](https://github.com/nostr-protocol/nips/blob/master/19.md#shareable-identifiers-with-extra-metadata)),
+in ascending order of type: 0, the `d` tag; 2, the author; and 3, the kind. Libraries
+write them in different orders, so clients MUST write one anew before they put it in a record.
 
 What else a record knows of a URI, such as where to find it, goes beside it, in
 [References](../kinds/fields.md#references).
