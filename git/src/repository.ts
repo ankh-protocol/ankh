@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  encodeRepositoryManifest, formatAddress, gitFile, packsToMerge, parseAccount, parseAddress, parseLink, parseRepositoryManifest, relaysOf, REPOSITORY_KIND, REPOSITORY_STATE_KIND,
+  encodeRepositoryManifest, formatAddress, gitFile, MAX_PACKS, packsToMerge, parseAccount, parseAddress, parseLink, parseRepositoryManifest, relaysOf, REPOSITORY_KIND, REPOSITORY_STATE_KIND,
   type AnkhRecord, type Body, type GitFile, type GitPack, type RepositoryManifest,
 } from '../../ref/src/index.ts';
 import { git, gitLines, gitSays, gitText, isWhole, objectsIn, present, setting, unpack } from './git.ts';
@@ -16,6 +16,8 @@ import type { Signs } from './signer.ts';
 const PACK_TYPE = 'application/x-git-packed-objects';
 /** How many packs are fetched ahead of the one being unpacked. */
 const AHEAD = 6;
+/** The most packs before some are merged. A test sets it lower, as each push takes seconds. */
+const MOST_PACKS = Number(process.env.ANKH_TEST_MOST_PACKS) || MAX_PACKS;
 /** How often a push starts again because someone else's came first. */
 const MAX_TRIES = 5;
 
@@ -246,7 +248,7 @@ export class Repository {
     const want = [...new Set(changes.map((c) => c.to).filter((x): x is string => x !== undefined && !there.has(x)))];
     let packs = [...before, ...(want.length ? await pack(want, [...(await present(there))]) : [])];
 
-    const merge = packsToMerge(packs);
+    const merge = packsToMerge(packs, MOST_PACKS, MOST_PACKS / 2);
     if (merge) {
       try {
         const old = packs.slice(merge.start, merge.end);

@@ -65,4 +65,4 @@ relay's URL. Only who has a key of that identity can push
 Pushes from shallow clones are refused.
 
 `npm test` runs Git with it, against relays and a signer. It
-takes some two minutes, and needs `openssl`.
+needs `openssl`.

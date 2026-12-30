@@ -1,0 +1,8 @@
+{
+  "name": "@ankh/all",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/test.ts"
+  }
+}

@@ -39,7 +39,10 @@ const gates: Gatekeeper[] = [];
 /** How many files were asked of the relays for them. */
 let downloads = 0;
 
+/** Set to merge packs sooner than after the hundred that it takes. */
+let mostPacks = '';
 const environment = (who: string) => ({
+  ANKH_TEST_MOST_PACKS: mostPacks,
   PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: join(dir, who), XDG_DATA_HOME: join(dir, who, 'data'), ANKH_SIGNER_SOCKET: join(dir, `${who}.sock`),
   NODE_EXTRA_CA_CERTS: join(dir, 'cert.pem'), GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0',
 });
@@ -189,17 +192,19 @@ test('of two who push at once, the second is told to fetch, and loses nothing', 
   assert.ok(both.some((b) => b.status === 'fulfilled'));
 });
 
-test('many pushes are merged into few packs, and whoever is behind fetches only what is new', { timeout: 600_000 }, async () => {
+test('many pushes are merged into few packs, and whoever is behind fetches only what is new', async (t) => {
+  mostPacks = '6';
+  t.after(() => (mostPacks = ''));
   await repository('many');
-  for (let i = 0; i < 103; i++) {
+  for (let i = 0; i < 7; i++) {
     await commit('heidi', 'many', 'log.txt', `${i}\n`);
     await git('heidi', 'many', 'push', '-q', 'origin', 'main');
   }
   const [state] = await stored(REPOSITORY_STATE_KIND, 'many');
   const { packs } = await manifestOf(state!);
-  assert.ok(packs.length > 50 && packs.length < 60, `${packs.length} packs`);
+  assert.equal(packs.length, 5, 'the first four of eight are one');
   await git('heidi', '.', 'clone', '-q', remoteOf('many'), 'many-3');
-  assert.equal(await git('heidi', 'many-3', 'rev-list', '--count', 'HEAD'), '104');
+  assert.equal(await git('heidi', 'many-3', 'rev-list', '--count', 'HEAD'), '8');
   await git('heidi', 'many-3', 'fsck', '--strict');
 
   await commit('heidi', 'many', 'log.txt', 'the last\n');

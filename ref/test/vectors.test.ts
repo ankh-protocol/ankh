@@ -25,7 +25,8 @@ import { newStore } from './helpers.ts';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../vectors/${name}`, import.meta.url), 'utf8'));
 
-test('vectors reproduce byte for byte', () => {
+// They're made with the store in memory, so another backend has nothing to add.
+test('vectors reproduce byte for byte', { skip: !!process.env.ANKH_BACKEND }, () => {
   for (const [name, data] of Object.entries(buildVectors())) {
     assert.deepEqual(JSON.parse(JSON.stringify(data)), read(name), `${name} is stale: run npm run vectors`);
   }

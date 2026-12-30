@@ -48,6 +48,7 @@ invalid) is part of the design, and worth getting right now.
 | `docs/several-relays.md` | How to read from several relays fast, and sync apps and relays |
 | `docs/secret-ankh.md` | How to draw and read the picture that an identity is kept as |
 | `docs/todo.md` | What's open, and only that |
+| `scripts/` | What runs the checks |
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
@@ -92,16 +93,27 @@ A change to the protocol is one commit that leaves everything agreeing:
 ## Checks
 
 Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `git/` and
-`containers/` runs with no build step. The others import from `ref/`, so install its dependencies first.
+`containers/` runs with no build step.
 
 ```sh
-(cd ref && npm ci && npm test && npm run check)
-(cd relay && npm ci && npm test && npm run test:ref && npm run check)
-(cd push && npm ci && npm test && npm run check)
-(cd git && npm ci && npm test && npm run check)
-(cd containers && npm ci && npm test && npm run check)
-(cd site && npm ci && npm run build && npm run check)   # fails on broken links or headings
+npm test                 # in the repository's root: all that a change could have broken
+npm test git             # only the checks with this in their names
+npm test -- --list       # what would run
+npm test -- --all        # also what passed before
 ```
+
+It runs each test file, type check and the site's build, unless it passed before with
+the same files: its own, those it imports, those it names by a relative path, and the
+locked versions of packages. So there's no choosing what to run. All worktrees share
+what passed, so after a rebase or a merge only what that changed runs. It installs
+dependencies too, whenever a lock file changes.
+
+- `scripts/test.ts` finds what a test needs by reading it, so a test names a file by a
+  path relative to its own. One made any other way isn't seen, and its changes wouldn't
+  run the test.
+- A test that takes over ten seconds is one to make smaller. What takes long is mostly
+  signing as a root, so share identities, and what a test needs a hundred of can be
+  fewer if the number is an argument.
 
 Numbers in the text come from these. Run them again if what they measure changed:
 
@@ -114,13 +126,10 @@ Numbers in the text come from these. Run them again if what they measure changed
 | `npm run measure` in `ref/` | JSON, compressed, against a binary layout |
 | `npm run bench` in `relay/` | How long the relay takes |
 
-For a protocol change run all six. For Markdown alone, `site/`'s, and
-`ref/`'s tests too if it's in `spec/`, `kinds/` or `docs/index.md`, as they
-read those.
-
 ## Before a commit
 
-- Only what the project needs goes in. Screenshots, test scripts, logs and
+- `npm test` passes.
+- Only what the project needs goes in. Screenshots, scripts to try something, logs and
   drafts are made outside the repository, such as in `/tmp`.
 - Stage files by name, never with `git add -A` or `git add .`, and read
   `git diff --cached --stat` before committing.

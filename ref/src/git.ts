@@ -105,11 +105,11 @@ export function parseRepositoryManifest(bytes: Uint8Array, ref: GitFile): Reposi
 /**
  * Which packs to make into one, from the one at `start` to before `end`, or undefined if there are few enough
  * (kinds/repository-state.md#merging-packs): of all but the last, those from the first that isn't larger than all
- * after it together, so that what's large is seldom sent again.
+ * after it together, so that what's large is seldom sent again. Tests have other numbers, to get there sooner.
  */
-export function packsToMerge(packs: readonly Pick<GitPack, 'size'>[]): { start: number; end: number } | undefined {
-  if (packs.length <= MAX_PACKS) return undefined;
-  const end = packs.length - RECENT_PACKS;
+export function packsToMerge(packs: readonly Pick<GitPack, 'size'>[], most = MAX_PACKS, recent = RECENT_PACKS): { start: number; end: number } | undefined {
+  if (packs.length <= most) return undefined;
+  const end = packs.length - recent;
   // One alone would only be itself again.
   let start = end - 2;
   // All the way back, as one that's a little larger than the next mustn't keep many small ones apart.
