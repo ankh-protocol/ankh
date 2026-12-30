@@ -9,7 +9,7 @@ import { createFileSecret } from '../src/files.ts';
 import { ERROR_STATUS } from '../src/http.ts';
 import { LIMIT_FLOORS } from '../src/info.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { ALL_DEFINITIONS, checkDefinition, checkValue, DEFINITION_SCHEMA, kindOf, MIN_SEALED, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition, type Type } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, checkDefinition, checkValue, DEFINITION_SCHEMA, kindOf, MIN_SEALED, PROTOCOL_DEFINITIONS, publishOf, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition, type Type } from '../src/kinds.ts';
 import { CORE_META } from '../src/query.ts';
 import { MEMBERS } from '../src/record.ts';
 import { SCHEMAS } from '../src/schemas.ts';
@@ -180,12 +180,21 @@ test('every example of a record is of its kind, but for what it shortens', () =>
 
 test('All kinds lists the kinds there are, and each standard one has a page with the fields of its definition (kinds/README.md)', () => {
   const index = read('kinds/README.md');
-  const listed = (heading: string) => {
-    const from = index.indexOf(`\n## ${heading}\n`);
-    return [...index.slice(from, index.indexOf('\n## ', from + 1)).matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]);
-  };
-  assert.deepEqual(listed("The protocol's kinds"), Object.keys(PROTOCOL_DEFINITIONS));
-  assert.deepEqual(listed('Standard kinds'), Object.keys(STANDARD_DEFINITIONS));
+  const [standard, protocol] = index.split("\n## The protocol's kinds\n") as [string, string];
+  assert.deepEqual([...protocol.matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]), Object.keys(PROTOCOL_DEFINITIONS));
+  const rows = [...standard.matchAll(/^\| \[`([a-z-]+)`\]\(([a-z-]+)\.md\) \| .* \| (.*) \|$/gm)];
+  assert.deepEqual(rows.map((m) => m[1]), Object.keys(STANDARD_DEFINITIONS));
+  for (const [, name, page, readers] of rows) {
+    assert.equal(page, name);
+    const d = STANDARD_DEFINITIONS[name!]!;
+    const hidden = d.readers !== undefined || publishOf(d) === 'refuse' || /"type":"(encrypted|sealed|ciphertext)"/.test(JSON.stringify(d.body));
+    assert.equal(readers !== 'everyone', hidden, `who reads a ${name}`);
+  }
+  // The site has them in the same groups.
+  const groups = [...standard.matchAll(/^(?:## (.+)|\| \[`([a-z-]+)`\].*)$/gm)].map((m) => m[1] ?? m[2]!);
+  const site = read('site/src/site.ts');
+  const contents = site.slice(site.indexOf(`{ part: '${groups[0]}'`), site.indexOf("name: 'Guides'"));
+  assert.deepEqual([...contents.matchAll(/part: '([^']+)'|kind\('([a-z-]+)'/g)].map((m) => m[1] ?? m[2]!), groups);
   const own = read('spec/03-definitions.md');
   assert.deepEqual([...own.slice(own.indexOf('## 9. ')).matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]), Object.keys(PROTOCOL_DEFINITIONS));
 

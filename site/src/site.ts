@@ -45,6 +45,8 @@ export interface Section {
   about: string;
   /** Its pages from the repository's Markdown, in reading order. The tools have none: tools.ts lists them. */
   contents: (Part | Page)[];
+  /** Whether its parts are folded in the sidebar, but for the one that's open: for a section with many pages. */
+  folds?: true;
 }
 
 const spec = (name: string, sign: SignName): Page => ({ src: `spec/${name}.md`, path: `/spec/${name}/`, sign });
@@ -92,75 +94,85 @@ export const SECTIONS: Section[] = [
     sign: 'Y3',
     realm: 'bloom',
     about: 'What people make with it: posts, reactions, private rooms, websites. Anyone can add more.',
+    folds: true,
     contents: [
       { src: 'kinds/README.md', path: '/kinds/', sign: 'Y3', adds: 'examples' },
+      { part: 'For every kind' },
       kind('design', 'C19'),
       kind('fields', 'M20'),
       kind('media', 'Y7'),
-      { part: 'Social' },
+      kind('feeds', 'N35A'),
+      { part: 'People' },
       kind('profile', 'D2'),
       kind('user-status', 'N5'),
       kind('follow', 'D54'),
-      kind('mute', 'D35'),
-      kind('muted-words', 'A2'),
-      kind('report', 'A26'),
-      kind('standing', 'P6'),
-      kind('label', 'R8'),
+      kind('private-follow', 'M18'),
+      kind('topic-follow', 'M8'),
+      kind('linked-account', 'F36'),
+      kind('account-check', 'D10'),
+      kind('known-accounts', 'E14'),
+      { part: 'Posts' },
       kind('post', 'G36'),
-      kind('highlight', 'N8'),
       kind('article', 'M16'),
+      kind('highlight', 'N8'),
       kind('comment', 'D21'),
       kind('reaction', 'F35'),
       kind('repost', 'W24'),
-      kind('emoji-pack', 'V33'),
-      kind('list', 'V12'),
-      kind('list-item', 'D50'),
-      kind('badge', 'S5'),
-      kind('badge-award', 'D45'),
       kind('poll', 'M12'),
       kind('poll-vote', 'U21'),
+      kind('draft', 'H8'),
+      kind('emoji-pack', 'V33'),
+      kind('quick-reactions', 'A28'),
+      { part: 'Lists and badges' },
+      kind('list', 'V12'),
+      kind('list-item', 'D50'),
+      kind('private-bookmark', 'S24'),
+      kind('badge', 'S5'),
+      kind('badge-award', 'D45'),
+      { part: 'Moderation' },
+      kind('mute', 'D35'),
+      kind('muted-words', 'A2'),
+      kind('report', 'A26'),
+      kind('label', 'R8'),
+      kind('standing', 'P6'),
+      { part: 'Events and live' },
       kind('calendar-event', 'W3'),
       kind('rsvp', 'Q1'),
       kind('live-stream', 'Q7'),
       kind('live-chat-message', 'I8'),
+      { part: 'Music, podcasts and books' },
       kind('music-track', 'F21'),
       kind('podcast', 'F20'),
       kind('podcast-episode', 'N14'),
       kind('publication', 'M13'),
       kind('torrent', 'N33'),
       kind('review', 'E17'),
-      kind('classified-ad', 'E1'),
-      kind('fundraiser', 'R4'),
-      kind('linked-account', 'F36'),
-      kind('account-check', 'D10'),
-      kind('known-accounts', 'E14'),
+      { part: 'Money and trade' },
       kind('payment-methods', 'S12'),
       kind('tip', 'D37'),
       kind('tip-receipt', 'U9'),
-      kind('feeds', 'N35A'),
-      { part: 'Private', realm: 'storm' },
-      kind('private-follow', 'M18'),
-      kind('topic-follow', 'M8'),
-      kind('private-bookmark', 'S24'),
-      kind('quick-reactions', 'A28'),
-      kind('draft', 'H8'),
-      kind('wrap', 'A53'),
+      kind('fundraiser', 'R4'),
+      kind('classified-ad', 'E1'),
+      { part: 'Private messages', realm: 'storm' },
       kind('room', 'O6'),
-      kind('room-record', 'W1'),
       kind('message', 'G39'),
       kind('message-reaction', 'A32'),
-      kind('connection-message', 'N36'),
-      kind('connection-request', 'U17'),
-      { part: 'Development' },
-      kind('site', 'O24'),
+      kind('room-record', 'W1'),
+      kind('wrap', 'A53'),
+      { part: 'Apps and websites' },
       kind('app', 'Y5'),
       kind('app-release', 'N28'),
+      kind('site', 'O24'),
       kind('container-image', 'W22'),
+      { part: 'Code' },
       kind('repository', 'M1'),
       kind('repository-state', 'M4'),
       kind('issue', 'L3'),
       kind('pull-request', 'U15'),
       kind('issue-status', 'N11'),
+      { part: 'Between programs', realm: 'storm' },
+      kind('connection-message', 'N36'),
+      kind('connection-request', 'U17'),
     ],
   },
   {
@@ -197,12 +209,14 @@ export const pages = SECTIONS.flatMap(pagesOf);
 /** The section a path is in, if any. */
 export const sectionOf = (path: string) => SECTIONS.find((s) => path.startsWith(`/${s.href.split('/')[1]}/`));
 
-/** The realm that a page is in: its part's, or its section's. */
-export function realmOf(page: Page): Realm {
-  const { contents, realm } = sectionOf(page.path)!;
-  const at = contents.findIndex((p) => 'path' in p && p.path === page.path);
-  return contents.slice(0, at).findLast((p) => 'part' in p)?.realm ?? realm;
+/** The part of its section that a page is in, if any. */
+export function partOf(page: Page): Part | undefined {
+  const { contents } = sectionOf(page.path)!;
+  return contents.slice(0, contents.findIndex((p) => 'path' in p && p.path === page.path)).findLast((p) => 'part' in p);
 }
+
+/** The realm that a page is in: its part's, or its section's. */
+export const realmOf = (page: Page): Realm => partOf(page)?.realm ?? sectionOf(page.path)!.realm;
 
 /** Where what a page's examples say when pointed at is (pages/tips). */
 export const tipsOf = (page: Page) => `/tips/${slugOf(page)}.json`;

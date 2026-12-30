@@ -177,6 +177,9 @@ read those.
 - A page is a Markdown file, listed with its hieroglyph under one of the
   sections in `site/src/site.ts`. No two pages or tools have the same
   hieroglyph, and the build fails if they do.
+- The kinds are in groups, the same and in the same order in `kinds/README.md`,
+  `STANDARD_DEFINITIONS` and `site.ts`, which `ref/test/spec.test.ts` checks. The sidebar
+  folds all but the one that's open, and the sign tool has them too.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.

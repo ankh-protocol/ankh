@@ -8,6 +8,7 @@ import { kemKeyPair } from '../../ref/src/algs.ts';
 import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, BADGE_KIND, CALENDAR_EVENT_KIND, ISSUE_KIND, kindOf, LIST_KIND, LIVE_STREAM_KIND, MESSAGE_KIND, PODCAST_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
+import { pages, partOf } from './site';
 
 /** Stands in a template for whoever signs it. */
 export const YOU = '<you>';
@@ -35,74 +36,67 @@ interface Start {
   slot?: string;
 }
 
-const GROUPS: Record<string, Record<string, Start>> = {
-  Social: {
-    post: { body: { content: 'Life, prosperity, health.' } },
-    article: { slot: 'why-ankh', body: { title: 'Why Ankh uses Falcon', summary: 'Signatures that last, and what they cost.', content: 'A signature has to outlive the machine that made it.\n\n## The sizes\n\nThey’re **larger** than before.', topics: ['cryptography'] } },
-    profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example', title: 'Notes' }] } },
-    follow: { body: { subject: IVY, protocol: 'ankh' } },
-    comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },
-    reaction: { body: { subject: POST, reactions: ['❤️'], mentions: [IVY] } },
-    repost: { body: { subject: POST, mentions: [IVY] } },
-    poll: { body: { content: 'Tea or coffee?', options: ['Tea', 'Coffee', 'Neither'] } },
-    'poll-vote': { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
-    'calendar-event': { body: { title: 'Signatures and soup', content: 'There is soup.', start: '2027-01-16T17:00:00.000Z', end: '2027-01-16T20:00:00.000Z', timezone: 'Europe/Zurich', location: 'Town library, Chur', topics: ['quantum'] } },
-    rsvp: { body: { subject: formatAddress(IVY, CALENDAR_EVENT_KIND, 'k7wq2mzhx4tna'), status: 'accepted', start: '2027-01-16T17:00:00.000Z', mentions: [IVY] } },
-    'user-status': { slot: 'general', body: { content: 'At the lake until Friday' } },
-    highlight: { body: { quote: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), passage: 'A signature has to outlive the machine that made it.', content: 'The whole argument, in one line.', mentions: [IVY] } },
-    'live-stream': { body: { title: 'Sunset from the ridge', summary: 'A camera, a thermos, and whoever walks by.', start: '2027-01-20T15:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], topics: ['mountains'] } },
-    'live-chat-message': { body: { stream: formatAddress(IVY, LIVE_STREAM_KIND, 'm4xqz7wtk2rna'), content: 'Is that a fox?' } },
-    'music-track': { body: { title: 'Snow on the line', credits: [{ name: 'Ivy Moss', role: 'artist', uri: IVY }], audio: SOUND, image: COVER, topics: ['folk'] } },
-    podcast: { slot: 'above-the-trees', body: { title: 'Above the trees', summary: 'People who live where nothing grows, and why.', image: COVER, credits: [{ name: 'Heidi', role: 'host', uri: YOU }], languages: ['en'] } },
-    'podcast-episode': { body: { podcast: `ankh:${YOU}/${PODCAST_KIND}/above-the-trees`, title: 'The last hut before the pass', season: 1, number: 7, audio: SOUND } },
-    publication: { slot: 'huts-of-the-high-alps', body: { title: 'Huts of the high Alps', credits: [{ name: 'Heidi', role: 'author', uri: YOU }], files: [{ name: 'huts.epub', url: 'https://files.example.com/huts.epub', type: 'application/epub+zip', cid: FILE, size: 6_291_456 }], identifiers: [ISBN], languages: ['en'] } },
-    torrent: { body: { title: 'Maps of the Alps, 1870 to 1920', infoHashes: ['f7a1c3e95b2d4860a9ce17f3052b8d64e1f09a7c'], size: 5_368_709_120, trackers: ['udp://tracker.example:6969/announce'], topics: ['maps'] } },
-    review: { body: { subject: ISBN, rating: 9, content: 'I packed it, and then I packed for half of the huts in it.', refs: [{ uri: ISBN, title: 'Huts of the high Alps' }] } },
-    'classified-ad': { body: { title: 'Touring skis, 170 cm', type: 'sale', content: 'Two winters old.', amount: 18_000, currency: 'CHF', condition: 'used', location: 'Chur', topics: ['skiing'] } },
-    fundraiser: { slot: 'a-roof-for-the-hut', body: { title: 'A roof for the hut', summary: 'The storm took it.', goal: 1_200_000, currency: 'CHF', end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] } },
-    'emoji-pack': { slot: 'blobcats', body: { name: 'Blobcats', emojis: [EMOJI], topics: ['cats'] } },
-    badge: { slot: 'first-light', body: { name: 'First light', summary: 'Was there when Lantern was first lit.', icon: { ...COVER, size: 14_208, width: 256, height: 256, alt: 'A small flame' } } },
-    'badge-award': { body: { badge: `ankh:${YOU}/${BADGE_KIND}/first-light`, recipient: IVY, content: 'For the matches.', mentions: [IVY] } },
-    list: { slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', summary: 'Who to read on post-quantum signatures.' } },
-    'list-item': { body: { list: `ankh:${YOU}/${LIST_KIND}/cryptographers`, subject: IVY, position: 1_000_000 } },
-    mute: { body: { subject: IVY } },
-    'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
-    report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
-    label: { body: { subject: POST, words: ['explainer'], content: 'A good place to start.' } },
-    standing: { slot: IVY, body: { standing: 'member' } },
-    'linked-account': { body: { subject: 'https://github.com/heidi' } },
-    'account-check': { body: { identity: IVY, subject: 'https://github.com/ivy', linked: true } },
-    'known-accounts': { body: { known: { identity: IVY, accounts: [{ subject: 'https://github.com/ivy', seen: '2026-12-14T18:09:58.412Z' }] } } },
-    'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
-    tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, amount: 21_000_000, currency: 'msat', method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
-    'tip-receipt': { body: { subject: `ankh:${IVY}/${FILE}`, mentions: [IVY] } },
-  },
-  Private: {
-    'private-follow': { body: { subject: IVY, protocol: 'ankh' } },
-    'topic-follow': { body: { topic: 'quantum' } },
-    'quick-reactions': { body: { quick: { reactions: ['❤️', '🔥', '😂'] } } },
-    'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
-    draft: { body: { draft: { kind: POST_KIND, body: { content: 'Life, prosperity,' } } } },
-    room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com'] } },
-    message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
-    'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },
-  },
-  Development: {
-    site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
-    app: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', url: 'https://lantern.example', license: 'AGPL-3.0-or-later', builds: [{ type: 'text/html' }], opens: [{ kinds: [POST_KIND], url: 'https://lantern.example/open?uri=' }] } },
-    'app-release': { body: { app: `ankh:${YOU}/${APP_KIND}/lantern`, version: '1.4.0', channel: 'stable', content: 'Starts twice as fast.', files: [{ name: 'lantern-1.4.0.zip', url: 'https://lantern.example/lantern-1.4.0.zip', type: 'application/zip', cid: FILE, size: 18_350_080 }] } },
-    'container-image': { body: { name: 'lantern', tag: '1.4.0', manifest: { cid: FILE, size: 856, type: 'application/vnd.oci.image.index.v1+json' }, mirrors: ['https://files.example.com/files/{cid}'], summary: 'Read and write posts, by a warm light.' } },
-    repository: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', topics: ['social'], license: 'AGPL-3.0-or-later', firstCommit: COMMIT } },
-    'repository-state': { slot: 'lantern', body: { manifest: { cid: FILE, size: 1874 }, mirrors: ['https://files.example.com/files/{cid}'], commit: COMMIT } },
-    issue: { body: { repository: REPOSITORY, title: 'The light goes out', content: 'When the window is small.', topics: ['bug'], mentions: [IVY] } },
-    'pull-request': { body: { repository: REPOSITORY, title: 'Draw the lantern in small windows', content: 'Scales it down.', branch: 'main', base: COMMIT, commit: 'e4d1c7a90b3f5826d7c1e0a94b8f63d25c7a1e08', packs: [{ cid: FILE, size: 2418 }], mirrors: ['https://files.example.com/files/{cid}'], mentions: [IVY] } },
-    'issue-status': { body: { subject: formatAddress(IVY, ISSUE_KIND, 't4m2kqzvwx7ha'), repository: `ankh:${YOU}/${REPOSITORY_KIND}/lantern`, status: 'closed', commit: COMMIT, mentions: [IVY] } },
-  },
-  'The protocol’s own': {
-    homes: { body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } },
-    deletion: { body: { addresses: [`ankh:${YOU}/${POST_KIND}/p6yqcueapkm3x`] } },
-    auth: { body: { url: 'https://relay.example.com' } },
-  },
+/** By kind, in the order of the groups on All kinds. */
+const STARTS: Record<string, Start> = {
+  profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example', title: 'Notes' }] } },
+  'user-status': { slot: 'general', body: { content: 'At the lake until Friday' } },
+  follow: { body: { subject: IVY, protocol: 'ankh' } },
+  'private-follow': { body: { subject: IVY, protocol: 'ankh' } },
+  'topic-follow': { body: { topic: 'quantum' } },
+  'linked-account': { body: { subject: 'https://github.com/heidi' } },
+  'account-check': { body: { identity: IVY, subject: 'https://github.com/ivy', linked: true } },
+  'known-accounts': { body: { known: { identity: IVY, accounts: [{ subject: 'https://github.com/ivy', seen: '2026-12-14T18:09:58.412Z' }] } } },
+  post: { body: { content: 'Life, prosperity, health.' } },
+  article: { slot: 'why-ankh', body: { title: 'Why Ankh uses Falcon', summary: 'Signatures that last, and what they cost.', content: 'A signature has to outlive the machine that made it.\n\n## The sizes\n\nThey’re **larger** than before.', topics: ['cryptography'] } },
+  highlight: { body: { quote: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), passage: 'A signature has to outlive the machine that made it.', content: 'The whole argument, in one line.', mentions: [IVY] } },
+  comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },
+  reaction: { body: { subject: POST, reactions: ['❤️'], mentions: [IVY] } },
+  repost: { body: { subject: POST, mentions: [IVY] } },
+  poll: { body: { content: 'Tea or coffee?', options: ['Tea', 'Coffee', 'Neither'] } },
+  'poll-vote': { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
+  draft: { body: { draft: { kind: POST_KIND, body: { content: 'Life, prosperity,' } } } },
+  'emoji-pack': { slot: 'blobcats', body: { name: 'Blobcats', emojis: [EMOJI], topics: ['cats'] } },
+  'quick-reactions': { body: { quick: { reactions: ['❤️', '🔥', '😂'] } } },
+  list: { slot: 'cryptographers', body: { name: 'Cryptographers', type: 'people', summary: 'Who to read on post-quantum signatures.' } },
+  'list-item': { body: { list: `ankh:${YOU}/${LIST_KIND}/cryptographers`, subject: IVY, position: 1_000_000 } },
+  'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
+  badge: { slot: 'first-light', body: { name: 'First light', summary: 'Was there when Lantern was first lit.', icon: { ...COVER, size: 14_208, width: 256, height: 256, alt: 'A small flame' } } },
+  'badge-award': { body: { badge: `ankh:${YOU}/${BADGE_KIND}/first-light`, recipient: IVY, content: 'For the matches.', mentions: [IVY] } },
+  mute: { body: { subject: IVY } },
+  'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
+  report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
+  label: { body: { subject: POST, words: ['explainer'], content: 'A good place to start.' } },
+  standing: { slot: IVY, body: { standing: 'member' } },
+  'calendar-event': { body: { title: 'Signatures and soup', content: 'There is soup.', start: '2027-01-16T17:00:00.000Z', end: '2027-01-16T20:00:00.000Z', timezone: 'Europe/Zurich', location: 'Town library, Chur', topics: ['quantum'] } },
+  rsvp: { body: { subject: formatAddress(IVY, CALENDAR_EVENT_KIND, 'k7wq2mzhx4tna'), status: 'accepted', start: '2027-01-16T17:00:00.000Z', mentions: [IVY] } },
+  'live-stream': { body: { title: 'Sunset from the ridge', summary: 'A camera, a thermos, and whoever walks by.', start: '2027-01-20T15:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], topics: ['mountains'] } },
+  'live-chat-message': { body: { stream: formatAddress(IVY, LIVE_STREAM_KIND, 'm4xqz7wtk2rna'), content: 'Is that a fox?' } },
+  'music-track': { body: { title: 'Snow on the line', credits: [{ name: 'Ivy Moss', role: 'artist', uri: IVY }], audio: SOUND, image: COVER, topics: ['folk'] } },
+  podcast: { slot: 'above-the-trees', body: { title: 'Above the trees', summary: 'People who live where nothing grows, and why.', image: COVER, credits: [{ name: 'Heidi', role: 'host', uri: YOU }], languages: ['en'] } },
+  'podcast-episode': { body: { podcast: `ankh:${YOU}/${PODCAST_KIND}/above-the-trees`, title: 'The last hut before the pass', season: 1, number: 7, audio: SOUND } },
+  publication: { slot: 'huts-of-the-high-alps', body: { title: 'Huts of the high Alps', credits: [{ name: 'Heidi', role: 'author', uri: YOU }], files: [{ name: 'huts.epub', url: 'https://files.example.com/huts.epub', type: 'application/epub+zip', cid: FILE, size: 6_291_456 }], identifiers: [ISBN], languages: ['en'] } },
+  torrent: { body: { title: 'Maps of the Alps, 1870 to 1920', infoHashes: ['f7a1c3e95b2d4860a9ce17f3052b8d64e1f09a7c'], size: 5_368_709_120, trackers: ['udp://tracker.example:6969/announce'], topics: ['maps'] } },
+  review: { body: { subject: ISBN, rating: 9, content: 'I packed it, and then I packed for half of the huts in it.', refs: [{ uri: ISBN, title: 'Huts of the high Alps' }] } },
+  'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
+  tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, amount: 21_000_000, currency: 'msat', method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
+  'tip-receipt': { body: { subject: `ankh:${IVY}/${FILE}`, mentions: [IVY] } },
+  fundraiser: { slot: 'a-roof-for-the-hut', body: { title: 'A roof for the hut', summary: 'The storm took it.', goal: 1_200_000, currency: 'CHF', end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] } },
+  'classified-ad': { body: { title: 'Touring skis, 170 cm', type: 'sale', content: 'Two winters old.', amount: 18_000, currency: 'CHF', condition: 'used', location: 'Chur', topics: ['skiing'] } },
+  room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com'] } },
+  message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
+  'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },
+  app: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', url: 'https://lantern.example', license: 'AGPL-3.0-or-later', builds: [{ type: 'text/html' }], opens: [{ kinds: [POST_KIND], url: 'https://lantern.example/open?uri=' }] } },
+  'app-release': { body: { app: `ankh:${YOU}/${APP_KIND}/lantern`, version: '1.4.0', channel: 'stable', content: 'Starts twice as fast.', files: [{ name: 'lantern-1.4.0.zip', url: 'https://lantern.example/lantern-1.4.0.zip', type: 'application/zip', cid: FILE, size: 18_350_080 }] } },
+  site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
+  'container-image': { body: { name: 'lantern', tag: '1.4.0', manifest: { cid: FILE, size: 856, type: 'application/vnd.oci.image.index.v1+json' }, mirrors: ['https://files.example.com/files/{cid}'], summary: 'Read and write posts, by a warm light.' } },
+  repository: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', topics: ['social'], license: 'AGPL-3.0-or-later', firstCommit: COMMIT } },
+  'repository-state': { slot: 'lantern', body: { manifest: { cid: FILE, size: 1874 }, mirrors: ['https://files.example.com/files/{cid}'], commit: COMMIT } },
+  issue: { body: { repository: REPOSITORY, title: 'The light goes out', content: 'When the window is small.', topics: ['bug'], mentions: [IVY] } },
+  'pull-request': { body: { repository: REPOSITORY, title: 'Draw the lantern in small windows', content: 'Scales it down.', branch: 'main', base: COMMIT, commit: 'e4d1c7a90b3f5826d7c1e0a94b8f63d25c7a1e08', packs: [{ cid: FILE, size: 2418 }], mirrors: ['https://files.example.com/files/{cid}'], mentions: [IVY] } },
+  'issue-status': { body: { subject: formatAddress(IVY, ISSUE_KIND, 't4m2kqzvwx7ha'), repository: `ankh:${YOU}/${REPOSITORY_KIND}/lantern`, status: 'closed', commit: COMMIT, mentions: [IVY] } },
+  homes: { body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } },
+  deletion: { body: { addresses: [`ankh:${YOU}/${POST_KIND}/p6yqcueapkm3x`] } },
+  auth: { body: { url: 'https://relay.example.com' } },
 };
 
 export interface Template extends Start {
@@ -128,13 +122,13 @@ const PAGES: Record<string, string> = {
   auth: '/spec/09-authentication/#1-the-auth-record',
 };
 
-export const TEMPLATES: Template[] = Object.entries(GROUPS).flatMap(([group, kinds]) =>
-  Object.entries(kinds).map(([name, start]) => {
-    const d = ALL_DEFINITIONS[name];
-    if (!d) throw new Error(`src/templates.ts: no kind ${name}`);
-    return { ...start, name, id: kindOf(d), group, slotIs: slotIs(d), encrypted: encryptedFields(d), page: PAGES[name] ?? `/kinds/${name}/`, published: publishOf(d) !== 'refuse' };
-  }),
-);
+export const TEMPLATES: Template[] = Object.entries(STARTS).map(([name, start]) => {
+  const d = ALL_DEFINITIONS[name];
+  if (!d) throw new Error(`src/templates.ts: no kind ${name}`);
+  const page = pages.find((p) => p.path === `/kinds/${name}/`);
+  const group = page ? partOf(page)!.part : 'The protocol’s own';
+  return { ...start, name, id: kindOf(d), group, slotIs: slotIs(d), encrypted: encryptedFields(d), page: PAGES[name] ?? `/kinds/${name}/`, published: publishOf(d) !== 'refuse' };
+});
 
 /** A template's text or values, signed by `author`. */
 const by = <T>(x: T, author: string): T => (x === undefined ? x : (JSON.parse(JSON.stringify(x).replaceAll(YOU, author)) as T));

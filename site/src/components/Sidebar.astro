@@ -4,7 +4,7 @@
 // which the top bar has no room for.
 
 import { getCollection } from 'astro:content';
-import { type Page, sectionOf, SECTIONS } from '../site';
+import { type Page, partOf, sectionOf, SECTIONS } from '../site';
 import SidebarLink from './SidebarLink.astro';
 
 interface Props {
@@ -13,16 +13,39 @@ interface Props {
 
 const { active } = Astro.props;
 const here = sectionOf(active.path)!;
+const open = partOf(active);
 const titles = new Map((await getCollection('pages')).map((e) => [e.id, e.data.title]));
+
+/** Its parts, with their pages. The first may have no heading. */
+const parts: { name?: string; open: boolean; pages: Page[] }[] = [{ open: true, pages: [] }];
+for (const p of here.contents) {
+  if ('part' in p) parts.push({ name: p.part, open: p === open || !here.folds, pages: [] });
+  else parts.at(-1)!.pages.push(p);
+}
 ---
 
 <ul class="menu-sections" aria-label="Sections">
   {SECTIONS.map((s) => <li><a href={s.href} aria-current={s === here ? 'true' : undefined}>{s.name}</a></li>)}
 </ul>
-<ul>
-  {
-    here.contents.map((p) =>
-      'part' in p ? <li class="part">{p.part}</li> : <SidebarLink page={p} title={titles.get(p.path) ?? p.src} active={active} />,
-    )
-  }
-</ul>
+{
+  parts.map((part) => {
+    const list = (
+      <ul>
+        {part.pages.map((p) => <SidebarLink page={p} title={titles.get(p.path) ?? p.src} active={active} />)}
+      </ul>
+    );
+    if (!part.pages.length) return null;
+    if (!part.name) return list;
+    return here.folds ? (
+      <details class="part" open={part.open}>
+        <summary>{part.name}</summary>
+        {list}
+      </details>
+    ) : (
+      <Fragment>
+        <p class="part">{part.name}</p>
+        {list}
+      </Fragment>
+    );
+  })
+}
