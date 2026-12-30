@@ -1,4 +1,4 @@
-# Listing
+# Classified ad
 
 Something offered or wanted: a bicycle, a room, an evening's work, a home for a kitten.
 What's agreed on is between the people.
@@ -6,7 +6,7 @@ What's agreed on is between the people.
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<listing>",
+  "kind": "<classified-ad>",
   "slot": "q5zmt2xwk7ypa",
   "published": "2026-12-27T10:00:00.000Z",
   "updated": "2026-12-28T08:00:00.000Z",
@@ -87,16 +87,16 @@ Others may be used. A client shows one that it doesn't know as it is.
 
 | Finds | Query |
 | --- | --- |
-| Near a place, still to be had | `{"kind": <listing>, "body.geohash": {"$prefix": "u0qf"}, "body.state": {"$exists": false}}` |
-| With these words | `{"kind": <listing>, "$text": "touring skis"}` |
-| Someone's | `{"kind": <listing>, "author": <them>}` |
+| Near a place, still to be had | `{"kind": <classified-ad>, "body.geohash": {"$prefix": "u0qf"}, "body.state": {"$exists": false}}` |
+| With these words | `{"kind": <classified-ad>, "$text": "touring skis"}` |
+| Someone's | `{"kind": <classified-ad>, "author": <them>}` |
 
 Skis for up to 200 francs, the cheapest first. Amounts compare only within one
 `currency`, so the query names it:
 
 ```json query
 { "where": {
-    "kind": "<listing>", "body.type": "sale", "body.topics": "skiing",
+    "kind": "<classified-ad>", "body.type": "sale", "body.topics": "skiing",
     "body.currency": "CHF", "body.amount": { "$lte": 20000 },
     "body.state": { "$ne": "closed" } },
   "sort": { "body.amount": 1 } }
@@ -109,7 +109,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "listing",
+  "name": "classified-ad",
   "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "types": {
     "image": {

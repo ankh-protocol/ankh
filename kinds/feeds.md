@@ -23,7 +23,8 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 ```
 
 - **An app that shows more kinds** adds them to `kind`, such as [articles](article.md),
-  [polls](poll.md), [highlights](highlight.md), [episodes](episode.md) and [events](calendar-event.md). The people on a [List](list-item.md#queries) can take the place of
+  [polls](poll.md), [highlights](highlight.md), [episodes](podcast-episode.md) and
+  [events](calendar-event.md). The people on a [List](list-item.md#queries) can take the place of
   those followed.
 - **To have posts on the topics one follows too**, put a second condition beside `author`, in
   an `$or` ([Topic follow](topic-follow.md#queries)).

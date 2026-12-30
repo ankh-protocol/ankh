@@ -1,7 +1,7 @@
 # App
 
 A program that people use: what it is, what it runs on, and which kinds it
-opens. Its versions, and their files, are [Release](release.md)s.
+opens. Its versions, and their files, are [App release](app-release.md)s.
 
 ```json record
 {

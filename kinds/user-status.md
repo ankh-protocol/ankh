@@ -1,4 +1,4 @@
-# Status
+# User status
 
 What someone is doing now, in a few words, to show beside their name. It always
 ends, so none is left there from last year.
@@ -6,14 +6,14 @@ ends, so none is left there from last year.
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<status>",
+  "kind": "<user-status>",
   "slot": "listening",
   "published": "2026-12-28T20:00:00.000Z",
   "updated": "2026-12-28T20:31:00.000Z",
   "expires": "2026-12-28T20:35:12.000Z",
   "body": {
     "content": "Snow on the line :blobcat:",
-    "quote": "ankh:did:key:uoCQ1CJy…dKsw/<track>/r5mkw3ztq2yha",
+    "quote": "ankh:did:key:uoCQ1CJy…dKsw/<music-track>/r5mkw3ztq2yha",
     "emojis": [{ "name": "blobcat", "url": "https://emoji.example/blobcat.webp", "type": "image/webp", "cid": "bafkreiddd4…k2", "size": 8412, "width": 128, "height": 128 }],
     "facets": [{ "start": 17, "end": 26, "feature": { "variant": "emoji", "cid": "bafkreiddd4…k2" } }]
   },
@@ -40,7 +40,7 @@ changed last.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `content` | `string` | yes | What they're doing, plain text, up to 256 characters. It makes sense without `quote` |
-| `quote` | URI | no | What it's about, to open: a [Track](track.md), a web page, a [Live stream](live-stream.md) |
+| `quote` | URI | no | What it's about, to open: a [Music track](music-track.md), a web page, a [Live stream](live-stream.md) |
 | `emojis` | `array` of `emoji` | no | Up to 8 that its facets name ([Custom emoji](media.md#custom-emoji)) |
 | `facets` | `array` of facets | no | Links, custom emoji and styles in `content`, up to 32 ([Facets](fields.md#facets)) |
 | `refs` | `array` of refs | no | What else it knows of `quote`, such as a web page's preview ([References](fields.md#references)) |
@@ -55,21 +55,21 @@ There is no `mentions`, as a status isn't sent to anyone.
 - **It's public**, and so is each one before it to whoever kept it. Clients MUST ask
   before they publish by themselves what their user hears, watches, reads or plays.
 - A program's key can be limited to it ([01 §4.1](../spec/01-keys.md#41-limited-keys)):
-  `{"kind": <status>, "slot": "listening"}`.
+  `{"kind": <user-status>, "slot": "listening"}`.
 
 ## Queries
 
 | Finds | Query |
 | --- | --- |
-| What someone is doing | `{"kind": <status>, "author": <them>}` |
-| Who is listening to something | `{"kind": <status>, "body.quote": <uri>}` |
+| What someone is doing | `{"kind": <user-status>, "author": <them>}` |
+| Who is listening to something | `{"kind": <user-status>, "body.quote": <uri>}` |
 
 A feed gets those of its authors with their profiles, by one more entry in its `include`
 ([A home feed](feeds.md#a-home-feed)):
 
 ```json query
 { "where": { "kind": "<post>" },
-  "include": [{ "where": { "kind": "<status>", "slot": "general", "author": { "$in": { "$select": "author" } } } }] }
+  "include": [{ "where": { "kind": "<user-status>", "slot": "general", "author": { "$in": { "$select": "author" } } } }] }
 ```
 
 ## Definition
@@ -79,7 +79,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "status",
+  "name": "user-status",
   "slot": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" },
   "expires": "required",
   "maxLifetime": 2592000,

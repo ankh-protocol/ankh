@@ -29,7 +29,7 @@ import {
   ALL_DEFINITIONS,
   type Definition,
   CONTAINER_IMAGE_DEFINITION,
-  RELEASE_DEFINITION,
+  APP_RELEASE_DEFINITION,
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
@@ -58,11 +58,11 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'vote', 'calendar-event', 'rsvp', 'tip', 'tip-receipt', 'status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-message', 'track', 'podcast', 'episode', 'publication', 'torrent', 'review', 'listing', 'fundraiser'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'list-item', 'label', 'poll', 'poll-vote', 'calendar-event', 'rsvp', 'tip', 'tip-receipt', 'user-status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-chat-message', 'music-track', 'podcast', 'podcast-episode', 'publication', 'torrent', 'review', 'classified-ad', 'fundraiser'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
-  account: ALL_DEFINITIONS.account!,
+  'linked-account': ALL_DEFINITIONS['linked-account']!,
   'account-check': ALL_DEFINITIONS['account-check']!,
   'known-accounts': ALL_DEFINITIONS['known-accounts']!,
   'private-follow': ALL_DEFINITIONS['private-follow']!,
@@ -82,7 +82,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   standing: ALL_DEFINITIONS.standing!,
   site: ALL_DEFINITIONS.site!,
   app: ALL_DEFINITIONS.app!,
-  release: ALL_DEFINITIONS.release!,
+  'app-release': ALL_DEFINITIONS['app-release']!,
   'container-image': ALL_DEFINITIONS['container-image']!,
   repository: ALL_DEFINITIONS.repository!,
   'repository-state': ALL_DEFINITIONS['repository-state']!,
@@ -95,12 +95,12 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'list-item': ALL_DEFINITIONS['list-item']!,
   label: ALL_DEFINITIONS.label!,
   poll: ALL_DEFINITIONS.poll!,
-  vote: ALL_DEFINITIONS.vote!,
+  'poll-vote': ALL_DEFINITIONS['poll-vote']!,
   'calendar-event': ALL_DEFINITIONS['calendar-event']!,
   rsvp: ALL_DEFINITIONS.rsvp!,
   tip: ALL_DEFINITIONS.tip!,
   'tip-receipt': ALL_DEFINITIONS['tip-receipt']!,
-  status: ALL_DEFINITIONS.status!,
+  'user-status': ALL_DEFINITIONS['user-status']!,
   'topic-follow': ALL_DEFINITIONS['topic-follow']!,
   highlight: ALL_DEFINITIONS.highlight!,
   'emoji-pack': ALL_DEFINITIONS['emoji-pack']!,
@@ -108,14 +108,14 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   badge: ALL_DEFINITIONS.badge!,
   'badge-award': ALL_DEFINITIONS['badge-award']!,
   'live-stream': ALL_DEFINITIONS['live-stream']!,
-  'live-message': ALL_DEFINITIONS['live-message']!,
-  track: ALL_DEFINITIONS.track!,
+  'live-chat-message': ALL_DEFINITIONS['live-chat-message']!,
+  'music-track': ALL_DEFINITIONS['music-track']!,
   podcast: ALL_DEFINITIONS.podcast!,
-  episode: ALL_DEFINITIONS.episode!,
+  'podcast-episode': ALL_DEFINITIONS['podcast-episode']!,
   publication: ALL_DEFINITIONS.publication!,
   torrent: ALL_DEFINITIONS.torrent!,
   review: ALL_DEFINITIONS.review!,
-  listing: ALL_DEFINITIONS.listing!,
+  'classified-ad': ALL_DEFINITIONS['classified-ad']!,
   fundraiser: ALL_DEFINITIONS.fundraiser!,
 };
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
@@ -136,11 +136,11 @@ const LATER_SECRET = `u${b64u.encode(concat(varint(0x2000), seed('vector/file/la
 const blobcat = { name: 'blobcat', ...mediaFile('blobcat.webp', 'image/webp', 8_412), width: 128, height: 128 };
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
 
-// Accounts elsewhere (kinds/account.md).
+// Accounts elsewhere (kinds/linked-account.md).
 const ACCOUNT_SIGNED = at(500_000);
 const ACCOUNT_UNTIL = at(500_000 + 365 * 86_400_000);
 const secret = (name: string) => seed(`vector/account/${name}`, 32);
-/** Accounts that are keys, by what each is on, with how each signs a text (kinds/account.md#signatures). */
+/** Accounts that are keys, by what each is on, with how each signs a text (kinds/linked-account.md#signatures). */
 const KEY_ACCOUNTS = (() => {
   const nostrKey = hex(schnorr.getPublicKey(secret('nostr')));
   const address = ethereumAddress(secp256k1.getPublicKey(secret('ethereum')));
@@ -218,7 +218,7 @@ function accountVectors() {
     KEY_ACCOUNTS.nostr.subject.toUpperCase().replace('NOSTR', 'nostr'), `${KEY_ACCOUNTS.nostr.subject.slice(0, -1)}q`, `did:pkh:eip155:1:0x${'0A'.repeat(20)}`, `did:pkh:eip155:1:0x${'0a'.repeat(19)}`, `${KEY_ACCOUNTS.bitcoin.subject.slice(0, -1)}b`, 'did:pkh:bip122:000000000019d6689c085ae165831e93:128Lkh3S7CkDTBZ8W7BbpsN3YYizJMp8p6',
   ];
   return {
-    description: 'Accounts elsewhere (kinds/account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name\'s domain, GitHub or an ActivityPub server answers, whether it is that account\'s document, and the identities it names. statement: what an account\'s key signs. proofs: a record\'s author, subject and proof, and what a client without access to a blockchain finds at now.',
+    description: 'Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name\'s domain, GitHub or an ActivityPub server answers, whether it is that account\'s document, and the identities it names. statement: what an account\'s key signs. proofs: a record\'s author, subject and proof, and what a client without access to a blockchain finds at now.',
     subjects: uris.map((uri) => ({ uri, valid: parseAccount(uri) !== undefined })),
     documents: [
       document('a names file', name, { names: { heidi, ivy }, relays: { [heidi]: relays } }),
@@ -280,7 +280,7 @@ const SITE: Manifest = {
 };
 const siteBody = { manifest: encodeManifest(SITE).manifest, mirrors: ['https://blossom.example/{sha256}', 'https://ipfs.example/ipfs/{cid}'], title: 'Heidi\'s notes' };
 
-// Apps and their releases (kinds/app.md, kinds/release.md).
+// Apps and their releases (kinds/app.md, kinds/app-release.md).
 const APK = 'application/vnd.android.package-archive';
 const FLATPAK = 'application/vnd.flatpak';
 const appBody: Body = {
@@ -1173,11 +1173,11 @@ function keyVectors() {
   };
   const unknownKind: Definition = { name: 'riddle', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
-  // An app of Heidi's, and two of its releases (kinds/app.md, kinds/release.md).
+  // An app of Heidi's, and two of its releases (kinds/app.md, kinds/app-release.md).
   const lantern = formatAddress(id, K.app, 'lantern');
-  const releaseSlot = (version: string) => slotFrom(RELEASE_DEFINITION, { author: id, body: { app: lantern, version } })!;
-  const release13 = addressable(1, { at: 402_100, kind: K.release, slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0') });
-  const release14 = addressable(1, { at: 402_200, kind: K.release, slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.4.0') });
+  const releaseSlot = (version: string) => slotFrom(APP_RELEASE_DEFINITION, { author: id, body: { app: lantern, version } })!;
+  const release13 = addressable(1, { at: 402_100, kind: K['app-release'], slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0') });
+  const release14 = addressable(1, { at: 402_200, kind: K['app-release'], slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.4.0') });
   // Two tags of an image of Heidi's (kinds/container-image.md).
   const imageSlot = (name: string, tag: string) => slotFrom(CONTAINER_IMAGE_DEFINITION, { author: id, body: { name, tag } })!;
   const image = (at: number, body: object, slot = imageSlot('lantern', '1.4.0')) => addressable(1, { at, kind: K['container-image'], slot, body: body as Body });
@@ -1207,7 +1207,7 @@ function keyVectors() {
   const preimage = seed('vector/tip/preimage', 32);
   const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, amount: 21_000_000, currency: 'msat', method: 'lightning', transaction: hex(H(preimage)), proof: hex(preimage), content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
-  const from = (kind: 'account' | 'account-check' | 'list-item' | 'label' | 'vote' | 'rsvp' | 'tip-receipt' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
+  const from = (kind: 'linked-account' | 'account-check' | 'list-item' | 'label' | 'poll-vote' | 'rsvp' | 'tip-receipt' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   /** A record that Heidi encrypts for herself, at a random slot. */
   const toSelf = (ms: number, kind: 'known-accounts' | 'private-bookmark' | 'draft' | 'quick-reactions', slot: string, fields: Record<string, unknown>) =>
@@ -1220,14 +1220,14 @@ function keyVectors() {
   // What people listen to, watch and read, sell and give for (kinds/README.md).
   const cover = without(photo, 'variant');
   const sound = { ...mediaFile('snow.ogg', 'audio/ogg', 4_210_688), durationMs: 252_000 };
-  const track = own('track', 403_800, 'r5mkw3ztq2yha', { title: 'Snow on the line', credits: [{ name: 'Ivy Moss', role: 'artist', uri: ivy.identity }, { name: 'Traditional', role: 'composer' }], audio: sound, image: cover, released: '2026-12-11T00:00:00.000Z', license: 'CC-BY-4.0', topics: ['folk'], mentions: [ivy.identity] });
+  const track = own('music-track', 403_800, 'r5mkw3ztq2yha', { title: 'Snow on the line', credits: [{ name: 'Ivy Moss', role: 'artist', uri: ivy.identity }, { name: 'Traditional', role: 'composer' }], audio: sound, image: cover, released: '2026-12-11T00:00:00.000Z', license: 'CC-BY-4.0', topics: ['folk'], mentions: [ivy.identity] });
   const podcast = own('podcast', 403_801, 'above-the-trees', { title: 'Above the trees', image: cover, credits: [{ name: 'Heidi', role: 'host', uri: id }], identifiers: ['https://heidi.example/podcast.xml'], languages: ['en'] });
-  const episode = (ms: number, slot: string, body: object) => own('episode', ms, slot, { podcast: uriOf(podcast), title: 'The last hut', ...body } as Body);
+  const episode = (ms: number, slot: string, body: object) => own('podcast-episode', ms, slot, { podcast: uriOf(podcast), title: 'The last hut', ...body } as Body);
   const badge = own('badge', 403_810, 'first-light', { name: 'First light', summary: 'Was there.', icon: heidiAvatar });
   const stream = (ms: number, slot: string, body: object) => own('live-stream', ms, slot, { title: 'Sunset from the ridge', start: '2027-01-20T15:30:00.000Z', ...body } as Body);
   const sunset = stream(403_820, 'm4xqz7wtk2rna', { liveUntil: '2027-01-20T17:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], viewers: 41 });
   const ISBN = 'urn:isbn:9783161484100';
-  const offered = (ms: number, slot: string, body: object) => own('listing', ms, slot, { title: 'Touring skis', type: 'sale', ...body } as Body);
+  const offered = (ms: number, slot: string, body: object) => own('classified-ad', ms, slot, { title: 'Touring skis', type: 'sale', ...body } as Body);
   const roof = own('fundraiser', 403_860, 'a-roof-for-the-hut', { title: 'A roof for the hut', goal: 1_200_000, raised: 740_000, currency: 'CHF', end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] });
   const { room, locator, message, reaction, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   /** A message of Heidi's in the room. */
@@ -1301,11 +1301,11 @@ function keyVectors() {
     { name: 'an app whose slot is empty: invalid', record: addressable(1, { at: 402_020, kind: K.app, slot: '', body: appBody }) },
     { name: 'an app with a build that says no type: invalid', record: addressable(1, { at: 402_030, kind: K.app, slot: 'torch', body: { ...appBody, builds: [{ os: 'linux' }] } }) },
     { name: 'a release of the app, its slot made from the app and version: valid', record: release14 },
-    { name: 'the release before it, edited after it came out, which keeps its place in time: valid', record: addressable(1, { at: 402_300, kind: K.release, slot: releaseSlot('1.3.0'), body: { ...releaseBody(lantern, '1.3.0'), state: 'withdrawn', content: 'Withdrawn: it loses drafts.' }, edits: release13 }) },
-    { name: 'the withdrawn release again, without its state: valid, but the withdrawn version stays current', record: addressable(1, { at: 402_350, kind: K.release, slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0'), edits: release13 }) },
-    { name: 'a release at the slot of another version: invalid', record: addressable(1, { at: 402_400, kind: K.release, slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.5.0') }) },
-    { name: 'a release without files: invalid', record: addressable(1, { at: 402_500, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [] } }) },
-    { name: 'a release that names a processor as others do, with a hyphen: invalid', record: addressable(1, { at: 402_600, kind: K.release, slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [{ ...releaseBody(lantern, '1.5.0').files[0]!, arches: ['arm64-v8a'] }] } }) },
+    { name: 'the release before it, edited after it came out, which keeps its place in time: valid', record: addressable(1, { at: 402_300, kind: K['app-release'], slot: releaseSlot('1.3.0'), body: { ...releaseBody(lantern, '1.3.0'), state: 'withdrawn', content: 'Withdrawn: it loses drafts.' }, edits: release13 }) },
+    { name: 'the withdrawn release again, without its state: valid, but the withdrawn version stays current', record: addressable(1, { at: 402_350, kind: K['app-release'], slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0'), edits: release13 }) },
+    { name: 'a release at the slot of another version: invalid', record: addressable(1, { at: 402_400, kind: K['app-release'], slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.5.0') }) },
+    { name: 'a release without files: invalid', record: addressable(1, { at: 402_500, kind: K['app-release'], slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [] } }) },
+    { name: 'a release that names a processor as others do, with a hyphen: invalid', record: addressable(1, { at: 402_600, kind: K['app-release'], slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [{ ...releaseBody(lantern, '1.5.0').files[0]!, arches: ['arm64-v8a'] }] } }) },
     { name: 'a container image, its manifest in containers.json, at the slot made from its name and tag: valid', record: image(402_650, imageBody('1.4.0')) },
     { name: 'the same image by another tag: valid', record: image(402_652, imageBody('latest'), imageSlot('lantern', 'latest')) },
     { name: 'a container image at the slot of another tag: invalid', record: image(402_654, imageBody('1.5.0')) },
@@ -1331,10 +1331,10 @@ function keyVectors() {
     { name: 'a status that isn\'t one: invalid', record: addressable(1, { at: 402_760, ...statusOf(ivyOpen, { status: 'done' }) }) },
     { name: 'a site with no mirrors: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: [] } }) },
     { name: 'a site whose mirror has nowhere to put a hash: invalid', record: addressable(1, { at: 401_952, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: ['https://blossom.example'] } }) },
-    { name: 'an account that signed, on Ethereum (accounts.json checks more): valid', record: from('account', 401_951, { subject: KEY_ACCOUNTS.ethereum.subject, proof: { ...accountProof('ethereum', id) } }) },
-    { name: 'an account by its URL, without a proof: valid', record: from('account', 401_952, { subject: 'https://github.com/heidi' }) },
-    { name: 'an account at another\'s slot: invalid', record: addressable(1, { at: 401_953, kind: K.account, slot: from('account', 401_952, { subject: 'https://github.com/heidi' }).slot!, body: { subject: 'https://github.com/ivy' } }) },
-    { name: 'an account whose proof never ends: invalid', record: from('account', 401_954, { subject: KEY_ACCOUNTS.nostr.subject, proof: { signature: accountProof('nostr', id).signature, signed: ACCOUNT_SIGNED } }) },
+    { name: 'an account that signed, on Ethereum (accounts.json checks more): valid', record: from('linked-account', 401_951, { subject: KEY_ACCOUNTS.ethereum.subject, proof: { ...accountProof('ethereum', id) } }) },
+    { name: 'an account by its URL, without a proof: valid', record: from('linked-account', 401_952, { subject: 'https://github.com/heidi' }) },
+    { name: 'an account at another\'s slot: invalid', record: addressable(1, { at: 401_953, kind: K['linked-account'], slot: from('linked-account', 401_952, { subject: 'https://github.com/heidi' }).slot!, body: { subject: 'https://github.com/ivy' } }) },
+    { name: 'an account whose proof never ends: invalid', record: from('linked-account', 401_954, { subject: KEY_ACCOUNTS.nostr.subject, proof: { signature: accountProof('nostr', id).signature, signed: ACCOUNT_SIGNED } }) },
     { name: 'a check of Ivy\'s account: valid', record: from('account-check', 401_955, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_955 + 7 * 86_400_000)) },
     { name: 'a check of an account that doesn\'t expire: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }) },
     { name: 'a check of an account that expires after more than 90 days: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_957 + 90 * 86_400_000)) },
@@ -1365,10 +1365,10 @@ function keyVectors() {
     { name: 'a poll with one option: invalid', record: regular(1, { at: 403_731, kind: K.poll, body: { content: 'Tea?', options: ['Yes'] } }) },
     { name: 'a poll with the same option twice: invalid', record: regular(1, { at: 403_732, kind: K.poll, body: { content: 'Tea?', options: ['Yes', 'Yes'] } }) },
     { name: 'a poll with a slot: invalid, as it can\'t be edited', record: addressable(1, { at: 403_733, kind: K.poll, slot: 'tea', body: { content: 'Tea?', options: ['Yes', 'No'] } }) },
-    { name: 'a vote for a third option, which the poll hasn\'t: valid, but clients ignore it', record: from('vote', 403_733, { subject: uriOf(poll), choices: [2] }) },
-    { name: 'a vote for its second option, in its place: valid', record: from('vote', 403_734, { subject: uriOf(poll), choices: [1] }) },
-    { name: 'a vote for a 21st option: invalid, as no poll has so many', record: from('vote', 403_735, { subject: uriOf(poll), choices: [20] }) },
-    { name: 'a vote for none: invalid, as it\'s deleted instead', record: from('vote', 403_736, { subject: uriOf(poll), choices: [] }) },
+    { name: 'a vote for a third option, which the poll hasn\'t: valid, but clients ignore it', record: from('poll-vote', 403_733, { subject: uriOf(poll), choices: [2] }) },
+    { name: 'a vote for its second option, in its place: valid', record: from('poll-vote', 403_734, { subject: uriOf(poll), choices: [1] }) },
+    { name: 'a vote for a 21st option: invalid, as no poll has so many', record: from('poll-vote', 403_735, { subject: uriOf(poll), choices: [20] }) },
+    { name: 'a vote for none: invalid, as it\'s deleted instead', record: from('poll-vote', 403_736, { subject: uriOf(poll), choices: [] }) },
     { name: 'an event at a place and a time, with Ivy invited: valid', record: soup },
     { name: 'an event of two whole days: valid', record: event(403_751, 'n3cx8rjw5qmha', { title: 'Snow festival', allDay: true, start: '2027-01-24T00:00:00.000Z', end: '2027-01-26T00:00:00.000Z' }) },
     { name: 'an event that doesn\'t say when it ends, and is cancelled: valid', record: event(403_752, 'v6td2kpz7bwfa', { title: 'A walk', start: '2027-01-17T09:00:00.000Z', cancelled: true }) },
@@ -1387,8 +1387,8 @@ function keyVectors() {
     { name: 'a receipt for the tip, by its author, not its recipient: valid, but clients ignore it', record: from('tip-receipt', 403_745, { subject: uriOf(tip) }) },
     // To hear, watch and read.
     { name: 'a track, with who made it and what it may be used for: valid', record: track },
-    { name: 'a track whose credits are empty: invalid', record: own('track', 403_802, 't2nocreditsxa', { title: 'Hum', credits: [], audio: sound }) },
-    { name: 'a track whose audio is only a URL: invalid', record: own('track', 403_803, 't2nohashxyzab', { title: 'Hum', credits: [{ name: 'Heidi' }], audio: { url: 'https://files.example.com/hum.ogg' } }) },
+    { name: 'a track whose credits are empty: invalid', record: own('music-track', 403_802, 't2nocreditsxa', { title: 'Hum', credits: [], audio: sound }) },
+    { name: 'a track whose audio is only a URL: invalid', record: own('music-track', 403_803, 't2nohashxyzab', { title: 'Hum', credits: [{ name: 'Heidi' }], audio: { url: 'https://files.example.com/hum.ogg' } }) },
     { name: 'a podcast: valid', record: podcast },
     { name: 'its seventh episode, with chapters: valid', record: episode(403_804, 'w7tkq3xzm5cna', { season: 1, number: 7, audio: sound, chapters: [{ startMs: 0, title: 'Up by sledge' }, { startMs: 75_400, title: 'Wind' }], credits: [{ name: 'Ivy Moss', role: 'guest', uri: ivy.identity }] }) },
     { name: 'its trailer: valid', record: episode(403_805, 'w7trailerxyza', { title: 'Soon', type: 'trailer', audio: sound }) },
@@ -1401,8 +1401,8 @@ function keyVectors() {
     { name: 'a stream that\'s live for ten more minutes: valid', record: sunset },
     { name: 'a stream that hasn\'t started: valid', record: stream(403_821, 'm4tomorrowxya', { start: '2027-01-21T15:30:00.000Z' }) },
     { name: 'a stream that\'s over, with its recording: valid', record: stream(403_822, 'm4yesterdayxa', { start: '2027-01-19T15:30:00.000Z', end: '2027-01-19T17:02:00.000Z', recording: 'https://live.example/heidi/19.mp4' }) },
-    { name: 'said beside the stream: valid', record: own('live-message', 403_823, 'y2wkx5zqm7tda', { stream: uriOf(sunset), content: 'Is that a fox?' }) },
-    { name: 'the same without words: invalid', record: own('live-message', 403_824, 'y2emptyxyzabc', { stream: uriOf(sunset), content: '' }) },
+    { name: 'said beside the stream: valid', record: own('live-chat-message', 403_823, 'y2wkx5zqm7tda', { stream: uriOf(sunset), content: 'Is that a fox?' }) },
+    { name: 'the same without words: invalid', record: own('live-chat-message', 403_824, 'y2emptyxyzabc', { stream: uriOf(sunset), content: '' }) },
     // What people think, make and give.
     { name: 'a badge: valid', record: badge },
     { name: 'a badge without an icon: invalid', record: own('badge', 403_811, 'plain', { name: 'Plain' }) },
@@ -1414,13 +1414,13 @@ function keyVectors() {
     { name: 'the reactions Heidi wants at hand, encrypted: valid', record: toSelf(403_842, 'quick-reactions', '', { quick: { reactions: ['❤️', blobcat.cid], emojis: [blobcat] } }) },
     { name: 'the same at another slot: invalid, as there\'s one', record: toSelf(403_843, 'quick-reactions', 'more', { quick: { reactions: ['❤️'] } }) },
     { name: 'a highlight of an article, with what follows it there: valid', record: own('highlight', 403_844, 'c6tzq4mwx2kfa', { quote: formatAddress(ivy.identity, K.article, 'why-ankh'), passage: 'A signature has to outlive the machine that made it.', after: 'The sizes', mentions: [ivy.identity] }) },
-    { name: 'a highlight of part of an episode, by its time: valid', record: own('highlight', 403_845, 'c6bytimexyzab', { quote: formatAddress(id, K.episode, 'w7tkq3xzm5cna'), startMs: 75_400, endMs: 90_000 }) },
+    { name: 'a highlight of part of an episode, by its time: valid', record: own('highlight', 403_845, 'c6bytimexyzab', { quote: formatAddress(id, K['podcast-episode'], 'w7tkq3xzm5cna'), startMs: 75_400, endMs: 90_000 }) },
     { name: 'a highlight that doesn\'t say of what part: invalid', record: own('highlight', 403_846, 'c6nothingxyza', { quote: 'https://example.com/why-ankh', content: 'All of it.' }) },
     { name: 'a topic that Heidi follows: valid', record: own('topic-follow', 403_847, 'z3kq7wmvt5xna', { topic: 'cats' }) },
     { name: 'a topic with a # before it: invalid', record: own('topic-follow', 403_848, 'z3withhashxya', { topic: '#cats' }) },
-    { name: 'what Heidi is listening to, until the song ends: valid', record: own('status', 403_849, 'listening', { content: 'Snow on the line', quote: uriOf(track) }, at(655_849)) },
-    { name: 'a status without an end: invalid', record: own('status', 403_850, 'general', { content: 'Away' }) },
-    { name: 'a status that ends in 31 days: invalid', record: own('status', 403_851, 'general', { content: 'Away' }, at(403_851 + 31 * 86_400_000)) },
+    { name: 'what Heidi is listening to, until the song ends: valid', record: own('user-status', 403_849, 'listening', { content: 'Snow on the line', quote: uriOf(track) }, at(655_849)) },
+    { name: 'a status without an end: invalid', record: own('user-status', 403_850, 'general', { content: 'Away' }) },
+    { name: 'a status that ends in 31 days: invalid', record: own('user-status', 403_851, 'general', { content: 'Away' }, at(403_851 + 31 * 86_400_000)) },
     { name: 'a review of a book, by its ISBN: valid', record: from('review', 403_852, { subject: ISBN, rating: 9, content: 'I packed it.', refs: [{ uri: ISBN, title: 'Huts of the high Alps' }] }) },
     { name: 'a review with a rating alone: valid', record: from('review', 403_853, { subject: uriOf(podcast), rating: 1 }) },
     { name: 'a review with neither a rating nor a text: invalid', record: from('review', 403_854, { subject: 'https://relay.example.com' }) },
@@ -1428,7 +1428,7 @@ function keyVectors() {
     { name: 'skis for sale: valid', record: offered(403_856, 'q5zmt2xwk7ypa', { amount: 18_000, currency: 'CHF', condition: 'used', geohash: 'u0qf8', topics: ['skiing'] }) },
     { name: 'a cheaper pair, reserved: valid', record: offered(403_857, 'q5cheaperxyza', { amount: 9_000, currency: 'CHF', state: 'reserved', topics: ['skiing'] }) },
     { name: 'a room by the week: valid', record: offered(403_858, 'q5roomxyzabca', { title: 'A room in Chur', type: 'rent', amount: 35_000, currency: 'CHF', per: 'week', geohash: 'u0qf8' }) },
-    { name: 'a listing that doesn\'t say what sort it is: invalid', record: own('listing', 403_859, 'q5notypexyzab', { title: 'Skis' }) },
+    { name: 'a classified ad that doesn\'t say what sort it is: invalid', record: own('classified-ad', 403_859, 'q5notypexyzab', { title: 'Skis' }) },
     { name: 'a fundraiser, with what has come in: valid', record: roof },
     { name: 'a fundraiser for a goal of nothing: invalid', record: own('fundraiser', 403_861, 'nothing', { title: 'A roof', goal: 0, currency: 'CHF' }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
@@ -1811,9 +1811,9 @@ function keyVectors() {
     { name: 'what was made with an app, as each record says: client', query: { where: { client: lantern } } },
     { name: 'copies of a Nostr note, as each says: source', query: { where: { source: NOSTR_NOTE } } },
     { name: 'statements that are a copy of nothing', query: { where: { kind: K.statement, source: { $exists: false } } } },
-    { name: 'an app\'s releases, the latest first, though the one before was edited since', query: { where: { kind: K.release, author: id, 'body.app': lantern } } },
-    { name: 'its withdrawn releases: one stays so, whatever is published after', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.state': 'withdrawn' } } },
-    { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K.release, author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },
+    { name: 'an app\'s releases, the latest first, though the one before was edited since', query: { where: { kind: K['app-release'], author: id, 'body.app': lantern } } },
+    { name: 'its withdrawn releases: one stays so, whatever is published after', query: { where: { kind: K['app-release'], author: id, 'body.app': lantern, 'body.state': 'withdrawn' } } },
+    { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K['app-release'], author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },
     { name: 'an image\'s tags, the last pushed first', query: { where: { kind: K['container-image'], author: id, 'body.name': 'lantern' }, sort: { updated: -1 } } },
     { name: 'every tag that names one manifest now', query: { where: { kind: K['container-image'], 'body.manifest.cid': imageBody('latest').manifest.cid } } },
     { name: 'issues that are open: neither withdrawn, nor closed by the repository\'s author, whatever others say', query: { where: { kind: K.issue, 'body.repository': repository, 'body.withdrawn': { $ne: true }, 'meta.uri': { $nin: { $from: { kind: K['issue-status'], author: id, 'body.repository': repository, 'body.status': { $in: ['closed', 'merged'] } }, $select: 'body.subject' } } } } },
@@ -1834,7 +1834,7 @@ function keyVectors() {
     // Kinds that others' records are joined to.
     { name: 'what\'s on a list, in its order', query: { where: { kind: K['list-item'], author: id, 'body.list': formatAddress(id, K.list, 'cryptographers') }, sort: { 'body.position': 1 } } },
     { name: 'posts by the people on a list', query: { where: { kind: K.post, author: { $in: { $from: { kind: K['list-item'], author: id, 'body.list': formatAddress(id, K.list, 'cryptographers') }, $select: 'body.subject' } } } } },
-    { name: 'votes for a poll\'s second option', query: { where: { kind: K.vote, 'body.choices': 1 } } },
+    { name: 'votes for a poll\'s second option', query: { where: { kind: K['poll-vote'], 'body.choices': 1 } } },
     { name: 'events on from the 17th up to the 26th, the first first: one without an end too, but not one over by then', query: { where: { kind: K['calendar-event'], 'body.start': { $lt: '2027-01-26T00:00:00.000Z' }, $or: [{ 'body.end': { $gt: '2027-01-17T00:00:00.000Z' } }, { 'body.start': { $gte: '2027-01-17T00:00:00.000Z' } }] }, sort: { 'body.start': 1 } } },
     { name: 'events on the 25th: the one that started the day before', query: { where: { kind: K['calendar-event'], 'body.start': { $lt: '2027-01-26T00:00:00.000Z' }, $or: [{ 'body.end': { $gt: '2027-01-25T00:00:00.000Z' } }, { 'body.start': { $gte: '2027-01-25T00:00:00.000Z' } }] } } },
     { name: 'events near a place, by the start of their geohash', query: { where: { kind: K['calendar-event'], 'body.geohash': { $prefix: 'u0qf' } } } },
@@ -1843,9 +1843,9 @@ function keyVectors() {
     { name: 'tips, the largest first', query: { where: { kind: K.tip, 'body.amount': { $exists: true } }, sort: { 'body.amount': -1 } } },
     { name: 'tips to Ivy that she has confirmed: none, as the only receipt is by Heidi', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'meta.uri': { $in: { $from: { kind: K['tip-receipt'], author: ivy.identity }, $select: 'body.subject' } } } } },
     // To hear, watch and read, and what people say of it.
-    { name: 'all that Ivy is credited in, of every kind', query: { where: { kind: { $in: [K.track, K.episode, K.podcast, K.publication] }, 'body.credits.uri': ivy.identity } } },
-    { name: 'tracks as someone types a name: the start of their title, or of anyone\'s in their credits', query: { where: { kind: K.track, $or: [{ 'body.title': { $prefix: 'trad' } }, { 'body.credits.name': { $prefix: 'trad' } }] } } },
-    { name: 'a podcast\'s episodes, without its trailers', query: { where: { kind: K.episode, author: id, 'body.podcast': formatAddress(id, K.podcast, 'above-the-trees'), 'body.type': { $ne: 'trailer' } } } },
+    { name: 'all that Ivy is credited in, of every kind', query: { where: { kind: { $in: [K['music-track'], K['podcast-episode'], K.podcast, K.publication] }, 'body.credits.uri': ivy.identity } } },
+    { name: 'tracks as someone types a name: the start of their title, or of anyone\'s in their credits', query: { where: { kind: K['music-track'], $or: [{ 'body.title': { $prefix: 'trad' } }, { 'body.credits.name': { $prefix: 'trad' } }] } } },
+    { name: 'a podcast\'s episodes, without its trailers', query: { where: { kind: K['podcast-episode'], author: id, 'body.podcast': formatAddress(id, K.podcast, 'above-the-trees'), 'body.type': { $ne: 'trailer' } } } },
     { name: 'the podcast that has a feed', query: { where: { kind: K.podcast, 'body.identifiers': 'https://heidi.example/podcast.xml' } } },
     { name: 'what\'s live at a time: neither what\'s over nor what\'s to come', query: { where: { kind: K['live-stream'], 'body.liveUntil': { $gt: '2027-01-20T17:20:00.000Z' } } } },
     { name: 'the same, once its program has stopped for that long: none', query: { where: { kind: K['live-stream'], 'body.liveUntil': { $gt: '2027-01-20T17:30:00.000Z' } } } },
@@ -1854,8 +1854,8 @@ function keyVectors() {
     { name: 'records with a topic that Heidi follows, asked by her', query: { where: { 'body.topics': { $in: { $from: { kind: K['topic-follow'], author: id }, $select: 'body.topic' } }, kind: { $in: [K.post, K['emoji-pack']] } } }, as: id },
     { name: 'the same topics, asked for by someone else: none, as only a topic follow\'s author reads it', query: { where: { 'body.topics': { $in: { $from: { kind: K['topic-follow'], author: id }, $select: 'body.topic' } }, kind: { $in: [K.post, K['emoji-pack']] } } }, as: outsider },
     { name: 'reviews of a book that gave it 9, whichever app they\'re by', query: { where: { kind: K.review, 'body.subject': 'urn:isbn:9783161484100', 'body.rating': 9 } } },
-    { name: 'what\'s for sale in a currency up to an amount, the cheapest first', query: { where: { kind: K.listing, 'body.type': 'sale', 'body.currency': 'CHF', 'body.amount': { $lte: 20_000 }, 'body.state': { $ne: 'closed' } }, sort: { 'body.amount': 1 } } },
-    { name: 'listings near a place, still to be had', query: { where: { kind: K.listing, 'body.geohash': { $prefix: 'u0qf' }, 'body.state': { $exists: false } } } },
+    { name: 'what\'s for sale in a currency up to an amount, the cheapest first', query: { where: { kind: K['classified-ad'], 'body.type': 'sale', 'body.currency': 'CHF', 'body.amount': { $lte: 20_000 }, 'body.state': { $ne: 'closed' } }, sort: { 'body.amount': 1 } } },
+    { name: 'classified ads near a place, still to be had', query: { where: { kind: K['classified-ad'], 'body.geohash': { $prefix: 'u0qf' }, 'body.state': { $exists: false } } } },
     // One of each author (08 §5.1).
     { name: 'the latest post of each author', query: { where: { kind: K.post }, distinct: 'author' } },
     { name: 'the first post of each author', query: { where: { kind: K.post }, sort: { published: 1 }, distinct: 'author' } },

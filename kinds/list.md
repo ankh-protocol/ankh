@@ -45,7 +45,7 @@ What's on it are [List item](list-item.md)s, a record for each.
 | `apps` | [App](app.md)s | show it as a store |
 | `reading` | articles, books and web pages, in order | go from one to the next |
 | `events` | [Calendar event](calendar-event.md)s | show it as a calendar |
-| `album`, `playlist` | [Track](track.md)s, in order ([Albums and playlists](track.md#albums-and-playlists)) | play it |
+| `album`, `playlist` | [Music track](music-track.md)s, in order ([Albums and playlists](music-track.md#albums-and-playlists)) | play it |
 | `series` | [Publication](publication.md)s, such as a magazine's issues | tell of new ones |
 | `books` | books, by their [identifiers](fields.md#identifiers) or as [Publication](publication.md)s | show it as a shelf |
 | `emoji-packs` | [Emoji pack](emoji-pack.md)s | add it all to what its user picks from |

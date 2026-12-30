@@ -8382,8 +8382,8 @@
             },
             "description": "Whose each name on the domain is, by what’s before its `@`.",
             "externalDocs": {
-              "description": "account#names",
-              "url": "../../kinds/account.md#names"
+              "description": "linked-account#names",
+              "url": "../../kinds/linked-account.md#names"
             }
           },
           "relays": {
@@ -8396,8 +8396,8 @@
             },
             "description": "Relays to look for their records on, by identity.",
             "externalDocs": {
-              "description": "account#names",
-              "url": "../../kinds/account.md#names"
+              "description": "linked-account#names",
+              "url": "../../kinds/linked-account.md#names"
             }
           }
         },
@@ -8406,8 +8406,8 @@
         ],
         "description": "Whose the names on a domain are, at `/.well-known/ankh.json`.",
         "externalDocs": {
-          "description": "account#names",
-          "url": "../../kinds/account.md#names"
+          "description": "linked-account#names",
+          "url": "../../kinds/linked-account.md#names"
         }
       },
       "identity": {

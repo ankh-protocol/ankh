@@ -1,12 +1,13 @@
-# Track
+# Music track
 
-A piece of music, or something else to listen to by itself: a song, a recording, a
-reading. An album or a playlist is a [List](#albums-and-playlists) of them.
+A song, or another piece of music. An album or a playlist is a
+[List](#albums-and-playlists) of them. What's spoken is a
+[Podcast episode](podcast-episode.md), or a sound in a [Post](post.md).
 
 ```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
-  "kind": "<track>",
+  "kind": "<music-track>",
   "slot": "r5mkw3ztq2yha",
   "published": "2026-12-11T08:00:00.000Z",
   "updated": "2026-12-11T08:00:00.000Z",
@@ -50,7 +51,7 @@ when the title is mended.
 | `links` | `array` of `{url, title}` | no | Web pages, the main one first: where to buy it |
 | `mentions` | `array` of URI | no | Up to 64. SHOULD have those in `credits` who have a URI, so they are told |
 | `topics` | `array` of `string` | no | Its genres, and what it's about: lowercase, no `#` |
-| `languages` | `array` of `string` | no | What it's sung or spoken in |
+| `languages` | `array` of `string` | no | What it's sung in |
 | `labels` | `array` of `string` | no | What to hide it for, or mark it as: `explicit`, for its words, or `ai-generated` ([Labels](fields.md#labels)) |
 
 Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fields)).
@@ -84,10 +85,10 @@ the order of `position`:
 
 | Finds | Query |
 | --- | --- |
-| All by an artist, whoever published it | `{"kind": <track>, "body.credits.uri": <them>}` |
-| An artist's own | `{"kind": <track>, "author": <them>}` |
-| Of a genre, the newest first | `{"kind": <track>, "body.topics": "folk"}`, sorted by `body.released` |
-| As someone types | `{"kind": <track>, "$or": [{"body.title": {"$prefix": "sno"}}, {"body.credits.name": {"$prefix": "sno"}}]}` |
+| All by an artist, whoever published it | `{"kind": <music-track>, "body.credits.uri": <them>}` |
+| An artist's own | `{"kind": <music-track>, "author": <them>}` |
+| Of a genre, the newest first | `{"kind": <music-track>, "body.topics": "folk"}`, sorted by `body.released` |
+| As someone types | `{"kind": <music-track>, "$or": [{"body.title": {"$prefix": "sno"}}, {"body.credits.name": {"$prefix": "sno"}}]}` |
 
 **An album**, `<uri>` being its address, with its tracks:
 
@@ -104,7 +105,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "track",
+  "name": "music-track",
   "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "types": {
     "image": {

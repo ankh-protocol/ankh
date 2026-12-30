@@ -228,13 +228,13 @@ what other networks have that Nostr's common kinds don't:
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
-- Whose a badge, a review or a listing is worth believing, beyond those one follows.
-- Audio and video that only those who paid can open: a [Track](../kinds/track.md) and an
-  [Episode](../kinds/episode.md) are for everyone.
+- Whose a badge, a review or an ad is worth believing, beyond those one follows.
+- Audio and video that only those who paid can open: a [Music track](../kinds/music-track.md) and a
+  [Podcast episode](../kinds/podcast-episode.md) are for everyone.
 - Being in a [Live stream](../kinds/live-stream.md) and not only watching it: who may speak,
   and how their programs reach each other.
 - What a sale was: an order, that it was paid, and that the thing came. A
-  [Listing](../kinds/listing.md) stops where people start to talk.
+  [Classified ad](../kinds/classified-ad.md) stops where people start to talk.
 - Places one follows, near or far, without telling relays exactly where.
 - Events for only some people, such as those in a [Room](../kinds/room.md), with their
   answers. A [Calendar event](../kinds/calendar-event.md) and its RSVPs are public.
@@ -248,7 +248,7 @@ Porting them also tests the schema and its limits.
 - **Homes** ([11](../spec/11-homes.md)), with several relays and apps: how
   often a feed lacks what only its author's homes have, what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
-- **Linked accounts** ([Account](../kinds/account.md)): which wallets show the
+- **Linked accounts** ([Linked account](../kinds/linked-account.md)): which wallets show the
   text to sign as it is; how many fediverse servers let a browser read an actor;
   and a verifier that reads X and Instagram, if their sites let it.
 - **Ranking by a relay's own field** ([02 §4.8](../spec/02-records.md#48-a-relays-own)):

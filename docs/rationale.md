@@ -447,7 +447,7 @@ Rejected:
   regular records have no slot.
 - Its protocol beside it, as NIP-48 has. A URI is enough to compare, and to open.
 - A signature by the original, or by its author. Most networks have none to give.
-  Who has an account elsewhere is for an [Account](../kinds/account.md) to say.
+  Who has an account elsewhere is for a [Linked account](../kinds/linked-account.md) to say.
 - `copiedFrom`, which [Site](../kinds/site.md) and
   [Repository](../kinds/repository.md) have, for this too. That's what a thing began
   as a copy of, and it's its own thing since.
@@ -2842,6 +2842,17 @@ Rejected:
 
 ## The standard kinds
 
+### Names of kinds stand alone
+
+**A kind's name says what it is, with nothing around it** ([Names](../kinds/design.md#names)):
+`podcast-episode`, and not `episode`.
+
+- It's shown alone. A signer asks whether an app may sign one, and there it can't be
+  explained. A name that's right only on its own page misleads there.
+- `account` was taken for one's own, `status` for a post, and `listing` for something with
+  lists. They're `linked-account`, `user-status` and `classified-ad`.
+- The cost is longer names. Nobody types them often, and a record has the hash instead.
+
 ### Posts and comments are two kinds
 
 **A post answers nothing; a comment answers anything, and lists everything
@@ -3384,8 +3395,8 @@ a third more room, so the longest article fits in a record but not in a draft.
 
 ### A poll can't change
 
-**A `poll` is regular, and each person's `vote` is a record at a slot made from it**
-([Poll](../kinds/poll.md), [Vote](../kinds/vote.md)).
+**A `poll` is regular, and each person's `poll-vote` is a record at a slot made from it**
+([Poll](../kinds/poll.md), [Poll vote](../kinds/poll-vote.md)).
 
 - If it could be edited, its author could swap the answers once people voted.
 - One vote each, as with reactions, so a count of them counts people. It can be changed
@@ -3463,11 +3474,11 @@ says it's live** ([Live stream](../kinds/live-stream.md)).
   query that any relay answers from an index.
 - The cost: a new version every five minutes, about a hundred in a night. Each replaces the
   one before, so relays keep one.
-- **What's said beside it is a kind of its own**, `live-message`, and no comment. Thousands go by
+- **What's said beside it is a kind of its own**, `live-chat-message`, and no comment. Thousands go by
   in an evening, and a page that asks for comments on a recording shouldn't have to
   look through them.
 
-**A `status` has to end too**, within 30 days, by the envelope's own `expires`. What someone was
+**A `user-status` has to end too**, within 30 days, by the envelope's own `expires`. What someone was
 doing last spring isn't what they're doing.
 
 ### An emoji pack is one record, and a badge is many
@@ -3514,9 +3525,9 @@ position alone breaks with the first edit, and the words alone may be there twic
 - Rejected: ratings of several things in one review, such as of a café's food and its
   staff. Which ones differ with each app, and nothing would compare.
 
-### A listing ends, and a fundraiser counts what tips can't
+### An ad ends, and a fundraiser counts what tips can't
 
-**A `listing` says only what's offered** ([Listing](../kinds/listing.md)). What people agree on is
+**A `classified-ad` says only what's offered** ([Classified ad](../kinds/classified-ad.md)). What people agree on is
 said in a room. `state` can go back to nothing, as a buyer may not come, and `expires`
 clears away what everyone forgot.
 
@@ -3590,8 +3601,8 @@ author is `payment-methods`, a list of URIs**
 
 ### An account counts only if it names the identity back
 
-**An `account` record names an account elsewhere, and is worth nothing until the
-account names the identity** ([Account](../kinds/account.md)). It's Keybase's
+**A `linked-account` record names an account elsewhere, and is worth nothing until the
+account names the identity** ([Linked account](../kinds/linked-account.md)). It's Keybase's
 idea, without Keybase.
 
 - Keybase had people post a signed statement on each account. An identity is
@@ -3889,8 +3900,8 @@ described twice, by records that don't know of each other.
 
 ### A release has its files in it
 
-**One `release` record has the notes and every file of a version**
-([Release](../kinds/release.md)). NIP-82 has a record for each file, which the
+**One `app-release` record has the notes and every file of a version**
+([App release](../kinds/app-release.md)). NIP-82 has a record for each file, which the
 release names by id.
 
 - Nobody asks for one file without its release, and a file means nothing

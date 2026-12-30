@@ -294,7 +294,7 @@ const IVYS_POST = 'How big is a post-quantum signature?';
 /** The event of Heidi's that an RSVP is to (kinds/calendar-event.md). */
 const EVENT = 'Signatures and soup';
 
-/** The track of Ivy's that a status is about (kinds/track.md). */
+/** The track of Ivy's that a status is about (kinds/music-track.md). */
 const SONG = 'Snow on the line';
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -457,7 +457,7 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-foot', v.when('body/end', moment, 'Ends ')),
     ],
   },
-  vote: {
+  'poll-vote': {
     caption: 'As an app might show it',
     draw: (v) => [
       v.fetched('body/subject', POLL.question),
@@ -494,7 +494,7 @@ const DRAWINGS: Record<string, Drawing> = {
       ];
     },
   },
-  status: {
+  'user-status': {
     caption: 'As an app might show it, beside a name',
     draw: (v) => [
       div('pv-head', v.person('author'), v.part('slot', v.text('slot'), { className: 'pv-badge', note: 'What sort of thing they’re doing.' })),
@@ -562,14 +562,14 @@ const DRAWINGS: Record<string, Drawing> = {
       line(v.person('author'), v.part('body/viewers', `${v.text('body/viewers')} watching`), v.when('body/start', time, 'Since '), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
     ],
   },
-  'live-message': {
+  'live-chat-message': {
     caption: 'As an app might show it, beside the stream',
     draw: (v) => [
       div('pv-room', v.part('body/stream', 'Sunset from the ridge', { note: 'The record has only the address. The title is from the [Live stream](kinds/live-stream.md) there.' })),
       div('pv-chat', div('pv-head', v.person('author'), v.when('published', time)), v.content()),
     ],
   },
-  track: {
+  'music-track': {
     caption: 'As a player might show it',
     draw: (v) => [
       div('pv-head', v.part('body/image', picture('banner', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/audio/durationMs', length(v.text('body/audio/durationMs')))),
@@ -585,7 +585,7 @@ const DRAWINGS: Record<string, Drawing> = {
       line(v.each('body/credits').map((p) => v.part(`${p}/name`, [capital(v.text(`${p}/role`)), ': ', h('strong', v.text(`${p}/name`))])), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' })), v.each('body/identifiers').map((p) => v.part(p, [icon('link'), 'RSS'], { className: 'pv-tagged pv-link', note: 'Its feed, for apps that know nothing of Ankh.' }))),
     ],
   },
-  episode: {
+  'podcast-episode': {
     caption: 'As an app might show it',
     draw: (v) => [
       div('pv-head', v.part('body/podcast', [h('span', { className: ['pv-square'] }, [picture('banner', 'pv-picture')]), 'Above the trees'], { className: 'pv-tagged', note: 'The record has only the address. The name and cover are from the [Podcast](kinds/podcast.md) there.' }), h('span', ['Season ', v.part('body/season', v.text('body/season')), ', episode ', v.part('body/number', v.text('body/number'))])),
@@ -622,7 +622,7 @@ const DRAWINGS: Record<string, Drawing> = {
       v.content(),
     ],
   },
-  listing: {
+  'classified-ad': {
     caption: 'As an app might show it',
     draw: (v) => [
       v.part('body/media/0', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-media' }),
@@ -689,7 +689,7 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As an app might show it',
     draw: (v) => [div('pv-head', icon('repost'), v.person('author'), 'reposted', v.when('published')), v.fetched('body/subject', IVYS_POST)],
   },
-  account: {
+  'linked-account': {
     caption: 'As an app might show it, once checked',
     draw: (v) => [
       div('pv-head', v.person('author'), 'is also', v.part('body/subject', h('strong', elsewhere(v.text('body/subject'))), { className: 'pv-title' })),
@@ -802,7 +802,7 @@ const DRAWINGS: Record<string, Drawing> = {
       line(v.part('body/url', [icon('link'), host(v.text('body/url'))], { className: 'pv-tagged pv-link' }), v.part('body/source', [icon('code'), 'Source'], { className: 'pv-tagged pv-link' })),
     ],
   },
-  release: {
+  'app-release': {
     caption: 'As a store might show it',
     draw: (v) => [
       div(

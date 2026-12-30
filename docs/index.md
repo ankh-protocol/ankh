@@ -292,14 +292,15 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `account` | An account elsewhere | [Account](../kinds/account.md) |
 | `account-check` | Whether an account is an identity's, as someone found | [Account check](../kinds/account-check.md) |
 | `app` | A program people use | [App](../kinds/app.md) |
+| `app-release` | One version of an app | [App release](../kinds/app-release.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
 | `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
 | `badge` | Something to award people | [Badge](../kinds/badge.md) |
 | `badge-award` | That someone has earned a badge | [Badge award](../kinds/badge-award.md) |
 | `calendar-event` | Something that happens at a time | [Calendar event](../kinds/calendar-event.md) |
+| `classified-ad` | Something offered or wanted | [Classified ad](../kinds/classified-ad.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `connection-message` | A request or answer between programs | [Connection message](../kinds/connection-message.md) |
 | `connection-request` | What an app asks for in a pairing URI | [Connection request](../kinds/connection-request.md) |
@@ -308,7 +309,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `draft` | A record that isn't finished | [Draft](../kinds/draft.md) |
 | `emoji-pack` | Custom emoji to pick from | [Emoji pack](../kinds/emoji-pack.md) |
 | `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
-| `episode` | One episode of a podcast | [Episode](../kinds/episode.md) |
 | `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `fundraiser` | What someone is raising money for | [Fundraiser](../kinds/fundraiser.md) |
@@ -319,18 +319,21 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
+| `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
 | `list` | A list of people, records or anything else | [List](../kinds/list.md) |
 | `list-item` | One thing on a list | [List item](../kinds/list-item.md) |
-| `listing` | Something offered or wanted | [Listing](../kinds/listing.md) |
-| `live-message` | Something said in the chat beside a live stream | [Live message](../kinds/live-message.md) |
+| `live-chat-message` | Something said in the chat beside a live stream | [Live chat message](../kinds/live-chat-message.md) |
 | `live-stream` | Something shown as it happens | [Live stream](../kinds/live-stream.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
+| `music-track` | A song, or another piece of music | [Music track](../kinds/music-track.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of | [Muted words](../kinds/muted-words.md) |
 | `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
 | `podcast` | A show with episodes | [Podcast](../kinds/podcast.md) |
+| `podcast-episode` | One episode of a podcast | [Podcast episode](../kinds/podcast-episode.md) |
 | `poll` | A question with answers to choose from | [Poll](../kinds/poll.md) |
+| `poll-vote` | What someone chose in a poll | [Poll vote](../kinds/poll-vote.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
 | `private-bookmark` | Something someone wants to find again | [Private bookmark](../kinds/private-bookmark.md) |
 | `private-follow` | Whom or what someone follows, known only to them | [Private follow](../kinds/private-follow.md) |
@@ -339,7 +342,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `pull-request` | Commits for a repository to take | [Pull request](../kinds/pull-request.md) |
 | `quick-reactions` | The reactions someone wants at hand, encrypted | [Quick reactions](../kinds/quick-reactions.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
-| `release` | One version of an app | [Release](../kinds/release.md) |
 | `report` | A request to look at something | [Report](../kinds/report.md) |
 | `repository` | A Git repository | [Repository](../kinds/repository.md) |
 | `repository-state` | Where a repository's branches are, and its packs | [Repository state](../kinds/repository-state.md) |
@@ -350,13 +352,11 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `rsvp` | Whether someone is coming to an event | [RSVP](../kinds/rsvp.md) |
 | `site` | A website | [Site](../kinds/site.md) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
-| `status` | What someone is doing now, until it ends | [Status](../kinds/status.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
 | `tip-receipt` | That a tip arrived | [Tip receipt](../kinds/tip-receipt.md) |
 | `topic-follow` | A topic someone wants to read about, known to them and their relays | [Topic follow](../kinds/topic-follow.md) |
 | `torrent` | Files that people share by BitTorrent | [Torrent](../kinds/torrent.md) |
-| `track` | A piece of music, or something else to listen to by itself | [Track](../kinds/track.md) |
-| `vote` | What someone chose in a poll | [Vote](../kinds/vote.md) |
+| `user-status` | What someone is doing now, until it ends | [User status](../kinds/user-status.md) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |
 
 ## Signers' methods

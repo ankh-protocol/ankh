@@ -1,5 +1,5 @@
 {
-  "description": "Accounts elsewhere (kinds/account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name's domain, GitHub or an ActivityPub server answers, whether it is that account's document, and the identities it names. statement: what an account's key signs. proofs: a record's author, subject and proof, and what a client without access to a blockchain finds at now.",
+  "description": "Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name's domain, GitHub or an ActivityPub server answers, whether it is that account's document, and the identities it names. statement: what an account's key signs. proofs: a record's author, subject and proof, and what a client without access to a blockchain finds at now.",
   "subjects": [
     {
       "uri": "acct:heidi@heidi.example",

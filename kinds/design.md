@@ -23,8 +23,11 @@ In short:
 - Plurals for arrays (`mentions`, `ancestors`), singular otherwise (`parent`).
 - **Units in the name** when not obvious: `durationMs`, `distanceM`. `size`
   is bytes. No floats: integers in the smallest unit (msat, cents, ms, m).
-- Kind `name`s: lowercase, hyphenated, Nostr's name where there is one
-  (`post`, `reaction`, `repost`, `article`).
+- **A kind's `name` says what it is without its page**, as people see it alone: a signer
+  asks whether an app may sign one. So it's `podcast-episode`, as an `episode` could be of
+  anything. Lowercase, with hyphens.
+- **A part of something starts with what it's part of**: `list-item`, `poll-vote`,
+  `app-release`. What everyone calls it stays as it is (`post`, `message`, `rsvp`).
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
   what they hold (`image`, `poll`, `link`).
 - `source` isn't a field for what a record is a copy of, as every record can say that
@@ -66,7 +69,7 @@ In short:
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists, sites, podcasts |
 | One per target | the target's identity; or made from `subject` | standings; reactions, reposts, follows, labels, votes, RSVPs, reviews |
-| New each time | random, unique among the author's slots of the kind | posts, comments, messages, events, tracks, listings, mutes, reports, drafts |
+| New each time | random, unique among the author's slots of the kind | posts, comments, messages, events, tracks, ads, mutes, reports, drafts |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
 (`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits. Their
@@ -97,7 +100,7 @@ hashes, slugs, foreign IDs. Never for human text.
   open ([03 §5.13](../spec/03-definitions.md#513-object)). Extras are stored
   but not checked or indexed, and a misspelled field is one. So leave open what
   many apps show in ways of their own, such as a [post](post.md), and keep
-  closed what software acts on, such as a [release](release.md).
+  closed what software acts on, such as an [app release](app-release.md).
 - **Clients that edit a record MUST keep the fields they don't know.**
 
 ## Private data

@@ -171,8 +171,8 @@ identity is. Each account has one form, so equal people are equal strings:
 | On Nostr | `nostr:npub1…`, with no relays |
 | On ActivityPub | the actor's id |
 | On Bluesky | its DID |
-| A name on a domain | `acct:heidi@heidi.example` ([Which accounts](account.md#which-accounts)) |
-| On a blockchain | its address, as a `did:pkh:` ([Which accounts](account.md#which-accounts)) |
+| A name on a domain | `acct:heidi@heidi.example` ([Which accounts](linked-account.md#which-accounts)) |
+| On a blockchain | its address, as a `did:pkh:` ([Which accounts](linked-account.md#which-accounts)) |
 | Elsewhere | its profile's URL |
 
 - What answers something, or is about it (`parent`, `subject`), SHOULD name its
@@ -335,7 +335,7 @@ is 2^53 − 1 ([03 §5.2](../spec/03-definitions.md#52-integer)), which is over 
 `credits` says who made a work or is in it, whoever publishes its record: a song's artists, a
 podcast's hosts, a book's translator.
 
-```json track.body
+```json music-track.body
 "credits": [
   { "name": "Ivy Moss", "role": "artist", "uri": "did:key:uoCQ1CJy…dKsw" },
   { "name": "Traditional", "role": "composer" }
@@ -405,7 +405,7 @@ their own record. What others say of it is a [Label](label.md).
 ## An app's own fields
 
 The bodies of many kinds that people read are open, such as those of a
-[Profile](profile.md), a [Post](post.md), a [Message](message.md) and a [Track](track.md):
+[Profile](profile.md), a [Post](post.md), a [Message](message.md) and a [Music track](music-track.md):
 an app may add fields of its own, such as a theme for a profile.
 
 - Give them names that won't collide ([Names](design.md#names)).

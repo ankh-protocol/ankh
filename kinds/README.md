@@ -28,7 +28,7 @@ for SHOULD use it, so that apps can read what others write.
 | Kind | Is | Slot | Defined in |
 | --- | --- | --- | --- |
 | `profile` | Who an identity is | `""` | [Profile](profile.md) |
-| `status` | What someone is doing now, until it ends | what sort of thing it is | [Status](status.md) |
+| `user-status` | What someone is doing now, until it ends | what sort of thing it is | [User status](user-status.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | made from its subject | [Follow](follow.md) |
 | `private-follow` | The same, known only to them and their relays | random | [Private follow](private-follow.md) |
 | `topic-follow` | A topic someone wants to read about, known to them and their relays | random | [Topic follow](topic-follow.md) |
@@ -52,20 +52,20 @@ for SHOULD use it, so that apps can read what others write.
 | `private-bookmark` | Something someone wants to find again, encrypted | random | [Private bookmark](private-bookmark.md) |
 | `draft` | A record of any kind that isn't finished, encrypted | random | [Draft](draft.md) |
 | `poll` | A question with answers to choose from | none: regular | [Poll](poll.md) |
-| `vote` | What someone chose in a poll | made from its subject | [Vote](vote.md) |
+| `poll-vote` | What someone chose in a poll | made from its subject | [Poll vote](poll-vote.md) |
 | `calendar-event` | Something that happens at a time | random | [Calendar event](calendar-event.md) |
 | `rsvp` | Whether someone is coming to an event | made from its subject | [RSVP](rsvp.md) |
 | `live-stream` | Something shown as it happens | random | [Live stream](live-stream.md) |
-| `live-message` | Something said in the chat beside a live stream | random | [Live message](live-message.md) |
-| `track` | A piece of music, or something else to listen to by itself | random | [Track](track.md) |
+| `live-chat-message` | Something said in the chat beside a live stream | random | [Live chat message](live-chat-message.md) |
+| `music-track` | A song, or another piece of music | random | [Music track](music-track.md) |
 | `podcast` | A show with episodes | a name | [Podcast](podcast.md) |
-| `episode` | One episode of a podcast | random | [Episode](episode.md) |
+| `podcast-episode` | One episode of a podcast | random | [Podcast episode](podcast-episode.md) |
 | `publication` | A book, an issue of a magazine, or another work with pages | a name | [Publication](publication.md) |
 | `torrent` | Files that people share by BitTorrent | made from its hashes | [Torrent](torrent.md) |
 | `review` | What someone thinks of a thing, with a rating if they like | made from its subject | [Review](review.md) |
-| `listing` | Something offered or wanted | random | [Listing](listing.md) |
+| `classified-ad` | Something offered or wanted | random | [Classified ad](classified-ad.md) |
 | `fundraiser` | What someone is raising money for | a name | [Fundraiser](fundraiser.md) |
-| `account` | An account of its author's elsewhere | made from its subject | [Account](account.md) |
+| `linked-account` | An account of its author's elsewhere | made from its subject | [Linked account](linked-account.md) |
 | `account-check` | Whether an account is an identity's, as someone found | made from both | [Account check](account-check.md) |
 | `known-accounts` | Whose accounts were checked, to tell when they change, encrypted | random | [Known accounts](known-accounts.md) |
 | `payment-methods` | How to pay someone | `""` | [Payment methods](payment-methods.md) |
@@ -80,7 +80,7 @@ for SHOULD use it, so that apps can read what others write.
 | `connection-request` | What an app asks for in a pairing URI | none: regular | [Connection request](connection-request.md) |
 | `site` | A static website | `""`, or the site's name | [Site](site.md) |
 | `app` | A program people use, and the kinds it opens | the app's name | [App](app.md) |
-| `release` | One version of an app, with its files | made from its app and version | [Release](release.md) |
+| `app-release` | One version of an app, with its files | made from its app and version | [App release](app-release.md) |
 | `container-image` | What a name and tag of a container's image stand for | made from its name and tag | [Container image](container-image.md) |
 | `repository` | A Git repository | the repository's name | [Repository](repository.md) |
 | `repository-state` | Where a repository's branches and tags are, and the packs that have its commits | the repository's name | [Repository state](repository-state.md) |
@@ -94,7 +94,7 @@ Profiles, follows, mutes, reports, posts, articles, comments, reactions and repo
 are what a social app is made of. [Feeds and notifications](feeds.md) has the
 queries that make feeds and notifications of them.
 
-A [Status](status.md) says what someone is doing now. A [Topic follow](topic-follow.md) is
+A [User status](user-status.md) says what someone is doing now. A [Topic follow](topic-follow.md) is
 of a topic, whoever writes on it. A [Highlight](highlight.md) passes on a part of
 something. Custom emoji come in [Emoji pack](emoji-pack.md)s, and
 [Quick reactions](quick-reactions.md) are those someone wants at hand.
@@ -106,25 +106,25 @@ build one that does.
 **[List](list.md)s** are of people, bookmarks, pinned posts or anything else, with a
 record for each [thing on them](list-item.md). A [Label](label.md) says what someone else
 thinks of a person or a record, for those who go by them. A [Poll](poll.md) can't change
-once people [vote](vote.md). A [Badge](badge.md) is [awarded](badge-award.md) by whoever made it.
+once people [vote](poll-vote.md). A [Badge](badge.md) is [awarded](badge-award.md) by whoever made it.
 
 **Events** are [Calendar event](calendar-event.md)s, from a call to a festival, and each
 [RSVP](rsvp.md) says whether someone is coming. A calendar is a list of them.
 
-**To hear, watch and read** are [Track](track.md)s, the [Episode](episode.md)s of a
+**To hear, watch and read** are [Music track](music-track.md)s, the [episodes](podcast-episode.md) of a
 [Podcast](podcast.md), [Live stream](live-stream.md)s with [what's said beside
-them](live-message.md), [Publication](publication.md)s and [Torrent](torrent.md)s. Albums,
+them](live-chat-message.md), [Publication](publication.md)s and [Torrent](torrent.md)s. Albums,
 playlists and magazines are lists of them. A [Review](review.md) says what someone thinks of
 one, or of anything else with a URI.
 
-**To trade and to give**: a [Listing](listing.md) offers something or looks for it, and a
+**To trade and to give**: a [Classified ad](classified-ad.md) offers something or looks for it, and a
 [Fundraiser](fundraiser.md) says what money is needed for.
 
 **Money** goes by whatever means someone names in their
 [Payment methods](payment-methods.md). A [Tip](tip.md) says in public that it was paid, and
 its [receipt](tip-receipt.md) that it arrived.
 
-An [Account](account.md) links an identity to a name on a domain, or to an
+A [Linked account](linked-account.md) links an identity to a name on a domain, or to an
 account on GitHub, the fediverse, Nostr or a blockchain. An
 [Account check](account-check.md) says what someone else found of one, and
 [Known accounts](known-accounts.md) keeps what one found oneself.
@@ -150,7 +150,7 @@ URI to pair with leaves what it asks for in a [Connection request](connection-re
 
 A [Site](site.md) is a static website, whose files are on relays. An
 [App](app.md) says what a program is and which kinds it opens, and each version of it is
-a [Release](release.md), with its files. A [Container image](container-image.md) is what a
+an [App release](app-release.md), with its files. A [Container image](container-image.md) is what a
 name and tag stand for, with its layers on relays, so it needs no registry.
 
 A [Repository](repository.md) is a Git repository whose commits are on relays,

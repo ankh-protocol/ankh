@@ -1,4 +1,4 @@
-# Vote
+# Poll vote
 
 What someone chose in a [Poll](poll.md). Its slot is made from the poll, so each
 person has one vote in it, and can change it until the poll ends.
@@ -6,7 +6,7 @@ person has one vote in it, and can change it until the poll ends.
 ```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
-  "kind": "<vote>",
+  "kind": "<poll-vote>",
   "slot": "bafkreif8k…2wpd",
   "published": "2026-12-26T13:10:00.000Z",
   "updated": "2026-12-26T13:10:00.000Z",
@@ -51,7 +51,7 @@ may have a different answer.
 
 | Finds | Query |
 | --- | --- |
-| Votes in a poll | `{"kind": <vote>, "body.subject": <uri>}`; counted, the people who voted |
+| Votes in a poll | `{"kind": <poll-vote>, "body.subject": <uri>}`; counted, the people who voted |
 | Those for one option | the same with `"body.choices": 0`; counted, how many chose it |
 | Those in time | the same with `"updated": {"$lte": <end>}`, or `"meta.received"` |
 | One's own | the same with `"author": <me>` |
@@ -63,7 +63,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "vote",
+  "name": "poll-vote",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "body": {
     "type": "object",

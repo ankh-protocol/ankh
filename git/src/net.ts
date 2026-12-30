@@ -174,7 +174,7 @@ export async function forFiles(homes: readonly string[]): Promise<string[]> {
 
 type NameAccount = Extract<Account, { type: 'name' }>;
 
-/** Where a domain says whose its names are (kinds/account.md#names). */
+/** Where a domain says whose its names are (kinds/linked-account.md#names). */
 export const namesUrl = ({ local, domain }: NameAccount) => `https://${domain}/.well-known/ankh.json?name=${local}`;
 
 /** Who has a name, by what its domain says, and relays to look on. */
@@ -297,7 +297,7 @@ export function download(mirrors: readonly string[], file: GitFile): Promise<Uin
   return fromMirrors(mirrors, file.cid, async (body) => checkGitFile(await read(body, file.size), file));
 }
 
-/** A small JSON file at a URL that mustn't redirect, such as a domain's names (kinds/account.md#names). */
+/** A small JSON file at a URL that mustn't redirect, such as a domain's names (kinds/linked-account.md#names). */
 export async function document(url: string): Promise<unknown> {
   return ask(url, { redirect: 'error' });
 }

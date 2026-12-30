@@ -98,7 +98,7 @@ This part is yours, and can be anything. For example:
 - an invite code, or a member who vouches for them
 - a question that only your community can answer
 - a payment, or an account you already know, such as a school's or a shop's
-- an [Account](../kinds/account.md) elsewhere that is old enough
+- a [Linked account](../kinds/linked-account.md) elsewhere that is old enough
 - a person, who reads what they wrote and says yes
 
 **One person can have many identities**, and each can try. How much spam gets

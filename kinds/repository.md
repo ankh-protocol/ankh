@@ -50,7 +50,7 @@ hyphens. It never changes: issues, pull requests and clones go by the address.
 | [Pull request](pull-request.md) | Commits for it to take | anyone |
 | [Issue status](issue-status.md) | What became of either | the repository's author |
 | [Comment](comment.md), [Reaction](reaction.md) | What's said of any of these, by its address | anyone |
-| [Release](release.md) | A version to install, of an [App](app.md) whose `source` is the repository's address | the app's author |
+| [App release](app-release.md) | A version to install, of an [App](app.md) whose `source` is the repository's address | the app's author |
 
 **All of it is public**, and what was pushed once can't be taken back from those who
 have it. There are no private repositories yet.
@@ -94,7 +94,7 @@ git clone ankh://heidi@heidi.example/lantern
 | URL | Names |
 | --- | --- |
 | `ankh::`, then an address, or a link to one ([02 §5.3](../spec/02-records.md#53-links)) | the repository at it |
-| `ankh://`, a name on a domain, `/`, then a slot | the repository there of whoever has that name ([Names](account.md#names)). `ankh://heidi.example/lantern` is by the domain's own name, `_` |
+| `ankh://`, a name on a domain, `/`, then a slot | the repository there of whoever has that name ([Names](linked-account.md#names)). `ankh://heidi.example/lantern` is by the domain's own name, `_` |
 
 Its state is on its author's homes ([11](../spec/11-homes.md)). A name's file
 says where to look for those, as does a link's `relay`. With an address alone, ask

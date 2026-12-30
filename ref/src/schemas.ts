@@ -1120,13 +1120,13 @@ const OTHERS: Record<string, Schema> = {
     title: 'Names file',
     ...obj(
       {
-        names: say(map(ref('identity')), 'Whose each name on the domain is, by what’s before its `@`.', 'kinds/account.md#names'),
-        'relays?': say(map(list(ref('relay-url'))), 'Relays to look for their records on, by identity.', 'kinds/account.md#names'),
+        names: say(map(ref('identity')), 'Whose each name on the domain is, by what’s before its `@`.', 'kinds/linked-account.md#names'),
+        'relays?': say(map(list(ref('relay-url'))), 'Relays to look for their records on, by identity.', 'kinds/linked-account.md#names'),
       },
       { open: true },
     ),
     description: 'Whose the names on a domain are, at `/.well-known/ankh.json`.',
-    at: 'kinds/account.md#names',
+    at: 'kinds/linked-account.md#names',
   },
 };
 

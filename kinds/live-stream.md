@@ -27,7 +27,7 @@ before it starts, and stay once it's over, with its recording.
   ([Whether it's live](#whether-its-live)). If that stops, so does the stream, and nothing
   is left that says it's still on.
 - The slot is random ([Storage and slots](design.md#storage-and-slots)). Each time is a
-  stream of its own, with its own chat, which is [Live message](live-message.md)s.
+  stream of its own, with its own chat, which is [Live chat message](live-chat-message.md)s.
 
 ## Fields
 
@@ -38,7 +38,7 @@ before it starts, and stay once it's over, with its recording.
 | `liveUntil` | `timestamp` | no | It's live up to then, unless this is put off again. Not there before it starts, nor once it's over |
 | `end` | `timestamp` | no | When it ended. Before that, it isn't there |
 | `streams` | `array` of `{url, type}` | no | Where to watch it, 1 to 8, the best first ([Streams](#streams)) |
-| `recording` | URI | no | Where to watch it afterwards: a web page, a video file, or a [Post](post.md) or an [Episode](episode.md) that has it |
+| `recording` | URI | no | Where to watch it afterwards: a web page, a video file, or a [Post](post.md) or a [Podcast episode](podcast-episode.md) that has it |
 | `viewers` | `integer` | no | How many are watching, as its author counts |
 | `summary` | `string` | no | A sentence or two, to show in a list |
 | `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |

@@ -659,9 +659,9 @@
       }
     },
     {
-      "name": "status (the spec's)",
+      "name": "user-status (the spec's)",
       "definition": {
-        "name": "status",
+        "name": "user-status",
         "slot": {
           "type": "string",
           "max": 64,
@@ -951,7 +951,7 @@
           ]
         }
       },
-      "id": "bafkreicrubcufeue65u723qk47hp3ap2efjjm43hgqzzgegge3wcxou4de",
+      "id": "bafkreieyp473rs3aqowlw4koawwt6tnoelbgo2oqryw7ynujh4ks3su7am",
       "indexes": {
         "body.content": [
           "text"
@@ -5243,9 +5243,9 @@
       }
     },
     {
-      "name": "vote (the spec's)",
+      "name": "poll-vote (the spec's)",
       "definition": {
-        "name": "vote",
+        "name": "poll-vote",
         "slot": {
           "type": "cid",
           "from": [
@@ -5282,7 +5282,7 @@
           ]
         }
       },
-      "id": "bafkreia6uqln45d4jhsdii5j5du2dhq3p4seusktocweq3grrfxewv67te",
+      "id": "bafkreihcmsndhlfswxuavhujuhuvysmdro4itoi2qqbdooozkgvxh7i6z4",
       "indexes": {
         "body.subject": [
           "exact"
@@ -6360,9 +6360,9 @@
       }
     },
     {
-      "name": "live-message (the spec's)",
+      "name": "live-chat-message (the spec's)",
       "definition": {
-        "name": "live-message",
+        "name": "live-chat-message",
         "slot": {
           "type": "string",
           "max": 128,
@@ -6584,7 +6584,7 @@
           ]
         }
       },
-      "id": "bafkreidomqair4xaqifeofvkrsiwn3gcnoklcixtchr74tzps4hpq66ihi",
+      "id": "bafkreicvmhuynqk7agpc6prcinw6bdjb6luwnrsvm6i3b64lym7hvqvrcq",
       "indexes": {
         "body.stream": [
           "exact"
@@ -6601,9 +6601,9 @@
       }
     },
     {
-      "name": "track (the spec's)",
+      "name": "music-track (the spec's)",
       "definition": {
-        "name": "track",
+        "name": "music-track",
         "slot": {
           "type": "string",
           "max": 128,
@@ -6936,7 +6936,7 @@
           "open": true
         }
       },
-      "id": "bafkreiaf4rigaecnprlbx4anmxfvcu2npnrozmqf7t46cpwgulao3sd75y",
+      "id": "bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm",
       "indexes": {
         "body.title": [
           "prefix",
@@ -7264,9 +7264,9 @@
       }
     },
     {
-      "name": "episode (the spec's)",
+      "name": "podcast-episode (the spec's)",
       "definition": {
-        "name": "episode",
+        "name": "podcast-episode",
         "slot": {
           "type": "string",
           "max": 128,
@@ -7785,7 +7785,7 @@
           "open": true
         }
       },
-      "id": "bafkreibbygaf5cqu2pnyclwxj3x4666dkgj7lpv5o22v26xrlnn2dwlluy",
+      "id": "bafkreih3ttvnjkusp2qoxvxqkglzgbeytaeo7rzzheuxmatijmtdn2kwru",
       "indexes": {
         "body.podcast": [
           "exact"
@@ -8996,9 +8996,9 @@
       }
     },
     {
-      "name": "listing (the spec's)",
+      "name": "classified-ad (the spec's)",
       "definition": {
-        "name": "listing",
+        "name": "classified-ad",
         "slot": {
           "type": "string",
           "max": 128,
@@ -9513,7 +9513,7 @@
           "open": true
         }
       },
-      "id": "bafkreicyu2yz55zhntr4klq3bqrmet2tc6mdvyvqfdfuqjclnfqjhwapti",
+      "id": "bafkreidxfram574ksel5xdzrw2fcrnsqdutcfryn2yo674hxvv2xgl6jda",
       "indexes": {
         "body.title": [
           "prefix",
@@ -10171,9 +10171,9 @@
       }
     },
     {
-      "name": "account (the spec's)",
+      "name": "linked-account (the spec's)",
       "definition": {
-        "name": "account",
+        "name": "linked-account",
         "slot": {
           "type": "cid",
           "from": [
@@ -10217,7 +10217,7 @@
           ]
         }
       },
-      "id": "bafkreigqgd2e7rrwvz4wsvall2puja3lvuxbzti5fm56xpb6k3xffdedxy",
+      "id": "bafkreidowovh27ieqbn4vaeteb736ekvejd5vz4klxq37xe2vpy27sscrm",
       "indexes": {
         "body.subject": [
           "exact"
@@ -12361,9 +12361,9 @@
       }
     },
     {
-      "name": "release (the spec's)",
+      "name": "app-release (the spec's)",
       "definition": {
-        "name": "release",
+        "name": "app-release",
         "slot": {
           "type": "cid",
           "from": [
@@ -12526,7 +12526,7 @@
           ]
         }
       },
-      "id": "bafkreigdxbqcdqhxqimfov4je4plbah2lahh3vo6c6ccktcuv7pfvciuny",
+      "id": "bafkreigkfnzeh7vs6cbbk4zonpiw33l2ddltzhz75qvdyk6ddymbaqldxy",
       "indexes": {
         "body.app": [
           "exact"

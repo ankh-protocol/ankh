@@ -1,7 +1,7 @@
 # Account check
 
 What its author, a **verifier**, found when they checked whether an account
-elsewhere is an identity's ([Checking](account.md#checking)). It's for clients
+elsewhere is an identity's ([Checking](linked-account.md#checking)). It's for clients
 that can't read the account themselves, as browsers often can't, or don't want
 its server to know who looks.
 
@@ -27,8 +27,8 @@ its server to know who looks.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `identity` | `identity` | yes | Whose the account was checked to be |
-| `subject` | URI | yes | The account ([Which accounts](account.md#which-accounts)) |
-| `linked` | `boolean` | yes | `true` for linked, `false` for not linked ([Checking](account.md#checking)) |
+| `subject` | URI | yes | The account ([Which accounts](linked-account.md#which-accounts)) |
+| `linked` | `boolean` | yes | `true` for linked, `false` for not linked ([Checking](linked-account.md#checking)) |
 
 `updated` says when it was checked, and `expires` when it's too old to go by, at
 most 90 days later.
@@ -41,7 +41,7 @@ most 90 days later.
   expires.
 - If `linked` is `true`, `expires` MUST NOT be later than the `until` of the
   account's `proof`, if it has one.
-- For an account that [Account](account.md#which-accounts) doesn't list, such as
+- For an account that [Linked account](linked-account.md#which-accounts) doesn't list, such as
   one on a site that shows bios only to its users, `subject` is its profile's URL,
   and the verifier says elsewhere where it looks. It MUST be a place that only the
   account's owner writes.
@@ -55,7 +55,7 @@ most 90 days later.
 - It MUST say who checked, and when: `checked by verifier.example, 2 days ago`.
   It MUST NOT look like the client's own check.
 - The identity still has to name the account itself: a check of an account that
-  it has no [Account](account.md) record or profile for says nothing, and nor does
+  it has no [Linked account](linked-account.md) record or profile for says nothing, and nor does
   one of a `proof` whose `until` has passed.
 - What the client finds itself counts over any verifier's word.
 

@@ -1,11 +1,11 @@
-# Episode
+# Podcast episode
 
 One episode of a [Podcast](podcast.md), to hear or to watch.
 
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<episode>",
+  "kind": "<podcast-episode>",
   "slot": "w7tkq3xzm5cna",
   "published": "2026-12-14T06:00:00.000Z",
   "updated": "2026-12-14T06:00:00.000Z",
@@ -76,15 +76,15 @@ It has an `audio`, a `video`, or both. Apps may add fields of their own
 
 | Finds | Query |
 | --- | --- |
-| Its episodes, the newest first | `{"kind": <episode>, "author": <them>, "body.podcast": <uri>}` |
+| Its episodes, the newest first | `{"kind": <podcast-episode>, "author": <them>, "body.podcast": <uri>}` |
 | Its trailers | the same with `"body.type": "trailer"` |
-| Those with someone in them, of any podcast | `{"kind": <episode>, "body.credits.uri": <them>}` |
+| Those with someone in them, of any podcast | `{"kind": <podcast-episode>, "body.credits.uri": <them>}` |
 
 New episodes of the podcasts one follows, with the podcasts:
 
 ```json query
 { "where": {
-    "kind": "<episode>",
+    "kind": "<podcast-episode>",
     "body.podcast": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
   "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.podcast" } } } }] }
 ```
@@ -98,7 +98,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "episode",
+  "name": "podcast-episode",
   "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "types": {
     "image": {

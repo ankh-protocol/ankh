@@ -1,4 +1,4 @@
-# Live message
+# Live chat message
 
 Something said in the chat beside a [Live stream](live-stream.md), as it goes by. It's
 public.
@@ -6,7 +6,7 @@ public.
 ```json record
 {
   "author": "did:key:uoCQ1CJy…dKsw",
-  "kind": "<live-message>",
+  "kind": "<live-chat-message>",
   "slot": "y2wkx5zqm7tda",
   "published": "2026-12-28T17:21:08.300Z",
   "updated": "2026-12-28T17:21:08.300Z",
@@ -29,7 +29,7 @@ What's to be read later too, such as a question under the recording, is a
 | --- | --- | --- | --- |
 | `stream` | `address` | yes | The [Live stream](live-stream.md) it's said beside |
 | `content` | `string` | yes | The text, plain, up to 2,000 characters |
-| `parent` | URI | no | The live message it answers |
+| `parent` | URI | no | The one it answers |
 | `mentions` | `array` of URI | no | The people named, up to 8 ([Mentions](fields.md#mentions)). Whoever streams needn't be |
 | `emojis` | `array` of `emoji` | no | The custom emoji its facets name ([Custom emoji](media.md#custom-emoji)) |
 | `facets` | `array` of facets | no | Mentions, links, custom emoji and styles in `content`, up to 64 ([Facets](fields.md#facets)) |
@@ -50,7 +50,7 @@ What's to be read later too, such as a question under the recording, is a
 - **[Tip](tip.md)s for the stream**, by its address, belong in the chat too, once
   confirmed.
 - **The host puts someone out** of the chat with a [Standing](standing.md) of `muted`, by the
-  stream's author. Clients SHOULD leave out live messages by those who have one.
+  stream's author. Clients SHOULD leave out what those who have one say.
 
 ## Queries
 
@@ -59,7 +59,7 @@ without those the host put out:
 
 ```json query
 { "where": {
-    "kind": "<live-message>",
+    "kind": "<live-chat-message>",
     "body.stream": "ankh:did:key:uoCQVf6g…tppw/<live-stream>/m4xqz7wtk2rna",
     "author": { "$nin": { "$from": { "kind": "<standing>", "author": "did:key:uoCQVf6g…tppw", "body.standing": "muted" }, "$select": "slot" } } },
   "limit": 100 }
@@ -72,7 +72,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "live-message",
+  "name": "live-chat-message",
   "slot": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9._~\\-]+" },
   "types": {
     "emoji": {

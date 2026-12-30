@@ -1,7 +1,7 @@
 # Podcast
 
-A show with [Episode](episode.md)s, to hear or to watch. This record says what the show is,
-and doesn't change when there's a new episode.
+A show with [episodes](podcast-episode.md), to hear or to watch. This record says what the
+show is, and doesn't change when there's a new episode.
 
 ```json record
 {
@@ -63,7 +63,7 @@ Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fi
 | Podcasts on a topic | `{"kind": <podcast>, "body.topics": "mountains"}` |
 | Those with someone in them | `{"kind": <podcast>, "body.credits.uri": <them>}` |
 | The one that has a feed | `{"kind": <podcast>, "body.identifiers": "https://heidi.example/podcast.xml"}` |
-| Its episodes, and new ones of all one follows | in [Episode](episode.md#queries) |
+| Its episodes, and new ones of all one follows | in [Podcast episode](podcast-episode.md#queries) |
 
 ## Definition
 

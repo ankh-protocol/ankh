@@ -1,4 +1,4 @@
-# Account
+# Linked account
 
 Says that its author has an account elsewhere: a name on a domain, a GitHub or
 fediverse account, a Nostr key, an address on a blockchain. Anyone can say so,
@@ -7,7 +7,7 @@ so it counts only if the account says the same of the identity.
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<account>",
+  "kind": "<linked-account>",
   "slot": "bafkreib4zt…7y1e",
   "published": "2026-12-26T12:00:00.000Z",
   "updated": "2026-12-26T12:00:00.000Z",
@@ -193,8 +193,8 @@ A client finds an account **linked** to an identity if both name each other:
 
 | Finds | Query |
 | --- | --- |
-| Someone's accounts | `{"kind": <account>, "author": <them>}` |
-| Who says that an account is theirs | `{"kind": <account>, "body.subject": <its URI>}`: each to be checked |
+| Someone's accounts | `{"kind": <linked-account>, "author": <them>}` |
+| Who says that an account is theirs | `{"kind": <linked-account>, "body.subject": <its URI>}`: each to be checked |
 
 ## Definition
 
@@ -203,7 +203,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "account",
+  "name": "linked-account",
   "slot": { "type": "cid", "from": ["body.subject"] },
   "body": {
     "type": "object",

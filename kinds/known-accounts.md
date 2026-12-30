@@ -1,6 +1,6 @@
 # Known accounts
 
-Which accounts a client found to be someone's ([Account](account.md)), when its
+Which accounts a client found to be someone's ([Linked account](linked-account.md)), when its
 user followed them. It's encrypted for its author, so that any of their apps can
 tell when those accounts change, and nobody else learns whom they checked.
 
@@ -32,7 +32,7 @@ In `known`:
 | --- | --- | --- |
 | `identity` | yes | Whose accounts they are |
 | `accounts` | yes | Up to 64 accounts, each with the next two |
-| `subject` | yes, of each | The account, by its URI, as in an [Account](account.md) |
+| `subject` | yes, of each | The account, by its URI, as in a [Linked account](linked-account.md) |
 | `seen` | yes, of each | When it was last seen linked |
 
 With more than 64, the client keeps the one the profile shows, and those that
@@ -42,7 +42,7 @@ were linked first. It then MUST NOT call an account new
 ## When to write it
 
 - When the user follows someone, with what is linked then
-  ([Checking](account.md#checking)), by the client's own check or a verifier the
+  ([Checking](linked-account.md#checking)), by the client's own check or a verifier the
   user chose.
 - When the user accepts a change.
 - **The slot MUST be random**

@@ -1,5 +1,5 @@
 // Accounts elsewhere: what each names itself, where it says which identities
-// are its owner's, and what its key signs (kinds/account.md). Fetching is up to
+// are its owner's, and what its key signs (kinds/linked-account.md). Fetching is up to
 // clients: what's here reads what they got.
 
 import { schnorr, secp256k1 } from '@noble/curves/secp256k1.js';
@@ -11,7 +11,7 @@ import { isWellFormedIdentity } from './algs.ts';
 import { concat, hex, isObject, utf8 } from './codec.ts';
 import { isUrl, urlForm } from './kinds.ts';
 
-/** An account, as its URI names it (kinds/account.md#which-accounts). */
+/** An account, as its URI names it (kinds/linked-account.md#which-accounts). */
 export type Account =
   | { type: 'name'; local: string; domain: string }
   | { type: 'github'; login: string }
@@ -20,7 +20,7 @@ export type Account =
   | { type: 'ethereum'; chain: string; address: string }
   | { type: 'bitcoin'; version: number; program: Uint8Array };
 
-/** What a check finds (kinds/account.md#checking): `unknown` is that it couldn't tell. */
+/** What a check finds (kinds/linked-account.md#checking): `unknown` is that it couldn't tell. */
 export type LinkState = 'linked' | 'unlinked' | 'unknown';
 
 /** An account record's `proof`: what the account's key signed. */
@@ -141,14 +141,14 @@ function isRelayUrl(x: unknown): x is string {
   return url.username === '' && url.password === '' && url.href.replace(/\/$/, '') === x;
 }
 
-/** Where a names file says to look for an identity's records (kinds/account.md#names): hints, at most 3. */
+/** Where a names file says to look for an identity's records (kinds/linked-account.md#names): hints, at most 3. */
 export function relaysOf(document: unknown, identity: string): string[] {
   const relays = isObject(document) && isObject(document.relays) && Object.hasOwn(document.relays, identity) ? document.relays[identity] : undefined;
   if (!Array.isArray(relays)) return [];
   return relays.filter(isRelayUrl).slice(0, 3);
 }
 
-/** What an account's key signs to say that it's an identity's (kinds/account.md#signatures). */
+/** What an account's key signs to say that it's an identity's (kinds/linked-account.md#signatures). */
 export function accountStatement(identity: string, subject: string, { signed, until }: Pick<AccountProof, 'signed' | 'until'>): string {
   return `This account is linked to an Ankh identity.\nIdentity: ${identity}\nAccount: ${subject}\nSigned: ${signed}\nUntil: ${until}`;
 }

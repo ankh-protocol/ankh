@@ -218,7 +218,7 @@ function read(root: string): Docs {
     if (parent === 'facets' || parent === 'facet') return table('kinds/fields.md', 'facets')?.get(name);
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
-    if (kind === 'account' && parent === 'proof') return table('kinds/account.md', 'signatures')?.get(name);
+    if (kind === 'linked-account' && parent === 'proof') return table('kinds/linked-account.md', 'signatures')?.get(name);
     if (kind === 'site' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the site’s files.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/site.md#fields') ?? table('kinds/site.md', 'the-manifest')?.get(name);
     if (kind === 'repository-state' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the repository’s branches and packs.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/repository-state.md#fields') ?? table('kinds/repository-state.md', 'the-manifest')?.get(name);
     if (kind === 'container-image' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the image’s layers, or an image for each platform.', size: 'The manifest’s size in bytes, exactly.', type: 'What sort of manifest it is, as a media type.' }[name], 'kinds/container-image.md#the-manifest');
@@ -229,7 +229,7 @@ function read(root: string): Docs {
     if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);
     if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);
     if (parent === 'opens') return table('kinds/app.md', 'opening-records')?.get(name);
-    if (parent === 'files') return table(kind === 'site' ? 'kinds/site.md' : 'kinds/release.md', kind === 'site' ? 'the-manifest' : 'files')?.get(name);
+    if (parent === 'files') return table(kind === 'site' ? 'kinds/site.md' : 'kinds/app-release.md', kind === 'site' ? 'the-manifest' : 'files')?.get(name);
     if (name === 'variant') return own('Which it is: an `image`, a `video`, an `audio` or a `file`.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'language') return own('The language it’s in, as a BCP 47 tag.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'name' && /^emojis?$/.test(parent)) return own('What to call it: letters, digits, `_` and `-`.', 'kinds/media.md#custom-emoji');

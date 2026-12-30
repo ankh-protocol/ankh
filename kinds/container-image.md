@@ -90,7 +90,7 @@ still valid.
 
 | Written | Names |
 | --- | --- |
-| `ankh://heidi@heidi.example/lantern:1.4.0` | The image by that name and tag, of whoever has that name on the domain ([Names](account.md#names)). `ankh://heidi.example/lantern` is by the domain's own name, `_`, and the tag `latest` |
+| `ankh://heidi@heidi.example/lantern:1.4.0` | The image by that name and tag, of whoever has that name on the domain ([Names](linked-account.md#names)). `ankh://heidi.example/lantern` is by the domain's own name, `_`, and the tag `latest` |
 | That, and `@sha256:7c02…` | Only the manifest with this digest, whatever a tag names now |
 | The record's address, or a link to it ([02 §5.3](../spec/02-records.md#53-links)) | The same as its name and tag |
 
@@ -153,9 +153,9 @@ and write.
 
 ## An app in a container
 
-An [App](app.md) says what a program is, and a [Release](release.md) has the files
+An [App](app.md) says what a program is, and an [App release](app-release.md) has the files
 of a version, notes and all. One that comes as a container has its manifests among
-those files ([Files](release.md#files)), so a store finds it. The image's tags are
+those files ([Files](app-release.md#files)), so a store finds it. The image's tags are
 for whoever runs it, who asks for it by name.
 
 ## Queries

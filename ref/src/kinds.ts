@@ -377,9 +377,9 @@ const LINKS: Type = {
 /** kinds/fields.md#labels: what a record's author says it is, to hide or mark it by. */
 const LABELS: Type = { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, max: 16, unique: true, index: ['exact'] };
 
-/** kinds/account.md: that its author has an account elsewhere, with what the account's key signed if that's what shows it (accounts.ts). */
-export const ACCOUNT_DEFINITION: Definition = {
-  name: 'account',
+/** kinds/linked-account.md: that its author has an account elsewhere, with what the account's key signed if that's what shows it (accounts.ts). */
+export const LINKED_ACCOUNT_DEFINITION: Definition = {
+  name: 'linked-account',
   slot: { type: 'cid', from: ['body.subject'] },
   body: {
     type: 'object',
@@ -717,9 +717,9 @@ export const APP_DEFINITION: Definition = {
   },
 };
 
-/** kinds/release.md: one version of an app, with its files. One whose `state` is `withdrawn` stays so. */
-export const RELEASE_DEFINITION: Definition = {
-  name: 'release',
+/** kinds/app-release.md: one version of an app, with its files. One whose `state` is `withdrawn` stays so. */
+export const APP_RELEASE_DEFINITION: Definition = {
+  name: 'app-release',
   slot: { type: 'cid', from: ['body.app', 'body.version'] },
   body: {
     type: 'object',
@@ -1082,9 +1082,9 @@ export const POLL_DEFINITION: Definition = {
   },
 };
 
-/** kinds/vote.md: what someone chose in a poll, by the places of its options, from 0. */
-export const VOTE_DEFINITION: Definition = {
-  name: 'vote',
+/** kinds/poll-vote.md: what someone chose in a poll, by the places of its options, from 0. */
+export const POLL_VOTE_DEFINITION: Definition = {
+  name: 'poll-vote',
   slot: { type: 'cid', from: ['body.subject'] },
   body: {
     type: 'object',
@@ -1189,9 +1189,9 @@ export const TOPIC_FOLLOW_DEFINITION: Definition = {
   body: { type: 'object', fields: { topic: { ...TOPIC, index: ['exact'] } }, required: ['topic'] },
 };
 
-/** kinds/status.md: what its author is doing now. It always ends. */
-export const STATUS_DEFINITION: Definition = {
-  name: 'status',
+/** kinds/user-status.md: what its author is doing now. It always ends. */
+export const USER_STATUS_DEFINITION: Definition = {
+  name: 'user-status',
   slot: WORD,
   expires: 'required',
   maxLifetime: 2_592_000,
@@ -1363,9 +1363,9 @@ export const LIVE_STREAM_DEFINITION: Definition = {
   },
 };
 
-/** kinds/live-message.md: something said in a live stream's chat. */
-export const LIVE_MESSAGE_DEFINITION: Definition = {
-  name: 'live-message',
+/** kinds/live-chat-message.md: something said in a live stream's chat. */
+export const LIVE_CHAT_MESSAGE_DEFINITION: Definition = {
+  name: 'live-chat-message',
   slot: RANDOM_SLOT,
   types: { emoji: emoji('public'), facet: PLAIN_FACET },
   body: {
@@ -1387,9 +1387,9 @@ export const LIVE_MESSAGE_DEFINITION: Definition = {
 const AUDIO: Type = media('public').variants!.audio!;
 const VIDEO: Type = media('public').variants!.video!;
 
-/** kinds/track.md: a piece of music, or anything else to listen to by itself. */
-export const TRACK_DEFINITION: Definition = {
-  name: 'track',
+/** kinds/music-track.md: a song, or another piece of music. */
+export const MUSIC_TRACK_DEFINITION: Definition = {
+  name: 'music-track',
   slot: RANDOM_SLOT,
   types: { image: image('public') },
   body: {
@@ -1439,9 +1439,9 @@ export const PODCAST_DEFINITION: Definition = {
   },
 };
 
-/** kinds/episode.md: one episode of a podcast, or a trailer for it, to hear or to watch. */
-export const EPISODE_DEFINITION: Definition = {
-  name: 'episode',
+/** kinds/podcast-episode.md: one episode of a podcast, or a trailer for it, to hear or to watch. */
+export const PODCAST_EPISODE_DEFINITION: Definition = {
+  name: 'podcast-episode',
   slot: RANDOM_SLOT,
   types: { image: image('public') },
   body: {
@@ -1563,9 +1563,9 @@ export const REVIEW_DEFINITION: Definition = {
   },
 };
 
-/** kinds/listing.md: something offered or wanted: a thing, a room, work. */
-export const LISTING_DEFINITION: Definition = {
-  name: 'listing',
+/** kinds/classified-ad.md: something offered or wanted: a thing, a room, work. */
+export const CLASSIFIED_AD_DEFINITION: Definition = {
+  name: 'classified-ad',
   slot: RANDOM_SLOT,
   types: { image: image('public') },
   body: {
@@ -1930,7 +1930,7 @@ export const HOMES_KIND = kindOf(HOMES_DEFINITION);
 
 /** The standard kinds, which nothing in the protocol depends on (kinds/README.md). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
-export const STATUS_KIND = kindOf(STATUS_DEFINITION);
+export const USER_STATUS_KIND = kindOf(USER_STATUS_DEFINITION);
 export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
 export const PRIVATE_FOLLOW_KIND = kindOf(PRIVATE_FOLLOW_DEFINITION);
 export const TOPIC_FOLLOW_KIND = kindOf(TOPIC_FOLLOW_DEFINITION);
@@ -1954,20 +1954,20 @@ export const BADGE_AWARD_KIND = kindOf(BADGE_AWARD_DEFINITION);
 export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
 export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
 export const POLL_KIND = kindOf(POLL_DEFINITION);
-export const VOTE_KIND = kindOf(VOTE_DEFINITION);
+export const POLL_VOTE_KIND = kindOf(POLL_VOTE_DEFINITION);
 export const CALENDAR_EVENT_KIND = kindOf(CALENDAR_EVENT_DEFINITION);
 export const RSVP_KIND = kindOf(RSVP_DEFINITION);
 export const LIVE_STREAM_KIND = kindOf(LIVE_STREAM_DEFINITION);
-export const LIVE_MESSAGE_KIND = kindOf(LIVE_MESSAGE_DEFINITION);
-export const TRACK_KIND = kindOf(TRACK_DEFINITION);
+export const LIVE_CHAT_MESSAGE_KIND = kindOf(LIVE_CHAT_MESSAGE_DEFINITION);
+export const MUSIC_TRACK_KIND = kindOf(MUSIC_TRACK_DEFINITION);
 export const PODCAST_KIND = kindOf(PODCAST_DEFINITION);
-export const EPISODE_KIND = kindOf(EPISODE_DEFINITION);
+export const PODCAST_EPISODE_KIND = kindOf(PODCAST_EPISODE_DEFINITION);
 export const PUBLICATION_KIND = kindOf(PUBLICATION_DEFINITION);
 export const TORRENT_KIND = kindOf(TORRENT_DEFINITION);
 export const REVIEW_KIND = kindOf(REVIEW_DEFINITION);
-export const LISTING_KIND = kindOf(LISTING_DEFINITION);
+export const CLASSIFIED_AD_KIND = kindOf(CLASSIFIED_AD_DEFINITION);
 export const FUNDRAISER_KIND = kindOf(FUNDRAISER_DEFINITION);
-export const ACCOUNT_KIND = kindOf(ACCOUNT_DEFINITION);
+export const LINKED_ACCOUNT_KIND = kindOf(LINKED_ACCOUNT_DEFINITION);
 export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
 export const KNOWN_ACCOUNTS_KIND = kindOf(KNOWN_ACCOUNTS_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
@@ -1980,7 +1980,7 @@ export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
 export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const APP_KIND = kindOf(APP_DEFINITION);
-export const RELEASE_KIND = kindOf(RELEASE_DEFINITION);
+export const APP_RELEASE_KIND = kindOf(APP_RELEASE_DEFINITION);
 export const CONTAINER_IMAGE_KIND = kindOf(CONTAINER_IMAGE_DEFINITION);
 export const REPOSITORY_KIND = kindOf(REPOSITORY_DEFINITION);
 export const REPOSITORY_STATE_KIND = kindOf(REPOSITORY_STATE_DEFINITION);
@@ -2003,7 +2003,7 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
 /** The standard kinds by name (kinds/README.md). */
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   profile: PROFILE_DEFINITION,
-  status: STATUS_DEFINITION,
+  'user-status': USER_STATUS_DEFINITION,
   follow: FOLLOW_DEFINITION,
   'private-follow': PRIVATE_FOLLOW_DEFINITION,
   'topic-follow': TOPIC_FOLLOW_DEFINITION,
@@ -2027,20 +2027,20 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'private-bookmark': PRIVATE_BOOKMARK_DEFINITION,
   draft: DRAFT_DEFINITION,
   poll: POLL_DEFINITION,
-  vote: VOTE_DEFINITION,
+  'poll-vote': POLL_VOTE_DEFINITION,
   'calendar-event': CALENDAR_EVENT_DEFINITION,
   rsvp: RSVP_DEFINITION,
   'live-stream': LIVE_STREAM_DEFINITION,
-  'live-message': LIVE_MESSAGE_DEFINITION,
-  track: TRACK_DEFINITION,
+  'live-chat-message': LIVE_CHAT_MESSAGE_DEFINITION,
+  'music-track': MUSIC_TRACK_DEFINITION,
   podcast: PODCAST_DEFINITION,
-  episode: EPISODE_DEFINITION,
+  'podcast-episode': PODCAST_EPISODE_DEFINITION,
   publication: PUBLICATION_DEFINITION,
   torrent: TORRENT_DEFINITION,
   review: REVIEW_DEFINITION,
-  listing: LISTING_DEFINITION,
+  'classified-ad': CLASSIFIED_AD_DEFINITION,
   fundraiser: FUNDRAISER_DEFINITION,
-  account: ACCOUNT_DEFINITION,
+  'linked-account': LINKED_ACCOUNT_DEFINITION,
   'account-check': ACCOUNT_CHECK_DEFINITION,
   'known-accounts': KNOWN_ACCOUNTS_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
@@ -2055,7 +2055,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'connection-request': CONNECTION_REQUEST_DEFINITION,
   site: SITE_DEFINITION,
   app: APP_DEFINITION,
-  release: RELEASE_DEFINITION,
+  'app-release': APP_RELEASE_DEFINITION,
   'container-image': CONTAINER_IMAGE_DEFINITION,
   repository: REPOSITORY_DEFINITION,
   'repository-state': REPOSITORY_STATE_DEFINITION,

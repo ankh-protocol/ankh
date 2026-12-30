@@ -129,7 +129,7 @@ Named by their definition's hash: no registry
 | --- | --- | --- |
 | `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` to `account` as an `acct:` URI, once its domain has a names file | `""` |
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
-| `10011`, `i` tags | `account` ([Account](../kinds/account.md)), one for each. The account names the identity in its bio or by a signature, not in a post | made from the account |
+| `10011`, `i` tags | `linked-account` ([Linked account](../kinds/linked-account.md)), one for each. The account names the identity in its bio or by a signature, not in a post | made from the account |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
 | `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…`, whose `protocol` is `nostr`, for those not on Ankh. Relay hints and petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
@@ -151,8 +151,8 @@ Named by their definition's hash: no registry
 | `30023` | `article` ([Article](../kinds/article.md)): Markdown, with its pictures in `media`. HTML in it is shown as text ([Markdown](../kinds/fields.md#markdown)), so convert it, or leave it out; `published_at` as `published`. A `nostr:npub1…` in the text becomes a link to it | its `d` tag, if it has only the characters allowed |
 | `30024`, `31234` (NIP-37) | `draft` ([Draft](../kinds/draft.md)), of any kind, encrypted | random |
 | `10001`, `10003`, `30000`, `30003`, `30004` (NIP-51) | `list` ([List](../kinds/list.md)), with a `list-item` ([List item](../kinds/list-item.md)) for each of its tags. Encrypted bookmarks are each a `private-bookmark` ([Private bookmark](../kinds/private-bookmark.md)); other encrypted items can't be carried over | a name, `pinned` and `bookmarks` among them; made from the list and the thing |
-| `1068`, `1018` (NIP-88) | `poll` ([Poll](../kinds/poll.md)), whose options have places instead of ids, and `vote` ([Vote](../kinds/vote.md)) | regular; made from its subject |
-| `30315` (NIP-38) | `status` ([Status](../kinds/status.md)), its `r` or `a` as `quote`. It has to end, so one without an `expiration` gets one, 30 days ahead at most | its `d` tag, with `music` as `listening` |
+| `1068`, `1018` (NIP-88) | `poll` ([Poll](../kinds/poll.md)), whose options have places instead of ids, and `poll-vote` ([Poll vote](../kinds/poll-vote.md)) | regular; made from its subject |
+| `30315` (NIP-38) | `user-status` ([User status](../kinds/user-status.md)), its `r` or `a` as `quote`. It has to end, so one without an `expiration` gets one, 30 days ahead at most | its `d` tag, with `music` as `listening` |
 | `10015` (NIP-51) | `topic-follow` ([Topic follow](../kinds/topic-follow.md)), one for each `t` tag, which only its author and their relays see | random |
 | `9802` (NIP-84) | `highlight` ([Highlight](../kinds/highlight.md)): `content` as `passage`, `a`, `e` or `r` as `quote`, `comment` as `content`, and what's around the passage in `context` as `before` and `after` | random |
 | `30030` (NIP-30, NIP-51) | `emoji-pack` ([Emoji pack](../kinds/emoji-pack.md)). A bridge fetches each picture, for its hash and size, and splits a set of more than 200 | its `d` tag, if it has only the characters allowed |
@@ -161,16 +161,16 @@ Named by their definition's hash: no registry
 | `8` (NIP-58) | `badge-award` ([Badge award](../kinds/badge-award.md)), one for each `p` tag, which can be taken back | made from the badge and the recipient |
 | `10008`, `30008` (NIP-58) | the `list` `badges`, each pair of `a` and `e` a `list-item` that names the award | `badges` |
 | `30311` (NIP-53) | `live-stream` ([Live stream](../kinds/live-stream.md)): `streaming` in `streams`, `starts` as `start`, `ends` as `end`, `current_participants` as `viewers`, `p` as `mentions`. `status` is dropped: `liveUntil` says it, and runs out by itself | random |
-| `1311` (NIP-53) | `live-message` ([Live message](../kinds/live-message.md)) | random |
-| `36787` | `track` ([Track](../kinds/track.md)): `artist` in `credits`, `url` as `audio`, once a bridge has fetched it, `explicit` as a label. Its album is a list | random |
+| `1311` (NIP-53) | `live-chat-message` ([Live chat message](../kinds/live-chat-message.md)) | random |
+| `36787` | `music-track` ([Music track](../kinds/music-track.md)): `artist` in `credits`, `url` as `audio`, once a bridge has fetched it, `explicit` as a label. Its album is a list | random |
 | `34139` | `list` of type `playlist`, or `album` if it has that `t` tag, each `a` tag a `list-item` | a name |
-| `30054`, `30055` | `episode` ([Episode](../kinds/episode.md)), a `30055` with the `type` `trailer`. The podcast itself, which these leave to a profile, is a `podcast` ([Podcast](../kinds/podcast.md)) | random; a name |
+| `30054`, `30055` | `podcast-episode` ([Podcast episode](../kinds/podcast-episode.md)), a `30055` with the `type` `trailer`. The podcast itself, which these leave to a profile, is a `podcast` ([Podcast](../kinds/podcast.md)) | random; a name |
 | `30040` (NKBIP-01) | `publication` ([Publication](../kinds/publication.md)), once its sections are made a file, or an `article` for each on a `list` | a name |
 | `2003` (NIP-35) | `torrent` ([Torrent](../kinds/torrent.md)): `x` in `infoHashes`, `file` as `files`, `tracker` as `trackers`, `i` as `identifiers` where that's a URI | made from its hashes |
 | `2004` (NIP-35) | `comment` | random |
 | `31985` | `review` ([Review](../kinds/review.md)): `d` as `subject`, `rating` from 0 to 1 as 1 to 10 | made from its subject |
 | `10073`, `10074`, `10075` | the `list`s `books-read`, `books-reading` and `books-to-read`, each `i` tag a `list-item` | those names |
-| `30402` (NIP-99) | `listing` ([Listing](../kinds/listing.md)): `price` as `amount`, `currency` and `per`, `status` `sold` as `state` `closed`, `g` as `geohash` | random |
+| `30402` (NIP-99) | `classified-ad` ([Classified ad](../kinds/classified-ad.md)): `price` as `amount`, `currency` and `per`, `status` `sold` as `state` `closed`, `g` as `geohash` | random |
 | `9041` (NIP-75), `33863` | `fundraiser` ([Fundraiser](../kinds/fundraiser.md)): a goal's `amount` in `msat`, or dollars as `USD` in cents; `w` as `methods`, with `bitcoin:` before it; `closed_at` or `deadline` as `end` | a name |
 | `31922`, `31923` (NIP-52) | `calendar-event` ([Calendar event](../kinds/calendar-event.md)), one kind for both: a date is midnight UTC, with `allDay`. `start_tzid` as `timezone`, `g` as `geohash`, `p` as `mentions`, without roles, `r` as `links`; `D` is dropped, as `start` is found by range. Of several `location`s, a web page goes to `links` | random |
 | `31924` (NIP-52) | `list` of type `events`, each `a` tag a `list-item` | a name |
@@ -180,7 +180,7 @@ Named by their definition's hash: no registry
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `mirrors`, with `/{sha256}` added; `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
 | `5128` | none: a manifest's CID names a version for good ([Publishing](../kinds/site.md#publishing)) | |
 | `32267` (NIP-82) | `app` ([App](../kinds/app.md)): `image` as `media`, `t` as `topics`, `repository` as `source`; `f`, with the types of its assets, as `builds` | a name: its `d` tag has periods |
-| `30063`, with its `3063`s (NIP-82) | one `release` ([Release](../kinds/release.md)): its assets are `files`, `c` is `channel`, with `main` as `stable`, and `f` is `os` and `arches`. `supported_nip` is the app's `opens`; `min_allowed_version` is `state` `withdrawn` on each version before it | made from its app and version |
+| `30063`, with its `3063`s (NIP-82) | one `app-release` ([App release](../kinds/app-release.md)): its assets are `files`, `c` is `channel`, with `main` as `stable`, and `f` is `os` and `arches`. `supported_nip` is the app's `opens`; `min_allowed_version` is `state` `withdrawn` on each version before it | made from its app and version |
 | `31990` (NIP-89) | the same `app`: `k` tags and URLs are its `opens`. A `url` ends where the URI goes, so one with more after `<bech32>` can't be carried over | a name |
 | `31989` (NIP-89) | a `reaction` to the app ([Opening records](../kinds/app.md#opening-records)) | made from its subject |
 
@@ -348,8 +348,8 @@ The root signs **key records**, for the keys that sign
 | leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)) |
 | NIP-26 | limited keys, `allow` ([01 §4.1](../spec/01-keys.md#41-limited-keys)) |
 | `pubkey` | key record, fetched once ([07 §3](../spec/07-relays.md#3-keys)), or with a page by `include` ([08 §9](../spec/08-queries.md#9-includes)) |
-| NIP-05 | `/.well-known/ankh.json` ([Names](../kinds/account.md#names)), the same but for identities in place of keys |
-| NIP-39 | `account` ([Account](../kinds/account.md)) |
+| NIP-05 | `/.well-known/ankh.json` ([Names](../kinds/linked-account.md#names)), the same but for identities in place of keys |
+| NIP-39 | `linked-account` ([Linked account](../kinds/linked-account.md)) |
 
 ### Signers
 
@@ -371,7 +371,7 @@ The same requests, however the signer is reached ([12](../spec/12-signers.md)):
 ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
 nothing on Ankh, but it can show others that both are you, if you want that
-([Account](../kinds/account.md#signatures)).
+([Linked account](../kinds/linked-account.md#signatures)).
 
 ## Encryption
 

@@ -40,7 +40,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
 | `content` | `string` | no | Their bio |
 | `facets`, `mentions`, `topics`, `emojis` | as in [Shared fields](fields.md) | no | For the bio, as a post has. At most 8 mentions, and 8 custom emoji |
 | `links` | `array` of `{url, title}` | no | Their web pages, the main one first. That they're theirs is only what they say |
-| `account` | URI | no | The account elsewhere to show beside their name, such as a name on a domain: whichever they choose ([Account](account.md)). Shown only once checked ([below](#the-account-shown)) |
+| `account` | URI | no | The account elsewhere to show beside their name, such as a name on a domain: whichever they choose ([Linked account](linked-account.md)). Shown only once checked ([below](#the-account-shown)) |
 | `location` | `string` | no | Where they are, in their own words |
 | `labels` | `array` of `string` | no | What the account is, such as `bot` ([Labels](fields.md#labels)) |
 
@@ -52,17 +52,17 @@ Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fi
 ## The account shown
 
 `account` is one of the author's accounts, by its URI
-([Which accounts](account.md#which-accounts)), so people can tell them from
+([Which accounts](linked-account.md#which-accounts)), so people can tell them from
 others with the same `name`.
 
 - It's a claim, as `name` is. Clients MUST NOT show it unless it's linked
-  ([Checking](account.md#checking)), by their own check or that of a verifier
+  ([Checking](linked-account.md#checking)), by their own check or that of a verifier
   the reader chose ([Account check](account-check.md)). Otherwise they show the
   profile as if it had none.
 - Clients MUST show where the account is, not only what it's called there:
   `heidi on GitHub`, as `heidi` elsewhere may be someone else. For a name,
   `heidi@heidi.example` says it.
-- An account that needs a signature is also in an [Account](account.md) record,
+- An account that needs a signature is also in a [Linked account](linked-account.md) record,
   which has it. The others SHOULD be too, to be found.
 - To unlink one, delete that record and take it out of here.
 

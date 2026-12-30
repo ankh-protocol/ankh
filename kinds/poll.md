@@ -1,7 +1,7 @@
 # Poll
 
 A question, with answers to choose from. Each person's choice is a
-[Vote](vote.md). A poll is regular: it can't be edited, so nobody's vote comes to
+[Poll vote](poll-vote.md). A poll is regular: it can't be edited, so nobody's vote comes to
 mean something else.
 
 ```json record
@@ -39,7 +39,7 @@ what's in feeds, and it can say more, be answered, and be edited.
 
 ## The result
 
-It's the votes counted by [the rules of a vote](vote.md#which-count).
+It's the votes counted by [the rules of a vote](poll-vote.md#which-count).
 
 - **It's a poll, not an election.** One person can have many identities, and a relay
   can leave votes out ([08 §11](../spec/08-queries.md#11-counts)). Clients

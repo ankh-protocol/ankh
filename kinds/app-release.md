@@ -1,4 +1,4 @@
-# Release
+# App release
 
 One version of an [App](app.md), with its notes and all its files. One
 signature covers the whole of it, and one query finds the latest.
@@ -6,7 +6,7 @@ signature covers the whole of it, and one query finds the latest.
 ```json record
 {
   "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<release>",
+  "kind": "<app-release>",
   "slot": "bafkreih3v…5s2e",
   "published": "2026-12-20T10:00:00.000Z",
   "updated": "2026-12-20T10:00:00.000Z",
@@ -128,7 +128,7 @@ latest in its channel that it can install. This one is for Flatpaks:
 ```json query
 {
   "where": {
-    "kind": "<release>",
+    "kind": "<app-release>",
     "author": "did:key:uoCQVf6g…tppw",
     "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern",
     "body.channel": "stable",
@@ -159,7 +159,7 @@ latest in its channel that it can install. This one is for Flatpaks:
 nothing else in its author's name. So can the key of someone who helps:
 
 ```json key.body.allow
-[{ "kind": "<release>", "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern" }]
+[{ "kind": "<app-release>", "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern" }]
 ```
 
 **Editing one** is for its notes, and for files that come later:
@@ -191,10 +191,10 @@ Deleting it ([04 §5](../spec/04-versions.md#5-deletion)) tells nobody who has i
 
 | Finds | Query |
 | --- | --- |
-| An app's releases | `{"kind": <release>, "author": <its author>, "body.app": <its address>}` |
+| An app's releases | `{"kind": <app-release>, "author": <its author>, "body.app": <its address>}` |
 | What's new in several apps | the same, with `$in` for both |
-| Which release a file is from | `{"kind": <release>, "body.files.cid": <the file's CID>}` |
-| Who releases what a phone has installed | `{"kind": <release>, "body.files.appId": "example.lantern"}` |
+| Which release a file is from | `{"kind": <app-release>, "body.files.cid": <the file's CID>}` |
+| Who releases what a phone has installed | `{"kind": <app-release>, "body.files.appId": "example.lantern"}` |
 
 The last finds what anyone claims. `certificates` say whether a phone would take
 it as an update to what it has.
@@ -205,7 +205,7 @@ New releases by those someone follows, each with its app
 ```json query
 {
   "where": {
-    "kind": "<release>",
+    "kind": "<app-release>",
     "body.channel": "stable",
     "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } }
   },
@@ -220,7 +220,7 @@ The exact definition, whose hash is the kind's id
 
 ```json definition
 {
-  "name": "release",
+  "name": "app-release",
   "slot": { "type": "cid", "from": ["body.app", "body.version"] },
   "body": {
     "type": "object",

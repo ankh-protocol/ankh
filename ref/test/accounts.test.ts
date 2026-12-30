@@ -5,7 +5,7 @@ import { accountDocument, accountStatement, checkAccountProof, checkBip322, iden
 
 const vectors = JSON.parse(readFileSync(new URL('../vectors/accounts.json', import.meta.url), 'utf8'));
 
-test('account vectors: URIs, documents, what keys sign and proofs (kinds/account.md)', () => {
+test('account vectors: URIs, documents, what keys sign and proofs (kinds/linked-account.md)', () => {
   for (const c of vectors.subjects) assert.equal(parseAccount(c.uri) !== undefined, c.valid, c.uri);
   assert.deepEqual(vectors.subjects.filter((c: { valid: boolean }) => c.valid).length, 10);
   for (const c of vectors.documents) assert.deepEqual(identitiesOf(parseAccount(c.subject)!, c.document), c.identities, c.name);
@@ -27,14 +27,14 @@ test('account vectors: URIs, documents, what keys sign and proofs (kinds/account
   for (const none of ['at its until', 'no proof']) assert.deepEqual(found(none), ['unlinked', 'unlinked', 'unlinked', 'unlinked'], none);
 });
 
-test('where an account says whose it is follows from its URI (kinds/account.md#which-accounts)', () => {
+test('where an account says whose it is follows from its URI (kinds/linked-account.md#which-accounts)', () => {
   const at = (uri: string) => accountDocument(parseAccount(uri)!);
   assert.equal(at('acct:heidi@heidi.example'), 'https://heidi.example/.well-known/ankh.json?name=heidi');
   assert.equal(at('https://github.com/heidi'), 'https://api.github.com/users/heidi');
   assert.equal(at('https://social.example/users/heidi'), 'https://social.example/users/heidi');
 });
 
-test('an actor\'s URL has one form, and its document may write it another way (kinds/account.md#bios)', () => {
+test('an actor\'s URL has one form, and its document may write it another way (kinds/linked-account.md#bios)', () => {
   assert.equal(parseAccount('https://social.example/'), undefined, 'an origin has no / (03 §5.10)');
   const account = parseAccount('https://social.example')!;
   const summary = `ankh=${vectors.statement.identity}`;
@@ -42,7 +42,7 @@ test('an actor\'s URL has one form, and its document may write it another way (k
   for (const id of ['https://other.example', undefined, 'no URL']) assert.equal(identitiesOf(account, { id, type: 'Person', summary }), undefined);
 });
 
-test('a names file\'s relays are hints: those of https, at most 3 (kinds/account.md#names)', () => {
+test('a names file\'s relays are hints: those of https, at most 3 (kinds/linked-account.md#names)', () => {
   const identity = vectors.statement.identity;
   const relays = ['http://a.example', 'https://b.example/@me', 5, 'https://u:p@h.example', 'https://u@h.example', 'https://h.example/', 'https://H.example', 'https://h.example?q', 'https://h.example#f', 'https://c.example', 'https://d.example', 'https://e.example'];
   assert.deepEqual(relaysOf({ names: {}, relays: { [identity]: relays } }, identity), ['https://b.example/@me', 'https://c.example', 'https://d.example']);
@@ -50,7 +50,7 @@ test('a names file\'s relays are hints: those of https, at most 3 (kinds/account
 });
 
 // From BIP 322's basic-test-vectors.json.
-test('BIP 322 signatures by one key, and what is a script\'s (kinds/account.md#signatures)', () => {
+test('BIP 322 signatures by one key, and what is a script\'s (kinds/linked-account.md#signatures)', () => {
   const check = (address: string, message: string, signature: string) => {
     const account = parseAccount(`did:pkh:bip122:000000000019d6689c085ae165831e93:${address}`);
     assert.equal(account?.type, 'bitcoin');

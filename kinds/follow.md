@@ -54,7 +54,7 @@ fediverse account, a blog's feed and a web page are all `https:`.
 - A client SHOULD list follows by a protocol it doesn't know, as links, and MUST
   NOT delete them for that.
 - Someone may be followed twice, on Ankh and by an account elsewhere. If the two
-  are linked ([Checking](account.md#checking)), clients SHOULD show them as one
+  are linked ([Checking](linked-account.md#checking)), clients SHOULD show them as one
   person, and unfollow both at once.
 - `protocol` is its author's claim, and relays can't check it. Followers are
   found by `subject` alone.
