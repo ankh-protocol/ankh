@@ -316,9 +316,6 @@ const money = (amount: string, currency: string) => {
   return `${(Number(amount) / 1000).toLocaleString('en-US')} sats`;
 };
 
-/** The question of Heidi's that a vote is in, and the option it's for (kinds/poll.md). */
-const POLL = { question: 'Which signature would you use for a chat app?', first: 'Falcon-512' };
-
 const DRAWINGS: Record<string, Drawing> = {
   profile: {
     caption: 'As an app might show it',
@@ -421,22 +418,6 @@ const DRAWINGS: Record<string, Drawing> = {
         line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
       ];
     },
-  },
-  poll: {
-    caption: 'As an app might show it, before one votes',
-    draw: (v) => [
-      div('pv-head', v.person('author'), v.when('published')),
-      v.part('body/content', h('strong', v.text('body/content')), { as: 'div' }),
-      div('pv-rows', v.each('body/options').map((p, i) => v.part(p, [v.text(p)], { as: 'div', className: 'pv-row', note: `A vote for this one says \`${i}\`.` }))),
-      div('pv-foot', v.when('body/end', moment, 'Ends ')),
-    ],
-  },
-  'poll-vote': {
-    caption: 'As an app might show it',
-    draw: (v) => [
-      v.fetched('body/subject', POLL.question),
-      div('pv-event', v.person('author'), 'chose', v.each('body/choices').map((p) => v.part(p, [icon('check'), POLL.first], { className: 'pv-tagged pv-badge', note: 'The place of the option, from 0. What it says is in the [Poll](kinds/poll.md).' })), v.when('published')),
-    ],
   },
   'topic-follow': {
     caption: 'As an app might show it, to its author alone',

@@ -243,13 +243,6 @@ export const FACTS: Record<SignName, Facts> = {
       'There was no leap day, so the calendar slid by a day every four years. In time, the season called the flood came when the river was low.',
     ],
   },
-  M12: {
-    read: 'Read kha: “a thousand”.',
-    facts: [
-      'Tombs ask those who pass to wish the dead “a thousand of bread, a thousand of beer”. Saying it aloud was enough to provide it.',
-      'The lotus of the Nile is a water lily. It opens in the morning and shuts later in the day, so it stood for rebirth.',
-    ],
-  },
   M16: {
     read: 'Read ha. It also stood for Lower Egypt, the Delta.',
     facts: [
@@ -498,13 +491,6 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'New estates and towns were “founded” with this sign. In Egypt, that began with digging.',
       'One of the oldest pictures of a king, on the Scorpion macehead, has him with a hoe in his hands at the bank of a canal.',
-    ],
-  },
-  U21: {
-    read: 'Read setep: “to choose”.',
-    facts: [
-      'It’s in Setepenre, “chosen of Ra”, which is part of the throne name of Ramesses II and of many kings after him.',
-      'Gods chose too. When a statue was carried out in its boat, people put questions to it, some written as two answers for it to pick from.',
     ],
   },
   U23: {

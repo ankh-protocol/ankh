@@ -59,7 +59,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'label', 'poll', 'poll-vote', 'tip', 'topic-follow', 'emoji-pack'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'label', 'tip', 'topic-follow', 'emoji-pack'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -92,8 +92,6 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   homes: ALL_DEFINITIONS.homes!,
   article: ALL_DEFINITIONS.article!,
   label: ALL_DEFINITIONS.label!,
-  poll: ALL_DEFINITIONS.poll!,
-  'poll-vote': ALL_DEFINITIONS['poll-vote']!,
   tip: ALL_DEFINITIONS.tip!,
   'topic-follow': ALL_DEFINITIONS['topic-follow']!,
   'emoji-pack': ALL_DEFINITIONS['emoji-pack']!,
@@ -1216,12 +1214,11 @@ function keyVectors() {
   const operator = makeIdentity('vector/operator').identity;
   // The app's first message on its connection, sealed to the signer (kinds/connection-message.md#encryption).
   const connectionMessage = connectionVectors().messages[0]!.record;
-  // A poll of Heidi's, and a tip of hers to Ivy.
-  const poll = regular(1, { at: 403_730, kind: K.poll, body: { content: 'Which signature?', options: ['Falcon-512', 'ML-DSA-44'], end: at(700_000), languages: ['en'] } });
+  // A tip of Heidi's to Ivy.
   const preimage = seed('vector/tip/preimage', 32);
   const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', transaction: hex(H(preimage)), proof: `https://wallet.example/verify/${hex(H(preimage))}`, content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
-  const from = (kind: 'linked-account' | 'account-check' | 'label' | 'poll-vote' | 'standing', ms: number, body: Body, expires?: string) =>
+  const from = (kind: 'linked-account' | 'account-check' | 'label' | 'standing', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   /** A record that Heidi encrypts for herself, at a random slot. */
   const toSelf = (ms: number, kind: 'private-bookmark' | 'draft', slot: string, fields: Record<string, unknown>) =>
@@ -1345,7 +1342,7 @@ function keyVectors() {
     { name: 'Ivy\'s standing with Heidi, in all that\'s hers: valid', record: from('standing', 401_958, { place: id, subject: ivy.identity, standing: 'member' }) },
     { name: 'a standing written with a capital: invalid', record: from('standing', 401_959, { place: id, subject: ivy.identity, standing: 'Member' }) },
     { name: 'a standing that doesn\'t say where: invalid', record: from('standing', 401_959, { subject: ivy.identity, standing: 'member' }) },
-    // Texts, labels, polls and tips.
+    // Texts, labels and tips.
     { name: 'an article, in Markdown, mentioning Ivy by a link: valid', record: addressable(1, { at: 403_700, kind: K.article, slot: 'Falcon_1.0', body: { title: 'Why Falcon', summary: 'Small signatures.', content: '## Sizes\n\nThanks, [Ivy](' + ivy.identity + ').', mentions: [ivy.identity], topics: ['quantum'], languages: ['en'] } }) },
     { name: 'an article without a title: invalid', record: addressable(1, { at: 403_701, kind: K.article, slot: 'untitled', body: { content: 'x' } }) },
     { name: 'an article whose slot has a /: invalid', record: addressable(1, { at: 403_702, kind: K.article, slot: 'a/b', body: { title: 'x', content: 'x' } }) },
@@ -1353,14 +1350,6 @@ function keyVectors() {
     { name: 'a label without words: invalid, as it\'s deleted instead', record: from('label', 403_721, { subject: ivyPostAddress, words: [] }) },
     { name: 'a label with a capital: invalid', record: from('label', 403_722, { subject: ivyPostAddress, words: ['Spoiler'] }) },
     { name: 'a label that mentions whom it\'s of: invalid', record: from('label', 403_723, { subject: ivy.identity, words: ['bot'], mentions: [ivy.identity] }) },
-    { name: 'a poll: valid', record: poll },
-    { name: 'a poll with one option: invalid', record: regular(1, { at: 403_731, kind: K.poll, body: { content: 'Tea?', options: ['Yes'] } }) },
-    { name: 'a poll with the same option twice: invalid', record: regular(1, { at: 403_732, kind: K.poll, body: { content: 'Tea?', options: ['Yes', 'Yes'] } }) },
-    { name: 'a poll with a slot: invalid, as it can\'t be edited', record: addressable(1, { at: 403_733, kind: K.poll, slot: 'tea', body: { content: 'Tea?', options: ['Yes', 'No'] } }) },
-    { name: 'a vote for a third option, which the poll hasn\'t: valid, but clients ignore it', record: from('poll-vote', 403_733, { subject: uriOf(poll), choices: [2] }) },
-    { name: 'a vote for its second option, in its place: valid', record: from('poll-vote', 403_734, { subject: uriOf(poll), choices: [1] }) },
-    { name: 'a vote for a 21st option: invalid, as no poll has so many', record: from('poll-vote', 403_735, { subject: uriOf(poll), choices: [20] }) },
-    { name: 'a vote for none: invalid, as it\'s deleted instead', record: from('poll-vote', 403_736, { subject: uriOf(poll), choices: [] }) },
     { name: 'a tip to Ivy for her post, by Lightning, with where to ask whether it was paid: valid', record: tip },
     { name: 'a tip that doesn\'t say by what means: valid', record: regular(1, { at: 403_741, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, paid: { amount: 2_000, currency: 'CHF' } } }) },
     { name: 'a tip that doesn\'t say how much: invalid', record: regular(1, { at: 403_745, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity } }) },
@@ -1764,7 +1753,6 @@ function keyVectors() {
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
     // Kinds that others' records are joined to.
     { name: 'reactions with an emoji of a pack: the cids of its emoji, which are in an array of objects', query: { where: { kind: K.reaction, 'body.reactions': { $in: { $from: { kind: K['emoji-pack'] }, $select: 'body.emojis.cid' } } } } },
-    { name: 'votes for a poll\'s second option', query: { where: { kind: K['poll-vote'], 'body.choices': 1 } } },
     { name: 'tips in one currency, the largest first', query: { where: { kind: K.tip, 'body.paid.currency': 'msat' }, sort: { 'body.paid.amount': -1 } } },
     { name: 'tips to Ivy that may be checked, as they name a payment', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'body.transaction': { $exists: true } } } },
     { name: 'packs with an emoji', query: { where: { kind: K['emoji-pack'], 'body.emojis.cid': blobcat.cid } } },

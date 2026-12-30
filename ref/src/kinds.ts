@@ -981,39 +981,6 @@ export const DRAFT_DEFINITION: Definition = {
   },
 };
 
-/** kinds/poll.md: the most options a poll has. */
-export const MAX_POLL_OPTIONS = 20;
-
-/** kinds/poll.md: a question with answers to choose from. It's regular, so that nobody's vote comes to mean something else. */
-export const POLL_DEFINITION: Definition = {
-  name: 'poll',
-  body: {
-    type: 'object',
-    fields: {
-      content: { type: 'string', min: 1, max: 1000, index: ['text'] },
-      options: { type: 'array', of: { type: 'string', min: 1, max: 200 }, min: 2, max: MAX_POLL_OPTIONS, unique: true },
-      maxChoices: { type: 'integer', min: 1, max: MAX_POLL_OPTIONS },
-      end: { type: 'timestamp', index: ['exact'] },
-      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
-    },
-    required: ['content', 'options'],
-  },
-};
-
-/** kinds/poll-vote.md: what someone chose in a poll, by the places of its options, from 0. */
-export const POLL_VOTE_DEFINITION: Definition = {
-  name: 'poll-vote',
-  slot: { type: 'cid', from: ['body.subject'] },
-  body: {
-    type: 'object',
-    fields: {
-      subject: URI,
-      choices: { type: 'array', of: { type: 'integer', max: MAX_POLL_OPTIONS - 1 }, min: 1, max: MAX_POLL_OPTIONS, unique: true, index: ['exact'] },
-    },
-    required: ['subject', 'choices'],
-  },
-};
-
 /** kinds/fields.md: the title of a work, and a sentence or two about it. */
 const TITLE: Type = { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] };
 const SUMMARY: Type = { type: 'string', max: 1000, index: ['text'] };
@@ -1371,8 +1338,6 @@ export const REPOST_KIND = kindOf(REPOST_DEFINITION);
 export const EMOJI_PACK_KIND = kindOf(EMOJI_PACK_DEFINITION);
 export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
 export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
-export const POLL_KIND = kindOf(POLL_DEFINITION);
-export const POLL_VOTE_KIND = kindOf(POLL_VOTE_DEFINITION);
 export const LINKED_ACCOUNT_KIND = kindOf(LINKED_ACCOUNT_DEFINITION);
 export const ACCOUNT_CHECK_KIND = kindOf(ACCOUNT_CHECK_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
@@ -1417,8 +1382,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,
   repost: REPOST_DEFINITION,
-  poll: POLL_DEFINITION,
-  'poll-vote': POLL_VOTE_DEFINITION,
   draft: DRAFT_DEFINITION,
   'private-bookmark': PRIVATE_BOOKMARK_DEFINITION,
   'emoji-pack': EMOJI_PACK_DEFINITION,

@@ -18,8 +18,6 @@ import {
   HOMES_KIND,
   ARTICLE_KIND,
   LABEL_KIND,
-  POLL_KIND,
-  POLL_VOTE_KIND,
   TIP_KIND,
   TOPIC_FOLLOW_KIND,
   EMOJI_PACK_KIND,
@@ -100,8 +98,6 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
   assert.equal(ARTICLE_KIND, 'bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe');
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
-  assert.equal(POLL_KIND, 'bafkreigkh2hseobh6wcbo243cb3ykl5wdktqbzuwyt7u3z2dodutw7fbla');
-  assert.equal(POLL_VOTE_KIND, 'bafkreihcmsndhlfswxuavhujuhuvysmdro4itoi2qqbdooozkgvxh7i6z4');
   assert.equal(TOPIC_FOLLOW_KIND, 'bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y');
   assert.equal(EMOJI_PACK_KIND, 'bafkreib5wn3aza5g3xdoswku26t7xlmpdjpmsnyrhhmyugab3ypvmlc5nu');
   assert.equal(TIP_KIND, 'bafkreieandgh7jikzvgoh5ls5tqvbekozr7smmj3n7dagwvw223vv2fdsm');

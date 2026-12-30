@@ -323,8 +323,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of | [Muted words](../kinds/muted-words.md) |
 | `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
-| `poll` | A question with answers to choose from | [Poll](../kinds/poll.md) |
-| `poll-vote` | What someone chose in a poll | [Poll vote](../kinds/poll-vote.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
 | `private-bookmark` | Something someone wants to find again | [Private bookmark](../kinds/private-bookmark.md) |
 | `private-follow` | Whom or what someone follows, known only to them | [Private follow](../kinds/private-follow.md) |

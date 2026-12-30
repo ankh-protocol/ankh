@@ -50,8 +50,6 @@ those of them.
 | [`comment`](comment.md) | An answer to anything with a URI | everyone |
 | [`reaction`](reaction.md) | Someone's reactions to one thing | everyone |
 | [`repost`](repost.md) | Something passed on to followers | everyone |
-| [`poll`](poll.md) | A question with answers to choose from | everyone |
-| [`poll-vote`](poll-vote.md) | What someone chose in a poll | everyone |
 | [`draft`](draft.md) | A record of any kind that isn't finished | its author |
 | [`private-bookmark`](private-bookmark.md) | Something someone wants to find again | its author |
 | [`emoji-pack`](emoji-pack.md) | Custom emoji to pick from | everyone |

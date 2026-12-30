@@ -28,8 +28,8 @@ In short:
 - **A kind's `name` says what it is without its page**, as people see it alone: a signer
   asks whether an app may sign one. So it's `issue-status`, as a `status` could be of
   anything. Lowercase, with hyphens.
-- **A part of something starts with what it's part of**: `poll-vote`,
-  `app-release`. What everyone calls it stays as it is (`post`, `message`).
+- **A part of something starts with what it's part of**: `app-release`,
+  `issue-status`. What everyone calls it stays as it is (`post`, `message`).
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
   what they hold (`image`, `poll`, `link`).
 - `source` isn't a field for what a record is a copy of, as every record can say that
@@ -41,7 +41,7 @@ In short:
 - **Make kinds addressable** by default. Regular only when records must
   never change: kinds that delete ([04 §5](../spec/04-versions.md#5-deletion)),
   authentications ([09](../spec/09-authentication.md)), and what others' records
-  answer for good, such as a [Poll](poll.md) that people vote in; and for what happens once,
+  answer for good, such as a poll that people vote in; and for what happens once,
   such as a payment ([Tip](tip.md)).
 - **A log**, whose readers must all take the same records in the same order,
   is a regular kind with `expires` `forbidden` and `deleters` `[]`, so none
@@ -57,7 +57,7 @@ In short:
   `identity`. The people a body talks about are URIs, in
   `mentions`, so an account elsewhere is named as an Ankh identity is.
   They're told of the record ([Notifications](feeds.md#notifications)), so a kind of which
-  nobody should be told has no `mentions`: a [Poll vote](poll-vote.md).
+  nobody should be told has no `mentions`: a [Label](label.md).
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
   - If the target can only be an identity, it can be the slot itself.
@@ -75,7 +75,7 @@ In short:
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, emoji packs, sites |
-| One per target | the target's identity; or made from `subject`, and what else there's one for each of | standings, reactions, reposts, follows, labels, votes |
+| One per target | the target's identity; or made from `subject`, and what else there's one for each of | standings, reactions, reposts, follows, labels |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages, issues, mutes, reports, drafts |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
@@ -90,7 +90,7 @@ Reusing one overwrites a record
 - `exact`: `mentions`, `topics`, `labels`, and every URI queries follow (`parent`,
   `ancestors`, `quote`, `subject`…). Never `refs`.
 - `prefix` + `text`: names, titles. `text`: `content`, `summary`.
-- `exact` what people filter by (`topics`, `end`, `amount`); add `sort` for
+- `exact` what people filter by (`topics`, `amount`); add `sort` for
   what they sort by. Nothing else: indexes cost every relay and can't change
   without a new kind.
 

@@ -29,7 +29,6 @@ Use these names, types and indexes for these meanings, and not for others:
 | `location` | `string` | | Where a person or thing is, in words: `Lisbon`. |
 | `image` | `image` ([Media and emoji](media.md)) | | The one image that stands for it. |
 | `media` | `array` of `media` ([Media and emoji](media.md)) | `exact`, on `variant` | Attached files, in order. |
-| `end` | `timestamp` | `exact` | When it's over, in UTC ([05 §7](../spec/05-encoding.md#7-timestamps)). |
 
 Typical constraints, `image` being the type in [Media and emoji](media.md):
 

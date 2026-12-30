@@ -1983,7 +1983,7 @@ without counting anything twice.
 many authors there are** ([08 §5.1](../spec/08-queries.md#51-one-of-each-author),
 [08 §11](../spec/08-queries.md#11-counts)).
 
-- Follows, reactions and votes have one address for each author and target, so
+- Follows, reactions and reposts have one address for each author and target, so
   counting them counts people. Posts, comments and reports don't. How many people
   use an app, or write on a topic, took reading every record.
 - A join comes close: the profiles of whoever wrote what matches. But it leaves out
@@ -2945,7 +2945,7 @@ Rejected:
   it at once.
 - Whoever makes an app for events or music knows best what its kinds need. Those made without one are guesses.
 - The rest were designed too, to see whether the protocol can do them, and then left out: events, live streams, music,
-  podcasts, books, torrents, reviews, ads, fundraisers, badges, statuses and highlights. It could. What they taught is
+  podcasts, books, torrents, reviews, ads, fundraisers, badges, statuses, highlights and polls. It could. What they taught is
   worth keeping for whoever makes them:
   - What's going on now has a time when that runs out, which its program keeps putting off. A field that says
     "live" stays so when the program crashes.
@@ -2953,6 +2953,8 @@ Rejected:
     repeats is a record for each time.
   - An album names its tracks, and doesn't hold them, as people share single songs.
   - An award is a record for each person, so that one can be taken back.
+  - A poll can't be edited, or its author could swap the answers once people voted. A vote is at a slot made from the
+    poll, so each person has one.
 
 The cost: until someone makes them, apps can't share these. And two may make a kind for the same thing.
 
@@ -3511,24 +3513,6 @@ people post or repost it.
 
 The costs: an app opens all of them to find those it can go on with. And encrypting takes
 a third more room, so the longest article fits in a record but not in a draft.
-
-### A poll can't change
-
-**A `poll` is regular, and each person's `poll-vote` is a record at a slot made from it**
-([Poll](../kinds/poll.md), [Poll vote](../kinds/poll-vote.md)).
-
-- If it could be edited, its author could swap the answers once people voted.
-- One vote each, as with reactions, so a count of them counts people. It can be changed
-  until the end.
-- It's a kind of its own that a post quotes, not a field of posts: posts can be edited, and
-  those who don't vote needn't load it. A comment or an article can ask one too.
-- Votes name options by their places, which can't change, so they're small, and the same
-  in every language.
-
-The costs: votes are public, and a late one can say it was early. Secret ballots
-that anyone can check take far more, and nobody would trust a poll of free
-identities for what needs them. Votes that are too many or too late are for clients to
-leave out, as a definition relates no record to another.
 
 ### An emoji pack is one record
 

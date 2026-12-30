@@ -228,7 +228,7 @@ What other networks have that Nostr's common kinds don't:
   it could be proved, but no type holds a whole signed record that isn't sealed.
 - **What was left out of the first kinds** ([Few kinds at first](rationale.md#few-kinds-at-first)): events and answers to
   them, for everyone or for those in a [Room](../kinds/room.md); live streams and their chats; music, podcasts, books and
-  reviews of them; ads, fundraisers and what a sale was; badges; a status; highlights.
+  reviews of them; ads, fundraisers and what a sale was; badges; a status; highlights; polls and votes.
 - Places one follows, near or far, without telling relays exactly where.
 - What people should know of a kind: what its fields mean, what replaced it, and
   what to show of its records in an app that doesn't know it.

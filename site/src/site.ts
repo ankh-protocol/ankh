@@ -118,8 +118,6 @@ export const SECTIONS: Section[] = [
       kind('comment', 'D21'),
       kind('reaction', 'F35'),
       kind('repost', 'W24'),
-      kind('poll', 'M12'),
-      kind('poll-vote', 'U21'),
       kind('draft', 'H8'),
       kind('private-bookmark', 'S24'),
       kind('emoji-pack', 'V33'),

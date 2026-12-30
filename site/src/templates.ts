@@ -46,8 +46,6 @@ const STARTS: Record<string, Start> = {
   comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },
   reaction: { body: { subject: POST, reactions: ['❤️'], mentions: [IVY] } },
   repost: { body: { subject: POST, mentions: [IVY] } },
-  poll: { body: { content: 'Tea or coffee?', options: ['Tea', 'Coffee', 'Neither'] } },
-  'poll-vote': { body: { subject: `ankh:${IVY}/${FILE}`, choices: [0] } },
   draft: { body: { draft: { kind: POST_KIND, body: '{"content":"Life, prosperity,"}' } } },
   'emoji-pack': { slot: 'blobcats', body: { name: 'Blobcats', emojis: [EMOJI], topics: ['cats'] } },
   'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
