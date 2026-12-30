@@ -909,7 +909,7 @@ const DRAWINGS: Record<string, Drawing> = {
   },
 
   // The protocol's own
-  key: {
+  'signing-key': {
     caption: 'As a signer might show it',
     draw: (v) => [
       div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('key'), h('strong', 'Signing key')]), v.when('body/until', day, 'Signs until ')),

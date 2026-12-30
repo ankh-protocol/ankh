@@ -2,9 +2,9 @@
   "description": "Kind definitions (03): each valid definition with its id, the CID of its canonical form (03 §2), and the paths it indexes with their modes (03 §7); definitions that are invalid (03 §8.2), each with the reason this implementation gives; and patterns (03 §5.1), I-Regexps (RFC 9485) that are and aren't allowed, each allowed one with how many atoms it has written out and strings it matches as a whole or doesn't, each refused one with the reason.",
   "valid": [
     {
-      "name": "key (the spec's)",
+      "name": "signing-key (the spec's)",
       "definition": {
-        "name": "key",
+        "name": "signing-key",
         "slot": {
           "type": "cid",
           "from": [
@@ -50,7 +50,7 @@
           ]
         }
       },
-      "id": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y",
+      "id": "bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy",
       "indexes": {}
     },
     {

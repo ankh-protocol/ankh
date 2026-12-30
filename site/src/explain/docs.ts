@@ -145,7 +145,7 @@ const FEATURES: Record<string, string> = {
 
 /** Where the fields of the protocol's own kinds are described. */
 const PROTOCOL: Record<string, [string, string]> = {
-  key: ['spec/01-keys.md', '4-key-records'],
+  'signing-key': ['spec/01-keys.md', '4-key-records'],
   auth: ['spec/09-authentication.md', '1-the-auth-record'],
 };
 

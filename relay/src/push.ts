@@ -13,7 +13,7 @@ import {
   checkRegistration,
   encryptPush,
   fail,
-  KEY_KIND,
+  SIGNING_KEY_KIND,
   PUSH_BURST,
   PUSH_MAX_AGE_MS,
   PUSH_TTL,
@@ -212,7 +212,7 @@ export class Pusher {
   /** Push a record that just arrived to the registrations it matches (13 §3.1). */
   arrive(record: AnkhRecord): void {
     // A key that was revoked ends what it registered (13 §1.4).
-    if (record.kind === KEY_KIND) {
+    if (record.kind === SIGNING_KEY_KIND) {
       for (const e of [...(this.entries.get(record.author)?.values() ?? [])]) if (e.key === record.slot && this.ended(e)) this.drop(e);
     }
     const old = Date.parse(timeOf(record)) < this.now() - PUSH_MAX_AGE_MS;

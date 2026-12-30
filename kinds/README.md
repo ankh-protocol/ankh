@@ -163,7 +163,7 @@ has its rules. Every relay has them
 
 | Kind | Is | Defined in |
 | --- | --- | --- |
-| `key` | A signing key of an identity's | [01 §4](../spec/01-keys.md#4-key-records) |
+| `signing-key` | A signing key of an identity's | [01 §4](../spec/01-keys.md#4-key-records) |
 | `encryption-key` | The key to encrypt to for an identity | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
 | `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
 | `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, HOMES_KIND, KEY_DEFINITION, KEY_KIND, PROFILE_KIND, publishRequest, rawCid, readInfo, standardKinds, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
+import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, HOMES_KIND, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, PROFILE_KIND, publishRequest, rawCid, readInfo, standardKinds, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import type { Config } from '../src/config.ts';
@@ -32,7 +32,7 @@ async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { key
   const dir = config.dir ?? mkdtempSync(join(tmpdir(), 'ankh-files-'));
   const port = await freePort();
   const url = `http://127.0.0.1:${port}${o.path ?? ''}`;
-  const relay = createRelay({ url, port, database: join(dir, 'relay.db'), publish: o.publish ?? [{ where: { kind: KEY_KIND } }], auth: { work: { hashwx: 0 } }, files: { ...config, dir } }, () => NOW);
+  const relay = createRelay({ url, port, database: join(dir, 'relay.db'), publish: o.publish ?? [{ where: { kind: SIGNING_KEY_KIND } }], auth: { work: { hashwx: 0 } }, files: { ...config, dir } }, () => NOW);
   // As in relay.test.ts: a test signs for longer than idle connections are kept.
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
@@ -64,7 +64,7 @@ async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { key
     assert.equal(r.status, 200, r.text);
     return r.json.files;
   };
-  const sendKey = (e: AnkhRecord) => call('POST', '/records', { body: JSON.stringify(publishRequest(e, () => KEY_DEFINITION)) });
+  const sendKey = (e: AnkhRecord) => call('POST', '/records', { body: JSON.stringify(publishRequest(e, () => SIGNING_KEY_DEFINITION)) });
   if (o.keys !== false) for (const who of [gus, hal]) assert.equal((await sendKey(who.issue(0))).status, 201);
   return { relay, url, dir, close, token, call, put, keep, sendKey };
 }
@@ -326,21 +326,21 @@ test('a blocked file is given to nobody and taken from nobody (14 §6)', async (
 });
 
 test('a relay that lets in only some, and what it says of itself (14 §7)', async (t) => {
-  const s = await start(t, { identities: [hal.identity], types: ['image/*'] }, { keys: false, publish: [{ where: { kind: KEY_KIND }, authors: [hal.identity] }] });
+  const s = await start(t, { identities: [hal.identity], types: ['image/*'] }, { keys: false, publish: [{ where: { kind: SIGNING_KEY_KIND }, authors: [hal.identity] }] });
   assert.deepEqual(error(await s.sendKey(gus.issue(0))), [403, 'restricted']);
   assert.equal((await s.sendKey(hal.issue(0))).status, 201);
   assert.equal((await s.put('x', { as: hal, headers: { 'Content-Type': 'image/webp' } })).status, 201);
   const { json } = await s.call('GET', '/info');
   const info = readInfo(json);
   assert.deepEqual(info.files, { maxBytes: 104_857_600, types: ['image/*'], restricted: true });
-  assert.deepEqual(info.publish, [{ where: { kind: KEY_KIND }, restricted: true, history: 'forever' }]);
+  assert.deepEqual(info.publish, [{ where: { kind: SIGNING_KEY_KIND }, restricted: true, history: 'forever' }]);
   const e = record(hal, { at: 1_000, body: text('hello') });
   assert.deepEqual(error(await s.call('POST', '/records', { body: JSON.stringify(publishRequest(e, testKinds)) })), [403, 'refused']);
 });
 
 test('one for files alone has no records to ask for, and says so (07 §5.1)', async (t) => {
   const s = await start(t);
-  const q = JSON.stringify({ where: { kind: KEY_KIND } });
+  const q = JSON.stringify({ where: { kind: SIGNING_KEY_KIND } });
   for (const [method, path, body] of [['POST', '/query', q], ['GET', '/query'], ['POST', '/count', q], ['GET', '/scheduled'], ['POST', '/scheduled', '{}'], ['GET', '/push'], ['DELETE', '/push/x']] as const) {
     assert.deepEqual(error(await s.call(method, path, { body })), [422, 'unsupported'], `${method} ${path}`);
   }
@@ -348,7 +348,7 @@ test('one for files alone has no records to ask for, and says so (07 §5.1)', as
   const homes = record(gus, { at: 1_000, kind: HOMES_KIND, slot: '', body: { relays: [s.url.replace('http:', 'https:')] } });
   assert.deepEqual(error(await s.call('POST', '/records', { body: JSON.stringify(publishRequest(homes, standardKinds)) })), [403, 'refused']);
   // One that takes anything else has records, and answers.
-  const more = await start(t, {}, { publish: [{ where: { kind: { $in: [KEY_KIND, PROFILE_KIND] } } }] });
+  const more = await start(t, {}, { publish: [{ where: { kind: { $in: [SIGNING_KEY_KIND, PROFILE_KIND] } } }] });
   assert.equal((await more.call('POST', '/query', { body: q })).json.records.length, 2);
 });
 

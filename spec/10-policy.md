@@ -28,7 +28,7 @@ stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
   "limits": { "maxLimit": 500, "maxSubscriptions": 50 },
   "auth": { "read": false, "work": { "hashwx": 8 } },
   "publish": [
-    { "where": { "kind": "<key>" }, "work": { "hashwx": 16 } },
+    { "where": { "kind": "<signing-key>" }, "work": { "hashwx": 16 } },
     { "where": { "kind": "<post>" }, "work": { "hashwx": 16 }, "maxBytes": 8192, "history": "forever" },
     { "where": { "kind": "<article>" }, "restricted": true },
     { "where": {}, "work": { "hashwx": 8 }, "keep": 30 }

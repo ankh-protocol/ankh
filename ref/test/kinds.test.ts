@@ -10,7 +10,7 @@ import {
   DELETION_KIND,
   ENCRYPTION_KEY_KIND,
   indexOf,
-  KEY_KIND,
+  SIGNING_KEY_KIND,
   kindOf,
   COMMENT_DEFINITION,
   COMMENT_KIND,
@@ -93,7 +93,7 @@ const regular = (fields: Record<string, unknown>, more: Record<string, unknown> 
 };
 
 test('the kinds the spec defines have the ids it lists (kinds/README.md)', () => {
-  assert.equal(KEY_KIND, 'bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y');
+  assert.equal(SIGNING_KEY_KIND, 'bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy');
   assert.equal(DELETION_KIND, 'bafkreihdbxnjbzamofe5g256oy4xutmppz6is4hnibiokmzwcnsx4ffnk4');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
   assert.equal(PROFILE_KIND, 'bafkreibbv2jzl2yocfwcli7rmluuwpksjnmzniba4rkbdosi5cmmvctdqy');

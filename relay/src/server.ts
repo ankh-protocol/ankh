@@ -22,7 +22,7 @@ import {
   isForFilesAlone,
   isIdentity,
   isObject,
-  KEY_KIND,
+  SIGNING_KEY_KIND,
   MAX_RECORD_BYTES,
   namesRoot,
   NOBODY,
@@ -379,7 +379,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     // Without what the store left out of it.
     const e = withKnownWork(sent);
     // Another version of a key may revoke it, so its tokens are checked anew.
-    if (e.kind === KEY_KIND) for (const [header, a] of auths) if (a.key === e.slot && a.author === e.author) auths.delete(header);
+    if (e.kind === SIGNING_KEY_KIND) for (const [header, a] of auths) if (a.key === e.slot && a.author === e.author) auths.delete(header);
     schedule.took(e);
     broadcast(e);
   }
@@ -402,7 +402,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const viewer = viewerOf(req, RELAY_OPERATIONS.publish);
     const { body, input } = await readPublish(req);
     // Nobody could ask it for any other, also those that relays take whatever their rules say (10 §1.1).
-    if (filesAlone && isObject(input) && typeof input.kind === 'string' && input.kind !== KEY_KIND) throw refuse('refused', 'this relay is for files alone, and takes only key records');
+    if (filesAlone && isObject(input) && typeof input.kind === 'string' && input.kind !== SIGNING_KEY_KIND) throw refuse('refused', 'this relay is for files alone, and takes only key records');
     const address = req.socket.remoteAddress;
     const author = isObject(input) && typeof input.author === 'string' ? input.author : undefined;
     // A record signed by the root of an identity the relay doesn't know, as its key record is, makes one (10 §3).

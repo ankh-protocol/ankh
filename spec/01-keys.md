@@ -92,7 +92,7 @@ Records name keys by it: the one that signed them in `key`
 ([02 §2.3](02-records.md#23-key)), and the ones they're encrypted to
 ([06 §1](06-encryption.md#1-encryption-keys)).
 
-A **key record** is an addressable record of kind `key`, which relays act on
+A **key record** is an addressable record of kind `signing-key`, which relays act on
 ([03 §9](03-definitions.md#9-the-protocols-own-kinds)). It is at its key's name, by
 its definition's `from` ([03 §3.2](03-definitions.md#32-slot)). Its members:
 
@@ -113,7 +113,7 @@ Body:
 
 ```json definition
 {
-  "name": "key",
+  "name": "signing-key",
   "slot": { "type": "cid", "from": ["author", "body.allow", "body.publicKey"] },
   "key": "root",
   "expires": "forbidden",
@@ -136,7 +136,7 @@ Body:
   "id": "bafkreie5eq…63bq",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreiacm6…4dxa",
-  "kind": "<key>",
+  "kind": "<signing-key>",
   "published": "2026-12-07T01:13:20.000Z",
   "updated": "2026-12-07T01:13:20.000Z",
   "slot": "bafkreig3y…3ekm",
@@ -169,7 +169,7 @@ signer ([12](12-signers.md)), an app, a bot or a server.
 Example: chess posts (optionally also tagged `go`), auth to one relay, one
 settings record:
 
-```json key.body.allow
+```json signing-key.body.allow
 [
   {
     "kind": "<post>",
@@ -207,7 +207,7 @@ that kind SHOULD have a condition on `body.url`
 limits it to some of the service's operations
 ([09 §8](09-authentication.md#8-operations)), such as queries:
 
-```json key.body.allow
+```json signing-key.body.allow
 [
   {
     "kind": "<auth>",

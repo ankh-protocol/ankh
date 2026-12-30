@@ -158,7 +158,7 @@ latest in its channel that it can install. This one is for Flatpaks:
 ([01 §4.1](../spec/01-keys.md#41-limited-keys)), so whatever builds them can do
 nothing else in its author's name. So can the key of someone who helps:
 
-```json key.body.allow
+```json signing-key.body.allow
 [{ "kind": "<app-release>", "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern" }]
 ```
 

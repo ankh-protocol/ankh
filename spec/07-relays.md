@@ -298,7 +298,7 @@ record at. Its current version is all that checking a record takes
 ([01 §6](01-keys.md#6-a-keys-state)):
 
 ```json query
-{ "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" } }
+{ "where": { "kind": "<signing-key>", "slot": "bafkreig3y…3ekm" } }
 ```
 
 | To get the key records | `where` has |
@@ -355,15 +355,15 @@ relay MUST serve that of every kind it has as it would any file
 ([14 §2](14-files.md#2-reading)):
 
 ```http definition
-GET /ankh/files/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y.json HTTP/2
+GET /ankh/files/bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy.json HTTP/2
 
 HTTP/2 200
 Content-Type: application/json
 Cache-Control: public, max-age=31536000, immutable
-ETag: "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
+ETag: "bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy"
 …
 
-{"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"key",…}
+{"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"signing-key",…}
 ```
 
 - **Clients SHOULD ask for it with `.json`** ([14 §2.1](14-files.md#21-extensions)),

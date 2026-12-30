@@ -6,7 +6,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { authHeader, bindRequest, createAuth, DEFAULT_RULES, FILE_OPERATIONS, KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
+import { authHeader, bindRequest, createAuth, DEFAULT_RULES, FILE_OPERATIONS, SIGNING_KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed } from '../../ref/test/openapi.ts';
 import { filesOf } from '../src/config.ts';
@@ -121,7 +121,7 @@ test('a definition stays, as JSON, whoever uploads or deletes it as a file (07 Â
 });
 
 test('who may upload is who may publish, unless files say otherwise', async (t) => {
-  const publish = [{ where: { kind: KEY_KIND } }, { where: {}, authors: [ann.identity] }];
+  const publish = [{ where: { kind: SIGNING_KEY_KIND } }, { where: {}, authors: [ann.identity] }];
   const r = await start(t, { publish });
   assert.equal(readInfo((await r.call('GET', '/info')).json).files!.restricted, true);
   assert.equal((await r.put('x')).status, 201);
@@ -149,7 +149,7 @@ test('a relay that stores no files has definitions alone', async (t) => {
   const r = await start(t, { files: false });
   assert.equal((await r.call('GET', '/info')).json.files, undefined);
   for (const refused of [await r.put('x'), await r.call('DELETE', pathOf('x'), { as: ann }), await r.call('GET', '/files', { as: ann })]) assert.deepEqual([refused.status, refused.error], [422, 'unsupported']);
-  assert.equal((await r.call('GET', `/files/${KEY_KIND}.json`)).status, 200);
+  assert.equal((await r.call('GET', `/files/${SIGNING_KEY_KIND}.json`)).status, 200);
   assert.ok(!('/files' in (await r.call('GET', '/openapi.json')).json.paths));
   assert.ok(!existsSync(join(r.dir, 'relay.db-files')));
   assert.equal(filesOf({ files: {}, database: ':memory:', publish: DEFAULT_RULES }), undefined);

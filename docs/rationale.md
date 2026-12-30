@@ -751,7 +751,7 @@ kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 - A post passes the test: relays store it, index it and delete it by its
   definition, and by nothing else. So do wraps, sites and the messages of
   connections, though they look like machinery.
-- `key`, `auth` and `encryption-key` don't: rules name them. Nor does
+- `signing-key`, `auth` and `encryption-key` don't: rules name them. Nor does
   `homes`, which relays take from anyone whose keys they hold.
   `deletion` does what any kind with `deletes` can, but relays ask less of it, and
   of `erasure`.
@@ -920,7 +920,7 @@ the same, or a union of two objects.
 
 **`key` `root` in a definition has the author's root sign its records, and no
 other record can name the root**
-([03 §3.11](../spec/03-definitions.md#311-key)). `key`, `encryption-key`
+([03 §3.11](../spec/03-definitions.md#311-key)). `signing-key`, `encryption-key`
 and `erasure` have it.
 
 - A stolen device could otherwise publish an encryption key of the thief's, and

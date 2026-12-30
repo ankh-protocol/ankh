@@ -166,8 +166,8 @@ export const DEFINITION_SCHEMA: Pick<Definition, 'body'> & { types: Record<strin
 };
 
 /** 01 §4: key records. */
-export const KEY_DEFINITION: Definition = {
-  name: 'key',
+export const SIGNING_KEY_DEFINITION: Definition = {
+  name: 'signing-key',
   slot: { type: 'cid', from: ['author', 'body.allow', 'body.publicKey'] },
   key: 'root',
   expires: 'forbidden',
@@ -1915,7 +1915,7 @@ export function kindOf(definition: Definition): string {
 }
 
 /** The protocol's own kinds (03 §9). */
-export const KEY_KIND = kindOf(KEY_DEFINITION);
+export const SIGNING_KEY_KIND = kindOf(SIGNING_KEY_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const ERASURE_KIND = kindOf(ERASURE_DEFINITION);
@@ -1986,7 +1986,7 @@ export const CONNECTION_REQUEST_KIND = kindOf(CONNECTION_REQUEST_DEFINITION);
 
 /** The protocol's own kinds by name, which every relay ships with (03 §9, 07 §4). */
 export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
-  key: KEY_DEFINITION,
+  'signing-key': SIGNING_KEY_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
   deletion: DELETION_DEFINITION,
   erasure: ERASURE_DEFINITION,

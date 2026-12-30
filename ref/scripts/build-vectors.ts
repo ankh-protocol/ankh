@@ -22,7 +22,7 @@ import {
   DELETION_KIND,
   ERASURE_KIND,
   HOMES_KIND,
-  KEY_KIND,
+  SIGNING_KEY_KIND,
   kindOf,
   kinds,
   slotFrom,
@@ -614,7 +614,7 @@ function encodingVectors() {
   const addresses = [
     address('an essay, its slot a name', K.essay, 'why-ankh'),
     address('a profile: the empty slot', K.profile, ''),
-    address('a key record: the slot is the CID that names its key', KEY_KIND, keySlot(r.identity, f.key)),
+    address('a key record: the slot is the CID that names its key', SIGNING_KEY_KIND, keySlot(r.identity, f.key)),
     address('a nickname: an identity in the slot, whose colons stay as they are', K.nickname, r.identity),
     address('a bookmark of an essay: an address in the slot', K.bookmark, essay),
     address('a slot with a space, a slash and non-ASCII', K.essay, 'a b/é🦀'),
@@ -1260,7 +1260,7 @@ function keyVectors() {
     { name: 'a deletion naming Ivy\'s post: invalid, since it isn\'t its author\'s', record: regular(1, { at: 361_700, kind: DELETION_KIND, body: { addresses: [ivyPostAddress] } }) },
     {
       name: 'a deletion of a key record\'s address: invalid',
-      record: regular(1, { at: 362_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, KEY_KIND, phone.slot!)] } }),
+      record: regular(1, { at: 362_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, SIGNING_KEY_KIND, phone.slot!)] } }),
     },
     {
       name: 'profile, from the laptop: valid',
@@ -1744,13 +1744,13 @@ function keyVectors() {
     { name: 'the same bounds as separate conditions: each finds its own element', query: { where: { $and: [{ 'body.topics': { $gt: 'b' } }, { 'body.topics': { $lt: 'p' } }] } } },
     { name: 'a path indexed only text: conditions on it are never decided', query: { where: { 'body.content': 'Hi from Ivy.' } } },
     { name: 'several authors and kinds', query: { where: { author: { $in: [id, ivy.identity] }, kind: { $in: [K.post, K.profile] } }, sort: { published: 1 } } },
-    { name: 'every version of every kind but keys, by updated: a regular record\'s is its published', query: { where: { kind: { $nin: [KEY_KIND] } }, versions: 'all', limit: 100 } },
-    { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [KEY_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
+    { name: 'every version of every kind but keys, by updated: a regular record\'s is its published', query: { where: { kind: { $nin: [SIGNING_KEY_KIND] } }, versions: 'all', limit: 100 } },
+    { name: 'updated in a window: regular records by their published, addressable ones by their updated', query: { where: { kind: { $nin: [SIGNING_KEY_KIND] }, updated: { $gte: at(195_000), $lt: at(390_000) } }, versions: 'all' } },
     { name: 'records published at the same moment: ties go by id, in the direction of the sort, the greatest first here', query: { where: { kind: K.statement, published: at(600_000) } } },
     { name: 'the same, oldest first: ties by id, the least first', query: { where: { kind: K.statement, published: at(600_000) }, sort: { published: 1 } } },
     { name: 'statements in the order the store took them, that of the key records in keys.json and then the valid records in records.json: meta.seq', query: { where: { kind: K.statement }, sort: { 'meta.seq': 1 } } },
     { name: 'sorted by a body path its kind indexes sort, the cheapest first; an offer with no price is left out', query: { where: { kind: K.offer }, sort: { 'body.price': 1 } } },
-    { name: 'published in a window', query: { where: { kind: { $nin: [KEY_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
+    { name: 'published in a window', query: { where: { kind: { $nin: [SIGNING_KEY_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
     { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
     { name: 'topics that are there: an empty array is as if it were absent', query: { where: { 'body.topics': { $exists: true } } } },
     { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
@@ -1794,7 +1794,7 @@ function keyVectors() {
     },
     { name: 'accept naming only a type of signing key the relay doesn\'t know: of Heidi\'s, only her key records and encryption key, which her root signs', query: { where: { author: id }, accept: { signing: ['mldsa-44-pub'] } } },
     { name: 'Heidi\'s encryption key, asked with a type the relay doesn\'t know beside its own: hers', query: { where: { author: id, kind: K['encryption-key'] }, accept: { encryption: ['mlkem-1024-pub', 'mlkem-768-pub'] }, limit: 1 } },
-    { name: 'accept naming only a type of encryption key the relay doesn\'t know: of Heidi\'s key records and encryption key, only the key records', query: { where: { author: id, kind: { $in: [KEY_KIND, K['encryption-key']] } }, accept: { encryption: ['mlkem-1024-pub'] } } },
+    { name: 'accept naming only a type of encryption key the relay doesn\'t know: of Heidi\'s key records and encryption key, only the key records', query: { where: { author: id, kind: { $in: [SIGNING_KEY_KIND, K['encryption-key']] } }, accept: { encryption: ['mlkem-1024-pub'] } } },
     { name: 'accept naming only did:web: nothing', query: { where: { kind: K.post }, accept: { did: ['web'] } } },
     { name: 'accept naming only raw CIDs of SHA3-256: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'a home feed asked with an accept that lets no record a signing key signed through: nothing', query: { where: { kind: K.post, author: { $in: follows } }, accept: { signing: [] } } },
@@ -1878,7 +1878,7 @@ function keyVectors() {
     { name: 'wraps to Ivy, asked by someone else: nothing', query: { where: { kind: K.wrap, 'body.to': ivy.identity } }, as: outsider },
     { name: 'records to Ivy by nobody, asked by Ivy, by a filter that names no kind: nothing, as a kind with readers must be named', query: { where: { author: 'did:null:null', 'body.to': ivy.identity } }, as: ivy.identity },
     { name: 'wraps to Ivy, asked by Ivy with an accept that names no DID method, root or signing key: hers, as a record by nobody has none of them', query: { where: { kind: K.wrap }, accept: { did: [], root: [], signing: [] } }, as: ivy.identity },
-    { name: 'the key records of the keys that signed the current posts, by slot (07 §3)', query: { where: { kind: KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } } } },
+    { name: 'the key records of the keys that signed the current posts, by slot (07 §3)', query: { where: { kind: SIGNING_KEY_KIND, slot: { $in: [...new Set(store.query({ where: { kind: K.post } }).map((e) => e.key!))].sort() } } } },
   ].map((q) => ({ ...q, expected: store.query(q.query, undefined, q.as).map((e) => e.id) }));
   // What a relay sends for queries with fields (08 §6).
   const answers = [
@@ -1889,7 +1889,7 @@ function keyVectors() {
   ].map((q) => ({ ...q, expected: store.answer(q.query) }));
   // Pages with what their includes find (08 §9), as ids: the records', and the included ones', in the order sent.
   const profiles = { where: { kind: K.profile, slot: '', author: { $in: { $select: 'author' } } } };
-  const keys = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
+  const keys = { where: { kind: SIGNING_KEY_KIND, slot: { $in: { $select: 'key' } } } };
   const parents = { where: { 'meta.uri': { $in: { $select: 'body.parent' } } } };
   const pages = [
     { name: 'posts with their authors\' profiles, and the keys of both', query: { where: { kind: K.post }, include: [profiles, keys] } },
@@ -1899,7 +1899,7 @@ function keyVectors() {
     { name: 'posts with Heidi\'s reactions to them: a field the slot is made from, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'posts with Heidi\'s bookmarks of them: slots, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.bookmark, author: id, slot: { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'posts and reposts by one author, with what was reposted and its author\'s profile', query: { where: { kind: { $in: [K.post, K.repost] }, author: id }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.subject' } } } }, profiles] } },
-    { name: 'Heidi\'s key records with their keys: none, as her root signed them', query: { where: { kind: KEY_KIND, author: id }, include: [keys] } },
+    { name: 'Heidi\'s key records with their keys: none, as her root signed them', query: { where: { kind: SIGNING_KEY_KIND, author: id }, include: [keys] } },
     { name: 'wraps to Ivy with their keys, asked by Ivy: none, as the key of a record by nobody is null', query: { where: { kind: K.wrap }, include: [keys] }, as: ivy.identity },
   ].map((q: { name: string; query: Record<string, unknown>; as?: string }) => {
     const page = store.page(q.query, { viewer: q.as });
@@ -2080,7 +2080,7 @@ function keyVectors() {
 
   // Challenges (10 §2): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
   const gatedNow = T0 + 20_000_000_000;
-  const gatedInfo = { auth: { work: { hashwx: 8 } }, publish: [{ where: { kind: K.post }, work: { hashwx: 16 }, maxBytes: 4_096 }, { where: { kind: { $in: [KEY_KIND, K.essay] } } }] };
+  const gatedInfo = { auth: { work: { hashwx: 8 } }, publish: [{ where: { kind: K.post }, work: { hashwx: 16 }, maxBytes: 4_096 }, { where: { kind: { $in: [SIGNING_KEY_KIND, K.essay] } } }] };
   const gated = new Store(() => gatedNow, { auth: gatedInfo.auth, rules: gatedInfo.publish });
   for (const e of [...keyRecords, judyKey]) gated.put(e);
   const judyPost = (o: { work?: Proofs }) =>

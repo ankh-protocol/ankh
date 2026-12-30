@@ -9,7 +9,7 @@ import { formatAddress } from '../src/address.ts';
 import { CIPHERTEXT_TYPE, keySlot, NOBODY } from '../src/algs.ts';
 import { cidOf, concat, b64u, varint } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
-import { CONNECTION_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { CONNECTION_MESSAGE_KIND, checkDefinition, DELETION_KIND, ENCRYPTION_KEY_KIND, SIGNING_KEY_KIND, kindOf, ROOM_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { acceptOf } from '../src/query.ts';
 import { checkRecord, createNobodyRecord, createRecord, type AnkhRecord } from '../src/record.ts';
 import { createRoomSecret } from '../src/rooms.ts';
@@ -107,7 +107,7 @@ test('records are by nobody exactly when their kind says so (02 §6, 03 §8.1)',
   // A post or key record by nobody.
   const post = createNobodyRecord({ kind: K.statement, published: at(1), body: text('who wrote this?') });
   assert.match(err(() => checkRecord(post, (k) => (k === K.statement ? { name: 'statement', body: { type: 'object', fields: { content: { type: 'string' } } } } : undefined))), /only records of kinds with key null are by did:null:null/);
-  const key = createNobodyRecord({ kind: KEY_KIND, published: at(1), body: { publicKey: ivy.signing(0).key } });
+  const key = createNobodyRecord({ kind: SIGNING_KEY_KIND, published: at(1), body: { publicKey: ivy.signing(0).key } });
   assert.match(err(() => checkRecord(key)), /only records of kinds with key null|slot and updated/);
 });
 
@@ -384,7 +384,7 @@ test('accept\'s encryption leaves out keys of types a sender can\'t encrypt to, 
   assert.equal(s.count({ where, accept: { encryption: [] } }), 0);
   assert.equal(s.live({ where, accept: { encryption: [] } }).matches(mine), false);
   // Her key records aren't encryption keys, so it's nothing to them.
-  const keys = { author: ivy.identity, kind: KEY_KIND };
+  const keys = { author: ivy.identity, kind: SIGNING_KEY_KIND };
   assert.ok(s.count({ where: keys }) > 0);
   assert.equal(s.count({ where: keys, accept: { encryption: [] } }), s.count({ where: keys }));
   // ML-KEM-1024's, mlkem-1024-pub: valid, but a relay that doesn't know its name can't tell who asks for it.

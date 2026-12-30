@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AnkhError, b32, byteLength, timestamp } from '../src/codec.ts';
-import { DELETION_KIND, KEY_KIND } from '../src/kinds.ts';
+import { DELETION_KIND, SIGNING_KEY_KIND } from '../src/kinds.ts';
 import { addressOf, uriOf, type AnkhRecord } from '../src/record.ts';
 import { acceptOf, checkCountQuery, checkQuery, checkRecordFilter, CORE_META, DEFAULT_LIMITS, project } from '../src/query.ts';
 import { record, K, makeIdentity, storeWith, T0, text } from './helpers.ts';
@@ -58,8 +58,8 @@ test('accept: what a client can check, the defaults what this version defines (0
   // Values the relay doesn't know are dropped, and members it doesn't know ignored.
   assert.deepEqual(q({ ...defaults, signing: ['falcon-512-pub', 'mldsa-44-pub'], enc: ['mlkem-1024-pub'], later: { any: 'thing' } }), all);
   // Only names it doesn't know: no record signed by a signing key, but key records, which the root signs.
-  assert.deepEqual(q({ signing: ['mldsa-44-pub'] }), ids(s.query({ where: { kind: KEY_KIND } })));
-  assert.deepEqual(q({ signing: [] }), ids(s.query({ where: { kind: KEY_KIND } })));
+  assert.deepEqual(q({ signing: ['mldsa-44-pub'] }), ids(s.query({ where: { kind: SIGNING_KEY_KIND } })));
+  assert.deepEqual(q({ signing: [] }), ids(s.query({ where: { kind: SIGNING_KEY_KIND } })));
   assert.deepEqual(q({ root: ['slhdsa-sha2-256s-pub'] }), []);
   assert.deepEqual(q({ did: ['web'] }), []);
   // Every CID here is raw, of SHA-256: a client that reads only another type checks none of these.
@@ -71,10 +71,10 @@ test('accept: what a client can check, the defaults what this version defines (0
   assert.equal(s.count({ where: {} }), 3);
   // Subqueries select only from what accept lets through. Every record here is in this version's forms, so
   // pretend the client can't check key records, and nothing else, to see a join lose what it selects from.
-  const joined = { kind: K.statement, key: { $in: { $from: { kind: KEY_KIND }, $select: 'slot' } } };
+  const joined = { kind: K.statement, key: { $in: { $from: { kind: SIGNING_KEY_KIND }, $select: 'slot' } } };
   assert.deepEqual(ids(s.query({ where: joined })), ids([e]));
   const accepts = s.accepts.bind(s);
-  s.accepts = (x, a) => (a.signing.has('pretend') ? x.kind !== KEY_KIND : true) && accepts(x, a);
+  s.accepts = (x, a) => (a.signing.has('pretend') ? x.kind !== SIGNING_KEY_KIND : true) && accepts(x, a);
   const pretend = { signing: ['falcon-512-pub', 'pretend'] };
   assert.deepEqual(ids(s.query({ where: { kind: K.statement }, accept: pretend })), ids([e]));
   assert.deepEqual(ids(s.query({ where: joined, accept: pretend })), []);

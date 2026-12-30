@@ -123,7 +123,7 @@ the key record that issued it, so it says what to fetch to check `sig`
 ### 2.4 `kind`
 
 ```json record
-"kind": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
+"kind": "bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy"
 ```
 
 The CID of the kind's definition ([03 §2](03-definitions.md#2-kind-ids)), which
@@ -474,7 +474,7 @@ Every record has one URI:
 | Regular | `ankh:<identity>/<id>` |
 
 ```uri
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - Identities and kinds verbatim; DIDs never contain `/`

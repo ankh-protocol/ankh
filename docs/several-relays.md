@@ -169,7 +169,7 @@ the relay that sent the post, and those of the newest posts first. They are 9 KB
 so this way each post can be shown when its key is there, not when all are:
 
 ```json query
-{ "where": { "kind": "<key>", "slot": "bafkreig3y…3ekm" }, "limit": 1 }
+{ "where": { "kind": "<signing-key>", "slot": "bafkreig3y…3ekm" }, "limit": 1 }
 ```
 
 **Don't `include` keys in the first query** ([08 §9](../spec/08-queries.md#9-includes)).

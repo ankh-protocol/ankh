@@ -778,7 +778,7 @@ and signers do the same.
 
 | Kind | What the protocol does with it | Chapter |
 | --- | --- | --- |
-| `key` | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
+| `signing-key` | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
 | `encryption-key` | Says which key to encrypt to for an identity | [06 §1](06-encryption.md#1-encryption-keys) |
 | `deletion` | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
 | `erasure` | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |

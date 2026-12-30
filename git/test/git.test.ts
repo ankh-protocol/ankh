@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  createKeyRecord, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, KEY_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, standardKinds, timestamp,
+  createKeyRecord, createRecord, formatAddress, formatLink, HOMES_KIND, ISSUE_STATUS_KIND, SIGNING_KEY_KIND, parseRepositoryManifest, publishRequest, REPOSITORY_KIND, REPOSITORY_STATE_KIND, standardKinds, timestamp,
   workOf, type AnkhRecord, type Gatekeeper, type GitFile,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
@@ -240,7 +240,7 @@ test('what a clone has seen is never taken back, and a file that was changed is 
   await fake.listen();
   servers.closing.push(() => fake.close());
   const { port } = fake.address();
-  const [keyRecord] = await stored(KEY_KIND, heidi.issue(0).slot!);
+  const [keyRecord] = await stored(SIGNING_KEY_KIND, heidi.issue(0).slot!);
   for (const r of [keyRecord!, old!]) await send(port, r);
   const [real] = relayPorts;
   const other = relayPorts[1];

@@ -6,7 +6,7 @@ import { connect, type Socket } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  AUTH_KIND, authHeader, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord, withWork,
+  AUTH_KIND, authHeader, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, SIGNING_KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord, withWork,
   type AnkhRecord, type Bits, type Body,
 } from '../../ref/src/index.ts';
 
@@ -146,7 +146,7 @@ export class Wire {
       },
     })) as { identity: string; keyRecord: AnkhRecord };
     const { identity, keyRecord } = answer;
-    if (keyRecord.author !== identity || keyRecord.kind !== KEY_KIND) throw new Error('the signer gave a key that isn\'t the identity\'s');
+    if (keyRecord.author !== identity || keyRecord.kind !== SIGNING_KEY_KIND) throw new Error('the signer gave a key that isn\'t the identity\'s');
     const { [identity]: _, ...others } = saved(this.program).keys ?? {};
     save(this.program, { secret: client.secret, keys: { ...others, [identity]: keyRecord } });
     if (wanted !== undefined && identity !== wanted) throw new Error(`this takes the identity ${wanted}, and the signer gave another, ${identity}`);

@@ -39,7 +39,7 @@ it can't be replaced, so keep its root offline.
 The program gets a signing key that can do nothing but its work
 ([01 §4.1](../spec/01-keys.md#41-limited-keys)):
 
-```json key.body.allow
+```json signing-key.body.allow
 [{ "kind": "<standing>" }]
 ```
 
@@ -269,7 +269,7 @@ its homes, where only the turnstile, whoever sent it and the relay can read it. 
 read them, or to schedule anything, the turnstile signs in to the relay, so its
 key's `allow` needs that too:
 
-```json key.body.allow
+```json signing-key.body.allow
 [{ "kind": "<standing>" }, { "kind": "<auth>", "body.url": "https://relay.example.com" }]
 ```
 

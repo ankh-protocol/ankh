@@ -308,7 +308,7 @@ key records, by which it checks tokens:
 ```json info
 {
   "name": "Example Files",
-  "publish": [{ "where": { "kind": "<key>" } }],
+  "publish": [{ "where": { "kind": "<signing-key>" } }],
   "files": {}
 }
 ```

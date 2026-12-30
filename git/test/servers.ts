@@ -6,7 +6,7 @@ import { createServer as createHttp, request } from 'node:http';
 import { createServer as createHttps } from 'node:https';
 import { createServer, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
-import { AnkhSigner, KEY_KIND, SocketSigner } from '../../ref/src/index.ts';
+import { AnkhSigner, SIGNING_KEY_KIND, SocketSigner } from '../../ref/src/index.ts';
 import type { makeIdentity } from '../../ref/test/helpers.ts';
 import type { FilesConfig } from '../../relay/src/files.ts';
 import { createRelay, type Relay } from '../../relay/src/index.ts';
@@ -53,7 +53,7 @@ export class Servers {
 
   /** One for files alone, in the same way. */
   async files(to: () => number, files: Partial<FilesConfig>): Promise<{ url: string; port: number }> {
-    const { url, relay } = await this.relay(to, { publish: [{ where: { kind: KEY_KIND }, work: { hashwx: 8 } }], files });
+    const { url, relay } = await this.relay(to, { publish: [{ where: { kind: SIGNING_KEY_KIND }, work: { hashwx: 8 } }], files });
     return { url, port: relay.address().port };
   }
 

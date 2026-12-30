@@ -141,7 +141,7 @@ In that order, nobody finds an image whose files aren't there yet.
 - **A key can be limited to one image** ([01 §4.1](../spec/01-keys.md#41-limited-keys)),
   so whatever builds it can do nothing else in its author's name:
 
-```json key.body.allow
+```json signing-key.body.allow
 [
   { "kind": "<container-image>", "body.name": "lantern" },
   { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }

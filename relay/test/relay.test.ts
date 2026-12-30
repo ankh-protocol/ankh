@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { type ErrorBody, CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { type ErrorBody, CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, SIGNING_KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -127,7 +127,7 @@ test('every answer links to its schema, which the relay serves, and /info to its
       [queryTarget('/query', { where: {} }), 200, 'page'],
       [queryTarget('/count', { where: {} }), 200, 'count'],
       [queryTarget('/count', { where: { kind: { $in: [K.statement, K.essay] } }, by: 'kind' }), 200, 'count'],
-      [`/files/${KEY_KIND}.json`, 200, 'definition'],
+      [`/files/${SIGNING_KEY_KIND}.json`, 200, 'definition'],
       ['/query?q=x', 400, 'error'],
       ['/push', 401, 'error'],
       ['/nothing', 404, 'error'],
@@ -153,7 +153,7 @@ test('every answer links to its schema, which the relay serves, and /info to its
     assert.equal((await get('/schema.json')).status, 404);
     assert.equal((await get('/ankh.schema.json', { method: 'POST' })).status, 405);
     // What isn't one whole JSON body has no link.
-    assert.equal((await fetch(`${url}/files/${KEY_KIND}.json`, { headers: { Range: 'bytes=0-9' } })).headers.get('link'), null);
+    assert.equal((await fetch(`${url}/files/${SIGNING_KEY_KIND}.json`, { headers: { Range: 'bytes=0-9' } })).headers.get('link'), null);
     const stream = await fetch(url + queryTarget('/query', { where: {} }), { headers: { Accept: 'text/event-stream' } });
     assert.equal(stream.headers.get('link'), null);
     await stream.body!.cancel();
@@ -459,11 +459,11 @@ test('a relay whose reads need authentication takes key records without it (07 �
 });
 
 test('rules for records, whose lists of who is let in /info keeps to itself; and a query over maxQueryBytes (10 §1)', async () => {
-  const publish = [{ where: { kind: KEY_KIND } }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000 }, { where: { kind: K.statement }, authors: [kim.identity], maxBytes: 4_000, keep: 30 }];
+  const publish = [{ where: { kind: SIGNING_KEY_KIND } }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000 }, { where: { kind: K.statement }, authors: [kim.identity], maxBytes: 4_000, keep: 30 }];
   const r = await start({ people: [kim, lev], config: { publish, auth: { identities: [kim.identity] }, limits: { maxQueryBytes: 1_000 } as never } });
   try {
     const info = await r.call('/info', { unchecked: true }); // Its maxQueryBytes is less than one may be.
-    assert.deepEqual(info.body.publish, [{ where: { kind: KEY_KIND }, history: 'forever' }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000, history: 'forever' }, { where: { kind: K.statement }, restricted: true, maxBytes: 4_000, keep: 30, history: 'forever' }]);
+    assert.deepEqual(info.body.publish, [{ where: { kind: SIGNING_KEY_KIND }, history: 'forever' }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000, history: 'forever' }, { where: { kind: K.statement }, restricted: true, maxBytes: 4_000, keep: 30, history: 'forever' }]);
     assert.deepEqual(info.body.auth, { work: { hashwx: 0 }, restricted: true });
     assert.ok(!JSON.stringify(info.body).includes(kim.identity));
     const answer = async (e: AnkhRecord) => {
@@ -828,7 +828,7 @@ test('a log is followed in the order it arrived, however its records are dated, 
 test('a subscription to the slots of keys brings their new versions, revocations among them (07 §3)', async () => {
   const r = await start();
   try {
-    const q = { where: { kind: KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
+    const q = { where: { kind: SIGNING_KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
     const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
     const revoked = lev.issue(0, { at: 500, edits: lev.issue(0), revoked: 'compromised' });
     const flowing = events(res, (all) => all.some((e) => (e.data as AnkhRecord).id === revoked.id));
@@ -852,7 +852,7 @@ test('include: a page and a stream with the profiles and keys of their authors (
     await r.publish(levs);
     const include = [
       { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } },
-      { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } },
+      { where: { kind: SIGNING_KEY_KIND, slot: { $in: { $select: 'key' } } } },
     ];
     const q = { where: { kind: K.statement }, include };
     const page = await r.query(q);

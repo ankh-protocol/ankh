@@ -3,7 +3,7 @@
 // from whom, for how much work, and how long it keeps them (10 §1.1).
 
 import { fail, isObject } from './codec.ts';
-import { DELETION_KIND, ERASURE_KIND, HOMES_KIND, KEY_KIND, type Definition } from './kinds.ts';
+import { DELETION_KIND, ERASURE_KIND, HOMES_KIND, SIGNING_KEY_KIND, type Definition } from './kinds.ts';
 import { checkRecordFilter, matchesRecord, type Filter, type OwnMeta, type QueryLimits } from './query.ts';
 import { revocationOf, type AnkhRecord } from './record.ts';
 import { checkFilesInfo, type FilesInfo } from './uploads.ts';
@@ -154,7 +154,7 @@ export function readInfo(x: unknown): FullInfo {
 
 /** Is this relay for files alone (07 §5.1)? It stores them, and its rules take only key records. */
 export function isForFilesAlone({ files, publish = DEFAULT_RULES }: Pick<RelayInfo, 'files'> & { publish?: readonly PublishRule[] }): boolean {
-  const onlyKeys = (kind: unknown) => kind === KEY_KIND || (isObject(kind) && Array.isArray(kind.$in) && kind.$in.length > 0 && kind.$in.every((k) => k === KEY_KIND));
+  const onlyKeys = (kind: unknown) => kind === SIGNING_KEY_KIND || (isObject(kind) && Array.isArray(kind.$in) && kind.$in.length > 0 && kind.$in.every((k) => k === SIGNING_KEY_KIND));
   return files !== undefined && publish.length > 0 && publish.every((r) => onlyKeys((r.where as Record<string, unknown>).kind));
 }
 
@@ -169,5 +169,5 @@ export function ruleFor<R extends { where: Filter }>(rules: readonly R[], e: Ank
  * erasure, a key record that revokes a key, or a record of its homes (11 §2).
  */
 export function isAlwaysTaken(e: AnkhRecord): boolean {
-  return e.kind === DELETION_KIND || e.kind === ERASURE_KIND || e.kind === HOMES_KIND || (e.kind === KEY_KIND && revocationOf(e) !== undefined);
+  return e.kind === DELETION_KIND || e.kind === ERASURE_KIND || e.kind === HOMES_KIND || (e.kind === SIGNING_KEY_KIND && revocationOf(e) !== undefined);
 }

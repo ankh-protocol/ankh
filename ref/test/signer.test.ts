@@ -12,7 +12,7 @@ import { b64u } from '../src/codec.ts';
 import { createAuth } from '../src/auth.ts';
 import { deriveSecret } from '../src/derive.ts';
 import { encryptRecord } from '../src/encrypted.ts';
-import { ALL_DEFINITIONS, AUTH_DEFINITION, AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, KEY_DEFINITION, KEY_KIND, kindOf, POST_DEFINITION, POST_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, AUTH_DEFINITION, AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, kindOf, POST_DEFINITION, POST_KIND, WRAP_DEFINITION, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { formatAddress } from '../src/address.ts';
 import { AnkhSigner, MAX_MESSAGE_BYTES, readPermissions, type Permission, type Question, type User } from '../src/signer.ts';
 import { browserProvider, SignerError, SocketSigner, socketClient, type CallSigner } from '../src/transports.ts';
@@ -133,7 +133,7 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     assert.deepEqual(await sign({ ...post(), later: 1 }), { code: 'unsupported' }, 'a member of a later version');
     assert.deepEqual(await sign({ ...post(), author: makeIdentity('ivy').identity }), invalid);
     assert.deepEqual(await sign({ ...post(), body: {} }), invalid, 'a post without content');
-    assert.deepEqual(await sign({ kind: KEY_KIND, slot: KEY, published: at(1), updated: at(1), body: { publicKey: signerOf.key } }, [KEY_DEFINITION]), invalid, 'what the root signs');
+    assert.deepEqual(await sign({ kind: SIGNING_KEY_KIND, slot: KEY, published: at(1), updated: at(1), body: { publicKey: signerOf.key } }, [SIGNING_KEY_DEFINITION]), invalid, 'what the root signs');
     assert.deepEqual(await sign({ ...post(), key: REVOKED.slot }), { code: 'key-changed', key: KEY });
     assert.deepEqual(await failure(signer({ method: 'issue', params: { identity, publicKey: signerOf.key } })), { code: 'unsupported' });
     assert.deepEqual(await failure(signer({ method: 'toString', params: { identity } })), { code: 'unsupported' });
@@ -187,7 +187,7 @@ test('permissions that mean nothing, or too much, are dropped (12 §4)', () => {
   const read = (...p: unknown[]) => readPermissions(p, lookup);
   const sign = { method: 'sign', kind: POST_KIND };
   assert.deepEqual(read(sign, sign, { ...sign, other: 1 }), [sign]);
-  for (const p of [null, 'sign', { method: 'sign' }, { method: 'issue' }, { method: 'connect' }, { ...sign, slot: 'x' }, { ...sign, body: { content: 'x' } }, { method: 'sign', kind: KEY_KIND }, { method: 'sign', kind: AUTH_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url: 1 } }, { method: 'decrypt' }, { method: 'decrypt', kind: POST_KIND }, { method: 'decrypt', kind: WRAP_KIND }])
+  for (const p of [null, 'sign', { method: 'sign' }, { method: 'issue' }, { method: 'connect' }, { ...sign, slot: 'x' }, { ...sign, body: { content: 'x' } }, { method: 'sign', kind: SIGNING_KEY_KIND }, { method: 'sign', kind: AUTH_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url: 1 } }, { method: 'decrypt' }, { method: 'decrypt', kind: POST_KIND }, { method: 'decrypt', kind: WRAP_KIND }])
     assert.deepEqual(read(p), [], JSON.stringify(p));
   assert.equal(kindOf(WRAP_DEFINITION), WRAP_KIND);
   assert.deepEqual(read(...Array.from({ length: 100 }, () => null), sign), []);

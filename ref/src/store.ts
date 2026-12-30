@@ -29,7 +29,7 @@ import {
   ENCRYPTION_KEY_KIND,
   HOMES_KIND,
   isRootSigned,
-  KEY_KIND,
+  SIGNING_KEY_KIND,
   kindOf,
   unindexedOf,
   valueAt,
@@ -399,7 +399,7 @@ export class Store {
 
   /** What the key records held here say about one of an author's signing keys (01 §6). */
   keyState(author: string, id: string): KeyState | undefined {
-    return resolveKey(author, id, this.versions(formatAddress(author, KEY_KIND, id)));
+    return resolveKey(author, id, this.versions(formatAddress(author, SIGNING_KEY_KIND, id)));
   }
 
   /** 08 §12: whether an identity, or anyone if undefined, is among a record's readers, if its kind has them. */
@@ -539,7 +539,7 @@ export class Store {
     if (had) return had;
     const against = this.againstRules(e, viewer);
     if (against) return against;
-    const keyRecords = isRootSigned(this.definition(e.kind)) || !isSigned(e) ? [] : this.versions(formatAddress(e.author, KEY_KIND, e.key));
+    const keyRecords = isRootSigned(this.definition(e.kind)) || !isSigned(e) ? [] : this.versions(formatAddress(e.author, SIGNING_KEY_KIND, e.key));
     const v = validateRecord(e, keyRecords, (k) => this.definition(k));
     if (!v.valid) {
       if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: 'publish the key record first' };
@@ -627,7 +627,7 @@ export class Store {
     const dropped: string[] = [];
     for (const { record: e } of this.backend.arrivedBy(now - Math.min(...keeps) * DAY_MS)) {
       // Another version of its address may have taken it along.
-      if (this.backend.get(e.id) === undefined || [KEY_KIND, HOMES_KIND].includes(e.kind) || this.isDeletion(e)) continue;
+      if (this.backend.get(e.id) === undefined || [SIGNING_KEY_KIND, HOMES_KIND].includes(e.kind) || this.isDeletion(e)) continue;
       const d = this.definition(e.kind)!;
       const versions = isAddressable(e) ? this.versions(addressOf(e)) : [e];
       const keep = ruleFor(this.rules, currentOf(versions, d)!, d)?.keep;
@@ -650,8 +650,8 @@ export class Store {
   dropIdle(before: number, used: (author: string) => number | undefined = () => undefined): string[] {
     const now = timestamp(this.now());
     const byAuthor = new Map<string, AnkhRecord[]>();
-    for (const record of this.candidates({ kind: KEY_KIND }, 'all', 'updated')) {
-      if (record.kind !== KEY_KIND) continue;
+    for (const record of this.candidates({ kind: SIGNING_KEY_KIND }, 'all', 'updated')) {
+      if (record.kind !== SIGNING_KEY_KIND) continue;
       const keys = byAuthor.get(record.author) ?? [];
       keys.push(record);
       byAuthor.set(record.author, keys);
@@ -672,8 +672,8 @@ export class Store {
 
   /** Does the store hold a record of this author's other than its key records and homes? */
   private hasOtherRecords(author: string, now: string): boolean {
-    for (const record of this.candidates({ author, kind: { $nin: [KEY_KIND, HOMES_KIND] } }, 'all', 'updated')) {
-      if (record.author === author && record.kind !== KEY_KIND && record.kind !== HOMES_KIND) return true;
+    for (const record of this.candidates({ author, kind: { $nin: [SIGNING_KEY_KIND, HOMES_KIND] } }, 'all', 'updated')) {
+      if (record.author === author && record.kind !== SIGNING_KEY_KIND && record.kind !== HOMES_KIND) return true;
     }
     return false;
   }
@@ -685,7 +685,7 @@ export class Store {
 
   /** Does the store hold a key record of this identity (10 §3)? */
   knows(author: string): boolean {
-    for (const record of this.candidates({ author, kind: KEY_KIND }, 'all', 'updated')) if (record.author === author && record.kind === KEY_KIND) return true;
+    for (const record of this.candidates({ author, kind: SIGNING_KEY_KIND }, 'all', 'updated')) if (record.author === author && record.kind === SIGNING_KEY_KIND) return true;
     return false;
   }
 

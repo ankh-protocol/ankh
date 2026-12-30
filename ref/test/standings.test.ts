@@ -131,8 +131,8 @@ test('the guide\'s look-ups and its queries by several turnstiles find what they
 });
 
 test('the guide\'s key signs standings, and signs in to its homes once allowed, and nothing else', () => {
-  const [alone] = guide<Filter[]>('key.body.allow', '## 1. Make the turnstile an identity');
-  const [withReports] = guide<Filter[]>('key.body.allow', '## 5. Moderate');
+  const [alone] = guide<Filter[]>('signing-key.body.allow', '## 1. Make the turnstile an identity');
+  const [withReports] = guide<Filter[]>('signing-key.body.allow', '## 5. Moderate');
   const signs = (allow: Filter[], o: Parameters<typeof record>[1]) => validateRecord(record(turnstile, { ...o, signer: turnstile.limited(1, allow) }), [turnstile.issue(1, { allow })], testKinds).valid;
   const letIn = { kind: STANDING_KIND, slot: ana.identity, body: { standing: 'member' } };
   const signIn = (url: string) => ({ kind: AUTH_KIND, expires: 60_000, body: { url } });

@@ -4,7 +4,7 @@ import { formatAddress } from '../src/address.ts';
 import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
-import { definitionBytes, DELETION_KIND, ERASURE_KIND, KEY_DEFINITION, KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { definitionBytes, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { currentOf, type DefinitionResult, type PutResult } from '../src/store.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text, following, reacting } from './helpers.ts';
@@ -123,14 +123,14 @@ test('a store learns a kind from its definition\'s bytes, given by its kind', ()
 
 test('a store serves the bytes of every definition it has, built in or learned, at its kind', () => {
   const s = store();
-  for (const d of [KEY_DEFINITION, DEFINITIONS.statement]) {
+  for (const d of [SIGNING_KEY_DEFINITION, DEFINITIONS.statement]) {
     const bytes = s.kindBytes(kindOf(d))!;
     assert.equal(new TextDecoder().decode(bytes), canonical(d));
     assert.equal(rawCid(bytes), kindOf(d), 'the bytes are what the CID names');
   }
   // A CID of other bytes, or of an object that isn't a definition it has, or of the json codec, names nothing it serves.
   assert.equal(s.kindBytes(rawCid(utf8('hello'))), undefined);
-  assert.equal(s.kindBytes('b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(KEY_DEFINITION))]))), undefined);
+  assert.equal(s.kindBytes('b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(definitionBytes(SIGNING_KEY_DEFINITION))]))), undefined);
   assert.equal(s.kindBytes(cidOf({ a: 1 })), undefined);
   assert.equal(s.kindBytes('not a cid'), undefined);
 });
@@ -385,7 +385,7 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   assert.equal(code(s.publish(fredsLater)), 'ok');
   for (const id of [erin.issue(0).id, first.id]) assert.equal(s.get(id)?.id, id);
   // Key records can't be deleted by address either.
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind key can't be deleted/);
+  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, SIGNING_KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind signing-key can't be deleted/);
 });
 
 /** Kinds whose definitions set deleters or publish (03 §3.6). */
@@ -472,7 +472,7 @@ test('key records: needed before the records they sign, and revocation stops rec
 
   assert.equal(s.publish(k1).ok, true);
   assert.equal(s.publish(post).ok, true);
-  assert.deepEqual(s.query({ where: { author: me, kind: KEY_KIND, slot: k1.slot } }).map((e) => e.id), [k1.id]);
+  assert.deepEqual(s.query({ where: { author: me, kind: SIGNING_KEY_KIND, slot: k1.slot } }).map((e) => e.id), [k1.id]);
 
   // The root retires the key: records the relay already has stay, and ones made since are refused.
   const retired = erin.issue(1, { at: 70, edits: k1, until: 70 });
@@ -494,14 +494,14 @@ test('key records: needed before the records they sign, and revocation stops rec
   assert.deepEqual(s.publish(post), { ok: true, duplicate: true });
 
   // A revocation can't be withdrawn: versions without it are taken, but whatever their dates, none is current.
-  const revoked = s.current(formatAddress(me, KEY_KIND, k1.slot!))!.id;
+  const revoked = s.current(formatAddress(me, SIGNING_KEY_KIND, k1.slot!))!.id;
   assert.deepEqual(s.publish(erin.issue(1, { at: 90, edits: compromised })), { ok: true, current: revoked });
   assert.deepEqual(s.publish(erin.issue(1, { at: 91 })), { ok: true, current: revoked }, 'nor with another published');
   assert.deepEqual(s.publish(erin.issue(1, { at: 60, edits: k1 })), { ok: true, current: revoked });
-  assert.deepEqual(s.query({ where: { kind: KEY_KIND, slot: k1.slot } }).map((e) => e.id), [revoked]);
+  assert.deepEqual(s.query({ where: { kind: SIGNING_KEY_KIND, slot: k1.slot } }).map((e) => e.id), [revoked]);
   // Nor can key records be deleted.
   assert.equal(s.keyState(me, k1.slot!)?.revoked, 'compromised');
-  const del = ev({ kind: DELETION_KIND, at: 95, body: { addresses: [formatAddress(me, KEY_KIND, k1.slot!)] } });
+  const del = ev({ kind: DELETION_KIND, at: 95, body: { addresses: [formatAddress(me, SIGNING_KEY_KIND, k1.slot!)] } });
   assert.equal(code(s.publish(del)), 'invalid');
 
   // A key past its until time is refused too.
@@ -540,7 +540,7 @@ test('the version furthest along its kind\'s ratchet is current, whatever its da
   for (const order of [[k, revoked, renewed, again], [again, renewed, revoked, k], [renewed, again, k, revoked]]) {
     const s = store();
     for (const e of order) assert.equal(s.publish(e).ok, true);
-    assert.deepEqual(s.query({ where: { kind: KEY_KIND, slot: k.slot } }).map((e) => e.id), [revoked.id]);
+    assert.deepEqual(s.query({ where: { kind: SIGNING_KEY_KIND, slot: k.slot } }).map((e) => e.id), [revoked.id]);
     assert.equal(s.keyState(me, k.slot!)?.revoked, 'compromised');
   }
   const s = store();

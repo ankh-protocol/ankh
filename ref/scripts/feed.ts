@@ -4,7 +4,7 @@
 import { zstdCompressSync } from 'node:zlib';
 import type { Signer } from '../src/algs.ts';
 import { b64u, utf8 } from '../src/codec.ts';
-import { KEY_KIND } from '../src/kinds.ts';
+import { SIGNING_KEY_KIND } from '../src/kinds.ts';
 import type { Query } from '../src/query.ts';
 import type { AnkhRecord } from '../src/record.ts';
 import { K, makeIdentity, record, seed, storeWith, T0, text, type TestIdentity } from '../test/helpers.ts';
@@ -52,4 +52,4 @@ export const bytes = (answer: object) => {
 export const posts = { where: { kind: K.post } };
 export const page = (more: Partial<Query> = {}) => store.page({ ...posts, limit: 20, ...more });
 export const profiles = { where: { kind: K.profile, slot: '', author: { $in: { $select: 'author' } } } };
-export const keys = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
+export const keys = { where: { kind: SIGNING_KEY_KIND, slot: { $in: { $select: 'key' } } } };

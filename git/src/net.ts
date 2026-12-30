@@ -2,7 +2,7 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
+  checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
   type Account, type AnkhRecord, type Bits, type FilesInfo, type GitFile, type KeepState, type Query, type RelayInfo,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
@@ -85,7 +85,7 @@ export class Relay {
     const all = [...records, ...included].filter((r) => isObject(r));
     const lacking = [...new Set(all.map((r) => r.key).filter((k): k is string => typeof k === 'string' && !keys.has(k)))];
     if (lacking.length) {
-      const found = await this.client.query({ where: { kind: KEY_KIND, slot: { $in: lacking } }, limit: 100 });
+      const found = await this.client.query({ where: { kind: SIGNING_KEY_KIND, slot: { $in: lacking } }, limit: 100 });
       for (const k of found) if (isObject(k) && typeof k.slot === 'string' && lacking.includes(k.slot)) keys.set(k.slot, k);
     }
     return all.filter((r) => {

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { cidOf } from '../src/codec.ts';
-import { ARTICLE_KIND, DELETION_KIND, ERASURE_KIND, KEY_KIND, kindOf, STANDARD_DEFINITIONS } from '../src/kinds.ts';
+import { ARTICLE_KIND, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_KIND, kindOf, STANDARD_DEFINITIONS } from '../src/kinds.ts';
 import type { CountQuery, Query } from '../src/query.ts';
 import { timeOf, type AnkhRecord } from '../src/record.ts';
 import type { Store } from '../src/store.ts';
@@ -29,7 +29,7 @@ function guide<T>(sort: string, heading: string, stands: Record<string, string> 
   const end = GUIDE.slice(from + heading.length).search(/\n##/);
   const section = GUIDE.slice(from, end < 0 ? undefined : from + heading.length + end);
   return [...section.matchAll(/```json ([\w.-]+)\n([\s\S]*?)```/g)].filter((m) => m[1] === sort).map((m) => {
-    let json = m[2]!.replace(/did:key:uoCQ1CJy…dKsw/g, ivy.identity).replace(/<([a-z-]+)>/g, (_, n: string) => (n === 'me' ? me.identity : n === 'key' ? KEY_KIND : kindOf(STANDARD_DEFINITIONS[n]!)));
+    let json = m[2]!.replace(/did:key:uoCQ1CJy…dKsw/g, ivy.identity).replace(/<([a-z-]+)>/g, (_, n: string) => (n === 'me' ? me.identity : n === 'signing-key' ? SIGNING_KEY_KIND : kindOf(STANDARD_DEFINITIONS[n]!)));
     for (const [name, value] of Object.entries(stands)) json = json.replaceAll(name, value);
     return JSON.parse(json) as T;
   });

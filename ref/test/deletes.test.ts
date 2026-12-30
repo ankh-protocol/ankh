@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { CIPHERTEXT_TYPE, NOBODY } from '../src/algs.ts';
 import { concat, b64u, AnkhError, cidOf } from '../src/codec.ts';
-import { canDelete, checkDefinition, definitionBytes, DELETION_DEFINITION, DELETION_KIND, ERASURE_DEFINITION, ERASURE_KIND, KEY_KIND, kindOf, standardKinds, WRAP_KIND, type Definition } from '../src/kinds.ts';
+import { canDelete, checkDefinition, definitionBytes, DELETION_DEFINITION, DELETION_KIND, ERASURE_DEFINITION, ERASURE_KIND, SIGNING_KEY_KIND, kindOf, standardKinds, WRAP_KIND, type Definition } from '../src/kinds.ts';
 import { publishResponse } from '../src/http.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkQuery, matchesRecord, type Filter } from '../src/query.ts';
@@ -94,7 +94,7 @@ test('addresses named by a field with deletes follow a deletion\'s rules', () =>
   // Not another's, nor a key record, whatever the kind.
   const r = s.publish(takedown([formatAddress(hugo.identity, K.essay, 'a')]));
   assert.ok(!r.ok && r.code === 'invalid' && /one its author may delete/.test(r.message));
-  const own = record(gina, { kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(gina.identity, KEY_KIND, gina.signing(0).id)] } });
+  const own = record(gina, { kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(gina.identity, SIGNING_KEY_KIND, gina.signing(0).id)] } });
   assert.equal(code(s.publish(own)), 'invalid');
 });
 
@@ -198,7 +198,7 @@ test('only the root deletes all of its identity\'s records, whatever the kind (0
 });
 
 test('an erasure is taken though every signing key is compromised, whatever the rules (04 §5.1, 10 §1.1)', () => {
-  const s = storeWith(NOW, [gina], { rules: [{ where: { kind: KEY_KIND } }] });
+  const s = storeWith(NOW, [gina], { rules: [{ where: { kind: SIGNING_KEY_KIND } }] });
   assert.equal(code(s.publish(gina.issue(0, { at: 1, edits: gina.issue(0), revoked: 'compromised' }))), 'ok');
   assert.equal(code(s.publish(erasure(gina, 2))), 'ok');
 });

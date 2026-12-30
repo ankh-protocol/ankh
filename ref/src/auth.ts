@@ -4,7 +4,7 @@
 import type { Signer } from './algs.ts';
 import { b64u, canonical, parseJson, rawCid, timestamp, utf8 } from './codec.ts';
 import { acceptsRecord, keyRecordIsValid, resolveKey } from './keys.ts';
-import { AUTH_KIND, KEY_DEFINITION, KEY_KIND, kindOf } from './kinds.ts';
+import { AUTH_KIND, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, kindOf } from './kinds.ts';
 import { readPublishRequest } from './publish.ts';
 import { checkEnvelope, createRecord, isSigned, timeOf, type AnkhRecord, type Body } from './record.ts';
 import { formatAddress } from './address.ts';
@@ -170,21 +170,21 @@ export class ServiceKeys {
   }
 
   private take(e: AnkhRecord, replaces: string | null | undefined): PutResult {
-    if (e.kind !== KEY_KIND) return { ok: false, code: 'refused', message: 'only key records are taken here' };
+    if (e.kind !== SIGNING_KEY_KIND) return { ok: false, code: 'refused', message: 'only key records are taken here' };
     if (!keyRecordIsValid(e)) return { ok: false, code: 'invalid', message: 'the key record is not signed by its author\'s root' };
     if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
-    const address = formatAddress(e.author, KEY_KIND, e.slot!);
+    const address = formatAddress(e.author, SIGNING_KEY_KIND, e.slot!);
     const before = this.current.get(address);
     if (before?.id === e.id) return { ok: true, duplicate: true };
-    if (before && conflicts(before, e, KEY_DEFINITION, replaces)) return conflict(before);
-    if (before && isAhead(before, e, KEY_DEFINITION)) return { ok: true, current: before.id };
+    if (before && conflicts(before, e, SIGNING_KEY_DEFINITION, replaces)) return conflict(before);
+    if (before && isAhead(before, e, SIGNING_KEY_DEFINITION)) return { ok: true, current: before.id };
     this.current.set(address, e);
     return { ok: true };
   }
 
   /** The key records it has for the key an author names, for `checkToken`. */
   keyRecords = (author: string, key: string): AnkhRecord[] => {
-    const e = this.current.get(formatAddress(author, KEY_KIND, key));
+    const e = this.current.get(formatAddress(author, SIGNING_KEY_KIND, key));
     return e ? [e] : [];
   };
 }
@@ -196,7 +196,7 @@ export class ServiceKeys {
  * from `address`.
  */
 export function checkAuth(header: string | undefined, store: Store, url: string, request: RequestLine, operation: string, o: { address?: string } = {}): AuthResult | undefined {
-  const r = checkToken(header, { url, now: store.now(), request, operation, keyRecords: (author, key) => store.backend.versions(formatAddress(author, KEY_KIND, key)) });
+  const r = checkToken(header, { url, now: store.now(), request, operation, keyRecords: (author, key) => store.backend.versions(formatAddress(author, SIGNING_KEY_KIND, key)) });
   if (!r?.ok) return r;
   if (store.auth.identities && !store.auth.identities.includes(r.author)) return { ok: false, code: 'restricted', message: 'this relay lets in only some identities' };
   return store.challenge(r.record, 'auth', o.address) ?? r;

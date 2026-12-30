@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTEXT, formatKey, keySlot, parseKey, rootOf } from '../src/algs.ts';
 import { acceptsRecord, resolveKey } from '../src/keys.ts';
-import { DELETION_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND, KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
+import { DELETION_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND, SIGNING_KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import type { AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, kem, record, makeIdentity, storeWith, T0, testKinds, text } from './helpers.ts';
@@ -142,5 +142,5 @@ test('a stolen signing key can neither replace, revoke nor delete an encryption 
   assert.deepEqual(s.query({ where: { author: alice.identity, kind: ENCRYPTION_KEY_KIND } }).map((e) => e.id), [mine.id]);
   // Its root signed it, so a client that knows no type of signing key can still check it (08 §7).
   const found = s.query({ where: { author: alice.identity }, accept: { signing: [] } });
-  assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([KEY_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND]));
+  assert.deepEqual(new Set(found.map((e) => e.kind)), new Set([SIGNING_KEY_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND]));
 });

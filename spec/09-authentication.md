@@ -139,7 +139,7 @@ the definition of `key`, and no token. It has the record from its signer
 **A service can take them itself.** It then needs no relay, and makes no
 requests of its own:
 
-- It takes records of kind `key` alone, and answers `refused` to others. It
+- It takes records of kind `signing-key` alone, and answers `refused` to others. It
   checks and answers as a relay does
   ([01 §5](01-keys.md#5-checking-a-key-record),
   [07 §2](07-relays.md#2-publishing-records)).
@@ -187,7 +187,7 @@ With `request`, a token is good for one request and no other:
   "request": {
     "method": "POST",
     "target": "/transfers?notify=1",
-    "cid": "bafkreihxsb5asdf5oypme4o7lrpeim3xhvejhsxd7ujdxgfo2337joft7y"
+    "cid": "bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy"
   }
 }
 ```

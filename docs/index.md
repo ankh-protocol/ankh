@@ -316,7 +316,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `homes` | The relays that hold all someone publishes | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 | `issue-status` | What became of an issue or a pull request | [Issue status](../kinds/issue-status.md) |
 | `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
-| `key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
@@ -350,6 +349,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `rsvp` | Whether someone is coming to an event | [RSVP](../kinds/rsvp.md) |
+| `signing-key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | `site` | A website | [Site](../kinds/site.md) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |

@@ -286,7 +286,7 @@ signed it all.
   "include": [
     { "where": { "meta.uri": { "$in": { "$select": "body.quote" } } } },
     { "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } },
-    { "where": { "kind": "<key>", "slot": { "$in": { "$select": "key" } } } }
+    { "where": { "kind": "<signing-key>", "slot": { "$in": { "$select": "key" } } } }
   ] }
 ```
 

@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createNobodyRecord, currentOf, DELETION_KIND, ERASURE_KIND, formatAddress, KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { createNobodyRecord, currentOf, DELETION_KIND, ERASURE_KIND, formatAddress, SIGNING_KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, teach, following, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -241,7 +241,7 @@ test('includes find the same records, in the same order (08 §9)', () => {
     { where: { kind: K.reaction, author: people[2]!.identity, 'body.subject': { $in: { $select: 'body.subject' } } } },
     { where: { kind: K.follow, author: people[0]!.identity, 'body.subject': { $in: { $select: 'author' } } } },
     { where: { kind: K.nickname, author: people[0]!.identity, slot: { $in: { $select: 'author' } } } },
-    { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } },
+    { where: { kind: SIGNING_KEY_KIND, slot: { $in: { $select: 'key' } } } },
   ];
   for (const x of [include, include.toReversed(), include.slice(1)]) {
     const q = { where: { kind: K.reaction }, include: x };
@@ -308,12 +308,12 @@ test('an erasure deletes all of an identity\'s records, however many, and those 
     // Stored without checking the signatures of each, which publish does elsewhere.
     for (const e of [...extra, wrap]) assert.deepEqual(s.put(e), { ok: true });
     assert.deepEqual(s.publish(vanish), { ok: true });
-    for (const e of [...extra, wrap, ...records.filter((x) => x.author === who.identity && x.kind !== KEY_KIND)]) assert.equal(s.get(e.id), undefined);
+    for (const e of [...extra, wrap, ...records.filter((x) => x.author === who.identity && x.kind !== SIGNING_KEY_KIND)]) assert.equal(s.get(e.id), undefined);
     const again = s.put(extra[0]!);
     assert.ok(!again.ok && again.code === 'deleted');
     assert.deepEqual(s.query({ where: { author: who.identity } }).map((e) => e.id).sort(), [who.issue(0).id, vanish.id].sort());
     assert.deepEqual(s.query({ where: { 'meta.deletes': who.identity } }).map((e) => e.id), [vanish.id]);
-    for (const e of records.filter((x) => x.kind === KEY_KIND)) assert.ok(s.get(e.id));
+    for (const e of records.filter((x) => x.kind === SIGNING_KEY_KIND)) assert.ok(s.get(e.id));
   }
   const left = (s: Store) => records.filter((e) => s.get(e.id) !== undefined).map((e) => e.id);
   assert.deepEqual(left(sql), left(mem));

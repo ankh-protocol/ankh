@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { authHeader, checkAuth, createAuth, RELAY_OPERATIONS } from '../src/auth.ts';
 import { Gatekeeper, type Challenge } from '../src/challenge.ts';
 import { errorResponse, publishResponse, wantsStatus } from '../src/http.ts';
-import { AUTH_KIND, DELETION_KIND, HOMES_KIND, KEY_KIND } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_KIND, HOMES_KIND, SIGNING_KEY_KIND } from '../src/kinds.ts';
 import { createKeyRecord, createRecord } from '../src/record.ts';
 import { workOf } from '../src/work.ts';
 import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
@@ -40,7 +40,7 @@ test('the auth record\'s work is the request\'s: too little gets a work challeng
 test('a new identity\'s key record is asked more than one the store knows, and more again from a busy address', () => {
   const now = T0 + 1_000_000;
   const made = new Map<string, number>();
-  const gate = new Gatekeeper(() => now, { newIdentity: 6, extra: (a) => (a.record.kind === KEY_KIND && !a.known ? (made.get(a.address ?? '') ?? 0) : 0) });
+  const gate = new Gatekeeper(() => now, { newIdentity: 6, extra: (a) => (a.record.kind === SIGNING_KEY_KIND && !a.known ? (made.get(a.address ?? '') ?? 0) : 0) });
   const s = storeWith(() => now, [], { gate });
   const plain = jon.issue(0);
   const refused = s.publish(plain, undefined, { address: '192.0.2.1' });

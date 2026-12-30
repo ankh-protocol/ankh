@@ -96,7 +96,7 @@ test('what is open is found by the queries of kinds/issue.md, by the word of the
 });
 
 test('the key that kinds/repository.md gives pushes to its repository, says what became of its issues, uploads, and does no more', () => {
-  const [allow] = blocks<Filter[]>('repository', 'key.body.allow');
+  const [allow] = blocks<Filter[]>('repository', 'signing-key.body.allow');
   const pusher = limitedSigner(key('git/pusher'), allow!);
   const keyRecord = createKeyRecord({ root: heidi.root, key: pusher.key, updated: at(0), allow });
   const ok = (kind: string, slot: string | undefined, body: Body, more: { expires?: string } = {}) => {

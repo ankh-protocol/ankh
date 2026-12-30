@@ -30,7 +30,7 @@ signs everything else, such as this one for her phone:
   "id": "bafkreif2w…",
   "author": "did:key:uoCQVf6g…tppw",
   "key": "bafkreia0r…",
-  "kind": "<key>",
+  "kind": "<signing-key>",
   "slot": "bafkreig3y…3ekm",
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",

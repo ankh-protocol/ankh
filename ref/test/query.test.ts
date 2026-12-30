@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
-import { DELETION_KIND, KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
+import { DELETION_KIND, SIGNING_KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
 import { checkQuery, checkRecordFilter, DEFAULT_LIMITS } from '../src/query.ts';
 import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity, following, reacting, subjectSlot } from './helpers.ts';
 
@@ -34,7 +34,7 @@ const err = (f: () => unknown) => {
   return 'no error';
 };
 /** Neither key records nor definitions. */
-const notCore = { $nin: [KEY_KIND] };
+const notCore = { $nin: [SIGNING_KEY_KIND] };
 
 test('several authors and kinds: $in is OR within a field, members are ANDed', () => {
   const s = world();
@@ -45,7 +45,7 @@ test('several authors and kinds: $in is OR within a field, members are ANDed', (
   assert.deepEqual(ids(s.query({ where: { author: { $in: [ana.identity, ben.identity] }, kind: { $in: [K.statement, K.bookmark] } } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { kind: notCore, $or: [{ author: ana.identity }, { kind: K.bookmark }] } })), ids([a, b]));
   assert.deepEqual(ids(s.query({ where: { author: { $nin: [ana.identity] }, kind: notCore } })), ids([b, c]));
-  assert.deepEqual(ids(s.query({ where: { author: { $ne: ana.identity }, kind: { $ne: KEY_KIND } } })), ids([b, c]));
+  assert.deepEqual(ids(s.query({ where: { author: { $ne: ana.identity }, kind: { $ne: SIGNING_KEY_KIND } } })), ids([b, c]));
   // A regular record has no slot or updated, so conditions on them don't match it.
   assert.deepEqual(ids(s.query({ where: { kind: notCore, slot: { $exists: true } } })), ids([b]));
   // ...except updated, which in a regular record is its published (08 §1).
@@ -446,14 +446,14 @@ test('the key records of a page\'s records are found by slot alone, whoever wrot
   put(s, benRenewed, anaSecond);
   put(s, post(ana, { body: text('a') }), post(ben, { body: text('b') }), post(ana, { n: 1, body: text('c') }));
   const page = s.query({ where: { kind: K.statement, author: { $in: [ana.identity, ben.identity] } } });
-  const found = s.query({ where: { kind: KEY_KIND, slot: { $in: [...new Set(page.map((e) => e.key!))] } } });
+  const found = s.query({ where: { kind: SIGNING_KEY_KIND, slot: { $in: [...new Set(page.map((e) => e.key!))] } } });
   assert.deepEqual(new Set(found.map((k) => k.id)), new Set([ana.issue(0), anaSecond, benRenewed].map((k) => k.id)));
 });
 
 /** Each post's quote, the profile of every author, and then the keys of it all (08 §9). */
 const QUOTES = { where: { 'meta.uri': { $in: { $select: 'body.quote' } } } };
 const PROFILES = { where: { kind: PROFILE_KIND, slot: '', author: { $in: { $select: 'author' } } } };
-const KEYS = { where: { kind: KEY_KIND, slot: { $in: { $select: 'key' } } } };
+const KEYS = { where: { kind: SIGNING_KEY_KIND, slot: { $in: { $select: 'key' } } } };
 const profile = (who: TestIdentity, name: string, edits?: AnkhRecord) => post(who, { kind: PROFILE_KIND, slot: '', edits, body: { name } });
 const quoting = (who: TestIdentity, slot: string, quote?: AnkhRecord) => post(who, { kind: POST_KIND, slot, body: { content: slot, ...(quote ? { quote: uri(quote) } : {}) } });
 
@@ -491,9 +491,9 @@ test('include: records found by values in the page, and in what the includes bef
   // Other conditions apply, those beside $in too, and accept.
   const others = { where: { ...KEYS.where, slot: { $in: { $select: 'key' }, $nin: [ana.issue(0).slot] } } };
   assert.deepEqual(s.page({ where, include: [others] }).included, []);
-  assert.deepEqual(s.page({ where: { kind: KEY_KIND, author: ana.identity }, include: [PROFILES], accept: { signing: [] } }).included, []);
+  assert.deepEqual(s.page({ where: { kind: SIGNING_KEY_KIND, author: ana.identity }, include: [PROFILES], accept: { signing: [] } }).included, []);
   // Key records are signed by a root, which has none.
-  assert.deepEqual(s.page({ where: { kind: KEY_KIND }, include: [KEYS] }).included, []);
+  assert.deepEqual(s.page({ where: { kind: SIGNING_KEY_KIND }, include: [KEYS] }).included, []);
 });
 
 test('an include is a lookup: each value finds one address or record (08 §9)', () => {
@@ -507,7 +507,7 @@ test('an include is a lookup: each value finds one address or record (08 §9)', 
   bad({ where: { author: ana.identity, 'body.subject': page } }, /names one kind/);
   bad({ where: { kind: POST_KIND, author: ana.identity, 'body.quote': page } }, /post's aren't made so from body.quote/);
   bad({ where: { kind: K.reaction, author: ana.identity, 'body.mentions': page } }, /reaction's aren't made so from body.mentions/);
-  bad({ where: { kind: KEY_KIND, author: ana.identity, 'body.publicKey': page } }, /no kind it names indexes body.publicKey exact/);
+  bad({ where: { kind: SIGNING_KEY_KIND, author: ana.identity, 'body.publicKey': page } }, /no kind it names indexes body.publicKey exact/);
   bad({ where: { kind: POST_KIND, 'meta.bytes': page } }, /not meta.bytes/);
   bad({ where: { kind: K.nickname, slot: page } }, /names one author/);
   bad({ where: { kind: PROFILE_KIND } }, /has one condition/);

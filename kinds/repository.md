@@ -64,7 +64,7 @@ People who work on one together each have a signing key of the author's, limited
 to the repository ([01 §4.1](../spec/01-keys.md#41-limited-keys)). This one
 pushes, says what becomes of issues, and uploads:
 
-```json key.body.allow
+```json signing-key.body.allow
 [
   { "kind": "<repository-state>", "slot": "lantern" },
   { "kind": "<issue-status>", "body.repository": "ankh:did:key:uoCQVf6g…tppw/<repository>/lantern" },

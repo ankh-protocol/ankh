@@ -16,7 +16,7 @@ import {
   isDeletable,
   isRootSigned,
   isUrl,
-  KEY_KIND,
+  SIGNING_KEY_KIND,
   MAX_INDEXED_VALUES,
   slotFrom,
   namedToDelete,
@@ -482,7 +482,7 @@ export function createKeyRecord(o: {
     {
       author: o.root.identity,
       key: keySlot(o.root.identity, o.root.key),
-      kind: KEY_KIND,
+      kind: SIGNING_KEY_KIND,
       published: o.published ?? o.updated,
       updated: o.updated,
       slot: keySlot(o.root.identity, o.key, o.allow),

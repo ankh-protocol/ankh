@@ -2,7 +2,7 @@
 
 import { CONTEXT, rootOf, verifyRoot } from './algs.ts';
 import { allowOf, checkRecord, isSigned, issuedKey, revocationOf, timeOf, untilOf, type AnkhRecord, type Revocation } from './record.ts';
-import { KEY_DEFINITION, KEY_KIND, type Definition } from './kinds.ts';
+import { SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, type Definition } from './kinds.ts';
 import { matchesRecord, type Filter } from './query.ts';
 import { currentOf } from './backend.ts';
 
@@ -23,7 +23,7 @@ export interface KeyState {
 export function keyRecordIsValid(x: unknown): x is AnkhRecord {
   try {
     const e = checkRecord(x);
-    return e.kind === KEY_KIND && isSigned(e) && verifyRoot(rootOf(e.author)!, e.sig, e.id, CONTEXT.record);
+    return e.kind === SIGNING_KEY_KIND && isSigned(e) && verifyRoot(rootOf(e.author)!, e.sig, e.id, CONTEXT.record);
   } catch {
     return false;
   }
@@ -37,7 +37,7 @@ export function keyRecordIsValid(x: unknown): x is AnkhRecord {
  */
 export function resolveKey(author: string, id: string, records: unknown[]): KeyState | undefined {
   const versions = records.filter((x): x is AnkhRecord => keyRecordIsValid(x) && x.author === author && x.slot === id);
-  const current = currentOf(versions, KEY_DEFINITION);
+  const current = currentOf(versions, SIGNING_KEY_DEFINITION);
   if (current === undefined) return undefined;
   const state: KeyState = { key: issuedKey(current), id };
   const allow = allowOf(current);

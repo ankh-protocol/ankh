@@ -204,7 +204,7 @@ Asks for an identity to use. The user picks it.
     "keyRecord": {
       "id": "bafkreie5eq…63bq",
       "author": "did:key:uoCQ1CJy…dKsw",
-      "kind": "<key>",
+      "kind": "<signing-key>",
       "slot": "bafkreig3y…3ekm",
       "body": { "publicKey": "usCQ…" },
       …
@@ -546,7 +546,7 @@ the signer, such as on a server. Optional: it takes the root.
     "id": "bafkreie5eq…63bq",
     "author": "did:key:uoCQ1CJy…dKsw",
     "key": "bafkreiacm6…4dxa",
-    "kind": "<key>",
+    "kind": "<signing-key>",
     "slot": "bafkreig3y…3ekm",
     "body": {
       "publicKey": "usCQ…",
@@ -600,7 +600,7 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
     "id": "bafkreif6r…92ka",
     "author": "did:key:uoCQ1CJy…dKsw",
     "key": "bafkreiacm6…4dxa",
-    "kind": "<key>",
+    "kind": "<signing-key>",
     "slot": "bafkreig3y…3ekm",
     "body": {
       "publicKey": "usCQ…",

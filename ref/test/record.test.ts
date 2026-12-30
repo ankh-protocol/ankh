@@ -5,7 +5,7 @@ import { CONTEXT, formatKey, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
 import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { operationKind, RELAY_OPERATIONS } from '../src/auth.ts';
-import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, type Definition } from '../src/kinds.ts';
+import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, SIGNING_KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, on, ref, subjectSlot, testKinds, text, uri } from './helpers.ts';
 
@@ -418,7 +418,7 @@ test('deletions are regular, and name their author\'s records by id and address,
   for (const t of [dave.identity, addr(K.essay, 'x')]) assert.match(reason(check(del({ ids: [t] }))), /body.ids\[0\]: must be a record id/, t);
   for (const t of [dave.identity, post.id]) assert.match(reason(check(del({ addresses: [t] }))), /body.addresses\[0\]: must be an address/, t);
   assert.match(reason(check(del({ delete: [post.id] }))), /unknown member delete/);
-  assert.match(reason(check(del({ addresses: [addr(KEY_KIND, dave.signing(0).id)] }))), /records of kind key can't be deleted/);
+  assert.match(reason(check(del({ addresses: [addr(SIGNING_KEY_KIND, dave.signing(0).id)] }))), /records of kind signing-key can't be deleted/);
   assert.match(reason(check(record(dave, { kind: DELETION_KIND, slot: 'd', body: { ids: [post.id] } }))), /kind deletion is regular/);
   // An id names a record the verifier may not have, so another author's record, or a key record, by id is still a valid deletion.
   assert.equal(check(del({ ids: [dave.issue(0).id] })).valid, true);
@@ -427,7 +427,7 @@ test('deletions are regular, and name their author\'s records by id and address,
 test('key records are signed by the root and checked for their shape', () => {
   const k = dave.issue(0);
   assert.deepEqual(validateRecord(k), { valid: true, signer: 'root' });
-  assert.equal(k.kind, KEY_KIND);
+  assert.equal(k.kind, SIGNING_KEY_KIND);
   assert.equal(k.slot, keySlot(dave.identity, dave.signing(0).key));
   assert.equal(k.key, keySlot(dave.identity, dave.root.key), 'a key record names the author\'s root as any record names its key');
   assert.equal(`did:key:${dave.root.key}`, dave.identity, 'a did:key identity is did:key: and its root');
@@ -455,7 +455,7 @@ test('key records are signed by the root and checked for their shape', () => {
   assert.match(reason(shaped({ body: { publicKey: typed, endorsed: [] } })), /unknown member endorsed/);
   assert.match(reason(shaped({ body: { publicKey: typed, device: 'x' } })), /unknown member device/);
   // Key records are addressable.
-  assert.match(reason(shaped({ slot: undefined, updated: undefined })), /kind key is addressable/);
+  assert.match(reason(shaped({ slot: undefined, updated: undefined })), /kind signing-key is addressable/);
 });
 
 test('auth records: a service\'s base URL, and an expires at most ten minutes after published', () => {

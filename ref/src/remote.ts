@@ -22,7 +22,7 @@ import {
   type ConnectionRecordOf,
 } from './connections.ts';
 import { RelayClient, RelayError, workFor } from './client.ts';
-import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND, KEY_KIND, standardKinds } from './kinds.ts';
+import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND, SIGNING_KEY_KIND, standardKinds } from './kinds.ts';
 import { createKeyRecord, type AnkhRecord } from './record.ts';
 import type { AnkhSigner, SignerAnswer } from './signer.ts';
 import { SignerError, type CallSigner } from './transports.ts';
@@ -160,7 +160,7 @@ class Line {
     const id = `${e.author} ${e.key}`;
     let key = this.theirKeys.get(id);
     if (!key) {
-      key = this.find({ where: { author: e.author, kind: KEY_KIND, slot: e.key } }, (x) => validateRecord(e, [x]).valid, 'the other side\'s key');
+      key = this.find({ where: { author: e.author, kind: SIGNING_KEY_KIND, slot: e.key } }, (x) => validateRecord(e, [x]).valid, 'the other side\'s key');
       this.theirKeys.set(id, key);
       key.catch(() => this.theirKeys.delete(id));
     }
@@ -264,7 +264,7 @@ export interface Connected {
 function connected(result: unknown): Connected {
   if (!isObject(result) || typeof result.identity !== 'string' || !isObject(result.keyRecord) || !Array.isArray(result.methods)) return fail('unavailable', 'the signer answered with no identity');
   const { identity, keyRecord } = result as unknown as Connected;
-  if (keyRecord.author !== identity || keyRecord.kind !== KEY_KIND || !validateRecord(keyRecord).valid) fail('unavailable', 'the signer gave no valid key record');
+  if (keyRecord.author !== identity || keyRecord.kind !== SIGNING_KEY_KIND || !validateRecord(keyRecord).valid) fail('unavailable', 'the signer gave no valid key record');
   return result as unknown as Connected;
 }
 
