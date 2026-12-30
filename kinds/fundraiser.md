@@ -14,8 +14,7 @@ as a [Tip](tip.md) is.
     "title": "A roof for the hut",
     "summary": "The storm took it. We want it back before spring.",
     "content": "The wood is paid for. What's missing is **a helicopter**.",
-    "goal": 1200000,
-    "currency": "CHF",
+    "goal": { "amount": 1200000, "currency": "CHF" },
     "end": "2027-03-01T00:00:00.000Z",
     "methods": ["bitcoin:bc1q…"],
     "image": {
@@ -39,8 +38,7 @@ that its address reads well. It stays when the title changes.
 | `title` | `string` | yes | What it's for |
 | `summary` | `string` | no | A sentence or two about it |
 | `content` | `string` | no | The whole story, in [Markdown](fields.md#markdown) |
-| `goal` | `integer` | no | How much it takes, in the unit of `currency` ([Money](fields.md#money)) |
-| `currency` | `string` | no | Of what `goal` is: `CHF`, `msat`. MUST be there with it |
+| `goal` | `{amount, currency}` | no | How much it takes ([Money](fields.md#money)). Without it, it's for as much as comes |
 | `end` | `timestamp` | no | When it ends or ended |
 | `methods` | `array` of URI | no | How to give, 1 to 16 ways, as in [Payment methods](payment-methods.md). Without it, its author's own |
 | `image` | `image` | no | The one picture that stands for it ([Media and emoji](media.md)) |
@@ -158,8 +156,14 @@ The exact definition, whose hash is the kind's id
       "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
       "summary": { "type": "string", "max": 1000, "index": ["text"] },
       "content": { "type": "string", "max": 100000, "index": ["text"] },
-      "goal": { "type": "integer", "min": 1 },
-      "currency": { "type": "string", "min": 1, "max": 256, "index": ["exact"] },
+      "goal": {
+        "type": "object",
+        "fields": {
+          "amount": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
+          "currency": { "type": "string", "min": 1, "max": 256, "index": ["exact"] }
+        },
+        "required": ["amount", "currency"]
+      },
       "end": { "type": "timestamp", "index": ["exact", "sort"] },
       "methods": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 16, "unique": true },
       "image": { "type": "ref", "to": "image" },

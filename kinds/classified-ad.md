@@ -19,8 +19,7 @@ What's agreed on is between the people.
       "variant": "image", "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1500, "height": 500,
       "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A", "alt": "The mountain they were last on"
     }],
-    "amount": 18000,
-    "currency": "CHF",
+    "price": { "amount": 18000, "currency": "CHF" },
     "condition": "used",
     "location": "Chur",
     "geohash": "u0qf8",
@@ -42,9 +41,7 @@ What's agreed on is between the people.
 | `type` | `string` | yes | What sort of offer ([Types](#types)) |
 | `content` | `string` | no | All about it, in [Markdown](fields.md#markdown) |
 | `media` | `array` of `media` | no | Pictures and other files, up to 20. The first stands for it ([Media and emoji](media.md)) |
-| `amount` | `integer` | no | What's asked, or in one of type `wanted` offered, in the unit of `currency` ([Money](fields.md#money)). `0` is for nothing. Without it, it's to be agreed on |
-| `currency` | `string` | no | Of what: `CHF`, `msat` ([Money](fields.md#money)) |
-| `per` | `string` | no | `hour`, `day`, `week`, `month` or `year`, if `amount` is for each. Without it, it's for the whole |
+| `price` | `{amount, currency, per}` | no | What's asked, or in one of type `wanted` offered ([Money](fields.md#money)). Without it, it's to be agreed on |
 | `condition` | `string` | no | Of a thing: `new`, `like-new`, `used`, `for-parts`. Others may be used |
 | `state` | `string` | no | `reserved` or `closed`. Without it, it's still to be had |
 | `location` | `string` | no | Where it is, in words |
@@ -56,8 +53,10 @@ What's agreed on is between the people.
 
 Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fields)).
 
-- `amount` and `currency` go together, but for `0`, which needs no `currency`. Clients
-  ignore one without the other.
+- **For nothing** is an `amount` of `0`, in the currency its author would have asked for, so whoever looks for
+  what's cheap in that one finds it.
+- **`per`** in `price` is `hour`, `day`, `week`, `month` or `year`, if the amount is for each.
+  Without it, it's for the whole.
 
 ## Types
 
@@ -97,9 +96,9 @@ Skis for up to 200 francs, the cheapest first. Amounts compare only within one
 ```json query
 { "where": {
     "kind": "<classified-ad>", "body.type": "sale", "body.topics": "skiing",
-    "body.currency": "CHF", "body.amount": { "$lte": 20000 },
+    "body.price.currency": "CHF", "body.price.amount": { "$lte": 20000 },
     "body.state": { "$ne": "closed" } },
-  "sort": { "body.amount": 1 } }
+  "sort": { "body.price.amount": 1 } }
 ```
 
 ## Definition
@@ -245,9 +244,15 @@ The exact definition, whose hash is the kind's id
         },
         "max": 20
       },
-      "amount": { "type": "integer", "index": ["exact", "sort"] },
-      "currency": { "type": "string", "min": 1, "max": 256, "index": ["exact"] },
-      "per": { "type": "string", "values": ["hour", "day", "week", "month", "year"], "index": ["exact"] },
+      "price": {
+        "type": "object",
+        "fields": {
+          "amount": { "type": "integer", "index": ["exact", "sort"] },
+          "currency": { "type": "string", "min": 1, "max": 256, "index": ["exact"] },
+          "per": { "type": "string", "values": ["hour", "day", "week", "month", "year"], "index": ["exact"] }
+        },
+        "required": ["amount", "currency"]
+      },
       "condition": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "index": ["exact"] },
       "state": { "type": "string", "values": ["reserved", "closed"], "index": ["exact"] },
       "location": { "type": "string", "min": 1, "max": 512, "index": ["text"] },

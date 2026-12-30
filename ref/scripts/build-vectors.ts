@@ -1216,7 +1216,7 @@ function keyVectors() {
   // A poll of Heidi's, and a tip of hers to Ivy.
   const poll = regular(1, { at: 403_730, kind: K.poll, body: { content: 'Which signature?', options: ['Falcon-512', 'ML-DSA-44'], end: at(700_000), languages: ['en'] } });
   const preimage = seed('vector/tip/preimage', 32);
-  const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, amount: 21_000_000, currency: 'msat', method: 'lightning', transaction: hex(H(preimage)), proof: `https://wallet.example/verify/${hex(H(preimage))}`, content: 'Thanks!', mentions: [ivy.identity] } });
+  const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', transaction: hex(H(preimage)), proof: `https://wallet.example/verify/${hex(H(preimage))}`, content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
   const from = (kind: 'linked-account' | 'account-check' | 'list-item' | 'label' | 'poll-vote' | 'rsvp' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
@@ -1239,7 +1239,7 @@ function keyVectors() {
   const sunset = stream(403_820, 'm4xqz7wtk2rna', { liveUntil: '2027-01-20T17:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], viewers: 41 });
   const ISBN = 'urn:isbn:9783161484100';
   const offered = (ms: number, slot: string, body: object) => own('classified-ad', ms, slot, { title: 'Touring skis', type: 'sale', ...body } as Body);
-  const roof = own('fundraiser', 403_860, 'a-roof-for-the-hut', { title: 'A roof for the hut', goal: 1_200_000, currency: 'CHF', end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] });
+  const roof = own('fundraiser', 403_860, 'a-roof-for-the-hut', { title: 'A roof for the hut', goal: { amount: 1_200_000, currency: 'CHF' }, end: '2027-03-01T00:00:00.000Z', topics: ['mountains'] });
   const { room, locator, message, reaction, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   /** A message of Heidi's in the room. */
   const said = (ms: number, body: Body) => addressable(1, { at: ms, kind: K.message, slot: `m${ms}`, body: { locator, ...body } });
@@ -1391,10 +1391,12 @@ function keyVectors() {
     { name: 'an RSVP with an answer that isn\'t one of the three: invalid', record: from('rsvp', 403_758, { subject: uriOf(soup), status: 'maybe' }) },
     { name: 'an RSVP that doesn\'t say what to: invalid', record: from('rsvp', 403_759, { status: 'accepted' }) },
     { name: 'a tip to Ivy for her post, by Lightning, with where to ask whether it was paid: valid', record: tip },
-    { name: 'a tip in cash, that says neither for how much nor by what means: valid', record: regular(1, { at: 403_741, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity } }) },
-    { name: 'a tip of a token, by its CAIP-19 id: valid', record: regular(1, { at: 403_742, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, amount: 5_000_000, currency: 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', method: 'ethereum' } }) },
-    { name: 'a tip of nothing: invalid', record: regular(1, { at: 403_743, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, amount: 0, currency: 'USD' } }) },
-    { name: 'a tip that doesn\'t say to whom: invalid', record: regular(1, { at: 403_744, kind: K.tip, body: { subject: ivyPostAddress, amount: 500, currency: 'USD' } }) },
+    { name: 'a tip that doesn\'t say by what means: valid', record: regular(1, { at: 403_741, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, paid: { amount: 2_000, currency: 'CHF' } } }) },
+    { name: 'a tip that doesn\'t say how much: invalid', record: regular(1, { at: 403_745, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity } }) },
+    { name: 'a tip of an amount of nothing in particular: invalid', record: regular(1, { at: 403_746, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, paid: { amount: 500 } } }) },
+    { name: 'a tip of a token, by its CAIP-19 id: valid', record: regular(1, { at: 403_742, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, paid: { amount: 5_000_000, currency: 'eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' }, method: 'ethereum' } }) },
+    { name: 'a tip of nothing: invalid', record: regular(1, { at: 403_743, kind: K.tip, body: { subject: ivy.identity, recipient: ivy.identity, paid: { amount: 0, currency: 'USD' } } }) },
+    { name: 'a tip that doesn\'t say to whom: invalid', record: regular(1, { at: 403_744, kind: K.tip, body: { subject: ivyPostAddress, paid: { amount: 500, currency: 'USD' } } }) },
     // To hear, watch and read.
     { name: 'a track, with who made it and what it may be used for: valid', record: track },
     { name: 'a track whose credits are empty: invalid', record: own('music-track', 403_802, 't2nocreditsxa', { title: 'Hum', credits: [], audio: sound }) },
@@ -1437,10 +1439,10 @@ function keyVectors() {
     { name: 'a review with a rating of 11: invalid', record: from('review', 403_855, { subject: 'https://relay.example.com', rating: 11 }) },
     { name: 'skis for sale: valid', record: offered(403_856, 'q5zmt2xwk7ypa', { amount: 18_000, currency: 'CHF', condition: 'used', geohash: 'u0qf8', topics: ['skiing'] }) },
     { name: 'a cheaper pair, reserved: valid', record: offered(403_857, 'q5cheaperxyza', { amount: 9_000, currency: 'CHF', state: 'reserved', topics: ['skiing'] }) },
-    { name: 'a room by the week: valid', record: offered(403_858, 'q5roomxyzabca', { title: 'A room in Chur', type: 'rent', amount: 35_000, currency: 'CHF', per: 'week', geohash: 'u0qf8' }) },
+    { name: 'a room by the week: valid', record: offered(403_858, 'q5roomxyzabca', { title: 'A room in Chur', type: 'rent', price: { amount: 35_000, currency: 'CHF', per: 'week' }, geohash: 'u0qf8' }) },
     { name: 'a classified ad that doesn\'t say what sort it is: invalid', record: own('classified-ad', 403_859, 'q5notypexyzab', { title: 'Skis' }) },
     { name: 'a fundraiser, with what has come in: valid', record: roof },
-    { name: 'a fundraiser for a goal of nothing: invalid', record: own('fundraiser', 403_861, 'nothing', { title: 'A roof', goal: 0, currency: 'CHF' }) },
+    { name: 'a fundraiser for a goal of nothing: invalid', record: own('fundraiser', 403_861, 'nothing', { title: 'A roof', goal: { amount: 0, currency: 'CHF' } }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } }) },
     { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example'] } }) },
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
@@ -1851,7 +1853,7 @@ function keyVectors() {
     { name: 'events near a place, by the start of their geohash', query: { where: { kind: K['calendar-event'], 'body.geohash': { $prefix: 'u0qf' } } } },
     { name: 'events not cancelled', query: { where: { kind: K['calendar-event'], 'body.cancelled': { $ne: true } } } },
     { name: 'events that Heidi said she\'s coming to', query: { where: { kind: K['calendar-event'], 'meta.uri': { $in: { $from: { kind: K.rsvp, author: id, 'body.status': 'accepted' }, $select: 'body.subject' } } } } },
-    { name: 'tips, the largest first', query: { where: { kind: K.tip, 'body.amount': { $exists: true } }, sort: { 'body.amount': -1 } } },
+    { name: 'tips in one currency, the largest first', query: { where: { kind: K.tip, 'body.paid.currency': 'msat' }, sort: { 'body.paid.amount': -1 } } },
     { name: 'tips to Ivy that may be checked, as they name a payment', query: { where: { kind: K.tip, 'body.recipient': ivy.identity, 'body.transaction': { $exists: true } } } },
     // To hear, watch and read, and what people say of it.
     { name: 'all that Ivy is credited in, of every kind', query: { where: { kind: { $in: [K['music-track'], K['podcast-episode'], K.podcast, K.publication] }, 'body.credits.uri': ivy.identity } } },
@@ -1865,7 +1867,7 @@ function keyVectors() {
     { name: 'records with a topic that Heidi follows, asked by her', query: { where: { 'body.topics': { $in: { $from: { kind: K['topic-follow'], author: id }, $select: 'body.topic' } }, kind: { $in: [K.post, K['emoji-pack']] } } }, as: id },
     { name: 'the same topics, asked for by someone else: none, as only a topic follow\'s author reads it', query: { where: { 'body.topics': { $in: { $from: { kind: K['topic-follow'], author: id }, $select: 'body.topic' } }, kind: { $in: [K.post, K['emoji-pack']] } } }, as: outsider },
     { name: 'reviews of a book that gave it 9, whichever app they\'re by', query: { where: { kind: K.review, 'body.subject': 'urn:isbn:9783161484100', 'body.rating': 9 } } },
-    { name: 'what\'s for sale in a currency up to an amount, the cheapest first', query: { where: { kind: K['classified-ad'], 'body.type': 'sale', 'body.currency': 'CHF', 'body.amount': { $lte: 20_000 }, 'body.state': { $ne: 'closed' } }, sort: { 'body.amount': 1 } } },
+    { name: 'what\'s for sale in a currency up to an amount, the cheapest first', query: { where: { kind: K['classified-ad'], 'body.type': 'sale', 'body.price.currency': 'CHF', 'body.price.amount': { $lte: 20_000 }, 'body.state': { $ne: 'closed' } }, sort: { 'body.price.amount': 1 } } },
     { name: 'classified ads near a place, still to be had', query: { where: { kind: K['classified-ad'], 'body.geohash': { $prefix: 'u0qf' }, 'body.state': { $exists: false } } } },
     // One of each author (08 §5.1).
     { name: 'the latest post of each author', query: { where: { kind: K.post }, distinct: 'author' } },

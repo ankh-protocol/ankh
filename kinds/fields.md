@@ -35,8 +35,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `credits` | `array` of `{name, role, uri}` | `prefix`, `text` on `name`; `exact` on `uri` | Who made a work, or is in it ([Credits](#credits)). |
 | `identifiers` | `array` of URI, `unique` | `exact` | What a thing is known by elsewhere ([Identifiers](#identifiers)). |
 | `released` | `timestamp` | `exact`, `sort` | When a work first came out, at midnight UTC of its date. `published` is when its record was. |
-| `amount` | `integer` | `exact`, `sort` | How much money, in the unit that `currency` says ([Money](#money)). |
-| `currency` | `string` | `exact` | What money, and in what unit: `msat`, `USD` ([Money](#money)). |
+| `price` | `{amount, currency}` | `exact`, `sort` on `amount`; `exact` on `currency` | What's asked for it ([Money](#money)). |
 
 Typical constraints, `image` being the type in [Media and emoji](media.md):
 
@@ -311,6 +310,14 @@ empty. It's only that text if it's in a link already, or if its URL can't be a l
 In a kind without `media`, no picture loads.
 
 ## Money
+
+Money is one object, whatever its field is called: a [Classified ad](classified-ad.md)'s `price`, a
+[Fundraiser](fundraiser.md)'s `goal`, what a [Tip](tip.md) `paid`. Both of its fields are required, as
+neither says anything alone:
+
+```json classified-ad.body
+"price": { "amount": 18000, "currency": "CHF" }
+```
 
 `amount` is a whole number of the unit that `currency` names, so that amounts of one
 currency compare as numbers:

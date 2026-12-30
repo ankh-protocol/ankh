@@ -12,8 +12,7 @@ by the ways its recipient names in [Payment methods](payment-methods.md) or any 
   "body": {
     "subject": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
     "recipient": "did:key:uoCQ1CJy…dKsw",
-    "amount": 21000000,
-    "currency": "msat",
+    "paid": { "amount": 21000000, "currency": "msat" },
     "method": "lightning",
     "transaction": "0b9d6f…c41e",
     "proof": "https://wallet.example/verify/0b9d6f…c41e",
@@ -36,8 +35,7 @@ It's regular, as a payment is made once.
 | --- | --- | --- | --- |
 | `subject` | URI | yes | What it's for, in its one form ([02 §5.2](../spec/02-records.md#52-referring-to-things)): a record, such as a [Fundraiser](fundraiser.md), a web page, or the recipient, if it's for nothing else |
 | `recipient` | URI | yes | Who was paid, on Ankh or elsewhere, as in `mentions` ([Mentions](fields.md#mentions)) |
-| `amount` | `integer` | no | How much, in the unit that `currency` names ([Money](fields.md#money)) |
-| `currency` | `string` | no | Of what: `msat`, `USD` ([Money](fields.md#money)) |
+| `paid` | `{amount, currency}` | yes | How much, as its author says ([Money](fields.md#money)), so that it can be shown before its payment is found |
 | `method` | `string` | no | By what means, in a word ([Methods](#methods)) |
 | `transaction` | `string` | no | The payment's own id there. Without it and `method`, the tip can't be checked |
 | `proof` | `string` | no | What else it takes to check the payment, as the method has it |
@@ -45,8 +43,6 @@ It's regular, as a payment is made once.
 | `mentions` | `array` of URI | no | Up to 8. SHOULD have the recipient, so they are told |
 | `refs` | `array` of refs | no | Which version it's for, and relays ([References](fields.md#references)). It has no previews |
 
-- `amount` and `currency` go together. Without them it's a tip of an amount
-  that isn't said. Clients ignore one without the other.
 - **One tip is to one person.** To split a payment, make a tip for each.
 - To tip in private, pay, and publish nothing, or say so in a [Room](room.md).
 
@@ -93,7 +89,7 @@ The payment has to have gone to one of the recipient's own methods: those in the
 | `monero` | the `OutProof` holds, for that address, with the tip's author in its message |
 | `lightning` | all of what's [below](#lightning) holds |
 
-- **The amount is what the payment paid**, not what the tip says.
+- **What counts is what the payment paid**, not the `paid` that the tip says.
 - **A payment counts once** for each recipient, however many tips name it.
 - **On an ordinary address, the chain doesn't say who paid.** When several tips name one payment,
   clients count it, and SHOULD NOT say whose it was, unless only one has a proof that names
@@ -174,8 +170,14 @@ The exact definition, whose hash is the kind's id
     "fields": {
       "subject": { "type": "url", "max": 2048, "index": ["exact"] },
       "recipient": { "type": "url", "max": 2048, "index": ["exact"] },
-      "amount": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
-      "currency": { "type": "string", "min": 1, "max": 256, "index": ["exact"] },
+      "paid": {
+        "type": "object",
+        "fields": {
+          "amount": { "type": "integer", "min": 1, "index": ["exact", "sort"] },
+          "currency": { "type": "string", "min": 1, "max": 256, "index": ["exact"] }
+        },
+        "required": ["amount", "currency"]
+      },
       "method": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "index": ["exact"] },
       "transaction": { "type": "string", "min": 1, "max": 512, "index": ["exact"] },
       "proof": { "type": "string", "min": 1, "max": 10000 },
@@ -196,7 +198,7 @@ The exact definition, whose hash is the kind's id
         "max": 64
       }
     },
-    "required": ["subject", "recipient"]
+    "required": ["subject", "recipient", "paid"]
   }
 }
 ```

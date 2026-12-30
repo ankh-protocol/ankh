@@ -626,7 +626,7 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As an app might show it',
     draw: (v) => [
       v.part('body/media/0', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-media' }),
-      div('pv-head', v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/amount', money(v.text('body/amount'), v.text('body/currency')), { className: 'pv-badge', note: 'In hundredths of a franc, as `currency` says.' })),
+      div('pv-head', v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.part('body/price', money(v.text('body/price/amount'), v.text('body/price/currency')), { className: 'pv-badge', note: 'In hundredths of a franc, as `currency` says.' })),
       v.content(),
       line(v.part('body/type', `For ${v.text('body/type')}`), v.part('body/condition', capital(v.text('body/condition'))), v.part('body/location', [icon('pin'), v.text('body/location')], { className: 'pv-tagged' }), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.when('expires', day, 'Until ')),
@@ -640,7 +640,7 @@ const DRAWINGS: Record<string, Drawing> = {
         v.part('body/image', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-media' }),
         v.part('body/title', v.text('body/title'), { as: 'div', className: 'pv-hero' }),
         v.part('body/summary', v.text('body/summary'), { as: 'div' }),
-        line('Goal', v.part('body/goal', h('strong', money(v.text('body/goal'), v.text('body/currency'))), { className: 'pv-title', note: 'In hundredths of a franc, as `currency` says. What was raised, the app finds out itself.' })),
+        line('Goal', v.part('body/goal', h('strong', money(v.text('body/goal/amount'), v.text('body/goal/currency'))), { className: 'pv-title', note: 'In hundredths of a franc, as `currency` says. What was raised, the app finds out itself.' })),
         v.part('body/content', [before, h('strong', bold!), after], { as: 'div', className: 'pv-content' }),
         div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), v.part('body/location', [icon('pin'), v.text('body/location')], { className: 'pv-tagged' }), v.when('body/end', day, 'Until ')),
       ];
@@ -649,7 +649,7 @@ const DRAWINGS: Record<string, Drawing> = {
   tip: {
     caption: 'As an app might show it, once it has found the payment',
     draw: (v) => [
-      div('pv-event', v.person('author'), 'tipped', v.person('body/recipient', { note: 'Who was paid.' }), v.part('body/amount', h('strong', money(v.text('body/amount'), v.text('body/currency'))), { className: 'pv-title', note: 'In thousandths of a satoshi, as `currency` says.' })),
+      div('pv-event', v.person('author'), 'tipped', v.person('body/recipient', { note: 'Who was paid.' }), v.part('body/paid', h('strong', money(v.text('body/paid/amount'), v.text('body/paid/currency'))), { className: 'pv-title', note: 'In thousandths of a satoshi, as `currency` says.' })),
       v.fetched('body/subject', 'Why Ankh uses Falcon'),
       v.content(),
       div('pv-foot', h('span', ['By ', v.part('body/method', v.text('body/method'))]), h('span', ['Payment ', v.plain('body/transaction')]), v.when('published')),

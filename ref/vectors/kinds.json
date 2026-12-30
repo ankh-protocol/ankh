@@ -9355,20 +9355,29 @@
                 "exact"
               ]
             },
-            "amount": {
-              "type": "integer",
-              "min": 1,
-              "index": [
-                "exact",
-                "sort"
-              ]
-            },
-            "currency": {
-              "type": "string",
-              "min": 1,
-              "max": 256,
-              "index": [
-                "exact"
+            "paid": {
+              "type": "object",
+              "fields": {
+                "amount": {
+                  "type": "integer",
+                  "min": 1,
+                  "index": [
+                    "exact",
+                    "sort"
+                  ]
+                },
+                "currency": {
+                  "type": "string",
+                  "min": 1,
+                  "max": 256,
+                  "index": [
+                    "exact"
+                  ]
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
               ]
             },
             "method": {
@@ -9448,11 +9457,12 @@
           },
           "required": [
             "subject",
-            "recipient"
+            "recipient",
+            "paid"
           ]
         }
       },
-      "id": "bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4",
+      "id": "bafkreieandgh7jikzvgoh5ls5tqvbekozr7smmj3n7dagwvw223vv2fdsm",
       "indexes": {
         "body.subject": [
           "exact"
@@ -9460,11 +9470,11 @@
         "body.recipient": [
           "exact"
         ],
-        "body.amount": [
+        "body.paid.amount": [
           "exact",
           "sort"
         ],
-        "body.currency": [
+        "body.paid.currency": [
           "exact"
         ],
         "body.method": [
@@ -9604,15 +9614,28 @@
               ]
             },
             "goal": {
-              "type": "integer",
-              "min": 1
-            },
-            "currency": {
-              "type": "string",
-              "min": 1,
-              "max": 256,
-              "index": [
-                "exact"
+              "type": "object",
+              "fields": {
+                "amount": {
+                  "type": "integer",
+                  "min": 1,
+                  "index": [
+                    "exact",
+                    "sort"
+                  ]
+                },
+                "currency": {
+                  "type": "string",
+                  "min": 1,
+                  "max": 256,
+                  "index": [
+                    "exact"
+                  ]
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
               ]
             },
             "end": {
@@ -10042,7 +10065,7 @@
           "open": true
         }
       },
-      "id": "bafkreigkgzu6qpxw5t44p6ratoplyb36glc5yuwyhv3ocbmh7vfl7ralt4",
+      "id": "bafkreib3mnpnnfwyrqbkv2buapdl4aetlv4f573wjfolfjebwvkdqjm76e",
       "indexes": {
         "body.title": [
           "prefix",
@@ -10054,7 +10077,11 @@
         "body.content": [
           "text"
         ],
-        "body.currency": [
+        "body.goal.amount": [
+          "exact",
+          "sort"
+        ],
+        "body.goal.currency": [
           "exact"
         ],
         "body.end": [
@@ -10470,32 +10497,41 @@
               },
               "max": 20
             },
-            "amount": {
-              "type": "integer",
-              "index": [
-                "exact",
-                "sort"
-              ]
-            },
-            "currency": {
-              "type": "string",
-              "min": 1,
-              "max": 256,
-              "index": [
-                "exact"
-              ]
-            },
-            "per": {
-              "type": "string",
-              "values": [
-                "hour",
-                "day",
-                "week",
-                "month",
-                "year"
-              ],
-              "index": [
-                "exact"
+            "price": {
+              "type": "object",
+              "fields": {
+                "amount": {
+                  "type": "integer",
+                  "index": [
+                    "exact",
+                    "sort"
+                  ]
+                },
+                "currency": {
+                  "type": "string",
+                  "min": 1,
+                  "max": 256,
+                  "index": [
+                    "exact"
+                  ]
+                },
+                "per": {
+                  "type": "string",
+                  "values": [
+                    "hour",
+                    "day",
+                    "week",
+                    "month",
+                    "year"
+                  ],
+                  "index": [
+                    "exact"
+                  ]
+                }
+              },
+              "required": [
+                "amount",
+                "currency"
               ]
             },
             "condition": {
@@ -10602,7 +10638,7 @@
           "open": true
         }
       },
-      "id": "bafkreid6y3gmo26stiaqehh4wgtqkbj53dtw2c25wy3buffpkjmmotxfau",
+      "id": "bafkreig2x63jk7wse6zpacx3tl5am65hcyckrnlxaogmwqgkoa3tbq4dqu",
       "indexes": {
         "body.title": [
           "prefix",
@@ -10617,14 +10653,14 @@
         "body.media.variant": [
           "exact"
         ],
-        "body.amount": [
+        "body.price.amount": [
           "exact",
           "sort"
         ],
-        "body.currency": [
+        "body.price.currency": [
           "exact"
         ],
-        "body.per": [
+        "body.price.per": [
           "exact"
         ],
         "body.condition": [

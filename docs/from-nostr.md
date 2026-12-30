@@ -170,8 +170,8 @@ Named by their definition's hash: no registry
 | `2004` (NIP-35) | `comment` | random |
 | `31985` | `review` ([Review](../kinds/review.md)): `d` as `subject`, `rating` from 0 to 1 as 1 to 10 | made from its subject |
 | `10073`, `10074`, `10075` | the `list`s `books-read`, `books-reading` and `books-to-read`, each `i` tag a `list-item` | those names |
-| `30402` (NIP-99) | `classified-ad` ([Classified ad](../kinds/classified-ad.md)): `price` as `amount`, `currency` and `per`, `status` `sold` as `state` `closed`, `g` as `geohash` | random |
-| `9041` (NIP-75), `33863` | `fundraiser` ([Fundraiser](../kinds/fundraiser.md)): a goal's `amount` in `msat`, or dollars as `USD` in cents; `w` as `methods`, with `bitcoin:` before it; `closed_at` or `deadline` as `end` | a name |
+| `30402` (NIP-99) | `classified-ad` ([Classified ad](../kinds/classified-ad.md)): `price` as `price`, with its `amount`, `currency` and `per`, `status` `sold` as `state` `closed`, `g` as `geohash` | random |
+| `9041` (NIP-75), `33863` | `fundraiser` ([Fundraiser](../kinds/fundraiser.md)): `goal`, its `amount` in `msat`, or dollars as `USD` in cents; `w` as `methods`, with `bitcoin:` before it; `closed_at` or `deadline` as `end` | a name |
 | `31922`, `31923` (NIP-52) | `calendar-event` ([Calendar event](../kinds/calendar-event.md)), one kind for both: a date is midnight UTC, with `allDay`. `start_tzid` as `timezone`, `g` as `geohash`, `p` as `mentions`, without roles, `r` as `links`; `D` is dropped, as `start` is found by range. Of several `location`s, a web page goes to `links` | random |
 | `31924` (NIP-52) | `list` of type `events`, each `a` tag a `list-item` | a name |
 | `31925` (NIP-52) | `rsvp` ([RSVP](../kinds/rsvp.md)), with the same `status`; `e` as `id` in `refs`; `fb` is dropped | made from its subject |

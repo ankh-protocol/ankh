@@ -3626,6 +3626,15 @@ Rejected:
 an integer. Tokens with 18 places after the point wouldn't, so they're counted in
 millionths. Rejected: a decimal in a string, which queries can't sort.
 
+**The two are one object, with both required**, so relays refuse a number of nothing in particular.
+As two fields of a body they could only be asked to go together, and each client would have to look.
+A price of 0 has a currency too, so a search in that one finds what's free. The cost is longer paths
+in queries.
+
+**A tip has to say what it `paid`**, though the payment decides what counts. It's shown before anyone has
+looked, or where they can't. Leaving it out would hide nothing, as whoever can find the payment
+sees how much it was.
+
 ### Profiles are small; payment methods are their own kind
 
 **A profile is a name, two pictures, a bio, links and a few words more; how to pay its

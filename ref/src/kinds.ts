@@ -1154,6 +1154,12 @@ const PLACE: Record<string, Type> = {
 };
 const LICENSE: Type = { type: 'string', min: 1, max: 256, index: ['exact'] };
 const CURRENCY: Type = { type: 'string', min: 1, max: 256, index: ['exact'] };
+/** kinds/fields.md#money: how much, and of what, each worth nothing without the other. */
+const money = (min?: number, more: Record<string, Type> = {}): Type => ({
+  type: 'object',
+  fields: { amount: { type: 'integer', ...(min === undefined ? {} : { min }), index: ['exact', 'sort'] }, currency: CURRENCY, ...more },
+  required: ['amount', 'currency'],
+});
 
 /** kinds/fields.md#credits: who made a work or is in it, by name, and by URI if they have one. */
 const CREDITS: Type = {
@@ -1569,9 +1575,7 @@ export const CLASSIFIED_AD_DEFINITION: Definition = {
       type: { ...WORD, index: ['exact'] },
       content: MARKDOWN,
       media: MEDIA_FOUND,
-      amount: { type: 'integer', index: ['exact', 'sort'] },
-      currency: CURRENCY,
-      per: { type: 'string', values: ['hour', 'day', 'week', 'month', 'year'], index: ['exact'] },
+      price: money(undefined, { per: { type: 'string', values: ['hour', 'day', 'week', 'month', 'year'], index: ['exact'] } }),
       condition: { ...WORD, index: ['exact'] },
       state: { type: 'string', values: ['reserved', 'closed'], index: ['exact'] },
       ...PLACE,
@@ -1596,8 +1600,7 @@ export const FUNDRAISER_DEFINITION: Definition = {
       title: TITLE,
       summary: SUMMARY,
       content: MARKDOWN,
-      goal: { type: 'integer', min: 1 },
-      currency: CURRENCY,
+      goal: money(1),
       end: { type: 'timestamp', index: ['exact', 'sort'] },
       methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
       image: { type: 'ref', to: 'image' },
@@ -1623,8 +1626,7 @@ export const TIP_DEFINITION: Definition = {
     fields: {
       subject: URI,
       recipient: URI,
-      amount: { type: 'integer', min: 1, index: ['exact', 'sort'] },
-      currency: { type: 'string', min: 1, max: 256, index: ['exact'] },
+      paid: money(1),
       method: { ...WORD, index: ['exact'] },
       transaction: { type: 'string', min: 1, max: 512, index: ['exact'] },
       proof: { type: 'string', min: 1, max: 10000 },
@@ -1632,7 +1634,7 @@ export const TIP_DEFINITION: Definition = {
       mentions: FEW_MENTIONS,
       refs: PLAIN_REFS,
     },
-    required: ['subject', 'recipient'],
+    required: ['subject', 'recipient', 'paid'],
   },
 };
 

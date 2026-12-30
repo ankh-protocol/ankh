@@ -142,9 +142,9 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(PUBLICATION_KIND, 'bafkreigwa6yyh2sx34qibxxtaiv7cjdvhokajkcmvacukwvufppccqjole');
   assert.equal(TORRENT_KIND, 'bafkreiaoej7mxeqxqk55e57uz54oncj2p677bnzmki3ahm6szk45c7cwly');
   assert.equal(REVIEW_KIND, 'bafkreietjjmpvfmficja46w345ncev6nftvrvk2x3ntelrusa77jel23dq');
-  assert.equal(CLASSIFIED_AD_KIND, 'bafkreid6y3gmo26stiaqehh4wgtqkbj53dtw2c25wy3buffpkjmmotxfau');
-  assert.equal(FUNDRAISER_KIND, 'bafkreigkgzu6qpxw5t44p6ratoplyb36glc5yuwyhv3ocbmh7vfl7ralt4');
-  assert.equal(TIP_KIND, 'bafkreidaxyxs7gqp423llfv23ya62pbzxeuvzomwkqaxjtzjk5szpfehv4');
+  assert.equal(CLASSIFIED_AD_KIND, 'bafkreig2x63jk7wse6zpacx3tl5am65hcyckrnlxaogmwqgkoa3tbq4dqu');
+  assert.equal(FUNDRAISER_KIND, 'bafkreib3mnpnnfwyrqbkv2buapdl4aetlv4f573wjfolfjebwvkdqjm76e');
+  assert.equal(TIP_KIND, 'bafkreieandgh7jikzvgoh5ls5tqvbekozr7smmj3n7dagwvw223vv2fdsm');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));
