@@ -570,11 +570,11 @@ const DRAWINGS: Record<string, Drawing> = {
       line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' })), v.when('body/released', day, 'Out ')),
     ],
   },
-  album: {
+  'music-album': {
     caption: 'As a player might show it',
     draw: (v) => [
       div('pv-head', v.part('body/image', picture('banner', 'pv-picture'), { className: 'pv-square' }), v.part('body/title', h('strong', v.text('body/title')), { className: 'pv-title' }), v.each('body/credits').map((p) => v.part(`${p}/name`, v.text(`${p}/name`)))),
-      div('pv-rows', v.each('body/tracks').map((p, i) => div('pv-row', mono(String(i + 1)), v.part(`${p}/title`, h('strong', v.text(`${p}/title`)), { note: 'Its number is its place in `tracks`.' }), v.part(`${p}/audio/durationMs`, length(v.text(`${p}/audio/durationMs`)))))),
+      div('pv-rows', v.each('body/tracks').map((p, i) => v.part(p, h('span', {}, [mono(String(i + 1)), ' ', h('strong', ['Dawn', 'Snow on the line', 'Thaw'][i]!)]), { as: 'div', className: 'pv-row', note: 'The record has only the address. The title is from the [Music track](kinds/music-track.md) there.' }))),
       line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' })), v.when('body/released', day, 'Out ')),
     ],
   },

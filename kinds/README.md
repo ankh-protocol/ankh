@@ -101,8 +101,8 @@ and shelves are [List](list.md)s of these.
 
 | Kind | Is | Read by |
 | --- | --- | --- |
-| [`music-track`](music-track.md) | A song, or another piece of music, that came out by itself | everyone |
-| [`album`](album.md) | Songs that came out together, all in it | everyone |
+| [`music-track`](music-track.md) | A song, or another piece of music | everyone |
+| [`music-album`](music-album.md) | Tracks that came out together, in their order | everyone |
 | [`podcast`](podcast.md) | A show with episodes | everyone |
 | [`podcast-episode`](podcast-episode.md) | One episode of a podcast | everyone |
 | [`publication`](publication.md) | A book, an issue of a magazine, or another work with pages | everyone |

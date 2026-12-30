@@ -163,7 +163,7 @@ Named by their definition's hash: no registry
 | `30311` (NIP-53) | `live-stream` ([Live stream](../kinds/live-stream.md)): `streaming` in `streams`, `starts` as `start`, `ends` as `end`, `current_participants` as `viewers`, `p` as `mentions`. `status` is dropped: `liveUntil` says it, and runs out by itself | random |
 | `1311` (NIP-53) | `live-chat-message` ([Live chat message](../kinds/live-chat-message.md)) | random |
 | `36787` | `music-track` ([Music track](../kinds/music-track.md)): `artist` in `credits`, `url` as `audio`, once a bridge has fetched it, `explicit` as a label | random |
-| `34139` | `list` of type `playlist`, each `a` tag an item. One with the `t` tag `album` is an `album` ([Album](../kinds/album.md)), with the tracks in it | a name |
+| `34139` | `list` of type `playlist`, each `a` tag an item. One with the `t` tag `album` is a `music-album` ([Music album](../kinds/music-album.md)), each `a` tag one of its `tracks` | a name |
 | `30054`, `30055` | `podcast-episode` ([Podcast episode](../kinds/podcast-episode.md)), a `30055` with the `type` `trailer`. The podcast itself, which these leave to a profile, is a `podcast` ([Podcast](../kinds/podcast.md)) | random; a name |
 | `30040` (NKBIP-01) | `publication` ([Publication](../kinds/publication.md)), once its sections are made a file, or an `article` for each on a `list` | a name |
 | `2003` (NIP-35) | `torrent` ([Torrent](../kinds/torrent.md)): `x` in `infoHashes`, `file` as `files`, `tracker` as `trackers`, `i` as `identifiers` where that's a URI | made from its hashes |

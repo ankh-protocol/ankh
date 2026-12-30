@@ -144,7 +144,7 @@ export const SECTIONS: Section[] = [
       kind('live-chat-message', 'I8'),
       { part: 'Music, podcasts and books' },
       kind('music-track', 'F21'),
-      kind('album', 'V30'),
+      kind('music-album', 'V30'),
       kind('podcast', 'F20'),
       kind('podcast-episode', 'N14'),
       kind('publication', 'M13'),

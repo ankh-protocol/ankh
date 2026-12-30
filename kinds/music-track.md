@@ -1,7 +1,7 @@
 # Music track
 
-A song, or another piece of music, that came out by itself. Those that came out together are an
-[Album](album.md), which has them in it. What's spoken is a
+A song, or another piece of music. Those that came out together are named by a
+[Music album](music-album.md). What's spoken is a
 [Podcast episode](podcast-episode.md), or a sound in a [Post](post.md).
 
 ```json record
@@ -63,10 +63,10 @@ show each line as it's sung. Those that aren't timed go in `content`.
 
 ## Albums and playlists
 
-- **An [Album](album.md) has its songs in it**, and refers to no track. A song that's out by itself too is in
-  both, as two things of their own. Their `audio` is the same file, so one is found from the other by its `cid`.
+- **A [Music album](music-album.md)** names the tracks that came out together, as whoever made it says.
 - **A playlist is a [List](list.md)** of type `playlist`, which anyone makes, of tracks by their addresses, or by
   an [identifier](fields.md#identifiers) that a recording has elsewhere.
+- A track is on as many as people like, and says nothing of them.
 
 ## Reading
 
@@ -82,7 +82,7 @@ show each line as it's sung. Those that aren't timed go in `content`.
 | An artist's own | `{"kind": <music-track>, "author": <them>}` |
 | Of a genre, the last published first | `{"kind": <music-track>, "body.topics": "folk"}` |
 | Of a genre, the last to come out first | the same, sorted by `body.released`, which leaves out those that don't say |
-| The one with some sound | `{"kind": <music-track>, "body.audio.cid": <cid>}` |
+| The albums it's on | `{"kind": <music-album>, "body.tracks": <its address>}` |
 | As someone types | `{"kind": <music-track>, "$or": [{"body.title": {"$prefix": "sno"}}, {"body.credits.name": {"$prefix": "sno"}}]}` |
 
 ## Definition
@@ -145,7 +145,7 @@ The exact definition, whose hash is the kind's id
         "fields": {
           "url": { "type": "url", "max": 2048 },
           "type": { "type": "string", "max": 64, "pattern": "audio/[a-z0-9.+\\-]+" },
-          "cid": { "type": "cid", "index": ["exact"] },
+          "cid": { "type": "cid" },
           "size": { "type": "integer", "min": 1 },
           "durationMs": { "type": "integer", "min": 1 },
           "alt": { "type": "string", "max": 4000 },

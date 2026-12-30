@@ -1,5 +1,5 @@
 {
-  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, offer, card, correction, linked-account, account-check, known-accounts, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, app-release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, label, poll, poll-vote, calendar-event, rsvp, tip, user-status, topic-follow, highlight, emoji-pack, quick-reactions, badge, badge-award, live-stream, live-chat-message, music-track, album, podcast, podcast-episode, publication, torrent, review, classified-ad, fundraiser. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
+  "description": "Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: post, comment, statement, note, essay, profile, follow, nickname, mute, muted-words, report, standing, reaction, repost, bookmark, ticket, offer, card, correction, linked-account, account-check, known-accounts, private-follow, private-bookmark, draft, payment-methods, encryption-key, connection-message, connection-request, wrap, room, room-record, message, message-reaction, site, app, app-release, container-image, repository, repository-state, issue, pull-request, issue-status, homes, notes, article, list, label, poll, poll-vote, calendar-event, rsvp, tip, user-status, topic-follow, highlight, emoji-pack, quick-reactions, badge, badge-award, live-stream, live-chat-message, music-track, music-album, podcast, podcast-episode, publication, torrent, review, classified-ad, fundraiser. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.",
   "kinds": {
     "post": "bafkreiasq2eri2irucprpcv2grqbeduesv2bcswod4tzrjxrmcrp5bwn7e",
     "comment": "bafkreigby65g3alb65hvd7awu2cwfirkdpbxkmsv5owkefxvg7knvp7s7m",
@@ -63,8 +63,8 @@
     "badge-award": "bafkreifnn2p7fb6lfbse2dkqvisq7f4wmfjdq4dochmfw4ohtc2m4sbnoa",
     "live-stream": "bafkreifdlzizhbmevvjseephevlaq5alsdsvpe2n2kq43dav4w6dicox4m",
     "live-chat-message": "bafkreicvmhuynqk7agpc6prcinw6bdjb6luwnrsvm6i3b64lym7hvqvrcq",
-    "music-track": "bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm",
-    "album": "bafkreibegbkkzswzvijjr6ozt2gzejzbefyeemppwjuf7t4pplr7ag4vse",
+    "music-track": "bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm",
+    "music-album": "bafkreictqkkv6avz2khm64atjzpxm2fykkmts2rexov2jiya5f32vuynna",
     "podcast": "bafkreiad2bc54usikfuasiot7kcxza3nv7j66wug4kzgvymiulp6xpspmm",
     "podcast-episode": "bafkreih3ttvnjkusp2qoxvxqkglzgbeytaeo7rzzheuxmatijmtdn2kwru",
     "publication": "bafkreigwa6yyh2sx34qibxxtaiv7cjdvhokajkcmvacukwvufppccqjole",
@@ -2528,7 +2528,7 @@
     {
       "name": "a playlist with a song on it twice, once by its page elsewhere: valid",
       "record": {
-        "id": "bafkreihmvzsh5xbgxuj7mhsldfvzot73ompqbp5v443a3u7klvfvm27rni",
+        "id": "bafkreih34pjpbsu6jo32wnzjsvv34bdokuggo2xdrpum7lmopwrrm7fv7e",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
         "kind": "bafkreiaxyivabj6oaahplwlatine4yabnscprtyyg6nps4w5al57k3tqzm",
@@ -2540,17 +2540,17 @@
           "type": "playlist",
           "items": [
             {
-              "subject": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm/r5mkw3ztq2yha"
+              "subject": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm/r5mkw3ztq2yha"
             },
             {
               "subject": "https://musicbrainz.org/recording/3ab07ea4-22fa-4b2c-8a2a-2a4b3f9f1d11"
             },
             {
-              "subject": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm/r5mkw3ztq2yha"
+              "subject": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm/r5mkw3ztq2yha"
             }
           ]
         },
-        "sig": "OQ5OmnqtedXA7ZPYAm_nhRS9URBCg6dTerTmhPsXeTbR1Ga_o7Tmd9EPOd99FP9Ty5C_cIcXqT3vxPsJULf1sPCuHerdM5GLG57Z42OQLvQAlGQQlCzvc1OyDzqaSiBzNiP3SCnKq0aJRi3tnC9slCoJBbDtI9r_irLEHDWnjZip_Njss3KrePH5hHFNllRxcwRbArBjtYc0tBXP_G2YygoXpzEjzovHUy0S32AReJshK8b5Q4H5rODXi5SR9aSkbONsSGN5Um0mYrK_5Jvp85E0xhsWZLXOYTBHp1R1hWzszqTQCOXd1U-SpiChIs1yJQPzM4lju7Tc7176k9GKgiA2RD9MkjJ2tU3dId0yS5SaV8ms1Ez1K-PoqWJP5xJQRYYpmjJBJtBQJO11xcnXEE_kAQwxcVQmt4HkKXFhXICyCtzg_eFbLj3M__ZpcSZDxqQ28cajSxIJnELGhfg_3spvkyuraCWcCy1JjEMZwlUu4U8equwidkGa5m0_xJLbYwTDNCxOrv_MOPMcsaLqqM3_Y8u690fWWenldziOb9jn_osrlMIprzPHZr67tIeTwnPiTDkQ2jCpRgtUM6frGNs9enbqNMelZFb740MuKyIqiS9ljeFAcLPZWgyOdFxS7aHNLBGHx4awSamezD8J_rGnKVMa1qEQtJJUhTjNLwZy_aTibTQsUDZZqo-2VEzhVaEVLMmaiTzarFatmbXW0mbhmt_TUi6z9S3TTe032dSDHrzCimzlpUATi_ZVNHle1VST0KhKdi9EgEdv2ITNUpI8jlRblmun6TTEisysjJ5CGIzUaNRDdMA6s0creswjtOigkDqk-OZnVnbR2IY5uQ3SnYFSfsx71ZTCbuMSrKtGgAAAAAAAAAAA"
+        "sig": "OaZY9-VgaF-AXrHZjelXZgMhJxY9aTNnMI6sokluLM2i2FNyv-9C5_xOrGOr32heo3TGrQo8kzZi-71_3oZ2grv5_oqvyVlyaNVPaNBwjNUbJX5wUBZzWajP8Gj3jLmIOfT33plrkqVnISIokhMjAr7X7K_DSp7pc2hhKG5MJZEZdXj--DnMxvq8cBTl19ZMl3zrTeqaITIoBg_0RXMRNKvzut8h0d29EUDTYnae6VUVzUA0shkpSXVtCqWRPXtQ6-6ihXltmnhmX3cjkd1kE3d7JmzzSFZ9TCfHpfs--cwZJ0QFQ236KnpDDrjw5WzZkoBkOdD3HfmW6Zp6w0MaRKcQGPdCLsAUCVNC48u2s8tZyfp5HA2TX8xr_jsaxhm-Uao86EXHjb99tlN29cTdsJlpId1H-GWGDGSxc79DRlN974Z_MmiodTpZLNPUt0WdS0UfiQIlHBoP983EZRitliVDpzDZqw5Dq8rbbePSKsthy6o3yYL6qnhcJc_vdnNgdA78Q--x7hnXwTemWFFykKfG-p-epj7TJRL6oxk8ZtLYFTyAPj12y_3jec-2dc2wKL12fgid4M8aIphbstyGkWGU-vm5jfK_vmcJ5sGQGdZlA7Tu7H2rq3n31d7v0fOfDjJnCy60uvwmn-G6Cg2p8ZeQRAXk0-l7LOMU68nwXmwDEyqzs4S4jUAThvyEpK9e7qltav7unvTxzvCqdOoOyBMc7Iuq66_41B2bNTwZ0zvA3DRI3Qx8eyTnOKLgk_nCQb2TXM_OumG9zeoLhYVcX2WxJOZP6nqyEhgBhNHSMxf-AmhwjOt9Cz5NKK3sc97G3T4naysl82n0TXw9Ps4oVgaJjzRo690UcbPJz84AAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -3269,10 +3269,10 @@
     {
       "name": "a track, with who made it and what it may be used for: valid",
       "record": {
-        "id": "bafkreihewpg7c36amrmek24htt6pq4jqjup4jepgfyvmmcwh2w4fwu5uhy",
+        "id": "bafkreig4uog5gbyqzln4g3hm6d27cklpzhfcifdgvw4kb54t4gdrl2fhqq",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm",
+        "kind": "bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm",
         "published": "2025-12-07T00:06:43.800Z",
         "updated": "2025-12-07T00:06:43.800Z",
         "slot": "r5mkw3ztq2yha",
@@ -3314,7 +3314,7 @@
             "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
           ]
         },
-        "sig": "OdqrboOTewvhq3ixQyGy36Cqr_paZFtV6CewhyUEkW9SZfx5rVAnR57YY7wk1xL0LBS2co9gWsw4uGdqut-iQaCh7d1bnYaFt5L2GLTLsTBseKpcXg229XOJUa7Q0NmCpPd8GPOBwHvuZdZ80h8p-KQgYoG-qEIo-4IirtDJHG-3OUeJH98hKj_SrHZ-ntCMGYHRoRpdThcbjHorsdqzOMQNOPDpZ1PFss1tlsPdG0RxRcNC0wxSpmX-MPzuVwxLdayZs7Dk8EpJvL30s6jLstuxxzayhaMqrnWx2klevHR_ALuyisxHOcrxzplEvaPvRFqnUTcnqM4N9VrZWgaLuGm214wLCvmkKiYptSBLZPLewMjYxUFisbQwro0S4RVI0STjRp9LY_x7x7YYgjk0_XqlFKjtkJ9U13BSGPsqcu6nES9eIPtB2L7lVkxn1YncNizb_Q-EGWGry7ldDwFASHG5tebax6zKvHT-0qsXXuxx3ODbGpilt81ZyXNiaMosLs2sAWuhNC6PE2eVzDe1Uq85ylEkw7rJNHD0bnFDykjMvxHp5rN76S_O8ZfMUDdsN1btFF_bWHaCaJCYJbWj8eLRKg6At3o6iFmUMdU9kj41Fi1lXbew5I7LC9hrUNZVm0AZVgClltx2p17FYdp-P68M1cnO912nH2lIyLLwnuNzc_kaVG4U5hBeLP2DYEbdnRHo7x-qXPuS-X6pccJ0OZwcp6W0bTMNJiWGL1hcNGeyqDWDC6c5SntjEyj-ub2NvUey5FMG78dee3HJfnHoPbUotTSqXTJ0-aYpe0pgD7TQvvlwgn6vYYlhAyp8pncRENKgHl1iKmc5iLu64yOX3BdOVe1lbJP5sjTiQrGwZpoAAAAAAAAAAAAA"
+        "sig": "OQJWxuIfTyFxyxPDQZBXEkaJOQJ3ZJmLWAafIHQQ0Q7zSRfFd_1z37uqL_9SDJguKI3DBKIoe3gDnm9XA0zaRhHqS88lZ5_dehP78BCfhdsVP4W72s-TBJs4myWSqnGcjV1J6YSWnzbHnoBs0yUnD3thxmO9gaWhpF255LMzLlQrAIUxGBEIbswbqWqNrWpaOvAmVVEAaPPCJja5HEtpwpkIX3q3qXIw4J2zq5WNhqH5yamR_WfURFV77s5wRnWqtL8cYoSR9vTmd7SK-1AYV3smmub3HPz513i6WTaZO7tE_DGi9oaXvvQvXLyw5FMl4jJstD6Xu-LID2KIhbs3ybYbw4yEqcslYeqjaCl4Vwv-tfe4t8rGdy221SHuTJ1hHg2G7Sg82D0Phgcnaj6U1CkBn2UUJz4WcLI6ndOXDYLunWThEejSMbHLnPMtN2e_brYVodJ0DD-1Zp6y325W_-_L4uvRwnpuzjID7_fJmvRxUIIa3F6UjXcIkhr37d04HM4D0c715azVCoGHn2kjBjnonxTrSy1urTTIOaTRZCyL-g7URDmUHJTOnfh6R6GGQXfyjbRT6598LZQ4C0ZNmjrlN6G9S_lPTOFG-ZEqy0tfcKr5CXscL6FKs2YRHSf-gULNb9AUUKAqueVTVyUoPYc-Wl5zWdKc-0Enx-rx2FCMugpW9An5kLtWL3t2QMq0WHoTBci2y1bKRs0OMD3Hye9n4QYcfzQ5pCcAgivfKm-C0WAaiVKZFEc55M_hPOh0flQrPZm-_7OSi0vGZlXcRwoPkiFp2QRa1uxaZbTvUbjU-JZpll20GCzGfJRcJcQEk-vRSVxuHKDuqe0uEbyMoxF_Cq_omGQaA7MpHJk0sgAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -3322,12 +3322,12 @@
       }
     },
     {
-      "name": "an album, with a guest on one of its songs, and the song that's out by itself: valid",
+      "name": "an album, with a track that nobody has any more: valid",
       "record": {
-        "id": "bafkreihxzdm5gaueo2u5e67z767oqcelpo2ee55cqfrxawqkm53rm2vp2q",
+        "id": "bafkreigmcveolrimo3ki5453qfa6x7ujhy2l4lzy5debfmggmcla24qki4",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreibegbkkzswzvijjr6ozt2gzejzbefyeemppwjuf7t4pplr7ag4vse",
+        "kind": "bafkreictqkkv6avz2khm64atjzpxm2fykkmts2rexov2jiya5f32vuynna",
         "published": "2025-12-07T00:06:43.808Z",
         "updated": "2025-12-07T00:06:43.808Z",
         "slot": "snow",
@@ -3341,38 +3341,8 @@
             }
           ],
           "tracks": [
-            {
-              "title": "Snow on the line",
-              "audio": {
-                "url": "https://heidi.example/snow.ogg",
-                "type": "audio/ogg",
-                "cid": "bafkreihezoy7zhljfkfn3dmnkkaa3fynbacwuy5mdtjrq6eqi66xdebncu",
-                "size": 4210688,
-                "durationMs": 252000
-              }
-            },
-            {
-              "title": "Thaw",
-              "audio": {
-                "url": "https://heidi.example/thaw.ogg",
-                "type": "audio/ogg",
-                "cid": "bafkreidsgr5sn24ksc2betv4ew3j5sowgsnvviwnbefcvmkaguklrhbpye",
-                "size": 3904512,
-                "durationMs": 252000
-              },
-              "credits": [
-                {
-                  "name": "Ivy Moss",
-                  "role": "artist",
-                  "uri": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
-                },
-                {
-                  "name": "Heidi",
-                  "role": "artist",
-                  "uri": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-                }
-              ]
-            }
+            "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm/r5mkw3ztq2yha",
+            "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm/p4hvz6yjc2rna"
           ],
           "image": {
             "url": "https://heidi.example/cat.webp",
@@ -3387,7 +3357,7 @@
             "folk"
           ]
         },
-        "sig": "OYJ1kWSelxRV-XTeG765XJlt4r_EjwtsskLoX-4EGFnOoM-Ax2661CMs8_ci7MlPYNvKLuT1KvtbKhBrr0WbeWnQxPw7N5zVGFUKRKEi9FIDPa7857iBP5Q4OqTpUPlKe4qfnTHa0DW410OZT1beJFq9oCOPzgx7m-bRyNp8HtidzaVc4ixMjmMJ3Lj2a8aP5KfST4eZB2dsbTUbIogwtho6MsPIGAUq1KvmvgRrFsLJpm7CeYvN8nRxdlzlSZKGoOGmarrR6MKYvpyVRTR8h8djJdryn2lEtU-OG5wMGxj6xSTZVkVinZIG-Lbc9tDBXuo0Z_8m_CJyO1xXTmZRvInY5ZJCZ9m9aHOIjZKG5eNsXpRAlrQy0e9eJwwkE_7d19OnKbl7o1jF4khrn4-zaQ2p_eNcu7nstHMfbaqcyi5S2dP6UqcO3oyDrjLpdGe3i3f4knP_A-YQTOMexfu0docRkMk6eMh5LaPxc3FGOWT8IxBoCWg1aXq1R7wt9kYlU0iSaLcGQ8HN6ziXrgXqlaFQ4Yw9BmE4_U3tdXhD1UfLMFRDPpVuI3GfI5OdklURkiT-0YTsbBAPFzKGtPutpaBDanj7uiGdxSy0SPwP5ZDyMUgGp0ZR7G57bxSnuRt2_mjE3Pnb5ZPFgdjj8LN0Q0y84_PY3c8Zajcyrz5p9qUv2vw_No0skh795tGRlTJn2wntxG4xDETQtKcGH26BvLgbr5o6kNnnrKTN0l6ThRLEleyWywLXyvlrKC27Pow3y641MDgsogQuTazpo7g_jjY2K7tPljR6o-Z7DS-2em7_tYyKmxyR9Hq49tGYK01ZeWozxwUH-GO5sF2-XHqZRIs9KWKkjetLovxsMKQAAAAAAAAAAAAAAAAA"
+        "sig": "Oaf0l-9kQ0VFvJZQhjZ0lTQjAWbfLnWJUh8gy3h6XdAZ6im-BD5vAIy59vzYkQcuZ7Mid_TIEyb-bhgYagmjhseOm5emXnAH_4iNmRxjIVT0VvskFMs0k7ib8dtAThK-Qpm4qOfQGHPX-2yU7XTB_5Jp1BbLzUTfMqaVi3M9vn3TzQFlzjWlfB8tZA3G6m1jXPVecHeZnjEA8UrlzVIEm0PhhH7qanboZuGOZjeSfq7Z4k24Rwoirrc65w4sayCp6f3poMRM180Oo2ba9Sc6A58WKLWp8ku7lW5dfQnCkxIJx4rxNn-gOHFXsmadhziDKooize6sFRJjEVJgM43aeOK0e62kRkpS6vH9B0e_UEheBR1NmFDvnk25qHWxtJp-5xysSSN02AUcVH6ne7tKrqOOlrk_RI228btv1VRSSVAtZSdDg3uqvlzP1zXcZn9zBhSW1G_tR8IW_ef13N4kEP55W-KXFOE5iT1F541s6onsRr2YNqhhgZ0_WNsU6YcpaAcjHi_UNzpI7nzyS7agzkBYjyuVW1LMXa7nZar4fVuljRKS1CT0apfFr7dzfMYyASiLX2WMOLkmGhWDptE3PZsLiJKnkcW7BMa9cO3LIQacsKbFr6dtKEx088qGkXiW2RGsIbB0Nm1FhyoUSENswjy66gMK9_Lzl-6X8zY1dCbFxF5Qf18PLOcj8npNejNtJVkFNssAte_LRi4QlHjJGauO3HDS8QtNG-THIe3joP4IS8nNOxlnF2_c3cGZujy6a8mPJ8hUkSWJ5ph8j52w4f6h-_Qwocy_BUufTRDXAqVp_6-eGqGWgzfD0yrGBJdP34t90bsKS467wx07BKWydUy7qcPWQzmutAoj89LMkAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
@@ -3395,12 +3365,43 @@
       }
     },
     {
-      "name": "an album with nothing on it: invalid",
+      "name": "an album with a track on it twice: invalid",
       "record": {
-        "id": "bafkreig5lyc2tkbuipqtbyvoffiuyovkcgghr5m2h6ijmbgpyrjd4syewi",
+        "id": "bafkreic6so4rml3h2lksl3goao4wlyna43r4sutg4stvuxkdl5y45v34my",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreibegbkkzswzvijjr6ozt2gzejzbefyeemppwjuf7t4pplr7ag4vse",
+        "kind": "bafkreictqkkv6avz2khm64atjzpxm2fykkmts2rexov2jiya5f32vuynna",
+        "published": "2025-12-07T00:06:43.808Z",
+        "updated": "2025-12-07T00:06:43.808Z",
+        "slot": "twice",
+        "body": {
+          "title": "Twice",
+          "credits": [
+            {
+              "name": "Heidi"
+            }
+          ],
+          "tracks": [
+            "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm/r5mkw3ztq2yha",
+            "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm/r5mkw3ztq2yha"
+          ]
+        },
+        "sig": "OV9qY1l7ARndPnKkDjyk2evQm6FwFys2zFhDSdRdiMRs4jwTfUlQbdqKUyTeVJjZbsl3mxxOWtczQ2ZN2QW-IQTsYGh0-ZfOyFAJEtcJLXX6oflzESjHfLEiYorDpW1sqqCBZUhraX1F4a8CV11kpLr002u4TxuUe2-NE6M8cqUR_r7TnE4jhABizTox5sOSlVn4aVu5z38YQWmkD5s6mfML5DngptlVHiYxDtV6fzaP43MYV-fxoygpsnpbZqun6PJ410B06w4Z2Eu5PXVDMUHPu_GhwWCoUELcjcaFtVZ1YZ8dc2RPkS0LFZaLRH0bRhmHdj0belwpCzHZZv7yjDpbU4c3wZgeMMLIEOmJ8qGovXM-oN_g5cc4yq8SlcrnYZ-pDJl4UPrKhy9Q-_WjzIJjnCTsinTKws6pOCKbUjxzvBj8ttscGuctTV7eyacK6c6yrswOLR1sNMvKl0h5fUysuVy-76UlGzJnF77D0HfoMdQTd9Ci-m3WOsEOMdMK62p_H3FJIcrVZ5VVh8Wik7gvHzER1sworN1Vuq_3EJkEBRvn0PDyO9o4gF5Zb0JsfyAmdjSN7CUKj0kCUhl4LMjS-bOaKgsr2O2MaoXt-TvL11SyZDYmr0Gxzyhn-oCeTJfIanUN0VMvbIwR86Iu6bsr5DAzWJ5FgsGivsWa-Y3xCzVHC9WTVhwGFwqVI509iumEbJbmIeO0WrtmSTNmow3N0kkapRlpU1hC3Qx5Xo4qz0Ijij3_YyxgnNhX9T5MvnYip6-6fKC7eEa-aXzm-a3f6ZW_Qt7Ot9SMkoTMLjOoW-cVRQhjAty9CnfNXKxUNM4pXEsYYoESfG8sexBKqPk7biCUHXUvNWp1FDvld2TMoAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "invalid: body.tracks: has an element twice",
+        "unresolved": false
+      }
+    },
+    {
+      "name": "an album with nothing on it: invalid",
+      "record": {
+        "id": "bafkreifql2kyf2gyo2u27uehwniutj3jcwp2ttaeaugbu3uzd6i63dpzru",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreictqkkv6avz2khm64atjzpxm2fykkmts2rexov2jiya5f32vuynna",
         "published": "2025-12-07T00:06:43.809Z",
         "updated": "2025-12-07T00:06:43.809Z",
         "slot": "silence",
@@ -3413,7 +3414,7 @@
           ],
           "tracks": []
         },
-        "sig": "OcF9Ix8IzB07O-Y0jfS_KJ5piiiE2unxaim6nEsQgQcJGt7w2VU2JBK20cXytLYXRE3U37KuPS8VJ0NBhuOpzLQXRjBkBQGoKo2veeHa5LSQXNILujs--sLaKspd46rA7N2I1I40Ys4sC26X5lyk8fJM-q3Tw8HNGNOn7sHh0AF42LOaQ72eJPUcEhy_YPpZ1Q9iU6REFWPw8S8kHTSLDAFBkLB-ltZBr2Pc57OFqvLk1qVFBrH3lmhybOyOM3-JatNUsNzm180Xi4ksbmnRddq21qUUD_xwqX7mLrsHAx7rQ038lMxmy6YeRx1DllzuDT7UmKeU970siyshQRENLE2vztbtiPTxva0q0EK8o8bsCMmsMzs8Dg1rM0jiL8P5PFXvfdLjpiUTDWEWLlhW7J0p87puKy9tazBVvTZnx8iBw5J4qH2MTDmMeIgWc_UX3uGeXFVpR3raNztRxfR8cmSr5xdb-3kq3VzYWLy2qeLuvbAJFkOrFcZVYNuO3n0mdNH5int4Qrb-pPWs71EnGJmyD1HvEU_LZC6o1NWh1cL7P3rvsrue_sxg9W6d7ytIyZwcCfulCnQBmlxzuRo1Nka-8RE97Jlny6o__NYgt0yRC8_VQn_ysT_D6qfdv5V1-gX1XW4Z4zNqp1ap9Kb_4X2dX7kbNYUKoW_eTDCDPoXCgbNcXeXvF9DcNpyjsdNq51sf36c-oJSG0fzQMQTDuQdxL5QLn-GKL5AzaymOrLlj9tI4U1nCnwTY7k_UkdH7mGysF_EXxSdPAlS2IfZ-ed2LkbmzgLesz-cuNNrZ_Y5kIUs8G7b-Lz9ttq46Sx6XQqhwRS6Ps6580eWx6-MgiKGFeTCCXq1XURZTaujAAAAAAAAAAAAAAAAA"
+        "sig": "OW8TMTRnxCpF3y4ltucXrPhVlXLq02CXNHUNMzdaP3VGepid272mzB4TJWdqNqVgjn7KHqHEDNxvEJ-3ERss937zrlrTLnwVbYUPefXirHXMs1qUYWDJ9IumZbf9yZ3mbaNiPfAqzxUGOuw9XP9y8tCJGgJUEr_dKSSctsf_HCtHq5Ge48IsMAdZD0GEf1Dd6BEWfga50csajRPS5qFMk_-OUunJHQtbIGFUvMF3MLj5bc5dPdrsWGGUtQ6cIj8PXzfLDYzhKG_-3grhMF-6xBc8m0caC7SZj-Au1xczRqlJzFN5jiLE2i_1e-PqadLETrBEBoTAkCMf86X1DxkWZnBtnIye9vpT2MFfv9dSJwULyxOZTXEP_0ecpQczz6-0TesNKr2gtf-M1IGnDfpJLnArMuRlu-zT5NqTIB1_HcrUfhZFd0jzVGRkEMYSylMigpa4DgGu06mEBuf0oCgV_cQRXqQn9tdlHPGYutqoWcry06hAezljTayBy5ZPTorgUeCRpUdgxWaZ8gil7KFN7r6vxD6bTz12DJ7mkqZzY964MRwZBmlfJ7kn27ZCTLJ5wq2ajZ9OVqDg2Lev65TV4nBljQvtLG77RE-TbmOxmKSl-O2mg9zvTCMDLpw-kbEHcG7txMGMRvoULwQzrFFZ5-_p7FLlDBSpHpIysvl0ESa7sRl7aoqIpNP887ZP9wyDOE0ayFOEYJAk7id0RXB6lnk5TmDCM0bzEYS2RRi9ZdwKsxcRZVxp9MI8ZsTdZIV_tzYHVNzz2MWNHG218UbmRdhF12eg_SDcCHSWzpJy2K4co5_LyelRuUcvFnkyWeIz-kjUeWs5aKt6t6dipwTTbJl8vhYSVnGvbFEUeFkmGicAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -3425,10 +3426,10 @@
     {
       "name": "a track whose credits are empty: invalid",
       "record": {
-        "id": "bafkreifdrvdkabedsmq4e7n3t5ewvdyo4hffdqgp7qtivt5w6wc6slorty",
+        "id": "bafkreiesz77ca3lvvxkaoxvnn5ouo6kx6f3oj4vbjt4x6wi5hqo3jddic4",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm",
+        "kind": "bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm",
         "published": "2025-12-07T00:06:43.802Z",
         "updated": "2025-12-07T00:06:43.802Z",
         "slot": "t2nocreditsxa",
@@ -3443,7 +3444,7 @@
             "durationMs": 252000
           }
         },
-        "sig": "OTHriOfSUehhw2JLKNEBfhPBPoECEiGNeqtbQtegfiDXYLqhHbxsK0bfPFF9c-Chs_tCcSKOobiQj7ZGdSFvoZEGJ6hRoUmqZxrU3iPnxQCq9iCPRwr8tprmjVjJYUqrAoXP-Hcaxs4hGUa0aRoerhZonAt8kNeIC6eRLqi0uJ09E45hW900bwbPMt6QBb8X0eHEyWqVOs5OtWQMv0cSV_7F54iiCD_fOoY6uqLdS0qmZNluRWqQZSsGgcjcs-U9gcQZa2QXMbvVFS6nBQEdbZbFPXP3SSn0GFzEtw9Kqutn5Vebru-yCHIGl8QbrMPhyGT7zlaJM2PapZIJSJzJlu-N34aosP0yEMnjGdVvzumizqRw17GGsrLplVU3mOOqt3hCWIASRQcbARH-gIRUJhJkhXuPrtFVI53lkPr50RKMxsJM6xVpqyKK8izsNTS2VTwkadNEyCHc9jWDLI-UfoW-2XaStz5m-0XTU_MFadbGSVplkz71JsG_fXJu-iFRbWecoyVVh07z7NF2g1jQ3Uqg2tRTTve_ApMsXUd3_cYOYvDqInimykrMYkZFlOOhxTF5xpv6Hhs6K7znJW_BydiHyqoTwXohEDdBUISnCYLGyVkxzROzapX4YFZfoYSHsg2D59DN4rLvGiqxZhkvemEIH4VqCZdhNRKm813Q1W9Qqfrw4mZ3EA0d7qOGKLJklrmYJ736lEdH3HPTVz9hbPlAlLn7H9TUZ6rd7o4ZOWLpCzf6ea1nW-OpfU-RS5eiQQXKNmSfN6x7ZRHC5FU2ggmvgjiY_BsXamK-jRlgUKWIO_eKICkucUw7qCN5GbJYcK3Ke4hoI0ibG6axcvBG6pEpSy1rj3J08MK1i_Z7B4dJ4AAAAAAAAAAA"
+        "sig": "OVKNE_E9SYOaT_7e7BPK2RXMoLMLhfKsNLaDWDuXGEy0fC4gUilDHzTw8Hf09d0Y11Ek1OvVlZCDP79Z5APNONxA8prfspedR63Okqxx4EOrCZWb_b_nCtofjn1CELkbxwtM5jNLc4SiMFLkmye-Z7ZWyFb_HFxfqCrfYZrZmneFb3CZ3a7_vtGmBkTT48m-kkLd6Zhnb-5vjy8DMvVb8qSv3eS6WrL8R-NZwke5CA9LgHyOOHZ8VgxS_uYS5DFa4DX6q1R2JRZ1d9VbHqH7zVHhrM5kcxc_noEryDHY60ss-Nzp1C-_BoWSP0ZNF0SLG7v87-BJZhCpzEozN2faQZiKyo6FxElRWW2RJisxTI85L7qszR-tvCI1pGRT0a1IJ083IXeRT6feZHcxRKCzPKnhhb7lY0wkGb5JcYlVhjk50G2Q0p_KwOvRRUNlDnFUREujNjFOo5lkaycpP6y_djuSSosNz9No4XkdMVtwsHE0EmJ8MWy5HRhOtEMJgdezDn-XKshuc_DNhVWezOzartTjfQVYLVtMAsyUS3q33kwXAGqQHFcWK34NhdNFoyBwej1v96Q25iEKz7nYS65zoIkbdomseEp-FRfoQAg5f0e4RjExmBpGldboQTuunEyXSVtVHOdx2EHJRVDsNiHXjH7kzh038-rke3oIuv9qbqTb-S7-G6il5W02VIMuiu4StgVygPVhc7cU_Zjt5rM6dSvxOab1OEg-TFrgoOt9ahQS4Sm9EGxKtpHHHnh6hxidOnjkTeDbVbzMKaxFHX9ssfTGI4h0LXrhHX08jpU5TRnpFkE-wyyXS1tzk1ohrqONmMSYVOMtn6Bm3r8V7biRXfuKsdyKvLDuPAXXihAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -3455,10 +3456,10 @@
     {
       "name": "a track whose audio is only a URL: invalid",
       "record": {
-        "id": "bafkreigm7j2ighgziu6dzi4yinv7zwp74ovu6qrzukpn7ghfrf3mjoyhse",
+        "id": "bafkreigxdzgofwy2jgstvx56zrlwncvdtcqvrshpkmbdyj5gt77dkfhqwe",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
-        "kind": "bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm",
+        "kind": "bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm",
         "published": "2025-12-07T00:06:43.803Z",
         "updated": "2025-12-07T00:06:43.803Z",
         "slot": "t2nohashxyzab",
@@ -3473,7 +3474,7 @@
             "url": "https://files.example.com/hum.ogg"
           }
         },
-        "sig": "Ofhwp6Q0sDnCy8SYmLVP7fB1qsXjqZiiz6N17UV88NsIC6f_vOfdKBIe8y2vUS51duR7s-c8dEeKcoNds27-Q2SOe3SoMw8DQVsCJZDCY9LKUISF8XMv19dTCJF3dFHFJvCVQLiy3eajf7ji8TKo3NzCNlMZTTsW9bvQNl15yIgmb5yprxDIbMCEbMj3SZ6eGfYFX4Oxk71l5vkxwgg7yzhAr7iMok3g2cx3dKrdLvQ9rucynMnOvhJeNJVIlB3HwVqVWfguHnO5cswRatO3GFd2KMwqFxF9eLG9DFSYQAt8-ULL6KiZr4NFtTHzOmJXr-jIkdNoaXNZ0z0N-ql-J3u3pqWh6VWPlcSpMP3-audG6_ZaSp6VNU7rzFMY6tFvbooM_fCR-kslCa4lSgOq_LmZvB1gt1o7E5NFCM5AjoM-6BH805LH1uFoOrckagxrB9sjjOsLtvCsMPI1UEZi6hLI0xWkSY0mqYp6udUXPy9GkPtm9J3fih-sILntEidAmVRzbZ9Hft94X7Yh4CTPm3RGHjcIsjHFdRLSkT1EEo8Irbc71hCl_y5RkkqkODATO969KWShzq2teo_SXxqJ-1DCkG4ruDl62NayaLZr0QEsNvz3eoN7iCSI3HZizPpmFfoTNeuWXEc6GWbjU-3MzjCoe2k0LGyqCSvCsNrK-5JpjUS84Ny4PoUhiC-0nnTVzrasBMZUTcY83OlMihc21ZYHMeTvp1rEsK2_rnX9hfVmUDNqu3e0RQrRHzFyyQr63PJy-ns3I1LfZhnlPqxFOBi39QJQuzFsOQs-McY4lz922puhMRWTBNF7b9gTBvTmpxybq34qvBnY-r1MnRnZfrsejE4dOzZ1ktmBVKNsIxMAAAAAAAAAAAAA"
+        "sig": "ORLz2rjmOm2DUdXLdx53buH8nb6K1XlQo0osHaY-BpuFFz1i1rrrROmXhjZ_6mJK9CAtJy_KgZUlapZCXFgyA4WJPrU1qfj7ZJNDxq9jP3_918fLp2Otcyjvi_ioMbTYU4nPhECxeuOhj-TWM_7sTP6WabKEqkszMj0ET79qkMzMZwpJCsDDebOI7odBQKOWDyVqpR6nFWx7GM52PzIYglSJcLz_Ry9EaqWJBC1GWWJIf3pYnv1lSubE0zuXT1pK_ug9r0WLBTeaKwy7Tz_OOFYld0OV5u_E_5URKW9mB7h7erWmxaxhFVTZRKF2oAiCFuU_sIMomrjoxzeCxVGvEXYF8tCpnrXnl3eZk3PAPDoqiQFxfhGXxoaAoRPNBKq_fV-oS_yyAjWURrd7AdWpDRN-RY2LDwkTVRxnCcph2nqsbDEo0Wc6kT_PSYtyIobqNEZ07fpWacqvShDuEEojQaSon_iiXSyr9V4P4SB-XdjZGbhlUP_8D0L757JVbbTnYcjnoHXMd4zNJFCmrw8F-8SLDnEQcc9VzM5bG0aGzyJE1RXT3VuCIc4Bji8X7244Thk3LYp6yBpf_zGu09sno3rh8YnDT2mFRnyp3JE3amTkdLHmSKQZ37LBBioW2zlnO0HiNSc2qKBN4gwTYwFsk3aAnP0zudXWlI7KziNow3A-C60JgjKUAvXFWFtOBo6AgO0Vu4kWUODLDykt39CrW_SpD4i-Wl98AOFls9aaXapusq4JWkkxmLCxg09FYtfqeRZt28e-OtGePMpX40NfbDxs8_mebzpa_Udm43Tw7WXYpnaYZJRyws3l2lrUUXt1sEeiGxNDqfGcq3j4NCc_h0_IJUWDYE63jXvD9nqn6DwAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": false,
@@ -4253,7 +4254,7 @@
     {
       "name": "what Heidi is listening to, until the song ends: valid",
       "record": {
-        "id": "bafkreiec67gnqxfvd5ktjkzwuu7tdmvfwcwkejuksbo6rle33fpgu7irfi",
+        "id": "bafkreibmlniattkybaqtis4z2byi52bn5nspsfkbm7t4za4ztq34cku2yq",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
         "kind": "bafkreieyp473rs3aqowlw4koawwt6tnoelbgo2oqryw7ynujh4ks3su7am",
@@ -4263,9 +4264,9 @@
         "expires": "2025-12-07T00:10:55.849Z",
         "body": {
           "content": "Snow on the line",
-          "quote": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreid3zsruwlumh5ce7jl2hyx4ewjiytjjuf7an7yxbrrjvvzxhh2enm/r5mkw3ztq2yha"
+          "quote": "ankh:did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g/bafkreie66yuls5kkvvrl6awfq7glx54veu2jexjbjexf3mldyswtxx5bpm/r5mkw3ztq2yha"
         },
-        "sig": "OdfiizA3SfHJeCi4qU3T31rqif_mYS8UlxVFx43V6D3NvaShkjSxj4AzXEv0oPH0KAh8F7no1JwatRjDQBxX6yO2W-FZCRQmMvwzvs9_cichicPvMIXv9PG4LUFY7K45obomfsdFL117KXWKgNXBNIqMBi1pZ_CslRJIwVDbZM5Vm-ENnhTy6GO6lfuB0stHukPEiVtwsSjwsHraQ0lciUn-2loriGEIkKoQ_YFbWxlNwu0Dy8QU7v4bs33GX-3TBk6oyxkoNkDm9TXO3J1k47lxIZOipczzBN4x8aOA2Go5TLa3iKp2VBtCF4ZdkomqANSwtd4rBHJd-tHO8kfwyLP_DVvv1eoMtKczRzzWqsczc1HgvIn-2YknO6kcqT9PpnhdNKxtsQcbMMpgwmRm3CdSDmE1cKWPjGtgyW4hr7HjlJoTBsn9SNPEIxw6K9cBzER9WDo-oK1Al29UQYiNTVOMQsTfn3d_ubFM2JMhJt4aa1cu0zt9dV4X7jGgVhliIJW3cf1iLYShWLlQR17xEsMbWEaZ18uk1CokcLI5SSvY5jKc_bp7F2FT66S9zDwYLqIS3kc_EMM_zZPNkRw8m6D5OYj9GbaioyRKYZyZcRW9Mly5vQ6eiYooyj0MbKnqHS1tgjJqXkSSRrhWFem6EKnsO26KGgNmpmMNjr0Iw-Cp7TwpVkYSXvqQPTMW5pVgcYozMZU2eGu_kkSJT1aNBhKLiFn3scQUgnItCKEjK_HWHbvAFErCc4RdeNned1YKYB9dknhKGLCQJpGYYySC4m98_F41OH7b26lo3CPvn2N3S8Y7764TAsD9VbMFM0XTSfWjeWt8JG-WMcSIvjEsJlm1NmY1DzyN5mocQLcQ0kN3IAAAAAAAAAAA"
+        "sig": "OaEFNxWw5BHhIQpL8jKahBBSLZMIskFDMCg2T6dQeaeoUln9ZZtyU-yBTGcfFEl-o0f2EnQ_05lgSPvyV-A3Rs2paMxpVIJoUWZQR67MjxEJMIkVfu-YxzcPntMk3esZ5qvbYaGZHm4nd1C-YbOT7W7JQtyY9vIFZMkvy8O1Cdebg57hf5ZMuormZuXzWLLc12ke1DNwyaiaJS-D7cGkHtfvqaZr0YsOD76C4UWv4P5yGOQMWyRbaj_FeShJQbODlznpu5L91_4-LYRlCrI3k4vQGfN9ssLvq5WFIsOzFUYVONyrBlkga5mMrLGl2CczbKXwa8w00rv5yPqnX56K1YNPkd2z4mVOZcNi2_vQNxENXWeO11XxIOv7n3ghmPllSIa28Ev9IM3fEMTSVpBhoZHMJ8J2gmIRFtsaRT3LS5-Q3PajefJRk8gsJC9p0q9ld9KYBYkVe1UE-pHCyLeHWjbXllkzcU-875w75a5WOhNLto_1BDAPhge5iNf77H1smwpk2g6XoL3B8lz-0dC3SHPEtoiVIaToyrxyDBQ9EU_i3_1o90ZEq8kRYojIknMeXzVllOVLZSy4gqY9DL8tkbfv5KKt9g7LZ5IT1vkBei5KjY71v5i7m5oq4VZ-a8XNjN0H193C3CL5ewyVqNvrEIY1GMXpmxf0hpjYSl0i7deYy_1Dq_TvNxPsrNl2lEWJd-ZhHEh3u9-pVfjDiG7FOk2RqzPBn_L1EwU7lUzfcL-R7TcmQPMiBWGeblZqJznBMfbXCRAg_jbmMs7eXg9v1_2Jb7AH7FUxdhaDmz7MvgytaTCbK4S3lRN0NLXsJx1uElnLrbKR8KeyqNK8mF2h7Eb02MuJKRJI1vfBNtH4HqgAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,

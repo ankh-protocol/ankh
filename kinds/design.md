@@ -67,8 +67,8 @@ In short:
     not fit a slot.
   - If there's one for each target in each place, it's made `from` both: a [Standing](standing.md).
 
-- **Several things that belong together go in one record**, as the songs of an [Album](album.md) and what's on
-  a [List](list.md) do: it comes whole, in its order, with one signature. Each has a record of its own only if
+- **Several things that belong together go in one record**, as what's on a [List](list.md) and
+  the emoji of an [Emoji pack](emoji-pack.md) do: it comes whole, in its order, with one signature. Each has a record of its own only if
   they're many without end, or change all the time from several devices, as with a [Follow](follow.md).
 
 | Pattern | Slot | Examples |

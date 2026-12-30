@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, BADGE_KIND, CALENDAR_EVENT_KIND, ISSUE_KIND, kindOf, LIST_KIND, LIVE_STREAM_KIND, MESSAGE_KIND, PODCAST_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, BADGE_KIND, CALENDAR_EVENT_KIND, ISSUE_KIND, kindOf, LIST_KIND, LIVE_STREAM_KIND, MESSAGE_KIND, MUSIC_TRACK_KIND, PODCAST_KIND, POST_KIND, publishOf, REPOSITORY_KIND } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 import { pages, partOf } from './site';
@@ -71,7 +71,7 @@ const STARTS: Record<string, Start> = {
   'live-stream': { body: { title: 'Sunset from the ridge', summary: 'A camera, a thermos, and whoever walks by.', start: '2027-01-20T15:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], topics: ['mountains'] } },
   'live-chat-message': { body: { stream: formatAddress(IVY, LIVE_STREAM_KIND, 'm4xqz7wtk2rna'), content: 'Is that a fox?' } },
   'music-track': { body: { title: 'Snow on the line', credits: [{ name: 'Ivy Moss', role: 'artist', uri: IVY }], audio: SOUND, image: COVER, topics: ['folk'] } },
-  album: { slot: 'snow', body: { title: 'Snow', credits: [{ name: 'Ivy Moss', role: 'artist', uri: IVY }], tracks: [{ title: 'Snow on the line', audio: SOUND }], image: COVER, topics: ['folk'] } },
+  'music-album': { slot: 'snow', body: { title: 'Snow', credits: [{ name: 'Ivy Moss', role: 'artist', uri: IVY }], tracks: [formatAddress(IVY, MUSIC_TRACK_KIND, 'r5mkw3ztq2yha')], image: COVER, topics: ['folk'] } },
   podcast: { slot: 'above-the-trees', body: { title: 'Above the trees', summary: 'People who live where nothing grows, and why.', image: COVER, credits: [{ name: 'Heidi', role: 'host', uri: YOU }], languages: ['en'] } },
   'podcast-episode': { body: { podcast: `ankh:${YOU}/${PODCAST_KIND}/above-the-trees`, title: 'The last hut before the pass', season: 1, number: 7, audio: SOUND } },
   publication: { slot: 'huts-of-the-high-alps', body: { title: 'Huts of the high Alps', credits: [{ name: 'Heidi', role: 'author', uri: YOU }], files: [{ name: 'huts.epub', url: 'https://files.example.com/huts.epub', type: 'application/epub+zip', cid: FILE, size: 6_291_456 }], identifiers: [ISBN], languages: ['en'] } },

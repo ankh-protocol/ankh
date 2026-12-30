@@ -293,7 +293,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `account-check` | Whether an account is an identity's, as someone found | [Account check](../kinds/account-check.md) |
-| `album` | Songs that came out together | [Album](../kinds/album.md) |
 | `app` | A program people use | [App](../kinds/app.md) |
 | `app-release` | One version of an app | [App release](../kinds/app-release.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
@@ -325,6 +324,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `live-stream` | Something shown as it happens | [Live stream](../kinds/live-stream.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
+| `music-album` | Music that came out together | [Music album](../kinds/music-album.md) |
 | `music-track` | A song, or another piece of music | [Music track](../kinds/music-track.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
 | `muted-words` | Words and topics someone wants to see no more of | [Muted words](../kinds/muted-words.md) |

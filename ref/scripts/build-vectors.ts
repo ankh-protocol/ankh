@@ -58,7 +58,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'label', 'poll', 'poll-vote', 'calendar-event', 'rsvp', 'tip', 'user-status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-chat-message', 'music-track', 'album', 'podcast', 'podcast-episode', 'publication', 'torrent', 'review', 'classified-ad', 'fundraiser'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'account-check', 'known-accounts', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'list', 'label', 'poll', 'poll-vote', 'calendar-event', 'rsvp', 'tip', 'user-status', 'topic-follow', 'highlight', 'emoji-pack', 'quick-reactions', 'badge', 'badge-award', 'live-stream', 'live-chat-message', 'music-track', 'music-album', 'podcast', 'podcast-episode', 'publication', 'torrent', 'review', 'classified-ad', 'fundraiser'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -108,7 +108,7 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'live-stream': ALL_DEFINITIONS['live-stream']!,
   'live-chat-message': ALL_DEFINITIONS['live-chat-message']!,
   'music-track': ALL_DEFINITIONS['music-track']!,
-  album: ALL_DEFINITIONS.album!,
+  'music-album': ALL_DEFINITIONS['music-album']!,
   podcast: ALL_DEFINITIONS.podcast!,
   'podcast-episode': ALL_DEFINITIONS['podcast-episode']!,
   publication: ALL_DEFINITIONS.publication!,
@@ -1398,8 +1398,9 @@ function keyVectors() {
     { name: 'a tip that doesn\'t say to whom: invalid', record: regular(1, { at: 403_744, kind: K.tip, body: { subject: ivyPostAddress, paid: { amount: 500, currency: 'USD' } } }) },
     // To hear, watch and read.
     { name: 'a track, with who made it and what it may be used for: valid', record: track },
-    { name: 'an album, with a guest on one of its songs, and the song that\'s out by itself: valid', record: own('album', 403_808, 'snow', { title: 'Snow', credits: [{ name: 'Ivy Moss', role: 'artist', uri: ivy.identity }], tracks: [{ title: 'Snow on the line', audio: sound }, { title: 'Thaw', audio: { ...sound, ...mediaFile('thaw.ogg', 'audio/ogg', 3_904_512) }, credits: [{ name: 'Ivy Moss', role: 'artist', uri: ivy.identity }, { name: 'Heidi', role: 'artist', uri: id }] }], image: cover, topics: ['folk'] }) },
-    { name: 'an album with nothing on it: invalid', record: own('album', 403_809, 'silence', { title: 'Silence', credits: [{ name: 'Heidi' }], tracks: [] }) },
+    { name: 'an album, with a track that nobody has any more: valid', record: own('music-album', 403_808, 'snow', { title: 'Snow', credits: [{ name: 'Ivy Moss', role: 'artist', uri: ivy.identity }], tracks: [uriOf(track), formatAddress(id, K['music-track'], 'p4hvz6yjc2rna')], image: cover, topics: ['folk'] }) },
+    { name: 'an album with a track on it twice: invalid', record: own('music-album', 403_808, 'twice', { title: 'Twice', credits: [{ name: 'Heidi' }], tracks: [uriOf(track), uriOf(track)] }) },
+    { name: 'an album with nothing on it: invalid', record: own('music-album', 403_809, 'silence', { title: 'Silence', credits: [{ name: 'Heidi' }], tracks: [] }) },
     { name: 'a track whose credits are empty: invalid', record: own('music-track', 403_802, 't2nocreditsxa', { title: 'Hum', credits: [], audio: sound }) },
     { name: 'a track whose audio is only a URL: invalid', record: own('music-track', 403_803, 't2nohashxyzab', { title: 'Hum', credits: [{ name: 'Heidi' }], audio: { url: 'https://files.example.com/hum.ogg' } }) },
     { name: 'a podcast: valid', record: podcast },
@@ -1849,8 +1850,8 @@ function keyVectors() {
     // Kinds that others' records are joined to.
     { name: 'the lists that Ivy is on', query: { where: { kind: K.list, 'body.items.subject': ivy.identity } } },
     { name: 'a playlist with the tracks on it', query: { where: { kind: K.list, author: id, slot: 'road-trip' }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.items.subject' } } } }] } },
-    { name: 'the album that a track is on, by its sound', query: { where: { kind: K.album, 'body.tracks.audio.cid': sound.cid } } },
-    { name: 'albums as someone types the name of a song on them', query: { where: { kind: K.album, 'body.tracks.title': { $prefix: 'tha' } } } },
+    { name: 'the albums that a track is on', query: { where: { kind: K['music-album'], 'body.tracks': formatAddress(id, K['music-track'], 'r5mkw3ztq2yha') } } },
+    { name: 'an album with its tracks', query: { where: { kind: K['music-album'], author: id, slot: 'snow' }, include: [{ where: { 'meta.uri': { $in: { $select: 'body.tracks' } } } }] } },
     { name: 'posts by the people on a list', query: { where: { kind: K.post, author: { $in: { $from: { kind: K.list, author: id, slot: 'cryptographers' }, $select: 'body.items.subject' } } } } },
     { name: 'votes for a poll\'s second option', query: { where: { kind: K['poll-vote'], 'body.choices': 1 } } },
     { name: 'events on from the 17th up to the 26th, the first first: one without an end too, but not one over by then', query: { where: { kind: K['calendar-event'], 'body.start': { $lt: '2027-01-26T00:00:00.000Z' }, $or: [{ 'body.end': { $gt: '2027-01-17T00:00:00.000Z' } }, { 'body.start': { $gte: '2027-01-17T00:00:00.000Z' } }] }, sort: { 'body.start': 1 } } },

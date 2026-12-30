@@ -3509,11 +3509,10 @@ roles and URIs, and `identifiers`, the URIs that the same thing has elsewhere**
 - Both are claims. A registry that settled them would need someone to run it, and to be
   asked.
 
-**An `album` has its songs in it, and is no list of tracks** ([Album](../kinds/album.md)). It's made once, by one
-artist, and heard in its order, so one record that comes whole is all there is to get. A song that's out by itself
-too is there twice, which costs a few hundred bytes, as the sound is one file. The cost: a song on an album has no
-address, so what people say of it goes by the recording's page elsewhere, or by a track that the artist
-publishes too.
+**A `music-album` names its tracks, in one record** ([Music album](../kinds/music-album.md)). It has what a list
+hasn't: who made it, when it came out, and how it may be used. Its name says music, as there are albums of
+photos too. Rejected: an album with the songs in it. It would be all there is to get, but a song on it would
+have no address, and people share, like and collect single songs.
 
 **A playlist, a magazine and a shelf are lists.** Theirs are things that others made, or that are out by
 themselves. Trailers, which Nostr has a kind for, are episodes that say so.

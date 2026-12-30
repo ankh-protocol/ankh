@@ -1380,10 +1380,7 @@ export const LIVE_CHAT_MESSAGE_DEFINITION: Definition = {
 const AUDIO: Type = media('public').variants!.audio!;
 const VIDEO: Type = media('public').variants!.video!;
 
-/** Music's `audio`. Its `cid` is indexed, so a song by itself and the album it's on are found from each other. */
-const MUSIC: Type = { ...AUDIO, fields: { ...AUDIO.fields, cid: { type: 'cid', index: ['exact'] } } };
-
-/** kinds/music-track.md: a song, or another piece of music, that came out by itself. */
+/** kinds/music-track.md: a song, or another piece of music. */
 export const MUSIC_TRACK_DEFINITION: Definition = {
   name: 'music-track',
   slot: RANDOM_SLOT,
@@ -1393,7 +1390,7 @@ export const MUSIC_TRACK_DEFINITION: Definition = {
     fields: {
       title: TITLE,
       credits: { ...CREDITS, min: 1 },
-      audio: MUSIC,
+      audio: AUDIO,
       image: { type: 'ref', to: 'image' },
       content: MARKDOWN,
       released: { type: 'timestamp', index: ['exact', 'sort'] },
@@ -1410,9 +1407,9 @@ export const MUSIC_TRACK_DEFINITION: Definition = {
   },
 };
 
-/** kinds/album.md: songs that came out together, all in one record, in their order. */
-export const ALBUM_DEFINITION: Definition = {
-  name: 'album',
+/** kinds/music-album.md: the tracks that came out together, in their order. */
+export const MUSIC_ALBUM_DEFINITION: Definition = {
+  name: 'music-album',
   slot: NAMED_SLOT,
   types: { image: image('public') },
   body: {
@@ -1420,16 +1417,7 @@ export const ALBUM_DEFINITION: Definition = {
     fields: {
       title: TITLE,
       credits: { ...CREDITS, min: 1 },
-      tracks: {
-        type: 'array',
-        of: {
-          type: 'object',
-          fields: { title: TITLE, audio: MUSIC, credits: { ...CREDITS, min: 1 }, identifiers: IDENTIFIERS, labels: LABELS },
-          required: ['title', 'audio'],
-        },
-        min: 1,
-        max: 200,
-      },
+      tracks: { type: 'array', of: { type: 'address' }, min: 1, max: 200, unique: true, index: ['exact'] },
       image: { type: 'ref', to: 'image' },
       content: MARKDOWN,
       released: { type: 'timestamp', index: ['exact', 'sort'] },
@@ -1975,7 +1963,7 @@ export const RSVP_KIND = kindOf(RSVP_DEFINITION);
 export const LIVE_STREAM_KIND = kindOf(LIVE_STREAM_DEFINITION);
 export const LIVE_CHAT_MESSAGE_KIND = kindOf(LIVE_CHAT_MESSAGE_DEFINITION);
 export const MUSIC_TRACK_KIND = kindOf(MUSIC_TRACK_DEFINITION);
-export const ALBUM_KIND = kindOf(ALBUM_DEFINITION);
+export const MUSIC_ALBUM_KIND = kindOf(MUSIC_ALBUM_DEFINITION);
 export const PODCAST_KIND = kindOf(PODCAST_DEFINITION);
 export const PODCAST_EPISODE_KIND = kindOf(PODCAST_EPISODE_DEFINITION);
 export const PUBLICATION_KIND = kindOf(PUBLICATION_DEFINITION);
@@ -2050,7 +2038,7 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'live-stream': LIVE_STREAM_DEFINITION,
   'live-chat-message': LIVE_CHAT_MESSAGE_DEFINITION,
   'music-track': MUSIC_TRACK_DEFINITION,
-  album: ALBUM_DEFINITION,
+  'music-album': MUSIC_ALBUM_DEFINITION,
   podcast: PODCAST_DEFINITION,
   'podcast-episode': PODCAST_EPISODE_DEFINITION,
   publication: PUBLICATION_DEFINITION,
