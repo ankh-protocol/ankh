@@ -63,7 +63,10 @@ export const SIGNS = {
   O24: ['𓉴', 'A pyramid, with a wall round it'],
   O26: ['𓉸', 'A stela: a stone to be read'],
   O28: ['𓉺', 'A column'],
+  O31: ['𓉿', 'A door'],
   O32: ['𓊀', 'A gateway'],
+  O34: ['𓊃', 'The bolt of a door'],
+  O49: ['𓊖', 'A town, where roads cross'],
   O51: ['𓊚', 'Grain heaped on a raised floor: a granary'],
   P2: ['𓊝', 'A ship under sail'],
   P3: ['𓊞', 'The sacred boat, which carried the sun'],
@@ -76,6 +79,7 @@ export const SIGNS = {
   S5: ['𓋖', 'The double crown'],
   S12: ['𓋞', 'A collar of beads: gold'],
   S19: ['𓋨', 'A seal on its cord'],
+  S20: ['𓋩', 'A seal, on a string of beads'],
   S24: ['𓋭', 'A knot, tied in a girdle'],
   S34: ['𓋹', 'The ankh: life'],
   S38: ['𓋾', 'A crook: to rule'],
@@ -91,6 +95,7 @@ export const SIGNS = {
   V10: ['𓍷', 'A cartouche, the ring round a name'],
   V12: ['𓍼', 'A string, tied'],
   V17: ['𓎃', 'A herdsman’s shelter, rolled up: protection'],
+  V29: ['𓎝', 'A swab of fiber: to wipe'],
   V33: ['𓎤', 'A bag of linen, tied'],
   V39: ['𓎬', 'The knot of Isis, worn for protection'],
   W1: ['𓎯', 'A jar of oil, sealed'],
@@ -102,6 +107,7 @@ export const SIGNS = {
   Y5: ['𓏠', 'A game of senet, with its pieces'],
   Y7: ['𓏢', 'A harp'],
   Y8: ['𓏣', 'A sistrum, shaken to wake the gods'],
+  Z9: ['𓏴', 'Two sticks, crossed: to break'],
 } as const;
 
 export type SignName = keyof typeof SIGNS;

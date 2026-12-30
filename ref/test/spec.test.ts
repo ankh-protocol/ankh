@@ -9,7 +9,7 @@ import { createFileSecret } from '../src/files.ts';
 import { ERROR_STATUS } from '../src/http.ts';
 import { LIMIT_FLOORS } from '../src/info.ts';
 import { compilePattern } from '../src/iregexp.ts';
-import { ALL_DEFINITIONS, checkDefinition, checkValue, DEFINITION_SCHEMA, kindOf, MIN_SEALED, PROTOCOL_DEFINITIONS, publishOf, STANDARD_DEFINITIONS, TYPE_NAMES, type Definition, type Type } from '../src/kinds.ts';
+import { ALL_DEFINITIONS, checkDefinition, checkValue, DEFINITION_SCHEMA, kindOf, MIN_SEALED, PROTOCOL_DEFINITIONS, publishOf, TYPE_NAMES, type Definition, type Type } from '../src/kinds.ts';
 import { CORE_META } from '../src/query.ts';
 import { MEMBERS } from '../src/record.ts';
 import { SCHEMAS } from '../src/schemas.ts';
@@ -55,8 +55,10 @@ function patternsIn(x: unknown, out: string[] = []): string[] {
 
 test('every definition in the spec is valid, and the ones it defines are this implementation\'s', () => {
   const found = files.flatMap((f) => blocks(f).map((b) => b.json).filter(isDefinition).map((d) => ({ f, d })));
-  // Each of this repository's kinds is written out once.
-  assert.deepEqual(found.map(({ d }) => d.name).filter((n) => n in ALL_DEFINITIONS).sort(), Object.keys(ALL_DEFINITIONS).sort());
+  // Each of this repository's kinds is written out once, on its page, and the protocol's own in their chapters too.
+  const defined = (dir: string) => found.filter(({ f, d }) => f.startsWith(dir) && d.name in ALL_DEFINITIONS).map(({ f, d }) => [d.name, f] as const);
+  assert.deepEqual(defined('kinds/').sort(), Object.keys(ALL_DEFINITIONS).map((n) => [n, `kinds/${n}.md`]).sort());
+  assert.deepEqual(defined('spec/').map(([n]) => n).sort(), Object.keys(PROTOCOL_DEFINITIONS).sort());
   for (const { f, d } of found) {
     assert.doesNotThrow(() => checkDefinition(d), `${f}: ${d.name}`);
     const mine = ALL_DEFINITIONS[d.name];
@@ -178,27 +180,25 @@ test('every example of a record is of its kind, but for what it shortens', () =>
   assert.deepEqual([...seen].sort(), Object.keys(ALL_DEFINITIONS).sort());
 });
 
-test('All kinds lists the kinds there are, and each standard one has a page with the fields of its definition (kinds/README.md)', () => {
-  const index = read('kinds/README.md');
-  const [standard, protocol] = index.split("\n## The protocol's kinds\n") as [string, string];
-  assert.deepEqual([...protocol.matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]), Object.keys(PROTOCOL_DEFINITIONS));
-  const rows = [...standard.matchAll(/^\| \[`([a-z-]+)`\]\(([a-z-]+)\.md\) \| .* \| (.*) \|$/gm)];
-  assert.deepEqual(rows.map((m) => m[1]), Object.keys(STANDARD_DEFINITIONS));
+test('All kinds lists the kinds there are, and each has a page with the fields of its definition (kinds/README.md)', () => {
+  const index = read('kinds/README.md').split('\n## Making your own\n')[0]!;
+  const rows = [...index.matchAll(/^\| \[`([a-z-]+)`\]\(([a-z-]+)\.md\) \| .* \| (.*) \|$/gm)];
+  assert.deepEqual(rows.map((m) => m[1]), Object.keys(ALL_DEFINITIONS));
   for (const [, name, page, readers] of rows) {
     assert.equal(page, name);
-    const d = STANDARD_DEFINITIONS[name!]!;
+    const d = ALL_DEFINITIONS[name!]!;
     const hidden = d.readers !== undefined || publishOf(d) === 'refuse' || /"type":"(encrypted|sealed|ciphertext)"/.test(JSON.stringify(d.body));
     assert.equal(readers !== 'everyone', hidden, `who reads a ${name}`);
   }
   // The site has them in the same groups.
-  const groups = [...standard.matchAll(/^(?:## (.+)|\| \[`([a-z-]+)`\].*)$/gm)].map((m) => m[1] ?? m[2]!);
+  const groups = [...index.matchAll(/^(?:## (.+)|\| \[`([a-z-]+)`\].*)$/gm)].map((m) => m[1] ?? m[2]!);
   const site = read('site/src/site.ts');
   const contents = site.slice(site.indexOf(`{ part: '${groups[0]}'`), site.indexOf("name: 'Guides'"));
   assert.deepEqual([...contents.matchAll(/part: '([^']+)'|kind\('([a-z-]+)'/g)].map((m) => m[1] ?? m[2]!), groups);
   const own = read('spec/03-definitions.md');
-  assert.deepEqual([...own.slice(own.indexOf('## 9. ')).matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]), Object.keys(PROTOCOL_DEFINITIONS));
+  assert.deepEqual([...own.slice(own.indexOf('## 9. ')).matchAll(/^\| \[`([a-z-]+)`\]/gm)].map((m) => m[1]), Object.keys(PROTOCOL_DEFINITIONS));
 
-  for (const [name, d] of Object.entries(STANDARD_DEFINITIONS)) {
+  for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     const page = read(`kinds/${name}.md`);
     // Its fields, each once, and whether it's required.
     const at = page.indexOf('\n## Fields\n');

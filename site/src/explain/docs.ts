@@ -118,35 +118,12 @@ function tables(src: string, text: string): Map<string, Map<string, Meaning>> {
   return out;
 }
 
-/** What fields without a table are. */
-const OWN: Record<string, Record<string, [string, string]>> = {
-  deletion: {
-    ids: ['Regular records to delete, by id.', 'spec/04-versions.md#5-deletion'],
-    addresses: ['Addresses to delete, with every version at them.', 'spec/04-versions.md#5-deletion'],
-    content: ['Why, for people.', 'spec/04-versions.md#5-deletion'],
-  },
-  erasure: { identity: ['Whose records to delete, all of them: the author’s own.', 'spec/04-versions.md#51-deleting-everything'] },
-  homes: {
-    relays: ['The base URLs of the author’s homes, in the order to try them.', 'spec/11-homes.md#1-the-homes-record'],
-  },
-  'encryption-key': {
-    publicKey: ['The ML-KEM-768 key to encrypt to.', 'spec/06-encryption.md#1-encryption-keys'],
-    revoked: ['Don’t encrypt to it any more. `retired`: nobody should; `compromised`: someone else may have what opens it.', 'spec/06-encryption.md#1-encryption-keys'],
-  },
-};
-
 const LINKS: Record<string, string> = { url: 'The web page.', title: 'What to call it, if not its host.' };
 const FEATURES: Record<string, string> = {
   variant: 'What the range is: a mention, a link, a topic or an emoji.',
   uri: 'Whom or what it names, by URI.',
   topic: 'The hashtag, as in `topics`.',
   cid: 'Which custom emoji, by its `cid` in `emojis`.',
-};
-
-/** Where the fields of the protocol's own kinds are described. */
-const PROTOCOL: Record<string, [string, string]> = {
-  'signing-key': ['spec/01-keys.md', '4-key-records'],
-  auth: ['spec/09-authentication.md', '1-the-auth-record'],
 };
 
 function read(root: string): Docs {
@@ -207,10 +184,8 @@ function read(root: string): Docs {
     const name = path.at(-1)!;
     const inside = path.slice(0, -1);
     if (!inside.length) {
-      const mine = kind && kinds.has(kind) ? OWN[kind]?.[name] : undefined;
-      if (mine) return own(...mine);
-      const [src, heading] = (kind && PROTOCOL[kind]) || [`kinds/${kind}.md`, 'fields'];
-      return (kind && kinds.has(kind) && pages.some((p) => p.src === src) ? table(src, heading)?.get(name) : undefined) ?? shared(name);
+      const src = `kinds/${kind}.md`;
+      return (kind && kinds.has(kind) && pages.some((p) => p.src === src) ? table(src, 'fields')?.get(name) : undefined) ?? shared(name);
     }
     const parent = inside.at(-1)!;
     if (kind === 'auth' && parent === 'request') return table('spec/09-authentication.md', '4-one-request')?.get(name);

@@ -453,11 +453,32 @@ export const FACTS: Record<SignName, Facts> = {
       'The peg on top is a tenon, which held the beam above.',
     ],
   },
+  O31: {
+    read: 'Read aa: “door”. It’s put after words for opening.',
+    facts: [
+      'In the Book of the Dead, the door to the hall of judgment won’t let anyone by who can’t name it. The bolt, the posts and the threshold each ask in turn.',
+      'Tombs had false doors, carved in solid stone. Only the dead could come through, for the food left in front.',
+    ],
+  },
   O32: {
     read: 'Read seba: “gateway”.',
     facts: [
       'The words for “star” and “gateway” had the same consonants, so scribes often spelled this one with a star.',
       'Each morning a priest broke the clay seal on a god’s shrine, opened its doors, and greeted the statue inside.',
+    ],
+  },
+  O34: {
+    read: 'Read z, and later s: “bolt”.',
+    facts: [
+      'It’s one of the signs for a single sound. Z and s were two sounds at first. Once people said both alike, scribes used this and the sign of a folded cloth for either.',
+      'Priests had words to say as they opened a god’s shrine each day: “The finger of Seth is withdrawn from the Eye of Horus.”',
+    ],
+  },
+  O49: {
+    read: 'Read niut: “town”.',
+    facts: [
+      'It ends the names of towns, and of Egypt itself: Kemet, “the black land”, after the soil that the Nile left.',
+      'Thebes was often just “the Town”, as people near a big one say today. The Bible’s name for it, No, comes from that.',
     ],
   },
   O51: {
@@ -543,6 +564,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'The seal is a small carved cylinder. Rolled over wet clay, it printed its owner’s name. The king’s sealer was among the most powerful people in Egypt.',
       'The doors of the second shrine around Tutankhamun were tied shut with cord and sealed with clay. The knot was still unbroken when Howard Carter reached it, more than 3,200 years later.',
+    ],
+  },
+  S20: {
+    read: 'Read khetem: “seal”, and “to seal”.',
+    facts: [
+      'Few people could write, but anyone could own a seal. Pressed in clay, it said whose a thing was, and that nobody had opened it since.',
+      'The guards of the Valley of the Kings had one that showed a jackal over nine bound captives. It’s stamped on Tutankhamun’s tomb.',
     ],
   },
   S24: {
@@ -655,6 +683,14 @@ export const FACTS: Record<SignName, Facts> = {
       'Taweret, a hippopotamus who looked after mothers, rests her paw on one.',
     ],
   },
+  V29: {
+    read: 'Read sek: “to wipe”. Also wah: “to last”.',
+    facts: [
+      'Nobody knows why one sign wrote both.',
+      'It’s in the word for “to perish” too. The stars around the pole, which never set, were “those that don’t know perishing”, and the dead hoped to join them.',
+      'Ink came off papyrus with water, so a scribe could wipe a sheet and use it again. On some, the first text still shows.',
+    ],
+  },
   V33: {
     read: 'Often silent: put after words for linen, and for what’s kept in a bag.',
     facts: [
@@ -734,6 +770,13 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s a rattle, and its name is the sound it makes: say it aloud. It was thought to be like the rustle of papyrus, from which the goddess Hathor stepped.',
       'Its handle often has Hathor’s face, with the ears of a cow.',
       'It’s still played. Cantors shake one in the Ethiopian Orthodox Church today.',
+    ],
+  },
+  Z9: {
+    read: 'Often silent: put after words for breaking, dividing and crossing.',
+    facts: [
+      'By itself it was a number: a quarter.',
+      'Akhenaten had the name of the god Amun chiseled off monuments all over Egypt, even where it was part of his own father’s name, Amenhotep. After he died, much the same was done to his.',
     ],
   },
 };

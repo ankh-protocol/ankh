@@ -787,12 +787,12 @@ and signers do the same.
 
 | Kind | What the protocol does with it | Chapter |
 | --- | --- | --- |
-| `signing-key` | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
-| `encryption-key` | Says which key to encrypt to for an identity | [06 §1](06-encryption.md#1-encryption-keys) |
-| `deletion` | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
-| `erasure` | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |
-| `auth` | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
-| `homes` | Says which relays hold all an identity publishes | [11 §1](11-homes.md#1-the-homes-record) |
+| [`signing-key`](../kinds/signing-key.md) | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
+| [`encryption-key`](../kinds/encryption-key.md) | Says which key to encrypt to for an identity | [06 §1](06-encryption.md#1-encryption-keys) |
+| [`deletion`](../kinds/deletion.md) | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
+| [`erasure`](../kinds/erasure.md) | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |
+| [`auth`](../kinds/auth.md) | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
+| [`homes`](../kinds/homes.md) | Says which relays hold all an identity publishes | [11 §1](11-homes.md#1-the-homes-record) |
 
 Relays MUST ship with them ([07 §4](07-relays.md#4-kinds)). **All other kinds
 are outside the protocol**, even those these documents define: nothing in it

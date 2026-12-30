@@ -4,9 +4,24 @@ A **kind** is the hash of a definition ([03](../spec/03-definitions.md)), so
 anyone can make one, and nobody has to register it. These are the kinds
 defined here, by what they're for.
 
-Nothing in the protocol depends on them, but for [its own](#the-protocols-kinds): relays and
-signers treat them as they do anyone's. An app that does what one of them is
-for SHOULD use it, so that apps can read what others write.
+An app that does what one of them is for SHOULD use it, so that apps can read what
+others write.
+
+## Part of the protocol
+
+What everything else rests on: keys, deletion, signing in, and where to find someone. The
+protocol's own rules name these six, so every relay has them
+([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)). It depends on none of the
+others, which relays and signers treat as they do anyone's.
+
+| Kind | Is | Read by |
+| --- | --- | --- |
+| [`signing-key`](signing-key.md) | A key that signs for an identity, and what it may sign | everyone |
+| [`encryption-key`](encryption-key.md) | The key to encrypt to for an identity | everyone |
+| [`deletion`](deletion.md) | A deletion of records | everyone |
+| [`erasure`](erasure.md) | A deletion of all an identity published | everyone |
+| [`auth`](auth.md) | Who a request is from | the service it's sent to |
+| [`homes`](homes.md) | The relays that hold all someone publishes | everyone |
 
 ## People
 
@@ -154,21 +169,6 @@ An encrypted connection, such as that of an app and a signer. People don't see t
 | --- | --- | --- |
 | [`connection-message`](connection-message.md) | A request or answer between two programs | the other program |
 | [`connection-request`](connection-request.md) | What an app asks for in a pairing URI | whoever has the URI |
-
-## The protocol's kinds
-
-The protocol's own rules name these, so each is defined in the chapter that
-has its rules. Every relay has them
-([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
-
-| Kind | Is | Defined in |
-| --- | --- | --- |
-| `signing-key` | A signing key of an identity's | [01 §4](../spec/01-keys.md#4-key-records) |
-| `encryption-key` | The key to encrypt to for an identity | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
-| `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
-| `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
-| `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
-| `homes` | The relays that hold all someone publishes | [11 §1](../spec/11-homes.md#1-the-homes-record) |
 
 ## Making your own
 

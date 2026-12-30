@@ -38,7 +38,7 @@ invalid) is part of the design, and worth getting right now.
 | Path | |
 | --- | --- |
 | `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
-| `kinds/` | The standard kinds, a page each, and how to design others. `README.md` lists them all. |
+| `kinds/` | The kinds, a page each, the protocol's own too, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
@@ -62,6 +62,10 @@ hold, or were only about effort, change it.
 **What belongs in `spec/`:** if someone else could have published it as a kind,
 and every relay and signer would work the same, it goes in `kinds/`. No rule in
 `spec/` may rely on a standard kind; it may use one as an example.
+
+The protocol's own kinds are in both. The chapter has the rules and the definition, and the
+page in `kinds/` what every kind's page has: an example, its fields, how to write one,
+queries, and the same definition again. It links to the chapter for the rest.
 
 ## Changing the protocol
 
@@ -187,8 +191,8 @@ Numbers in the text come from these. Run them again if what they measure changed
   sections in `site/src/site.ts`. No two pages or tools have the same
   hieroglyph, and the build fails if they do.
 - The kinds are in groups, the same and in the same order in `kinds/README.md`,
-  `STANDARD_DEFINITIONS` and `site.ts`, which `ref/test/spec.test.ts` checks. The sign
-  tool has them too.
+  `ALL_DEFINITIONS` and `site.ts`, which `ref/test/spec.test.ts` checks. The sign
+  tool has them too, with the protocol's own last.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.

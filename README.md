@@ -129,6 +129,9 @@ Everything is Markdown, and reads well right here. Start with the
 
 What social apps are made of, each defined on a page of its own in
 [`kinds/`](kinds/README.md):
+[signing key](kinds/signing-key.md) ·
+[homes](kinds/homes.md) ·
+[deletion](kinds/deletion.md) ·
 [profile](kinds/profile.md) ·
 [follow](kinds/follow.md) ·
 [post](kinds/post.md) ·

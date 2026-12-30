@@ -134,7 +134,7 @@ class Page {
     return [this.piece(name, 'code-label', tip), ...(kind ? [{ type: 'text' as const, value: ' ' }, this.piece(kind.name, 'code-kind', kind.tip)] : [])];
   }
 
-  /** JSON, and a drawing of it if it's the example on the page `src` of the kind that page defines. */
+  /** JSON, and a drawing of it if it's the example of a kind that the page `src` defines. */
   json(source: string, types: string[], src?: string): { children: ElementContent[]; values: Value[]; drawing?: Element } {
     const { tokens, values } = parse(source);
     const explainer = new Explainer(this.docs, this.definitions);
@@ -159,7 +159,7 @@ class Page {
   private drawn(record: Value, src: string | undefined): string | undefined {
     const v = memberOf(record, 'kind');
     const kind = v?.type === 'placeholder' && memberOf(record, 'body') ? this.docs.kinds.get(v.name) : undefined;
-    if (!kind?.at || kind.at.split('#')[0] !== src || this.drawings.has(kind.name)) return undefined;
+    if (!kind || !this.definitions.has(kind.name) || !src || !/^(spec|kinds)\//.test(src) || this.drawings.has(kind.name)) return undefined;
     this.drawings.add(kind.name);
     return kind.name;
   }

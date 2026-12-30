@@ -296,7 +296,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `app` | A program people use | [App](../kinds/app.md) |
 | `app-release` | One version of an app | [App release](../kinds/app-release.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
-| `auth` | Who a request is from | [09 §1](../spec/09-authentication.md#1-the-auth-record) |
+| `auth` | Who a request is from | [Auth](../kinds/auth.md) |
 | `badge` | Something to award people | [Badge](../kinds/badge.md) |
 | `badge-award` | That someone has earned a badge | [Badge award](../kinds/badge-award.md) |
 | `calendar-event` | Something that happens at a time | [Calendar event](../kinds/calendar-event.md) |
@@ -305,15 +305,15 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `connection-message` | A request or answer between programs | [Connection message](../kinds/connection-message.md) |
 | `connection-request` | What an app asks for in a pairing URI | [Connection request](../kinds/connection-request.md) |
 | `container-image` | What a name and tag of a container's image stand for | [Container image](../kinds/container-image.md) |
-| `deletion` | A deletion of records | [04 §5](../spec/04-versions.md#5-deletion) |
+| `deletion` | A deletion of records | [Deletion](../kinds/deletion.md) |
 | `draft` | A record that isn't finished | [Draft](../kinds/draft.md) |
 | `emoji-pack` | Custom emoji to pick from | [Emoji pack](../kinds/emoji-pack.md) |
-| `encryption-key` | The key to encrypt to | [06 §1](../spec/06-encryption.md#1-encryption-keys) |
-| `erasure` | A deletion of all an identity published | [04 §5.1](../spec/04-versions.md#51-deleting-everything) |
+| `encryption-key` | The key to encrypt to | [Encryption key](../kinds/encryption-key.md) |
+| `erasure` | A deletion of all an identity published | [Erasure](../kinds/erasure.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `fundraiser` | What someone is raising money for | [Fundraiser](../kinds/fundraiser.md) |
 | `highlight` | A passage that someone picked out of something | [Highlight](../kinds/highlight.md) |
-| `homes` | The relays that hold all someone publishes | [11 §1](../spec/11-homes.md#1-the-homes-record) |
+| `homes` | The relays that hold all someone publishes | [Homes](../kinds/homes.md) |
 | `issue-status` | What became of an issue or a pull request | [Issue status](../kinds/issue-status.md) |
 | `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
 | `known-accounts` | Whose accounts were checked, to tell when they change | [Known accounts](../kinds/known-accounts.md) |
@@ -349,7 +349,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `rsvp` | Whether someone is coming to an event | [RSVP](../kinds/rsvp.md) |
-| `signing-key` | A signing key | [01 §4](../spec/01-keys.md#4-key-records) |
+| `signing-key` | A signing key | [Signing key](../kinds/signing-key.md) |
 | `site` | A website | [Site](../kinds/site.md) |
 | `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |

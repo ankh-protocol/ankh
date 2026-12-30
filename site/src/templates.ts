@@ -36,7 +36,7 @@ interface Start {
   slot?: string;
 }
 
-/** By kind, in the order of the groups on All kinds. */
+/** By kind, in the order of the groups on All kinds, but for the protocol’s own, which come last: few sign those by hand. */
 const STARTS: Record<string, Start> = {
   profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example', title: 'Notes' }] } },
   'user-status': { slot: 'general', body: { content: 'At the lake until Friday' } },
@@ -115,19 +115,11 @@ export interface Template extends Start {
 /** What nobody signs with a signing key, or only programs do: keys, which the root signs; what's by nobody; and what goes over connections. */
 const NONE = new Set(['signing-key', 'encryption-key', 'erasure', 'wrap', 'room-record', 'connection-message', 'connection-request']);
 
-/** Kinds with no page of their own are in the specification. */
-const PAGES: Record<string, string> = {
-  homes: '/spec/11-homes/',
-  deletion: '/spec/04-versions/#5-deletion',
-  auth: '/spec/09-authentication/#1-the-auth-record',
-};
-
 export const TEMPLATES: Template[] = Object.entries(STARTS).map(([name, start]) => {
   const d = ALL_DEFINITIONS[name];
   if (!d) throw new Error(`src/templates.ts: no kind ${name}`);
-  const page = pages.find((p) => p.path === `/kinds/${name}/`);
-  const group = page ? partOf(page)!.part : 'The protocol’s own';
-  return { ...start, name, id: kindOf(d), group, slotIs: slotIs(d), encrypted: encryptedFields(d), page: PAGES[name] ?? `/kinds/${name}/`, published: publishOf(d) !== 'refuse' };
+  const page = pages.find((p) => p.path === `/kinds/${name}/`)!;
+  return { ...start, name, id: kindOf(d), group: partOf(page)!.part, slotIs: slotIs(d), encrypted: encryptedFields(d), page: page.path, published: publishOf(d) !== 'refuse' };
 });
 
 /** A template's text or values, signed by `author`. */
