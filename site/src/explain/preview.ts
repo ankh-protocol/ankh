@@ -352,14 +352,14 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As an app might show it',
     draw: (v) => [
       div('pv-pair', v.person('author'), h('span', { className: ['pv-between'] }, ['follows', icon('arrow')]), v.person('body/subject', { note: 'This one is a person on Ankh. It could be anyone or anything with a URI.' })),
-      div('pv-foot', v.part('body/protocol', ['Protocol: ', v.text('body/protocol')]), v.when('published', day, 'Since ')),
+      div('pv-foot', v.when('published', day, 'Since ')),
     ],
   },
   'private-follow': {
     caption: 'As an app might show it, to its author alone',
     draw: (v) => [
       div('pv-pair', v.person('author'), h('span', { className: ['pv-between'] }, ['follows', icon('arrow')]), v.person('body/subject', { note: 'Whom they follow. The slot says nothing of it.' })),
-      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('lock'), 'Only you see this']), v.part('body/protocol', ['Protocol: ', v.text('body/protocol')]), v.when('published', day, 'Since ')),
+      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('lock'), 'Only you see this']), v.when('published', day, 'Since ')),
     ],
   },
   'private-bookmark': {

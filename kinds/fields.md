@@ -22,7 +22,6 @@ Use these names, types and indexes for these meanings, and not for others:
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
 | `subject` | URI | `exact` | The one thing this is about, from which its slot is made, unless that would tell what is private ([Storage and slots](design.md#storage-and-slots)). |
-| `protocol` | `string`, with a pattern | `exact` | What to get `subject` by ([Protocols](#protocols)). |
 | `refs` | `array` of refs ([References](#references)) | | What else is known of the URIs it names: the versions seen, where to find them, previews. |
 | `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR` ([Languages](#languages)). |
 | `labels` | `array` of `string`, `unique` | `exact` | What its author says it is, to hide or mark it by ([Labels](#labels)). |
@@ -118,8 +117,7 @@ indexed:
 ## Protocols
 
 `protocol` says what to get a URI's records, posts or page by, since the URI may
-not tell. It's a lowercase word with hyphens, in `refs` and in a
-[Follow](follow.md):
+not tell. It's a lowercase word with hyphens, in `refs`:
 
 | `protocol` | For |
 | --- | --- |

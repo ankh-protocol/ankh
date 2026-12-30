@@ -62,7 +62,7 @@ are usually the fastest:
 ```json query
 { "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } },
     "published": { "$gt": "2026-12-22T14:20:37.054Z" } },
   "limit": 5 }
 ```
@@ -72,7 +72,7 @@ The other is for the ids and times of the whole page. Send it to every relay:
 ```json query
 { "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } },
   "limit": 20,
   "fields": { "published": 1 } }
 ```
@@ -237,7 +237,7 @@ this one. Then the extra round trip isn't noticed, and none need come whole:
 ```json query
 { "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } },
     "published": { "$lte": "2026-12-22T14:20:37.054Z" } },
   "limit": 20,
   "fields": { "published": 1 } }
@@ -261,7 +261,7 @@ page and then whatever is new:
 ```json query
 { "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } },
   "limit": 20,
   "fields": { "published": 1, "meta.seq": 1 } }
 ```
@@ -440,7 +440,7 @@ the app wouldn't notice. So let the user decide, and turn it off.
 ```json query
 { "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } },
   "limit": 20,
   "fields": { "sig": 0 } }
 ```

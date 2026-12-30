@@ -164,7 +164,7 @@ function scalars(values: unknown[]): unknown[] {
 /** A condition at the top level of a filter (or in its `$and`), which SQL can look up or check. */
 type Cond =
   | { field: string; eq: Value[] }
-  | { field: string; range: { op: '$gt' | '$gte' | '$lt' | '$lte'; v: Value }[] }
+  | { field: string; range: Bound[] }
   | { field: string; exists: true }
   /** Words in a row, the last perhaps only started. */
   | { field: string; prefix: string[] };
@@ -186,7 +186,7 @@ function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {})
       if (t !== undefined) out.push({ field: k, eq: [t] });
       continue;
     }
-    const range: { op: '$gt' | '$gte' | '$lt' | '$lte'; v: Value }[] = [];
+    const range: Bound[] = [];
     for (const [op, x] of Object.entries(v)) {
       if (op === '$eq') {
         const t = termValue(x);
@@ -214,6 +214,21 @@ function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {})
 }
 
 const SQL_OP = { $gt: '>', $gte: '>=', $lt: '<', $lte: '<=' } as const;
+
+interface Bound {
+  op: keyof typeof SQL_OP;
+  v: Value;
+}
+
+/**
+ * That one value a record (as `r`) has at a body path meets every bound, as
+ * all in one condition must (08 §2). Bounds and value are of one type, or none
+ * does (08 §2.2), where SQLite would put any number before any text.
+ */
+function inRange(field: string, range: Bound[], w: Where): void {
+  const cond = range.map((b) => `x.value ${SQL_OP[b.op]} ? AND typeof(x.value) ${typeof b.v === 'string' ? "= 'text'" : "IN ('integer', 'real')"}`).join(' AND ');
+  w.add(`EXISTS (SELECT 1 FROM terms x WHERE x.seq = r.seq AND x.field = ? AND ${cond})`, field, ...range.map((b) => b.v));
+}
 
 /** The field a condition is looked up by in `terms`, or undefined if it isn't kept there. */
 function termField(field: string): string | undefined {
@@ -357,6 +372,7 @@ function exactly(f: Filter, w: Where): boolean {
     }
     if (k.startsWith('$')) return false;
     const ops: Record<string, unknown> = isObject(v) ? v : { $eq: v };
+    const range: Bound[] = [];
     for (const [op, x] of Object.entries(ops)) {
       const values = op === '$eq' ? [x] : (op === '$in' || op === '$all') && Array.isArray(x) ? x : undefined;
       const meta = META[k];
@@ -377,10 +393,13 @@ function exactly(f: Filter, w: Where): boolean {
         else return false;
       } else if (TIMES.has(k) && op in SQL_OP && typeof x === 'string') {
         w.add(`r.${k} ${SQL_OP[op as keyof typeof SQL_OP]} ?`, x);
+      } else if (k.startsWith('body.') && op in SQL_OP && (typeof x === 'string' || typeof x === 'number')) {
+        range.push({ op: op as keyof typeof SQL_OP, v: x });
       } else {
         return false;
       }
     }
+    if (range.length > 0) inRange(k, range, w);
   }
   return true;
 }
@@ -686,6 +705,7 @@ export class SqliteBackend implements Backend {
       if ('eq' in c && c.field.startsWith('body.') && c.eq.length > 0 && c.eq.length <= 1_000) {
         w.add(`EXISTS (SELECT 1 FROM terms x WHERE x.seq = r.seq AND x.field = ? AND x.value IN (${c.eq.map(() => '?').join(', ')}))`, c.field, ...c.eq);
       }
+      if ('range' in c && c.field.startsWith('body.')) inRange(c.field, c.range, w);
     }
     const arrived = this.arrived(conds);
     if (arrived) w.add('r.seq > ? AND r.seq < ?', arrived.after, arrived.before);

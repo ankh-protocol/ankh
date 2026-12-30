@@ -257,12 +257,12 @@
         "bafkreigeldx2mtabqgpjou5kz7oakoh6nanemgyhddgemxnmvtlpevcorq",
         "bafkreifdijk47keguyhm6qohps3wrpfuiwcrodqhfumtqfbe7mthfxa6t4",
         "bafkreig47cn44ntn3egl62cbwzrlzp2hcw5guedrjrxrpafxwxhjmaawre",
-        "bafkreielvwb2f3xxrjrgagzv2mxbfestptx4kjg4sr32445bkyecppzf24",
-        "bafkreiec772y32whqz6uvhjnwocez2u2c3zs5mvcnnvdpplnsnfmq2gyx4",
-        "bafkreiap34idmsldomzbpaxoitzo7dwuvwuqbfj6kxgv6ovuinzuf5w65i",
-        "bafkreif6ct4leowuqgaiz3wff6mipa5w6sagvahud3bdwexd5mlvwoof4a",
-        "bafkreibx6gf6e7j7ligo7rgjpksmamhmqf4ijcj7ipjwlprpfg2tk3slsa",
-        "bafkreihcymohpussmkk2k4vlhyvmu6ipc26mkycbzgnkwxedgmxprdafnq",
+        "bafkreihqzzp6gcseziwjaewxcjezhmxhwbqo45kiml563tw6ux6cjvn74q",
+        "bafkreiaozmsua2mp4krkwah3wqscoa53ahjsdcvrlag65wunzfwvajp4z4",
+        "bafkreib5t5ssoajhgs6dogmfecnqlowqp36vpuefefcqfhaae2uuiddsya",
+        "bafkreihox5yspafac4yki76g5kycpeepistnstrr7qvqjycwpxocef3tby",
+        "bafkreibpcunvrpttien2evp5sfqbam3agsjwwfyhnfj2l44sziaaafxgoq",
+        "bafkreifyqpzdc7q7v3y22xybkatzq5wfgsi5ouqelnn2xr7vtmtgwdei4u",
         "bafkreih45u2da4ygmllac7kpontecvuysxxg3ou24tbarbcijlwo7v6aiq",
         "bafkreidaqgsifbggajdppvarlk3otuxmphwvp7nka22ltgy2k3dlxrxat4",
         "bafkreifedslu5jxjcqo5yttbpdrakmcelgxzua63niy2hpjvv7vonpayvq",
@@ -487,9 +487,12 @@
           "author": {
             "$in": {
               "$from": {
-                "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+                "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
                 "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-                "body.protocol": "ankh"
+                "body.subject": {
+                  "$gte": "did:key:",
+                  "$lt": "did:key;"
+                }
               },
               "$select": "body.subject"
             }
@@ -649,7 +652,7 @@
           "author": {
             "$in": {
               "$from": {
-                "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+                "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
                 "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
               },
               "$select": "body.subject"
@@ -662,45 +665,64 @@
       ]
     },
     {
-      "name": "all Heidi follows, by any protocol",
+      "name": "all Heidi follows, wherever it is",
       "query": {
         "where": {
-          "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+          "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
           "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
         }
       },
       "expected": [
-        "bafkreielvwb2f3xxrjrgagzv2mxbfestptx4kjg4sr32445bkyecppzf24",
-        "bafkreiec772y32whqz6uvhjnwocez2u2c3zs5mvcnnvdpplnsnfmq2gyx4",
-        "bafkreiap34idmsldomzbpaxoitzo7dwuvwuqbfj6kxgv6ovuinzuf5w65i",
-        "bafkreif6ct4leowuqgaiz3wff6mipa5w6sagvahud3bdwexd5mlvwoof4a",
-        "bafkreibx6gf6e7j7ligo7rgjpksmamhmqf4ijcj7ipjwlprpfg2tk3slsa",
-        "bafkreihcymohpussmkk2k4vlhyvmu6ipc26mkycbzgnkwxedgmxprdafnq"
+        "bafkreihqzzp6gcseziwjaewxcjezhmxhwbqo45kiml563tw6ux6cjvn74q",
+        "bafkreiaozmsua2mp4krkwah3wqscoa53ahjsdcvrlag65wunzfwvajp4z4",
+        "bafkreib5t5ssoajhgs6dogmfecnqlowqp36vpuefefcqfhaae2uuiddsya",
+        "bafkreihox5yspafac4yki76g5kycpeepistnstrr7qvqjycwpxocef3tby",
+        "bafkreibpcunvrpttien2evp5sfqbam3agsjwwfyhnfj2l44sziaaafxgoq",
+        "bafkreifyqpzdc7q7v3y22xybkatzq5wfgsi5ouqelnn2xr7vtmtgwdei4u"
       ]
     },
     {
-      "name": "whom Heidi follows on Nostr",
+      "name": "whom Heidi follows on Nostr: a range on how the URI begins, as ; comes after :",
       "query": {
         "where": {
-          "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+          "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
           "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-          "body.protocol": "nostr"
+          "body.subject": {
+            "$gte": "nostr:",
+            "$lt": "nostr;"
+          }
         }
       },
       "expected": [
-        "bafkreif6ct4leowuqgaiz3wff6mipa5w6sagvahud3bdwexd5mlvwoof4a"
+        "bafkreihox5yspafac4yki76g5kycpeepistnstrr7qvqjycwpxocef3tby"
+      ]
+    },
+    {
+      "name": "the threads she follows on Ankh",
+      "query": {
+        "where": {
+          "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
+          "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+          "body.subject": {
+            "$gte": "ankh:",
+            "$lt": "ankh;"
+          }
+        }
+      },
+      "expected": [
+        "bafkreibpcunvrpttien2evp5sfqbam3agsjwwfyhnfj2l44sziaaafxgoq"
       ]
     },
     {
       "name": "Ivy's followers",
       "query": {
         "where": {
-          "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+          "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
           "body.subject": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
         }
       },
       "expected": [
-        "bafkreihcymohpussmkk2k4vlhyvmu6ipc26mkycbzgnkwxedgmxprdafnq"
+        "bafkreifyqpzdc7q7v3y22xybkatzq5wfgsi5ouqelnn2xr7vtmtgwdei4u"
       ]
     },
     {
@@ -712,7 +734,7 @@
               "body.mentions": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
             },
             {
-              "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+              "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
               "body.subject": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
             }
           ]
@@ -722,7 +744,7 @@
         "bafkreif5cl5wlctpy2hvk2mtdfsd7mcw7x6hunnzdjpjoay5vbtp36ev3a",
         "bafkreibpml5z5ymv2ck7vlsotg6svqbjexwab5yrmqw3lwhtobljikdra4",
         "bafkreigeldx2mtabqgpjou5kz7oakoh6nanemgyhddgemxnmvtlpevcorq",
-        "bafkreihcymohpussmkk2k4vlhyvmu6ipc26mkycbzgnkwxedgmxprdafnq",
+        "bafkreifyqpzdc7q7v3y22xybkatzq5wfgsi5ouqelnn2xr7vtmtgwdei4u",
         "bafkreidsblcfbm4pfhhqyc4ptdzyuam6fb7kz3i3hvd3qjriveddw43wry",
         "bafkreig4y6a7ftbvn65ear46dbrameslk43szu3lxagi3ath2zhnftrylu",
         "bafkreig4uog5gbyqzln4g3hm6d27cklpzhfcifdgvw4kb54t4gdrl2fhqq",
@@ -880,12 +902,12 @@
         "bafkreifwdvtz3mt63ddf722u53jg3qujp4lztwz2gvzodhbcajkwvv2lyq",
         "bafkreifdijk47keguyhm6qohps3wrpfuiwcrodqhfumtqfbe7mthfxa6t4",
         "bafkreig47cn44ntn3egl62cbwzrlzp2hcw5guedrjrxrpafxwxhjmaawre",
-        "bafkreielvwb2f3xxrjrgagzv2mxbfestptx4kjg4sr32445bkyecppzf24",
-        "bafkreiec772y32whqz6uvhjnwocez2u2c3zs5mvcnnvdpplnsnfmq2gyx4",
-        "bafkreiap34idmsldomzbpaxoitzo7dwuvwuqbfj6kxgv6ovuinzuf5w65i",
-        "bafkreif6ct4leowuqgaiz3wff6mipa5w6sagvahud3bdwexd5mlvwoof4a",
-        "bafkreibx6gf6e7j7ligo7rgjpksmamhmqf4ijcj7ipjwlprpfg2tk3slsa",
-        "bafkreihcymohpussmkk2k4vlhyvmu6ipc26mkycbzgnkwxedgmxprdafnq",
+        "bafkreihqzzp6gcseziwjaewxcjezhmxhwbqo45kiml563tw6ux6cjvn74q",
+        "bafkreiaozmsua2mp4krkwah3wqscoa53ahjsdcvrlag65wunzfwvajp4z4",
+        "bafkreib5t5ssoajhgs6dogmfecnqlowqp36vpuefefcqfhaae2uuiddsya",
+        "bafkreihox5yspafac4yki76g5kycpeepistnstrr7qvqjycwpxocef3tby",
+        "bafkreibpcunvrpttien2evp5sfqbam3agsjwwfyhnfj2l44sziaaafxgoq",
+        "bafkreifyqpzdc7q7v3y22xybkatzq5wfgsi5ouqelnn2xr7vtmtgwdei4u",
         "bafkreih45u2da4ygmllac7kpontecvuysxxg3ou24tbarbcijlwo7v6aiq",
         "bafkreidaqgsifbggajdppvarlk3otuxmphwvp7nka22ltgy2k3dlxrxat4",
         "bafkreifedslu5jxjcqo5yttbpdrakmcelgxzua63niy2hpjvv7vonpayvq",
@@ -1259,9 +1281,12 @@
           "author": {
             "$in": {
               "$from": {
-                "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+                "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
                 "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-                "body.protocol": "ankh"
+                "body.subject": {
+                  "$gte": "did:key:",
+                  "$lt": "did:key;"
+                }
               },
               "$select": "body.subject"
             }
@@ -1635,9 +1660,12 @@
           "author": {
             "$in": {
               "$from": {
-                "kind": "bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou",
+                "kind": "bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope",
                 "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-                "body.protocol": "ankh"
+                "body.subject": {
+                  "$gte": "did:key:",
+                  "$lt": "did:key;"
+                }
               },
               "$select": "body.subject"
             }
@@ -1657,9 +1685,12 @@
           "author": {
             "$in": {
               "$from": {
-                "kind": "bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou",
+                "kind": "bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope",
                 "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-                "body.protocol": "ankh"
+                "body.subject": {
+                  "$gte": "did:key:",
+                  "$lt": "did:key;"
+                }
               },
               "$select": "body.subject"
             }
@@ -1673,7 +1704,7 @@
       "name": "who follows Ivy in private, asked by Ivy: none, as only a follow's author reads it",
       "query": {
         "where": {
-          "kind": "bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou",
+          "kind": "bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope",
           "body.subject": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
         }
       },
@@ -4333,7 +4364,7 @@
           "author": {
             "$in": {
               "$from": {
-                "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+                "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
                 "body.name": "x"
               },
               "$select": "body.subject"
@@ -4373,7 +4404,7 @@
       "name": "who Heidi follows in private, asked anonymously",
       "query": {
         "where": {
-          "kind": "bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou",
+          "kind": "bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope",
           "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
         }
       },
@@ -4488,9 +4519,12 @@
           "author": {
             "$in": {
               "$from": {
-                "kind": "bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy",
+                "kind": "bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza",
                 "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-                "body.protocol": "ankh"
+                "body.subject": {
+                  "$gte": "did:key:",
+                  "$lt": "did:key;"
+                }
               },
               "$select": "body.subject"
             }
@@ -4888,7 +4922,7 @@
           {
             "from": "2025-12-07T00:06:44.500Z",
             "count": 45,
-            "fingerprint": "bafkreiboprajd4u4dmelduqlueonbekkoai5w3djwdcfh67pbrjybn4nve"
+            "fingerprint": "bafkreieodm4bcm4opp2gnyldkci6fedvom4xgo5gb7mvnjs6yvhovcpady"
           }
         ]
       }
@@ -4923,7 +4957,7 @@
       "name": "private follows, split for their author",
       "query": {
         "where": {
-          "kind": "bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou"
+          "kind": "bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope"
         },
         "split": 2
       },
@@ -4934,7 +4968,7 @@
           {
             "from": "2025-12-07T00:06:41.960Z",
             "count": 1,
-            "fingerprint": "bafkreihl4sxej43fvdhuxtnar5zwxrf2reyraaney57sacqhaplolawdku"
+            "fingerprint": "bafkreigetkzufp7q7ewac24kkywwi5ybak5irkvdorra3cxkeea5zpculi"
           }
         ]
       }
@@ -4943,7 +4977,7 @@
       "name": "private follows, split for someone else: nothing, so no ranges",
       "query": {
         "where": {
-          "kind": "bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou"
+          "kind": "bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope"
         },
         "split": 2
       },

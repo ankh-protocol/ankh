@@ -105,7 +105,7 @@ Who of those one follows is live:
 { "where": {
     "kind": "<live-stream>",
     "body.liveUntil": { "$gt": "2026-12-28T17:21:00.000Z" },
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } },
   "sort": { "body.start": -1 } }
 ```
 

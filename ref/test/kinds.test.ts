@@ -97,11 +97,11 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(DELETION_KIND, 'bafkreihdbxnjbzamofe5g256oy4xutmppz6is4hnibiokmzwcnsx4ffnk4');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
   assert.equal(PROFILE_KIND, 'bafkreibbv2jzl2yocfwcli7rmluuwpksjnmzniba4rkbdosi5cmmvctdqy');
-  assert.equal(FOLLOW_KIND, 'bafkreicus67syh4iwi3i4r3gkicjhhcruza2qlvxhqcniq3sczjoc4z5wy');
+  assert.equal(FOLLOW_KIND, 'bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza');
   assert.equal(LINKED_ACCOUNT_KIND, 'bafkreidowovh27ieqbn4vaeteb736ekvejd5vz4klxq37xe2vpy27sscrm');
   assert.equal(ACCOUNT_CHECK_KIND, 'bafkreigovh35n54kim2qe26x7mp22xmezsu4mndqnqxqdzvrcx2r4e7dxi');
   assert.equal(KNOWN_ACCOUNTS_KIND, 'bafkreicnsuolkpbbv4hd6nizalycmac7xugnj24cwdfwlgtx3vnpoidk4a');
-  assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreia2b4ae64f6h6b5hqf3jol6pwpogsfewhwbklt7tcpzbxeijntqou');
+  assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope');
   assert.equal(PRIVATE_BOOKMARK_KIND, 'bafkreia3ek3a6qdh5luxnuz7osm4awozisfv5xrjvetrpr7naqepp3ibqe');
   assert.equal(DRAFT_KIND, 'bafkreiexj5mimodibnyyxwqx4ppas4tooqnzhjp7hufp25ua6m5fhznata');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');

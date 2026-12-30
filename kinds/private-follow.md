@@ -12,8 +12,7 @@ it.
   "published": "2026-12-28T09:15:00.000Z",
   "updated": "2026-12-28T09:15:00.000Z",
   "body": {
-    "subject": "did:key:uoCQ1CJy…dKsw",
-    "protocol": "ankh"
+    "subject": "did:key:uoCQ1CJy…dKsw"
   },
   …
 }
@@ -24,7 +23,7 @@ it.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `subject` | URI | yes | What is followed, as in a [Follow](follow.md#fields) |
-| `protocol` | `string` | yes | What to get it by, as in a [Follow](follow.md#fields) |
+| `refs` | `array` of refs | no | What to get it by, and relays, as in a [Follow](follow.md#fields). It has no previews, as an image's copy would be on a server for anyone to see |
 
 ## Writing
 
@@ -65,7 +64,7 @@ Each is authenticated as the author, the only one who may read them
 {
   "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": { "$in": ["<follow>", "<private-follow>"] }, "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } }
+    "author": { "$in": { "$from": { "kind": { "$in": ["<follow>", "<private-follow>"] }, "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } }
   }
 }
 ```
@@ -84,9 +83,22 @@ The exact definition, whose hash is the kind's id
     "type": "object",
     "fields": {
       "subject": { "type": "url", "max": 2048, "index": ["exact"] },
-      "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*", "index": ["exact"] }
+      "refs": {
+        "type": "array",
+        "of": {
+          "type": "object",
+          "fields": {
+            "uri": { "type": "url", "max": 2048 },
+            "id": { "type": "id" },
+            "relays": { "type": "array", "of": { "type": "url", "max": 2048 }, "min": 1, "max": 4, "unique": true },
+            "protocol": { "type": "string", "max": 64, "pattern": "[a-z0-9]+(-[a-z0-9]+)*" }
+          },
+          "required": ["uri"]
+        },
+        "max": 64
+      }
     },
-    "required": ["subject", "protocol"]
+    "required": ["subject"]
   }
 }
 ```

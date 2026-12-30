@@ -85,7 +85,7 @@ New episodes of the podcasts one follows, with the podcasts:
 ```json query
 { "where": {
     "kind": "<podcast-episode>",
-    "body.podcast": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
+    "body.podcast": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "ankh:", "$lt": "ankh;" } }, "$select": "body.subject" } } },
   "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.podcast" } } } }] }
 ```
 

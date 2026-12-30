@@ -52,7 +52,7 @@ Apps may add fields of their own ([An app's own fields](fields.md#an-apps-own-fi
 ## Following one
 
 - To follow a podcast, [follow](follow.md) its address.
-- **Whoever follows its RSS feed** follows that URL, with the `protocol` `rss`. A client that
+- **Whoever follows its RSS feed** follows that URL, with the `protocol` `rss` in `refs`. A client that
   finds a podcast with it in `identifiers` MAY offer to follow that instead. It MUST ask, as
   anyone can name any feed there. The feed names the podcast back if one of its links is to it.
 

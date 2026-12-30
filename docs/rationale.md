@@ -3151,10 +3151,10 @@ target, so queries go by `body.subject`.
 Rejected: only one reaction each, which settles for everyone what apps differ
 on; and separate kinds for records, people and everything else.
 
-### A follow is of any URI, and says its protocol
+### A follow is of any URI
 
-**A follow has a `subject`, which can be anything with a URI, and the `protocol`
-to get it by** ([Follow](../kinds/follow.md)).
+**A follow has a `subject`, which can be anything with a URI, and what else is
+known of it is in `refs`** ([Follow](../kinds/follow.md)).
 
 - **People follow others wherever they are.** One list holds them all, on Nostr,
   the fediverse, Bluesky or a blog, so it goes with its owner to any app. An
@@ -3162,20 +3162,22 @@ to get it by** ([Follow](../kinds/follow.md)).
   still has the list.
 - A feed on a relay joins the same records with `author`. A URI that is no
   identity matches none, as a muted thread doesn't.
-- **`protocol` is a field** because the URI doesn't tell: a fediverse account, a
-  blog's feed and a web page are all `https:`, and a `did:web` may be on more
-  than one network. An index of URIs by scheme couldn't tell them apart.
-- **It's required**, even where the URI does tell. Otherwise a query by protocol
-  would miss, without a word, whatever was written without it.
-- It lets a relay's feed leave out what isn't on Ankh, so following thousands
-  elsewhere doesn't use up the values its subqueries may have.
-- **It isn't in the slot**, so there's one follow of each thing, and a count of
+- **`refs` says the protocol where the URI doesn't**, as in every other kind: a
+  fediverse account, a blog's feed and a web page are all `https:`. Most follows
+  are of a `did:key:`, which tells by itself, so they're a URI and no more.
+- **Relays find part of one's follows by how the URI begins**, with a range on the
+  subject. A feed that asks for `did:key:` leaves out what isn't a person on
+  Ankh, so following thousands elsewhere doesn't use up the values its
+  subqueries may have. A range can't miss a follow written wrong, as a
+  field that repeats what the URI says could.
+- **Only the subject is in the slot**, so there's one follow of each thing, and a count of
   followers counts people. The slot is a hash of the subject, as a reaction's
   is, since a URI may not fit in one.
 - One kind that never needs a successor, for whatever protocols come. More about
   someone followed can be a kind of its own, with the same slot.
-- No relay hints: they go stale, and [homes](../spec/11-homes.md) say where
-  someone is, in one record that they keep current.
+- Relay hints are for those elsewhere. On Ankh they go stale, and
+  [homes](../spec/11-homes.md) say where someone is, in one record that they keep
+  current.
 - No name of one's own for them, nor what to show of theirs: these are settings,
   and would be public.
 - No `mentions`, which would repeat the subject. Notifications ask for follows by
@@ -3183,10 +3185,11 @@ to get it by** ([Follow](../kinds/follow.md)).
 - **A private one is a kind of its own** ([Private follow](../kinds/private-follow.md)). A
   kind says who may read its records, and its slot is random, as a
   [mute's](#mutes-are-private-but-relays-read-them) is and for the same reason. It
-  isn't encrypted, so a relay's feed can join it.
+  isn't encrypted, so a relay's feed can join it. It has no previews, since the copy
+  of a page's image would be on a server for anyone to see.
 
-The costs: relays can't check that `protocol` fits the URI, so one written wrong
-is missing from its author's feeds. Someone followed on two networks has two
+The costs: a relay can't tell apart what is `https:`, so an app that wants only
+the fediverse's gets those with the blogs, and reads `refs`. Someone followed on two networks has two
 follows, which only a link between the accounts shows to be of one person.
 
 Rejected:
@@ -3194,6 +3197,10 @@ Rejected:
 - The identity as the slot, with an empty body. It's smaller, but only those on
   Ankh, or with a DID elsewhere, could be followed, and an app for several networks
   would need another list for the rest.
+- A `protocol` beside the subject, required and indexed. It said again what most URIs
+  say, and one written wrong was missing from its author's feeds without a word.
+- An index on the protocol in `refs`. Whatever was written without it would be
+  missed, and `refs` would be one thing here and another in every other kind.
 - A kind for follows elsewhere. Every app would have to ask for both, and
   someone's followers would be counted by two queries.
 

@@ -63,7 +63,7 @@ const rand = (n: number) => Math.floor(random() * n);
 const author = () => authors[Math.floor(AUTHORS * random() ** 3)]!;
 
 const following = (subject: string) => {
-  const body = { subject, protocol: 'ankh' };
+  const body = { subject };
   return { slot: slotFrom(FOLLOW_DEFINITION, { author: '', body })!, body };
 };
 

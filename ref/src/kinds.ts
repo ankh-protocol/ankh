@@ -353,20 +353,6 @@ const media = (secrecy: Secrecy): Type => ({
 /** kinds/media.md#in-a-definition: a record's files, by whose `variant` it's found: what a feed of videos asks for. A path doesn't go through a `ref`, so the union is in the field. */
 const MEDIA_FOUND: Type = { type: 'array', of: { ...media('public'), index: ['exact'] }, max: 20 };
 
-/** kinds/follow.md: that its author follows something with a URI, and the protocol to get what it publishes by. */
-export const FOLLOW_DEFINITION: Definition = {
-  name: 'follow',
-  slot: { type: 'cid', from: ['body.subject'] },
-  body: {
-    type: 'object',
-    fields: {
-      subject: { type: 'url', max: 2048, index: ['exact'] },
-      protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
-    },
-    required: ['subject', 'protocol'],
-  },
-};
-
 /** kinds/fields.md: related web pages, each with what to call it. */
 const LINKS: Type = {
   type: 'array',
@@ -757,14 +743,6 @@ export const APP_RELEASE_DEFINITION: Definition = {
   },
 };
 
-/** kinds/private-follow.md: a follow that only its author and their relays see. Its slot is random, as deletions show it. */
-export const PRIVATE_FOLLOW_DEFINITION: Definition = {
-  name: 'private-follow',
-  slot: RANDOM_SLOT,
-  readers: ['author'],
-  body: FOLLOW_DEFINITION.body,
-};
-
 /** kinds/mute.md: a person or a thread its author wants to see no more of. Its slot is random, as deletions show it. */
 export const MUTE_DEFINITION: Definition = {
   name: 'mute',
@@ -988,6 +966,22 @@ export const LIST_ITEM_DEFINITION: Definition = {
     },
     required: ['list', 'subject'],
   },
+};
+
+/** kinds/follow.md: that its author follows something with a URI. */
+export const FOLLOW_DEFINITION: Definition = {
+  name: 'follow',
+  slot: { type: 'cid', from: ['body.subject'] },
+  types: { image: image('public') },
+  body: { type: 'object', fields: { subject: URI, refs: REFS }, required: ['subject'] },
+};
+
+/** kinds/private-follow.md: a follow that only its author and their relays see. Its slot is random, as deletions show it. */
+export const PRIVATE_FOLLOW_DEFINITION: Definition = {
+  name: 'private-follow',
+  slot: RANDOM_SLOT,
+  readers: ['author'],
+  body: { type: 'object', fields: { subject: URI, refs: PLAIN_REFS }, required: ['subject'] },
 };
 
 /** kinds/label.md: what its author says, in public, of a person, a record or anything else with a URI. */

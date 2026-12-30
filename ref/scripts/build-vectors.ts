@@ -1339,8 +1339,8 @@ function keyVectors() {
     { name: 'a check of an account that doesn\'t expire: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }) },
     { name: 'a check of an account that expires after more than 90 days: invalid', record: from('account-check', 401_956, { identity: ivy.identity, subject: 'https://github.com/ivy', linked: true }, at(401_957 + 90 * 86_400_000)) },
     { name: 'the accounts Heidi found to be Ivy\'s, encrypted for herself, at a slot that doesn\'t tell whose: valid', record: toSelf(401_957, 'known-accounts', 'w4zq7mtc2nkxa', { known: { identity: ivy.identity, accounts: [{ subject: 'https://github.com/ivy', seen: at(401_957) }] } }) },
-    { name: 'a private follow of Ivy, which only Heidi may read: valid', record: addressable(1, { at: 401_960, kind: K['private-follow'], slot: 'k3vqy6tkc2wna', body: { subject: ivy.identity, protocol: 'ankh' } }) },
-    { name: 'a private follow that doesn\'t say by which protocol: invalid', record: addressable(1, { at: 401_961, kind: K['private-follow'], slot: 'p7xnd2wqm5rka', body: { subject: ivy.identity } }) },
+    { name: 'a private follow of Ivy, which only Heidi may read: valid', record: addressable(1, { at: 401_960, kind: K['private-follow'], slot: 'k3vqy6tkc2wna', body: { subject: ivy.identity } }) },
+    { name: 'a private follow of a blog, with a preview: invalid, as only a public one has those', record: addressable(1, { at: 401_961, kind: K['private-follow'], slot: 'p7xnd2wqm5rka', body: { subject: 'https://heidi.example/feed.xml', refs: [{ uri: 'https://heidi.example/feed.xml', protocol: 'rss', title: 'Notes' }] } }) },
     { name: 'a private bookmark of a web page, in a folder: valid', record: toSelf(401_962, 'private-bookmark', 'z5hmt8bqw3cxa', { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read' } }) },
     { name: 'a draft of an essay, at the slot the essay is to have: valid', record: toSelf(401_963, 'draft', 'c2rgn6vkp9sja', { draft: { kind: K.essay, slot: 'on-keys', body: { title: 'On keys', content: 'Not done.' } } }) },
     { name: 'a draft that isn\'t encrypted: invalid', record: addressable(1, { at: 401_964, kind: K.draft, slot: 'f8wqj3xhm6tza', body: { key: kem('vector/heidi').key, draft: { kind: K.essay, body: {} } } as unknown as Body }) },
@@ -1519,11 +1519,11 @@ function keyVectors() {
     { name: 'a post with a facet past its text, overlapping another: valid, as a relay can\'t check facets against content; clients drop them', record: addressable(1, { at: 403_635, kind: K.post, slot: 'pastendfacets', body: droppedBody }) },
     { name: 'a follow of Ivy, the slot made from the subject: valid', record: addressable(1, { at: 405_000, ...following(ivy.identity) }) },
     { name: 'a follow of a thread, by the URI of its first post: valid', record: addressable(1, { at: 405_010, ...following(ivyPublicPost) }) },
-    { name: 'a follow of someone on Nostr: valid', record: addressable(1, { at: 405_020, ...following('nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6', 'nostr') }) },
-    { name: 'a follow of someone on the fediverse, by their actor\'s id: valid', record: addressable(1, { at: 405_030, ...following('https://mastodon.social/users/Gargron', 'activitypub') }) },
-    { name: 'a follow of a blog, by the URL of its feed: valid', record: addressable(1, { at: 405_040, ...following('https://heidi.example/feed.xml', 'rss') }) },
-    { name: 'a follow by a protocol the kind\'s page doesn\'t list: valid', record: addressable(1, { at: 405_050, ...following('gemini://heidi.example/', 'gemini') }) },
-    { name: 'a follow without a protocol: invalid', record: addressable(1, { at: 405_060, kind: K.follow, slot: subjectSlot(id), body: { subject: id } }) },
+    { name: 'a follow of someone on Nostr, with a relay of theirs: valid', record: addressable(1, { at: 405_020, ...following('nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6', { relays: ['wss://relay.example.com'] }) }) },
+    { name: 'a follow of someone on the fediverse, by their actor\'s id, and the protocol in refs: valid', record: addressable(1, { at: 405_030, ...following('https://mastodon.social/users/Gargron', { protocol: 'activitypub' }) }) },
+    { name: 'a follow of a blog, by the URL of its feed, with its title: valid', record: addressable(1, { at: 405_040, ...following('https://heidi.example/feed.xml', { protocol: 'rss', title: 'Notes' }) }) },
+    { name: 'a follow by a protocol the kind\'s page doesn\'t list: valid', record: addressable(1, { at: 405_050, ...following('gemini://heidi.example/', { protocol: 'gemini' }) }) },
+    { name: 'a follow with a protocol beside its subject: invalid, as a protocol goes in refs', record: addressable(1, { at: 405_060, kind: K.follow, slot: subjectSlot(id), body: { subject: id, protocol: 'ankh' } }) },
     { name: 'a follow at the slot of another subject: invalid', record: addressable(1, { at: 405_070, ...following(ivy.identity), slot: subjectSlot(id) }) },
     {
       name: 'a ticket whose slot and fields match their patterns: valid',
@@ -1728,9 +1728,9 @@ function keyVectors() {
   teach(store);
   const stored = [...keyRecords, ...checked.filter((c) => c.expected.valid).map((c) => c.record as AnkhRecord)];
   for (const e of stored) store.put(e);
-  const follows = { $from: { kind: K.follow, author: id, 'body.protocol': 'ankh' }, $select: 'body.subject' };
+  const follows = { $from: { kind: K.follow, author: id, 'body.subject': { $gte: 'did:key:', $lt: 'did:key;' } }, $select: 'body.subject' };
   const mutes = { $from: { kind: K.mute, author: id }, $select: 'body.subject' };
-  const privately = { $from: { kind: K['private-follow'], author: id, 'body.protocol': 'ankh' }, $select: 'body.subject' };
+  const privately = { $from: { kind: K['private-follow'], author: id, 'body.subject': { $gte: 'did:key:', $lt: 'did:key;' } }, $select: 'body.subject' };
   /** Someone else, for queries asked as them. */
   const outsider = makeIdentity('vector/judy').identity;
   const queries = [
@@ -1762,8 +1762,9 @@ function keyVectors() {
     { name: 'those of one post, asked by whoever made them', query: { where: { kind: K.report, 'body.subject': ivyPublicPost } }, as: id },
     { name: 'reports of Ivy, asked by her: nothing', query: { where: { kind: K.report, 'body.subject': ivy.identity } }, as: ivy.identity },
     { name: 'the same from all she follows: what isn\'t an identity is no author\'s', query: { where: { kind: K.post, author: { $in: { $from: { kind: K.follow, author: id }, $select: 'body.subject' } } } } },
-    { name: 'all Heidi follows, by any protocol', query: { where: { kind: K.follow, author: id } } },
-    { name: 'whom Heidi follows on Nostr', query: { where: { kind: K.follow, author: id, 'body.protocol': 'nostr' } } },
+    { name: 'all Heidi follows, wherever it is', query: { where: { kind: K.follow, author: id } } },
+    { name: 'whom Heidi follows on Nostr: a range on how the URI begins, as ; comes after :', query: { where: { kind: K.follow, author: id, 'body.subject': { $gte: 'nostr:', $lt: 'nostr;' } } } },
+    { name: 'the threads she follows on Ankh', query: { where: { kind: K.follow, author: id, 'body.subject': { $gte: 'ankh:', $lt: 'ankh;' } } } },
     { name: 'Ivy\'s followers', query: { where: { kind: K.follow, 'body.subject': ivy.identity } } },
     { name: 'Ivy\'s notifications: what mentions her, and follows of her', query: { where: { $or: [{ 'body.mentions': ivy.identity }, { kind: K.follow, 'body.subject': ivy.identity }] } } },
     { name: 'full text over every kind\'s text paths: words in a profile\'s bio', query: { where: { $text: 'testing ankh' } } },

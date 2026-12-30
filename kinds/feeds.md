@@ -12,7 +12,7 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 ```json query
 { "where": {
     "kind": { "$in": ["<post>", "<repost>"] },
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } },
   "limit": 20,
   "include": [
     { "where": { "meta.uri": { "$in": { "$select": "body.subject" } } } },
@@ -31,8 +31,9 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 - **From several relays**, ask a few for the newest posts, all for the ids of the page,
   and get the rest once ([Several relays](../docs/several-relays.md)).
 - **What is followed elsewhere** ([Follow](follow.md#reading)) isn't on the relay.
-  Naming the `protocol` leaves it out, so it doesn't count towards the relay's
-  `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
+  The range on `body.subject` finds only people on Ankh
+  ([By how a URI begins](follow.md#by-how-a-uri-begins)), so the rest doesn't count towards
+  the relay's `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
 - **To have those followed in private too** ([Private follow](private-follow.md)), the
   subquery's `kind` is `{"$in": [<follow>, <private-follow>]}`. Only one's homes have
   those, and only the author may read them, so the request is authenticated.

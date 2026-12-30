@@ -40,8 +40,8 @@ interface Start {
 const STARTS: Record<string, Start> = {
   profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example', title: 'Notes' }] } },
   'user-status': { slot: 'general', body: { content: 'At the lake until Friday' } },
-  follow: { body: { subject: IVY, protocol: 'ankh' } },
-  'private-follow': { body: { subject: IVY, protocol: 'ankh' } },
+  follow: { body: { subject: IVY } },
+  'private-follow': { body: { subject: IVY } },
   'topic-follow': { body: { topic: 'quantum' } },
   'linked-account': { body: { subject: 'https://github.com/heidi' } },
   'account-check': { body: { identity: IVY, subject: 'https://github.com/ivy', linked: true } },

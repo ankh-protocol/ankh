@@ -14,7 +14,7 @@ const NOW = T0 + 1_000_000;
 test('a private follow makes its author\'s feed, and nobody else learns of it, even once it\'s deleted', () => {
   const s = storeWith(NOW, [ana, ben]);
   const post = record(ben, { kind: K.post, slot: 'hi', at: 1, body: text('hi') });
-  const follow = record(ana, { kind: PRIVATE_FOLLOW_KIND, slot: 'k3vqy6tkc2wna', at: 2, body: { subject: ben.identity, protocol: 'ankh' } });
+  const follow = record(ana, { kind: PRIVATE_FOLLOW_KIND, slot: 'k3vqy6tkc2wna', at: 2, body: { subject: ben.identity } });
   for (const e of [post, follow]) assert.deepEqual(s.publish(e, e.author), { ok: true });
 
   const feed = { where: { kind: K.post, author: { $in: { $from: { kind: PRIVATE_FOLLOW_KIND, author: ana.identity }, $select: 'body.subject' } } } };
@@ -24,7 +24,7 @@ test('a private follow makes its author\'s feed, and nobody else learns of it, e
   assert.throws(() => s.query({ where: { kind: PRIVATE_FOLLOW_KIND } }), { code: 'auth-required' });
 
   // In one query with whom she follows in public (kinds/private-follow.md).
-  const both = { where: { kind: K.post, author: { $in: { $from: { kind: { $in: [FOLLOW_KIND, PRIVATE_FOLLOW_KIND] }, author: ana.identity, 'body.protocol': 'ankh' }, $select: 'body.subject' } } } };
+  const both = { where: { kind: K.post, author: { $in: { $from: { kind: { $in: [FOLLOW_KIND, PRIVATE_FOLLOW_KIND] }, author: ana.identity, 'body.subject': { $gte: 'did:key:', $lt: 'did:key;' } }, $select: 'body.subject' } } } };
   assert.deepEqual(s.query(both, undefined, ana.identity).map((e) => e.id), [post.id]);
 
   const unfollow = record(ana, { kind: DELETION_KIND, at: 3, body: { addresses: [uriOf(follow)] } });

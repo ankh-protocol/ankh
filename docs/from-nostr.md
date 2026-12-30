@@ -131,7 +131,7 @@ Named by their definition's hash: no registry
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
 | `10011`, `i` tags | `linked-account` ([Linked account](../kinds/linked-account.md)), one for each. The account names the identity in its bio or by a signature, not in a post | made from the account |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
-| `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…`, whose `protocol` is `nostr`, for those not on Ankh. Relay hints and petnames are dropped | made from its subject |
+| `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…` for those not on Ankh, with its relay hint in `refs`. Petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
 | `62` | `erasure`, signed by the root ([04 §5.1](../spec/04-versions.md#51-deleting-everything)) | regular |
 | `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([Private data](../kinds/design.md#private-data)) | the app's choice |

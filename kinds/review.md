@@ -84,7 +84,7 @@ Reviews by those one follows:
 ```json query
 { "where": {
     "kind": "<review>", "body.subject": "urn:isbn:9783161484100",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } } }
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } } }
 ```
 
 ## Definition

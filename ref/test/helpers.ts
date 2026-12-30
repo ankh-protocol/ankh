@@ -358,8 +358,9 @@ export function reacting(subject: string, ...reactions: string[]): { kind: strin
 }
 
 /** A follow of a subject, by its URI, as `record` takes one. */
-export function following(subject: string, protocol = 'ankh'): { kind: string; slot: string; body: Body } {
-  return { kind: K.follow, slot: subjectSlot(subject), body: { subject, protocol } };
+/** A follow of something, with what else it says of it in `refs` (kinds/follow.md). */
+export function following(subject: string, ref?: Body): { kind: string; slot: string; body: Body } {
+  return { kind: K.follow, slot: subjectSlot(subject), body: { subject, ...(ref ? { refs: [{ uri: subject, ...ref }] } : {}) } };
 }
 
 /** A custom emoji, as `emojis` holds one (kinds/media.md). */

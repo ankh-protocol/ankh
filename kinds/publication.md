@@ -77,7 +77,7 @@ the list:
 ```json query
 { "where": {
     "kind": "<list-item>",
-    "body.list": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.protocol": "ankh" }, "$select": "body.subject" } } },
+    "body.list": { "$in": { "$from": { "kind": "<follow>", "author": "<me>", "body.subject": { "$gte": "ankh:", "$lt": "ankh;" } }, "$select": "body.subject" } } },
   "include": [{ "where": { "meta.uri": { "$in": { "$select": "body.subject" } } } }] }
 ```
 
