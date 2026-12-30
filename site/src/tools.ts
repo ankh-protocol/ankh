@@ -54,6 +54,13 @@ export const TOOLS: Tool[] = [
     rules: [['Kind definitions', '/spec/03-definitions/'], ['Designing a kind', '/kinds/design/']],
   },
   {
+    slug: 'relay',
+    title: 'Test a relay',
+    sign: 'U41',
+    about: 'Give a relay’s address, and see whether it does all that the specification says, test by test.',
+    rules: [['Relays', '/spec/07-relays/'], ['Queries', '/spec/08-queries/'], ['Relay policy', '/spec/10-policy/']],
+  },
+  {
     slug: 'cartouche',
     title: 'Write your name',
     sign: 'E23',

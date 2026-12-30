@@ -1,0 +1,185 @@
+---
+// Tests a relay, from here. The tests are ref/src/relay-tests/, and all of them are listed before any is run.
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RELAY_TESTS } from '../../../ref/src/relay-tests/index.ts';
+import { REPO } from '../paths';
+import { DEFAULT_RELAYS } from '../relays';
+
+/** Where each numbered section of the specification is: `07 §1.4`. */
+const sections = new Map<string, string>();
+for (const file of readdirSync(join(REPO, 'spec')).filter((f) => /^\d\d-/.test(f))) {
+  for (const [, title, number] of readFileSync(join(REPO, 'spec', file), 'utf8').matchAll(/^#{2,3} ((\d+(?:\.\d+)?)\.? .+)$/gm)) {
+    const id = title!.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/ /g, '-');
+    sections.set(`${file.slice(0, 2)} §${number}`, `/spec/${file.slice(0, -3)}/#${id}`);
+  }
+}
+const linkTo = (section: string) => {
+  const href = sections.get(section);
+  if (!href) throw new Error(`ref/src/relay-tests/: there is no ${section}`);
+  return href;
+};
+---
+
+<section class="step">
+  <form id="relay-form">
+    <label class="field-name" for="relay-url">Relay</label>
+    <input id="relay-url" class="line small" value={DEFAULT_RELAYS[0]} autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" required />
+    <p class="note">This publishes some eighty small records there, as people made up for it, and deletes them when it’s done. It takes a minute or two, as one test waits for a record to expire. What can’t be deleted, such as their public keys, says nothing of you.</p>
+    <div class="acts">
+      <button class="act" id="relay-run">Test it</button>
+      <button type="button" class="act quiet" id="relay-stop" hidden>Stop</button>
+      <button type="button" class="act quiet" id="relay-copy" hidden>Copy the results</button>
+    </div>
+  </form>
+  <p class="verdict" id="relay-verdict" aria-live="polite" hidden><strong></strong><span></span></p>
+  <progress id="relay-progress" class="relay-progress" max={RELAY_TESTS.flatMap((g) => g.tests).length} value="0" aria-label="Tests done" hidden></progress>
+</section>
+
+<section class="step relay-tests" id="relay-tests">
+  <h2>What it tests</h2>
+  {
+    RELAY_TESTS.map((g, group) => (
+      <details data-group={group}>
+        <summary>{g.title} <span class="tally">{g.tests.length}</span></summary>
+        <ul>
+          {g.tests.map(([section, title, , level], test) => (
+            <li data-test={`${group}-${test}`}>
+              <span class="state" />
+              <div>
+                <span class="what">{title}{level === 'should' && <em> (should)</em>}</span>
+                <a href={linkTo(section)}>{section}</a>
+                <p class="why" hidden />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ))
+  }
+  <p>A web page can’t see all that a relay does. Not tested are its TLS and HTTP/2, whether it compresses with both gzip and zstd, whether pushes arrive, and what it does only after days or under load.</p>
+</section>
+
+<script>
+  import type { TestResult, TestState } from '../../../ref/src/relay-tests/index.ts';
+  import type { Asked, Told } from '../scripts/relay.worker';
+  import { onPage } from '../scripts/page';
+  import { copies, tell } from '../scripts/ref';
+  import { relays } from '../scripts/relays';
+
+  const STATES: Record<TestState, string> = { pass: 'Passed', fail: 'Failed', warn: 'Should be better', skip: 'Not tested' };
+  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+  onPage('[data-tool=relay]', (place, left) => {
+    const by = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const [form, input, run, stop, copy, verdict, progress] = [by<HTMLFormElement>('relay-form'), by<HTMLInputElement>('relay-url'), by<HTMLButtonElement>('relay-run'), by<HTMLButtonElement>('relay-stop'), by<HTMLButtonElement>('relay-copy'), by('relay-verdict'), by<HTMLProgressElement>('relay-progress')];
+    const groups = [...place.querySelectorAll<HTMLDetailsElement>('[data-group]')];
+    const rowOf = (r: TestResult) => place.querySelector<HTMLElement>(`[data-test="${r.group}-${r.test}"]`)!;
+    input.value = relays()[0] ?? input.value;
+
+    let results: TestResult[] = [];
+    let relay = '';
+    let stopped = false;
+    const many = (state: TestState, of = results) => of.filter((r) => r.state === state).length;
+
+    const clear = () => {
+      results = [];
+      stopped = false;
+      for (const row of place.querySelectorAll<HTMLElement>('[data-test]')) {
+        delete row.dataset.state;
+        row.querySelector('.state')!.textContent = '';
+        row.querySelector<HTMLElement>('.why')!.hidden = true;
+      }
+      for (const g of groups) {
+        delete g.dataset.state;
+        g.open = false;
+        g.querySelector('.tally')!.textContent = String(g.querySelectorAll('li').length);
+      }
+    };
+
+    const show = (r: TestResult) => {
+      results.push(r);
+      const row = rowOf(r);
+      row.dataset.state = r.state;
+      row.querySelector('.state')!.textContent = STATES[r.state];
+      const why = row.querySelector<HTMLElement>('.why')!;
+      why.textContent = r.why ?? '';
+      why.hidden = !r.why;
+      const g = groups[r.group]!;
+      const own = results.filter((x) => x.group === r.group);
+      const [fail, warn] = [many('fail', own), many('warn', own)];
+      g.dataset.state = fail ? 'fail' : warn ? 'warn' : many('pass', own) ? 'pass' : 'skip';
+      g.querySelector('.tally')!.textContent = fail ? `${fail} failed` : `${many('pass', own)} of ${g.querySelectorAll('li').length} passed`;
+      if (r.state === 'fail') g.open = true;
+      progress.value = results.length;
+    };
+
+    const tally = () => [`${many('pass')} passed`, many('fail') && `${many('fail')} failed`, many('warn') && `${count(many('warn'), 'thing')} it should do better`, many('skip') && `${many('skip')} couldn’t be tested`].filter(Boolean).join(', ') + '.';
+
+    const finish = () => {
+      progress.hidden = true;
+      copy.hidden = results.length === 0;
+      if (stopped) return tell(verdict, 'unresolved', 'Stopped.', tally());
+      if (many('fail')) return tell(verdict, 'invalid', 'It doesn’t follow the specification.', tally());
+      // One that let nobody publish has shown next to nothing.
+      if (many('skip') > many('pass')) return tell(verdict, 'unresolved', 'Most of it couldn’t be tested.', tally());
+      tell(verdict, 'valid', 'It follows the specification.', tally());
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clear();
+      const worker = new Worker(new URL('../scripts/relay.worker.ts', import.meta.url), { type: 'module' });
+      const ask = (x: Asked) => worker.postMessage(x);
+      const halt = () => {
+        stopped = true;
+        ask({ stop: true });
+        stop.disabled = true;
+        tell(verdict, 'busy', 'Stopping…');
+      };
+      run.disabled = input.disabled = true;
+      stop.hidden = verdict.hidden = progress.hidden = stop.disabled = false;
+      copy.hidden = true;
+      progress.value = 0;
+      tell(verdict, 'busy', 'Asking what it is…');
+      stop.addEventListener('click', halt);
+      // It clears up and ends by itself.
+      left.addEventListener('abort', halt);
+
+      const end = () => {
+        worker.terminate();
+        stop.removeEventListener('click', halt);
+        left.removeEventListener('abort', halt);
+        run.disabled = input.disabled = false;
+        stop.hidden = true;
+      };
+      worker.addEventListener('error', () => {
+        end();
+        progress.hidden = true;
+        tell(verdict, 'invalid', 'The tests didn’t load.');
+      });
+      worker.addEventListener('message', ({ data }: MessageEvent<Told>) => {
+        if ('url' in data) input.value = relay = data.url;
+        else if ('result' in data) {
+          show(data.result);
+          if (!stopped) tell(verdict, 'busy', 'Testing…', tally());
+        } else if ('clearing' in data) tell(verdict, 'busy', 'Deleting what was published…', tally());
+        else {
+          end();
+          if ('done' in data) return finish();
+          progress.hidden = true;
+          tell(verdict, 'invalid', 'This can’t be tested.', data.error);
+        }
+      });
+      ask({ test: input.value });
+    });
+
+    copies(copy, () => {
+      const lines = [...results]
+        .sort((a, b) => a.group - b.group || a.test - b.test)
+        .map((r) => `- ${STATES[r.state]}: ${rowOf(r).querySelector('.what')!.textContent} (${rowOf(r).querySelector('a')!.textContent})${r.why ? `\n  ${r.why}` : ''}`);
+      return `${relay}: ${tally()}\n\n${lines.join('\n')}\n`;
+    });
+  });
+</script>

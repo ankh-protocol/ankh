@@ -522,6 +522,14 @@ export const FACTS: Record<SignName, Facts> = {
       'The dead also denied a long list of wrongs, and tampering with scales was one of them.',
     ],
   },
+  U41: {
+    read: 'Put at the end of the word tekh: “plummet”.',
+    facts: [
+      'It hung from the stand of a balance. If the beam was level with nothing on it, the scales were true.',
+      'In the tale of the peasant who has been robbed, he tells the official he complains to: your tongue is the plummet, your heart is the weight, and your lips are its arms.',
+      'Builders used one too. In a frame like the letter A, a line that hung over the mark in the middle showed that a floor was level.',
+    ],
+  },
   V1: {
     read: 'Read shet: “a hundred”.',
     facts: [

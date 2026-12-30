@@ -72,6 +72,7 @@ export const SIGNS = {
   U21: ['𓍉', 'An adze at work on wood: to choose'],
   U23: ['𓍋', 'A chisel'],
   U38: ['𓍝', 'The scales the heart is weighed on'],
+  U41: ['𓍠', 'A plummet, which shows if scales hang true'],
   V1: ['𓍢', 'A coil of rope: a hundred'],
   V10: ['𓍷', 'A cartouche, the ring round a name'],
   V17: ['𓎃', 'A herdsman’s shelter, rolled up: protection'],

@@ -19,6 +19,9 @@ To query by hand, `POST` the query, in any form
 curl http://127.0.0.1:8787/query --json '{"where": {}, "limit": 5}'
 ```
 
+The site's Test a relay tests one from a browser, this or any other. Its tests are in
+[`ref/src/relay-tests/`](../ref/src/relay-tests/index.ts).
+
 ## Configuration
 
 Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
