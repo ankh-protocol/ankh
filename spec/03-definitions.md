@@ -132,8 +132,9 @@ what there can be only one of:
 | --- | --- | --- |
 | Per author | `{ "type": "string", "max": 0 }` | profiles, settings |
 | Per name | `{ "type": "string" }`, perhaps with a `pattern` | articles, lists |
-| Per person | `{ "type": "identity" }` | someone's standing |
+| Per person | `{ "type": "identity" }` | what one keeps about each of the people one knows |
 | Per thing | `{ "type": "cid", "from": ["body.subject"] }` | reactions, follows |
+| Per thing in each place | `{ "type": "cid", "from": ["body.place", "body.subject"] }` | standings |
 | Each time | `{ "type": "string" }`, chosen at random ([Storage and slots](../kinds/design.md#storage-and-slots)) | posts |
 
 **`from`** makes the slot out of the record. It goes on a `cid` slot, and has

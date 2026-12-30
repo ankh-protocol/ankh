@@ -5577,11 +5577,29 @@
       "definition": {
         "name": "standing",
         "slot": {
-          "type": "identity"
+          "type": "cid",
+          "from": [
+            "body.place",
+            "body.subject"
+          ]
         },
         "body": {
           "type": "object",
           "fields": {
+            "place": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
             "standing": {
               "type": "string",
               "max": 64,
@@ -5592,12 +5610,20 @@
             }
           },
           "required": [
+            "place",
+            "subject",
             "standing"
           ]
         }
       },
-      "id": "bafkreihwuo5zlaa7eqlkrhy6eh44sywgtl5o4qo4icugmk5jeu5fbu7sqe",
+      "id": "bafkreibzfnlf7bt74zzojzpalqo352jaixdtamyx37iikd7vegi7dlcwqa",
       "indexes": {
+        "body.place": [
+          "exact"
+        ],
+        "body.subject": [
+          "exact"
+        ],
         "body.standing": [
           "exact"
         ]

@@ -215,9 +215,7 @@ What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 
 ### Standard kinds
 
-Definitions for what Nostr's common kinds do, with their problems fixed: approvals and
-removals of single records, where a [Standing](../kinds/standing.md) is of a person. And
-what other networks have that Nostr's common kinds don't:
+What other networks have that Nostr's common kinds don't:
 
 - An app's name and description in several languages.
 - That whoever holds an Android certificate is who publishes the app.

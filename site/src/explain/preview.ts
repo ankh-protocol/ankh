@@ -405,7 +405,7 @@ const DRAWINGS: Record<string, Drawing> = {
   standing: {
     caption: 'As an app that goes by its author might show it',
     draw: (v) => [
-      div('pv-head', v.person('slot', { note: 'Whose standing it is.' }), v.part('body/standing', v.text('body/standing'), { className: 'pv-badge' })),
+      div('pv-head', v.person('body/subject', { note: 'Whose standing it is.' }), v.part('body/standing', v.text('body/standing'), { className: 'pv-badge' })),
       div('pv-foot', h('span', { className: ['pv-by'] }, ['Let in by ', v.person('author', { note: 'The turnstile, whose word the app goes by.' })]), v.when('published', day)),
     ],
   },

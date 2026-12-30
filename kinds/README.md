@@ -82,7 +82,7 @@ them. [Moderation](../docs/moderation.md) says how an app uses these.
 | [`muted-words`](muted-words.md) | Words and topics someone wants to see no more of | its author |
 | [`report`](report.md) | A request to someone who can act on it to look at a person, a record or anything else | whom it's to, its author and the relay |
 | [`label`](label.md) | What someone says of a person, a record or anything else, in a word or a few | everyone |
-| [`standing`](standing.md) | What someone is in an app or a community, in a word, as whoever lets people in says | everyone |
+| [`standing`](standing.md) | What someone or something is in a place, such as a community or a chat, in a word, as whoever decides there says | everyone |
 
 ## Events and live
 

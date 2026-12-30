@@ -321,13 +321,13 @@ record. Any other is `invalid`:
 | --- | --- | --- |
 | `id`, `meta.uri` | | what a record refers to |
 | `author` | one `kind` and one `slot` | authors' profiles |
-| `slot` | one `kind` and one `author` | the standings that someone has given the page's authors ([Standing](../kinds/standing.md)) |
-| `body.<field>` | one `kind` and one `author` | someone's reactions to the page ([Reaction](../kinds/reaction.md)), or whom of its authors they follow ([Follow](../kinds/follow.md)) |
+| `slot` | one `kind` and one `author` | what someone has published about each of the page's authors, in a kind whose slot is an identity |
+| `body.<field>` | one `kind` and one `author`, and one of each other body field that the kind's slot is made `from` | someone's reactions to the page ([Reaction](../kinds/reaction.md)), whom of its authors they follow ([Follow](../kinds/follow.md)), or the standings they gave them in a place ([Standing](../kinds/standing.md)) |
 | `slot` | one `kind`, whose slot is made `from` its `author` ([03 §3.2](03-definitions.md#32-slot)) | key records |
 
-"One" is the value, or `$eq` with it. The body field holds one value, not an array,
-and the kind's slot is made `from` it, and from nothing else but `author`
-([03 §3.2](03-definitions.md#32-slot)). A kind the relay doesn't know
+"One" is the value, a string, or `$eq` with it. The body fields hold one value each, not an array,
+and the kind's slot is made `from` the one looked up, and from nothing else but `author` and those that
+`where` has one of ([03 §3.2](03-definitions.md#32-slot)). A kind the relay doesn't know
 finds nothing.
 
 **The answer** has `included`, which may be `[]`:

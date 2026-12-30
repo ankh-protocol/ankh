@@ -58,17 +58,18 @@ In short:
   `mentions`, so an account elsewhere is named as an Ankh identity is.
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
-  - If the target can only be an identity, it's the slot: a [Standing](standing.md).
+  - If the target can only be an identity, it can be the slot itself.
   - If it can be anything with a URI, it's in `subject`, and the slot is a
     `cid` made `from` `["body.subject"]`: reactions, reposts, follows. One kind
     is for people, records and the rest of the web alike. The URI itself may
     not fit a slot.
+  - If there's one for each target in each place, it's made `from` both: a [Standing](standing.md).
 
 | Pattern | Slot | Examples |
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, lists, sites, podcasts |
-| One per target | the target's identity; or made from `subject` | standings; reactions, reposts, follows, labels, votes, RSVPs, reviews |
+| One per target | the target's identity; or made from `subject`, and what else there's one for each of | standings, reactions, reposts, follows, labels, votes, RSVPs, reviews |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages, events, tracks, ads, mutes, reports, drafts |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32

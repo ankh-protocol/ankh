@@ -3291,24 +3291,31 @@ Rejected:
 
 ### A standing is one author's word, and apps choose whose
 
-**Who is let in to an app is a record for each person, by whoever lets them in, and
-the app's queries join it** ([Standing](../kinds/standing.md),
+**Who is let in to a place, or kept out, is a record for each, by whoever decides there, and
+an app's queries join it** ([Standing](../kinds/standing.md),
 [Moderation](moderation.md)).
 
 - **What people write stays theirs.** It's on their homes, and any app can show it.
   What is one app's own is only whom it shows, so two apps can disagree about
   someone, and neither has to remove anything.
-- **It needs nothing new of relays.** A subquery joins it on any relay that has the
+- **It needs little of relays.** A subquery joins it on any relay that has the
   standings, so a community needs no relay of its own, and can use several.
 - How people get in isn't said, as it's what communities differ in most. Whatever it
   is, it ends in the same record.
 - **A record for each person, not a list.** One can change or expire without writing
   thousands again, and an include finds those of the people on a page, however many
   there are in all.
-- The slot is the person. There's nothing to hide in
-  it: relays and readers have to know whom it's of to go by it.
+- **It says in which place.** With one for each person and author, a host who kept someone out of a chat would
+  have ended their membership elsewhere, and each community would need an identity. `place` is
+  required, as a query that forgot an optional one would let in those of every place.
+- **Its subject is a person or a record.** So a host can hide one message and not all that its author
+  says, and a community can approve or hide single posts, with nothing else to learn.
 - `standing` is a word of its author's, not one of a list. A list would have to fit
-  every community, and nothing but the apps that chose the author goes by it.
+  every community, and nothing but the apps that chose the author goes by it. `excluded` alone means the same to
+  all, as every client of an open place, such as a chat, goes by its owner without having chosen
+  their words.
+- An include finds the standings of a page's authors by `body.subject`, given the place. It's still a lookup,
+  since the slot is made from those two.
 - **No reason in it.** It's public, and would be there for all to read of someone who
   can't answer it.
 
@@ -3323,9 +3330,11 @@ Rejected:
   and gone from every other app.
 - A relay that takes only members' records. Someone has to run it, and what it
   refuses is missing for every app that reads from it.
-- Approving each record, as Nostr's communities do. Everything waits for someone, and
-  relays hold a record for each. What it does better is to judge what was said, not
-  who said it ([to do](todo.md#standard-kinds)).
+- Approving each record as the only way, as in Nostr's communities. Everything waits for someone, and
+  relays hold a record for each. Whoever wants it can, with a standing for each record.
+- A kind for keeping someone out of a chat. It would be a standing with one word.
+- A [Label](../kinds/label.md) for that. It says what something is, to those who chose to go by its
+  author, and doesn't decide what's shown in a place.
 
 ### A label is one author's word, of anything
 

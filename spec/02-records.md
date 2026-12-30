@@ -142,7 +142,7 @@ and `kind`, it makes the record's address
 ([04 §1](04-versions.md#1-addresses-and-versions)).
 
 At most 512 bytes in UTF-8, and may be `""`. The kind says what it holds: a random
-string for a post, someone's identity for their standing, `""` for what
+string for a post, a hash of what it's to for a reaction, `""` for what
 there's only one of ([03 §3.2](03-definitions.md#32-slot)).
 
 ### 2.6 `published`

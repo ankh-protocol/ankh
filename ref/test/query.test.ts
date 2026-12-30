@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { AnkhError } from '../src/codec.ts';
 import { addressOf, type AnkhRecord } from '../src/record.ts';
-import { DELETION_KIND, SIGNING_KEY_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
+import { DELETION_KIND, SIGNING_KEY_KIND, STANDING_KIND, POST_KIND, PROFILE_KIND } from '../src/kinds.ts';
 import { checkQuery, checkRecordFilter, DEFAULT_LIMITS } from '../src/query.ts';
 import { at, record, K, makeIdentity, on, storeWith, T0, text, uri, type TestIdentity, following, reacting, subjectSlot } from './helpers.ts';
 
@@ -507,6 +507,9 @@ test('an include is a lookup: each value finds one address or record (08 §9)', 
   bad({ where: { author: ana.identity, 'body.subject': page } }, /names one kind/);
   bad({ where: { kind: POST_KIND, author: ana.identity, 'body.quote': page } }, /post's aren't made so from body.quote/);
   bad({ where: { kind: K.reaction, author: ana.identity, 'body.mentions': page } }, /reaction's aren't made so from body.mentions/);
+  bad({ where: { kind: STANDING_KIND, author: ana.identity, 'body.subject': page } }, /standing's aren't made so from body.subject/);
+  bad({ where: { kind: STANDING_KIND, author: ana.identity, 'body.place': { $in: [ana.identity] }, 'body.subject': page } }, /standing's aren't made so from body.subject/);
+  assert.deepEqual(s.page({ where: {}, include: [{ where: { kind: STANDING_KIND, author: ana.identity, 'body.place': ana.identity, 'body.subject': page } }] }).included, []);
   bad({ where: { kind: SIGNING_KEY_KIND, author: ana.identity, 'body.publicKey': page } }, /no kind it names indexes body.publicKey exact/);
   bad({ where: { kind: POST_KIND, 'meta.bytes': page } }, /not meta.bytes/);
   bad({ where: { kind: K.nickname, slot: page } }, /names one author/);

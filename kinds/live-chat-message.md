@@ -49,19 +49,32 @@ What's to be read later too, such as a question under the recording, is a
 - **With a recording**, each is shown as long after the stream's `start` as its `published` is.
 - **[Tip](tip.md)s for the stream**, by its address, belong in the chat too, once
   their payment is found ([Checking the payment](tip.md#checking-the-payment)).
-- **The host puts someone out** of the chat with a [Standing](standing.md) of `muted`, by the
-  stream's author. Clients SHOULD leave out what those who have one say.
+- **The host keeps out** a person, or one message, with a [Standing](standing.md) of `excluded`, by the
+  stream's author. Its `place` is the stream, or the author's identity for all their streams, and
+  with `expires` it's for a while. Clients SHOULD leave out what is excluded, and what those who are say,
+  and take it away if it was there already, for which they subscribe to the standings too.
+- **Someone who helps the host** can have a key of theirs that does only that
+  ([01 §4.1](../spec/01-keys.md#41-limited-keys)): `{"kind": <standing>, "body.place": <the stream>}`.
 
 ## Queries
 
 The chat, from the newest back, and live ([08 §10](../spec/08-queries.md#10-subscriptions)),
-without those the host put out:
+without what the host keeps out:
 
 ```json query
 { "where": {
     "kind": "<live-chat-message>",
     "body.stream": "ankh:did:key:uoCQVf6g…tppw/<live-stream>/m4xqz7wtk2rna",
-    "author": { "$nin": { "$from": { "kind": "<standing>", "author": "did:key:uoCQVf6g…tppw", "body.standing": "muted" }, "$select": "slot" } } },
+    "author": { "$nin": {
+      "$from": {
+        "kind": "<standing>", "author": "did:key:uoCQVf6g…tppw", "body.standing": "excluded",
+        "body.place": { "$in": ["ankh:did:key:uoCQVf6g…tppw/<live-stream>/m4xqz7wtk2rna", "did:key:uoCQVf6g…tppw"] } },
+      "$select": "body.subject" } },
+    "meta.uri": { "$nin": {
+      "$from": {
+        "kind": "<standing>", "author": "did:key:uoCQVf6g…tppw", "body.standing": "excluded",
+        "body.place": { "$in": ["ankh:did:key:uoCQVf6g…tppw/<live-stream>/m4xqz7wtk2rna", "did:key:uoCQVf6g…tppw"] } },
+      "$select": "body.subject" } } },
   "limit": 100 }
 ```
 

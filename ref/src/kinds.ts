@@ -381,16 +381,18 @@ export const LINKED_ACCOUNT_DEFINITION: Definition = {
   },
 };
 
-/** kinds/standing.md: what someone is in its author's app or community, in a word. */
+/** kinds/standing.md: what someone or something is in a place, in a word, as whoever decides there says. */
 export const STANDING_DEFINITION: Definition = {
   name: 'standing',
-  slot: { type: 'identity' },
+  slot: { type: 'cid', from: ['body.place', 'body.subject'] },
   body: {
     type: 'object',
     fields: {
+      place: { type: 'url', max: 2048, index: ['exact'] },
+      subject: { type: 'url', max: 2048, index: ['exact'] },
       standing: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
     },
-    required: ['standing'],
+    required: ['place', 'subject', 'standing'],
   },
 };
 

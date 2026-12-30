@@ -351,7 +351,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `rsvp` | Whether someone is coming to an event | [RSVP](../kinds/rsvp.md) |
 | `signing-key` | A signing key | [Signing key](../kinds/signing-key.md) |
 | `site` | A website | [Site](../kinds/site.md) |
-| `standing` | What someone is in an app or a community | [Standing](../kinds/standing.md) |
+| `standing` | What someone or something is in a place, such as a community | [Standing](../kinds/standing.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
 | `topic-follow` | A topic someone wants to read about, known to them and their relays | [Topic follow](../kinds/topic-follow.md) |
 | `torrent` | Files that people share by BitTorrent | [Torrent](../kinds/torrent.md) |

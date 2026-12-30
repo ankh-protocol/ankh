@@ -141,7 +141,7 @@ Named by their definition's hash: no registry
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
 | `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `sexual`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone, and what others say of something is a `label` | random |
 | `1985` (NIP-32) | `label` ([Label](../kinds/label.md)), one for each target, its `l` tags as `words`. Their namespace is dropped, as the labeler's identity says whose words they are | made from its subject |
-| `30000` (NIP-51), as a list of whom an app shows | `standing` ([Standing](../kinds/standing.md)), one for each person, which queries join ([Moderation](moderation.md)) | the identity it's of |
+| `30000` (NIP-51), as a list of whom an app shows | `standing` ([Standing](../kinds/standing.md)), one for each person, which queries join ([Moderation](moderation.md)) | made from its place and subject |
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |

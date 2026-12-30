@@ -66,7 +66,7 @@ const STARTS: Record<string, Start> = {
   'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
   report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
   label: { body: { subject: POST, words: ['explainer'], content: 'A good place to start.' } },
-  standing: { slot: IVY, body: { standing: 'member' } },
+  standing: { body: { place: YOU, subject: IVY, standing: 'member' } },
   'calendar-event': { body: { title: 'Signatures and soup', content: 'There is soup.', start: '2027-01-16T17:00:00.000Z', end: '2027-01-16T20:00:00.000Z', timezone: 'Europe/Zurich', location: 'Town library, Chur', topics: ['quantum'] } },
   rsvp: { body: { subject: formatAddress(IVY, CALENDAR_EVENT_KIND, 'k7wq2mzhx4tna'), status: 'accepted', start: '2027-01-16T17:00:00.000Z', mentions: [IVY] } },
   'live-stream': { body: { title: 'Sunset from the ridge', summary: 'A camera, a thermos, and whoever walks by.', start: '2027-01-20T15:30:00.000Z', streams: [{ url: 'https://live.example/heidi/index.m3u8', type: 'application/vnd.apple.mpegurl' }], topics: ['mountains'] } },

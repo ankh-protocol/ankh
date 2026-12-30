@@ -110,13 +110,21 @@ through depends on what a pass costs whoever wants a thousand of them.
 {
   "author": "did:key:uoCQQb8w…k2lQ",
   "kind": "<standing>",
-  "slot": "did:key:uoCQVf6g…tppw",
+  "slot": "bafkreic7z…3hqa",
   "published": "2026-12-27T10:00:00.000Z",
   "updated": "2026-12-27T10:00:00.000Z",
-  "body": { "standing": "member" },
+  "body": {
+    "place": "did:key:uoCQQb8w…k2lQ",
+    "subject": "did:key:uoCQVf6g…tppw",
+    "standing": "member"
+  },
   …
 }
 ```
+
+`place` is where the standing counts. Here that's the turnstile's own identity, for all that goes by it. If
+some of your members may be let in to one part of the app and not another, each part gets a `place` of its
+own ([Standing](../kinds/standing.md#fields)).
 
 **Send it to every relay your app reads feeds from**, as a relay can only go by
 the standings it has. Keep trying one that doesn't answer. On one that has none,
@@ -134,7 +142,7 @@ The app hears of it by a subscription
 the turnstile needn't call it back:
 
 ```json query
-{ "where": { "kind": "<standing>", "author": "<turnstile>", "slot": "<me>" } }
+{ "where": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.subject": "<me>" } }
 ```
 
 Until then, tell the user that others in the app don't see what they write.
@@ -150,12 +158,12 @@ through:
 { "where": {
     "kind": "<post>",
     "author": { "$in": {
-      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } },
-      "$select": "slot" } } } }
+      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } },
+      "$select": "body.subject" } } } }
 ```
 
 **Never leave out the turnstile's `author`.** Anyone can publish a standing for
-themselves.
+themselves. Nor `body.place`, or whoever is let in anywhere is let in everywhere.
 
 Put it in every query of the app: feeds, search, topics, profiles, threads.
 Members write in other apps too, so narrow the rest as you like, by kind or by
@@ -165,9 +173,9 @@ of its own:
 ```json query
 { "where": { "$or": [
     { "kind": "<post>", "author": { "$in": {
-      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.standing": "trusted" }, "$select": "slot" } } },
+      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": "trusted" }, "$select": "body.subject" } } },
     { "kind": "<comment>", "author": { "$in": {
-      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } }, "$select": "slot" } } } ] } }
+      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } }, "$select": "body.subject" } } } ] } }
 ```
 
 **Count the same way.** Likes from a thousand new identities then count for
@@ -178,8 +186,8 @@ nothing ([08 §11](../spec/08-queries.md#11-counts)):
     "kind": "<reaction>",
     "body.subject": "ankh:did:key:uoCQVf6g…tppw/<post>/p6yqcueapkm3x",
     "author": { "$in": {
-      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } },
-      "$select": "slot" } } } }
+      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } },
+      "$select": "body.subject" } } } }
 ```
 
 ### What members repost and quote
@@ -193,14 +201,14 @@ find it:
 { "where": {
     "kind": { "$in": ["<post>", "<repost>"] },
     "author": { "$in": {
-      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } },
-      "$select": "slot" } } },
+      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } },
+      "$select": "body.subject" } } },
   "limit": 20,
   "include": [
     { "where": { "meta.uri": { "$in": { "$select": "body.subject" } } } },
     { "where": { "meta.uri": { "$in": { "$select": "body.quote" } } } },
     { "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } },
-    { "where": { "kind": "<standing>", "author": "<turnstile>", "slot": { "$in": { "$select": "author" } } } }
+    { "where": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.subject": { "$in": { "$select": "author" } } } }
   ] }
 ```
 
@@ -218,8 +226,8 @@ what came:
 
 ```json query
 { "where": {
-    "kind": "<standing>", "author": "<turnstile>",
-    "slot": { "$in": ["did:key:uoCQVf6g…tppw", "did:key:uoCQ1CJy…dKsw"] } },
+    "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>",
+    "body.subject": { "$in": ["did:key:uoCQVf6g…tppw", "did:key:uoCQ1CJy…dKsw"] } },
   "limit": 100 }
 ```
 
@@ -254,6 +262,7 @@ query goes by it as soon as its relay has it, for all they ever wrote.
 | --- | --- |
 | Promote someone | `trusted` |
 | Suspend someone | `suspended` |
+| Hide one post of theirs | `excluded`, with the post's URI as `subject` ([below](#hide-one-post)) |
 | Suspend them for a week | `suspended`, and schedule the `member` that replaces it ([07 §7](../spec/07-relays.md#7-scheduled-records)) |
 | Forget someone who asks | a deletion of the record ([04 §5](../spec/04-versions.md#5-deletion)) |
 
@@ -277,6 +286,25 @@ key's `allow` needs that too:
 themselves, as members do, and have it publish what they decide. It then knows who
 did what, and you can let one go without revoking anything.
 
+### Hide one post
+
+A standing can be of a record too, so its author stays, and one thing they wrote goes. Beside the
+condition on `author`, another leaves out what is `excluded`:
+
+```json query
+{ "where": {
+    "kind": "<post>",
+    "author": { "$in": {
+      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": { "$in": ["member", "trusted"] } },
+      "$select": "body.subject" } },
+    "meta.uri": { "$nin": {
+      "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": "excluded" },
+      "$select": "body.subject" } } } }
+```
+
+To show only what someone has read and approved, do the opposite: a word such as `approved` for each
+record, and `$in`.
+
 ## 6. Go by others' turnstiles
 
 A turnstile is only an identity, so an app can go by several. People let in by
@@ -286,8 +314,8 @@ either of two:
 { "where": {
     "kind": "<post>",
     "author": { "$in": {
-      "$from": { "kind": "<standing>", "author": { "$in": ["<turnstile>", "<another>"] }, "body.standing": "member" },
-      "$select": "slot" } } } }
+      "$from": { "kind": "<standing>", "author": { "$in": ["<turnstile>", "<another>"] }, "body.place": { "$in": ["<turnstile>", "<another>"] }, "body.standing": "member" },
+      "$select": "body.subject" } } } }
 ```
 
 Or your own members, but for those another community has suspended:
@@ -296,8 +324,8 @@ Or your own members, but for those another community has suspended:
 { "where": {
     "kind": "<post>",
     "author": {
-      "$in": { "$from": { "kind": "<standing>", "author": "<turnstile>", "body.standing": "member" }, "$select": "slot" },
-      "$nin": { "$from": { "kind": "<standing>", "author": "<another>", "body.standing": "suspended" }, "$select": "slot" } } } }
+      "$in": { "$from": { "kind": "<standing>", "author": "<turnstile>", "body.place": "<turnstile>", "body.standing": "member" }, "$select": "body.subject" },
+      "$nin": { "$from": { "kind": "<standing>", "author": "<another>", "body.place": "<another>", "body.standing": "suspended" }, "$select": "body.subject" } } } }
 ```
 
 Each turnstile has words of its own, so ask what another's mean. Its standings have
@@ -309,7 +337,5 @@ to be on the relays you read, too. Anyone may publish them there, as they're sig
   apps may show it. Only its author, or a relay for itself, can take it away.
 - **It hides nobody from anyone.** Strangers can read what your members write, and
   answer it. Your app just doesn't show the answers.
-- **It's about people, not posts.** To hide one post and keep its author, your app
-  needs a kind of its own ([Designing a kind](../kinds/design.md)).
 - **It doesn't make them who they say.** A standing says that an identity passed,
   and nothing else.

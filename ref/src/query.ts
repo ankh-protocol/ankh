@@ -421,7 +421,8 @@ function checkInclude(x: unknown, c: Check): void {
  * Why a value may find more than one address of the kind an include names
  * (08 §9), or undefined if it finds one at most. With no one author named, a
  * slot must be made `from` its author. A body field must hold one value, and
- * the slot be made from it, and from nothing else the filter leaves open.
+ * the slot be made from it, and from nothing else but the author and body
+ * fields that hold one value too, which the filter names.
  */
 export function lookupProblem(l: Lookup, d: Definition): string | undefined {
   const from = d.slot?.from ?? [];
@@ -429,9 +430,10 @@ export function lookupProblem(l: Lookup, d: Definition): string | undefined {
     return `an include that looks up slot names one author, unless its kind's slots are made from theirs, and ${d.name}'s aren't`;
   }
   if (l.path.startsWith('body.')) {
-    const alone = from.includes(l.path) && from.every((p) => p === l.path || p === 'author');
-    if (!alone || ['array', 'union'].includes(d.body.fields[l.path.slice('body.'.length)]!.type)) {
-      return `an include looks up a body field only in a kind whose slots are made from it alone, and ${d.name}'s aren't made so from ${l.path}`;
+    const holdsOne = (p: string) => !['array', 'union', undefined].includes(d.body.fields[p.slice('body.'.length)]?.type);
+    const named = (p: string) => p === l.path || (p.startsWith('body.') && namesOne(l.where[p]));
+    if (!from.includes(l.path) || !from.every((p) => p === 'author' || (named(p) && holdsOne(p)))) {
+      return `an include looks up a body field only in a kind whose slots are made from it, and from nothing else that it doesn't name, and ${d.name}'s aren't made so from ${l.path}`;
     }
   }
   return undefined;

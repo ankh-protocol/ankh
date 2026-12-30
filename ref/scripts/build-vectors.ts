@@ -1218,7 +1218,7 @@ function keyVectors() {
   const preimage = seed('vector/tip/preimage', 32);
   const tip = regular(1, { at: 403_740, kind: K.tip, body: { subject: ivyPostAddress, recipient: ivy.identity, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', transaction: hex(H(preimage)), proof: `https://wallet.example/verify/${hex(H(preimage))}`, content: 'Thanks!', mentions: [ivy.identity] } });
   /** A record of Heidi's at the slot its kind makes from its body. */
-  const from = (kind: 'linked-account' | 'account-check' | 'list-item' | 'label' | 'poll-vote' | 'rsvp' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
+  const from = (kind: 'linked-account' | 'account-check' | 'list-item' | 'label' | 'poll-vote' | 'rsvp' | 'standing' | 'badge-award' | 'torrent' | 'review', ms: number, body: Body, expires?: string) =>
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   /** A record that Heidi encrypts for herself, at a random slot. */
   const toSelf = (ms: number, kind: 'known-accounts' | 'private-bookmark' | 'draft' | 'quick-reactions', slot: string, fields: Record<string, unknown>) =>
@@ -1355,9 +1355,9 @@ function keyVectors() {
     { name: 'a private bookmark of a web page, in a folder: valid', record: toSelf(401_962, 'private-bookmark', 'z5hmt8bqw3cxa', { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read' } }) },
     { name: 'a draft of an essay, at the slot the essay is to have: valid', record: toSelf(401_963, 'draft', 'c2rgn6vkp9sja', { draft: { kind: K.essay, slot: 'on-keys', body: { title: 'On keys', content: 'Not done.' } } }) },
     { name: 'a draft that isn\'t encrypted: invalid', record: addressable(1, { at: 401_964, kind: K.draft, slot: 'f8wqj3xhm6tza', body: { key: kem('vector/heidi').key, draft: { kind: K.essay, body: {} } } as unknown as Body }) },
-    { name: 'Ivy\'s standing with Heidi: valid', record: addressable(1, { at: 401_958, kind: K.standing, slot: ivy.identity, body: { standing: 'member' } }) },
-    { name: 'a standing written with a capital: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: ivy.identity, body: { standing: 'Member' } }) },
-    { name: 'a standing of someone by a name, not an identity: invalid', record: addressable(1, { at: 401_959, kind: K.standing, slot: 'ivy', body: { standing: 'member' } }) },
+    { name: 'Ivy\'s standing with Heidi, in all that\'s hers: valid', record: from('standing', 401_958, { place: id, subject: ivy.identity, standing: 'member' }) },
+    { name: 'a standing written with a capital: invalid', record: from('standing', 401_959, { place: id, subject: ivy.identity, standing: 'Member' }) },
+    { name: 'a standing that doesn\'t say where: invalid', record: from('standing', 401_959, { subject: ivy.identity, standing: 'member' }) },
     // Texts, lists, labels, polls and tips.
     { name: 'an article, in Markdown, mentioning Ivy by a link: valid', record: addressable(1, { at: 403_700, kind: K.article, slot: 'Falcon_1.0', body: { title: 'Why Falcon', summary: 'Small signatures.', content: '## Sizes\n\nThanks, [Ivy](' + ivy.identity + ').', mentions: [ivy.identity], topics: ['quantum'], languages: ['en'] } }) },
     { name: 'an article without a title: invalid', record: addressable(1, { at: 403_701, kind: K.article, slot: 'untitled', body: { content: 'x' } }) },
@@ -1414,6 +1414,7 @@ function keyVectors() {
     { name: 'a stream that hasn\'t started: valid', record: stream(403_821, 'm4tomorrowxya', { start: '2027-01-21T15:30:00.000Z' }) },
     { name: 'a stream that\'s over, with its recording: valid', record: stream(403_822, 'm4yesterdayxa', { start: '2027-01-19T15:30:00.000Z', end: '2027-01-19T17:02:00.000Z', recording: 'https://live.example/heidi/19.mp4' }) },
     { name: 'said beside the stream: valid', record: own('live-chat-message', 403_823, 'y2wkx5zqm7tda', { stream: uriOf(sunset), content: 'Is that a fox?' }) },
+    { name: 'one message kept out of the stream\'s chat for ten minutes, by its host: valid', record: from('standing', 403_825, { place: uriOf(sunset), subject: `ankh:${ivy.identity}/${K['live-chat-message']}/y2wkx5zqm7tda`, standing: 'excluded' }, at(1_003_825)) },
     { name: 'the same without words: invalid', record: own('live-chat-message', 403_824, 'y2emptyxyzabc', { stream: uriOf(sunset), content: '' }) },
     // What people think, make and give.
     { name: 'a badge: valid', record: badge },
