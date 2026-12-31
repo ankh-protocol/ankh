@@ -214,26 +214,19 @@ What [07 §6](../spec/07-relays.md#6-syncing) leaves open:
 
 `ankh:` isn't registered with IANA.
 
-### Standard kinds
+### More kinds
 
-What other networks have that Nostr's common kinds don't:
+What the [first kinds](../kinds/README.md) lack:
 
-- An app's name and description in several languages.
-- That whoever holds an Android certificate is who publishes the app.
 - A block of code, a list or a quote in a [Comment](../kinds/comment.md), which has only
   facets.
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
-- **What was left out of the first kinds** ([Few kinds at first](rationale.md#few-kinds-at-first)): events and answers to
-  them, for everyone or for those in a [Room](../kinds/room.md); live streams and their chats; music, podcasts, books and
-  reviews of them; ads, fundraisers and what a sale was; badges; a status; highlights; polls and votes; Git
-  repositories, with their issues and pull requests.
-- Places one follows, near or far, without telling relays exactly where.
+- Everything else is left to others ([Few kinds at first](rationale.md#few-kinds-at-first)). How do people find the kinds that they
+  make, without a registry?
 - What people should know of a kind: what its fields mean, what replaced it, and
   what to show of its records in an app that doesn't know it.
-
-Porting them also tests the schema and its limits.
 
 ## Try
 

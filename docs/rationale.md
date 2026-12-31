@@ -2,7 +2,7 @@
 
 Why Ankh is built the way it is. Each section has the decision,
 the reasons for it, and the main alternative it turned down. They follow the
-order of the chapters, and the standard kinds come last.
+order of the chapters, and the first kinds come last.
 
 ## Elliptic curves are on their way out
 
@@ -873,7 +873,7 @@ signer would work the same, it isn't part of the protocol.** That leaves six
 kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 
 - A post passes the test: relays store it, index it and delete it by its
-  definition, and by nothing else. So do wraps, sites and the messages of
+  definition, and by nothing else. So do wraps and the messages of
   connections, though they look like machinery.
 - `signing-key`, `auth` and `encryption-key` don't: rules name them. Nor does
   `homes`, which relays take from anyone whose keys they hold.
@@ -1852,7 +1852,7 @@ Rejected:
 
 - Every request carries the definitions it needs, so a relay loses nothing by
   not having them beforehand.
-- If relays had the standard kinds built in, something would come to depend on
+- If relays had other kinds built in, something would come to depend on
   it, and new kinds would work less well than old ones.
 - A relay can't say that a kind it doesn't know has readers. So a stream asked
   for before the first wrap arrives is ended when it does
@@ -3104,19 +3104,23 @@ Rejected:
   be checked. No browser has it, and SHA-256 is what everything else here uses.
   Encrypted files can be checked in parts already.
 
-## The standard kinds
+## The first kinds
 
 ### Few kinds at first
 
-**The kinds here are those that the protocol's rules, a social app or Ankh's own tools need**
-([All kinds](../kinds/README.md)).
+**The kinds here are those that the protocol's rules name, and those without which two social apps wouldn't
+understand each other on the first day** ([All kinds](../kinds/README.md)). The rest is for others to make.
 
 - A definition never changes, so a kind with a mistake in it is replaced by another, and what was written in
   the first stays there. One that comes later costs nothing: it needs no new version of the protocol, and every relay takes
   it at once.
 - Whoever makes an app for events or music knows best what its kinds need. Those made without one are guesses.
-- The rest were designed too, to see whether the protocol can do them, and then left out: events, live streams, music,
-  podcasts, books, torrents, reviews, ads, fundraisers, badges, statuses, highlights, polls,
+- A kind of ours would be taken for the right one, though nobody had tried it, and others would be put off making a better.
+  Moderation most of all: who gets in, and who decides, is what communities differ in.
+- What's short can be read, and is done by more people. Every kind here is one that each new app would feel it owes its users.
+- Many more were designed, to see whether the protocol can do them, and then left out: articles, drafts, bookmarks, emoji packs,
+  events, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers, tips, badges, statuses, highlights, polls,
+  accounts elsewhere, labels, whom a community lets in, apps, websites, container images,
   and Git repositories with their issues and pull requests. It could. What they taught is worth keeping for whoever makes them:
   - What's going on now has a time when that runs out, which its program keeps putting off. A field that says
     "live" stays so when the program crashes.
@@ -3129,8 +3133,17 @@ Rejected:
   - A repository's branches and commits can be files, which a record names by hash, so it needs no Git server. Only its
     author's word on it counts, and those who work on it hold limited keys of the author's. With several authors, two who
     push at once would undo each other without knowing.
+  - A website is a record that names a manifest by its hash, and the manifest lists the files. A record that listed them itself would
+    be too large. A container's image already has such a manifest, and its digest and a CID are the same hash.
+  - A release of an app has all its files in one record, at a slot made from the app and the version. That it was withdrawn is a
+    `ratchet`, so a stolen key can't bring a harmful one back.
+  - A draft is one encrypted record with another's kind, slot and body in it, so one kind does for all.
+  - What someone keeps to themselves is at a random slot, as deletions show it.
+  - An account elsewhere counts only once it names the identity back. A tip counts only once its payment is found.
+  - A label, or that someone is let in, is one author's word. Apps choose whose they go by, and a query joins it.
 
-The cost: until someone makes them, apps can't share these. And two may make a kind for the same thing.
+The cost: until someone makes them, apps can't share these. And two may make a kind for the same thing. Apps then read
+both, with `$in`, until one of them wins.
 
 ### Names of kinds stand alone
 
@@ -3501,7 +3514,7 @@ Rejected:
 - Stopping whoever is muted from reading or answering, as "blocking" does
   elsewhere. What's public can be read by anyone, so it would promise what it
   can't do. Who may comment is for a kind about the post
-  ([to do](todo.md#standard-kinds)).
+  ([to do](todo.md#more-kinds)).
 
 ### Reports are to someone, not to everyone
 

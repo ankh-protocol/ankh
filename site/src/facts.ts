@@ -11,25 +11,11 @@ export interface Facts {
 }
 
 export const FACTS: Record<SignName, Facts> = {
-  A2: {
-    read: 'Often silent: put after words for what the mouth and the mind do.',
-    facts: [
-      'To speak ends in this man, and so does to be silent. So do to eat, to drink, to think and to love.',
-      'Books of advice, which boys learned to write by copying, praise the “silent man”: one who thinks first and keeps his temper.',
-    ],
-  },
   A26: {
     read: 'Often silent: put after words for calling.',
     facts: [
       'It ends the word for “to summon”, and the little word “O!” that opens many a prayer.',
       'In a tale of the Middle Kingdom, a peasant who has been robbed complains to an official so well that he’s kept waiting, through nine speeches, just so that they can be written down. He wins in the end.',
-    ],
-  },
-  A32: {
-    read: 'Often silent: put after words for dancing and joy.',
-    facts: [
-      'A boy king, Pepi II, wrote to an official who was bringing him a dancer from far to the south: have people watch him on the boat, in case he falls in the water, and check on him ten times a night.',
-      'The official, Harkhuf, was so proud of the letter that he had all of it carved on the front of his tomb.',
     ],
   },
   A53: {
@@ -93,13 +79,6 @@ export const FACTS: Record<SignName, Facts> = {
       'The Great Pyramid was laid out as 440 of them on each side, and its sides differ by only a few centimeters.',
     ],
   },
-  D37: {
-    read: 'Read di: “to give”.',
-    facts: [
-      'Kings are “given life”, which is this sign or one like it, and then an ankh. It’s carved after their names all over Egypt.',
-      'Prayers for the dead begin “an offering that the king gives”. For some two thousand years they hardly changed.',
-    ],
-  },
   D46: {
     read: 'Read djeret: “hand”, and the sound d.',
     facts: [
@@ -147,13 +126,6 @@ export const FACTS: Record<SignName, Facts> = {
       'It could also mean zero. Builders marked the level they measured from with it, and an accountant wrote it when nothing was left over.',
     ],
   },
-  F36: {
-    read: 'Read sema: “to unite”.',
-    facts: [
-      'On the sides of kings’ thrones, two gods tie the plants of Upper and Lower Egypt round this sign. It’s the country, made from two.',
-      'It was borrowed for its sound. Lungs have nothing to do with uniting, though there are two of them on one pipe.',
-    ],
-  },
   G5: {
     read: 'Read Hor: the god Horus.',
     facts: [
@@ -192,41 +164,12 @@ export const FACTS: Record<SignName, Facts> = {
       'Kings are shown holding out a tiny figure of her to the gods, as the best thing they had to give.',
     ],
   },
-  H8: {
-    read: 'Read sa in some titles: “son”. It’s also put after the names of goddesses.',
-    facts: [
-      'A word for “egg”, suhet, ends in it, and people spoke of a child in the womb as in the egg.',
-      'Akhenaten’s hymn to the sun marvels at the chick that speaks in its shell, and is given breath there to keep it alive.',
-    ],
-  },
   L1: {
     read: 'Read kheper: “to become”, “to come into being”.',
     facts: [
       'The beetle rolls a ball of dung and buries it, and young beetles climb out of the ground. Egyptians saw life making itself, and a beetle that pushed the sun up each morning: the god Khepri.',
       'Amenhotep III sent out news on scarabs. One, of which more than a hundred copies survive, announces that he shot 102 lions in his first ten years as king.',
       'It’s in the middle of Tutankhamun’s throne name, Nebkheperure.',
-    ],
-  },
-  M8: {
-    read: 'Read sha, or akhet: the season of the flood.',
-    facts: [
-      'The year had three seasons of four months: the flood, the growing and the harvest. Five days were left over, and were added at the end.',
-      'There was no leap day, so the calendar slid by a day every four years. In time, the season called the flood came when the river was low.',
-    ],
-  },
-  M16: {
-    read: 'Read ha. It also stood for Lower Egypt, the Delta.',
-    facts: [
-      'Paper gets its name from the plant, and its first job. Strips of the stem were laid side by side, a second layer across them, and beaten until they held.',
-      'The same plant made boats, sandals, rope and baskets.',
-      'It all but died out in Egypt, though it was once the sign for half the country.',
-    ],
-  },
-  M18: {
-    read: 'Read ii: “to come”.',
-    facts: [
-      'The reed is for the sound, and the legs are for the sense. Scribes ran the two together into one sign.',
-      '“Welcome” was said much like this: “come, come in peace”.',
     ],
   },
   M20: {
@@ -279,14 +222,6 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Put a falcon inside it and it’s Hathor, whose name is “house of Horus”.',
       'Nephthys is “lady of the mansion”, and wears it on her head, with a basket on top.',
-    ],
-  },
-  O24: {
-    read: 'Put after mer: “pyramid”, and after their names.',
-    facts: [
-      'Every one had a name. The Great Pyramid was “the Horizon of Khufu”.',
-      'For more than 3,800 years, it was the tallest thing that anyone had built.',
-      'Its builders weren’t slaves. Their town and cemetery are nearby, with bakeries, and bones that had been broken and set.',
     ],
   },
   O26: {
@@ -354,13 +289,6 @@ export const FACTS: Record<SignName, Facts> = {
       'Gods traveled by boat even on land. Priests carried a statue in one on their shoulders, and people asked it questions as it passed. It answered by moving forward or back.',
     ],
   },
-  P6: {
-    read: 'Read aha: “to stand”.',
-    facts: [
-      'The mast is there for its sound. A pair of walking legs after it often shows that the word is about what legs do.',
-      'Stories went on with a form of this word: “stood up” had come to mean just “then”.',
-    ],
-  },
   Q5: {
     read: 'Put after words for boxes and chests.',
     facts: [
@@ -374,14 +302,6 @@ export const FACTS: Record<SignName, Facts> = {
       'Poles with flags stood in front of temples. You can still see the slots for them in the walls at Karnak and Luxor.',
       'Three of them are “gods”: writing a thing three times was one way to say many.',
       'Natron, the salt that dried mummies, has this word in it. So do our natrium, and its symbol, Na.',
-    ],
-  },
-  S12: {
-    read: 'Read nebu: “gold”.',
-    facts: [
-      'The gods were said to have flesh of gold, bones of silver and hair of lapis lazuli.',
-      'Silver has no sign of its own. It’s “white”, written with this one, and for a long time it was the rarer of the two.',
-      'Kings gave collars of gold beads as a reward. Being given one was worth a scene on your tomb’s wall.',
     ],
   },
   S19: {
@@ -474,26 +394,12 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s how hieroglyphs were read again. Scholars guessed that the rings held royal names, and those of Ptolemy and Cleopatra gave Champollion his first sounds.',
     ],
   },
-  V17: {
-    read: 'Read sa: “protection”.',
-    facts: [
-      'It’s a mat of papyrus that a herdsman carried over his shoulder, and put up against the weather. Some think that it was a life jacket for boatmen.',
-      'Taweret, a hippopotamus who looked after mothers, rests her paw on one.',
-    ],
-  },
   V29: {
     read: 'Read sek: “to wipe”. Also wah: “to last”.',
     facts: [
       'Nobody knows why one sign wrote both.',
       'It’s in the word for “to perish” too. The stars around the pole, which never set, were “those that don’t know perishing”, and the dead hoped to join them.',
       'Ink came off papyrus with water, so a scribe could wipe a sheet and use it again. On some, the first text still shows.',
-    ],
-  },
-  V33: {
-    read: 'Often silent: put after words for linen, and for what’s kept in a bag.',
-    facts: [
-      'Linen was wealth. It was stored, stolen, handed down, and paid with.',
-      'In a tomb at Beni Hasan, travelers from the east arrive with their children and donkeys. The text beside them counts 37, and says that they bring black eye paint.',
     ],
   },
   V39: {
@@ -531,21 +437,6 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s a scribe’s kit: a palette with a cake of black ink and one of red, a pot for water, and a case of reeds.',
       'Black was for the text and red for headings. We still call a heading a rubric, from the Latin for red.',
       'A text copied out by generations of schoolboys goes through the miseries of every other trade, to show that a scribe’s is best.',
-    ],
-  },
-  Y5: {
-    read: 'Read men. It’s in many names for its sound.',
-    facts: [
-      'Senet was played for some three thousand years, on thirty squares, with sticks thrown in place of dice. Nobody knows the exact rules.',
-      'It’s in Amun’s name, so it’s in Tutankhamun’s. He was buried with four or more sets.',
-      'In time it was a game against death, and the prize was the next life.',
-    ],
-  },
-  Y6: {
-    read: 'Read iba: “gaming piece”, and in “to dance” for its sound.',
-    facts: [
-      'Each of the two players had pieces of one shape, often cones against spools, so nobody mixed them up.',
-      'The number of them varied. Seven for each player was common, and later five.',
     ],
   },
   Y7: {

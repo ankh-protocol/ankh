@@ -58,7 +58,12 @@ hold, or were only about effort, change it.
 
 **What belongs in `spec/`:** if someone else could have published it as a kind,
 and every relay and signer would work the same, it goes in `kinds/`. No rule in
-`spec/` may rely on a standard kind; it may use one as an example.
+`spec/` may rely on a kind that isn't the protocol's own; it may use one as an example.
+
+**What belongs in `kinds/`:** only what two social apps made by people who never spoke would fail to
+understand each other without, on the first day. Any other kind can have its page wherever its makers like, and a link
+under [Kinds by others](kinds/README.md#kinds-by-others). Tests that need
+a kind of some shape have their own, in `ref/test/helpers.ts`.
 
 The protocol's own kinds are in both. The chapter has the rules and the definition, and the
 page in `kinds/` what every kind's page has: an example, its fields, how to write one,

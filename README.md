@@ -162,7 +162,7 @@ What social apps are made of, each defined on a page of its own in
 | | |
 | --- | --- |
 | [`spec/`](spec/) | The specification |
-| [`kinds/`](kinds/) | The standard kinds |
+| [`kinds/`](kinds/) | The first kinds, and how to make others |
 | [`docs/`](docs/) | The guides |
 | [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
 | [`relay/`](relay/) | A relay, for records, files or both: `ref/`'s rules over HTTP, in SQLite |

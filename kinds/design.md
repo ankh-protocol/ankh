@@ -7,7 +7,7 @@ of it; the kinds defined here follow it. How definitions are written is in
 
 In short:
 
-1. Look for a kind that does it already ([All kinds](README.md)). Two kinds for one thing
+1. Look for a kind that does it already, [here](README.md) or [by others](README.md#kinds-by-others). Two kinds for one thing
    split its readers.
 2. Decide what each author can have only one of. That's the slot
    ([below](#storage-and-slots)).

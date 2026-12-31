@@ -1,12 +1,16 @@
 # All kinds
 
 A **kind** is the hash of a definition ([03](../spec/03-definitions.md)), so
-anyone can make one, and nobody has to register it. These are the kinds
-defined here, by what they're for.
+anyone can make one, and nobody has to register it. These are the first ones: what
+the protocol itself needs, and what two social apps need to understand each other.
 
-An app that does what one of them is for SHOULD use it, so that apps can read what
-others write. For anything else, such as events, music or reviews, [make one](design.md): it works on every
-relay at once, and needs nothing changed here.
+**They're a beginning, and not a list of what's allowed.** But for the protocol's own six, relays and signers treat
+them as they do anyone's. Articles, events, music, payments, websites, moderation and all the rest are left
+to whoever makes an app for them. [Make a kind](design.md), and it works on every relay at once, with
+nothing changed here and nobody to ask.
+
+An app that does what one of these is for SHOULD use it, so that apps can read what
+others write. One that needs something else SHOULD make another.
 
 ## Core
 
@@ -84,3 +88,14 @@ An encrypted connection, such as that of an app and a signer. People don't see t
 [Designing a kind](design.md) says how, [Shared fields](fields.md) which names
 and types to use so that queries and clients work across kinds, and
 [Media and emoji](media.md) how to name files.
+
+**To share one, publish a page with its definition**, wherever you like: that's all these pages are.
+Whoever hashes the definition gets the same kind, so it can't be confused with another
+of the same name. Several apps using a kind is what makes it a standard, and not a place on a list.
+
+## Kinds by others
+
+Links to kinds that people have made, and to lists of them. Being here says only that a kind exists, and
+not being here says nothing. Anyone may add one, or keep a list of their own.
+
+None yet.
