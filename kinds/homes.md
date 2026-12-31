@@ -50,7 +50,7 @@ An include ([08 §9](../spec/08-queries.md#9-includes)) sends those of a page's 
 
 ```json query
 { "where": { "kind": "<post>" },
-  "include": [{ "where": { "kind": "<homes>", "author": { "$in": { "$select": "author" } } } }] }
+  "include": [{ "where": { "kind": "<homes>", "slot": "", "author": { "$in": { "$select": "author" } } } }] }
 ```
 
 ## Definition
