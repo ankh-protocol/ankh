@@ -21,8 +21,7 @@ import { readInfo } from '../src/info.ts';
 import { ankhRelayOf, nostrRelayOf } from '../src/nostr-relays.ts';
 import type { Store, StoreRule } from '../src/store.ts';
 import { checkRegistration, checkVapid, decryptPush, encryptPush, registrationId } from '../src/push.ts';
-import { channelOf, NO_TAG, openHello, openKey, openPacket, pairKeys, trackKey } from '../src/live/keys.ts';
-import { readHeader } from '../src/live/packet.ts';
+import { channelOf, open, openHello, PAIR, pairKeys, readSealed, readSenderKey, senderKeyOf } from '../src/live/keys.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { newStore } from './helpers.ts';
 
@@ -316,15 +315,21 @@ test('live vectors: each side opens what the other sent, and nothing that was ch
   const ss = mlkem768.decapsulate(bytes(v.pair.a.ciphertextHex), kemKeyPair(bytes(ivy.encryptionSeedHex)).secretKey);
   assert.equal(hex(ss), v.pair.a.secretHex);
   const keys = pairKeys({ hello: ivy.hello.id, secret: bytes(v.pair.b.secretHex), ciphertext: bytes(v.pair.b.ciphertextHex) }, { hello: heidi.hello.id, secret: ss, ciphertext: bytes(v.pair.a.ciphertextHex) });
-  assert.deepEqual([hex(keys.receive.box), hex(keys.receive.tag), hex(keys.send.box), hex(keys.send.tag)], [v.pair.aToB.boxHex, v.pair.aToB.tagHex, v.pair.bToA.boxHex, v.pair.bToA.tagHex]);
-  const sender = openKey(keys, bytes(v.senderKey.sealedHex))!;
-  assert.deepEqual({ number: sender.number, position: sender.position, keyHex: hex(sender.key) }, { number: v.senderKey.number, position: v.senderKey.position, keyHex: v.senderKey.keyHex });
-  const open = (p: { track: number; position: number; packetHex: string }) => openPacket(trackKey(sender.key, heidi.hello.id, p.track), bytes(p.packetHex), p.position === NO_TAG ? undefined : { key: keys.receive.tag, position: p.position });
-  for (const p of v.packets) {
-    assert.equal(hex(trackKey(sender.key, heidi.hello.id, p.track)), p.trackKeyHex, p.name);
-    const { delivery, track, group, sequence } = readHeader(bytes(p.packetHex))!.header;
-    assert.deepEqual({ delivery, track, group, sequence }, { delivery: p.delivery, track: p.track, group: p.group, sequence: p.sequence }, p.name);
-    assert.equal(new TextDecoder().decode(open(p)), p.payload, p.name);
+  assert.deepEqual([hex(keys.receive), hex(keys.send)], [v.pair.aToBHex, v.pair.bToAHex]);
+  let sender: Uint8Array | undefined;
+  const opened = (m: { sealedHex: string; lane?: number }) => {
+    const { number, sequence, body } = readSealed(bytes(m.sealedHex))!;
+    const key = number === PAIR ? keys.receive : number === v.senderKey.number ? sender : undefined;
+    return key && open(key, { lane: m.lane, sequence }, body);
+  };
+  const given = readSenderKey(opened({ lane: 0, sealedHex: v.senderKey.sealedHex })!)!;
+  assert.deepEqual([given.number, hex(given.secret)], [v.senderKey.number, v.senderKey.secretHex]);
+  sender = senderKeyOf(given.secret, heidi.hello.id);
+  assert.equal(hex(sender), v.senderKey.keyHex);
+  for (const m of v.messages) {
+    const { number, sequence } = readSealed(bytes(m.sealedHex))!;
+    assert.deepEqual([number, sequence], [m.key, m.sequence], m.name);
+    assert.equal(hex(opened(m)!), m.dataHex, m.name);
   }
-  for (const p of v.refused) assert.equal(open(p), undefined, p.name);
+  for (const m of v.refused) assert.equal(opened(m), undefined, m.name);
 });

@@ -13,10 +13,11 @@ import { timestamp } from '../../ref/src/codec.ts';
 import { standardKinds } from '../../ref/src/kinds.ts';
 import { createKeyRecord, createRecord, type Body } from '../../ref/src/record.ts';
 import { createChannelSecret } from '../../ref/src/live/keys.ts';
-import { LiveSession, type Arrived, type Track } from '../../ref/src/live/session.ts';
-import { joinChannel, type Transport, type TransportConstructor } from '../../ref/src/live/socket.ts';
+import { LiveChannel } from '../../ref/src/live/channel.ts';
+import { connectLive, type Transport, type TransportConstructor } from '../../ref/src/live/socket.ts';
 import { createRelay } from '../../relay/src/server.ts';
-import { FORMAT } from '../src/formats.ts';
+import { decodeSaid, encodeSaid, type Said } from '../src/formats.ts';
+import { Frames } from '../src/frames.ts';
 import { serveTransport } from '../src/webtransport.ts';
 
 const PORT = 8799;
@@ -36,7 +37,7 @@ if (process.argv[2] === 'relay') {
 } else if (process.env.LOSS_WITHIN !== '1') {
   const rates = process.argv.slice(2).map(Number);
   console.log(`${DELAY_MS * 2} ms from one to the other, through the relay. Late is over ${LATE_MS} ms more than that.\n`);
-  console.log('lost by the network  over          voice: half within  99 in 100  worst    late or lost  video: frames late or lost');
+  console.log('lost by the network  over          voice: half within  99 in 100  worst    late or lost  video: frames late or lost  whole ones sent');
   for (const loss of rates.length > 0 ? rates : [0, 1, 3, 5]) {
     const network = `ip link set lo up mtu 1500 && tc qdisc add dev lo root netem delay ${DELAY_MS}ms loss ${loss}% limit 10000 && exec "$0" "$@"`;
     const { status } = spawnSync('unshare', ['-rn', 'sh', '-c', network, process.execPath, import.meta.filename, String(loss)], { stdio: 'inherit', env: { ...process.env, LOSS_WITHIN: '1' } });
@@ -51,66 +52,64 @@ if (process.argv[2] === 'relay') {
   const keyRecord = createKeyRecord({ root, key: own.key, updated: timestamp(Date.now()) });
   await relay.publish(keyRecord, standardKinds);
   const auth = authHeader(createAuth({ author: root.identity, signer: own, url, now: Date.now() }));
-  const TRACKS: Track[] = [
-    { track: 1, kind: FORMAT.audio, delivery: 'datagram' },
-    { track: 2, kind: FORMAT.video, delivery: 'group' },
-  ];
-
   for (const transport of ['websocket', 'webtransport'] as Transport[]) {
     const secret = createChannelSecret();
-    const took = new Map<number, number[]>([[1, []], [2, []]]);
-    // As a screen does: a frame is shown only after all of its group before it.
-    const shown = { group: -1, next: 0 };
-    const enter = async () => {
-      const { carrier } = await joinChannel(url, secret, { auth, transports: [transport], WebTransport: WebTransport as unknown as TransportConstructor });
-      const s: LiveSession = new LiveSession({
+    const took = { sound: [] as number[], picture: [] as number[] };
+    const sent = { picture: 0, whole: 0 };
+    let whole = true;
+    const since = (data: Uint8Array) => performance.now() - new DataView(data.buffer, data.byteOffset).getFloat64(0) - DELAY_MS * 2;
+    const enter = async (take: (said: Said) => void) => {
+      const c = new LiveChannel({
         secret,
-        carrier,
+        connect: () => connectLive(url, { transports: [transport], WebTransport: WebTransport as unknown as TransportConstructor }),
+        token: () => auth,
         sign: (o) => createRecord({ author: root.identity, signer: own, kind: o.kind, published: timestamp(Date.now()), body: o.body as Body }),
         keyRecords: async () => [keyRecord],
-        ontracks: (p) => p.tracks.forEach((t) => s.want(p, t.track)),
-        ondata: (_, t, a) => arrived(t, a),
+        ondata: (_, data) => take(decodeSaid(data)!),
       });
-      s.publish(TRACKS);
-      await s.start();
-      return s;
+      await c.join();
+      return c;
     };
-    const arrived = (t: Track, { payload, header }: Arrived) => {
-      if (t.track === 2) {
-        if (header.group < shown.group) return;
-        if (header.sequence === 0) Object.assign(shown, { group: header.group, next: 0 });
-        if (header.group !== shown.group || header.sequence !== shown.next) return;
-        shown.next++;
-      }
-      took.get(t.track)!.push(performance.now() - new DataView(payload.buffer, payload.byteOffset).getFloat64(0) - DELAY_MS * 2);
-    };
-    const [a, b] = [await enter(), await enter()];
+    // As the demo's screen does: after a gap nothing is shown until the next whole picture, which it asks for.
+    const frames = new Frames((p) => took.picture.push(since(p.data)), () => b.send(encodeSaid({ type: 'want', size: 2 }), { reliable: true }));
+    const [a, b] = [await enter((s) => (whole ||= s.type === 'want')), await enter((s) => (s.type === 'sound' ? took.sound.push(since(s.data)) : s.type === 'picture' && frames.take(s)))];
     const began = performance.now();
-    while ([a, b].some((s) => s.peers[0]?.tracks.length !== 2)) {
+    while ([a, b].some((s) => s.people.length !== 1)) {
       if (performance.now() - began > 20_000) throw new Error('they never met');
       await wait(5);
     }
     await wait(1_000);
-    const send = async (track: number, every: number, size: (i: number) => number, group = Infinity) => {
+    const send = async (every: number, one: (now: (size: number) => Uint8Array) => void) => {
       const at = performance.now();
       const n = Math.round((SECONDS * 1_000) / every);
       for (let i = 0; i < n; i++) {
         await wait(at + i * every - performance.now());
-        const payload = new Uint8Array(size(i));
-        new DataView(payload.buffer).setFloat64(0, performance.now());
-        a.send(track, payload, { start: i % group === 0 });
+        one((size) => {
+          const data = new Uint8Array(size);
+          new DataView(data.buffer).setFloat64(0, performance.now());
+          return data;
+        });
       }
       return n;
     };
-    // Voice, and the large picture of the demo: some 1 Mbit/s, with a key frame every 2 seconds.
-    const [voice, video] = await Promise.all([send(1, 20, () => 84), send(2, 1000 / 24, (i) => (i % 48 === 0 ? 25_000 : 5_000), 48)]);
+    // Voice, and the large picture of the demo: some 1 Mbit/s, with a whole one whenever it's asked for.
+    let number = 0;
+    const [voice, video] = await Promise.all([
+      send(20, (now) => a.send(encodeSaid({ type: 'sound', number: number++, data: now(84) }), { priority: 7 })),
+      send(1000 / 24, (now) => {
+        const key = whole;
+        whole = false;
+        if (key) sent.whole++;
+        a.send(encodeSaid({ type: 'picture', size: 2, key, number: sent.picture++, data: now(key ? 25_000 : 5_000) }), { priority: 1 });
+      }),
+    ]);
     await wait(3_000);
-    const sorted = took.get(1)!.sort((x, y) => x - y);
+    const sorted = took.sound.sort((x, y) => x - y);
     const ms = (q: number) => `${Math.max(0, sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? NaN).toFixed(0)} ms`;
-    const bad = (track: number, of: number) => `${((1 - took.get(track)!.filter((x) => x <= LATE_MS).length / of) * 100).toFixed(1)}%`;
-    console.log(`${process.argv[2]}%`.padEnd(21) + (transport === 'websocket' ? 'WebSocket' : 'WebTransport').padEnd(14) + ms(0.5).padEnd(20) + ms(0.99).padEnd(11) + ms(1).padEnd(9) + bad(1, voice).padEnd(14) + bad(2, video));
-    a.close();
-    b.close();
+    const bad = (what: 'sound' | 'picture', of: number) => `${((1 - took[what].filter((x) => x <= LATE_MS).length / of) * 100).toFixed(1)}%`;
+    console.log(`${process.argv[2]}%`.padEnd(21) + (transport === 'websocket' ? 'WebSocket' : 'WebTransport').padEnd(14) + ms(0.5).padEnd(20) + ms(0.99).padEnd(11) + ms(1).padEnd(9) + bad('sound', voice).padEnd(14) + bad('picture', video).padEnd(29) + String(sent.whole));
+    a.leave();
+    b.leave();
     await wait(300);
   }
   child.kill();

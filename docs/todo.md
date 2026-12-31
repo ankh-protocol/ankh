@@ -43,10 +43,19 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 
 ### Live channels
 
+Chapter 15 is an experimental draft until these are settled:
+
 - **The key exchange needs a cryptographer** ([15 §4](../spec/15-live.md#4-keys)), above all that a
-  hello shown by someone else leads nowhere, and that tags of 8 bytes are enough.
+  hello shown by someone else leads nowhere.
 - **Coming back** after a lost connection is joining anew, as someone new, which makes
-  everyone's keys new. Should one be able to go on?
+  everyone's keys new, and loses what was on its way. Should one be able to go on?
+- **Nobody is in charge.** Whoever has the secret can join, fill the channel, or come and go to
+  keep everyone making keys. Could whoever opened it have the relay throw someone out,
+  without the relay learning who anyone is?
+- **Broadcasts**, of one to hundreds or thousands, want something else: relays that pass on to relays, and
+  a key that doesn't change with each who comes.
+- **A format for calls**, so that two apps can be in one: who sends which sound and pictures, and
+  how one asks for them. It needs nothing of the protocol.
 
 ### Stolen keys
 

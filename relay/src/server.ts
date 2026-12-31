@@ -50,7 +50,7 @@ import {
 import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, Refusal as FilesRefusal, SILENT_MS, type Files } from './files.ts';
 import { DEFAULTS, filesOf, type Challenges, type Config } from './config.ts';
-import { createLive, LIVE_DEFAULTS, LOCATOR, type Live } from './live.ts';
+import { createLive, LIVE_DEFAULTS, type Live } from './live.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
 import { SqliteBackend } from './sqlite.ts';
@@ -67,7 +67,6 @@ const HOUR = 3_600_000;
 const ROLLBACK_BATCH = 100;
 /** How long a key's `since` stays before it may be changed again: each change is a small request, and may be much to do. */
 const ROLLBACK_EVERY_MS = 60_000;
-/** What a token to open a live channel is for, if it says. */
 /** The longest a request may take to come, in milliseconds, unless it's for files. */
 const REQUEST_MS = 300_000;
 
@@ -84,6 +83,14 @@ const PREFLIGHT = {
   'Access-Control-Allow-Headers': '*, Authorization',
   'Access-Control-Max-Age': '86400',
 };
+
+/** As much of a request as its token is checked by. */
+interface Asking {
+  method?: string;
+  url?: string;
+  headers: { authorization?: string };
+  socket: { remoteAddress?: string };
+}
 
 /** A refusal, thrown and answered as an error response (07 §1.6). */
 class Refusal extends Error {
@@ -225,7 +232,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const filesAlone = isForFilesAlone({ files: filesConfig && {}, publish: c.publish });
   const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf, send });
 
-  const live = c.live ? createLive({ ...LIVE_DEFAULTS, ...c.live }, { url: c.url, now }) : undefined;
+  const live = c.live ? createLive({ ...LIVE_DEFAULTS, ...c.live }, { now, mayOpen }) : undefined;
 
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
@@ -249,7 +256,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   };
 
   /** Check a request's token for an operation, as `checkAuth` does, unless it was before. Whether it's for the request's body is still to be checked. */
-  function checked(req: IncomingMessage, header: string, operation: string): { ok: true; author: string; request?: BoundRequest } | Exclude<AuthResult, { ok: true }> {
+  function checked(req: Asking, header: string, operation: string): { ok: true; author: string; request?: BoundRequest } | Exclude<AuthResult, { ok: true }> {
     const line = { method: req.method ?? '', target: (req.url ?? '').slice(new URL(c.url).pathname.replace(/\/$/, '').length) };
     const cached = auths.get(header);
     if (cached && cached.expires > now()) {
@@ -267,7 +274,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   /** Who a request with a token for this operation (09 §8) is by, and what the token is bound to, whose body is still to be checked. Throws a refusal for a bad one, or none. */
-  function authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest } {
+  function authorOf(req: Asking, operation: string): { author: string; bound?: BoundRequest } {
     const header = req.headers.authorization;
     if (header === undefined) throw refuseAuth('this takes a token');
     const r = checked(req, header, operation);
@@ -278,11 +285,23 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     throw refuse(r.code, r.message);
   }
 
+  /** Whether whoever has this token may open a live channel (15 §3): if not, the body of the error that says why. */
+  function mayOpen(token: string | undefined, address?: string): ErrorBody | undefined {
+    try {
+      const { bound } = authorOf({ method: 'GET', url: `${basePath}/live`, headers: { authorization: token }, socket: { remoteAddress: address } }, RELAY_OPERATIONS.live);
+      if (bound?.cid !== undefined) throw refuseAuth('the auth record is for another body');
+      return undefined;
+    } catch (e) {
+      if (e instanceof Refusal) return e.response.body;
+      throw e;
+    }
+  }
+
   /** Who a request for this operation (09 §8.1) is made by (09 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
   function viewerOf(req: IncomingMessage, operation: string): string | undefined {
     if (req.headers.authorization === undefined) {
-      // Key records are published without it, or no one could authenticate (07 §3.1), and joining a live channel isn't reading (15 §7).
-      if (operation !== RELAY_OPERATIONS.publish && operation !== RELAY_OPERATIONS.live && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
+      // Key records are published without it, or no one could authenticate (07 §3.1).
+      if (operation !== RELAY_OPERATIONS.publish && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
     const { author, bound: request } = authorOf(req, operation);
@@ -586,19 +605,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, request, headers, 'publish');
   }
 
-  /** `/live` (15 §7): opens a channel, which takes authentication, or joins one, which takes knowing where it is. */
-  async function openLive(req: IncomingMessage, res: ServerResponse, live: Live): Promise<void> {
-    const viewer = viewerOf(req, RELAY_OPERATIONS.live);
-    const body = await readBody(req, 1_024);
-    const locator = isObject(body) ? body.locator : undefined;
-    if (typeof locator !== 'string' || !LOCATOR.test(locator)) throw refuse('invalid', 'locator is 32 bytes in base64url');
-    const there = live.has(locator);
-    if (!there && viewer === undefined) throw refuseAuth('opening a channel takes a token');
-    const ticket = live.ticket(locator);
-    if (!ticket) throw new Refusal(errorResponse('rate-limited', 'the channel is full, or the relay has too many'), { 'Retry-After': '30' });
-    send(req, res, there ? 200 : 201, ticket, { 'Cache-Control': 'no-store', ...offer(viewer) }, 'live-ticket');
-  }
-
   /** `/push` (13 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
   async function registrations(req: IncomingMessage, res: ServerResponse, url: URL, id?: string): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.push);
@@ -691,8 +697,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     if (path === '/live') {
       if (!live) throw refuse('unsupported', 'this relay has no live channels');
-      if (req.method !== 'POST') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/live takes POST' } } }, { Allow: 'POST' });
-      return openLive(req, res, live);
+      if (req.method !== 'GET') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/live takes GET' } } }, { Allow: 'GET' });
+      throw new Refusal({ status: 426, body: { error: { code: 'invalid', message: '/live takes a WebSocket' } } }, { Upgrade: 'websocket', Connection: 'Upgrade' });
     }
     if (path.startsWith('/challenges/')) {
       const allowed = ['GET', 'HEAD', 'POST'];
@@ -764,7 +770,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   if (live) {
     server.on('upgrade', (req, socket, head) => {
-      if (pathOf(req) === '/live/connect') live.upgrade(req, socket as Socket, head);
+      if (pathOf(req) === '/live') live.upgrade(req, socket as Socket, head);
       else socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
     });
   }

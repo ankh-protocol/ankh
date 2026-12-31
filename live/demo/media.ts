@@ -1,9 +1,12 @@
 // Voice and video over a live channel: WebCodecs makes the packets and reads
 // them, and the channel carries them like any other bytes.
 
-import { decodeMedia, encodeMedia } from '../src/formats.ts';
+import type { Picture, Size, Sound } from '../src/formats.ts';
+import { Frames } from '../src/frames.ts';
 
 const RATE = 48_000;
+/** What one message has of sound. */
+const MOMENT_US = 20_000;
 
 let context: Promise<AudioContext> | undefined;
 /** The page's sound. Browsers start it only once something was clicked. */
@@ -19,7 +22,7 @@ export function sound(): Promise<AudioContext> {
 }
 
 /** Sends the sound of a stream, as Opus. Gives what stops it. */
-export async function sendSound(stream: MediaStream, send: (packet: Uint8Array) => void, heard: (level: number) => void): Promise<() => void> {
+export async function sendSound(stream: MediaStream, send: (data: Uint8Array) => void, heard: (level: number) => void): Promise<() => void> {
   const c = await sound();
   const source = c.createMediaStreamSource(stream);
   const take = new AudioWorkletNode(c, 'take', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
@@ -27,11 +30,11 @@ export async function sendSound(stream: MediaStream, send: (packet: Uint8Array) 
     output(chunk) {
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
-      send(encodeMedia({ key: true, time: Math.max(0, Math.round(chunk.timestamp)), data }));
+      send(data);
     },
     error: (e) => console.error('sound', e),
   });
-  encoder.configure({ codec: 'opus', sampleRate: RATE, numberOfChannels: 1, bitrate: 32_000, opus: { frameDuration: 20_000, usedtx: false } } as AudioEncoderConfig);
+  encoder.configure({ codec: 'opus', sampleRate: RATE, numberOfChannels: 1, bitrate: 32_000, opus: { frameDuration: MOMENT_US, usedtx: false } } as AudioEncoderConfig);
   let samples = 0;
   take.port.onmessage = ({ data }: MessageEvent<Float32Array<ArrayBuffer>>) => {
     if (encoder.state !== 'configured') return;
@@ -80,9 +83,13 @@ export class Speaker {
     this.decoder.configure({ codec: 'opus', sampleRate: RATE, numberOfChannels: 1 });
   }
 
-  take(packet: Uint8Array): void {
-    const m = decodeMedia(packet);
-    if (m && this.decoder?.state === 'configured') this.decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp: m.time, data: m.data as Uint8Array<ArrayBuffer> }));
+  private last = -1;
+
+  take({ number, data }: Sound): void {
+    // One that others have overtaken is too late to be heard.
+    if (number <= this.last || this.decoder?.state !== 'configured') return;
+    this.last = number;
+    this.decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp: number * MOMENT_US, data: data as Uint8Array<ArrayBuffer> }));
   }
 
   stop(): void {
@@ -91,72 +98,71 @@ export class Speaker {
   }
 }
 
-/** Seconds between key frames, at which each group starts. */
-const KEY_EVERY = 2;
-
-export interface Size {
+/** A size that pictures are made in. */
+export interface Made {
+  size: Size;
   width: number;
   height: number;
   bitrate: number;
   /** One frame of how many is sent. */
   every: number;
-  send(packet: Uint8Array, start: boolean): void;
-  /** Whether too much waits already: then a frame isn't sent, nor those after it until the next key. */
+  /** Does anyone want them? */
+  wanted(): boolean;
+  send(key: boolean, data: Uint8Array): void;
+  /** Whether too much waits already: then a frame isn't sent, nor those after it until the next that's whole. */
   full(): boolean;
 }
 
 /** Sends pictures in several sizes, each as VP8. */
 export class Pictures {
-  private readonly encoders: { size: Size; encoder: VideoEncoder; canvas: OffscreenCanvas; key: number; broken: boolean }[];
-  private wantKey = false;
+  private readonly encoders: { made: Made; encoder: VideoEncoder; canvas: OffscreenCanvas; whole: boolean; broken: boolean }[];
   private count = 0;
 
-  constructor(sizes: Size[]) {
-    this.encoders = sizes.map((size) => {
+  constructor(sizes: Made[]) {
+    this.encoders = sizes.map((made) => {
       const e = {
-        size,
-        canvas: new OffscreenCanvas(size.width, size.height),
-        key: -Infinity,
+        made,
+        canvas: new OffscreenCanvas(made.width, made.height),
+        /** Whether the next has to be whole. */
+        whole: true,
         broken: false,
         encoder: new VideoEncoder({
           output: (chunk) => {
-            const start = chunk.type === 'key';
-            if (size.full()) e.broken = true;
-            else if (start) e.broken = false;
+            const key = chunk.type === 'key';
+            if (made.full()) e.broken = true;
+            else if (key) e.broken = false;
             if (e.broken) return;
             const data = new Uint8Array(chunk.byteLength);
             chunk.copyTo(data);
-            size.send(encodeMedia({ key: start, time: Math.max(0, Math.round(chunk.timestamp)), data }), start);
+            made.send(key, data);
           },
           error: (err) => console.error('picture', err),
         }),
       };
-      e.encoder.configure({ codec: 'vp8', width: size.width, height: size.height, bitrate: size.bitrate, framerate: 24, latencyMode: 'realtime' });
+      e.encoder.configure({ codec: 'vp8', width: made.width, height: made.height, bitrate: made.bitrate, framerate: 24, latencyMode: 'realtime' });
       return e;
     });
   }
 
-  /** Someone new needs a picture to start from. */
-  refresh(): void {
-    this.wantKey = true;
+  /** Someone needs a whole picture of this size, to start from or after a gap. */
+  refresh(size: Size): void {
+    for (const e of this.encoders) if (e.made.size === size) e.whole = true;
   }
 
   frame(image: CanvasImageSource, width: number, height: number): void {
     const time = performance.now() * 1000;
     this.count++;
     for (const e of this.encoders) {
-      if (this.count % e.size.every !== 0 && !this.wantKey) continue;
+      if (!e.made.wanted() || (this.count % e.made.every !== 0 && !e.whole)) continue;
       if (e.encoder.state !== 'configured' || e.encoder.encodeQueueSize > 2) continue;
       const g = e.canvas.getContext('2d')!;
-      const scale = Math.max(e.size.width / width, e.size.height / height);
-      g.drawImage(image, (e.size.width - width * scale) / 2, (e.size.height - height * scale) / 2, width * scale, height * scale);
+      const scale = Math.max(e.made.width / width, e.made.height / height);
+      g.drawImage(image, (e.made.width - width * scale) / 2, (e.made.height - height * scale) / 2, width * scale, height * scale);
       const frame = new VideoFrame(e.canvas, { timestamp: time });
-      const keyFrame = this.wantKey || e.broken || time - e.key > KEY_EVERY * 1e6;
-      if (keyFrame) e.key = time;
-      e.encoder.encode(frame, { keyFrame });
+      e.encoder.encode(frame, { keyFrame: e.whole || e.broken });
+      e.whole = false;
       frame.close();
     }
-    this.wantKey = false;
   }
 
   stop(): void {
@@ -186,13 +192,19 @@ export function framesOf(stream: MediaStream, take: (image: CanvasImageSource, w
 /** Shows someone's pictures on a canvas. */
 export class Screen {
   private decoder: VideoDecoder | undefined;
-  private group = -1;
-  private next = 0;
+  private frames: Frames;
   private readonly canvas: HTMLCanvasElement;
-  frames = 0;
+  private readonly ask: () => void;
 
-  constructor(canvas: HTMLCanvasElement) {
+  /** `ask` asks for a whole picture. */
+  constructor(canvas: HTMLCanvasElement, ask: () => void) {
     this.canvas = canvas;
+    this.ask = ask;
+    this.frames = this.anew();
+  }
+
+  private anew(): Frames {
+    return new Frames((p) => this.show(p), this.ask);
   }
 
   private open(): VideoDecoder {
@@ -201,7 +213,6 @@ export class Screen {
         if (this.canvas.width !== frame.displayWidth) [this.canvas.width, this.canvas.height] = [frame.displayWidth, frame.displayHeight];
         this.canvas.getContext('2d')!.drawImage(frame, 0, 0);
         frame.close();
-        this.frames++;
       },
       error: (e) => console.error('screen', e),
     });
@@ -209,24 +220,22 @@ export class Screen {
     return decoder;
   }
 
-  /** A packet, by its group and place in it. After a gap, nothing is shown until the next group. */
-  take(packet: Uint8Array, group: number, sequence: number): void {
-    const m = decodeMedia(packet);
-    if (!m || group < this.group) return;
-    if (sequence === 0 && m.key) [this.group, this.next] = [group, 0];
-    if (group !== this.group || sequence !== this.next) return;
-    this.next++;
+  take(p: Picture): void {
+    this.frames.take(p);
+  }
+
+  private show({ key, number, data }: Picture): void {
     if (!this.decoder || this.decoder.state === 'closed') {
-      if (!m.key) return;
+      if (!key) return;
       this.decoder = this.open();
     }
-    this.decoder.decode(new EncodedVideoChunk({ type: m.key ? 'key' : 'delta', timestamp: m.time, data: m.data as Uint8Array<ArrayBuffer> }));
+    this.decoder.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: number, data: data as Uint8Array<ArrayBuffer> }));
   }
 
   stop(): void {
     if (this.decoder && this.decoder.state !== 'closed') this.decoder.close();
     this.decoder = undefined;
-    this.group = -1;
+    this.frames = this.anew();
   }
 }
 

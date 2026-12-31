@@ -84,7 +84,7 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
   ([07](spec/07-relays.md)). They can store pictures and other files too
   ([14](spec/14-files.md)).
 - **Games and calls go through relays too,** encrypted so that the relay can't read
-  them ([15](spec/15-live.md)).
+  them ([15](spec/15-live.md), an experimental draft).
 - **Queries can join.** One query asks for the posts of everyone someone
   follows, so a relay builds the home feed itself
   ([08](spec/08-queries.md)).
@@ -126,7 +126,7 @@ Everything is Markdown, and reads well right here. Start with the
 | [12 Signers](spec/12-signers.md) | What apps ask of whatever holds the keys |
 | [13 Push notifications](spec/13-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
 | [14 Files](spec/14-files.md) | How relays store files: where pictures, videos and other files are uploaded, and found by their CIDs |
-| [15 Live channels](spec/15-live.md) | Games, voice and video among a few people, through a relay that can't read them |
+| [15 Live channels](spec/15-live.md) | Games, voice and video among a few people, through a relay that can't read them. An experimental draft |
 
 ### Kinds
 

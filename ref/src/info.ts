@@ -9,13 +9,13 @@ import { revocationOf, type AnkhRecord } from './record.ts';
 import { checkFilesInfo, type FilesInfo } from './uploads.ts';
 import { isWorkName, type Bits } from './work.ts';
 
-/** What a relay says of its live channels (15 §7). */
+/** What a relay says of its live channels (15 §2). */
 export interface LiveInfo {
-  /** The ways to connect that it has: `websocket`, and maybe `webtransport`. */
-  transports: string[];
   maxPeople: number;
   maxBitsPerSecond: number;
   maxMinutes: number;
+  /** Where it takes WebTransport, if it does. `certificates` are the SHA-256 hashes of its own, if no authority signed them. */
+  webtransport?: { url: string; certificates?: string[] };
 }
 
 /** How long a relay keeps something (10 §1.1). */
@@ -98,7 +98,7 @@ export interface RelayInfo {
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
   /** What files it takes, if it stores any (14 §7). */
   files?: FilesInfo;
-  /** It has live channels (15 §7). */
+  /** It has live channels (15 §2). */
   live?: LiveInfo;
   /** It's on Nostr too, at the same URL (07 §5.2). */
   nostr?: Record<string, unknown>;
@@ -111,11 +111,12 @@ const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as nu
 const isDays = (x: unknown) => x === 'forever' || (isCount(x) && x > 0);
 const isStrings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === 'string');
 
-/** Check a relay's `live` (15 §7). Members it doesn't know are ignored. Throws `invalid:`. */
+/** Check a relay's `live` (15 §2). Members it doesn't know are ignored. Throws `invalid:`. */
 function checkLiveInfo(x: unknown): void {
   if (!isObject(x)) fail('invalid', 'live is an object');
-  if (!isStrings(x.transports) || !(x.transports as string[]).includes('websocket')) fail('invalid', 'live: transports is an array of strings, with websocket');
   for (const m of ['maxPeople', 'maxBitsPerSecond', 'maxMinutes']) if (!isCount(x[m]) || x[m] === 0) fail('invalid', `live: ${m} is a number from 1`);
+  const w = x.webtransport;
+  if (w !== undefined && !(isObject(w) && typeof w.url === 'string' && (w.certificates === undefined || isStrings(w.certificates)))) fail('invalid', 'live: webtransport has a url, and maybe certificates');
 }
 
 /** Check what `publish` and `auth` have in common. */

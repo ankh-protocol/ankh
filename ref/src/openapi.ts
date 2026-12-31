@@ -249,17 +249,15 @@ const PATHS: Json = {
     },
   },
   '/live': {
-    post: {
-      operationId: 'joinLive',
-      summary: 'Open a live channel, or join it',
-      at: '15 §7',
-      security: ANYONE,
-      requestBody: { required: true, content: json('live-request') },
+    get: {
+      operationId: 'connectLive',
+      summary: 'Connect with a WebSocket, to join a live channel',
+      at: '15 §6',
+      security: [],
       responses: {
-        200: { description: 'A ticket to a channel that was open.', headers: OFFER, content: json('live-ticket') },
-        201: { description: 'A ticket to one that this opened.', headers: OFFER, content: json('live-ticket') },
-        ...errors('invalid', 'too-large', 'unsupported', ...ACCESS),
-        ...ENCODING,
+        101: { description: 'A WebSocket, over which all else is said.' },
+        426: { description: 'It wasn’t a request for a WebSocket.', headers: { Upgrade: header('`websocket`') }, content: json('error') },
+        ...errors('unsupported'),
       },
     },
   },

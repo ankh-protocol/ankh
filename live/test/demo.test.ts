@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkDefinition } from '../../ref/src/kinds.ts';
-import { decodeEvent, decodeMedia, decodeShip, encodeEvent, encodeMedia, encodeShip, LOBBY_DEFINITION, playerId, RESULT_DEFINITION, WORLD, type GameEvent, type Ship } from '../src/formats.ts';
+import { decodeEvent, decodeSaid, decodeShip, encodeEvent, encodeSaid, encodeShip, LOBBY_DEFINITION, playerId, RESULT_DEFINITION, WORLD, type GameEvent, type Picture, type Said, type Ship } from '../src/formats.ts';
+import { Frames } from '../src/frames.ts';
 import { between, HEALTH, Pilot, shotOf, type Shot } from '../src/game.ts';
 import { JitterBuffer } from '../src/jitter.ts';
 import { startDemo } from '../demo/server.ts';
@@ -25,7 +26,7 @@ test('a ship is 17 bytes, and read back near enough', () => {
   assert.equal(decodeShip(bytes.subarray(1)), undefined);
 });
 
-test('events and media are read back, and nothing else is', () => {
+test('all that\'s sent is read back, and nothing else is', () => {
   const events: GameEvent[] = [
     { type: 'shot', id: 65_535, x: 10.5, y: 899.9, vx: -800, vy: 3.1 },
     { type: 'hit', by: 4_000_000_000, shot: 3 },
@@ -35,9 +36,16 @@ test('events and media are read back, and nothing else is', () => {
   ];
   for (const e of events) assert.deepEqual(decodeEvent(encodeEvent(e)), e);
   for (const bad of [[], [9], [1, 2], [4, 1, 2]]) assert.equal(decodeEvent(Uint8Array.from(bad)), undefined);
-  const m = { key: true, time: 90_000_000_000, data: Uint8Array.of(1, 2, 3) };
-  assert.deepEqual(decodeMedia(encodeMedia(m)), m);
-  assert.equal(decodeMedia(Uint8Array.of(1)), undefined);
+  const data = Uint8Array.of(1, 2, 3);
+  const said: Said[] = [
+    { type: 'event', event: events[0]! },
+    { type: 'sound', number: 90_000, data },
+    { type: 'picture', size: 2, key: true, number: 300, data },
+    { type: 'offer', sound: false, pictures: true },
+    { type: 'want', size: 0 },
+  ];
+  for (const s of said) assert.deepEqual(decodeSaid(encodeSaid(s)), s);
+  for (const bad of [[], [9], [1, 2], [2, 9], [3], [4, 3, 0, 1], [4, 1, 2, 1], [5, 4], [6, 3], [6]]) assert.equal(decodeSaid(Uint8Array.from(bad)), undefined, String(bad));
 });
 
 test('a ship is hit by others\' shots alone, and comes back', () => {
@@ -76,6 +84,34 @@ test('sound waits for a little, plays evenly, and skips when it\'s late', () => 
   b.push(Float32Array.from({ length: 12 }, (_, i) => i));
   b.pull(out);
   assert.deepEqual([[...out], b.skipped], [[8, 9], 8]);
+});
+
+test('pictures are shown in order, and after a gap from the next whole one, which is asked for', () => {
+  const shown: number[] = [];
+  let asked = 0;
+  const f = new Frames((p) => shown.push(p.number), () => asked++, 0);
+  const take = (number: number, now: number, key = false) => f.take({ size: 1, number, key, data: new Uint8Array() } satisfies Picture, now);
+  // The first is large, so the next overtake it.
+  take(1, 0);
+  take(2, 40);
+  take(0, 60, true);
+  assert.deepEqual([shown, asked], [[0, 1, 2], 0]);
+  // One that's lost.
+  take(4, 100);
+  take(5, 140);
+  assert.equal(asked, 0, 'it may still come');
+  take(6, 320);
+  assert.deepEqual([shown.length, asked], [3, 1]);
+  take(7, 360);
+  assert.equal(asked, 1, 'not again so soon');
+  take(8, 900);
+  assert.equal(asked, 2);
+  take(3, 910);
+  take(10, 950);
+  take(9, 960, true);
+  assert.deepEqual([shown, asked], [[0, 1, 2, 9, 10], 2]);
+  take(8, 970);
+  assert.equal(shown.length, 5, 'what comes after its time is nothing');
 });
 
 test('a player\'s id is of their hello', () => {

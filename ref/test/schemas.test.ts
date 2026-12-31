@@ -52,7 +52,6 @@ test('what the vectors have as valid matches', () => {
   const push = vectors('push');
   for (const r of push.registrations) if (r.expected?.id) assertSchema('registration', r.registration, r.name);
   for (const p of push.pushes) assertSchema('push-message', p.message, p.name);
-  assertSchema('live-tracks', vectors('live').tracks);
   for (const d of vectors('accounts').documents) if (d.subject.startsWith('acct:') && d.valid) assertSchema('names-file', d.document, d.name);
   for (const s of vectors('sites').manifests) if (s.valid) assertSchema('site-manifest', JSON.parse(s.text), s.name);
   for (const s of vectors('git').manifests) if (s.valid && s.manifest.secret === undefined) assertSchema('repository-manifest', JSON.parse(s.text), s.name);

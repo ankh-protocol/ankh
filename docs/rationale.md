@@ -2993,31 +2993,61 @@ Rejected:
 
 ## Live channels
 
-### Packets aren't records
+Chapter 15 is an experimental draft: it's here to be tried, and may change or go when
+the rest no longer can.
+
+### Messages aren't records
 
 **Each participant signs one record on joining, and what follows is bytes under symmetric keys**
 ([15 §1](../spec/15-live.md#1-how-it-goes)).
 
 - A record has a signature of 666 bytes, JSON around it and a check by the relay. A voice is 50
-  packets a second, of some 80 bytes each, and a position in a game is 17.
+  messages a second, of some 80 bytes each, and a position in a game is 17.
 - Rejected: signing every so often, for what was said since. It would prove things to others
   that they don't need, and what's said until the next signature is by nobody.
 - Those there know who sent what, but can't prove it to others, as in speech. What has
   to be proved is a record: the result of a match, signed by who played.
 
-### The relay needn't be trusted
+### The relay delivers bytes, and no more
 
-**With up to 8 people, the relay can't fake who said what, even together with one of them**
-([15 §9](../spec/15-live.md#9-security-considerations)).
+**A message is to everyone or to some, and is reliable or may be lost. The relay knows of
+nothing else** ([15 §5](../spec/15-live.md#5-messages)). A draft before this had tracks, each with a
+format, a list of them that everyone got, a request to the relay for each, and
+groups of packets for video. All that was for calls, and the rest had to look like one.
 
-- Everyone needs a sender's key to read, so could write with it too. A tag for each reader, under
-  a key that only the two have, tells the sender from the rest.
-- **8 bytes for each reader**, so it's 56 at 8 people, about as much as a packet of voice. Beyond
-  that, the relay says which connection a packet came by, and it would take the
-  relay and a participant together to fake one.
-- Rejected: a signature on each packet, which is larger than what it signs.
+- **Whoever wants something asks who has it**, and is then among those it's sent to. So the
+  sender knows what's wanted, and needn't make, encrypt or send what isn't. With requests to the
+  relay they never heard.
+- **Naming whom a message is to** also lets a game's own program send each player
+  what they alone may see. With tracks, whoever was in the channel could ask for any and read it.
+- **A video is a message for each picture.** After a gap, its reader asks for a whole one.
+  Groups needed one every few seconds, whether anything was lost or not, and all of a group after a
+  lost part was lost too.
+- The cost: two apps for calls share nothing unless they agree on a format. That's
+  theirs to make, as a kind is, and can change without the protocol.
 
-**Each pair's keys take a secret from both sides** ([15 §4.1](../spec/15-live.md#41-of-each-two)). Anyone
+**Lanes, so that what's reliable waits only for what it follows**
+([15 §5.3](../spec/15-live.md#53-what-may-be-lost)). In one order for all, a file would hold up every shot
+and every key.
+
+**A priority, as the relay can't tell a voice from a video.** When someone's connection is too
+slow, something is left out, and only the sender knows what matters least.
+
+### One key for what's to several
+
+**What's for one person is under a key of the two. All else is encrypted once, under a key that
+everyone there has** ([15 §5.1](../spec/15-live.md#51-encrypting)).
+
+- Encrypting for each reader would have a sender upload everything as many times as there
+  are people.
+- So whoever reads what's for everyone could also write it. The relay says which connection a message
+  came by, and it takes the relay and a participant together to fake one.
+- Rejected: a tag after each packet for each reader, by which they'd know the sender whatever
+  the relay does. It was 8 bytes for each, so it stopped at 8 people, and what's safe among
+  eight and not among nine is hard to build on. What must not be faked can go to each alone.
+- Rejected: a signature on each message, which is larger than what it signs.
+
+**Each pair's keys take a secret from both sides** ([15 §4.2](../spec/15-live.md#42-of-each-two)). Anyone
 in the channel has the others' hellos, and could show one as if it were their own, then or
 later. Only its author can open what's encapsulated to its key.
 
@@ -3027,21 +3057,24 @@ keys, should they leak later.
 ### Every two exchange keys
 
 **No tree of keys, as in MLS** ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). With n people it's n²
-exchanges of 1,088 bytes, which for 32 takes some 5 seconds of one processor doing the work of
+exchanges of 1,088 bytes, which for 32 takes some 4 seconds of one processor doing the work of
 all of them, and for 8 half a second. MLS would need an order of changes that all agree on, and
 much more to implement. It's worth that for hundreds of people, which this isn't for.
 
 ### Joining takes the secret alone
 
-**Whoever opens a channel signs in, and whoever joins needn't** ([15 §7](../spec/15-live.md#7-joining)). Someone
+**Whoever opens a channel signs in, and whoever joins needn't** ([15 §3](../spec/15-live.md#3-joining)). Someone
 has to answer for what the relay carries, and one is enough. If all signed in, the relay
 would have a list of who talks with whom.
 
+**The first message joins**, and no request before it. Browsers can't send a header with a
+WebSocket, and a ticket to put in its URL would be one more thing to ask for, keep and expire.
+
 ### WebTransport, and a WebSocket where it doesn't get through
 
-**Both carry the same messages** ([15 §8.2](../spec/15-live.md#82-transports)). Over TCP, one lost packet holds
-up all that follow. With 3% lost each way, two thirds of voice came late or never over a
-WebSocket, and 5% over WebTransport.
+**Both carry the same messages** ([15 §6.2](../spec/15-live.md#62-transports)). Over TCP, one lost packet holds
+up all that follow. With 3% lost each way, half of voice came late over a
+WebSocket, and 8% late or never over WebTransport.
 
 - Every relay with live channels has the WebSocket, as some networks let no UDP through, and many
   proxies pass nothing else on.

@@ -1,39 +1,27 @@
-// What the demo's tracks hold, each format named by a kind, and the kinds of
-// the records it publishes: whose match one can join, and how it ended.
+// What players send each other, and the kinds of the records that the demo
+// publishes: whose match one can join, and how it ended.
 
 import { cidHash, cidOf, concat, readVarint, varint } from '../../ref/src/codec.ts';
 import { kindOf, type Definition } from '../../ref/src/kinds.ts';
 
-/** A format's name: no record is ever made of the kind, as of an operation's (09 §8). */
-const format = (name: string) => kindOf({ name, body: { type: 'object', fields: {} } });
-
-export const FORMAT = {
-  audio: format('live-audio'),
-  video: format('live-video'),
-  ship: format('star-duel-ship'),
-  event: format('star-duel-event'),
-} as const;
-
-/** The demo's tracks. Others needn't have these numbers: they say which are of what. */
-export const TRACK = { ship: 1, event: 2, audio: 3, large: 4, small: 5 } as const;
-
 // ---------------------------------------------------------------------------
 // Sound and pictures.
 
-/** One packet of a codec's: `flags` is 1 for a key frame. Its time is in microseconds, by its sender's clock. */
-export interface Media {
-  key: boolean;
-  time: number;
+/** A moment of sound, as Opus. */
+export interface Sound {
+  /** One more for each. */
+  number: number;
   data: Uint8Array;
 }
 
-export const encodeMedia = (m: Media): Uint8Array => concat(Uint8Array.of(m.key ? 1 : 0), varint(m.time), m.data);
-
-export function decodeMedia(b: Uint8Array): Media | undefined {
-  const time = readVarint(b, 1);
-  if (!time || b[0]! > 1) return undefined;
-  return { key: b[0] === 1, time: time.n, data: b.subarray(time.next) };
+/** One of someone's pictures, as VP8. Each size has numbers of its own. */
+export interface Picture extends Sound {
+  size: Size;
+  /** It's whole, and doesn't build on the one before. */
+  key: boolean;
 }
+/** 1 is the small one, and 2 the large. */
+export type Size = 1 | 2;
 
 // ---------------------------------------------------------------------------
 // The game.
@@ -142,6 +130,70 @@ export function decodeEvent(b: Uint8Array): GameEvent | undefined {
     return { type: 'over', round: b[1]!, scores: Array.from({ length: (b.length - 2) / 5 }, (_, i) => ({ player: v.getUint32(2 + i * 5), score: v.getUint8(6 + i * 5) })) };
   }
   return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// All that's sent.
+
+/** What a message says. */
+export type Said =
+  | { type: 'ship'; ship: Ship }
+  | { type: 'event'; event: GameEvent }
+  | ({ type: 'sound' } & Sound)
+  | ({ type: 'picture' } & Picture)
+  /** What its sender has for whoever wants it. */
+  | { type: 'offer'; sound: boolean; pictures: boolean }
+  /** Which of the pictures of whoever gets this its sender wants, from a whole one on. 0 is none. */
+  | { type: 'want'; size: Size | 0 };
+
+const SAID = { ship: 1, event: 2, sound: 3, picture: 4, offer: 5, want: 6 } as const;
+
+export function encodeSaid(s: Said): Uint8Array {
+  const of = (...parts: Uint8Array[]) => concat(Uint8Array.of(SAID[s.type]), ...parts);
+  switch (s.type) {
+    case 'ship':
+      return of(encodeShip(s.ship));
+    case 'event':
+      return of(encodeEvent(s.event));
+    case 'sound':
+      return of(varint(s.number), s.data);
+    case 'picture':
+      return of(Uint8Array.of(s.size, s.key ? 1 : 0), varint(s.number), s.data);
+    case 'offer':
+      return of(Uint8Array.of((s.sound ? 1 : 0) | (s.pictures ? 2 : 0)));
+    case 'want':
+      return of(Uint8Array.of(s.size));
+  }
+}
+
+export function decodeSaid(b: Uint8Array): Said | undefined {
+  const rest = b.subarray(1);
+  switch (b[0]) {
+    case SAID.ship: {
+      const ship = decodeShip(rest);
+      return ship && { type: 'ship', ship };
+    }
+    case SAID.event: {
+      const event = decodeEvent(rest);
+      return event && { type: 'event', event };
+    }
+    case SAID.sound: {
+      const number = readVarint(rest, 0);
+      return number && { type: 'sound', number: number.n, data: rest.subarray(number.next) };
+    }
+    case SAID.picture: {
+      const number = readVarint(rest, 2);
+      const [size, key] = rest;
+      if (!number || (size !== 1 && size !== 2) || key! > 1) return undefined;
+      return { type: 'picture', size, key: key === 1, number: number.n, data: rest.subarray(number.next) };
+    }
+    case SAID.offer:
+      return rest.length === 1 && rest[0]! < 4 ? { type: 'offer', sound: (rest[0]! & 1) !== 0, pictures: (rest[0]! & 2) !== 0 } : undefined;
+    case SAID.want:
+      return rest.length === 1 && rest[0]! < 3 ? { type: 'want', size: rest[0] as Size | 0 } : undefined;
+    default:
+      return undefined;
+  }
 }
 
 // ---------------------------------------------------------------------------

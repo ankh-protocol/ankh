@@ -1,5 +1,5 @@
 {
-  "description": "A live channel (15), from its secret to its packets. In channel, what comes from the secret (15 §2). In participants, each one's hello, by the key records in keys.json, as it is encrypted for the others, and the seed (d ‖ z) of its encryption key (15 §3). In pair, the ciphertext and secret that each made for the key in the other's hello, and the four keys that come of them (15 §4.1); a is the first participant. In senderKey, a key of Heidi's as she gives it to Ivy (15 §4.2). In packets, some that she sends under it, with the keys of their tracks (15 §5): one with position 255 has no tags. In refused, packets that Ivy must ignore.",
+  "description": "A live channel (15), from its secret to its messages. In channel, what comes from the secret (15 §2). In participants, each one's hello, by the key records in keys.json, as it is encrypted for the others, and the seed (d ‖ z) of its encryption key (15 §4.1). In pair, the ciphertext and secret that each made for the key in the other's hello, and the two keys that come of them (15 §4.2); a is the first participant. In senderKey, the secret of a key of Heidi's, the key that comes of it, and the message on lane 0 that gives it to Ivy, but for its step (15 §4.3). In messages, some that Heidi sends (15 §5.1): key is 0 for that of two, and one without a lane may be lost. In refused, messages that Ivy must ignore.",
   "channel": {
     "secret": "iOo3aL1Tf82zQ_Sf2VGXVbJGWktfUG0kr51pib2CGc4",
     "locator": "JtU_1tApzL6WR93wBLnd94o__jXNAPRQd4qOXu7G5xo",
@@ -50,110 +50,69 @@
       "ciphertextHex": "017e8a307c612f530ece85769c10d9d5dff015679fbcf2b8e754671389705ce9453322f6f5b0281098027728085a20940bfbbe4902efa4124a5121ca5a9cdd97e2f96308036b8b5963ef43c930e7210ddf9adfdc8b6270fdd447c24a55d68be3ce8c1483c4d586bf249a30a55e2b29d0610a71cf718bf2ef39ac640ef7066a524142bb93a36d630a2f5012a9f4e6a20e066167bf50c28d0ca647684726b4147d800262215daafbfa982bffddfcf0c4bd37c34a33808db9d3f6f40da86c38da5726a4cafb0ac047017a19cac68c13ca40f243f431e52ce3429ca7c67d5f73482604b83ceaaa1980e9aa9f6001c237c717661ad674726dd1cf5d41bbf1adfc24f466d0fb96ed0e66ece54eee5c192365e34d09b9daa391dcdad98f7eacaabfe2aefcec2f4760fc6d170d43f93167a9deb296eda29a13dcb06810efe290576b3829fffd53f769784a8faa0879a93755262c1241d1952312c33476347a862af1931066a01fe926a75b35696e5746cfb2aac2dc5dc7ba38e7f1492f73bf1d3a45dc991c07f42120e68fd9b11ea3c175567cd8fab348dc4e109494888616edfff118e932c6d0ce5537d19c2ba081f55044c5664a60230ef96ad38b18df511f46d77222fc052ee216df33e4f48a0d886c35f6c2cb24768d3dd535aa80096006863d7c58983823716322fcb5d380f29d46a481f0c4fd2d8f10b8dbaec5d7b2775fce01d31fb03efd00ade4fe684e445e2937f9e472b6689978226e520a1a6e2791893310944c30e279cc7e0f7d968f7667938b657df3d20570f2e5c0273cdc3b489d363b0db967f8d0dd2ba4e07c5b02f3b8646234e86d59f340f9d132597de9606a4105d49fbc51d9630724627ef518669b462093859fa4818ec3154c62d4ba1b38e7c8fe6de0d6e47fe80ff2462131e10764b058fa697cf7c954dd5ad47630f90d2cdc45b6a884f49d73714c04fd2fe30c4061e2ed166e2952186390b1a0cce8b5b3ec8334764799ab68e640f25830c8c66c377ab933a847b029b59ed0924c522ee715b1a0cf3ad3a4f7739f1182afb91aa5597db4e2098f90c2a4ce6014b299988434bbe5679ffbf5a0c1097df4b73cb362b805f2b2e5c20c966dcaa00bc2a75b6244aa435ddb35cf895abbc1866bc2ed628917d8932636c60023633c925edfaa7e281e67afcb6a694da6142429acda93c6f5dd7c8c2e467b5480f980426a080f2d3e9dcf99e6e647a56a13a9cdff362d81e2ca9444bce68a6620a93f699731f3f1fd03cb84277b2042f31125d23951f4bb646611cd87424b17b05df61d410b01993b0a7ec665255ac379a80694470cc81b0309697b3f675893f669e58aebc452ff9fb0e62c73a8cf34c3f178c9463b0e8fa43048d06d34346709ce3141a4c6a1763d826504c79669427dd18ce6cbd6eff593be98b7ccc9138944dc0941b1f7f035d1cb283eea321a771defa1d155cc00cbe90e1331990e81057919fe69a8aec2e05341dcc6071e2357094487f15d9637c0c55085b9f0d2060433d75f39608616d29b",
       "secretHex": "2e6471c2a9fec32202cfac6201b0403ccf885cf9b9d32da82be0c4ffccbc4386"
     },
-    "aToB": {
-      "boxHex": "e978abb0864d66bde77192378f0d45f92cc8cfd734d133be5ad9dd05aad77b88",
-      "tagHex": "9672ff575928da01300c06435c79954245e4076d1abd6783155cf848048bc8b3"
-    },
-    "bToA": {
-      "boxHex": "d517ae582531959983ba9ca30ce51f35c3ffeeec00632c1888cba281afc868aa",
-      "tagHex": "5ff820c0aeee7ed2ad2382cdc11dac28c6c3837e048aec34b88c9303c171640f"
-    }
+    "aToBHex": "e978abb0864d66bde77192378f0d45f92cc8cfd734d133be5ad9dd05aad77b88",
+    "bToAHex": "9672ff575928da01300c06435c79954245e4076d1abd6783155cf848048bc8b3"
   },
   "senderKey": {
     "number": 1,
-    "position": 0,
-    "keyHex": "24f6aa3ddd414a7656f42fdac9de56afa578e4450bd9b25d3c9c3fcdc6e99bef",
-    "sealedHex": "80c00210e416f9537a59c69f0e0641df6b5298047b0d7b6be8aca6837d0488372796e1fb3d3ae1e3c96a107a78f17e98b2bf2069afdb551d9def79e19a5c654847a0acd65158daca07eab91d7b"
+    "secretHex": "24f6aa3ddd414a7656f42fdac9de56afa578e4450bd9b25d3c9c3fcdc6e99bef",
+    "keyHex": "def022ec4ef2c82f979e78a13cc50f53df095b93a6f34fd1f32471e513175e21",
+    "sealedHex": "0000932c7e0c6104559421831f6fb6670d2fee008b400e079d13b9dc4ec1a150aabae076c89c27b05a0c87778752176155dd38"
   },
-  "tracks": {
-    "tracks": [
-      {
-        "track": 1,
-        "kind": "bafkreihbs6rgx5isylmkd463v3kbk55ugrplcbgznfjp3qqutbnkpuhyky",
-        "delivery": "datagram"
-      },
-      {
-        "track": 2,
-        "kind": "bafkreihbs6rgx5isylmkd463v3kbk55ugrplcbgznfjp3qqutbnkpuhyky",
-        "delivery": "reliable"
-      },
-      {
-        "track": 3,
-        "kind": "bafkreihbs6rgx5isylmkd463v3kbk55ugrplcbgznfjp3qqutbnkpuhyky",
-        "delivery": "group"
-      }
-    ]
-  },
-  "packets": [
+  "messages": [
     {
-      "name": "a datagram to one other, so without a tag",
-      "delivery": "datagram",
-      "track": 1,
-      "group": 0,
+      "name": "one that may be lost, to several",
+      "key": 1,
       "sequence": 300,
-      "position": 255,
-      "payload": "x=12,y=7",
-      "packetHex": "03010100ac02004bd014466f0c7548c46117eaa5345be3a7a14de796d73af5",
-      "trackKeyHex": "ac66cbe2be793730830e69bdde9155ecb885f074ecb58dc1c53f4791f19ab23d"
+      "dataHex": "783d31322c793d37",
+      "sealedHex": "01ac02333d06e820682749c66552207ca92622f9d7b82db47fcc74"
     },
     {
-      "name": "a reliable packet to two others, with a tag for each",
-      "delivery": "reliable",
-      "track": 2,
-      "group": 0,
+      "name": "a reliable one, to several",
+      "key": 1,
+      "lane": 2,
       "sequence": 0,
-      "position": 0,
-      "payload": "shot",
-      "packetHex": "0502010000020593d24454d88176fe71c7137f53715dc1b13b80584ae9a3de4658d3ab22067dc450d019",
-      "trackKeyHex": "a8f992e51d452b0d48f72b9aba95d6b8c3783c3404a6803b07bcd1f0f5aa8564"
+      "dataHex": "73686f74",
+      "sealedHex": "01001abe119c27496b795f28d2ad0f95a8e29ae056fe"
     },
     {
-      "name": "the first of a group",
-      "delivery": "group",
-      "track": 3,
-      "group": 41,
+      "name": "a reliable one, to Ivy alone",
+      "key": 0,
+      "lane": 2,
       "sequence": 0,
-      "position": 255,
-      "payload": "key frame",
-      "packetHex": "04030129000002ca6ccdd9ce8ac0beb348b3a38666f3ce9da033509de93cfa",
-      "trackKeyHex": "995457947018fcb82ac5c0c7e5fd7b17a0a79f23a82d8762ce920dd08b87f969"
+      "dataHex": "796f7572206361726473",
+      "sealedHex": "0000822c23b5ee3d5e1203e6eb192c31a428fe21ffd2d412dede5228"
     },
     {
       "name": "one of no bytes",
-      "delivery": "datagram",
-      "track": 1,
-      "group": 0,
+      "key": 1,
       "sequence": 301,
-      "position": 255,
-      "payload": "",
-      "packetHex": "03010100ad02003bcaac05ad864b4f88aa315fdf406ee1",
-      "trackKeyHex": "ac66cbe2be793730830e69bdde9155ecb885f074ecb58dc1c53f4791f19ab23d"
+      "dataHex": "",
+      "sealedHex": "01ad02aeffd4d74d4aa53ee222339b5e42c23a"
     }
   ],
   "refused": [
     {
-      "name": "its track is another",
-      "track": 1,
-      "position": 255,
-      "packetHex": "03000100ac02004bd014466f0c7548c46117eaa5345be3a7a14de796d73af5"
+      "name": "its key is another",
+      "lane": 2,
+      "sealedHex": "00001abe119c27496b795f28d2ad0f95a8e29ae056fe"
     },
     {
       "name": "its sequence is another",
-      "track": 1,
-      "position": 255,
-      "packetHex": "03010100ac03004bd014466f0c7548c46117eaa5345be3a7a14de796d73af5"
+      "sealedHex": "01ad02333d06e820682749c66552207ca92622f9d7b82db47fcc74"
     },
     {
       "name": "what it carries was changed",
-      "track": 1,
-      "position": 255,
-      "packetHex": "03010100ac02004bd014466f0c7549c46117eaa5345be3a7a14de796d73af5"
+      "sealedHex": "01ac02333d06e820682748c66552207ca92622f9d7b82db47fcc74"
     },
     {
-      "name": "the tag for Ivy was changed, as when another participant made the packet",
-      "track": 2,
-      "position": 0,
-      "packetHex": "0502010000020593d24454d88176fe71c7137f53715dc1b13b80594ae9a3de4658d3ab22067dc450d019"
+      "name": "it comes by another lane",
+      "lane": 3,
+      "sealedHex": "01001abe119c27496b795f28d2ad0f95a8e29ae056fe"
+    },
+    {
+      "name": "it was reliable, and comes as one that may be lost",
+      "sealedHex": "01001abe119c27496b795f28d2ad0f95a8e29ae056fe"
     }
   ]
 }

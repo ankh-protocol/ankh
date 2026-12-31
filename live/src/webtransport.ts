@@ -5,11 +5,10 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { Http3Server } from '@fails-components/webtransport';
 import { b64u } from '../../ref/src/codec.ts';
-import { MAX_MESSAGE } from '../../ref/src/live/socket.ts';
 import { overSession, type BothWays, type TransportSession } from '../../ref/src/live/streams.ts';
 import type { Live } from '../../relay/src/live.ts';
 
-const PATH = '/live/connect';
+const PATH = '/live';
 const DAY = 86_400_000;
 /** Browsers take a certificate by its hash only if it's good for no more than 14 days. */
 const CERTIFICATE_DAYS = 13;
@@ -69,27 +68,20 @@ export async function serveTransport(live: Live, o: TransportOptions): Promise<{
     privKey: made?.privKey ?? o.certificate!.privKey,
     defaultDatagramsReadableMode: 'bytes',
   });
-  // Its library matches whole paths, and the ticket is in the query.
-  server.setRequestCallback(async ({ header }: { header: Record<string, string> }) => {
-    const url = new URL(header[':path'] ?? '/', 'https://relay');
-    const ok = url.pathname === PATH;
-    return { ...(ok ? { path: PATH } : {}), status: ok ? 200 : 404, userData: { ticket: url.searchParams.get('ticket') ?? '' } };
-  });
   const sessions = server.sessionStream(PATH);
   server.startServer();
   await server.ready;
   const url = o.url ?? `https://${o.host}:${server.address()!.port}`;
-  live.offer('webtransport', (ticket) => ({ url: `${url}${PATH}?ticket=${ticket}`, ...(made ? { certificates: [made.hash] } : {}) }));
+  live.info.webtransport = { url: `${url}${PATH}`, ...(made ? { certificates: [made.hash] } : {}) };
 
-  type Session = TransportSession & { ready: Promise<void>; userData: { ticket: string }; incomingBidirectionalStreams: ReadableStream<BothWays> };
+  type Session = TransportSession & { ready: Promise<void>; incomingBidirectionalStreams: ReadableStream<BothWays>; peerAddress?: string };
   async function greet(session: Session): Promise<void> {
     session.closed.catch(() => {});
     const late = setTimeout(() => session.close({ closeCode: 1, reason: 'nothing came' }), OPEN_MS);
     try {
       await session.ready;
       const { value: control } = await session.incomingBidirectionalStreams.getReader().read();
-      if (!control) return;
-      if (!live.enter(session.userData.ticket, () => overSession(session, control, { relay: true, maxMessage: MAX_MESSAGE }))) session.close({ closeCode: 1, reason: 'the ticket isn\'t good' });
+      if (control) live.take(overSession(session, control, { relay: true }), session.peerAddress?.replace(/:\d+$/, ''));
     } catch {
       // It's gone already.
     } finally {

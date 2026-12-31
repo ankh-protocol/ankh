@@ -4,9 +4,9 @@
 
 import { cidOf } from '../../ref/src/codec.ts';
 import { channelOf } from '../../ref/src/live/keys.ts';
-import { LiveSession, type Arrived, type Peer, type Track } from '../../ref/src/live/session.ts';
-import { joinChannel, type Transport } from '../../ref/src/live/socket.ts';
-import { decodeEvent, decodeShip, encodeEvent, encodeShip, FORMAT, GAME, matchOf, playerId, RESULT_KIND, TRACK, WORLD, type GameEvent, type Ship } from '../src/formats.ts';
+import { LiveChannel, type Person as Peer, type SendOptions } from '../../ref/src/live/channel.ts';
+import { connectLive, type Transport } from '../../ref/src/live/socket.ts';
+import { decodeSaid, encodeSaid, GAME, matchOf, playerId, RESULT_KIND, WORLD, type GameEvent, type Picture, type Said, type Ship, type Size, type Sound } from '../src/formats.ts';
 import { between, moveShot, Pilot, shotOf, TO_WIN, wrap, type Controls, type Shot } from '../src/game.ts';
 import { keyRecordsAt, valid, type Person } from './identity.ts';
 
@@ -25,9 +25,16 @@ export interface Other {
 export interface Seen {
   mine: boolean;
   peer?: Peer;
-  track: Track;
-  packet: Uint8Array;
-  payload: Uint8Array;
+  said: Said;
+  /** What the message holds, and what the relay passes on. */
+  data: Uint8Array;
+  sealed: Uint8Array;
+}
+
+/** What someone has for whoever wants it. */
+export interface Offer {
+  sound: boolean;
+  pictures: boolean;
 }
 
 export interface Hooks {
@@ -36,92 +43,129 @@ export interface Hooks {
   /** Something to see or hear at a place. */
   oneffect?: (what: 'shot' | 'hit' | 'died' | 'came', x: number, y: number, id: number) => void;
   onover?: (scores: { identity: string; score: number }[], round: number) => void;
-  onmedia?: (peer: Peer, track: Track, arrived: Arrived) => void;
-  onpacket?: (seen: Seen) => void;
+  onsound?: (peer: Peer, sound: Sound) => void;
+  onpicture?: (peer: Peer, picture: Picture) => void;
+  /** Someone wants pictures of this size, from a whole one on. */
+  onwant?: (size: Size) => void;
+  onmessage?: (seen: Seen) => void;
   onend?: (reason: string) => void;
 }
 
 const SAY_MS = 50;
-const BASE: Track[] = [
-  { track: TRACK.ship, kind: FORMAT.ship, delivery: 'datagram' },
-  { track: TRACK.event, kind: FORMAT.event, delivery: 'reliable' },
-];
+/**
+ * How each thing goes. What the next one replaces may be lost, and when someone
+ * can't keep up, a large picture goes first and a voice last. What has to arrive
+ * is reliable, and a shot doesn't wait for who offers what.
+ */
+const WAY = {
+  sound: { priority: 7 },
+  ship: { priority: 6 },
+  small: { priority: 3 },
+  large: { priority: 1 },
+  event: { reliable: true, lane: 1 },
+  offer: { reliable: true, lane: 2 },
+} as const satisfies Record<string, SendOptions>;
 
 export class Match {
   readonly person: Person;
   readonly secret: string;
-  readonly session: LiveSession;
+  readonly channel: LiveChannel;
   pilot!: Pilot;
   readonly others = new Map<number, Other>();
   readonly shots: Shot[] = [];
   round = 0;
   private readonly hooks: Hooks;
-  private media: Track[] = [];
+  /** What each of the others has, and which of this one's pictures they want. */
+  readonly offers = new Map<number, Offer>();
+  private readonly wants = new Map<number, Size>();
+  private offered: Offer = { sound: false, pictures: false };
+  private readonly count = { sound: 0, 1: 0, 2: 0 };
   private said = 0;
   private started = false;
 
-  private constructor(person: Person, secret: string, session: (hooks: Partial<ConstructorParameters<typeof LiveSession>[0]>) => LiveSession, hooks: Hooks) {
+  private constructor(person: Person, secret: string, hooks: Hooks, transports?: Transport[]) {
     this.person = person;
     this.secret = secret;
     this.hooks = hooks;
-    this.session = session({
-      onpeer: () => {
-        this.event({ type: 'round', round: this.round });
+    this.channel = new LiveChannel({
+      secret,
+      connect: () => connectLive(person.relay.url, { transports }),
+      token: () => person.auth(),
+      sign: person.sign,
+      keyRecords: keyRecordsAt(person.relay),
+      onjoin: (p) => {
+        this.event({ type: 'round', round: this.round }, [p]);
+        this.send({ type: 'offer', ...this.offered }, { ...WAY.offer, to: [p] });
         hooks.onpeople?.();
       },
-      onleft: (p) => {
-        this.others.delete(p.number);
+      onleave: (p) => {
+        for (const m of [this.others, this.offers, this.wants]) m.delete(p.number);
         hooks.onpeople?.();
       },
-      ontracks: (p) => {
-        for (const t of p.tracks) if (([FORMAT.ship, FORMAT.event, FORMAT.audio] as string[]).includes(t.kind)) this.session.want(p, t.track);
-        hooks.onpeople?.();
+      ondata: (p, data, { sealed }) => {
+        const said = decodeSaid(data);
+        if (!said) return;
+        hooks.onmessage?.({ mine: false, peer: p, said, data, sealed });
+        this.arrived(p, said);
       },
-      ondata: (p, t, a) => this.arrived(p, t, a),
+      onend: (reason) => hooks.onend?.(reason),
     });
   }
 
   static async enter(person: Person, secret: string, hooks: Hooks, transports?: Transport[]): Promise<Match> {
-    const { carrier } = await joinChannel(person.relay.url, secret, { auth: await person.auth(), transports });
-    const match = new Match(person, secret, (o) => new LiveSession({ secret, carrier, sign: person.sign, keyRecords: keyRecordsAt(person.relay), ...o }), hooks);
-    carrier.onclose = (reason) => hooks.onend?.(reason);
-    match.session.publish(BASE);
-    await match.session.start();
-    match.pilot = new Pilot(playerId(match.session.hello!.id));
+    const match = new Match(person, secret, hooks, transports);
+    await match.channel.join();
+    match.pilot = new Pilot(playerId(match.channel.hello!.id));
     match.started = true;
     return match;
   }
 
   leave(): void {
     this.started = false;
-    this.session.close();
+    this.channel.leave();
   }
 
-  /** Says which sounds and pictures this sends too. */
-  offer(media: Track[]): void {
-    this.media = media;
-    this.session.publish([...BASE, ...media]);
+  /** Says whether this sends sound and pictures too. */
+  offer(offered: Offer): void {
+    this.offered = offered;
+    this.send({ type: 'offer', ...offered }, WAY.offer);
   }
 
-  /** Sends some of them. */
-  sendMedia(track: number, payload: Uint8Array, start = false): void {
-    const t = this.media.find((m) => m.track === track);
-    if (t) this.send(t, payload, start);
+  /** Asks someone for their pictures of a size, from a whole one on, or for none. */
+  want(peer: Peer, size: Size | 0): void {
+    this.send({ type: 'want', size }, { ...WAY.offer, to: [peer] });
   }
 
-  private send(track: Track, payload: Uint8Array, start = false): void {
-    const { packets } = this.session.sent;
-    this.session.send(track.track, payload, { start });
-    if (this.session.sent.packets > packets) this.hooks.onpacket?.({ mine: true, track, packet: this.session.sent.last!, payload });
+  /** Those who want pictures of this size. */
+  private wanting(size: Size): Peer[] {
+    return this.channel.people.filter((p) => this.wants.get(p.number) === size);
   }
 
-  private event(e: GameEvent): void {
-    this.send(BASE[1]!, encodeEvent(e));
+  /** Does anyone? If not, there's no need to make them. */
+  wanted = (size: Size): boolean => this.wanting(size).length > 0;
+
+  sound(data: Uint8Array): void {
+    this.send({ type: 'sound', number: this.count.sound++, data }, WAY.sound);
+  }
+
+  picture(size: Size, key: boolean, data: Uint8Array): void {
+    this.send({ type: 'picture', size, key, number: this.count[size]++, data }, { ...(size === 1 ? WAY.small : WAY.large), to: this.wanting(size) });
+  }
+
+  private send(said: Said, o: SendOptions): void {
+    const data = encodeSaid(said);
+    const { messages } = this.channel.sent;
+    this.channel.send(data, o);
+    if (this.channel.sent.messages > messages) this.hooks.onmessage?.({ mine: true, said, data, sealed: this.channel.sent.last! });
+  }
+
+  private event(event: GameEvent, to?: Peer[]): void {
+    this.send({ type: 'event', event }, { ...WAY.event, to });
   }
 
   /** The bytes that wait to be sent. */
   get waiting(): number {
-    return this.session.waiting;
+    return this.channel.waiting;
   }
 
   /** Who's in it, and their scores, the best first. */
@@ -129,7 +173,7 @@ export class Match {
     if (!this.started) return [];
     const all = [
       { id: this.pilot.id, identity: this.person.identity, score: this.pilot.ship.score, mine: true },
-      ...this.session.peers.map((peer) => ({ id: playerId(peer.hello.id), identity: peer.identity, score: this.others.get(peer.number)?.ship.score ?? 0, mine: false, peer })),
+      ...this.channel.people.map((peer) => ({ id: playerId(peer.hello.id), identity: peer.identity, score: this.others.get(peer.number)?.ship.score ?? 0, mine: false, peer })),
     ];
     return all.sort((a, b) => b.score - a.score || a.id - b.id);
   }
@@ -162,16 +206,15 @@ export class Match {
     // At an even pace, unless it fell behind.
     this.said = now - this.said > SAY_MS * 2 ? now : this.said + SAY_MS;
     ship.tick++;
-    this.send(BASE[0]!, encodeShip(ship));
+    this.send({ type: 'ship', ship }, WAY.ship);
   }
 
-  private arrived(peer: Peer, track: Track, a: Arrived): void {
-    this.hooks.onpacket?.({ mine: false, peer, track, packet: a.packet, payload: a.payload });
-    if (track.kind === FORMAT.ship) {
-      const ship = decodeShip(a.payload);
+  private arrived(peer: Peer, said: Said): void {
+    if (said.type === 'ship') {
+      const { ship } = said;
       const o = this.others.get(peer.number);
       // One that comes late is of the past.
-      if (!ship || (o && ship.tick <= o.ship.tick)) return;
+      if (o && ship.tick <= o.ship.tick) return;
       const next: Other = { peer, id: playerId(peer.hello.id), ship, at: performance.now(), offX: 0, offY: 0 };
       if (o && !o.ship.dead) {
         const from = this.shown(o);
@@ -183,9 +226,19 @@ export class Match {
       this.others.set(peer.number, next);
       return;
     }
-    if (track.kind !== FORMAT.event) return this.hooks.onmedia?.(peer, track, a);
-    const e = decodeEvent(a.payload);
-    if (!e || !this.started) return;
+    if (said.type === 'sound') return this.hooks.onsound?.(peer, said);
+    if (said.type === 'picture') return this.hooks.onpicture?.(peer, said);
+    if (said.type === 'offer') {
+      this.offers.set(peer.number, said);
+      return this.hooks.onpeople?.();
+    }
+    if (said.type === 'want') {
+      if (said.size === 0) return void this.wants.delete(peer.number);
+      this.wants.set(peer.number, said.size);
+      return this.hooks.onwant?.(said.size);
+    }
+    const e = said.event;
+    if (!this.started) return;
     const id = playerId(peer.hello.id);
     const at = this.others.get(peer.number);
     const place = at ? this.shown(at) : undefined;

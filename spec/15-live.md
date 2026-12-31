@@ -1,26 +1,30 @@
 # 15 Live channels
 
+**This chapter is an experimental draft.** It's here to be tried and reviewed, and any of
+it may still change or go, even once the rest of the specification is final, the
+[`live-hello`](../kinds/live-hello.md) that it defines too. No cryptographer has reviewed
+its keys (§4) yet, and no relay has to have it.
+
 A **live channel** carries what's worth something only now, among a few people: a
 game's moves, voice, video. A relay passes it on as it comes, keeps none of it, and
 can't read it.
-
-Relays needn't have live channels. One that does says so in `/info` (§7).
 
 ## 1. How it goes
 
 Records are signed one by one, and stored. That's too slow and too large for what
 comes fifty times a second, so in a channel **each participant signs one record as
-they join**, the `live-hello` (§3). With it, each two agree on keys. All that
+they join**, the `live-hello` (§4.1). With it, each two agree on keys. All that
 follows is encrypted bytes, and nothing more is signed.
 
 1. Someone makes a channel: a **secret**, which they give to those they invite (§2).
-2. Whoever has it asks a relay for a **ticket**, and connects (§7).
-3. They send their hello, get the others', and exchange keys with each (§4).
-4. They say which **tracks** they send, such as a voice or a camera, and ask for
-   those of others that they want (§6).
-5. They send **packets** (§5), which the relay passes on to whoever asked for them.
+2. Whoever has it connects to a relay, and joins (§3).
+3. They show the others their hello, and agree on keys with each (§4).
+4. They send **messages**, to everyone or to some, and the relay passes them on (§5).
 
-Those in the channel know who sent each packet. They can't prove it to anyone else.
+That's all the relay does. What the messages mean, who sends which, and who wants
+what is up to the app, whose messages say so.
+
+Those in the channel know who sent each message. They can't prove it to anyone else.
 What has to be proved, such as who won, is a record, which the participants sign
 afterwards.
 
@@ -36,7 +40,7 @@ channel key = derive(secret, "channel", "", 32)
 derive(ikm, name, more, n) = HKDF-SHA256(ikm, salt = "", info = UTF-8("ankh/v1/live/" ‖ name) ‖ 0x00 ‖ more, n)
 ```
 
-- **`locator`** names the channel to its relay, in base64url.
+- **`locator`** names the channel to its relay.
 - **`channel key`** encrypts the hellos. The relay MUST NOT be given it, nor the
   secret.
 
@@ -46,7 +50,64 @@ send to nobody. With it goes the relay's URL.
 
 A channel is on one relay, and is there as long as someone is in it.
 
-## 3. The hello
+**A relay that has live channels says so** with `live` in `/info`
+([10 §1](10-policy.md#1-relay-information)). One that has none answers requests for
+`/live` with `unsupported`.
+
+```json info
+{
+  "live": {
+    "maxPeople": 32,
+    "maxBitsPerSecond": 4000000,
+    "maxMinutes": 240,
+    "webtransport": { "url": "https://relay.example.com:8791/live", "certificates": ["hB1x…"] }
+  }
+}
+```
+
+| Member | Required | Meaning |
+| --- | --- | --- |
+| `maxPeople` | yes | The most in a channel |
+| `maxBitsPerSecond` | yes | The most that each may send |
+| `maxMinutes` | yes | How long a channel may last |
+| `webtransport` | no | Where to connect with WebTransport, if the relay has it (§6.2) |
+| `webtransport.certificates` | no | SHA-256 hashes of the relay's certificates, in base64url, if no authority signed them. Browsers take one by its hash that's good for at most 14 days |
+
+## 3. Joining
+
+An app connects to the relay (§6.2), and its first message says which channel to join.
+The relay answers with the participant's **number** in the channel, and those of the
+others who are there. It tells them who has come, and later who has gone.
+
+- **Opening** a channel, when nobody is in it, takes authentication
+  ([09 §7](09-authentication.md#7-relays)), for the operation `relay-live`
+  ([09 §8.1](09-authentication.md#81-a-relays)). The message has what an
+  `Authorization` header would. If it's bound to a request, that's `GET /live`.
+- **Joining** one takes only its locator, which nobody has without the secret. An app
+  SHOULD first try without authentication, so as not to tell the relay who joins. If
+  it opens the channel, it's refused with `auth-required`, and tries again with it.
+- **A refusal** has the body of an error
+  ([07 §1.6](07-relays.md#16-errors)). `rate-limited` says that the channel is full,
+  or that the relay has as many as it takes. The app MAY try again over the same
+  connection, which the relay ends after a few tries, or if nobody has joined for some
+  10 seconds.
+- **A number is given once** in a channel. Whoever connects again is someone new.
+
+## 4. Keys
+
+Participants agree on keys by messages of their own, on lane 0 (§5.3), which has
+nothing else. The first byte of each, before what's encrypted, says which step it is:
+
+| Step | Sent to | Then |
+| --- | --- | --- |
+| `1` | Everyone who's there, by who joins; and by each of them, to who has joined | A hello (§4.1) |
+| `2` | Whose hello it was | A secret (§4.2) |
+| `3` | Each of the others | A sender key (§4.3) |
+
+A participant MUST send their hello as soon as the relay says who's there, or who has
+joined, before any other step to the same person.
+
+### 4.1 The hello
 
 A participant's **hello** says who they are, and has an encryption key made for this
 session alone:
@@ -68,13 +129,12 @@ session alone:
 }
 ```
 
-- `channel`: the channel's `locator` (§2).
+- `channel`: the channel's `locator` (§2), in base64url.
 - `encryptionKey`: a new ML-KEM-768 key ([05 §5](05-encoding.md#5-keys)). Its other
   half MUST NOT leave the app, and MUST be forgotten when the session ends. It isn't
   the identity's own encryption key ([06 §1](06-encryption.md#1-encryption-keys)).
 
-It's sent to the others through the relay, encrypted, so that the relay isn't told
-who's there:
+It's sent encrypted, so that the relay isn't told who's there:
 
 ```notation
 box(channel key, "ankh/v1/live/hello", UTF-8(C(hello)))
@@ -86,32 +146,28 @@ box(channel key, "ankh/v1/live/hello", UTF-8(C(hello)))
 **Whoever gets one** MUST check that it's a valid record
 ([02 §8](02-records.md#8-validation)) of this kind, that its key isn't revoked, that
 `channel` is this channel's, and that it isn't their own. If not, they ignore
-whoever sent it. An app may also refuse someone by their identity.
+whoever sent it. An app may also refuse someone by their identity. Of each participant
+only the first counts.
 
 **A hello proves nothing by itself.** Anyone in the channel can show another's, and
-hellos don't expire. Who sent it is known only once they have used its key (§4).
+hellos don't expire. Who sent it is known only once they have used its key.
 
-## 4. Keys
+### 4.2 Of each two
 
-### 4.1 Of each two
-
-Once `a` and `b` have each other's hellos, each makes a secret for the key in the
-other's, and sends them `c`:
+Whoever has another's hello makes a secret for the key in it, and sends them `c`:
 
 ```notation
 (ss, c) = ML-KEM-768.Encaps(encryptionKey)
 ```
 
-With both secrets, both derive the same four keys. `a` is the one whose hello has
+With both secrets, both derive the same two keys. `a` is the one whose hello has
 the lower `id`, compared as text:
 
 ```notation
-keys = derive(ss of a ‖ ss of b, "pair", id of a ‖ id of b ‖ SHA-256(c of a ‖ c of b), 128)
+keys = derive(ss of a ‖ ss of b, "pair", id of a ‖ id of b ‖ SHA-256(c of a ‖ c of b), 64)
 
-box key from a to b = bytes 0 to 31
-tag key from a to b = bytes 32 to 63
-box key from b to a = bytes 64 to 95
-tag key from b to a = bytes 96 to 127
+pair key from a to b = bytes 0 to 31
+pair key from b to a = bytes 32 to 63
 ```
 
 - `ss of a` and `c of a` are those that `a` made. Each `id` is the bytes of its CID
@@ -119,271 +175,184 @@ tag key from b to a = bytes 96 to 127
 - **It takes both secrets**, and so the private key of one of the two hellos. With
   one secret alone, whoever showed someone else's hello could pass as them.
 
-### 4.2 Of each sender
+### 4.3 Of each sender
 
-Each participant encrypts what they send once, whoever gets it, under a **sender
-key** of their own: 32 random bytes. They give it to each of the others:
+What's for several is encrypted once, whoever gets it, under a **sender key**. Each
+participant makes 32 random bytes, the secret, and gives it to each of the others in a
+message under the pair key to them (§5.1):
 
 ```notation
-box(box key to them, "ankh/v1/live/key", varint(number) ‖ position ‖ sender key)
+varint(number) ‖ secret
+
+sender key = derive(secret, "sender", id of the sender's hello, 32)
 ```
 
 - `number`: 1 for the first, and one more for each after it. A key whose number
   isn't higher than the last from the same participant MUST be ignored.
-- `position`: one byte, which of the tags after each packet is for them, from 0, or
-  255 if there are none (§5.2).
+- The hello is in it, so that nobody can give out another's key as their own.
 
 **Whenever someone comes or goes, everyone else MUST make a new sender key**, and
 give it to those who are there. So nobody can read what was sent before they came,
 or after they left. They MAY wait some milliseconds for others who come or go at the
-same time. The key before SHOULD still open packets for 2 seconds.
+same time. The key before SHOULD still open messages for a minute, as lanes don't wait
+for each other.
 
-Someone is **there** once a sender key of theirs has opened. An app MUST NOT show a
-hello's author as present before that.
+**Someone is there** once a sender key of theirs has opened, and they've been given
+one. An app MUST NOT show a hello's author as present before that.
 
-## 5. Packets
+## 5. Messages
 
-| Bytes | |
+A participant sends bytes, at most some 1,048,000 at a time, and says of them:
+
+| | |
 | --- | --- |
-| 1 | How it's delivered (§6.1): `3` datagram, `4` group, `5` reliable |
-| 1 to 9 | `track`: the track it's of |
-| 1 to 9 | `key`: the number of the sender key |
-| 1 to 9 | `group`: 0, but for a track of groups |
-| 1 to 5 | `sequence`: at most 2^32 − 1 |
-| 1 | `tags`: how many there are |
-| any | What it carries, encrypted, and 16 bytes of its seal |
-| 8 each | The tags (§5.2) |
-
-Numbers are varints ([05 §2](05-encoding.md#2-hashing)). All before the encrypted
-part is the **header**, which the relay reads.
+| **Whom to** | Everyone, or up to 255 others by their numbers. The relay sends them to nobody else |
+| **Whether they may be lost** | If so, they have a priority from 0 to 7. If not, a lane from 1 to 64 |
 
 ### 5.1 Encrypting
 
-```notation
-track key = derive(sender key, "track", id of the sender's hello ‖ varint(track), 32)
-ChaCha20-Poly1305.Seal(track key, nonce, payload, aad = header)
-nonce     = group in 8 bytes ‖ sequence in 4 bytes, both big-endian
-```
-
-- **A sender MUST NOT use a `group` and `sequence` twice** on a track under one key.
-  `sequence` goes up by one with each packet, and starts at 0 in each new group.
-  `group` goes up by one with each.
-- **What's in `payload`** is up to the track's format (§6): any bytes, as small as
-  an app can make them.
-
-**Opening:** a reader MUST ignore a packet that doesn't open, whose tag for them is
-missing or wrong, or that they took before. Of datagrams, one that comes late MAY be
-taken if it's among the last 64. On other tracks, `sequence` only goes up. A gap in
-it is a packet that was lost, or that the relay left out.
-
-Packets may come before the key they're under, as the two can go separate ways
-(§8.2). A reader SHOULD keep some until it does.
-
-### 5.2 Tags
-
-All in a channel have each sender's key, as they need it to read. So any of them
-could make a packet that seems to be another's, if the relay passed it on as theirs.
-
-**With 3 to 8 participants, every packet MUST have a tag for each of the others:**
+What's for one participant alone is under the pair key to them, whose number is 0. All
+else is under the sender key:
 
 ```notation
-tag = the first 8 bytes of HMAC-SHA256(tag key to them, header ‖ encrypted ‖ seal)
+sealed = varint(number of the key) ‖ varint(sequence) ‖ ChaCha20-Poly1305.Seal(key, nonce, bytes, aad = "")
+nonce  = lane in 4 bytes ‖ sequence in 8 bytes, both big-endian
 ```
 
-- With 2, there are none: only the other has the key.
-- With more than 8, there are none, as they'd be larger than what they're on. Then
-  it's the relay that keeps participants apart (§9).
+- `lane` is that of the message, or 255 if it may be lost.
+- `sequence` starts at 0, and goes up by one with each message of a lane, and of those
+  that may be lost. It's counted by itself for each pair key, and for all of someone's
+  sender keys together: a new one goes on from the last. **No two messages under
+  one key may have the same nonce.**
 
-## 6. Tracks
+**Whoever gets one** MUST ignore it if it doesn't open, or if they took it before. In a
+lane, `sequence` only goes up. Of those that may be lost, one that comes late MAY be taken
+if it's among the last 1,024.
 
-A **track** is one flow of packets from one participant: where a ship is, a voice, a
-camera in one of two sizes. Each has a number, which its sender chooses, from 1.
+A gap in `sequence` is a message that was lost, that the relay left out, or that was for
+others.
 
-**Track 0 is the list of the others.** It's reliable, and everyone gets it. What its
-sender says there last replaces what they said before:
+A message may come before the key it's under, as the two can go separate ways
+(§6.2). A reader MUST keep what's reliable until it does, up to at least 1,048,576 bytes
+of each sender's, and SHOULD keep the rest.
 
-```json live-tracks
-{ "tracks": [
-  { "track": 1, "kind": "bafkrei…", "delivery": "datagram" },
-  { "track": 4, "kind": "bafkrei…", "delivery": "group", "codec": "vp8", "width": 960, "height": 540 },
-  { "track": 5, "kind": "bafkrei…", "delivery": "group", "codec": "vp8", "width": 320, "height": 180 }
-] }
-```
+### 5.2 Whom it's for
 
-| Member | Meaning |
-| --- | --- |
-| `track` | Its number |
-| `kind` | The format of its packets, named by a [kind](03-definitions.md) |
-| `delivery` | `datagram`, `group` or `reliable` (§6.1) |
-| any other | What the format says there is |
+- **Only what's for one participant alone is kept from the others by its encryption.** What's
+  for some of them is under the sender key, which all have. It's the relay that doesn't
+  send it to the rest.
+- So a program that runs a game can join like anyone else, and send each player only what
+  they may see. What they send it alone, the other players can't read.
+- Whoever wants something, such as someone's camera in its small size, asks its sender
+  with a message. The sender then names them. If nobody asks, there's nothing to send.
 
-- A sender MUST say it anew whenever they make a new key (§4.2), and SHOULD list at
-  most 64.
-- **A format is a kind whose records nobody makes.** Its name in a definition is
-  only for people. What matters is its id, which is no other format's. So anyone can
-  make a format, and an app passes over those it doesn't know. The format's document
-  says what the bytes are.
+### 5.3 What may be lost
 
-### 6.1 Delivery
-
-| | For | What's lost |
+| | For | When it's lost or late |
 | --- | --- | --- |
-| `datagram` | What the next one replaces: a position, 20 ms of voice | Is skipped |
-| `group` | What only makes sense from its start: a key frame, and the pictures that build on it | Ends its group. A reader waits for the next |
-| `reliable` | What has to arrive, in order: a shot, a chat | Nothing is |
+| **May be lost** | What the next one replaces: a position, 20 ms of voice, a picture of a video | It's skipped, and may come after what was sent later |
+| **Reliable** | What has to arrive: a shot, a chat, a file | All in its lane waits for it. Other lanes don't |
 
-### 6.2 Asking for tracks
+- **Lanes** keep things apart that needn't wait for each other, so that a file doesn't hold
+  up a chat. Lane 0 is for keys (§4).
+- **When someone can't keep up**, the relay leaves out what may be lost, the lowest
+  `priority` first. So a voice, with a high one, outlasts a video.
+- Reliable is only as long as both are connected.
 
-A participant gets only track 0 until they ask for others (§8). So someone may send
-a picture in two sizes, and each of the others gets the one that they show.
+## 6. On the wire
 
-## 7. Joining
+### 6.1 To and from the relay
 
-A relay that has live channels says so with `live` in `/info`
-([10 §1](10-policy.md#1-relay-information)):
+Once connected, all is binary **messages** of at most 1,048,576 bytes. The first byte is
+the type. Numbers of participants are 2 bytes each, big-endian.
 
-```json info
-{
-  "live": {
-    "transports": ["webtransport", "websocket"],
-    "maxPeople": 32,
-    "maxBitsPerSecond": 4000000,
-    "maxMinutes": 240
-  }
-}
-```
+**From a participant:**
 
-| Member | Meaning |
-| --- | --- |
-| `transports` | The ways to connect that it has (§8.2). `websocket` MUST be one |
-| `maxPeople` | The most in a channel |
-| `maxBitsPerSecond` | The most that each may send |
-| `maxMinutes` | How long a channel may last |
-
-All of them are required.
-
-**To open or join a channel**, an app sends `POST` to `/live`:
-
-```http live-request
-POST /live HTTP/2
-Host: relay.example.com
-Authorization: Ankh eyJ…
-Content-Type: application/json
-
-{ "locator": "W9jhNdgg…" }
-```
-
-- **Opening** one, when nobody is in it, takes authentication
-  ([09 §7](09-authentication.md#7-relays)), for the operation `relay-live`
-  ([09 §8.1](09-authentication.md#81-a-relays)), or gets
-  `auth-required`.
-- **Joining** one takes only its locator, which nobody has without the secret. An
-  app SHOULD leave out `Authorization`, so as not to tell the relay who joins, but
-  it can't know whether it's the first. One that's refused asks again, with it.
-
-The relay answers `201` if that opened it, and else `200`:
-
-```json live-ticket
-{ "sender": 3, "expires": "2026-12-30T18:00:30.000Z",
-  "websocket": "wss://relay.example.com/live/connect?ticket=kq3v…",
-  "webtransport": { "url": "https://relay.example.com:8791/live/connect?ticket=kq3v…",
-    "certificates": ["hB1x…"] } }
-```
-
-| Member | Meaning |
-| --- | --- |
-| `sender` | The participant's number in this channel. A relay MUST NOT give one twice |
-| `expires` | Until when the ticket is good: some 30 seconds |
-| `websocket`, `webtransport` | Where to connect, by either |
-| `certificates` | SHA-256 hashes of the relay's certificate, in base64url, if no authority signed it. Browsers take one by its hash that's good for at most 14 days |
-
-- A ticket is good for one connection, by any of the ways it has.
-- Over `maxPeople`, or if the relay has as many channels as it takes,
-  `rate-limited`. A `locator` that isn't 32 bytes in base64url is `invalid`. A relay
-  that has no live channels answers `unsupported`.
-
-## 8. On the wire
-
-### 8.1 Messages
-
-Once connected, all is binary **messages**, of at most 1,048,576 bytes. A hello has
-at most 16,384, and a direct one 4,096. The first byte is the type:
-
-| Type | From a participant | From the relay |
+| Type | | Then |
 | --- | --- | --- |
-| `1` hello | The encrypted hello (§3), once | `sender`, and the same |
-| `2` direct | `to`, and a step of the key exchange | `sender`, and that step |
-| `3`, `4`, `5` packet | A packet (§5) | Its type, `sender`, and the rest of it |
-| `6` want | `sender`, `track` as a varint, and `1` to get it or `0` to stop | |
-| `7` left | | `sender`: they're gone |
+| `1` | Join (§3) | The `locator`, 32 bytes, and what an `Authorization` header would have, in UTF-8, or nothing |
+| `2` | Reliable | The lane in one byte, how many it's to in one byte, their numbers, and `sealed` |
+| `3` | May be lost | The priority in one byte, how many it's to in one byte, their numbers, and `sealed` |
 
-`sender` and `to` are participants' numbers, 2 bytes each, big-endian. The steps of
-the key exchange start with a byte of their own:
+To none is to everyone who's there. In lane 0, `sealed` is the step's byte and what's after it
+(§4), and the message is at most 16,384 bytes.
 
-| Step | Then |
-| --- | --- |
-| `1` | `c` (§4.1): 1,088 bytes |
-| `2` | A sender key, encrypted (§4.2) |
+**From the relay:**
+
+| Type | | Then |
+| --- | --- | --- |
+| `1` | You're in | The participant's number, and those of everyone else who's there |
+| `2` | Reliable | The lane in one byte, the number of who sent it, and `sealed` |
+| `3` | May be lost | The number of who sent it, and `sealed` |
+| `4` | Someone has joined | Their number |
+| `5` | Someone is gone | Their number |
+| `6` | Refused | The error's body, as JSON |
 
 **The relay:**
 
-- MUST put on each message the number of the connection it came by, whatever the
-  message says.
-- MUST keep each participant's hello while they're connected, and send it to whoever
-  joins later, before anything else of theirs. MUST NOT keep anything else.
-- MUST send packets of track 0 to everyone, and of others only to those who asked.
-- **When someone can't keep up**, MAY leave out datagrams, and whole groups from
-  some packet to their end. MUST NOT leave out what's reliable. It MAY end the
-  connection of someone too far behind.
-- MUST end the connection of whoever sends anything else, or too much at once.
-  Datagrams and groups that are too much it MAY only leave out.
+- MUST say of each message the number of the connection it came by.
+- MUST send a message to those it's to and are there, and to nobody else. It MUST NOT
+  send it back to its sender, nor keep it.
+- MUST tell someone who has joined before it sends them anything of theirs.
+- MUST pass on what's reliable in each lane in the order it came. It MAY leave out what may
+  be lost, but only for someone who can't keep up (§5.3), or from someone who sends too
+  much. It MAY end the connection of someone too far behind.
+- MUST end the connection of whoever sends anything else, or too much that's reliable.
+  It MUST take what `maxBitsPerSecond` allows, two seconds' worth at once, and at least
+  one message of the largest size.
 
-### 8.2 Transports
+### 6.2 Transports
+
+A relay that has live channels MUST have the WebSocket, at `/live` after its base URL, and MAY
+have WebTransport, at the URL in its `/info`.
 
 | | WebTransport | WebSocket |
 | --- | --- | --- |
-| Datagrams | A datagram each | A binary message each, all in one order |
-| Groups | A stream for each group, one way | The same |
-| All else | One stream, both ways | The same |
+| May be lost | A datagram each, or if it's too long, a stream of its own, one way | A binary message each, all in one order |
+| Reliable, in lanes 1 to 64 | A stream for each lane, one way; from the relay, for each lane of each sender | The same |
+| All else, lane 0 too | One stream, both ways, which the participant opens | The same |
 
 - **[WebTransport](https://www.w3.org/TR/webtransport/)** is the better one: a lost
-  packet holds up only what it's part of. On the stream both ways, which the
-  participant opens, and on those of groups, each message comes after its length, a
-  varint. The participant's first is of no bytes, so that the relay learns of the
-  stream.
-  - A datagram too long to be one goes on a stream of its own.
-  - When a new group of a track starts, a sender SHOULD give up on what still waits
-    of the one before.
+  packet holds up only what it's part of. On streams, each message comes after its
+  length, a varint ([05 §2](05-encoding.md#2-hashing)).
+  - Whoever sends a message that may be lost as a stream SHOULD give up on it if it hasn't
+    gone after a second or so.
+  - A lane's stream lasts as long as its sender. If it breaks off before, so
+    does the connection.
 - **WebSocket** ([RFC 6455](https://www.rfc-editor.org/rfc/rfc6455)) works nearly
   everywhere, but whatever is lost holds up all that follows until it's sent again.
 
-An app SHOULD try WebTransport first if the ticket has it, and the WebSocket if that
+An app SHOULD try WebTransport first if the relay has it, and the WebSocket if that
 hasn't connected within some 3 seconds, as some networks let no UDP through. People
 in one channel can each be on another.
 
-## 9. Security considerations
+## 7. Security considerations
 
 **Who can do what:**
 
 | | The relay | A participant | Both together |
 | --- | --- | --- | --- |
-| Read packets | no | yes | yes |
-| Change or repeat them | no | no | no |
-| Pass as another participant, with at most 8 | no | no | no |
-| Pass as another participant, with more | no | no | **yes** |
-| Leave out packets, or hide that someone is there | **yes** | no | yes |
+| Read what's for everyone | no | yes | yes |
+| Read what's for some | no | only those | **yes** |
+| Read what's for one alone | no | only that one | no |
+| Repeat messages, or move them | no | no | no |
+| Pass as another, to one alone | no | no | no |
+| Pass as another, to several | no | no | **yes**, with three people or more |
+| Leave out messages, or hide that someone is there | **yes** | no | yes |
 
-- **The relay learns** each participant's network address, when they come and go,
-  and how many packets of which size and track they send. From that it can tell a
+- **A relay and a participant who work together** can make a message to several seem to be
+  another's, as all have each sender's key to read with. What must not be faked, such as
+  who may do what, goes to each person alone, or is a record.
+- **The relay learns** each participant's network address, when they come and go, whom
+  each message is to, how large it is and how it's sent. From that it can tell a
   voice from a camera, and when someone speaks. It learns who opened the channel,
   and who the others are if they look up each other's keys at that relay, so apps
   SHOULD ask the authors' homes ([11](11-homes.md)).
 - **Whoever has the secret can join**, and see who's there. Nobody can be thrown
-  out, but the others can move to a new channel.
+  out, but the others can move to a new channel. Someone who keeps joining makes everyone
+  else make new keys each time.
 - **The relay can hide participants** from each other. Those who mind can compare
   whom they see, as by reading out names.
-- **A tag of 8 bytes** can be guessed once in 2^64 tries, each of which is a packet
-  that has to be sent. One that's right fakes one packet.
 - **Forgotten keys.** What someone recorded can't be read later with the identity's
   keys, stolen or broken: only with the session's own, which are gone. But the
   channel's secret opens the hellos, which say who was there.

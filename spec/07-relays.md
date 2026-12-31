@@ -27,8 +27,8 @@ could be recorded now and read later.
 
 Paths append to the base URL. Relays MUST serve all of these, but for what one for
 files alone leaves out (§5.1). Those that store files serve more under `/files`
-([14 §1](14-files.md#1-relays-that-store-files)), those that have live channels serve `/live`
-([15 §7](15-live.md#7-joining)), and those that are on Nostr too speak
+([14 §1](14-files.md#1-relays-that-store-files)), those that have live channels take WebSockets at `/live`
+([15 §6.2](15-live.md#62-transports)), and those that are on Nostr too speak
 it at the base URL itself (§5.2). Other paths are the operator's.
 
 | Method | Path | Purpose |
@@ -424,7 +424,7 @@ fields, more forms, whatever else `/info` names
 ([10 §1](10-policy.md#1-relay-information)), more encodings, higher limits,
 keeping old versions longer. Storing files
 ([14](14-files.md)) is optional too, and relays SHOULD. So are live channels
-([15](15-live.md)), and being on Nostr (§5.2).
+([15](15-live.md)), an experimental draft, and being on Nostr (§5.2).
 
 ### 5.1 Relays for files alone
 

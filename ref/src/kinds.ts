@@ -233,7 +233,7 @@ export const AUTH_DEFINITION: Definition = {
   scope: ['body.url', 'body.kinds'],
 };
 
-/** Who someone in a live channel is, for one session (15 §3): the one thing they sign. */
+/** Who someone in a live channel is, for one session (15 §4.1): the one thing they sign. */
 export const LIVE_HELLO_DEFINITION: Definition = {
   name: 'live-hello',
   publish: 'refuse',

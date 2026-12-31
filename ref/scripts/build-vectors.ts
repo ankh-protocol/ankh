@@ -54,8 +54,7 @@ import { Connection, connectionRequestLocator, createConnectionRequest, formatPa
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator, roomMembers } from '../src/rooms.ts';
 import { FILE_OPERATIONS, FILE_EXTENSIONS, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
-import { channelOf, encapsulate, NO_TAG, openPacket, pairKeys, sealHello, sealKey, sealPacket, trackKey } from '../src/live/keys.ts';
-import type { Header } from '../src/live/packet.ts';
+import { channelOf, encapsulate, encodeSenderKey, open, PAIR, pairKeys, readSealed, seal as sealLive, sealHello, senderKeyOf, type Place } from '../src/live/keys.ts';
 import { p256 } from '@noble/curves/nist.js';
 import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, seed, signingSecret, membersSlot, subjectSlot, T0 } from '../test/helpers.ts';
 
@@ -2756,63 +2755,55 @@ function markdownVectors() {
   };
 }
 
-/** A live channel of two, then three (15): its keys, their hellos, what they send each other, and packets. */
+/** A live channel of two (15): its keys, their hellos, what they send each other, and messages. */
 function liveVectors() {
   const secret = b64u.encode(seed('vector/live/secret', 32));
   const channel = channelOf(secret);
-  const salt = (name: string) => seed(`vector/live/salt/${name}`, 24);
   const person = (name: string, n: number) => {
     const who = makeIdentity(`vector/${name}`);
     const pair = kem(`vector/live/${name}`);
     const hello = createRecord({ author: who.identity, signer: who.signing(n), kind: LIVE_HELLO_KIND, published: at(720_000), body: { channel: channel.locator, encryptionKey: pair.key } });
-    return { name, pair, hello, sealed: sealHello(channel.key, hello, salt(`hello/${name}`)) };
+    return { name, pair, hello, sealed: sealHello(channel.key, hello, seed(`vector/live/salt/hello/${name}`, 24)) };
   };
   const [heidi, ivy] = [person('heidi', 1), person('ivy', 0)];
   /** The secret that one makes for the other's key. */
   const side = (by: typeof heidi, to: typeof heidi) => ({ hello: by.hello.id, ...encapsulate(to.pair.key, seed(`vector/live/${by.name}/encapsulation`, 32)) });
   const [a, b] = [side(heidi, ivy), side(ivy, heidi)];
   const keys = pairKeys(a, b);
-  const senderKey = { number: 1, position: 0, key: seed('vector/live/sender', 32) };
-  const FORMAT = operationKind('vector-live-format');
-  const other = seed('vector/live/tag', 32);
-  const packet = (name: string, h: Omit<Header, 'tags' | 'key'>, payload: string, tagged: boolean) => {
-    const bytes = sealPacket(trackKey(senderKey.key, heidi.hello.id, h.track), { ...h, key: senderKey.number }, utf8(payload), tagged ? [keys.send.tag, other] : []);
-    return { name, ...h, position: tagged ? 0 : NO_TAG, payload, packetHex: hex(bytes) };
-  };
-  const ship = packet('a datagram to one other, so without a tag', { delivery: 'datagram', track: 1, group: 0, sequence: 300 }, 'x=12,y=7', false);
-  const shot = packet('a reliable packet to two others, with a tag for each', { delivery: 'reliable', track: 2, group: 0, sequence: 0 }, 'shot', true);
-  /** A packet with one byte changed, from its end if `at` is negative. */
-  const changed = (name: string, of: typeof ship, place: number) => {
-    const bytes = Uint8Array.from(Buffer.from(of.packetHex, 'hex'));
-    bytes[place < 0 ? bytes.length + place : place]! ^= 1;
-    const { track, position } = of;
-    if (openPacket(trackKey(senderKey.key, heidi.hello.id, track), bytes, position === NO_TAG ? undefined : { key: keys.send.tag, position })) throw new Error(`${name}: should be refused`);
-    return { name, track, position, packetHex: hex(bytes) };
+  const senderSecret = seed('vector/live/sender', 32);
+  const senderKey = senderKeyOf(senderSecret, heidi.hello.id);
+  const message = (name: string, key: number, place: Place, data: Uint8Array) => ({ name, key, ...place, dataHex: hex(data), sealedHex: hex(sealLive(key === PAIR ? keys.send : senderKey, key, place, data)) });
+  const lossy = message('one that may be lost, to several', 1, { sequence: 300 }, utf8('x=12,y=7'));
+  const reliable = message('a reliable one, to several', 1, { lane: 2, sequence: 0 }, utf8('shot'));
+  const alone = message('a reliable one, to Ivy alone', PAIR, { lane: 2, sequence: 0 }, utf8('your cards'));
+  /** One that's changed: a byte of it, from its end if `at` is negative, or the lane it comes by. */
+  const changed = (name: string, of: { sealedHex: string; lane?: number }, o: { at?: number; lane?: number }) => {
+    const bytes = Uint8Array.from(Buffer.from(of.sealedHex, 'hex'));
+    if (o.at !== undefined) bytes[o.at < 0 ? bytes.length + o.at : o.at]! ^= 1;
+    const lane = 'lane' in o ? o.lane : of.lane;
+    const { number, sequence, body } = readSealed(bytes)!;
+    if (open(number === PAIR ? keys.send : senderKey, { lane, sequence }, body)) throw new Error(`${name}: should be refused`);
+    return { name, ...(lane === undefined ? {} : { lane }), sealedHex: hex(bytes) };
   };
   return {
     description:
-      "A live channel (15), from its secret to its packets. In channel, what comes from the secret (15 §2). In participants, each one's hello, by the key records in keys.json, as it is encrypted for the others, and the seed (d ‖ z) of its encryption key (15 §3). In pair, the ciphertext and secret that each made for the key in the other's hello, and the four keys that come of them (15 §4.1); a is the first participant. In senderKey, a key of Heidi's as she gives it to Ivy (15 §4.2). In packets, some that she sends under it, with the keys of their tracks (15 §5): one with position 255 has no tags. In refused, packets that Ivy must ignore.",
+      "A live channel (15), from its secret to its messages. In channel, what comes from the secret (15 §2). In participants, each one's hello, by the key records in keys.json, as it is encrypted for the others, and the seed (d ‖ z) of its encryption key (15 §4.1). In pair, the ciphertext and secret that each made for the key in the other's hello, and the two keys that come of them (15 §4.2); a is the first participant. In senderKey, the secret of a key of Heidi's, the key that comes of it, and the message on lane 0 that gives it to Ivy, but for its step (15 §4.3). In messages, some that Heidi sends (15 §5.1): key is 0 for that of two, and one without a lane may be lost. In refused, messages that Ivy must ignore.",
     channel: { secret, locator: channel.locator, keyHex: hex(channel.key) },
     participants: [heidi, ivy].map((p) => ({ name: p.name, encryptionSeedHex: hex(seed(`mlkem768/vector/live/${p.name}`, 64)), hello: p.hello, sealedHex: hex(p.sealed) })),
     pair: {
       a: { ciphertextHex: hex(a.ciphertext), secretHex: hex(a.secret) },
       b: { ciphertextHex: hex(b.ciphertext), secretHex: hex(b.secret) },
-      aToB: { boxHex: hex(keys.send.box), tagHex: hex(keys.send.tag) },
-      bToA: { boxHex: hex(keys.receive.box), tagHex: hex(keys.receive.tag) },
+      aToBHex: hex(keys.send),
+      bToAHex: hex(keys.receive),
     },
-    senderKey: { number: senderKey.number, position: senderKey.position, keyHex: hex(senderKey.key), sealedHex: hex(sealKey(keys, senderKey, salt('key'))) },
-    tracks: { tracks: [{ track: 1, kind: FORMAT, delivery: 'datagram' }, { track: 2, kind: FORMAT, delivery: 'reliable' }, { track: 3, kind: FORMAT, delivery: 'group' }] },
-    packets: [
-      ship,
-      shot,
-      packet('the first of a group', { delivery: 'group', track: 3, group: 41, sequence: 0 }, 'key frame', false),
-      packet('one of no bytes', { delivery: 'datagram', track: 1, group: 0, sequence: 301 }, '', false),
-    ].map((p) => ({ ...p, trackKeyHex: hex(trackKey(senderKey.key, heidi.hello.id, p.track)) })),
+    senderKey: { number: 1, secretHex: hex(senderSecret), keyHex: hex(senderKey), sealedHex: hex(sealLive(keys.send, PAIR, { lane: 0, sequence: 0 }, encodeSenderKey(1, senderSecret))) },
+    messages: [lossy, reliable, alone, message('one of no bytes', 1, { sequence: 301 }, new Uint8Array())],
     refused: [
-      changed('its track is another', ship, 1),
-      changed('its sequence is another', ship, 5),
-      changed('what it carries was changed', ship, -17),
-      changed("the tag for Ivy was changed, as when another participant made the packet", shot, -16),
+      changed('its key is another', reliable, { at: 0 }),
+      changed('its sequence is another', lossy, { at: 1 }),
+      changed('what it carries was changed', lossy, { at: -17 }),
+      changed('it comes by another lane', reliable, { lane: 3 }),
+      changed('it was reliable, and comes as one that may be lost', reliable, { lane: undefined }),
     ],
   };
 }

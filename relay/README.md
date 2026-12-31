@@ -41,7 +41,7 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([13](../spec/13-push.md)) to private addresses, and over `http`, for trying it out. |
 | `files` | | on, for whoever may publish | What files it takes ([Files](#files)). `false`: none, and it has only definitions. |
 | `nostr` | | none | `{}` if there's a Nostr relay at the same URL ([Beside a Nostr relay](#beside-a-nostr-relay)), for `/info`. |
-| `live` | | `false` | [Live channels](../spec/15-live.md): `{}`, or any of `LIVE_DEFAULTS` in [`src/live.ts`](src/live.ts), such as `maxPeople`. A proxy has to pass on WebSockets at `/live/connect`. |
+| `live` | | `false` | [Live channels](../spec/15-live.md): `{}`, or any of `LIVE_DEFAULTS` in [`src/live.ts`](src/live.ts), such as `maxPeople`. A proxy has to pass on WebSockets at `/live`. |
 | `purgeInterval` | | `60` | Seconds between purges of expired records. |
 | `heartbeat` | | `30` | Seconds a stream is idle before a comment ([08 §10](../spec/08-queries.md#10-subscriptions)). |
 

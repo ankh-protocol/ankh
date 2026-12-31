@@ -4,7 +4,8 @@ Says who someone in a live channel is, such as a game or a call, and has a key m
 that one session. It's all they sign: what follows is encrypted under keys that come from it.
 
 This is one of [the protocol's own kinds](README.md#core). The rules are in
-[15 §3](../spec/15-live.md#3-the-hello).
+[15 §4.1](../spec/15-live.md#41-the-hello), which is an experimental draft, so this
+kind may still change or go even once the others are final.
 
 ```json record
 {

@@ -2,7 +2,7 @@
 
 **Star duel**, a game with voice and video over a live channel, through a relay that
 passes it all on and can read none of it. The protocol is
-[15 Live channels](../spec/15-live.md). The reference relay has them if its config has
+[15 Live channels](../spec/15-live.md), an experimental draft. The reference relay has them if its config has
 `live`, over WebSockets, and what's here adds WebTransport.
 
 ## Trying it
@@ -11,14 +11,14 @@ passes it all on and can read none of it. The protocol is
 cd ref && npm ci && cd ../relay && npm ci && cd ../live && npm ci
 npm start       # the game, at http://127.0.0.1:8790/, and a relay of its own
 npm test && npm run check
-npm run measure # how long packets take through a relay on this machine
+npm run measure # how long messages take through a relay on this machine
 npm run measure:loss # what a bad network does to each transport (Linux, with tc)
 ```
 
 - Each tab is another person. Open two, or press **Play the computer**, which joins as
   a player with an identity of its own, by the same rules.
 - Arrows or WASD to fly, space to shoot; or hold a pointer where you want to go.
-- **Look inside** shows a packet as its reader has it, and as the relay does.
+- **Look inside** shows a message as its reader has it, and as the relay does.
 - **Test picture** is video without a camera, and `?tone` in the address makes **Voice** a
   tone, without a microphone.
 - Browsers give a page the microphone and camera only on this machine or over HTTPS. To
@@ -37,15 +37,30 @@ The messages are the same over both, and people in one channel can each have ano
 
 | | WebTransport (QUIC, over UDP) | WebSocket (TCP) |
 | --- | --- | --- |
-| Datagrams: voice, ships | Each on its own. One that's lost is skipped | In order with all else |
-| Groups: video | A stream for each. When the next starts, what still waits of the last is dropped | In order with all else |
-| Reliable: shots, keys, the hello | One stream, in order | In order with all else |
+| May be lost: voice, ships, pictures | Each on its own. One that's lost is skipped | In order with all else |
+| Reliable: shots, who offers and wants what | A stream for each lane | In order with all else |
+| Who comes and goes, and keys | One stream, in order | In order with all else |
 
 So over a WebSocket one lost packet holds up everything after it until it's sent again. Over WebTransport it
-holds up only what it's part of. A ticket has a URL for each that the relay offers, and is good for
-one connection by either. If WebTransport hasn't connected after 3 seconds, as on networks that let no
+holds up only what it's part of. If WebTransport hasn't connected after 3 seconds, as on networks that let no
 UDP through, the app takes the WebSocket. A relay whose certificate no authority signed gives its
-hash in the ticket, which browsers accept for one that's good for 14 days at most.
+hash in its `/info`, which browsers accept for one that's good for 14 days at most.
+
+## What's sent
+
+All that players send each other is in [`src/formats.ts`](src/formats.ts), a byte for what it is and then the rest:
+
+| | To | How |
+| --- | --- | --- |
+| Where a ship is, 20 times a second | everyone | May be lost, priority 6 |
+| Shots, hits, scores | everyone | Reliable, lane 1 |
+| Voice, 50 times a second | everyone | May be lost, priority 7 |
+| Pictures, in two sizes | whoever wants that size | May be lost, priority 3 for the small and 1 for the large |
+| That one has voice or pictures | everyone, and whoever comes | Reliable, lane 2 |
+| Which size one wants, from a whole picture on | whose pictures they are | Reliable, lane 2 |
+
+Nobody encodes a size that nobody wants. A picture is mostly what changed since the one before. When one is
+missing for 200 ms, its reader asks again, and gets a whole one.
 
 ## Finding people
 
@@ -55,16 +70,16 @@ Its invitations have the secret after the `#` of a link, which browsers don't se
 
 ## What it costs
 
-On one laptop, relay and people included, with each sending 50 packets a second to all the
+On one laptop, relay and people included, with each sending 50 messages a second to all the
 others, as voice does:
 
-| People | Until all have joined | Half of packets within | 99 in 100 within | The relay's share of a core |
+| People | Until all have joined | Half of messages within | 99 in 100 within | The relay's share of a core |
 | --- | --- | --- | --- | --- |
-| 2 | 0.1 s | 0.7 ms | 2.2 ms | 5% |
-| 8 | 0.5 s | 0.5 ms | 1.6 ms | 10% |
-| 16 | 1.5 s | 0.4 ms | 3.3 ms | 14% |
-| 32 | 4.9 s | 0.8 ms | 13 ms | 22% |
-| 50 | 13 s | 19 ms | 52 ms | 26% |
+| 2 | 0.1 s | 0.5 ms | 1.1 ms | 3% |
+| 8 | 0.4 s | 0.2 ms | 0.7 ms | 5% |
+| 16 | 1.3 s | 0.1 ms | 0.6 ms | 6% |
+| 32 | 4.4 s | 0.4 ms | 6 ms | 13% |
+| 50 | 11 s | 2.9 ms | 26 ms | 28% |
 
 All the people are in one process, which does the work of 50 at the end. So the times for many are
 of that process more than of the relay, and joining is mostly key exchanges, which
@@ -77,22 +92,21 @@ where some of the network's packets are lost on each way. Times are beyond those
 
 | Lost, each way | Over | Voice: half within | 99 in 100 within | Late or lost | Video: frames late or lost |
 | --- | --- | --- | --- | --- | --- |
-| 0% | WebSocket | 1 ms | 2 ms | 0% | 0.1% |
+| 0% | WebSocket | 0 ms | 1 ms | 0% | 0.1% |
 | | WebTransport | 1 ms | 3 ms | 0% | 0% |
-| 1% | WebSocket | 1 ms | 210 ms | 4.9% | 7.1% |
-| | WebTransport | 2 ms | 19 ms | 1.7% | 9.2% |
-| 3% | WebSocket | 197 ms | 1,251 ms | 66% | 73% |
-| | WebTransport | 4 ms | 25 ms | 5.3% | 23% |
-| 5% | WebSocket | 973 ms | 2,487 ms | 89% | 94% |
-| | WebTransport | 5 ms | 30 ms | 9.4% | 54% |
+| 1% | WebSocket | 1 ms | 98 ms | 0.9% | 1.2% |
+| | WebTransport | 3 ms | 15 ms | 2% | 3.2% |
+| 3% | WebSocket | 117 ms | 1,157 ms | 54% | 58% |
+| | WebTransport | 3 ms | 18 ms | 7.5% | 13% |
+| 5% | WebSocket | 562 ms | 1,455 ms | 92% | 93% |
+| | WebTransport | 5 ms | 31 ms | 11% | 39% |
 
 Over WebTransport, voice loses what the network loses on its two ways, and nothing else. The loss here
 is random and made by Linux. A real network's comes in bursts, and these are Node's clients, not browsers.
 
 ### On the wire
 
-Between two people, a packet has some 23 bytes that aren't the app's. With 3 to 8 it has 8 more
-for each of the others.
+A message has some 21 bytes that aren't the app's, and 2 for each person it names.
 
 ## What isn't settled
 
@@ -110,7 +124,7 @@ for each of the others.
   compare their lists.
 - **Letting people in.** Whoever has the secret can join. `admit` lets an app
   refuse someone by their identity, but each decides it for themselves. There's no throwing anyone out, but
-  moving to a new channel.
+  moving to a new channel. Someone could fill a channel, or keep coming and going.
 - **Coming back** after a lost connection is joining anew, as someone new.
 - **Cheating.** The channel says who sent something, not that it's true. In the demo each player
   says where their own ship is and when it's hit.
@@ -121,10 +135,10 @@ for each of the others.
 
 | | |
 | --- | --- |
-| [`ref/src/live/packet.ts`](../ref/src/live/packet.ts) | What's on the wire |
-| [`ref/src/live/keys.ts`](../ref/src/live/keys.ts) | The hello, the keys, and sealing packets |
-| [`ref/src/live/session.ts`](../ref/src/live/session.ts) | `LiveSession`: one participant, which is what an app uses |
-| [`ref/src/live/socket.ts`](../ref/src/live/socket.ts) | Joining, over WebTransport or a WebSocket |
+| [`ref/src/live/messages.ts`](../ref/src/live/messages.ts) | What's on the wire |
+| [`ref/src/live/keys.ts`](../ref/src/live/keys.ts) | The hello, the keys, and sealing messages |
+| [`ref/src/live/channel.ts`](../ref/src/live/channel.ts) | `LiveChannel`: one participant, which is what an app uses |
+| [`ref/src/live/socket.ts`](../ref/src/live/socket.ts) | Connecting, over WebTransport or a WebSocket |
 | [`ref/src/live/streams.ts`](../ref/src/live/streams.ts) | Which stream or datagram each message goes by, for both ends |
 | [`relay/src/live.ts`](../relay/src/live.ts) | The relay's side |
 | [`src/webtransport.ts`](src/webtransport.ts) | WebTransport for the relay |
@@ -132,13 +146,15 @@ for each of the others.
 | [`demo/`](demo/) | Its page, and the server for it: browsers get the same TypeScript with its types taken out |
 
 ```ts
-const { carrier } = await joinChannel(relay, secret, { auth });
-const session = new LiveSession({
-  secret, carrier, sign, keyRecords,
-  ontracks: (peer) => peer.tracks.forEach((t) => session.want(peer, t.track)),
-  ondata: (peer, track, { payload }) => console.log(peer.identity, payload),
+const channel = new LiveChannel({
+  secret, sign, token, keyRecords,
+  connect: () => connectLive(relay),
+  onjoin: (person) => channel.send(hello, { to: [person], reliable: true }),
+  ondata: (from, data) => console.log(from.identity, data),
 });
-session.publish([{ track: 1, kind: MY_FORMAT, delivery: 'datagram' }]);
-await session.start();
-session.send(1, bytes);
+await channel.join();
+channel.send(position);                              // to everyone, and may be lost
+channel.send(voice, { priority: 7 });                // the last to be left out
+channel.send(shot, { reliable: true });              // it arrives, in order
+channel.send(file, { reliable: true, lane: 2 });     // and holds up nothing in lane 1
 ```

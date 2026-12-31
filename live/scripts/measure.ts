@@ -1,4 +1,4 @@
-// How long packets take through a relay on this machine, and what they cost it:
+// How long messages take through a relay on this machine, and what they cost it:
 // people who each send 50 a second, as voice does, to all the others.
 //   node scripts/measure.ts [people…]
 
@@ -11,16 +11,15 @@ import { timestamp } from '../../ref/src/codec.ts';
 import { SIGNING_KEY_KIND, standardKinds } from '../../ref/src/kinds.ts';
 import { createKeyRecord, createRecord, type Body } from '../../ref/src/record.ts';
 import { createChannelSecret } from '../../ref/src/live/keys.ts';
-import { LiveSession } from '../../ref/src/live/session.ts';
-import { joinChannel } from '../../ref/src/live/socket.ts';
-import { FORMAT } from '../src/formats.ts';
+import { LiveChannel } from '../../ref/src/live/channel.ts';
+import { connect } from '../../ref/src/live/socket.ts';
 import { createRelay } from '../../relay/src/server.ts';
 
 const PORT = 8799;
 const url = `http://127.0.0.1:${PORT}`;
 const SECONDS = 5;
 const EVERY = 20;
-/** What a packet of voice holds. */
+/** What a message of voice holds. */
 const PAYLOAD = 84;
 
 if (process.argv[2] === 'relay') {
@@ -42,29 +41,27 @@ if (process.argv[2] === 'relay') {
   await relay.publish(createKeyRecord({ root, key: own.key, updated: timestamp(Date.now()) }), standardKinds);
   const auth = authHeader(createAuth({ author: root.identity, signer: own, url, now: Date.now() }));
 
-  console.log('people  all joined  half of packets  99 in 100  relay\'s CPU  missed');
+  console.log('people  all joined  half of messages  99 in 100  relay\'s CPU  missed');
   const sizes = process.argv.slice(2).map(Number);
   for (const n of sizes.length > 0 ? sizes : [2, 8, 16, 32]) {
     const secret = createChannelSecret();
     const took: number[] = [];
     const began = performance.now();
-    const sessions = await Promise.all(
+    const channels = await Promise.all(
       Array.from({ length: n }, async () => {
-        const { carrier } = await joinChannel(url, secret, { auth });
-        const s: LiveSession = new LiveSession({
+        const c = new LiveChannel({
           secret,
-          carrier,
+          connect: () => connect(url),
+          token: () => auth,
           sign: (o) => createRecord({ author: root.identity, signer: own, kind: o.kind, published: timestamp(Date.now()), body: o.body as Body }),
           keyRecords: (author, key) => relay.query({ where: { kind: SIGNING_KEY_KIND, author, slot: key } }),
-          ontracks: (p) => s.want(p, 1),
-          ondata: (_, __, a) => took.push(performance.now() - new DataView(a.payload.buffer, a.payload.byteOffset).getFloat64(0)),
+          ondata: (_, data) => took.push(performance.now() - new DataView(data.buffer, data.byteOffset).getFloat64(0)),
         });
-        s.publish([{ track: 1, kind: FORMAT.audio, delivery: 'datagram' }]);
-        await s.start();
-        return s;
+        await c.join();
+        return c;
       }),
     );
-    while (sessions.some((s) => s.peers.length < n - 1 || s.peers.some((p) => p.tracks.length === 0))) await new Promise((r) => setTimeout(r, 5));
+    while (channels.some((c) => c.people.length < n - 1)) await new Promise((r) => setTimeout(r, 5));
     const joined = performance.now() - began;
     await new Promise((r) => setTimeout(r, 500));
     took.length = 0;
@@ -72,13 +69,13 @@ if (process.argv[2] === 'relay') {
     let sent = 0;
     // Spread over the time between two, as people aren't in step.
     await Promise.all(
-      sessions.map(async (s, i) => {
+      channels.map(async (c, i) => {
         for (let k = 0; k < (SECONDS * 1000) / EVERY; k++) {
           const due = at + k * EVERY + (i * EVERY) / n;
           await new Promise((r) => setTimeout(r, Math.max(0, due - performance.now())));
           const payload = new Uint8Array(PAYLOAD);
           new DataView(payload.buffer).setFloat64(0, performance.now());
-          s.send(1, payload);
+          c.send(payload, { priority: 7 });
           sent++;
         }
       }),
@@ -88,8 +85,8 @@ if (process.argv[2] === 'relay') {
     const cpu = (to.cpu.user + to.cpu.system - from.cpu.user - from.cpu.system) / 1000 / (performance.now() - at);
     took.sort((a, b) => a - b);
     const ms = (q: number) => `${(took[Math.floor(took.length * q)] ?? NaN).toFixed(1)} ms`;
-    console.log([String(n).padEnd(6), `${joined.toFixed(0)} ms`.padEnd(10), ms(0.5).padEnd(15), ms(0.99).padEnd(9), `${(cpu * 100).toFixed(0)}%`.padEnd(11), String(sent * (n - 1) - took.length)].join('  '));
-    for (const s of sessions) s.close();
+    console.log([String(n).padEnd(6), `${joined.toFixed(0)} ms`.padEnd(10), ms(0.5).padEnd(16), ms(0.99).padEnd(9), `${(cpu * 100).toFixed(0)}%`.padEnd(11), String(sent * (n - 1) - took.length)].join('  '));
+    for (const c of channels) c.leave();
     await new Promise((r) => setTimeout(r, 200));
   }
   child.kill();

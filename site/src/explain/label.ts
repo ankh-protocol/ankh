@@ -35,7 +35,6 @@ const TONES: Record<string, Tone> = {
   file: 'answer',
   kept: 'answer',
   'file-list': 'answer',
-  'live-ticket': 'answer',
   error: 'answer',
   info: 'answer',
 };

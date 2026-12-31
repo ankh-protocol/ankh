@@ -3,16 +3,15 @@
 
 import { RelayClient } from '../../ref/src/client.ts';
 import type { AnkhRecord } from '../../ref/src/record.ts';
-import { channelOf, createChannelSecret } from '../../ref/src/live/keys.ts';
-import { PACKET_TAG, PERSON_TAG, readHeader } from '../../ref/src/live/packet.ts';
-import type { Peer, Track } from '../../ref/src/live/session.ts';
+import { channelOf, createChannelSecret, readSealed } from '../../ref/src/live/keys.ts';
+import type { Person as Peer } from '../../ref/src/live/channel.ts';
 import type { Transport } from '../../ref/src/live/socket.ts';
-import { decodeEvent, decodeMedia, decodeShip, FORMAT, GAME, LOBBY_KIND, playerId, TRACK } from '../src/formats.ts';
+import { GAME, LOBBY_KIND, playerId, type Picture, type Size, type Sound } from '../src/formats.ts';
 import { rival, type Controls } from '../src/game.ts';
 import { Arena, colorOf, GOLD } from './arena.ts';
 import { nameOf, Person, valid } from './identity.ts';
 import { Match, type Seen } from './match.ts';
-import { framesOf, Pictures, Screen, sendSound, sound, Speaker, testCard, tone } from './media.ts';
+import { framesOf, Pictures, Screen, sendSound, sound, Speaker, testCard, tone, type Made } from './media.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const relay = new RelayClient(document.querySelector<HTMLMetaElement>('meta[name=relay]')!.content);
@@ -96,7 +95,7 @@ async function list(): Promise<void> {
     kind: LOBBY_KIND,
     slot: listing.slot,
     expires: Date.now() + 180_000,
-    body: { game: GAME, title: `${name.value.trim()}'s match`, players: match.session.peers.length + 1, maxPlayers: MAX_PLAYERS, secret: match.secret, relays: [relay.url] },
+    body: { game: GAME, title: `${name.value.trim()}'s match`, players: match.channel.people.length + 1, maxPlayers: MAX_PLAYERS, secret: match.secret, relays: [relay.url] },
   });
 }
 
@@ -132,8 +131,10 @@ async function enter(secret: string, listed = false): Promise<void> {
         noise(what, mine);
       },
       onover: over,
-      onmedia: (p, t, a) => tiles.get(p.number)?.take(t, a.payload, a.header.group, a.header.sequence),
-      onpacket: (s) => inspect(s),
+      onsound: (p, s) => tiles.get(p.number)?.hear(s),
+      onpicture: (p, x) => tiles.get(p.number)?.see(x),
+      onwant: (size) => pictures?.refresh(size),
+      onmessage: (s) => inspect(s),
       onend: (reason) => {
         if (match) leave(reason);
       },
@@ -297,10 +298,10 @@ class Tile {
   readonly li = document.createElement('li');
   private readonly canvas = document.createElement('canvas');
   private readonly label = document.createElement('span');
-  private readonly screen = new Screen(this.canvas);
+  private readonly screen = new Screen(this.canvas, () => this.wanted && match?.want(this.peer, this.wanted));
   private readonly speaker = new Speaker((level) => this.li.classList.toggle('speaking', level > 0.012));
   private readonly peer: Peer;
-  private wanted?: number;
+  private wanted: Size | 0 = 0;
   private speaking = false;
 
   constructor(peer: Peer) {
@@ -322,30 +323,28 @@ class Tile {
 
   /** Asks for the picture that fits, and for no other. */
   update(): void {
-    const videos = this.peer.tracks.filter((t) => t.kind === FORMAT.video).sort((a, b) => (a.width as number) - (b.width as number));
-    const track = (this.li.classList.contains('large') ? videos.at(-1) : videos[0])?.track;
-    this.li.classList.toggle('quiet', track === undefined);
-    if (track !== this.wanted) {
-      if (this.wanted !== undefined) match?.session.want(this.peer, this.wanted, false);
-      if (track !== undefined) match?.session.want(this.peer, track);
-      else this.screen.stop();
-      this.wanted = track;
+    const { sound: audio = false, pictures: shows = false } = match?.offers.get(this.peer.number) ?? {};
+    const size = !shows ? 0 : this.li.classList.contains('large') ? 2 : 1;
+    this.li.classList.toggle('quiet', !shows);
+    if (size !== this.wanted) {
+      this.wanted = size;
+      // Each size has numbers of its own.
+      this.screen.stop();
+      match?.want(this.peer, size);
     }
-    const audio = this.peer.tracks.some((t) => t.kind === FORMAT.audio);
     if (audio && !this.speaking) void this.speaker.start().catch(problem);
     this.speaking ||= audio;
     if (!audio) this.li.classList.remove('speaking');
   }
 
-  take(track: Track, payload: Uint8Array, group: number, sequence: number): void {
-    if (track.kind === FORMAT.audio) this.speaker.take(payload);
-    else if (track.track === this.wanted) {
-      if (this.from !== track.track) this.screen.stop();
-      this.from = track.track;
-      this.screen.take(payload, group, sequence);
-    }
+  hear(s: Sound): void {
+    this.speaker.take(s);
   }
-  private from?: number;
+
+  see(p: Picture): void {
+    // One of the size before may still come.
+    if (p.size === this.wanted) this.screen.take(p);
+  }
 
   stop(): void {
     this.speaker.stop();
@@ -359,7 +358,7 @@ const idOf = (p: Peer) => playerId(p.hello.id);
 
 function people(): void {
   if (!match) return;
-  const { peers } = match.session;
+  const peers = match.channel.people;
   for (const [number, tile] of tiles) {
     if (peers.some((p) => p.number === number)) continue;
     tile.stop();
@@ -370,8 +369,6 @@ function people(): void {
     if (!tile) {
       tiles.set(p.number, (tile = new Tile(p)));
       $('people').append(tile.li);
-      // They need a picture to start from.
-      pictures?.refresh();
       void nameOf(relay, p.identity).then((n) => notice(`${n} is here`));
     }
     tile.update();
@@ -399,12 +396,7 @@ type Sent = 'mic' | 'camera' | 'screen' | 'card';
 const stops: Partial<Record<Sent, () => void>> = {};
 let pictures: Pictures | undefined;
 
-const AUDIO: Track = { track: TRACK.audio, kind: FORMAT.audio, delivery: 'datagram', codec: 'opus' };
-const VIDEO: Track[] = [
-  { track: TRACK.large, kind: FORMAT.video, delivery: 'group', codec: 'vp8', width: 960, height: 540 },
-  { track: TRACK.small, kind: FORMAT.video, delivery: 'group', codec: 'vp8', width: 320, height: 180 },
-];
-const offer = () => match?.offer([...(stops.mic ? [AUDIO] : []), ...(pictures ? VIDEO : [])]);
+const offer = () => match?.offer({ sound: stops.mic !== undefined, pictures: pictures !== undefined });
 
 /** What stops sending something, once it's called; the button and the others know. */
 function sending(what: Sent, stop: () => void): void {
@@ -423,7 +415,7 @@ async function voice(): Promise<void> {
   const stream = made?.stream ?? (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }));
   const stop = await sendSound(
     stream,
-    (packet) => match?.sendMedia(TRACK.audio, packet),
+    (data) => match?.sound(data),
     (level) => document.querySelector('#bar [data-do=mic]')!.classList.toggle('speaking', level > 0.012),
   );
   sending('mic', () => {
@@ -441,9 +433,10 @@ async function show(what: 'camera' | 'screen' | 'card'): Promise<void> {
   for (const w of ['camera', 'screen', 'card'] as const) stops[w]?.();
   // What waits for the network this long is late already.
   const full = () => (match?.waiting ?? 0) > 200_000;
+  const made = (size: Size, o: Pick<Made, 'width' | 'height' | 'bitrate' | 'every'>): Made => ({ ...o, size, full, wanted: () => match?.wanted(size) ?? false, send: (key, data) => match?.picture(size, key, data) });
   const p = (pictures = new Pictures([
-    { width: 960, height: 540, bitrate: 1_100_000, every: 1, send: (b, start) => match?.sendMedia(TRACK.large, b, start), full },
-    { width: 320, height: 180, bitrate: 160_000, every: 2, send: (b, start) => match?.sendMedia(TRACK.small, b, start), full },
+    made(2, { width: 960, height: 540, bitrate: 1_100_000, every: 1 }),
+    made(1, { width: 320, height: 180, bitrate: 160_000, every: 2 }),
   ]));
   const stop = card ? card.each((image) => p.frame(image, 640, 360)) : framesOf(stream!, (image, w, h) => p.frame(image, w, h));
   sending(what, () => {
@@ -455,7 +448,6 @@ async function show(what: 'camera' | 'screen' | 'card'): Promise<void> {
   // Its own button in the browser stops it too.
   stream?.getVideoTracks()[0]?.addEventListener('ended', () => pictures === p && stops[what]?.());
   offer();
-  p.refresh();
 }
 
 // ---------------------------------------------------------------------------
@@ -511,15 +503,15 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-do]')) {
 // ---------------------------------------------------------------------------
 // Looking inside.
 
-const VIEWS = { ship: ['Ships', FORMAT.ship], event: ['Events', FORMAT.event], audio: ['Voice', FORMAT.audio], video: ['Video', FORMAT.video] } as const;
+const VIEWS = { ship: 'Ships', event: 'Events', sound: 'Voice', picture: 'Video' } as const;
 let view: keyof typeof VIEWS = 'ship';
 const latest = new Map<string, Seen>();
 function inspect(s: Seen): void {
   // One of another's, if there is one.
-  if (!s.mine || latest.get(s.track.kind)?.mine !== false) latest.set(s.track.kind, s);
+  if (!s.mine || latest.get(s.said.type)?.mine !== false) latest.set(s.said.type, s);
 }
 
-for (const [id, [title]] of Object.entries(VIEWS)) {
+for (const [id, title] of Object.entries(VIEWS)) {
   const b = Object.assign(document.createElement('button'), { textContent: title });
   b.setAttribute('aria-pressed', String(id === view));
   b.onclick = () => {
@@ -533,34 +525,41 @@ for (const [id, [title]] of Object.entries(VIEWS)) {
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join(' ');
 const round = (_: string, v: unknown) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v);
 
-function read(s: Seen): string {
-  if (s.track.kind === FORMAT.ship) {
-    const p = decodeShip(s.payload)!;
-    return `x ${p.x.toFixed(1)}  y ${p.y.toFixed(1)}\nspeed ${Math.hypot(p.vx, p.vy).toFixed(0)}  angle ${p.angle.toFixed(2)}\nhealth ${p.health}  score ${p.score}\nmoment ${p.tick}`;
+function read({ said }: Seen): string {
+  switch (said.type) {
+    case 'ship': {
+      const p = said.ship;
+      return `x ${p.x.toFixed(1)}  y ${p.y.toFixed(1)}\nspeed ${Math.hypot(p.vx, p.vy).toFixed(0)}  angle ${p.angle.toFixed(2)}\nhealth ${p.health}  score ${p.score}\nmoment ${p.tick}`;
+    }
+    case 'sound':
+      return `${said.data.length} bytes of Opus\nnumber ${said.number}`;
+    case 'picture':
+      return `${said.data.length} bytes of VP8\nnumber ${said.number}${said.key ? '\na whole picture' : ''}`;
+    default:
+      return JSON.stringify(said.type === 'event' ? said.event : said, round).replace(/[{}"]/g, '').replaceAll(',', '\n').replaceAll(':', ' ');
   }
-  if (s.track.kind === FORMAT.event) return JSON.stringify(decodeEvent(s.payload), round).replace(/[{}"]/g, '').replaceAll(',', '\n').replaceAll(':', ' ');
-  const m = decodeMedia(s.payload)!;
-  return `${s.track.codec as string}, ${m.data.length} bytes\n${(m.time / 1e6).toFixed(2)} s${m.key && s.track.kind === FORMAT.video ? '\na whole picture' : ''}`;
 }
 
+/** The bytes at the end that show nothing was changed. */
+const SEAL = 16;
 const counted = { sent: 0, got: 0 };
 function look(): void {
   if (!match || $('inside').hidden) return;
-  const s = latest.get(VIEWS[view][1]);
+  const s = latest.get(view);
   $('yours').textContent = s ? `from ${s.mine ? 'you' : (arena.names.get(idOf(s.peer!)) ?? '…')}\n${read(s)}` : 'None yet.';
   const theirs = $('theirs');
   if (!s) theirs.textContent = '';
   else {
-    const { header, length } = readHeader(s.packet)!;
-    const end = s.packet.length - header.tags * PERSON_TAG;
-    const body = s.packet.subarray(length, end - PACKET_TAG);
+    const { number, sequence, body: rest } = readSealed(s.sealed)!;
+    const start = s.sealed.length - rest.length;
+    const end = s.sealed.length - SEAL;
+    const body = s.sealed.subarray(start, end);
     const part = (of: string, b: Uint8Array, rest = '') => Object.assign(document.createElement('span'), { className: of, textContent: `${hex(b)}${rest} ` });
     theirs.replaceChildren(
-      part('head', s.packet.subarray(0, length)),
+      part('head', s.sealed.subarray(0, start)),
       part('body', body.subarray(0, 40), body.length > 40 ? ` … ${body.length - 40} more` : ''),
-      part('seal', s.packet.subarray(end - PACKET_TAG, end)),
-      part('tags', s.packet.subarray(end)),
-      `\n\n${s.packet.length} bytes on track ${header.track}, number ${header.sequence}`,
+      part('seal', s.sealed.subarray(end)),
+      `\n\n${s.sealed.length} bytes, number ${sequence}, under ${number === 0 ? 'the key of two' : `their key ${number}`}`,
     );
   }
 }
@@ -568,20 +567,18 @@ setInterval(look, 250);
 
 setInterval(() => {
   if (!match) return;
-  const { session } = match;
-  const got = session.peers.reduce((n, p) => n + p.stats.bytes, 0);
+  const { channel } = match;
+  const got = channel.people.reduce((n, p) => n + p.stats.bytes, 0);
   const rate = (n: number) => `${((Math.max(0, n) * 8) / 1000).toFixed(0)} kbit/s`;
-  const { bytes, payload, packets } = session.sent;
+  const { bytes, data, messages } = channel.sent;
   const facts: [string, string][] = [
-    ['Carried by', session.transport === 'webtransport' ? 'WebTransport' : 'WebSocket'],
-    ['People', String(session.peers.length + 1)],
+    ['Carried by', channel.transport === 'webtransport' ? 'WebTransport' : 'WebSocket'],
+    ['People', String(channel.people.length + 1)],
     ['Sent', rate(bytes - counted.sent)],
     ['Received', rate(got - counted.got)],
-    ['Added to each packet', packets === 0 ? '–' : `${Math.round((bytes - payload) / packets)} bytes`],
-    ['A tag for each person', session.tagged ? 'yes' : session.peers.length < 2 ? 'not needed for two' : 'no'],
-    ['Your key', `number ${session.keyNumber}`],
-    ['Missed', String(session.peers.reduce((n, p) => n + p.stats.missed, 0))],
-    ['Refused', String(session.peers.reduce((n, p) => n + p.stats.refused, 0))],
+    ['Added to each message', messages === 0 ? '–' : `${Math.round((bytes - data) / messages)} bytes`],
+    ['Your key', `number ${channel.keyNumber}`],
+    ['Refused', String(channel.people.reduce((n, p) => n + p.stats.refused, 0))],
     ['Channel, as the relay knows it', `${channelOf(match.secret).locator.slice(0, 8)}…`],
   ];
   Object.assign(counted, { sent: bytes, got });

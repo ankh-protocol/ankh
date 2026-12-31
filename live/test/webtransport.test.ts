@@ -9,11 +9,11 @@ import { authHeader, createAuth } from '../../ref/src/auth.ts';
 import { timestamp, utf8 } from '../../ref/src/codec.ts';
 import { SIGNING_KEY_DEFINITION } from '../../ref/src/kinds.ts';
 import { createKeyRecord, createRecord, type AnkhRecord, type Body } from '../../ref/src/record.ts';
-import { createChannelSecret } from '../../ref/src/live/keys.ts';
-import { LiveSession, type Arrived, type Peer, type Track } from '../../ref/src/live/session.ts';
-import { connectTransport, joinChannel, type Transport, type TransportConstructor } from '../../ref/src/live/socket.ts';
+import { channelOf, createChannelSecret } from '../../ref/src/live/keys.ts';
+import { LiveChannel, type How } from '../../ref/src/live/channel.ts';
+import { encodeJoin } from '../../ref/src/live/messages.ts';
+import { connectLive, type Transport, type TransportConstructor } from '../../ref/src/live/socket.ts';
 import { createRelay, type Relay } from '../../relay/src/server.ts';
-import { FORMAT } from '../src/formats.ts';
 import { selfSigned, serveTransport } from '../src/webtransport.ts';
 
 const Client = WebTransport as unknown as TransportConstructor;
@@ -43,28 +43,20 @@ async function until(ok: () => boolean): Promise<void> {
   for (let i = 0; i < 1_000 && !ok(); i++) await new Promise((r) => setTimeout(r, 5));
 }
 
-const TRACKS: Track[] = [
-  { track: 1, kind: FORMAT.ship, delivery: 'datagram' },
-  { track: 2, kind: FORMAT.event, delivery: 'reliable' },
-  { track: 3, kind: FORMAT.video, delivery: 'group' },
-];
-
 async function enter(secret: string, transports?: Transport[]) {
-  const { carrier } = await joinChannel(url, secret, { auth, transports, WebTransport: Client });
-  const got: { peer: Peer; track: Track; arrived: Arrived }[] = [];
+  const got: { data: Uint8Array; how: How }[] = [];
   let ended: string | undefined;
-  carrier.onclose = (r) => (ended = r);
-  const session: LiveSession = new LiveSession({
+  const channel = new LiveChannel({
     secret,
-    carrier,
+    connect: () => connectLive(url, { transports, WebTransport: Client }),
+    token: () => auth,
     sign: (o) => createRecord({ author: root.identity, signer: own, kind: o.kind, published: timestamp(Date.now()), body: o.body as Body }),
     keyRecords: async () => [keyRecord],
-    ontracks: (p) => p.tracks.forEach((t) => session.want(p, t.track)),
-    ondata: (peer, track, arrived) => got.push({ peer, track, arrived }),
+    ondata: (_, data, how) => got.push({ data, how }),
+    onend: (r) => (ended = r),
   });
-  session.publish(TRACKS);
-  await session.start();
-  return { session, got, on: (track: number) => got.filter((g) => g.track.track === track).map((g) => g.arrived), ended: () => ended };
+  await channel.join();
+  return { channel, got, on: (lane?: number) => got.filter((g) => g.how.lane === lane).map((g) => g.data), ended: () => ended };
 }
 
 test('its own certificate is one that browsers take by its hash', () => {
@@ -78,54 +70,56 @@ test('its own certificate is one that browsers take by its hash', () => {
 
 test('people talk over WebTransport, and with someone on a WebSocket', async () => {
   const secret = createChannelSecret();
-  const people = [await enter(secret), await enter(secret), await enter(secret, ['websocket'])];
-  const [a, b, c] = people as [typeof people[0], typeof people[0], typeof people[0]];
-  assert.deepEqual(people.map((p) => p!.session.transport), ['webtransport', 'webtransport', 'websocket']);
-  await until(() => people.every((p) => p!.session.peers.length === 2 && p!.session.peers.every((x) => x.tracks.length === 3)));
-  await new Promise((r) => setTimeout(r, 50));
-  // Some of what was sent before they had each other's keys isn't theirs to read.
-  const refused = (p: typeof a) => p!.session.peers.reduce((n, x) => n + x.stats.refused, 0);
-  const before = people.map(refused);
-  const frame = new Uint8Array(200_000).map((_, i) => i * 7);
+  const [a, b, c] = [await enter(secret), await enter(secret), await enter(secret, ['websocket'])];
+  const people = [a, b, c];
+  assert.deepEqual(people.map((p) => p.channel.transport), ['webtransport', 'webtransport', 'websocket']);
+  await until(() => people.every((p) => p.channel.people.length === 2));
+  const text = (d: Uint8Array) => new TextDecoder().decode(d);
+  const large = new Uint8Array(200_000).map((_, i) => i * 7);
   for (let i = 0; i < 20; i++) {
-    a!.session.send(1, utf8(`datagram ${i}`));
-    a!.session.send(2, utf8(`event ${i}`));
+    a.channel.send(utf8(`position ${i}`));
+    for (const lane of [1, 2]) a.channel.send(utf8(`event ${i}`), { reliable: true, lane });
     await new Promise((r) => setTimeout(r, 10));
   }
-  a!.session.send(1, frame.subarray(0, 5_000));
-  for (let i = 0; i < 6; i++) a!.session.send(3, frame.subarray(0, i === 0 ? 200_000 : 900), { start: i === 0 });
-  c!.session.send(2, utf8('from a socket'));
-  for (const p of [b!, c!]) {
-    await until(() => p.on(3).length === 6 && p.on(2).filter((x) => x.payload.length < 9).length === 20 && p.on(1).some((x) => x.payload.length === 5_000));
-    assert.deepEqual(p.on(2).map((x) => new TextDecoder().decode(x.payload)).filter((t) => t.startsWith('event')), Array.from({ length: 20 }, (_, i) => `event ${i}`));
-    assert.ok(p.on(1).some((x) => x.payload.length === 5_000), 'what is too long for a datagram comes too');
+  a.channel.send(large.subarray(0, 50_000));
+  for (let i = 0; i < 3; i++) a.channel.send(large, { reliable: true, lane: 3 });
+  a.channel.send(utf8('after them'), { reliable: true, lane: 3 });
+  c.channel.send(utf8('from a socket'), { reliable: true });
+  for (const p of [b, c]) {
+    await until(() => p.on(3).length === 4 && p.on(2).length === 20 && p.on().some((x) => x.length === 50_000));
+    for (const lane of [1, 2]) assert.deepEqual(p.on(lane).map(text).filter((t) => t.startsWith('event')), Array.from({ length: 20 }, (_, i) => `event ${i}`));
+    assert.deepEqual(p.on(3).map((x) => x.length), [200_000, 200_000, 200_000, 10]);
+    assert.deepEqual(p.on(3)[0], large);
+    assert.ok(p.on().some((x) => x.length === 50_000), 'what is too long for a datagram comes too');
     // QUIC drops those that wait for some milliseconds, as they may on a busy machine.
-    assert.ok(p.on(1).length > 10 && p.on(1).length <= 21, `${p.on(1).length} datagrams`);
-    assert.deepEqual(p.on(3).map((x) => x.header.sequence), [0, 1, 2, 3, 4, 5]);
-    assert.deepEqual(p.on(3)[0]!.payload, frame);
-    assert.equal(refused(p), before[people.indexOf(p)]);
+    assert.ok(p.on().length > 10 && p.on().length <= 21, `${p.on().length} datagrams`);
+    assert.equal(p.channel.people.reduce((n, x) => n + x.stats.refused, 0), 0);
   }
-  await until(() => a!.on(2).length === 1);
-  assert.equal(a!.on(2).length, 1);
-  a!.session.close();
-  await until(() => b!.session.peers.length === 1 && c!.session.peers.length === 1);
-  assert.deepEqual([b!.session.peers.length, c!.session.peers.length], [1, 1], 'they hear who goes');
-  for (const p of [b!, c!]) p.session.close();
+  await until(() => a.on(1).length === 1);
+  assert.deepEqual(a.on(1).map(text), ['from a socket']);
+  a.channel.leave();
+  await until(() => b.channel.people.length === 1 && c.channel.people.length === 1);
+  assert.deepEqual([b.channel.people.length, c.channel.people.length], [1, 1], 'they hear who goes');
+  for (const p of [b, c]) p.channel.leave();
   await until(() => relay.live!.stats.channels === 0);
   assert.equal(relay.live!.stats.channels, 0);
 });
 
-test('a ticket is for one connection, and one that isn\'t good is for none', async () => {
-  const { ticket, carrier } = await joinChannel(url, createChannelSecret(), { auth, WebTransport: Client });
-  for (const at of [ticket.webtransport!.url, ticket.webtransport!.url.replace(/ticket=.*/, 'ticket=other')]) {
-    const again = await connectTransport({ ...ticket.webtransport!, url: at }, Client).catch(() => undefined);
-    let ended = again === undefined;
-    if (again) again.onclose = () => (ended = true);
+test('whoever says anything else than a channel\'s messages is let go', async () => {
+  const secret = createChannelSecret();
+  const a = await enter(secret);
+  for (const wrong of [[Uint8Array.of(99)], [encodeJoin(channelOf(secret).locator), Uint8Array.of(2, 65, 0)]]) {
+    const carrier = await connectLive(url, { WebTransport: Client });
+    let ended = false;
+    carrier.onclose = () => (ended = true);
+    for (const m of wrong) carrier.send(m);
     await until(() => ended);
     assert.ok(ended);
   }
+  await until(() => relay.live!.stats.people === 1);
   assert.equal(relay.live!.stats.people, 1);
-  carrier.close();
+  assert.equal(a.ended(), undefined);
+  a.channel.leave();
 });
 
 test('where UDP doesn\'t get through, it takes a WebSocket', async () => {
@@ -134,7 +128,7 @@ test('where UDP doesn\'t get through, it takes a WebSocket', async () => {
       super(at.replace(/:\d+\//, ':9/'), o);
     }
   }
-  const { carrier } = await joinChannel(url, createChannelSecret(), { auth, WebTransport: Nowhere as unknown as TransportConstructor });
+  const carrier = await connectLive(url, { WebTransport: Nowhere as unknown as TransportConstructor });
   assert.equal(carrier.transport, 'websocket');
   carrier.close();
 });

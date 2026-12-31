@@ -730,7 +730,7 @@ const RELAYS: Record<string, Schema> = {
           'What files it takes. Absent: it stores none.',
           '14 §7',
         ),
-        'live?': say(ref('live-info'), 'Its live channels, and how much they take. Absent: it has none.', '15 §7'),
+        'live?': say(ref('live-info'), 'Its live channels, and how much they take. Absent: it has none.', '15 §2'),
         'nostr?': say(obj({}, { open: true }), 'It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.', '07 §5.2'),
       },
       { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },
@@ -907,74 +907,25 @@ const LIVE: Record<string, Schema> = {
     title: 'Live channels of a relay',
     ...obj(
       {
-        transports: say(strings(), 'The ways to connect that it has: `websocket`, and maybe `webtransport`.', '15 §8.2'),
-        maxPeople: say(int, 'The most in a channel.', '15 §7'),
-        maxBitsPerSecond: say(int, 'The most that each may send.', '15 §7'),
-        maxMinutes: say(int, 'How long a channel may last.', '15 §7'),
-      },
-      { open: true },
-    ),
-    description: 'What a relay’s live channels go over, and how much they take.',
-    at: '15 §7',
-  },
-  'live-request': {
-    title: 'Request for a ticket',
-    ...obj({ locator: say({ type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' }, 'Which channel to open or join. It comes from the channel’s secret.', '15 §2') }),
-    description: 'What an app sends to open a live channel, or to join it.',
-    at: '15 §7',
-  },
-  'live-ticket': {
-    title: 'Ticket to a live channel',
-    ...obj(
-      {
-        sender: say(int, 'The participant’s number in this channel.', '15 §7'),
-        expires: say(ref('timestamp'), 'Until when the ticket is good.', '15 §7'),
-        websocket: say(str, 'Where to connect with a WebSocket.', '15 §8.2'),
+        maxPeople: say(int, 'The most in a channel.', '15 §2'),
+        maxBitsPerSecond: say(int, 'The most that each may send.', '15 §2'),
+        maxMinutes: say(int, 'How long a channel may last.', '15 §2'),
         'webtransport?': say(
           obj(
             {
-              url: say(str, 'Where to connect with WebTransport.', '15 §8.2'),
-              'certificates?': say(list(ref('base64url')), 'SHA-256 hashes of the relay’s certificate, if no authority signed it.', '15 §7'),
+              url: say(str, 'Where to connect.', '15 §6.2'),
+              'certificates?': say(list(ref('base64url')), 'SHA-256 hashes of the relay’s certificates, if no authority signed them.', '15 §2'),
             },
             { open: true },
           ),
           'How to connect with WebTransport. Absent: the relay hasn’t got it.',
-          '15 §8.2',
+          '15 §6.2',
         ),
       },
       { open: true },
     ),
-    description: 'Lets one participant connect to a live channel, once.',
-    at: '15 §7',
-  },
-  'live-tracks': {
-    title: 'Tracks of a participant',
-    ...obj(
-      {
-        tracks: say(
-          list(
-            obj(
-              {
-                track: say({ type: 'integer', minimum: 1 }, 'Its number, which its packets have.', '15 §6'),
-                kind: say(ref('kind'), 'The format of its packets.', '15 §6'),
-                delivery: say(
-                  oneOf({ datagram: 'What’s lost is skipped.', group: 'What’s lost ends its group, and the next goes on.', reliable: 'All of it arrives, in order.' }),
-                  'What becomes of packets that are lost.',
-                  '15 §6.1',
-                ),
-              },
-              { additionalProperties: { description: 'What the track’s format says there is.', at: '15 §6' } },
-            ),
-            { maxItems: 64 },
-          ),
-          'All that the participant sends now, but for this list.',
-          '15 §6',
-        ),
-      },
-      { open: true },
-    ),
-    description: 'What a participant says on track 0, encrypted: what else they send.',
-    at: '15 §6',
+    description: 'How much a relay’s live channels take, and how else to connect.',
+    at: '15 §2',
   },
 };
 
