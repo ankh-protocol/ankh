@@ -413,6 +413,12 @@ export class Store {
     return e.expires !== undefined && e.expires <= timestamp(this.now());
   }
 
+  /** Has the version that is current instead of this one expired? Then neither is, and this one can't come back (04 §4). */
+  private isOutlived(e: AnkhRecord): boolean {
+    const held = isAddressable(e) ? this.backend.current(addressOf(e)) : undefined;
+    return held !== undefined && this.isExpired(held) && isAhead(held, e, this.definition(e.kind));
+  }
+
   /** What the key records held here say about one of an author's signing keys (01 §6). */
   keyState(author: string, id: string): KeyState | undefined {
     return resolveKey(author, id, this.versions(formatAddress(author, SIGNING_KEY_KIND, id)));
@@ -785,6 +791,7 @@ export class Store {
     const row = this.backend.get(e.id);
     if (!row) return undefined;
     if (this.isExpired(row.record)) return { ok: false, code: 'expired', message: 'the record has expired' };
+    if (this.isOutlived(row.record)) return { ok: false, code: 'expired', message: 'a later version has expired' };
     for (const [alg, proof] of Object.entries(e.work ?? {})) {
       if (proof === row.record.work?.[alg]) continue;
       const bits = workOf(e, alg);
@@ -802,6 +809,7 @@ export class Store {
     const d = this.definition(e.kind);
     if (d && publishOf(d) === 'pass') return undefined;
     if (this.isExpired(e)) return { ok: false, code: 'expired', message: 'the record has expired' };
+    if (this.isOutlived(e)) return { ok: false, code: 'expired', message: 'a later version has expired' };
     const message = this.whyDeleted(e);
     return message === undefined ? undefined : { ok: false, code: 'deleted', message };
   }
@@ -1061,7 +1069,8 @@ export class Store {
     const undone = this.isUndone(b);
     if (undone || this.whyDeleted(b.record) !== undefined) return this.backend.setRolled(b.record.id, undone);
     this.backend.unbin(b.record.id);
-    if (!this.isExpired(b.record)) this.restore(b);
+    // One that expired hides those before it, so it comes back too.
+    if (!this.isExpired(b.record) || isAddressable(b.record)) this.restore(b);
   }
 
   private restore({ record, received }: Binned): void {

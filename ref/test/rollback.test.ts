@@ -222,3 +222,29 @@ test('after any number of changes, a rolled back store has what one has that nev
     });
   }
 });
+
+test('what an expired version replaced comes back only if that is undone (04 §4, 01 §8.1)', () => {
+  const w = world();
+  const page = (ms: number, title: string, more: object = {}) => record(nia, { slot: 'about', at: ms, body: { title }, ...more });
+  const v1 = page(1_000, 'one');
+  const v2 = page(3_000, 'two', { edits: v1, expires: 20_000 });
+  const between = page(2_000, 'between', { edits: v1 });
+  assert.equal(w.send(v1, 1_000), 'ok');
+  assert.equal(w.send(v2, 10_000), 'ok');
+  assert.deepEqual(w.ids(), [v2.id]);
+  w.at(30_000);
+  assert.deepEqual(w.ids(), []);
+  assert.deepEqual([w.send(v1), w.send(between), w.send(v2)], ['expired', 'expired', 'expired']);
+  // A thief's edit that expired hid it: that's undone as any other is, and may be done again.
+  assert.equal(w.send(stolen(5_000, 40_000), 40_000), 'ok');
+  assert.deepEqual(w.ids(), [v1.id]);
+  assert.equal(w.send(stolen(15_000, 41_000), 41_000), 'ok');
+  assert.deepEqual(w.ids(), []);
+  // One made later is taken, whatever expired.
+  const v3 = page(42_000, 'three', { edits: v1, n: 1 });
+  assert.equal(w.send(v3, 42_000), 'ok');
+  assert.deepEqual(w.ids(), [v3.id]);
+  // Deleting the address reaches what is out of sight.
+  assert.equal(w.send(delAddresses([addressOf(v1)], 43_000, 1), 43_000), 'ok');
+  assert.equal(w.send(page(44_000, 'four', { edits: v1, n: 1 })), 'deleted');
+});

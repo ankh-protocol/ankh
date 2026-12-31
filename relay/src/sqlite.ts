@@ -19,6 +19,7 @@
 
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import {
+  BIN_DAYS,
   addressOf,
   isAddressable,
   isObject,
@@ -49,6 +50,7 @@ import {
   type Row,
   type Scan,
   type ScanOptions,
+  timestamp,
 } from '../../ref/src/index.ts';
 import type { StoredRegistration } from './push.ts';
 import type { StoredScheduled } from './schedule.ts';
@@ -77,6 +79,7 @@ CREATE TABLE IF NOT EXISTS records (
 CREATE INDEX IF NOT EXISTS records_address ON records (address, step DESC, updated DESC, tie) WHERE address IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_current ON records (address) WHERE address IS NOT NULL AND current = 1;
 CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
+CREATE INDEX IF NOT EXISTS records_ended ON records (expires) WHERE expires IS NOT NULL AND (address IS NULL OR current = 0);
 CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
 CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, expires);
 CREATE INDEX IF NOT EXISTS records_bytes ON records (bytes);
@@ -161,7 +164,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 29;
+const SCHEMA_VERSION = 30;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -577,9 +580,18 @@ export class SqliteBackend implements Backend {
     });
   }
 
-  /** Delete records that have expired (04 §4), a batch at a time. Returns them, for the Store to know. */
+  /**
+   * Delete records that have expired (04 §4), a batch at a time. An address's current version stays for 30 days more,
+   * as what it replaced can't come back, and then goes with all the others there. Returns them, for the Store to know.
+   */
   purgeExpired(now: string, batch = 1_000): AnkhRecord[] {
-    const expired = (this.st('SELECT json FROM records WHERE expires IS NOT NULL AND expires <= ? LIMIT ?').all(now, batch) as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
+    const read = (rows: unknown[]) => (rows as { json: string }[]).map((r) => JSON.parse(r.json) as AnkhRecord);
+    const expired = read(this.st('SELECT json FROM records WHERE expires IS NOT NULL AND (address IS NULL OR current = 0) AND expires <= ? LIMIT ?').all(now, batch));
+    const until = timestamp(Date.parse(now) - BIN_DAYS * 24 * 60 * 60 * 1_000);
+    const last = this.st('SELECT address FROM records WHERE expires IS NOT NULL AND expires <= ? AND address IS NOT NULL AND current = 1 LIMIT ?').all(until, batch) as { address: string }[];
+    // Older versions there that expired themselves may be among the first already.
+    const ids = new Set(expired.map((e) => e.id));
+    for (const { address } of last) expired.push(...this.versions(address).filter((e) => !ids.has(e.id)));
     this.transaction(() => expired.forEach((e) => this.delete(e.id)));
     return expired;
   }

@@ -1469,20 +1469,27 @@ function keyVectors() {
   const hello = byPhone(10, K.note, { content: 'Hello.' });
   const oops = byPhone(20, K.note, { content: 'Oops.' });
   const mine = byPhone(30, K.essay, { title: 'Mine' }, { slot: 'about' });
+  const sale = byPhone(32, K.essay, { title: 'My bike' }, { slot: 'sale' });
+  const saleEnds = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.essay, published: sale.published, updated: at(50_000), slot: 'sale', expires: at(70_000), body: { title: 'My bike, today only' } });
+  const saleUnseen = byPhone(45, K.essay, { title: 'My red bike' }, { slot: 'sale', edits: sale });
   const stolenSince = (since: number, updated: number) => judy.issue(0, { at: updated * 1_000, edits: judyKey, revoked: 'compromised', since: since * 1_000 });
   const rollback = [
     arrives('a note', 10, hello),
     arrives('another', 20, oops),
     arrives('an essay', 30, mine),
+    arrives('another essay', 32, sale),
     arrives('a deletion of the second note', 40, byPhone(40, DELETION_KIND, { ids: [oops.id] })),
+    arrives('an edit of the second essay, which expires', 50, saleEnds),
+    arrives('once that has expired, a version from before it: expired, as nothing it replaced comes back', 80, saleUnseen),
+    arrives('and the first version: expired', 90, sale),
     arrives('by the thief: a deletion of the first note, dated before it', 110, byPhone(5, DELETION_KIND, { ids: [hello.id] })),
     arrives('by the thief: an edit of the essay', 120, byPhone(120, K.essay, { title: 'Theirs' }, { slot: 'about', edits: mine })),
     arrives('by the thief: a note, dated before the theft', 130, byPhone(15, K.note, { content: 'Buy my coin.' })),
     arrives('the key revoked, since after Judy\'s own deletion: what the thief did is undone', 200, stolenSince(100, 200)),
     arrives('the first note again: duplicate, as it\'s back', 210, hello),
     arrives('the thief\'s note again: key-revoked', 220, byPhone(15, K.note, { content: 'Buy my coin.' })),
-    arrives('the key revoked since before Judy\'s own deletion: that is undone too', 300, stolenSince(35, 300)),
-    arrives('the first time again: her own deletion holds again', 400, stolenSince(100, 400)),
+    arrives('the key revoked since before Judy\'s own deletion: that is undone too, and so is the edit of the second essay, whose first version is back', 300, stolenSince(35, 300)),
+    arrives('the first time again: her own deletion and her edit, though expired, hold again', 400, stolenSince(100, 400)),
     arrives('the key as if it weren\'t revoked, made later: nothing changes', 500, judy.issue(0, { at: 500_000, edits: judyKey })),
   ];
 

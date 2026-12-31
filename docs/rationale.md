@@ -393,6 +393,21 @@ repost and mute is one of its own.
 Rejected: a graph of versions with merges. History had to travel whole, and two merges made a
 new fork.
 
+### An expired version isn't undone
+
+**When an address's current version expires, the one before it doesn't come back**
+([04 §4](../spec/04-versions.md#4-expiration)).
+
+- Relays may drop old versions at once, or keep them for years. If one came back, it would on
+  some and not on others.
+- Someone who says until when an edit holds hasn't asked for the old text again.
+- Anyone can send a relay an old version, so it remembers that a later one expired.
+
+The cost: a relay that never had the version that expired still gives the one before. To be sure
+that something goes, delete it.
+
+Rejected: bringing back the one before. Every store would have to keep it until then.
+
 ### An edit can say what it replaces
 
 **A request to publish may name the version its record replaces, and a relay where another is

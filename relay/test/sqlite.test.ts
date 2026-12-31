@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { createNobodyRecord, currentOf, DELETION_KIND, ERASURE_KIND, formatAddress, SIGNING_KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
+import { addressOf, BIN_DAYS, createNobodyRecord, currentOf, DELETION_KIND, ERASURE_KIND, formatAddress, SIGNING_KEY_KIND, MemoryBackend, Store, timestamp, STANDARD_DEFINITIONS, WRAP_KIND, type AnkhRecord } from '../../ref/src/index.ts';
 import { at, DEFINITIONS, teach, following, K, makeIdentity, record, T0, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { SqliteBackend } from '../src/sqlite.ts';
 
@@ -364,5 +364,40 @@ test('a page starts where the last one ended, without reading what came before a
     assert.match(plan[0]!, /\((published|updated|value,published),tie\)[<>]\((\?,)?\?,\?\)/, sql);
     assert.ok(!plan.some((d) => d.includes('TEMP B-TREE')), sql);
   }
+  backend.close();
+});
+
+test('an address whose current version expired is empty, and forgotten after 30 days with all its versions (04 §4)', () => {
+  const who = people[0]!;
+  const backend = new SqliteBackend(':memory:');
+  let now = NOW;
+  const s = new Store(() => now, { backend });
+  const purge = () => {
+    const gone = backend.purgeExpired(timestamp(now));
+    s.gone(gone);
+    return gone.map((e) => e.id).sort();
+  };
+  s.publish(who.issue(0));
+  for (const d of Object.values(DEFINITIONS)) teach(s, d);
+  const v1 = record(who, { slot: 'x', at: 1_000, body: { title: 'one' } });
+  const v2 = record(who, { slot: 'x', at: 2_000, edits: v1, expires: NOW - T0 + 1_000, body: { title: 'two' } });
+  const v3 = record(who, { slot: 'x', at: 3_000, edits: v1, expires: NOW - T0 + 2_000, body: { title: 'three' } });
+  const said = record(who, { at: 1_000, expires: NOW - T0 + 2_000, body: text('for now') });
+  for (const e of [v1, v2, v3, said]) assert.deepEqual(s.publish(e), { ok: true });
+
+  now = NOW + 2_000;
+  assert.deepEqual(purge(), [v2.id, said.id].sort());
+  assert.deepEqual(purge(), []);
+  const where = { kind: v1.kind, slot: 'x' };
+  assert.deepEqual(s.query({ where }), []);
+  assert.equal(s.count({ where }), 0);
+  for (const e of [v1, v2, v3]) assert.equal((s.publish(e) as { code?: string }).code, 'expired');
+
+  now += BIN_DAYS * 86_400_000 - 1;
+  assert.deepEqual(purge(), []);
+  now += 1;
+  assert.deepEqual(purge(), [v1.id, v3.id].sort());
+  assert.equal(backend.versions(addressOf(v1)).length, 0);
+  assert.equal(s.count({ where }), 0);
   backend.close();
 });

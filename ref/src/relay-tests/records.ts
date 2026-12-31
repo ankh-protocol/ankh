@@ -340,8 +340,10 @@ export const fleeting = (t: Tester) =>
     const { ann } = await t.people();
     const until = t.now() + LASTS_MS;
     const e = t.entry(ann, 'gone in a minute', {}, { expires: timestamp(until) });
-    await t.taken(e);
-    return { e, until };
+    const v1 = t.record(ann, K.page, { title: 'before' }, { slot: 'brief' });
+    const v2 = t.record(ann, K.page, { title: 'for a minute' }, { slot: 'brief', edits: v1, expires: timestamp(until) });
+    for (const x of [e, v1, v2]) await t.taken(x);
+    return { e, v1, until };
   });
 
 export const deleting: Test[] = [
@@ -450,6 +452,13 @@ export const leaving: Test[] = [
     if (until > t.now()) await t.sleep(until - t.now() + 1_500);
     equal(await t.ids({ id: e.id }), [], 'What the id of a record that expired a second ago finds');
     refused(await t.publish(e), 'expired');
+  }],
+  ['04 §4', 'Doesn’t bring back what an expired version replaced', async (t) => {
+    const { ann } = await t.people();
+    const { v1, until } = await fleeting(t);
+    if (until > t.now()) await t.sleep(until - t.now() + 1_500);
+    equal(await t.ids({ author: ann.identity, kind: K.page, slot: 'brief' }), [], 'What an address finds whose current version expired');
+    refused(await t.publish(v1), 'expired');
   }],
   ['04 §5.1', 'Takes an erasure from the root alone', async (t) => {
     const { ann } = await t.people();

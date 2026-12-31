@@ -6447,6 +6447,35 @@
       ]
     },
     {
+      "name": "another essay",
+      "received": "2025-12-07T00:00:32.000Z",
+      "record": {
+        "id": "bafkreidza7fzl4mx7yqe52fcbwvozx5zpwebp2cnlblj73jy5756su4juq",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
+        "kind": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
+        "published": "2025-12-07T00:00:32.000Z",
+        "updated": "2025-12-07T00:00:32.000Z",
+        "slot": "sale",
+        "body": {
+          "title": "My bike"
+        },
+        "sig": "ORqpk5YLEKNxck5FHLhDXVRPZYcGhedpuxs11lMM-xtv-zTFqKaN4vv-58OKIjWrTaVcTg8ajz59ffbXH9qpmR3UWa2BV2A_nX8JIezWIO78C3XCgidSp56dK8oaufyUjRV1_kWKVWRJsmavt3jar2DgK9eLfBemtFDdR4MbaqYctUifog8hYUL9x2IYu2UMu5kbTKSTOtNeatvb3Koe1LOye05JPrvtLbD_XnM017E-aTVLqbHVz9Bx-7nvcWmKiXjv97TkyQh0HxTd5rv2vA4cPvqtuTXyEZeBFaPRK06YJryglZyCS0525MReCTNdZ3mcAYsR1H23QEsSX8iJUr-b_CbKi7NDHQaq-xzvYr60tcfroEnSg_zG7mGGFatS90q3v3QvMsbyKsVE8cmvdgtIaS6t20KWM1OLgkctdSpGRpdVgfQ02Tm6gXmN5LwPBvEdkEynE578nTHppWsShc3_IeqdZ91FYotOW67EZjxTooTIo3smlctcY36ICu3rS87FwhSfNXhVsqs8zEymebqzh7ywxEwb3NVM6QsTG6CAZMm0GqSN2Sdow_Uv6sinM-eFV0Omcq8un7TUdvmowgmBM3mzlfCQuV6aZHOZTp7ijT1HEYin5wlWntdloZnJ-WvKm64CI3BVENyjfu9mXD3a2waJcPCKJv8C7792yXcvKMYeKN3XK4JkpkjSil0lbeo94O55plxDI0LWo55jnZ5dosZwxrNMiSkZC5bhwftkcA7sfSeDy2lRQ3x4087UUudcV3d8fWcWbZ-BYSGIPCJZRYnjVlprdGJfJlOLZ9D5GfOtmNE_knnN4p0EOLjtzGy8sAjsBPLiLknkI23_T_A5crmfxdKPsUKAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 201,
+        "body": {
+          "id": "bafkreidza7fzl4mx7yqe52fcbwvozx5zpwebp2cnlblj73jy5756su4juq"
+        }
+      },
+      "current": [
+        "bafkreia4tm2r7zyf7kp55s7bntvtvntulznbcg545qfaxtfvzdfyaoqlli",
+        "bafkreidza7fzl4mx7yqe52fcbwvozx5zpwebp2cnlblj73jy5756su4juq",
+        "bafkreifdzyqrcyhm7zhkaine2hd5yjduz2vxuz34hsndnpxsm6rtc2yhfq",
+        "bafkreifmqxuk6sso2zwrmdmbvnaeebd5nswtdsfgrjux2cl5gx2dhq2qia"
+      ]
+    },
+    {
       "name": "a deletion of the second note",
       "received": "2025-12-07T00:00:40.000Z",
       "record": {
@@ -6466,6 +6495,99 @@
         "status": 201,
         "body": {
           "id": "bafkreid2jdbhnrxamwotkpiirdzuaatahztpxkeh2ttndkznqhziudsliq"
+        }
+      },
+      "current": [
+        "bafkreia4tm2r7zyf7kp55s7bntvtvntulznbcg545qfaxtfvzdfyaoqlli",
+        "bafkreid2jdbhnrxamwotkpiirdzuaatahztpxkeh2ttndkznqhziudsliq",
+        "bafkreidza7fzl4mx7yqe52fcbwvozx5zpwebp2cnlblj73jy5756su4juq",
+        "bafkreifdzyqrcyhm7zhkaine2hd5yjduz2vxuz34hsndnpxsm6rtc2yhfq"
+      ]
+    },
+    {
+      "name": "an edit of the second essay, which expires",
+      "received": "2025-12-07T00:00:50.000Z",
+      "record": {
+        "id": "bafkreidnojqib2dpi7wqg3w3l6w6wdqxyqjrvxfairnklsncs4hger5jny",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
+        "kind": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
+        "published": "2025-12-07T00:00:32.000Z",
+        "updated": "2025-12-07T00:00:50.000Z",
+        "slot": "sale",
+        "expires": "2025-12-07T00:01:10.000Z",
+        "body": {
+          "title": "My bike, today only"
+        },
+        "sig": "OZeCFXqVHLLQv9PfFPUI0kUWc5At6xpXqf-xxfrUVlSWCciiSIq-XK6V-vIX7EsfjWuMyvcXJSkfKjUKYSHVOTka19wU1FpwnCVGlQdK8DYqVJ5RcGwlO8QXs-KNqZ1bHY0B4haZRUGIZVjVH4hxOG8v36nckGeSNQ6fnmMj63udtnFNVAzV84h3xRXjo0J5jHe-GcN0zRBrTHnRyegXnDGOwrQc9BgdVEp_ZYWcLS5uksJVD8WWFqfL1ZidGIX1MxSY2yzbdQzceXOsl4TbGOzzPrNSISpwpQ6uEt1aib8sScfRmktc_b65Ki9_Eq9u5VD0mhVOL59KhfpguWBthVdLAvUTiw1OO3yiY-e6WauL0s50kxFkQX3rDtnhXuot5lEo_mW76JezjuXuo-2zTGdQsLzgoliTDEGQLpolHqRPIGROf0gxkFPdgtm2u6wxMv3N0NdqUdOcQxuhJt_CHAUVMLPhTqbuB7PGqYOObSfvGhKkWKNP1Cpd7e6riQ4jMVRfmjrEdYnSENh0dTVW8RtvgT5rX0UJokBlhVIJtJjjFodFVhicL_9mq8L4sYgAhXRSB8_50-DkOMpWu8mvk6cdiNc-6zpq1RxsFwKF5dqMDp3bwe3H9veOY-PDe1vpM9fHdnqIcZXoxb5RNoRwZZ4t59FJJwyrRfTYHujyhKO4leyk8kCx7-oTVIq9rdpkRb4ZZ_IsBOkdRMxeAQrpP_WEl2pgtB2m3Y68E1OlPSKd-e5xKXmrZ1vb462h8lss5ePDMpUpL1RJmDXB1BWs8dPSkcHa1zVJUhJHjXZ9y6oQEgv4ULRqmcGgPd-nzNVJ59fkpRaA0FvDGXOxu68a9Gis7H1qDy4YAt0yX1ZtBmCAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 201,
+        "body": {
+          "id": "bafkreidnojqib2dpi7wqg3w3l6w6wdqxyqjrvxfairnklsncs4hger5jny"
+        }
+      },
+      "current": [
+        "bafkreia4tm2r7zyf7kp55s7bntvtvntulznbcg545qfaxtfvzdfyaoqlli",
+        "bafkreid2jdbhnrxamwotkpiirdzuaatahztpxkeh2ttndkznqhziudsliq",
+        "bafkreidnojqib2dpi7wqg3w3l6w6wdqxyqjrvxfairnklsncs4hger5jny",
+        "bafkreifdzyqrcyhm7zhkaine2hd5yjduz2vxuz34hsndnpxsm6rtc2yhfq"
+      ]
+    },
+    {
+      "name": "once that has expired, a version from before it: expired, as nothing it replaced comes back",
+      "received": "2025-12-07T00:01:20.000Z",
+      "record": {
+        "id": "bafkreibdcomkmxxhk6cqtb4pli3bhtuc3vdv2dqfgx4yy6lm2pojl2yqfq",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
+        "kind": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
+        "published": "2025-12-07T00:00:32.000Z",
+        "updated": "2025-12-07T00:00:45.000Z",
+        "slot": "sale",
+        "body": {
+          "title": "My red bike"
+        },
+        "sig": "Oe_SswqVAGNKmX_hP42b212Ke0fjZKBKdKVt1NleGfxuNOrlZL2ivrYB8W7ub2pOQuoc-zFrprGLGlJAkjw7t6-BE3qkC7NJ7zJybAuO9f6JyY71Xx2-ZvFoh5ar8Y5Qn8y_jyxPGReG8ffne2SRIkkPZTE2B88MKDpmkS3gY1CX3nWDe_fLqjcnwagN5BmnQEyk2KxHI1zP6RKZxJs0S8CSW3JtXNGjijlO04plYi9Hc-yH_NoSfteY9zln2-0WKH7nH2tF_1X0SfG0GbxplX582pik1vU-vf8UToo7Yqrt3OOGaTuWiMTVbMIyJxFIR6VUt2Ca5A0Vc69fTqCX4lB3V-6qdHpZrDU_286ROAwBz32y38KBtZ_i0IWeUT2AuIlk3bvblDYRM1m7Ham_L85jFjonF7d7aGvR06XtjDj5soXjsO-NzVo3lko59JteLnPjtrXNSUBLtZZ9M7spdty76nKxTL4PrBks3myQ7rcHfnpabyNxAUOs9Nk-62bwkUgfHN9R7Oi_Sbnuooz3XzOrYs6HA8sSNZxeMvKRvczO1oqgP31JBK5oYpR-sk77ykRcyH7UJM4OSONInSblsHYgSOuYfqH8-gUbh1yWEpiSCWWWdVzNvTGJdqT662fdFPzl4SoZp9-07P0m4-3YYBIED3dVj5FcPNoMzMHaNsSBbEUFYIhGTo8iqQ9wVgXiMZSwLRxrx6UnuuzHsQXRR2JzH983DNlu2m6iFZXMStB5gTH-Sd093qUScZvMhKRuCN8DhQ45jQZpsKQ-nFO6htZxJhlJRDXy6EfiNYWh-7xwFBmvLi_BcvVh--JdOBB9OVqPVewQGvYP-Wh3UAVDJW9dOXaqGjyn0DBudDYAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 410,
+        "body": {
+          "error": {
+            "code": "expired",
+            "message": "a later version has expired"
+          }
+        }
+      },
+      "current": [
+        "bafkreia4tm2r7zyf7kp55s7bntvtvntulznbcg545qfaxtfvzdfyaoqlli",
+        "bafkreid2jdbhnrxamwotkpiirdzuaatahztpxkeh2ttndkznqhziudsliq",
+        "bafkreifdzyqrcyhm7zhkaine2hd5yjduz2vxuz34hsndnpxsm6rtc2yhfq"
+      ]
+    },
+    {
+      "name": "and the first version: expired",
+      "received": "2025-12-07T00:01:30.000Z",
+      "record": {
+        "id": "bafkreidza7fzl4mx7yqe52fcbwvozx5zpwebp2cnlblj73jy5756su4juq",
+        "author": "did:key:uoCStKsBM_F9F_PrJcuCdW2-R6bLfbB375t6BIie08A0Oig",
+        "key": "bafkreibv2bytiaejmkcv2ekheq3o5j44wvtt3gqqsmfejoltyuvv2i63xy",
+        "kind": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
+        "published": "2025-12-07T00:00:32.000Z",
+        "updated": "2025-12-07T00:00:32.000Z",
+        "slot": "sale",
+        "body": {
+          "title": "My bike"
+        },
+        "sig": "ORqpk5YLEKNxck5FHLhDXVRPZYcGhedpuxs11lMM-xtv-zTFqKaN4vv-58OKIjWrTaVcTg8ajz59ffbXH9qpmR3UWa2BV2A_nX8JIezWIO78C3XCgidSp56dK8oaufyUjRV1_kWKVWRJsmavt3jar2DgK9eLfBemtFDdR4MbaqYctUifog8hYUL9x2IYu2UMu5kbTKSTOtNeatvb3Koe1LOye05JPrvtLbD_XnM017E-aTVLqbHVz9Bx-7nvcWmKiXjv97TkyQh0HxTd5rv2vA4cPvqtuTXyEZeBFaPRK06YJryglZyCS0525MReCTNdZ3mcAYsR1H23QEsSX8iJUr-b_CbKi7NDHQaq-xzvYr60tcfroEnSg_zG7mGGFatS90q3v3QvMsbyKsVE8cmvdgtIaS6t20KWM1OLgkctdSpGRpdVgfQ02Tm6gXmN5LwPBvEdkEynE578nTHppWsShc3_IeqdZ91FYotOW67EZjxTooTIo3smlctcY36ICu3rS87FwhSfNXhVsqs8zEymebqzh7ywxEwb3NVM6QsTG6CAZMm0GqSN2Sdow_Uv6sinM-eFV0Omcq8un7TUdvmowgmBM3mzlfCQuV6aZHOZTp7ijT1HEYin5wlWntdloZnJ-WvKm64CI3BVENyjfu9mXD3a2waJcPCKJv8C7792yXcvKMYeKN3XK4JkpkjSil0lbeo94O55plxDI0LWo55jnZ5dosZwxrNMiSkZC5bhwftkcA7sfSeDy2lRQ3x4087UUudcV3d8fWcWbZ-BYSGIPCJZRYnjVlprdGJfJlOLZ9D5GfOtmNE_knnN4p0EOLjtzGy8sAjsBPLiLknkI23_T_A5crmfxdKPsUKAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "status": 410,
+        "body": {
+          "error": {
+            "code": "expired",
+            "message": "a later version has expired"
+          }
         }
       },
       "current": [
@@ -6644,7 +6766,7 @@
       ]
     },
     {
-      "name": "the key revoked since before Judy's own deletion: that is undone too",
+      "name": "the key revoked since before Judy's own deletion: that is undone too, and so is the edit of the second essay, whose first version is back",
       "received": "2025-12-07T00:05:00.000Z",
       "record": {
         "id": "bafkreicfq76siplg67v6st7ydomfpgmz7fjzymv4twwoldilggy4aslaaq",
@@ -6669,12 +6791,13 @@
       },
       "current": [
         "bafkreia4tm2r7zyf7kp55s7bntvtvntulznbcg545qfaxtfvzdfyaoqlli",
+        "bafkreidza7fzl4mx7yqe52fcbwvozx5zpwebp2cnlblj73jy5756su4juq",
         "bafkreifdzyqrcyhm7zhkaine2hd5yjduz2vxuz34hsndnpxsm6rtc2yhfq",
         "bafkreifmqxuk6sso2zwrmdmbvnaeebd5nswtdsfgrjux2cl5gx2dhq2qia"
       ]
     },
     {
-      "name": "the first time again: her own deletion holds again",
+      "name": "the first time again: her own deletion and her edit, though expired, hold again",
       "received": "2025-12-07T00:06:40.000Z",
       "record": {
         "id": "bafkreiaub76r7olu3emaqywjd6tl2qz5ctrgpqgthd53dyhx5axxr3paoa",

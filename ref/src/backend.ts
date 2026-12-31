@@ -90,7 +90,7 @@ export interface Backend {
   work?(id: string, alg: string): number | undefined;
   /** Every version held at an address. */
   versions(address: string): AnkhRecord[];
-  /** Which of them is current (04 §1), expired or not, without reading the others. */
+  /** Which of them is current (04 §1), expired or not, without reading the others. One that expired stays for 30 days, as those before it can't come back (04 §4). */
   current(address: string): AnkhRecord | undefined;
   /**
    * Keep a record. Its `seq` is higher than every one before it. `index` is

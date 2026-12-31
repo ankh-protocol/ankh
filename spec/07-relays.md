@@ -117,7 +117,7 @@ Clients act on `code`, and treat unknown ones by status. `message` is optional, 
 | `not-found` | `404` | No such definition (§4.1), file ([11 §2](11-files.md#2-reading)), scheduled record (§7.3) or registration ([12 §1.3](12-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
-| `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
+| `expired` | `410` | Expired, or a later version has ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
 | `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [11 §1](11-files.md#1-relays-that-store-files)) |
 | `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations, or changes to a key's `since` ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)); see `Retry-After` |

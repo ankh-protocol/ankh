@@ -13,7 +13,7 @@ first version ── edited ──▶ current version ── deleted ──▶ d
 **Address** = `author` + `kind` + `slot`, as an `ankh:` URI
 ([02 §5.1](02-records.md#51-a-records-uri)). Records at one address are versions.
 
-**The current version** is, of all at the address:
+**The current version** is, of all at the address, unless it has expired (§4):
 
 1. those furthest along the kind's `ratchet` ([03 §6.1](03-definitions.md#61-ratchet)), if it
    has one: the field's value is last in `values`, and having none comes before the first;
@@ -50,7 +50,11 @@ Sort by `published`, so edits don't bump records.
 ## 4. Expiration
 
 - After `expires`, the record is invalid and stores MUST NOT serve it.
-- Relays MAY only pass on records expiring within a minute, without storing them.
+- **What an expired version replaced doesn't come back.** It still counts in §1, so the address
+  has no current version until one is published that would replace it. A store MUST remember it
+  for at least 30 days, refuse older ones with `expired`, and not keep those it has for longer
+  than that.
+- Relays MAY only pass on regular records expiring within a minute, without storing them.
 - Records of kinds with `publish` `pass` are only passed to live subscribers
   ([08 §10](08-queries.md#10-subscriptions)). Those of kinds with `publish` `refuse` are used
   only where the protocol carries them, as `auth` records are in requests: published, they're
