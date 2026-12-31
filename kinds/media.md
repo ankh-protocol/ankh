@@ -284,8 +284,8 @@ A record's `media`, with one of each but audio:
 
 A **custom emoji** is a small picture in the place of a character. It has a
 `name`, which does for `thumbhash` and `alt`, and otherwise the members of an
-`avatar`. A record has up to 32, in `emojis`, a reaction up to 16, and a
-profile up to 8:
+`avatar`. A record has up to 32, in `emojis`, a reaction up to 16, a
+profile up to 8, and an [Emoji pack](emoji-pack.md) up to 200:
 
 ```json post.body
 "emojis": [

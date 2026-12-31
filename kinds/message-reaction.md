@@ -32,7 +32,7 @@ a [Room record](room-record.md).
 - Its slot is made from its subject, so each person has one record of what they
   think of a message, and another version changes it.
 - **To take back the last**, publish a version with no `reactions`. A deletion
-  is public, so there are none in rooms.
+  is public, so there are none of what's said in rooms.
 
 ## Definition
 

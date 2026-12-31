@@ -22,13 +22,14 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
   drops that too.
 - **It goes by `published`**: all that's from before it goes, and what's published later
   is taken as usual.
-- **Keys stay**, as do erasures, and what others wrote.
+- **What others wrote goes too if this author may delete it**, such as a [Wrap](wrap.md)
+  to them. The rest of it stays, as do keys and erasures.
 
 ## Fields
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `identity` | `identity` | yes | Whose records to delete, all of them: the author's own, and nobody else's |
+| `identity` | `identity` | yes | The author's own, and nobody else's. All that they may delete goes |
 
 ## Writing
 

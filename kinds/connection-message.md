@@ -24,8 +24,8 @@ the URI, and answers.
 ```
 
 - Signed by the sender's connection identity. `to` is the recipient's.
-- `key`: the recipient's encryption key, in each side's first message only,
-  which is sealed to it ([Encryption](#encryption)).
+- `key`: the recipient's encryption key, in a message sealed to it: each side's first, and
+  the next if that expires unanswered ([Encryption](#encryption)).
 - `expires` SHOULD be `published` + 10 minutes; MUST be ≤ 1 day. Expired
   requests are resent as new messages.
 - Each side publishes to every connection relay
@@ -57,7 +57,7 @@ the URI, and answers.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `to` | `identity` | yes | The recipient's connection identity |
-| `key` | `cid` | no | The name of the recipient's encryption key, in each side's first message only |
+| `key` | `cid` | no | The name of the recipient's encryption key, in a message sealed to it |
 | `ciphertext` | `ciphertext` | yes | The message ([below](#encryption)) |
 
 ## Connection identities
@@ -66,7 +66,7 @@ Before the client shows a pairing URI ([Pairing](#pairing)), and before the serv
 answers one, it makes, for this connection alone:
 
 - a new identity ([01 §1](../spec/01-keys.md#1-the-identity));
-- one signing key, in a key record ([01](../spec/01-keys.md));
+- one signing key, in a key record ([01 §4](../spec/01-keys.md#4-key-records));
 - an `encryption-key` record, signed by its root as the key record is
   ([06 §1](../spec/06-encryption.md#1-encryption-keys)),
 
@@ -97,8 +97,8 @@ and its opening request ([below](#pairing)).
 ## Encryption
 
 ```notation
-ciphertext = seal(ek of the recipient, "ankh/v1/connection", UTF-8(C({"author": author, "key": key, "to": to})), message)   ; first message
-ciphertext = box(k of the sender, UTF-8(C({"author": author, "to": to})), message)                                       ; every later one
+ciphertext = seal(ek of the recipient, "ankh/v1/connection", UTF-8(C({"author": author, "key": key, "to": to})), message)   ; a sealed message
+ciphertext = box(k of the sender, UTF-8(C({"author": author, "to": to})), message)                                       ; any other
 
 k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
                                    salt = "",
@@ -106,9 +106,9 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
                                    length = 64)
 ```
 
-- Each side's first message is sealed ([06 §2](../spec/06-encryption.md#2-sealing));
-  later ones are boxed with the sender's half of the **session key**.
-- `ss_client`, `ss_service`: the shared secrets of each side's first message.
+- Each side's first message is sealed ([06 §2](../spec/06-encryption.md#2-sealing)), and
+  the next too if that goes unanswered; later ones are boxed with the sender's half of the **session key**.
+- `ss_client`, `ss_service`: the shared secrets of each side's latest sealed message.
 - A message with `key` is sealed, to that key; one without is boxed.
 - `message` is [12 §2.1](../spec/12-signers.md#21-messages)'s JSON in UTF-8.
   Associated data is the record's `author`, and the body without `ciphertext`. So

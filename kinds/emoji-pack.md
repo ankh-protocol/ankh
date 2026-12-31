@@ -36,7 +36,7 @@ It stays when `name` changes.
 | `summary` | `string` | no | A sentence or two about it |
 | `image` | `image` | no | The one picture that stands for it. Without it, clients show its first emoji |
 | `links` | `array` of `{url, title}` | no | Web pages, the main one first: whoever drew them, if someone else did |
-| `license` | `string` | no | How they may be used, as an [SPDX](https://spdx.org/licenses/) expression: `CC-BY-4.0` |
+| `license` | `string` | no | How they may be used, as an [SPDX expression](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/): `CC-BY-4.0` |
 | `topics` | `array` of `string` | no | What they're of: lowercase, no `#` |
 | `labels` | `array` of `string` | no | What to hide them for, or mark them as ([Labels](fields.md#labels)) |
 

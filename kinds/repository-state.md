@@ -56,7 +56,7 @@ of its bytes ([05 §2](../spec/05-encoding.md#2-hashing)). Shown here with space
 | --- | --- | --- |
 | `head` | no | The main branch, which a clone checks out, by its full name. It may have no commits yet |
 | `refs` | yes | The object that each branch and tag names, by its full name; `{}` if there are none |
-| `packs` | yes | Files with every object that `refs` lead to, in the order to unpack them ([Packs](#packs)) |
+| `packs` | yes | Files with every object that `refs` lead to, in the order to unpack them, each once ([Packs](#packs)). At least one if there are `refs` |
 
 - **Names of refs** start with `refs/`, and are as
   [Git allows them](https://git-scm.com/docs/git-check-ref-format).

@@ -59,7 +59,8 @@ and `slot`. Clients SHOULD then show both.
 - **Its files are encrypted too**
   ([06 §3](../spec/06-encryption.md#3-encrypted-files)), with a `secret` in what
   `body` says of each, even if its kind has none. When it's published, clients upload
-  them again as they are, and leave out `secret`.
+  them again as they are, and leave out
+  `secret`, unless its kind has it.
 
 ## Publishing what's in it
 

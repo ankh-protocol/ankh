@@ -21,7 +21,7 @@ Use these names, types and indexes for these meanings, and not for others:
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
-| `subject` | URI | `exact` | The one thing this is about, from which its slot is made, unless that would tell what is private ([Storage and slots](design.md#storage-and-slots)). |
+| `subject` | URI | `exact` | The one thing this is about. The slot of a kind about one target is made from it, unless that would tell what is private ([Storage and slots](design.md#storage-and-slots)). |
 | `refs` | `array` of refs ([References](#references)) | | What else is known of the URIs it names: the versions seen, where to find them, previews. |
 | `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR` ([Languages](#languages)). |
 | `labels` | `array` of `string`, `unique` | `exact` | What its author says it is, to hide or mark it by ([Labels](#labels)). |
@@ -150,7 +150,7 @@ identity is. Each account has one form, so equal people are equal strings:
 | Elsewhere | its profile's URL |
 
 - What answers something, or is about it (`parent`, `subject`), SHOULD name its
-  author in `mentions`, so they are told: a URI's author isn't a value of its
+  author in `mentions`, if its kind has them, so they are told: a URI's author isn't a value of its
   own.
 - **Clients also publish a record to the homes** of the Ankh identities it
   mentions ([11 §3](../spec/11-homes.md#3-publishing)), so it's found where they're read.
