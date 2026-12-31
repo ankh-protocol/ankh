@@ -422,6 +422,7 @@ test('names that a later version may define are unsupported in a query, and any 
     { where: {}, sort: { license: 1 } },
     { where: {}, fields: { license: 1 } },
     { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote' } } }, group: 1 }] },
+    { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote', $limit: 1 } } } }] },
   ];
   for (const q of later) assert.equal(code(q), 'unsupported', JSON.stringify(q));
   const never: unknown[] = [
@@ -439,6 +440,10 @@ test('names that a later version may define are unsupported in a query, and any 
     { where: { author: { $in: { $from: {}, $select: 'slot', limit: 1 } } } },
     { where: {}, fields: { 'author.x': 1 } },
     { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote' } } }, limit: 1 }] },
+    { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote' } } }, split: 4 }] },
+    { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote' } } }, by: 'author' }] },
+    { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote', limit: 1 } } } }] },
+    { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote', $eq: 1 } } } }] },
   ];
   for (const q of never) assert.equal(code(q), 'invalid', JSON.stringify(q));
 });
@@ -554,7 +559,7 @@ test('an include is a lookup: each value finds one address or record (08 §9)', 
   bad({ where: { author: page, slot: page, kind: PROFILE_KIND } }, /has one condition/);
   bad({ where: { $and: [{ id: { $in: { $select: 'body.quote' } } }] } }, /has one condition/);
   bad({ where: { id: { $in: { $select: 'sig' } } } }, /unknown field sig/);
-  bad({ where: { id: { $in: { $select: 'author', $limit: 1 } } } }, /selects one field/);
+  bad({ where: { id: { $in: { $select: 'author', $limit: 1 } } } }, /^unsupported: an include has nothing beside \$select, not \$limit/);
   bad({ where: { id: { $in: { $select: 'author' } }, $text: 'x' } }, /\$text goes at the top level/);
   bad({ where: { id: { $in: { $select: 'author' } } }, limit: 3 }, /unknown member of an include limit/);
   bad({}, /has a where/);

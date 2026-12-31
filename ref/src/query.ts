@@ -276,6 +276,17 @@ function refuseName(name: string, message: string): never {
   return fail(later ? 'unsupported' : 'invalid', message);
 }
 
+/** The same, of a member of a query or an include. */
+function refuseMember(name: string, message: string): never {
+  const later = FIELD_NAME.test(name) && !MEMBERS_OF_QUERY.includes(name) && !MEMBERS_OF_COUNT.includes(name);
+  return fail(later ? 'unsupported' : 'invalid', message);
+}
+
+/** The same, of what's beside `$select`, where only operators go. */
+function refuseBeside(name: string, message: string): never {
+  return name.startsWith('$') ? refuseName(name, message) : fail('invalid', message);
+}
+
 /** Pass over a name that a later version may define, or refuse it where only what is known will do. */
 function skipsLater(name: string, c: Check): boolean {
   if (!c.standalone || !isLater(name)) return false;
@@ -385,7 +396,7 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
 }
 
 function checkSubquery(s: Subquery, c: Check): void {
-  for (const k of Object.keys(s)) if (k !== '$from' && k !== '$select') fail(k.startsWith('$') && !OPERATORS.has(k) && FIELD_NAME.test(k.slice(1)) ? 'unsupported' : 'invalid', `a subquery has $from and $select, not ${k}`);
+  for (const k of Object.keys(s)) if (k !== '$from' && k !== '$select') refuseBeside(k, `a subquery has $from and $select, not ${k}`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false, c);
   checkFilter(s.$from, c);
@@ -436,9 +447,10 @@ function namesOne(v: unknown): boolean {
  */
 function checkInclude(x: unknown, c: Check): void {
   if (!isObject(x) || !isObject(x.where)) fail('invalid', 'an include has a where');
-  for (const k of Object.keys(x)) if (!['where', 'versions', 'fields'].includes(k)) fail(MEMBERS_OF_QUERY.includes(k) || !FIELD_NAME.test(k) ? 'invalid' : 'unsupported', `unknown member of an include ${k}`);
+  for (const k of Object.keys(x)) if (!['where', 'versions', 'fields'].includes(k)) refuseMember(k, `unknown member of an include ${k}`);
   const l = lookupOf(x.where);
-  if (typeof l.select !== 'string' || Object.keys((x.where[l.path] as { $in: object }).$in).length !== 1) fail('invalid', 'an include selects one field, with nothing else beside $select');
+  for (const k of Object.keys((x.where[l.path] as { $in: object }).$in)) if (k !== '$select') refuseBeside(k, `an include has nothing beside $select, not ${k}`);
+  if (typeof l.select !== 'string') fail('invalid', '$select names a field');
   checkPath(l.select, false, c);
   checkFilter(lookupFilter(l, []), c);
   if (l.path === 'author' || l.path === 'slot' || l.path.startsWith('body.')) {
@@ -515,7 +527,7 @@ function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
-    if (!MEMBERS_OF_QUERY.includes(k)) fail(FIELD_NAME.test(k) && !MEMBERS_OF_COUNT.includes(k) ? 'unsupported' : 'invalid', `unknown query member ${k}`);
+    if (!MEMBERS_OF_QUERY.includes(k)) refuseMember(k, `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
   const c: Check = { limits, meta, subqueries: new Set(), conditions: { count: 0 } };
