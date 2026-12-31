@@ -628,6 +628,22 @@ relay does.
 
 Rejected: aggregation. Its cost has no bound, and it can't be kept live.
 
+### Queries can be replaced
+
+**What a query at `/query` means never changes. It can be added to, and a language that breaks it
+goes at another endpoint, which the relay's document names**
+([07 §1.2](../spec/07-relays.md#12-endpoints)). Nothing signed is a query, so relays can have both,
+and drop the old one once few use it.
+
+- A name that a relay doesn't know is unsupported, so an app can tell an older relay from a mistake
+  of its own, and ask for less.
+- Some apps are never updated, and do only what they came with. So they have to know from the
+  start that a refusal of all they ask means they're too old, or they'd show an empty feed.
+
+The cost: a misspelled name gets the same answer as a new one, so the message has to name it.
+
+Rejected: a version in each query. A new language would have to keep the form of the old.
+
 ### Clients say what they can check
 
 **Each query's `accept` lists the types of identity, key and CID that the client supports, with

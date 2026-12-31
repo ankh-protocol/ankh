@@ -262,8 +262,8 @@ test('the index has every member, type, operator, error, limit and kind (docs/in
   // Operators and a query's members are in 08's tables.
   const queries = read('spec/08-queries.md');
   const operators = queries.slice(queries.indexOf('## 2. Filters'), queries.indexOf('## 4. Versions'));
-  same('Operators', new Set([...[...operators.matchAll(/`(\$[a-zA-Z]+)`/g)].map((m) => m[1]!).filter((o) => !['$regex', '$where', '$expr', '$size', '$type'].includes(o)), '$from', '$select']));
-  const members = queries.slice(queries.indexOf('| Member | Req. |'), queries.indexOf('Other members, or other'));
+  same('Operators', new Set([...[...operators.matchAll(/`(\$[a-zA-Z]+)`/g)].map((m) => m[1]!), '$from', '$select']));
+  const members = queries.slice(queries.indexOf('| Member | Req. |'), queries.indexOf('**A name that the relay'));
   same('In a query', [...members.matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]!));
 });
 

@@ -406,6 +406,43 @@ test('invalid queries', () => {
   assert.equal(bad({ where: { published: { $gte: at(0) } }, sort: { 'body.start': 1 }, limit: 10, versions: 'all' }), 'no error');
 });
 
+test('names that a later version may define are unsupported in a query, and any others invalid (08 §1)', () => {
+  const code = (q: unknown) => /^(\w+):/.exec(err(() => checkQuery(q)))?.[1];
+  const later: unknown[] = [
+    { where: {}, group: 'author' },
+    { where: { license: 'x' } },
+    { where: { 'license.name': 'x' } },
+    { where: { $nor: [] } },
+    { where: { 'body.n': { $regex: 'x' } } },
+    { where: { $or: [{ 'body.n': { $not: { $near: 1 } } }] } },
+    { where: { 'body.n': { $elemMatch: { $size: 1 } } } },
+    { where: { author: { $in: { $from: {}, $select: 'slot', $limit: 1 } } } },
+    { where: { author: { $in: { $from: { license: 'x' }, $select: 'author' } } } },
+    { where: { author: { $in: { $from: {}, $select: 'license' } } } },
+    { where: {}, sort: { license: 1 } },
+    { where: {}, fields: { license: 1 } },
+    { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote' } } }, group: 1 }] },
+  ];
+  for (const q of later) assert.equal(code(q), 'unsupported', JSON.stringify(q));
+  const never: unknown[] = [
+    { where: {}, Group: 1 },
+    { where: {}, $where: 1 },
+    { where: { License: 'x' } },
+    { where: { sig: 'x' } },
+    { where: { 'author.x': 'x' } },
+    { where: { 'body.n': { $and: [] } } },
+    { where: { 'body.n': { $Regex: 1 } } },
+    { where: { $eq: 1 } },
+    { where: {}, sort: { author: 1 } },
+    { where: {}, sort: { 'meta.bytes': 1 } },
+    { where: {}, split: 4 },
+    { where: { author: { $in: { $from: {}, $select: 'slot', limit: 1 } } } },
+    { where: {}, fields: { 'author.x': 1 } },
+    { where: {}, include: [{ where: { id: { $in: { $select: 'body.quote' } } }, limit: 1 }] },
+  ];
+  for (const q of never) assert.equal(code(q), 'invalid', JSON.stringify(q));
+});
+
 test('pages: a cursor goes on where the last page ended, ties included', () => {
   const s = world();
   const es = [post(ana, { body: text('one') }), post(ben, { body: text('two') }), post(cat, { body: text('three') })];

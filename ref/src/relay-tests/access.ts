@@ -249,7 +249,7 @@ export const push: Test[] = [
       { queries: {} },
       { queries: { 'not a name': { where: {} } } },
       { queries: { a: { where: {}, limit: 5 } } },
-      { queries: { a: { where: { unheardOf: 1 } } } },
+      { queries: { a: { where: { 'author.name': 1 } } } },
       { target: { ...target, url: 'http://push.example.com/x' } },
       { target: { ...target, auth: 'AAAA' } },
       { target: { ...target, more: 1 } },

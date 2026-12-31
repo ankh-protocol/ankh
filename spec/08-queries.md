@@ -37,8 +37,12 @@ be over 8,000 bytes, or one written by hand.
 | `accept` | no | Forms the client can use (§7) |
 | `include` | no | Records to send with the page's (§9) |
 
-Other members, or other `sort` fields, are `invalid`. A `meta` field that this specification
-doesn't define, and that the relay doesn't give or doesn't mark with `sort`, is `unsupported`.
+**A name that the relay doesn't know is `unsupported`**, as a later version may define it. That's
+a member, an operator, a path that doesn't start with a member of a record, or a `meta` field
+that this specification doesn't define, and that the relay doesn't give or doesn't mark with
+`sort`. The relay MUST NOT ignore it. One that this version defines, but not for there, is
+`invalid`, and so is one that isn't written as a name may be ([02 §3](02-records.md#3-the-body)),
+after the `$` of an operator.
 
 ## 2. Filters
 
@@ -103,7 +107,6 @@ integers before strings.
   what's between words, don't matter. What a word is, is the relay's.
 - An empty array of values: `$in`, `$all` and `$only` match nothing, and `$nin` what isn't
   unknown (§2.1).
-- Unsupported: `$regex`, `$where`, `$expr`, `$size`, `$type`, aggregation.
 
 ### 2.3 Readers and unlisted records
 

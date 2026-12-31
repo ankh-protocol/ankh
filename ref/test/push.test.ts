@@ -71,7 +71,7 @@ test('what may be registered (12 §1.1, §2)', () => {
   refused({ queries: {} });
   refused({ queries: { 'a b': q } });
   for (const more of [{ limit: 5 }, { fields: { id: 1 } }, { sort: { published: 1 } }, { include: [] }, { versions: 'all' }]) refused({ queries: { a: { ...q, ...more } } });
-  refused({ queries: { a: { where: { nonsense: 1 } } } });
+  refused({ queries: { a: { where: { 'author.x': 1 } } } });
   refused({ queries: Object.fromEntries(Array.from({ length: LIMIT_FLOORS.maxPushQueries + 1 }, (_, i) => ['q' + i, q])) }, 'unsupported');
   refused({ queries: { a: { where: { slot: { $in: Array.from({ length: 900 }, (_, i) => String(i).padEnd(100, 'x')) } } } } }, 'too-large');
 });

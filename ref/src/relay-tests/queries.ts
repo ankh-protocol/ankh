@@ -122,9 +122,8 @@ export const querying: Test[] = [
     await t.refusesQueries(
       '/query',
       ['invalid'],
-      ...[{ published: 'yesterday' }, { published: { $gt: 5 } }, { author: { $all: ['x'] } }, { kind: { $only: [K.note] } }, { 'body.count': [5] }, { 'body.count': { value: 5 } }, { 'body.topics': { $in: 'ski' } }, { $or: {} }, { unheardOf: 1 }].map((c) => ({ where: { ...all, ...c } })),
+      ...[{ published: 'yesterday' }, { published: { $gt: 5 } }, { author: { $all: ['x'] } }, { kind: { $only: [K.note] } }, { 'body.count': [5] }, { 'body.count': { value: 5 } }, { 'body.topics': { $in: 'ski' } }, { $or: {} }, { 'author.name': 1 }].map((c) => ({ where: { ...all, ...c } })),
       {},
-      { where: all, unheardOf: 1 },
       { where: all, limit: -1 },
       { where: all, limit: 'x' },
       { where: all, versions: 'old' },
@@ -133,8 +132,18 @@ export const querying: Test[] = [
       { where: all, sort: { published: 1, updated: 1 } },
       { where: all, sort: { 'meta.score': -1 } },
     );
-    const a = await t.ask('/query', { where: { ...all, 'body.title': { $regex: 'x' } } });
-    refused(a, 'invalid', 'unsupported');
+  }],
+  ['08 §1', 'Says unsupported of names it doesn’t know, as they may be of a later version', async (t) => {
+    const { all } = await notes(t);
+    const queries = [
+      { where: all, unheardOf: 1 },
+      { where: { ...all, unheardOf: 1 } },
+      { where: { ...all, $unheardOf: 1 } },
+      { where: { ...all, 'body.title': { $unheardOf: 'x' } } },
+      { where: { ...all, author: { $in: { $from: { unheardOf: 1 }, $select: 'author' } } } },
+    ];
+    await t.refusesQueries('/query', ['unsupported'], ...queries);
+    await t.refusesQueries('/count', ['unsupported'], ...queries);
   }],
   ['08 §3', 'Finds words and phrases with $text, and leaves out what has others', async (t) => {
     const n = await finds(t, { $text: 'quantum' }, { $text: 'computers quantum' }, { $text: '"quantum computers"' }, { $text: 'quantum -signatures' }, { $text: 'QUANTUM -"quantum computers"' });
@@ -369,7 +378,7 @@ export const streaming: Test[] = [
       const a = status(await t.ask('/query', { where: all, limit: 1 }, { headers: { Accept } }), 200);
       must(a.json, `With Accept: ${Accept}, a query wasn’t answered in JSON.`);
     }
-    for (const q of [{ where: { unheardOf: 1 } }, { where: all, distinct: 'author' }]) {
+    for (const q of [{ where: { 'author.name': 1 } }, { where: all, distinct: 'author' }]) {
       const s = await t.subscribe(q);
       if (s instanceof Stream) {
         s.close();

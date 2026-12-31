@@ -230,7 +230,7 @@ function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'st
   }
   const [first, ...rest] = path.split('.');
   if (first !== 'body' || rest.length === 0 || !rest.every((s) => FIELD_NAME.test(s))) {
-    fail('invalid', `unknown field ${path}: name a member of the record, a body path like body.topics, or a meta path like meta.bytes`);
+    refuseName(path, `unknown field ${path}: name a member of the record, a body path like body.topics, or a meta path like meta.bytes`);
   }
 }
 
@@ -244,6 +244,11 @@ interface Check {
   standalone?: 'later' | 'known';
 }
 
+/** The members of a query (08 §1). */
+const MEMBERS_OF_QUERY = ['where', 'sort', 'limit', 'versions', 'distinct', 'fields', 'accept', 'include'];
+/** Those that only a count has (08 §11). */
+const MEMBERS_OF_COUNT = ['split', 'by'];
+
 /** The operators of a field of type `filter` (03 §5.17): what they mean never changes. */
 const RECORD_OPERATORS = new Set(['$eq', '$ne', '$in', '$nin', '$all', '$only', '$gt', '$gte', '$lt', '$lte', '$exists']);
 
@@ -256,6 +261,19 @@ function isLater(name: string): boolean {
   if (name.startsWith('$')) return !RECORD_OPERATORS.has(name) && !LOGIC.has(name) && FIELD_NAME.test(name.slice(1));
   const names = name.split('.');
   return name !== DELETES && !MEMBERS.includes(names[0]!) && names.every((s) => FIELD_NAME.test(s));
+}
+
+/** The operators of a query's filters (08 §2, §3, §8), wherever they go. */
+const OPERATORS = new Set([...RECORD_OPERATORS, ...LOGIC, '$elemMatch', '$not', '$autocomplete', '$text', '$from', '$select']);
+
+/**
+ * Refuse a name in a query that isn't one here (08 §1): `unsupported` if a
+ * later version may define it, so that whoever asks knows the relay may only
+ * be older than they are, and otherwise `invalid`.
+ */
+function refuseName(name: string, message: string): never {
+  const later = name.startsWith('$') ? !OPERATORS.has(name) && FIELD_NAME.test(name.slice(1)) : isLater(name);
+  return fail(later ? 'unsupported' : 'invalid', message);
 }
 
 /** Pass over a name that a later version may define, or refuse it where only what is known will do. */
@@ -330,7 +348,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
       case '$text':
         fail('invalid', `${field}: $text searches the whole record, at the top level of where`);
       default:
-        fail('invalid', `${field}: unknown operator ${op}`);
+        refuseName(op, `${field}: unknown operator ${op}`);
     }
   }
 }
@@ -352,7 +370,7 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
       parseSearch(v);
       continue;
     }
-    if (k.startsWith('$')) fail('invalid', `unknown operator ${k}`);
+    if (k.startsWith('$')) refuseName(k, `unknown operator ${k}`);
     checkPath(k, inElement, c);
     if (isObject(v)) {
       if (Object.keys(v).length === 0 || !Object.keys(v).every((o) => o.startsWith('$'))) {
@@ -367,9 +385,7 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
 }
 
 function checkSubquery(s: Subquery, c: Check): void {
-  if (!isObject(s) || Object.keys(s).some((k) => k !== '$from' && k !== '$select')) {
-    fail('invalid', 'a subquery has $from and $select');
-  }
+  for (const k of Object.keys(s)) if (k !== '$from' && k !== '$select') fail(k.startsWith('$') && !OPERATORS.has(k) && FIELD_NAME.test(k.slice(1)) ? 'unsupported' : 'invalid', `a subquery has $from and $select, not ${k}`);
   if (typeof s.$select !== 'string') fail('invalid', '$select names a field');
   checkPath(s.$select, false, c);
   checkFilter(s.$from, c);
@@ -420,7 +436,7 @@ function namesOne(v: unknown): boolean {
  */
 function checkInclude(x: unknown, c: Check): void {
   if (!isObject(x) || !isObject(x.where)) fail('invalid', 'an include has a where');
-  for (const k of Object.keys(x)) if (!['where', 'versions', 'fields'].includes(k)) fail('invalid', `unknown member of an include ${k}`);
+  for (const k of Object.keys(x)) if (!['where', 'versions', 'fields'].includes(k)) fail(MEMBERS_OF_QUERY.includes(k) || !FIELD_NAME.test(k) ? 'invalid' : 'unsupported', `unknown member of an include ${k}`);
   const l = lookupOf(x.where);
   if (typeof l.select !== 'string' || Object.keys((x.where[l.path] as { $in: object }).$in).length !== 1) fail('invalid', 'an include selects one field, with nothing else beside $select');
   checkPath(l.select, false, c);
@@ -461,7 +477,7 @@ export function lookupProblem(l: Lookup, d: Definition): string | undefined {
 function checkRecordPath(path: string): void {
   const [first, ...rest] = path.split('.');
   if (!MEMBERS.includes(first!) || (rest.length > 0 && (first !== 'body' || !rest.every((s) => FIELD_NAME.test(s))))) {
-    fail('invalid', `fields: unknown path ${path}: name a member of the record, a body path like body.title, or a meta path like meta.bytes`);
+    refuseName(path, `fields: unknown path ${path}: name a member of the record, a body path like body.title, or a meta path like meta.bytes`);
   }
 }
 
@@ -499,7 +515,7 @@ function checkFields(fields: unknown, where: Filter, meta: MetaFields): void {
 export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, meta: MetaFields = CORE_META): Query {
   if (!isObject(q)) fail('invalid', 'a query is an object');
   for (const k of Object.keys(q)) {
-    if (!['where', 'sort', 'limit', 'versions', 'distinct', 'fields', 'accept', 'include'].includes(k)) fail('invalid', `unknown query member ${k}`);
+    if (!MEMBERS_OF_QUERY.includes(k)) fail(FIELD_NAME.test(k) && !MEMBERS_OF_COUNT.includes(k) ? 'unsupported' : 'invalid', `unknown query member ${k}`);
   }
   if ('accept' in q) checkAccept(q.accept);
   const c: Check = { limits, meta, subqueries: new Set(), conditions: { count: 0 } };
@@ -514,7 +530,9 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
       // Only what can be read in order: the times, the order of arrival, body paths kinds index `sort`, and what the relay says so of among its own (08 §1).
       const own = isOwnMeta(field);
       if (field !== 'published' && field !== 'updated' && field !== SEQ && !field.startsWith('body.') && !own) {
-        fail('invalid', `sort is by published, updated, ${SEQ}, a body path, a meta field of the relay's own, or ${SCORE} with $text, not ${field}`);
+        const message = `sort is by published, updated, ${SEQ}, a body path, a meta field of the relay's own, or ${SCORE} with $text, not ${field}`;
+        if (field.startsWith(META)) fail('invalid', message);
+        refuseName(field, message);
       }
       checkPath(field, false, { meta });
       if (own && !sortsBy(meta[field.slice(META.length)])) fail('unsupported', `this relay doesn't sort by ${field}`);

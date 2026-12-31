@@ -352,7 +352,7 @@ test('queries: one URL each, POST for long ones, pages with cursors, and the rel
     const pagedStream = await r.call(queryTarget('/query', q, after ?? 'x'), { headers: { Accept: 'text/event-stream' } });
     assert.equal(pagedStream.status, 400, 'a stream doesn\'t page');
     const bad = await r.query({ where: { kind: K.statement, nope: 1 } });
-    assert.equal(bad.status, 400);
+    assert.deepEqual([bad.status, bad.body.error.code], [422, 'unsupported']);
   } finally {
     await r.close();
   }

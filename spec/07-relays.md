@@ -325,6 +325,11 @@ mode and `meta` path, joins, streams, counts, scheduling and push notifications.
 limits ([10 §1.2](10-policy.md#12-limits)) it MUST answer any such query
 ([08 §13](08-queries.md#13-what-relays-index)).
 
+**A relay that isn't for files alone and answers `unsupported` to such a query is of a later
+version, which has replaced this one's queries.** A client MUST NOT take that for an empty
+answer. It asks other relays, and if none of those it uses answers, it SHOULD tell the user that
+the app is too old and has to be updated.
+
 It's not a refusal to send short pages, answer `rate-limited`, require authentication,
 challenge, or refuse records its rules don't take. Storing files is optional
 ([11](11-files.md)), and so is being on Nostr (§5.2).
