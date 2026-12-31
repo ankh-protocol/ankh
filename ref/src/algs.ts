@@ -40,10 +40,17 @@ export const MULTICODEC_NAME: Record<Alg, string> = {
   chacha20poly1305: 'chacha20-poly1305',
 };
 
+/** 05 §5.1: the algorithms whose private keys have a form, with its multicodec code: falcon-512-priv, which isn't registered yet, and mlkem-1024-priv-seed. */
+export const PRIVATE_MULTICODEC = { falcon512: 0x132e, mlkem1024: 0x132d } as const;
+export type PrivateAlg = keyof typeof PRIVATE_MULTICODEC;
+
 /** The bytes of a root's seed, SK.seed ‖ SK.prf ‖ PK.seed (FIPS 205). */
 export const ROOT_SEED_LENGTH = 48;
 /** The bytes of an ML-KEM-1024 seed, d ‖ z (FIPS 203). */
 export const KEM_SEED_LENGTH = 64;
+
+/** 05 §5.1: the bytes of each private key: Falcon-512's as its specification encodes it, and ML-KEM-1024's seed. */
+export const PRIVATE_KEY_LENGTH: Record<PrivateAlg, number> = { falcon512: 1281, mlkem1024: KEM_SEED_LENGTH };
 
 export const ROLES: Record<Role, readonly Alg[]> = {
   root: ['slh128s'],
@@ -141,6 +148,11 @@ function algOf(code: number): Alg | undefined {
   return (Object.keys(MULTICODEC) as Alg[]).find((a) => MULTICODEC[a] === code);
 }
 
+/** The algorithm that a code is of a private key of, if it's one of those in 05 §5.1. */
+function privateAlgOf(code: number): PrivateAlg | undefined {
+  return (Object.keys(PRIVATE_MULTICODEC) as PrivateAlg[]).find((a) => PRIVATE_MULTICODEC[a] === code);
+}
+
 /**
  * 05 §5: parse a key written as `u<base64url(varint(code) ‖ key)>`,
  * checking its code, its length, that it is in its one canonical form and,
@@ -151,6 +163,7 @@ function algOf(code: number): Alg | undefined {
 export function parseKey(k: unknown, role?: Role): TypedKey {
   const d = decodeKey(k);
   if (typeof k !== 'string' || !d) fail('invalid', 'a key must be in its one form (u…, and no did:key:, which only identities have)');
+  if (privateAlgOf(d.code)) fail('invalid', 'a private key, where another goes');
   const alg = algOf(d.code);
   if (!alg) fail('unsupported', `a key of a type this version doesn't support, in ${k.slice(0, 16)}…`);
   if (d.base !== 'u') fail('invalid', `a ${alg} key is written in base64url (u…)`);
@@ -161,11 +174,12 @@ export function parseKey(k: unknown, role?: Role): TypedKey {
 
 /**
  * 05 §5: is this a well-formed key: one of a type in 05 §4, in its
- * role if one is given, or of a type this version doesn't support?
+ * role if one is given, or of a type this version doesn't support? A private
+ * key (05 §5.1) never is.
  */
 export function isWellFormedKey(k: unknown, role?: Role): k is string {
   const d = decodeKey(k);
-  if (!d) return false;
+  if (!d || privateAlgOf(d.code)) return false;
   const alg = algOf(d.code);
   if (alg === undefined) return true;
   return d.base === 'u' && d.publicKey.length === KEY_LENGTH[alg] && (role === undefined || ROLES[role].includes(alg));
@@ -204,6 +218,28 @@ export function didMethod(identity: string): string | undefined {
 /** 05 §5: a key as the string a field of type `key` holds. */
 export function formatKey(alg: Alg, publicKey: Uint8Array): string {
   return 'u' + b64u.encode(concat(varint(MULTICODEC[alg]), publicKey));
+}
+
+/** 05 §5.1: a private key as a string: a Falcon-512 one, or the seed of an ML-KEM-1024 one. */
+export function formatPrivateKey(alg: PrivateAlg, privateKey: Uint8Array): string {
+  if (privateKey.length !== PRIVATE_KEY_LENGTH[alg]) fail('invalid', `a private ${alg} key must be ${PRIVATE_KEY_LENGTH[alg]} bytes`);
+  return 'u' + b64u.encode(concat(varint(PRIVATE_MULTICODEC[alg]), privateKey));
+}
+
+/** 05 §5.1: the private key that a string is. What it throws says nothing of the key. */
+export function parsePrivateKey(k: unknown): { alg: PrivateAlg; privateKey: Uint8Array } {
+  const d = decodeKey(k);
+  const alg = d && privateAlgOf(d.code);
+  if (!alg || d.base !== 'u') fail('invalid', 'a private key must be one of those in 05 §5.1, in base64url (u…)');
+  const privateKey = d.publicKey;
+  if (privateKey.length !== PRIVATE_KEY_LENGTH[alg] || (alg === 'falcon512' && privateKey[0] !== 0x59)) fail('invalid', `a private ${alg} key that isn't whole, or isn't one`);
+  return { alg, privateKey };
+}
+
+/** Whether this is a well-formed key of a type that this version doesn't know, so it can't say whether it's private. */
+export function isUnknownKey(k: unknown): boolean {
+  const d = decodeKey(k);
+  return d !== undefined && algOf(d.code) === undefined && privateAlgOf(d.code) === undefined;
 }
 
 /** 01 §1: is this an identity this version supports, the did:key of an slh128s root key? */

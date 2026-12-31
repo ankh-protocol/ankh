@@ -7,22 +7,35 @@ import type { AnkhRecord } from '../../../../ref/src/record.ts';
 import type { HostState } from '../../../../ref/src/remote.ts';
 import type { Permission } from '../../../../ref/src/signer.ts';
 
+/** A signing key made for another app. The key itself isn't kept. */
+export interface MadeKey {
+  /** What the user says it's for. */
+  label: string;
+  keyRecord: AnkhRecord;
+  /** Whether the account's encryption keys went with it. */
+  reads: boolean;
+  /** The relays that have its record. */
+  relays: string[];
+}
+
 /** An identity that the user made or signed in with, and what signs for it. */
 export interface Account {
   identity: string;
   /** What the user calls it, here alone. */
   name: string;
   added: string;
-  /** Its keys are in this browser, in an extension, or with a signer elsewhere. */
-  via: 'here' | 'extension' | 'remote';
+  /** Its keys are in this browser, a key made for this site is (01 §11), or its signer is an extension or elsewhere. */
+  via: 'here' | 'key' | 'extension' | 'remote';
   /** The record of the key that signs for it (12 §3.1). */
   keyRecord: AnkhRecord;
   /** The seed of one that's here, as text (01 §10.1), which its root is made from too, unless the user took it off this browser. */
   secret?: string;
   /** Whether the user says that they have it elsewhere. */
   saved?: boolean;
-  /** The keys of one that's here, in base64url. */
-  keys?: { signing: string; derivation: string; encryption: { key: string; seed: string }[]; encryptionKeyRecord: AnkhRecord };
+  /** The keys of one that's here, in base64url. With a key made for this site, those that came with it. */
+  keys?: { signing: string; derivation?: string; encryption: { key: string; seed: string }[]; encryptionKeyRecord?: AnkhRecord };
+  /** The keys that the user made here for other apps, as nobody else knows what each is for (01 §4). */
+  made?: MadeKey[];
   /** The connection to a remote signer. */
   connection?: ConnectionState;
 }

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONTEXT, formatKey, keySlot, parseKey, rootOf } from '../src/algs.ts';
+import { CONTEXT, formatKey, formatPrivateKey, isWellFormedKey, keySlot, parseKey, rootOf } from '../src/algs.ts';
+import { formatAnkhKey, openAnkhKey, parseAnkhKey } from '../src/ankh-key.ts';
+import { b64u } from '../src/codec.ts';
+import { formatSecret, newSeed } from '../src/seed.ts';
 import { acceptsRecord, resolveKey } from '../src/keys.ts';
 import { DELETION_KIND, ENCRYPTION_KEY_KIND, ERASURE_KIND, SIGNING_KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
 import type { AnkhRecord } from '../src/record.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, kem, record, makeIdentity, storeWith, T0, testKinds, text } from './helpers.ts';
+import { at, K, kem, record, makeIdentity, seed, signingSecret, storeWith, T0, testKinds, text } from './helpers.ts';
 
 const alice = makeIdentity('alice');
 const code = (v: ReturnType<typeof validateRecord>) => (v.valid ? 'valid' : v.code);
@@ -34,6 +37,66 @@ test('a record checks out against the key record that issued its key', () => {
   assert.equal(code(validate(stolen, [mallory.issue(0)])), 'invalid', 'the id covers the author');
 
   assert.equal(resolveKey(alice.identity, alice.signing(0).id, [k0])?.key, alice.signing(0).key);
+});
+
+test('a signing key goes to an app as text, with encryption keys or without, and is read as it was written (01 §11)', () => {
+  const allow = [{ kind: K.statement }];
+  const signing = signingSecret('alice/key/0');
+  const seeds = ['alice', 'alice-old'].map((n) => seed(`mlkem1024/${n}`, 64));
+  const { id: name } = alice.signing(0);
+  const relays = ['https://relay.example.com', 'https://ankh.example.org'];
+  const text = formatAnkhKey({ name, signing, encryption: seeds, relays });
+  assert.match(text, /^ankh-key:bafkrei[a-z2-7]{52}\?secret=uriZ[\w-]{1708}&secret=urS[\w-]{86}&secret=urS[\w-]{86}&relay=https:\/\/relay\.example\.com&relay=https:\/\/ankh\.example\.org$/);
+  const read = parseAnkhKey(text);
+  assert.deepEqual(read, { name, signing, encryption: seeds, relays });
+  assert.deepEqual(parseAnkhKey(` ${text.replace(/.{64}/g, '$&\n')} `), read, 'wrapped as mail wraps lines');
+  assert.deepEqual(parseAnkhKey(formatAnkhKey({ name, signing })), { name, signing, encryption: [], relays: [] });
+
+  const opened = openAnkhKey(read, [alice.issue(1), alice.issue(0)]);
+  assert.equal(opened.identity, alice.identity);
+  assert.equal(opened.keyRecord.id, alice.issue(0).id);
+  assert.deepEqual(opened.encryption.map((e) => [e.name, e.publicKey]), ['alice', 'alice-old'].map((n) => [keySlot(alice.identity, kem(n).key), kem(n).key]));
+  // The current version says that it was revoked, whichever comes first.
+  const revoked = alice.issue(0, { at: 1_000, edits: alice.issue(0), revoked: 'compromised' });
+  assert.equal(openAnkhKey(read, [revoked, alice.issue(0)]).keyRecord.id, revoked.id);
+
+  // A limited key has a name of its own, so the text says which of the two it is.
+  assert.throws(() => openAnkhKey({ ...read, name: alice.limited(0, allow).id }, [alice.issue(0)]), /^Error: key-missing: /);
+  assert.throws(() => openAnkhKey({ ...read, name: alice.signing(1).id }, [alice.issue(1)]), /^Error: invalid: .*secret/);
+  assert.throws(() => openAnkhKey({ ...read, signing: new Uint8Array(1281).fill(0x59) }, [alice.issue(0)]), /^Error: invalid: /, 'bytes that are no key');
+});
+
+test('what isn\'t a signing key as text is refused, and no error repeats a secret (01 §11)', () => {
+  const { id: name, key } = alice.signing(0);
+  const secret = formatPrivateKey('falcon512', signingSecret('alice/key/0'));
+  const other = formatPrivateKey('falcon512', signingSecret('alice/key/1'));
+  const open = formatPrivateKey('mlkem1024', seed('mlkem1024/alice', 64));
+  const later = `u${b64u.encode(new Uint8Array([0xb0, 0x26, ...new Array(64).fill(1)]))}`;
+  const known = parseAnkhKey(`ankh-key:${name}?secret=${secret}&secret=${open}`);
+  assert.deepEqual(parseAnkhKey(`ankh-key:${name}?relay=http://relay.example.com&secret=${open}&later=1&secret=${later}&secret=${open}&secret=${secret}#x`), known, 'in any order, with what a later version may add');
+  for (const bad of [
+    formatSecret(newSeed()),
+    `ankh-key:${name}`,
+    `ankh-key:${name}?secret=${open}`,
+    `ankh-key:${name}?secret=${later}`,
+    `ankh-key:${name}?secret=${secret}&secret=${other}`,
+    `ankh-key:${name}?secret=${secret}&secret=${secret}`,
+    `ankh-key:${name}?secret=${key}`, // the public key
+    `ankh-key:${name}?secret=${secret.slice(0, -4)}`,
+    `ankh-key:${name}?secret=${secret}&secret=${open.slice(0, -4)}`,
+    `ankh-key:${name}?secret=${secret.replace(/^u/, '')}`,
+    `ankh-key:${alice.identity}?secret=${secret}`,
+    `ankh-key:?secret=${secret}`,
+    `ankh:${name}?secret=${secret}`,
+    secret,
+  ]) assert.throws(() => parseAnkhKey(bad), (e: Error) => /^invalid: /.test(e.message) && ![secret, open].some((s) => e.message.includes(s.slice(10, 40))), bad.slice(0, 90));
+
+  // Nor is a private key ever taken for a public one, or for one of a type that a later version may add (05 §5.1).
+  for (const k of [secret, open]) {
+    assert.equal(isWellFormedKey(k), false);
+    assert.throws(() => parseKey(k), /^Error: invalid: a private key/);
+  }
+  assert.equal(code(validate({ ...alice.issue(0), body: { publicKey: secret } })), 'invalid');
 });
 
 test('a key record signed by another root is ignored', () => {

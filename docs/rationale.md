@@ -176,7 +176,7 @@ too, to fall back on: its signatures are 7,856 bytes, and what's allowed gets us
 - **Numbers would clash.** Two devices with the same seed might both take key 0,
   so revoking one's would revoke the other's.
 - A private key itself is the same everywhere, so that's what is kept and moved
-  ([05 §5](../spec/05-encoding.md#5-keys)).
+  ([05 §5.1](../spec/05-encoding.md#51-private-keys)).
 
 The cost: a device given the seed needs the root once, to issue its key. It has it,
 from the seed.
@@ -235,6 +235,41 @@ Rejected:
   one. It's also harder to know again in a folder of pictures.
 - **A passphrase over it.** Forgetting it would lose the identity too. An app can encrypt the
   file it saves, in its own way.
+
+### A signing key can be pasted into an app
+
+**`ankh-key:`, the key's name, and the private key as `secret`, with encryption keys if
+the user wants** ([01 §11](../spec/01-keys.md#11-a-signing-key-as-text)).
+
+- **People will paste something.** Where there's no signer, an app that asked for the
+  seed would have the whole identity for good. This gives it a key that ends and can be
+  revoked, and the identity stays where it is.
+- **Only the seed is called a secret in its scheme.** An app that asks for "your secret
+  key" gets the seed from people who have both. A signing key that leaks can be
+  revoked, and the root can't. What's secret in an `ankh-key:` is still called so, just
+  before it.
+- **It starts with the key's name**, as an `ankh:` link starts with what it leads to. A
+  private key doesn't say whose it is, and one request for the name gets the record that
+  does. Cut short, as in a list, the text shows which key it is and nothing secret.
+- **Every private key in it is a `secret`**, and its type says what it's for. Were they
+  `signing` and `encryption`, the name and the type could disagree.
+- **Private keys have types of their own**, as public ones do, so neither passes for the
+  other. As an unknown type, a private key in a record's `publicKey` would be well-formed,
+  and published.
+- It needs no check, as the public key it gives has to be the record's.
+
+The costs: it's some 1.8 KB, too much to type or to scan well. And encryption keys are
+the same everywhere, so an app that was given one can read on after its signing key is
+revoked, until the root changes it, and older messages for good.
+
+Rejected:
+
+- **The identity first, in place of the key's name.** A limited key's name depends on its
+  limits, so finding its record would take all of the identity's, at 12 KB each.
+- **The key's record in it.** That's 12 KB more to paste, and may be out of date.
+- **`ankh-root:` for the seed.** People should see that it's a secret, and its picture is
+  the secret ankh.
+- **A link that opens an app.** Links are kept in histories and sent to servers.
 
 ### Keys can be limited
 

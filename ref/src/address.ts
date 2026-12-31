@@ -86,6 +86,15 @@ export function isRelayUrl(x: unknown): x is string {
 /** What a parameter's value may have as it is: what a query may (RFC 3986 §3.4), but for what separates parameters, and `+`, which some read as a space. */
 const parameterValue = (s: string) => encodeURIComponent(s).replace(/%(?:2F|3A|40|3F|2C|3B|24)/g, (x) => decodeURIComponent(x));
 
+/** 02 §5.3: parameters, as a link has them after what it leads to. */
+export const linkQuery = (parameters: readonly (readonly [string, string])[]): string => parameters.map(([name, value], i) => `${i ? '&' : '?'}${name}=${parameterValue(value)}`).join('');
+
+/** 02 §5.3: the relays among a link's parameters that count. */
+export function relaysIn(parameters: URLSearchParams): string[] {
+  const relays = new Set(parameters.getAll('relay').filter((r) => r.startsWith('https:') && isRelayUrl(r)));
+  return [...relays].slice(0, MAX_LINK_RELAYS);
+}
+
 /** 02 §5.3: a link to a record or an address by its URI, or to a person by their DID. */
 export function formatLink(to: string, relays: readonly string[] = [], parameters: Readonly<Record<string, string>> = {}): string {
   const uri = isWellFormedIdentity(to) ? SCHEME + to : to;
@@ -102,12 +111,8 @@ export function parseLink(s: unknown): Link | undefined {
   const person = named.slice(SCHEME.length);
   const uri = isWellFormedIdentity(person) ? person : isAddress(named) || parseRecordUri(named) ? named : undefined;
   if (uri === undefined) return undefined;
-  const relays = new Set<string>();
+  const query = new URLSearchParams(at < 0 ? '' : before.slice(at));
   const parameters = new Map<string, string>();
-  for (const [name, value] of new URLSearchParams(at < 0 ? '' : before.slice(at))) {
-    if (name === 'relay') {
-      if (relays.size < MAX_LINK_RELAYS && value.startsWith('https:') && isRelayUrl(value)) relays.add(value);
-    } else if (!parameters.has(name)) parameters.set(name, value);
-  }
-  return { uri, relays: [...relays], parameters: Object.fromEntries(parameters) };
+  for (const [name, value] of query) if (name !== 'relay' && !parameters.has(name)) parameters.set(name, value);
+  return { uri, relays: relaysIn(query), parameters: Object.fromEntries(parameters) };
 }

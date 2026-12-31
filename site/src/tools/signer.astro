@@ -40,7 +40,7 @@
     const show = async () => {
       const [{ list }, hosts] = await Promise.all([accounts(), all('hosts')]);
       if (signal.aborted) return;
-      $('without').hidden = list.some((a) => a.via === 'here');
+      $('without').hidden = list.some((a) => a.keys);
       $('apps').hidden = hosts.length === 0;
       $('list').replaceChildren(
         ...hosts.map((h) => {

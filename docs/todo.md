@@ -41,6 +41,13 @@ Key records don't say which device or app a key is for, so only the signer that
 issued it knows. Another signer of the same identity needs that too, to revoke
 the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 
+### Private keys of Falcon
+
+`falcon-512-priv`, `0x132e`, isn't in
+[multicodec's table](https://github.com/multiformats/multicodec/blob/master/table.csv)
+yet ([05 §5.1](../spec/05-encoding.md#51-private-keys)). It's the first code free after
+ML-KEM's private keys. If another is given, it changes here.
+
 ### Live channels
 
 Chapter 15 is an experimental draft until these are settled:
@@ -158,8 +165,9 @@ which.
 ### Messages
 
 - How a new device gets the identity's decapsulation keys, old and new
-  ([06 §1](../spec/06-encryption.md#1-encryption-keys)). Until it does, it has
-  none of the user's [Room](../kinds/room.md)s.
+  ([06 §1](../spec/06-encryption.md#1-encryption-keys)), other than by an `ankh-key:`
+  that someone pastes ([01 §11](../spec/01-keys.md#11-a-signing-key-as-text)). Until it
+  does, it has none of the user's [Room](../kinds/room.md)s.
 - **Read markers, typing, and settings all share**, such as how long messages
   last: kinds for rooms, and for what only the user's own devices should know, an
   `encrypted` field.

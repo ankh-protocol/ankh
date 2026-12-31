@@ -21,6 +21,7 @@ export * from './sites.ts';
 export * from './containers.ts';
 export * from './accounts.ts';
 export * from './keys.ts';
+export * from './ankh-key.ts';
 export * from './validate.ts';
 export * from './query.ts';
 export * from './joins.ts';

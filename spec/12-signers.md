@@ -9,7 +9,8 @@ app ── unsigned record ──▶ signer ── signed record ──▶ app �
 ```
 
 The requests are the same wherever the signer is, and only what carries them
-differs (§5).
+differs (§5). An app with no signer to ask can be given a key of its own, as text
+([01 §11](01-keys.md#11-a-signing-key-as-text)).
 
 ## 1. How it works
 

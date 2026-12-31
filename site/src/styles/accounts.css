@@ -61,6 +61,12 @@
 .sheet .aside button, .as-link { padding: 0; border: none; background: none; color: var(--link); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--link-soft); text-underline-offset: 3px; cursor: pointer; }
 .sheet .wrong { margin: 0.9rem 0 0; font-weight: 600; color: var(--red); }
 
+/* A key for another app: what it may do, and how it starts */
+.sheet select.line.line { margin-top: 0.8rem; cursor: pointer; }
+.sheet .tick { display: flex; align-items: baseline; gap: 0.7rem; margin: 1.1rem 0.2rem 0; font-size: 1.05rem; line-height: 1.4; text-align: left; cursor: pointer; }
+.sheet .tick small { display: block; font-size: 0.95rem; color: var(--muted); }
+.key-text { margin: 1.4rem 0 0; padding: 0.8rem 1rem; border-radius: 0.8rem; background: var(--code-bg); font: 0.95rem/1.5 var(--mono); }
+
 /* The night over signing up and logging in, with the ankh in it */
 .sheet .night { display: grid; place-items: center; height: 11.5rem; margin: -3.4rem -2rem 1.7rem; background: linear-gradient(transparent 60%, rgba(10, 4, 20, 0.55)), var(--wide) 50% 45% / 150% auto, var(--night); }
 .sheet .night .ankh { height: 6.4rem; filter: drop-shadow(0 0 1.2rem rgba(255, 190, 80, 0.55)); }

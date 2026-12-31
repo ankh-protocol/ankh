@@ -117,16 +117,30 @@ uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
   in `z` (base58btc, e.g. `z6Mk…`).
 - A key isn't an identity, and MUST NOT have the `did:key:` that
   identities have ([01 §1](01-keys.md#1-the-identity)).
-- **Private keys** are in no record. Software that keeps or moves a Falcon-512 one
-  SHOULD have it as Falcon's specification encodes it: 1,281 bytes, the first
-  `0x59`, from which its public key can be computed. A seed won't do, as
-  implementations make different keys from the same one
-  ([rationale](../docs/rationale.md#signing-keys-are-random)).
 - **Names:** `publicKey` holds a public key. `secret` holds a file's key, the
   only secret one of these a record holds
   ([06 §3](06-encryption.md#3-encrypted-files)). `key` holds a CID that names
   one ([01 §4](01-keys.md#4-key-records),
   [06 §1](06-encryption.md#1-encryption-keys)).
+
+### 5.1 Private keys
+
+Software that moves a private key, as in an `ankh-key:`
+([01 §11](01-keys.md#11-a-signing-key-as-text)), has it in the same form, with a type
+of its own:
+
+| Key | Multicodec | Varint | Holds | Length | Starts |
+| --- | --- | --- | --- | --- | --- |
+| Falcon-512 | `falcon-512-priv`, `0x132e` ([to do](../docs/todo.md#private-keys-of-falcon)) | `ae 26` | the key as Falcon's specification encodes it: 1,281 bytes, the first `0x59` | 1,712 | `uriZ` |
+| ML-KEM-1024 | `mlkem-1024-priv-seed`, `0x132d` | `ad 26` | the 64 bytes that it's made from, `d ‖ z` | 89 | `urS` |
+
+- The public key can be computed from either.
+- A Falcon-512 key's seed won't do, as implementations make different keys from the same
+  one ([rationale](../docs/rationale.md#signing-keys-are-random)).
+- **They are in no record.** Where a key goes, one of these MUST be rejected as
+  malformed, never taken for an unsupported type.
+- What software says of one that it refuses MUST NOT have any of it.
+- A root has no such form: what's kept is the seed ([01 §10](01-keys.md#10-the-seed)).
 
 ## 6. Signatures
 

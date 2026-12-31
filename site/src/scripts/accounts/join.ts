@@ -7,6 +7,7 @@ import { relays, setRelays } from '../relays';
 import { change, get } from './db';
 import { enter, nameField } from './dialogs';
 import { extension, face, signInWithExtension, use } from './index';
+import { keyStep } from './keys';
 import { qr } from './qr';
 import { pictureStep, secretStep } from './secret';
 
@@ -91,6 +92,14 @@ function login(s: Sheet): Step {
   way(ICONS.key, 'Secret ankh', 'The picture you saved, or its code', () => s.show(restore(s)));
   way(ICONS.phone, 'Another device', 'Scan a code with the app that has your account', () => s.show(device(s)));
   if (extension()) way(ICONS.puzzle, 'Browser extension', 'It asks you which account to use', (b) => during(b, 'Waiting for your extension…', async () => entered(s, await signInWithExtension())));
+  way(ICONS.clipboard, 'Key', 'One that you made for this site', () =>
+    s.show(
+      keyStep(s, () => s.show(login(s)), (identity, its) => {
+        if (relays().length === 0 && its.length > 0) setRelays(its);
+        entered(s, identity);
+      }),
+    ),
+  );
   return { art: night(), title: 'Log in', body: [ways], acts: [instead('New to Ankh?', 'Sign up', () => s.show(signUp(s)))] };
 }
 

@@ -215,7 +215,8 @@ Numbers in the text come from these. Run them again if what they measure changed
   `scripts/dialog.ts`: never `alert`, `confirm` or `prompt`.
 - Signing up and logging in are in `scripts/accounts/join.ts`, and any button with
   `data-join` opens them. What a dialog calls things is what other sites do: sign up,
-  log in, log out. An account's secret is its secret ankh, or as text its code.
+  log in, log out. An account's secret is its secret ankh, or as text its code. A key is
+  only ever one made for one app, `ankh-key:`, which is in `scripts/accounts/keys.ts`.
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.
 - The relay that everyone new to the site starts with is in `site/src/relays.ts`.

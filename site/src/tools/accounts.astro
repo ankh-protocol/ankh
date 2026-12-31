@@ -34,6 +34,7 @@ import { ICONS } from '../icons';
     <button type="button" id="rename"><span>Name</span><small id="is-name"></small><Fragment set:html={ICONS.chevron} /></button>
     <button type="button" id="secret"><span>Secret ankh</span><small id="is-secret"></small><Fragment set:html={ICONS.chevron} /></button>
     <p id="via"><span>Signs with</span><small id="is-via"></small></p>
+    <button type="button" id="keys"><span>Keys for other apps</span><small id="is-keys"></small><Fragment set:html={ICONS.chevron} /></button>
     <a href="/tools/signer/"><span>Connected apps</span><small id="is-apps"></small><Fragment set:html={ICONS.chevron} /></a>
     <button type="button" class="danger" id="log-out"><span>Log out</span></button>
   </div>
@@ -49,6 +50,7 @@ import { ICONS } from '../icons';
   import { accounts, face, short, use } from '../scripts/accounts';
   import { type Account, all, onChange } from '../scripts/accounts/db';
   import { logOut, rename } from '../scripts/accounts/dialogs';
+  import { showKeys, until, working } from '../scripts/accounts/keys';
   import { showSecret } from '../scripts/accounts/secret';
   import { button, el } from '../scripts/dialog';
   import { onPage } from '../scripts/page';
@@ -75,7 +77,9 @@ import { ICONS } from '../icons';
       $('secret').hidden = current.via !== 'here';
       $('is-secret').textContent = unsaved ? 'Not saved yet' : current.secret === undefined ? 'Not in this browser' : 'Saved';
       $('via').hidden = current.via === 'here';
-      $('is-via').textContent = VIA[current.via];
+      $('is-via').textContent = current.via === 'key' ? until(current) : VIA[current.via];
+      $('keys').hidden = current.via !== 'here';
+      $('is-keys').textContent = String(working(current).length || 'None');
       const apps = hosts.filter((h) => h.grants.some(([id]) => id === current.identity)).length;
       $('is-apps').textContent = apps === 0 ? 'None' : String(apps);
       const add = button('', () => {}, 'plain');
@@ -104,6 +108,7 @@ import { ICONS } from '../icons';
     copies($<HTMLButtonElement>('copy'), () => me!.identity);
     $('rename').addEventListener('click', () => rename(me!));
     for (const id of ['secret', 'save']) $(id).addEventListener('click', () => showSecret(me!));
+    $('keys').addEventListener('click', () => showKeys(me!));
     $('log-out').addEventListener('click', () => logOut(me!));
   });
 </script>

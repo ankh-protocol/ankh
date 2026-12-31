@@ -204,7 +204,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
       const by = account();
       const published = template().published;
       if (by)
-        void during(sign, by.via === 'here' ? 'Signing…' : 'Asking your signer…', async () => {
+        void during(sign, by.keys ? 'Signing…' : 'Asking your signer…', async () => {
           const { template: made, definitions } = await ref('prepare', drafted(by.identity), relays());
           const record = await signAs(by, made, definitions);
           await have(published ? await ref('readied', record, relays()) : record, by, definitions, published);

@@ -27,6 +27,7 @@ file in [Media and emoji](../kinds/media.md).
 | Markdown | What the text of articles, releases and some others is written in | [Markdown](../kinds/fields.md#markdown) |
 | Nobody | `did:null:null`, the author of unsigned records | [01 §1.1](../spec/01-keys.md#11-nobody) |
 | Operation | Something a service does, which a token can be limited to | [09 §8](../spec/09-authentication.md#8-operations) |
+| Private key | What signs or opens, in no record | [05 §5.1](../spec/05-encoding.md#51-private-keys) |
 | Readers | The only ones relays serve a record to | [08 §12](../spec/08-queries.md#12-readers) |
 | Registration | What an app is pushed, and where | [13 §1](../spec/13-push.md#1-registrations) |
 | Regular | Of a record: never changes | [02 §2](../spec/02-records.md#2-the-envelope) |
@@ -36,6 +37,7 @@ file in [Media and emoji](../kinds/media.md).
 | Scheduled | Of a record: held by a relay until its time comes | [07 §7](../spec/07-relays.md#7-scheduled-records) |
 | Secret | An identity's seed, as text or as a picture | [01 §10.1](../spec/01-keys.md#101-as-text), [The secret ankh](secret-ankh.md) |
 | Seed | The 24 bytes that an identity's root and encryption keys are made from | [01 §10](../spec/01-keys.md#10-the-seed) |
+| Signing key | What signs an identity's records; as text, `ankh-key:` | [01 §2](../spec/01-keys.md#2-keys), [01 §11](../spec/01-keys.md#11-a-signing-key-as-text) |
 | Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
 | Subscription | A query that stays open | [08 §10](../spec/08-queries.md#10-subscriptions) |
 | Target | Where to push, and the keys for it | [13 §2](../spec/13-push.md#2-targets) |

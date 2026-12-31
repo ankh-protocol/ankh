@@ -53,7 +53,7 @@ export function logOut(a: Account): void {
           }),
         look,
       );
-    if (a.via !== 'here') return { title: `Log out of ${a.name}?`, says: 'You can log in again the same way.', acts: [out('Log out', 'main'), button('Cancel', s.close, 'quiet')] };
+    if (a.via !== 'here') return { title: `Log out of ${a.name}?`, says: a.via === 'key' ? 'To log in again, you need the key that you pasted, or a new one.' : 'You can log in again the same way.', acts: [out('Log out', 'main'), button('Cancel', s.close, 'quiet')] };
     const { secret } = a;
     if (secret !== undefined && !a.saved)
       return {

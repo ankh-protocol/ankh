@@ -4,12 +4,13 @@
 
 import { createSigningKey, KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, signer } from '../../../../ref/src/algs.ts';
 import { CONNECTION_MESSAGE_MS, createEncryptionKeyRecord } from '../../../../ref/src/connections.ts';
-import { isRelayUrl } from '../../../../ref/src/address.ts';
+import { isRelayUrl, MAX_LINK_RELAYS } from '../../../../ref/src/address.ts';
+import { type AnkhKey, formatAnkhKey, openAnkhKey, type OpenedKey, parseAnkhKey } from '../../../../ref/src/ankh-key.ts';
 import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
 import { RelayClient, RelayError, workFor } from '../../../../ref/src/client.ts';
 import { b64u, timestamp } from '../../../../ref/src/codec.ts';
 import { derivationKey, keySeeds } from '../../../../ref/src/derive.ts';
-import { ALL_DEFINITIONS, AUTH_KIND, ENCRYPTION_KEY_KIND, PROFILE_KIND, standardKinds } from '../../../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, AUTH_KIND, ENCRYPTION_KEY_KIND, PROFILE_KIND, SIGNING_KEY_KIND, standardKinds } from '../../../../ref/src/kinds.ts';
 import { type AnkhRecord, createKeyRecord } from '../../../../ref/src/record.ts';
 import { type Connected, RemoteSigner, SignerHost } from '../../../../ref/src/remote.ts';
 import { formatSecret, newSeed, parseSecret } from '../../../../ref/src/seed.ts';
@@ -43,7 +44,7 @@ const PATIENCE = 10_000;
  */
 async function introduce(account: db.Account, relays: string[]): Promise<db.Account> {
   const { keys } = account;
-  let records = [account.keyRecord, ...(keys ? [keys.encryptionKeyRecord] : [])];
+  let records = [account.keyRecord, ...(keys?.encryptionKeyRecord ? [keys.encryptionKeyRecord] : [])];
   const publish = async (url: string) => {
     for (const record of records) await new RelayClient(url).publish(record, standardKinds, { signal: AbortSignal.timeout(PATIENCE) });
   };
@@ -67,7 +68,7 @@ async function introduce(account: db.Account, relays: string[]): Promise<db.Acco
     await Promise.allSettled(failed.map(publish));
   }
   const [keyRecord, encryptionKeyRecord] = records;
-  return { ...account, keyRecord: keyRecord!, ...(keys ? { keys: { ...keys, encryptionKeyRecord: encryptionKeyRecord! } } : {}) };
+  return { ...account, keyRecord: keyRecord!, ...(keys ? { keys: { ...keys, encryptionKeyRecord } } : {}) };
 }
 
 const rootOf = (seed: Uint8Array): RootSigner => signer('slh128s', keySeeds.root(seed));
@@ -124,7 +125,7 @@ function hold(account: db.Account): Held {
       identity: account.identity,
       signer: signer('falcon512', b64u.decode(signing)),
       keyRecords: [account.keyRecord],
-      derivationKey: b64u.decode(derivation),
+      derivationKey: derivation === undefined ? undefined : b64u.decode(derivation),
       secrets: (key) => {
         const seed = seeds.get(key);
         return seed === undefined ? undefined : kemKeyPair(b64u.decode(seed)).secretKey;
@@ -137,7 +138,7 @@ function hold(account: db.Account): Held {
 /** Those that can sign here now, for the signers below: an array of its own, kept up to date. */
 const here: Held[] = [];
 async function refresh(): Promise<void> {
-  const accounts = (await db.all('accounts')).filter((a) => a.via === 'here');
+  const accounts = (await db.all('accounts')).filter((a) => a.keys);
   here.splice(0, here.length, ...accounts.map(hold));
 }
 
@@ -148,8 +149,40 @@ async function signHere(identity: string, request: SignerRequest): Promise<Signe
   return new AnkhSigner(here, { connect: async () => ({ identity, permissions: [] }), allow: async () => true }, now, grants).answer({ name: 'here' }, request);
 }
 
+/** Whether a key has ended. */
+const isPast = ({ body: { until } }: AnkhRecord) => typeof until === 'string' && until < timestamp(now());
+
+/** What valid records any of these relays has. */
+async function find(relays: string[], where: object): Promise<AnkhRecord[]> {
+  const found = await Promise.allSettled(relays.map((url) => new RelayClient(url).query({ where, limit: 50 }, { signal: AbortSignal.timeout(PATIENCE) })));
+  return found.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).filter((e) => validateRecord(e).valid);
+}
+
+/** The key in what the user typed. Nothing is kept of a secret typed in its place (01 §11). */
+function keyIn(typed: string): AnkhKey {
+  let isSecret = true;
+  try {
+    parseSecret(typed);
+  } catch {
+    isSecret = /^\s*ankh-secret:/.test(typed);
+  }
+  if (isSecret) throw new Error('That’s your secret code, which is your whole account, and not a key. Never paste it where you’re asked for a key.');
+  try {
+    return parseAnkhKey(typed);
+  } catch {
+    throw new Error('That isn’t a key. Check that it’s all there: it’s long, and starts with ankh-key.');
+  }
+}
+
+/** The root of an account whose secret is here. */
+function rootHere(account: db.Account | undefined): RootSigner {
+  if (account?.secret === undefined) throw new Error('This takes your secret ankh, which isn’t in this browser.');
+  return rootOf(parseSecret(account.secret));
+}
+
 /** The seed in what the user typed. */
 function seedIn(typed: string): Uint8Array {
+  if (/^\s*ankh-key:/.test(typed)) throw new Error('That’s a key made for one app, and not your secret code.');
   try {
     return parseSecret(typed);
   } catch {
@@ -287,7 +320,7 @@ const forApps = new AnkhSigner(
   {
     async connect({ client, claims: said, permissions }) {
       const is = { name: text(said.name), url: text(said.url) };
-      const accounts = (await db.all('accounts')).filter((a) => a.via === 'here').map(({ identity, name }) => ({ identity, name }));
+      const accounts = (await db.all('accounts')).filter((a) => a.keys).map(({ identity, name }) => ({ identity, name }));
       const named = permissions.map((p) => {
         const d = p.kind === undefined ? undefined : standardKinds(p.kind);
         return { ...p, name: d?.name, deletes: d && Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true), encrypted: d && encryptedFields(d).length > 0 };
@@ -412,7 +445,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
     // Whoever publishes brings the key's record (07 §3.1).
     try {
       await relay.publish(account.keyRecord, standardKinds);
-      if (account.keys) await relay.publish(account.keys.encryptionKeyRecord, standardKinds);
+      if (account.keys?.encryptionKeyRecord) await relay.publish(account.keys.encryptionKeyRecord, standardKinds);
     } catch (e) {
       if (!(e instanceof RelayError) || !e.work(MAX_WORK) || e.page) throw e;
       const { keyRecord, keys } = await introduce(account, [url]);
@@ -431,7 +464,7 @@ async function publishTo(url: string, record: AnkhRecord, account: db.Account | 
 let anyKey: string | undefined;
 
 async function encryptionKeyOf(account: db.Account, relays: string[]): Promise<string> {
-  if (account.keys) return account.keys.encryptionKeyRecord.body.publicKey as string;
+  if (account.keys?.encryptionKeyRecord) return account.keys.encryptionKeyRecord.body.publicKey as string;
   for (const url of relays) {
     const [e] = await new RelayClient(url).query({ where: { author: account.identity, kind: ENCRYPTION_KEY_KIND }, limit: 1 }).catch(() => []);
     if (e && e.author === account.identity && e.kind === ENCRYPTION_KEY_KIND && e.body.revoked === undefined && validateRecord(e).valid) return e.body.publicKey as string;
@@ -457,6 +490,77 @@ export const accountOps = {
     const account = await fromSeed(seedIn(typed), relays);
     await isNew(account.identity);
     return add({ ...(await introduce(account, relays)), name: await nameOr(), saved: true });
+  },
+  /** Logs in with a key made for this site (01 §11.2), found on its relays or these. Gives them too, for a browser that has none. */
+  async takeKey(typed: string, relays: string[]): Promise<{ identity: string; relays: string[] }> {
+    const key = keyIn(typed);
+    const among = [...new Set([...key.relays, ...relays])];
+    const records = await find(among, { kind: SIGNING_KEY_KIND, slot: key.name });
+    if (records.length === 0) throw new Error('No relay that this browser can reach has that key. Check that you’re online, or make another.');
+    let opened: OpenedKey;
+    try {
+      opened = openAnkhKey(key, records);
+    } catch {
+      throw new Error('That key was changed, or isn’t all there. Copy it again.');
+    }
+    const { identity, keyRecord } = opened;
+    if (keyRecord.body.revoked !== undefined) throw new Error('That key was revoked. Make another.');
+    if (isPast(keyRecord)) throw new Error('That key has ended. Make another.');
+    await isNew(identity);
+    // Those that the account has no record of aren't its own.
+    const published = opened.encryption.length === 0 ? [] : (await find(among, { author: identity, kind: ENCRYPTION_KEY_KIND })).sort((a, b) => (a.published > b.published ? -1 : 1));
+    const encryption = opened.encryption.filter((k) => published.some((e) => e.slot === k.name));
+    const revoked = new Set(published.filter((e) => e.body.revoked !== undefined).map((e) => e.slot));
+    const [current] = published;
+    const mine = current && !revoked.has(current.slot) && encryption.some((k) => k.name === current.slot);
+    await add({
+      identity,
+      name: await nameOr(),
+      added: timestamp(now()),
+      via: 'key',
+      keyRecord,
+      keys: {
+        signing: b64u.encode(key.signing),
+        encryption: encryption.map(({ name, seed }) => ({ key: name, seed: b64u.encode(seed) })),
+        ...(mine ? { encryptionKeyRecord: current } : {}),
+      },
+    });
+    return { identity, relays: key.relays };
+  },
+  /** Makes a key for another app (01 §11.1), and gives it as text. The text isn't kept. */
+  async makeKey(identity: string, { label, days, encryption }: { label: string; days: number; encryption: boolean }, relays: string[]): Promise<{ text: string; until: string }> {
+    const account = await db.get('accounts', identity);
+    const root = rootHere(account);
+    const signing = createSigningKey();
+    const until = timestamp(now() + days * 86_400_000);
+    const issued = createKeyRecord({ root, key: signer('falcon512', signing).key, updated: timestamp(now()), until });
+    const worked = await withWork(issued, await workFor(issued, relays.map((url) => new RelayClient(url)), standardKinds, { most: MAX_WORK }));
+    const { keyRecord } = await introduce({ ...account!, keyRecord: worked }, relays);
+    const name = keyRecord.slot!;
+    const has = await Promise.all(relays.map(async (url) => (await find([url], { kind: SIGNING_KEY_KIND, slot: name })).length > 0));
+    const taken = relays.filter((_, i) => has[i]);
+    if (taken.length === 0) throw new Error('None of your relays took the key, so no app could use it. Check that you’re online, and your relays.');
+    const made = (await db.get('accounts', identity))?.made ?? [];
+    await db.change('accounts', identity, { made: [...made.filter((m) => !isPast(m.keyRecord)), { label: label.trim().slice(0, 64), keyRecord, reads: encryption, relays: taken }] });
+    const seeds = encryption ? account!.keys!.encryption.map((e) => b64u.decode(e.seed)) : [];
+    return { text: formatAnkhKey({ name, signing, encryption: seeds, relays: taken.filter((url) => url.startsWith('https:')).slice(0, MAX_LINK_RELAYS) }), until };
+  },
+  /** Revokes a key made for another app, by its name, on every relay that may have it. */
+  async revokeKey(identity: string, name: string, relays: string[]): Promise<void> {
+    const account = await db.get('accounts', identity);
+    const root = rootHere(account);
+    const key = account!.made?.find((m) => m.keyRecord.slot === name);
+    if (!key) return;
+    const { publicKey, until } = key.keyRecord.body as { publicKey: string; until?: string };
+    const among = [...new Set([...key.relays, ...relays])];
+    const revoked = createKeyRecord({ root, key: publicKey, published: key.keyRecord.published, updated: timestamp(now()), until, revoked: 'compromised' });
+    const worked = await withWork(revoked, await workFor(revoked, among.map((url) => new RelayClient(url)), standardKinds, { most: MAX_WORK }));
+    await introduce({ ...account!, keyRecord: worked }, among);
+    const heard = await Promise.all(among.map(async (url) => (await find([url], { kind: SIGNING_KEY_KIND, slot: name })).some((e) => e.body.revoked !== undefined)));
+    const missed = among.filter((_, i) => !heard[i]);
+    if (missed.length > 0) throw new Error(`${missed.map((url) => new URL(url).host).join(' and ')} couldn’t be told, so the key may still work there. Try again later.`);
+    const made = (await db.get('accounts', identity))?.made ?? [];
+    await db.change('accounts', identity, { made: made.filter((m) => m.keyRecord.slot !== name) });
   },
   /** What an account's profile calls it, if a relay has that. */
   async profileName(identity: string, relays: string[]): Promise<string | undefined> {
@@ -513,6 +617,7 @@ export const accountOps = {
   /** Has an account's signer do something, for one that isn't an extension's. Errors have the signer's code (12 §2.2). */
   async ask(identity: string, request: SignerRequest): Promise<SignerAnswer> {
     const account = await db.get('accounts', identity);
+    if (account?.keys && isPast(account.keyRecord)) return { error: { code: 'unavailable', message: 'The key that you logged in with has ended. Log out, and in again with a new one.' } };
     if (account?.via !== 'remote') return signHere(identity, request);
     try {
       return { result: await askRemote(identity, request) };

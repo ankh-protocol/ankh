@@ -176,7 +176,8 @@ It never read a wrong seed. The photographs were simulated.
   too unclear.
 
 **Always:** no app needs someone's secret but the one that they log in to with it.
-Others use a [signer](../spec/12-signers.md), and SHOULD offer that first.
+Others use a [signer](../spec/12-signers.md), and SHOULD offer that first, or take a
+[signing key](../spec/01-keys.md#11-a-signing-key-as-text) made for them.
 
 ## 7. Checking yours
 

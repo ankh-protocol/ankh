@@ -1,7 +1,7 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { formatAddress, formatRecordUri } from '../src/address.ts';
-import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, ROOT_SEED_LENGTH, signer as createSigner, type Alg } from '../src/algs.ts';
+import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, formatPrivateKey, isIdentity, isWellFormedIdentity, isWellFormedKey, KEM_SEED_LENGTH, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, ROOT_SEED_LENGTH, signer as createSigner, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, parseQueryJson, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
@@ -44,6 +44,7 @@ import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts'
 import { derivationKey, deriveSecret, keySeeds, nostrKeyPair } from '../src/derive.ts';
 import { inscribe } from '../src/picture/code.ts';
 import { formatSecret, SEED_BYTES } from '../src/seed.ts';
+import { formatAnkhKey, openAnkhKey, parseAnkhKey } from '../src/ankh-key.ts';
 import { EXAMPLE } from './build-picture.ts';
 import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/files.ts';
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
@@ -585,6 +586,8 @@ function encodingVectors() {
     keyCase('an SLH-DSA-SHA2-128s key of 31 bytes: malformed', `u${b64u.encode(new Uint8Array([0xa0, 0x24, ...someHash.slice(1)]))}`),
     keyCase('an SLH-DSA-SHA2-128s key in base58btc, not as did:key writes it after its prefix: malformed', `z${base58.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
     keyCase('a key in base32: malformed', `b${b32.encode(new Uint8Array([0xa0, 0x24, ...someHash]))}`),
+    keyCase('a private Falcon-512 key (05 §5.1), where another goes: malformed', formatPrivateKey('falcon512', signingSecret('vector/falcon512'))),
+    keyCase('the seed of an ML-KEM-1024 key (05 §5.1): malformed', formatPrivateKey('mlkem1024', seed('mlkem1024/vector', KEM_SEED_LENGTH))),
     keyCase('an identity, a did:key, where a key goes: malformed', r.identity),
   ];
 
@@ -1477,6 +1480,32 @@ function keyVectors() {
 
   const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2), chess].map((k) => resolveKey(id, k.id, keyRecords)!);
 
+  // Signing keys as text (01 §11).
+  const secretKey = (n: number) => formatPrivateKey('falcon512', signingSecret(`vector/heidi/key/${n}`));
+  const opens = formatPrivateKey('mlkem1024', seed('mlkem1024/vector/heidi', KEM_SEED_LENGTH));
+  const goodKey = (name: string, text: string) => {
+    const read = parseAnkhKey(text);
+    const { identity, keyRecord, encryption } = openAnkhKey(read, keyRecords);
+    return { name, valid: true, text, key: read.name, identity, keyRecord: keyRecord.id, signing: keyRecord.body.publicKey, encryption: encryption.map(({ name, publicKey }) => ({ name, publicKey })), relays: read.relays };
+  };
+  const badKey = (name: string, text: string) => ({ name, valid: false, text });
+  const laptopName = heidi.signing(1).id;
+  const ankhKeys = [
+    goodKey('Heidi\'s laptop\'s key, with a relay', formatAnkhKey({ name: laptopName, signing: signingSecret('vector/heidi/key/1'), relays: [VECTOR_RELAY] })),
+    goodKey('the same with her encryption key', `ankh-key:${laptopName}?secret=${secretKey(1)}&secret=${opens}`),
+    goodKey('the encryption key first, a secret of a type that no version has yet, a parameter that none knows, and a relay without TLS: the last three are ignored', `ankh-key:${laptopName}?secret=${opens}&secret=u${b64u.encode(concat(varint(0x1330), new Uint8Array(64).fill(1)))}&later=1&relay=http://relay.example.com&secret=${secretKey(1)}`),
+    goodKey('her chess app\'s, a limited key, whose name depends on its limits', `ankh-key:${chess.id}?secret=${secretKey(4)}`),
+    goodKey('one that was revoked, as its record says', `ankh-key:${heidi.signing(0).id}?secret=${secretKey(0)}`),
+    badKey('no secret, so only a key\'s name', `ankh-key:${laptopName}`),
+    badKey('an encryption key alone', `ankh-key:${laptopName}?secret=${opens}`),
+    badKey('two signing keys', `ankh-key:${laptopName}?secret=${secretKey(1)}&secret=${secretKey(4)}`),
+    badKey('a public key as its secret', `ankh-key:${laptopName}?secret=${heidi.signing(1).key}`),
+    badKey('a secret that lacks its last 3 bytes', `ankh-key:${laptopName}?secret=${secretKey(1).slice(0, -4)}`),
+    badKey('an identity in place of the key\'s name', `ankh-key:${id}?secret=${secretKey(1)}`),
+    badKey('another key\'s name', `ankh-key:${laptopName}?secret=${secretKey(4)}`),
+    badKey('an identity\'s seed (§10.1)', formatSecret(EXAMPLE)),
+  ];
+
   // Queries over the valid records above, as a store holds them (08).
   const store = new Store(() => T0 + 20_000_000_000);
   teach(store);
@@ -1921,10 +1950,11 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities).',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities). In ankhKeys, signing keys as text (01 §11): whose each is, by the key records here, the CID of the current one, the public keys of what it has, with the names of the encryption keys, and its relays; and ones that are refused.',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,
+      ankhKeys,
     },
     recordsFile: {
       description: `Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.`,

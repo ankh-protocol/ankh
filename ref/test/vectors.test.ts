@@ -12,6 +12,7 @@ import { compilePattern } from '../src/iregexp.ts';
 import { derivationKey, deriveSecret, keySeeds, nostrKeyPair } from '../src/derive.ts';
 import { inscribe } from '../src/picture/code.ts';
 import { formatSecret, parseSecret } from '../src/seed.ts';
+import { openAnkhKey, parseAnkhKey } from '../src/ankh-key.ts';
 import { publishRequest } from '../src/publish.ts';
 import { fingerprint } from '../src/sync.ts';
 import { ALL_DEFINITIONS, checkDefinition, definitionBytes, kindOf, kinds, type Definition } from '../src/kinds.ts';
@@ -140,6 +141,15 @@ test('kind vectors: each definition hashes to its id, and the invalid ones are r
 test('key and record vectors verify', () => {
   const kv = read('keys.json');
   for (const s of kv.resolved) assert.deepEqual(resolveKey(kv.identity, s.id, kv.keyRecords), s);
+  for (const k of kv.ankhKeys) {
+    if (!k.valid) {
+      assert.throws(() => openAnkhKey(parseAnkhKey(k.text), kv.keyRecords), /^Error: invalid: /, k.name);
+      continue;
+    }
+    const { name, relays, ...secrets } = parseAnkhKey(k.text);
+    const { identity, keyRecord, encryption } = openAnkhKey({ name, relays, ...secrets }, kv.keyRecords);
+    assert.deepEqual({ key: name, identity, keyRecord: keyRecord.id, signing: signer('falcon512', secrets.signing).key, encryption: encryption.map(({ name, publicKey }) => ({ name, publicKey })), relays }, { key: k.key, identity: k.identity, keyRecord: k.keyRecord, signing: k.signing, encryption: k.encryption, relays: k.relays }, k.name);
+  }
   const ev = read('records.json');
   const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   const lookup = kinds(...Object.values(ev.kinds as Record<string, string>).map((id) => byId.get(id)!));

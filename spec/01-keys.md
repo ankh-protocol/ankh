@@ -439,3 +439,62 @@ ankh-secret:SLEjtR5x4Y0nfsjKoG5_5v1bYyAWQw5NtzwC
 Each of the 36 characters is also a hieroglyph, on a golden ankh with 24 more that
 repair it if it's damaged. [The secret ankh](../docs/secret-ankh.md) says how to draw
 one and read one. Software that takes the text SHOULD take the picture too.
+
+## 11. A signing key as text
+
+An app is best given no key at all, but a [signer](12-signers.md) to ask. Where that
+won't do, someone can give it a signing key of its own, as text to paste:
+
+```
+ankh-key:bafkreig3y…3ekm?secret=uriZ…&secret=urS…&relay=https://relay.example.com
+```
+
+| Part | |
+| --- | --- |
+| After `ankh-key:` | Required. The signing key's name (§4), at which its key record is |
+| `secret` | A private key ([05 §5.1](05-encoding.md#51-private-keys)). One MUST be the signing key's. Each other one is of an encryption key ([06 §1](06-encryption.md#1-encryption-keys)), and opens what's encrypted to its owner |
+| `relay` | Relays that have the key record, as in a link ([02 §5.3](02-records.md#53-links)) |
+
+Parameters are written and read as a link's, and may be in any order. Those that
+software doesn't know are ignored, as is a `secret` that is well-formed
+([05 §5](05-encoding.md#5-keys)) and of a type that it doesn't know. It MUST refuse one
+with any other `secret` that isn't a private key, and one with no signing key or
+several.
+
+**It is always a secret.** With no `secret`, it's only a key's name, and MUST be
+refused.
+
+- It MUST NOT be in a record or in a web address, and nobody may be sent it but whoever is to
+  sign with the key, such as a server of the user's own.
+- **An `ankh-secret:` isn't one.** Where an `ankh-key:` is asked for, software MUST
+  refuse the other, say that it's the whole identity, and keep nothing of it.
+
+### 11.1 Making one
+
+- **Each app gets a new key**, never one that a device or another app has, so that
+  revoking it stops that app alone.
+- It SHOULD have an `until` (§7), and an `allow` if it's known what the app has to
+  sign (§4.1).
+- Its key record MUST be published first, to the relays in `relay` if there are any.
+- What makes it SHOULD remember which app it's for, so that the user can revoke it.
+- **Without encryption keys, unless the user asks for them.** They're the same on all
+  the user's devices, so whoever has one reads what was encrypted to it, private
+  messages too, even once the signing key is revoked. Software MUST say so first. With
+  them, it SHOULD give those that were replaced too, or the app can't open what's older.
+
+### 11.2 Taking one
+
+1. **Get the key record** at its name ([07 §3](07-relays.md#3-keys)), from a `relay` or
+   any other, and check it (§5). It says whose the key is.
+2. **Compute the signing key's public key.** It MUST be the record's `publicKey`.
+3. If the key is revoked or past its `until`, refuse it.
+4. **Of each encryption key, compute the public key and its name** (§4), and get the
+   `encryption-key` record there. If there's none, the key isn't its owner's: leave it out.
+
+The text doesn't name the encryption keys, as their names follow from their owner and
+themselves. A signing key's depends on its limits too, which only its record has.
+
+The app can then sign, within the key's limits, and open what its encryption keys
+open. It can't make or revoke keys, which takes the root, nor has it the derivation key
+(§10). Software that takes one SHOULD offer to ask a signer first, and SHOULD say when
+the key ends.
