@@ -2234,6 +2234,14 @@
               }
             },
             {
+              "const": "grant-missing",
+              "description": "Someone else signed it, and the relay lacks the grant that lets them: publish that first.",
+              "externalDocs": {
+                "description": "01 §11.2",
+                "url": "../../spec/01-keys.md#112-checking-one"
+              }
+            },
+            {
               "const": "conflict",
               "description": "The version it replaces isn’t the current one.",
               "externalDocs": {
@@ -5258,6 +5266,14 @@
         "slot": {
           "type": "string",
           "description": "Only at this slot, if it’s in the kind’s `scope`.",
+          "externalDocs": {
+            "description": "12 §4",
+            "url": "../../spec/12-signers.md#4-permissions"
+          }
+        },
+        "author": {
+          "$ref": "#/$defs/identity",
+          "description": "For another identity’s records, which this one signs by a grant.",
           "externalDocs": {
             "description": "12 §4",
             "url": "../../spec/12-signers.md#4-permissions"

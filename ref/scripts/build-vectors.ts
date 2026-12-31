@@ -1,10 +1,10 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { formatAddress, formatRecordUri } from '../src/address.ts';
-import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, ROOT_SEED_LENGTH, signer as createSigner, type Alg } from '../src/algs.ts';
+import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, ROOT_SEED_LENGTH, signer as createSigner, type Alg, type Signer } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, parseQueryJson, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
-import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
+import { createKeyRecord, createNobodyRecord, createRecord, refOf, roleOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
 import { facetsOf, facetText } from '../src/facets.ts';
 import { shownMarkdown } from '../src/markdown.ts';
 import { parseMarkdown } from './parse-markdown.ts';
@@ -17,6 +17,8 @@ import { authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkTok
 import { resolveKey } from '../src/keys.ts';
 import {
   AUTH_KIND,
+  GRANT_DEFINITION,
+  GRANT_KIND,
   checkDefinition,
   definitionBytes,
   DELETION_KIND,
@@ -1113,6 +1115,50 @@ function keyVectors() {
   const releaseSlot = (version: string) => slotFrom(APP_RELEASE_DEFINITION, { author: id, body: { app: lantern, version } })!;
   const release13 = addressable(1, { at: 402_100, kind: K['app-release'], slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0') });
   const release14 = addressable(1, { at: 402_200, kind: K['app-release'], slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.4.0') });
+  // Ivy may release Heidi's app, and the connected app may too, and let others (01 §11).
+  const grantOf = (to: string, allow: object[], more: Body = {}) => {
+    const body: Body = { to, role: roleOf(allow as never), allow: allow as Body[], scope: lantern, ...more };
+    return { kind: GRANT_KIND, slot: slotFrom(GRANT_DEFINITION, { author: id, body })!, body };
+  };
+  /** A record of Heidi's that someone else signs. */
+  const forHeidi = (who: Who, o: { at: number; kind: string; slot?: string; body: Body; signer?: Signer }) =>
+    createRecord({ author: id, by: who.identity, signer: o.signer ?? who.signing(0), kind: o.kind, ...(o.slot === undefined ? { published: at(o.at) } : { slot: o.slot, updated: at(o.at) }), body: o.body });
+  const RELEASING = [{ kind: K['app-release'], 'body.app': '$scope' }];
+  const MANAGING = [...RELEASING, { kind: GRANT_KIND, 'body.role': roleOf(RELEASING), 'body.scope': '$scope' }];
+  const ivyReleases = addressable(1, { at: 402_760, ...grantOf(ivy.identity, RELEASING) });
+  const appManages = addressable(1, { at: 402_761, ...grantOf(app.identity, MANAGING) });
+  const signerReleases = forHeidi(app, { at: 402_762, ...grantOf(signer.identity, RELEASING) });
+  // For another app, a role that only lets people make grants: Heidi gives it to the connected app, and that to Ivy.
+  const torch = formatAddress(id, K.app, 'torch');
+  const LETTING = [{ kind: GRANT_KIND, 'body.scope': '$scope' }];
+  const appLets = addressable(1, { at: 402_772, ...grantOf(app.identity, LETTING, { scope: torch }) });
+  const ivyLets = forHeidi(app, { at: 402_773, ...grantOf(ivy.identity, LETTING, { scope: torch }) });
+  // Keys of Ivy's that are limited, without and with whose records they're for.
+  const limits = [[{ kind: K['app-release'] }], [{ kind: K['app-release'], author: id }], [{ kind: K['app-release'], $and: [{ author: id }] }]];
+  const limitedKeys = limits.map((allow, i) => ivy.issue(5 + i, { at: 402_700, allow }));
+  const grants = [ivyReleases, appManages, signerReleases, appLets, ivyLets, ...limitedKeys];
+  const releasedBy = (who: Who, ms: number, version: string, of = lantern, signer?: Signer) => {
+    const body = releaseBody(of, version) as Body;
+    return forHeidi(who, { at: ms, kind: K['app-release'], slot: slotFrom(APP_RELEASE_DEFINITION, { author: id, body })!, body, signer });
+  };
+  const releasedWith = (i: number, ms: number) => releasedBy(ivy, ms, `1.6.${i}`, lantern, ivy.limited(5 + i, limits[i]!));
+  const grantCases = [
+    { name: 'a grant by Heidi for Ivy to release her app: valid', record: ivyReleases },
+    { name: 'a grant whose role isn\'t the CID of what it allows: invalid', record: addressable(1, { at: 402_763, ...grantOf(ivy.identity, RELEASING, { role: roleOf(MANAGING) }) }) },
+    { name: 'a release by Ivy, signed with her key for Heidi: valid', record: releasedBy(ivy, 402_764, '1.5.0') },
+    { name: 'a release by Ivy of another app of Heidi\'s: unresolved, as there may be another grant', record: releasedBy(ivy, 402_766, '1.5.0', torch) },
+    { name: 'a statement by Ivy for Heidi: unresolved', record: forHeidi(ivy, { at: 402_767, kind: K.statement, body: { content: 'As Heidi.' } }) },
+    { name: 'a grant by one who may let others release: valid', record: signerReleases },
+    { name: 'a grant by the same, of the role they have: unresolved', record: forHeidi(app, { at: 402_768, ...grantOf(signer.identity, MANAGING) }) },
+    { name: 'a release by one whom they let: valid', record: releasedBy(signer, 402_769, '1.5.1') },
+    { name: 'a grant by one whom Heidi let make some: valid', record: ivyLets },
+    { name: 'a grant by one whom that one let make some: unresolved, as only two may be needed', record: forHeidi(ivy, { at: 402_775, ...grantOf(signer.identity, LETTING, { scope: torch }) }) },
+    { name: 'a release by a limited key of Ivy\'s, whose filter says nothing of the author: invalid', record: releasedWith(0, 402_776) },
+    { name: 'a limited key of Ivy\'s that may sign for Heidi: valid', record: limitedKeys[1]! },
+    { name: 'a release with that one: valid', record: releasedWith(1, 402_777) },
+    { name: 'the same with another, whose filter has Heidi as author only inside of $and: invalid', record: releasedWith(2, 402_778) },
+    { name: 'an auth record by Ivy as Heidi, which no grant allows: invalid', record: createRecord({ author: id, by: ivy.identity, signer: ivy.signing(0), kind: AUTH_KIND, published: at(402_771), expires: at(402_771 + 60_000), body: { url: 'https://relay.example.com' } }) },
+  ];
   // Two tags of an image of Heidi's (kinds/container-image.md).
   const imageSlot = (name: string, tag: string) => slotFrom(CONTAINER_IMAGE_DEFINITION, { author: id, body: { name, tag } })!;
   const image = (at: number, body: object, slot = imageSlot('lantern', '1.4.0')) => addressable(1, { at, kind: K['container-image'], slot, body: body as Body });
@@ -1218,6 +1264,7 @@ function keyVectors() {
     { name: 'a container image whose name has a capital: invalid', record: image(402_656, { ...imageBody('1.4.0'), name: 'Lantern' }, imageSlot('Lantern', '1.4.0')) },
     { name: 'a container image whose tag starts with a hyphen: invalid', record: image(402_658, imageBody('-x'), imageSlot('lantern', '-x')) },
     { name: 'a container image that doesn\'t say its manifest\'s type: invalid', record: image(402_660, { ...imageBody('1.4.0'), manifest: without(imageBody('1.4.0').manifest, 'type') }) },
+    ...grantCases,
     { name: 'a site with no mirrors: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: [] } }) },
     { name: 'a site whose mirror has nowhere to put a hash: invalid', record: addressable(1, { at: 401_952, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: ['https://blossom.example'] } }) },
     { name: 'an account that signed, on Ethereum (accounts.json checks more): valid', record: from('linked-account', 401_951, { subject: KEY_ACCOUNTS.ethereum.subject, proof: { ...accountProof('ethereum', id) } }) },
@@ -1536,7 +1583,7 @@ function keyVectors() {
     { name: 'a statement signed by the ML-DSA-44 key: unsupported', record: createRecord({ author: id, signer: mldsa, kind: K.statement, published: at(627_000), body: { content: 'Signed with ML-DSA.' } }) },
   ];
   const lookup = kinds(...VECTOR_KINDS.map((n) => VECTOR_DEFINITIONS[n]));
-  const checked = cases.map((c) => ({ ...c, expected: validateRecord(c.record, keyRecords, lookup) }));
+  const checked = cases.map((c) => ({ ...c, expected: validateRecord(c.record, [...keyRecords, ...grants], lookup) }));
 
   const states = [heidi.signing(0), heidi.signing(1), heidi.signing(2), chess].map((k) => resolveKey(id, k.id, keyRecords)!);
 
@@ -1990,8 +2037,9 @@ function keyVectors() {
       resolved: states,
     },
     recordsFile: {
-      description: `Records validated against the key records in keys.json (02), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.`,
+      description: `Records validated against the key records in keys.json (02) and, for those that someone else than their author signed, grants (01 §11), knowing the protocol's own kinds (03 §9) and these kinds from kinds.json: ${VECTOR_KINDS.join(', ')}. In facets, bodies with the facets a client shows of them (kinds/fields.md#facets), each with the text it covers.`,
       kinds: Object.fromEntries(VECTOR_KINDS.map((n) => [n, K[n]])),
+      grants,
       cases: checked,
       facets: facetCases,
     },

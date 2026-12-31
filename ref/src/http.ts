@@ -16,6 +16,7 @@ export const ERROR_STATUS = {
   'challenge-required': 403,
   refused: 403,
   'key-missing': 409,
+  'grant-missing': 409,
   conflict: 409,
   'not-found': 404,
   deleted: 410,

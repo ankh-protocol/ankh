@@ -116,6 +116,7 @@ is in the table.
 | `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
 | `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)), or it doesn't take files of the type ([14 §3](14-files.md#3-uploading)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
+| `grant-missing` | `409` | Another identity than the author signed the record, and the relay has no grant that lets it ([01 §11.2](01-keys.md#112-checking-one)) |
 | `not-found` | `404` | No such definition (§4.1), file ([14 §2](14-files.md#2-reading)), scheduled record (§7.3) or registration ([13 §1.3](13-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
@@ -201,6 +202,7 @@ storing or relaying it, copies from other relays included.
 | Its kind says `publish` `refuse` ([04 §4](04-versions.md#4-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([01 §4.1](01-keys.md#41-limited-keys)) | `invalid` |
 | Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
+| Another identity's key: no grant lets it sign the record / one did, and has ended ([01 §11.4](01-keys.md#114-ending-one)) | `grant-missing` / `restricted` |
 | Time >10 min in the future | `future`: it's taken once its time comes, or can be scheduled (§7) |
 | None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
 | The author must meet a challenge | `challenge-required` ([10 §2](10-policy.md#2-challenges)) |
@@ -295,8 +297,9 @@ to be taken whatever is there, such as a key record that revokes a key.
 ## 3. Keys
 
 A record's `key` is the slot of its key record
-([01 §4](01-keys.md#4-key-records)), which only its author can have a key
-record at. Its current version is all that checking a record takes
+([01 §4](01-keys.md#4-key-records)), which only the key's owner can have a key
+record at. If the owner isn't the record's author, checking the record also takes a grant
+([01 §11.2](01-keys.md#112-checking-one)). Of a key record, the current version is enough
 ([01 §6](01-keys.md#6-a-keys-state)):
 
 ```json query
@@ -334,6 +337,10 @@ Answers have key records only if asked: a client gets those it lacks.
   ([10 §2](10-policy.md#2-challenges)).
 - MUST keep the key records of every identity whose records they keep;
   others they MAY drop ([10 §3](10-policy.md#3-identities-for-one-relay)).
+- MUST keep the grants of every author whose records they keep, and the key records of those
+  who signed by them ([01 §11.2](01-keys.md#112-checking-one)).
+- SHOULD look at what a grant allows before they check its signature, and stop at one that
+  will do. Someone may have thousands.
 - MUST keep an identity's `homes` record as long as its key records
   ([11 §2](11-homes.md#2-finding-them)), and drop them together.
 - Unknown key: `409 key-missing`; the client publishes the key record and
@@ -531,7 +538,9 @@ lost with a disk.
 
 5. **Get those by id**, with `"versions": "all"`, and the definitions you lack
    (§4.1), and take them as if they were published to you (§2): key records
-   first, then deletions, then the rest.
+   first, then grants, then deletions, then the rest. Of the grants, take those first that
+   are signed by their author's own key. For records signed by another identity, get its key
+   records too.
 
 Each request stands alone. The relay asked keeps nothing between them, and one
 may stop at any of them, or go on with another relay.

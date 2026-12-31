@@ -108,7 +108,9 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
   records it holds: records of kinds `deletion`, `erasure` and `homes`
   ([11 §2](11-homes.md#2-finding-them)), and key records that revoke a key, each
   of up to 65,536 bytes.
-- A relay that takes an author's records MUST take their key records.
+- A relay that takes an author's records MUST take their key records. It
+  SHOULD also have rules that take their grants ([01 §11](01-keys.md#11-grants)), and the key
+  records of the identities in those.
 - **A place it keeps, it keeps for all who know it.** Once a relay holds a
   record by nobody of an unlisted kind
   ([03 §3.8](03-definitions.md#38-unlisted)), it SHOULD take others of that kind
@@ -122,7 +124,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
   rule of its current one, counting from when the last of them arrived, and with
   them how far along its `ratchet` it was
   ([03 §6.1](03-definitions.md#61-ratchet)).
-- `keep` never drops records that delete others, key records or `homes`
+- `keep` never drops records that delete others, key records, grants or `homes`
   ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records)).
 - Without `keep`, a relay drops no record for its age.
 
@@ -236,7 +238,7 @@ the user, whether or not they have an identity.
   signed, is where it SHOULD challenge hardest, and where it may limit by
   network address.
 - A relay MAY drop the key records of an identity that has no other records
-  there but `homes`, nothing scheduled
+  there but `homes`, signed nothing for others ([01 §11](01-keys.md#11-grants)), nothing scheduled
   ([07 §7](07-relays.md#7-scheduled-records)), no files ([14 §1](14-files.md#1-relays-that-store-files))
   and no registration for push
   notifications ([13 §1](13-push.md#1-registrations)), once unused, unless one

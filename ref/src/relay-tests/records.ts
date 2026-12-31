@@ -169,6 +169,11 @@ export const publishing: Test[] = [
     equal(a.json!.current, revoked.id, `${a.line}: current, which is still the version that revokes it,`);
     refused(await t.publish(e()), 'key-revoked');
   }],
+  // Only what it refuses, as a grant can't be deleted, so one would be left there.
+  ['01 §11.2', 'Says grant-missing of what someone signs for another, who doesn’t let them', async (t) => {
+    const { ann, ben } = await t.people();
+    refused(await t.publish(t.entry(ann, 'by Ben, for Ann', {}, { by: ben })), 'grant-missing');
+  }],
   ['07 §3', 'Gives key records by their slots, whoever’s they are', async (t) => {
     queries(t);
     const { ann, ben } = await t.people();

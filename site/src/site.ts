@@ -101,6 +101,7 @@ export const SECTIONS: Section[] = [
       kind('feeds', 'N35A'),
       { part: 'Core' },
       kind('signing-key', 'S20'),
+      kind('grant', 'S45'),
       kind('encryption-key', 'O34'),
       kind('deletion', 'Z9'),
       kind('erasure', 'V29'),

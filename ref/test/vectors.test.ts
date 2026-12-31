@@ -143,7 +143,7 @@ test('key and record vectors verify', () => {
   const ev = read('records.json');
   const byId = new Map<string, Definition>(read('kinds.json').valid.map((k: { id: string; definition: Definition }) => [k.id, k.definition]));
   const lookup = kinds(...Object.values(ev.kinds as Record<string, string>).map((id) => byId.get(id)!));
-  for (const c of ev.cases) assert.deepEqual(validateRecord(c.record, kv.keyRecords, lookup), c.expected, c.name);
+  for (const c of ev.cases) assert.deepEqual(validateRecord(c.record, [...kv.keyRecords, ...ev.grants], lookup), c.expected, c.name);
   for (const c of ev.facets) assert.deepEqual(facetsOf(c.body).map((f: Facet) => ({ ...f, text: facetText(c.body.content, f) })), c.expected, c.name);
 });
 

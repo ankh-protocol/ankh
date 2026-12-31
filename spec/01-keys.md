@@ -63,20 +63,21 @@ nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 
 Only the root issues and revokes keys, of either sort, and deletes everything at
 once. Unrevoked signing keys
-sign for the whole identity unless limited (§4.1).
+sign for the whole identity unless limited (§4.1), and for another that lets it
+by a grant (§11).
 
 ## 3. How a record proves its author
 
 | Record | `key` |
 | --- | --- |
 | of a kind with `key` `root`, such as a key record | The name of its author's root (§4) |
-| other | The name of its signing key, the slot of the key record issuing it (§4) |
+| other | The name of its signing key, the slot of the key record issuing it (§4). It's the author's own, or of someone the author lets (§11) |
 | by `did:null:null` | `null`: nothing proves who made it (§1.1) |
 
 Of the first, check the signature with the root, which is in `author`. Of the
-second, fetch the key record at (`author`, `key`, that slot)
+second, fetch the key record at the slot that `key` names
 ([07 §3](07-relays.md#3-keys)), check it, check the signature and limits.
-Cache it.
+Cache it. If it isn't the author's, check their grant too.
 
 ## 4. Key records
 
@@ -185,6 +186,7 @@ settings record:
 | Filter | Grants |
 | --- | --- |
 | No `kind` | Every kind. |
+| No `author` | Only records of the key's own identity, and none for another by a grant (§11.3). |
 | Regular kind | New records only. |
 | Addressable, with `slot` | That address, overwriting any key's versions. |
 | Addressable, no `slot` | Every matching address of the kind, whoever wrote it. |
@@ -338,7 +340,8 @@ had never taken it:
 - Relays MUST take the first `since` of a key whenever it comes. They MAY refuse
   another soon after it, as `rate-limited`, since each may be much work.
 - What others wrote isn't undone, nor what the author signed with other keys or the
-  root.
+  root. That goes for what others signed by a grant (§11) that is undone, too: it stays, but
+  relays take nothing more by that grant.
 
 **Relays differ**, as each goes by when it got a record. One that first copied the
 author's records after `since` undoes older ones too, if the key signed them. It can't
@@ -363,7 +366,10 @@ another. The rest is as without `since`. It's up to the author, with another key
   version with the same `published` keeps its place in feeds, and what links
   to it. New relays take it, and not the frozen one.
 - **Replace** what the thief edited, and **delete** what they wrote, on every
-  relay that has it. `{"author": …, "key": …}` finds a key's records.
+  relay that has it. `{"key": …}` finds a key's records, also those it signed for others by a
+  grant (§11). Those are for their authors to repair.
+- **End the grants** that the thief made and `since` doesn't undo, and those that were made by
+  them (§11.4). A grant can't be deleted, and still works when the key that signed it doesn't.
 - **What they deleted**, if `since` doesn't bring it back, is gone from relays, and is
   refused with its old `published`. With a new one, it starts its address over
   ([04 §5](04-versions.md#5-deletion)).
@@ -439,3 +445,157 @@ ankh-secret:SLEjtR5x4Y0nfsjKoG5_5v1bYyAWQw5NtzwC
 Each of the 36 characters is also a hieroglyph, on a golden ankh with 24 more that
 repair it if it's damaged. [The secret ankh](../docs/secret-ankh.md) says how to draw
 one and read one. Software that takes the text SHOULD take the picture too.
+
+## 11. Grants
+
+A **grant** lets another identity sign some of its author's records. Heidi can let Ivy
+publish releases of her app, and Ivy then signs each with a key of her own. In what
+Ivy signs:
+
+- **`author` is Heidi.** The record is Heidi's like any other: it's at her address,
+  queries for her records find it, and she can edit or delete it.
+- **`key` is Ivy's**, so everyone can see that Ivy signed it.
+
+Grants are for people who work together, so that nobody needs a key of someone
+else's identity. For your own devices, apps and bots, issue limited keys instead
+(§4.1).
+
+A grant is an addressable record of kind `grant`, which relays act on
+([03 §9](03-definitions.md#9-the-protocols-own-kinds)):
+
+```json record
+{
+  "author": "did:key:uoCQVf6g…tppw",
+  "key": "bafkreig3y…3ekm",
+  "kind": "<grant>",
+  "slot": "bafkreic4d…4pzq",
+  "published": "2026-12-28T10:00:00.000Z",
+  "updated": "2026-12-28T10:00:00.000Z",
+  "body": {
+    "to": "did:key:uoCQ1CJy…dKsw",
+    "role": "bafkreifqf…d5pi",
+    "allow": [
+      { "kind": "<app-release>", "body.app": "$scope" }
+    ],
+    "scope": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern"
+  },
+  …
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `to` | Required. The identity that may sign. |
+| `role` | Required. The CID of what it may sign (§11.1). |
+| `allow` | Required. 1–8 filters, like a limited key's (§4.1). A record has to match one of them. |
+| `scope` | The address of what the grant is for, such as an app. It takes the place of `$scope` in `allow`. |
+| `ended` | `true`: relays take nothing more by it (§11.4). |
+
+```json definition
+{
+  "name": "grant",
+  "slot": { "type": "cid", "from": ["body.role", "body.scope", "body.to"] },
+  "expires": "forbidden",
+  "deleters": [],
+  "body": {
+    "type": "object",
+    "fields": {
+      "to": { "type": "identity", "index": ["exact"] },
+      "role": { "type": "cid", "index": ["exact"] },
+      "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
+      "scope": { "type": "address", "index": ["exact"] },
+      "ended": { "type": "boolean" }
+    },
+    "required": ["to", "role", "allow"]
+  }
+}
+```
+
+### 11.1 Roles
+
+A **role** is a set of filters, named by its hash:
+
+```notation
+role = D({"allow": <allow>})
+```
+
+A grant whose `role` isn't the hash of its `allow` is invalid. So the same role has the
+same name in every grant, and what it allows can't change. Nobody has to register one.
+
+Apps can know the usual roles by their hashes, such as
+[that of releasing an app](../kinds/app-release.md#who-may-release), and show a word for each. For
+any other role, an app SHOULD say what its filters allow.
+
+**`$scope`** makes a role work for more than one thing. Where a value in `allow` is
+exactly that string, the grant's `scope` takes its place. If the grant has no `scope`,
+a filter with `$scope` in it matches nothing.
+
+**What a role is confined to SHOULD be part of the slot** of every kind it allows, such as the
+app. Relays compare a filter with the new record only, not with the version it
+replaces. A release has its app in its slot. Otherwise someone with a role for
+one app could replace a release of another with the same version.
+
+**A role can let people make grants**, with a filter for the kind `grant`. That filter
+SHOULD have two conditions:
+
+- on `body.role`, with the roles they may give. Without it, they can let anyone sign
+  anything, themselves included. They SHOULD NOT be roles that let people make grants, or
+  whoever has one could replace the grants of another;
+- on `body.scope`, usually `$scope`.
+
+### 11.2 Checking one
+
+If a record's `key` belongs to another identity than its `author`, the record needs a
+grant that:
+
+1. is valid ([02 §8](02-records.md#8-validation)), and the current version at its
+   address;
+2. has the same `author` as the record;
+3. has the owner of the `key` in `to`; and
+4. has a filter in `allow` that matches the record.
+
+```json query
+{ "where": { "kind": "<grant>", "author": "did:key:uoCQVf6g…tppw", "body.to": "did:key:uoCQ1CJy…dKsw" } }
+```
+
+There may be several grants to the same identity. One that fits is enough.
+
+**If none fits, the record is unresolved**, not invalid, since there may be a grant that
+the verifier doesn't have. A relay answers `grant-missing`. The client then publishes
+the grant and the key records it needs, and sends the record again.
+
+**A grant can itself be signed by another identity**, if a second grant lets it. The author
+MUST have signed that second one with a key of their own. So those who may make grants
+can't pass that on, and no record needs more than two.
+
+### 11.3 What no grant allows
+
+- **Signing in.** An `auth` record signed with another identity's key is invalid. People
+  sign in, and upload files, as themselves.
+- **Signing what only a root signs** ([03 §3.11](03-definitions.md#311-key)), such as key
+  records.
+- **Reading what's encrypted to the author.** That takes the author's decapsulation key.
+
+**A limited key needs one more thing**: the filter in its own `allow` that matches the
+record MUST have `author` as one of its members, not only inside `$and`, `$or` or `$not`
+(§4.1). Otherwise an app with a key for its
+user's own posts could also post for a project that the user works on.
+
+### 11.4 Ending one
+
+Publish a new version with `ended` `true`, and the same `to`, `role`, `allow` and `scope`.
+To start it again, publish one without `ended`.
+
+- **A relay takes nothing more by it**, whatever its date, and answers `restricted`, unless
+  another grant allows the record. A date is only what its signer says, so it can't tell what
+  was signed before.
+- **What a relay has stays**, and stays valid. Grants can't be deleted, as checking a record
+  takes its grant.
+- **Clients** do as with a compromised key (§8): they keep what they had, and take other
+  records by it only from a relay that has the version with `ended`.
+
+**After ending one, sign again what they signed** that should last, with a key that still
+may. A relay that doesn't have it yet won't take it as it is.
+
+**The grants they made don't end with theirs.** Look at each, and end it, or sign it again to
+vouch for whom it's to.

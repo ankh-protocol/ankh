@@ -12,7 +12,7 @@ import { AnkhError, b64u, canonical, cidType, fail, isCid, isObject, isTimestamp
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, revocationOf, sizeOf, timeOf, sinceOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
-import { acceptsRecord, resolveKey, type KeyState } from './keys.ts';
+import { findKey, resolveKey, type KeyState } from './keys.ts';
 import {
   checkDefinition,
   canDelete,
@@ -29,6 +29,8 @@ import {
   ENCRYPTION_KEY_KIND,
   HOMES_KIND,
   isRootSigned,
+  GRANT_DEFINITION,
+  GRANT_KIND,
   SIGNING_KEY_KIND,
   kindOf,
   unindexedOf,
@@ -80,7 +82,7 @@ import { Counts } from './counts.ts';
 import { Splits, withoutTimes, type ReadEntries } from './splits.ts';
 import { isStale, Joins, rulesOut, type Found as Joined } from './joins.ts';
 import { readPublishRequest, type PublishRequest } from './publish.ts';
-import { validateRecord } from './validate.ts';
+import { grantAllows, takesRecord, validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
 import { checkOwnMeta, DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
 import { withKnownWork, workOf, type Bits } from './work.ts';
@@ -112,6 +114,8 @@ export type PutResult =
   /** A record of a kind that isn't stored (04 §4): valid, and passed on, but not kept. */
   | { ok: true; stored: false; unindexed?: Unindexed }
   | { ok: false; code: 'key-missing'; key: string; message: string }
+  /** Signed by someone else than its author, by no grant that the relay has (01 §11). */
+  | { ok: false; code: 'grant-missing'; message: string }
   /** The address's current version isn't the one the request replaces (07 §2.1). */
   | { ok: false; code: 'conflict'; current: string; message: string }
   /** A record by nobody, sent without authenticating (07 §2). */
@@ -416,6 +420,50 @@ export class Store {
     return resolveKey(author, id, this.versions(formatAddress(author, SIGNING_KEY_KIND, id)));
   }
 
+  /** The versions of the record of the key that signed this: its author's, or whoever's it is (01 §11). */
+  private keysOf(e: AnkhRecord): AnkhRecord[] {
+    const own = this.versions(formatAddress(e.author, SIGNING_KEY_KIND, e.key!));
+    return own.length > 0 ? own : [...this.candidates({ kind: SIGNING_KEY_KIND, slot: e.key! }, 'all', 'updated')].filter((k) => k.kind === SIGNING_KEY_KIND && k.slot === e.key);
+  }
+
+  /** An author's current grants to someone. */
+  private grantsTo(author: string, to: string): AnkhRecord[] {
+    return [...this.candidates({ kind: GRANT_KIND, author, 'body.to': to }, 'current', 'updated')].filter((g) => g.kind === GRANT_KIND && g.author === author && g.body.to === to);
+  }
+
+  /**
+   * The key records and grants held here that say whether a record's signer may sign it (01 §11.2), each once: its
+   * key's, and if that is another identity's, the author's grants that let them, with what says the same of those.
+   */
+  private evidence(e: AnkhRecord): AnkhRecord[] {
+    // By id, as a backend may read a record anew each time.
+    const found = new Map<string, AnkhRecord>();
+    const owners = new Map<string, string | undefined>();
+    /** Adds the key that signed it, and says whose that is. */
+    const signer = (g: AnkhRecord): string | undefined => {
+      if (!owners.has(g.key!)) {
+        const key = this.keysOf(g);
+        for (const k of key) found.set(k.id, k);
+        owners.set(g.key!, key[0]?.author);
+      }
+      return owners.get(g.key!);
+    };
+    const to = signer(e);
+    const d = this.definition(e.kind);
+    if (to === undefined || to === e.author || !d) return [...found.values()];
+    const makers = new Map<string, AnkhRecord[]>();
+    for (const g of this.grantsTo(e.author, to)) {
+      if (!grantAllows(g, e, d)) continue;
+      found.set(g.id, g);
+      const by = signer(g);
+      // Whoever made a grant for another was let by the author's own key (01 §11.2), so it goes no further than that.
+      if (by === undefined || by === e.author || e.kind === GRANT_KIND) continue;
+      if (!makers.has(by)) makers.set(by, this.grantsTo(e.author, by).filter((h) => signer(h) === e.author));
+      for (const h of makers.get(by)!) if (!found.has(h.id) && grantAllows(h, g, GRANT_DEFINITION)) found.set(h.id, h);
+    }
+    return [...found.values()];
+  }
+
   /** 08 §12: whether an identity, or anyone if undefined, is among a record's readers, if its kind has them. */
   isReader(e: AnkhRecord, viewer: string | undefined): boolean {
     const d = this.definition(e.kind);
@@ -553,10 +601,11 @@ export class Store {
     if (had) return had;
     const against = this.againstRules(e, viewer);
     if (against) return against;
-    const keyRecords = isRootSigned(this.definition(e.kind)) || !isSigned(e) ? [] : this.versions(formatAddress(e.author, SIGNING_KEY_KIND, e.key));
-    const v = validateRecord(e, keyRecords, (k) => this.definition(k));
+    const evidence = isRootSigned(this.definition(e.kind)) || !isSigned(e) ? [] : this.evidence(e);
+    const v = validateRecord(e, evidence, (k) => this.definition(k));
     if (!v.valid) {
       if (v.code === 'key-missing') return { ok: false, code: 'key-missing', key: e.key!, message: 'publish the key record first' };
+      if (v.code === 'grant-missing') return { ok: false, code: 'grant-missing', message: 'publish the author\'s grant to whoever signed it first' };
       const code = v.code === 'unsupported' ? 'unsupported' : 'invalid';
       const message = v.reason.startsWith(`${code}: `) ? v.reason.slice(code.length + 2) : v.reason;
       return { ok: false, code, message };
@@ -573,7 +622,7 @@ export class Store {
     const open = this.isOpen(e);
     if (!isSigned(e) && viewer === undefined && !open) return { ok: false, code: 'auth-required', message: 'records by nobody are taken from authenticated requests' };
     if (!isRootSigned(kind) && isSigned(e)) {
-      const accepts = acceptsRecord(this.keyState(e.author, e.key)!, e);
+      const accepts = takesRecord(e, evidence, (k) => this.definition(k));
       if (!accepts.ok) return { ok: false, code: accepts.code, message: accepts.reason };
     }
     const wait = hold === undefined && e.kind === SIGNING_KEY_KIND ? this.unsettled(e) : 0;
@@ -643,7 +692,7 @@ export class Store {
     const dropped: string[] = [];
     for (const { record: e } of this.backend.arrivedBy(now - Math.min(...keeps) * DAY_MS)) {
       // Another version of its address may have taken it along.
-      if (this.backend.get(e.id) === undefined || [SIGNING_KEY_KIND, HOMES_KIND].includes(e.kind) || this.isDeletion(e)) continue;
+      if (this.backend.get(e.id) === undefined || [SIGNING_KEY_KIND, GRANT_KIND, HOMES_KIND].includes(e.kind) || this.isDeletion(e)) continue;
       const d = this.definition(e.kind)!;
       const versions = isAddressable(e) ? this.versions(addressOf(e)) : [e];
       const keep = ruleFor(this.rules, currentOf(versions, d)!, d)?.keep;
@@ -678,7 +727,8 @@ export class Store {
       if (keys.some((k) => revocationOf(k) !== undefined)) continue;
       const arrived = keys.map((k) => Date.parse(this.backend.arrival(k.id)?.received ?? '') || 0);
       if (Math.max(used(author) ?? 0, ...arrived) >= before) continue;
-      if (this.hasOtherRecords(author, now)) continue;
+      // What they signed for someone else takes their key records too (01 §11).
+      if (this.hasOtherRecords(author, now) || this.signsForOthers(author, keys)) continue;
       const homes = this.versions(formatAddress(author, HOMES_KIND, ''));
       this.transaction(() => [...keys, ...homes].forEach((e) => this.remove(e)));
       dropped.push(author);
@@ -691,6 +741,13 @@ export class Store {
     for (const record of this.candidates({ author, kind: { $nin: [SIGNING_KEY_KIND, HOMES_KIND] } }, 'all', 'updated')) {
       if (record.author === author && record.kind !== SIGNING_KEY_KIND && record.kind !== HOMES_KIND) return true;
     }
+    return false;
+  }
+
+  /** Does the store hold a record that these keys of an identity signed for another (01 §11)? */
+  private signsForOthers(author: string, keys: AnkhRecord[]): boolean {
+    const slots = new Set(keys.map((k) => k.slot!));
+    for (const slot of slots) for (const e of this.candidates({ key: slot }, 'all', 'updated')) if (e.key === slot && e.author !== author) return true;
     return false;
   }
 
@@ -861,7 +918,7 @@ export class Store {
     if (isRootSigned(this.definition(e.kind))) return MULTICODEC_NAME[parseKey(rootOf(e.author)!).alg];
     const k = `${e.author} ${e.key}`;
     if (!this.algs.has(k)) {
-      const key = this.keyState(e.author, e.key)?.key;
+      const key = findKey(e.key, this.keysOf(e))?.key;
       if (key === undefined) return undefined;
       if (this.algs.size > 10_000) this.algs.clear();
       this.algs.set(k, MULTICODEC_NAME[parseKey(key).alg]);
@@ -914,7 +971,8 @@ export class Store {
   /** From when on what was received from the key that signed a record is undone, if its key record says. */
   private undoneSince(e: AnkhRecord): string | undefined {
     if (!isSigned(e) || isRootSigned(this.definition(e.kind))) return undefined;
-    const k = this.backend.current(formatAddress(e.author, SIGNING_KEY_KIND, e.key));
+    // The key may be another identity's than the author (01 §11).
+    const k = this.backend.current(formatAddress(e.author, SIGNING_KEY_KIND, e.key)) ?? currentOf(this.keysOf(e), this.definition(SIGNING_KEY_KIND)!);
     return k && sinceOf(k);
   }
 

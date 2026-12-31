@@ -617,6 +617,15 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-facts', fact('Signs for', v.person('author')), fact('Public key', v.plain('body/publicKey')), fact('Added', v.when('published', day))),
     ],
   },
+  grant: {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', h('span', { className: ['pv-tagged'] }, [icon('key'), v.part('body/scope', h('strong', v.text('body/scope').split('/').at(-1)!), { className: 'pv-title', note: 'The record has the address, which ends in the app’s name.' })])),
+      div('pv-rows', div('pv-row', v.person('body/to'), v.part('body/role', 'Release', { className: 'pv-badge', note: 'The record has a hash of what the role allows. Apps know a [usual role](kinds/app-release.md#who-may-release) by it.' }))),
+      v.part('body/allow', 'May publish releases of it.', { as: 'div' }),
+      div('pv-foot', h('span', { className: ['pv-by'] }, ['Granted by ', v.person('author')]), v.when('published', day)),
+    ],
+  },
   'encryption-key': {
     caption: 'As a signer might show it',
     draw: (v) => [

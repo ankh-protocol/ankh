@@ -2,7 +2,7 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
+  currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, GRANT_KIND, isForFilesAlone, isObject, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
   type Account, type AnkhRecord, type Bits, type FilesInfo, type KeepState, type Query, type RelayInfo,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
@@ -73,25 +73,77 @@ const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Cont
 /** Key records that were fetched, by their slots. */
 const keys = new Map<string, AnkhRecord>();
 
+/** The key of a grant's: from whom, and to whom. */
+const between = (author: string, to: string) => `${author} ${to}`;
+
 export class Relay {
   private readonly client: RelayClient;
+  /** The grants it has, by `between` (01 §11). */
+  private readonly grants = new Map<string, AnkhRecord[]>();
   constructor(url: string) {
     this.client = new RelayClient(url, bounded);
+  }
+
+  /** All records that match, however many pages they take, as they are: whoever uses them validates them. */
+  private async all(where: Query['where']): Promise<AnkhRecord[]> {
+    const found = new Map<string, AnkhRecord>();
+    let after: string | undefined;
+    do {
+      const { records, next } = await this.client.page({ where, limit: 100 }, after === undefined ? {} : { after });
+      const before = found.size;
+      for (const r of records) if (isObject(r)) found.set(r.id, r);
+      // A relay that goes on without giving any more is broken.
+      after = found.size > before ? next : undefined;
+    } while (after !== undefined);
+    return [...found.values()];
   }
 
   /** The records that match, the page's and those included with it, but for any that aren't valid. */
   async query(query: Query): Promise<AnkhRecord[]> {
     const { records, included } = await this.client.page(query);
     const all = [...records, ...included].filter((r) => isObject(r));
-    const lacking = [...new Set(all.map((r) => r.key).filter((k): k is string => typeof k === 'string' && !keys.has(k)))];
-    if (lacking.length) {
-      const found = await this.client.query({ where: { kind: SIGNING_KEY_KIND, slot: { $in: lacking } }, limit: 100 });
+    await this.gather(all);
+    return all.filter((r) => validateRecord(r, this.evidence(r)).valid);
+  }
+
+  /** Gets the records of these records' keys, and of those that someone else than the author signed, the grants (01 §11.2). */
+  private async gather(records: readonly AnkhRecord[]): Promise<void> {
+    const lacking = [...new Set(records.map((r) => r.key).filter((k): k is string => typeof k === 'string' && !keys.has(k)))];
+    for (let i = 0; i < lacking.length; i += 100) {
+      const found = await this.client.query({ where: { kind: SIGNING_KEY_KIND, slot: { $in: lacking.slice(i, i + 100) } }, limit: 100 });
       for (const k of found) if (isObject(k) && typeof k.slot === 'string' && lacking.includes(k.slot)) keys.set(k.slot, k);
     }
-    return all.filter((r) => {
-      const key = typeof r.key === 'string' ? keys.get(r.key) : undefined;
-      return validateRecord(r, key ? [key] : []).valid;
+    const pairs = records.flatMap((r) => {
+      const by = keys.get(r.key!)?.author;
+      return by === undefined || by === r.author || this.grants.has(between(r.author, by)) ? [] : [[r.author, by] as const];
     });
+    if (pairs.length === 0) return;
+    const more: AnkhRecord[] = [];
+    for (const [author, to] of new Map(pairs.map((p) => [between(...p), p])).values()) {
+      const found = (await this.all({ kind: GRANT_KIND, author, 'body.to': to })).filter((g) => g.kind === GRANT_KIND && g.author === author && isObject(g.body) && g.body.to === to);
+      this.grants.set(between(author, to), found);
+      more.push(...found);
+    }
+    await this.gather(more);
+  }
+
+  /** What was gathered that says whether a record's signer may sign it, each once. */
+  private evidence(r: AnkhRecord): AnkhRecord[] {
+    const found = new Set<AnkhRecord>();
+    const signer = (x: AnkhRecord): string | undefined => {
+      const key = typeof x.key === 'string' ? keys.get(x.key) : undefined;
+      if (key) found.add(key);
+      return key?.author;
+    };
+    const to = signer(r);
+    if (to === undefined || to === r.author) return [...found];
+    for (const g of this.grants.get(between(r.author, to)) ?? []) {
+      found.add(g);
+      const by = signer(g);
+      // Whoever made a grant was let by the author's own key, so it goes no further than that.
+      if (by !== undefined && by !== r.author) for (const h of this.grants.get(between(r.author, by)) ?? []) if (signer(h) === r.author) found.add(h);
+    }
+    return [...found];
   }
 
   /** The current version at an address. */

@@ -57,6 +57,74 @@
       "indexes": {}
     },
     {
+      "name": "grant (the spec's)",
+      "definition": {
+        "name": "grant",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "body.role",
+            "body.scope",
+            "body.to"
+          ]
+        },
+        "expires": "forbidden",
+        "deleters": [],
+        "body": {
+          "type": "object",
+          "fields": {
+            "to": {
+              "type": "identity",
+              "index": [
+                "exact"
+              ]
+            },
+            "role": {
+              "type": "cid",
+              "index": [
+                "exact"
+              ]
+            },
+            "allow": {
+              "type": "array",
+              "of": {
+                "type": "filter",
+                "max": 1024
+              },
+              "min": 1,
+              "max": 8
+            },
+            "scope": {
+              "type": "address",
+              "index": [
+                "exact"
+              ]
+            },
+            "ended": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "to",
+            "role",
+            "allow"
+          ]
+        }
+      },
+      "id": "bafkreidle5x5wpjpvxm64b662jzh5nr75lvzoks5eyt3cndftxhhpfizua",
+      "indexes": {
+        "body.to": [
+          "exact"
+        ],
+        "body.role": [
+          "exact"
+        ],
+        "body.scope": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "encryption-key (the spec's)",
       "definition": {
         "name": "encryption-key",

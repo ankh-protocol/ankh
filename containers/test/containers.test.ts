@@ -12,8 +12,8 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  CONTAINER_IMAGE_KIND, createKeyRecord, createRecord, digestOf, formatAddress, formatLink, HOMES_KIND, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, publishRequest, rawCid, standardKinds, timestamp,
-  type AnkhRecord, type ImageRef,
+  CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, createKeyRecord, createRecord, digestOf, formatAddress, formatLink, GRANT_DEFINITION, GRANT_KIND, HOMES_KIND, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, publishRequest, rawCid, roleOf, slotFrom, standardKinds, timestamp,
+  type AnkhRecord, type ImageRef, type Signer,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
 import { Servers } from './servers.ts';
@@ -130,6 +130,19 @@ test('what is pushed is what is pulled, byte for byte', async () => {
     { mediaType: amd64.mediaType, digest: amd64.digest, size: amd64.size, annotations: { 'org.opencontainers.image.ref.name': 'localhost/lantern:1.0' } },
   ]);
   assert.doesNotMatch((await run('pull', address, 'pulled')).err, /Fetching/, 'it has it all');
+});
+
+test('an image that someone else signed is pulled if its author lets them (01 §11)', async () => {
+  const ivy = makeIdentity('containers/ivy');
+  const now = timestamp(Date.now());
+  const by = (o: { by?: string; signer: Signer; kind: string; body: AnkhRecord['body'] }, d: typeof GRANT_DEFINITION) =>
+    createRecord({ author: heidi.identity, published: now, updated: now, slot: slotFrom(d, { author: heidi.identity, body: o.body })!, bits: { hashwx: 8 }, ...o });
+  const allow = [{ kind: CONTAINER_IMAGE_KIND, 'body.tag': 'nightly' }];
+  await send(relayPort, createKeyRecord({ root: ivy.root, key: ivy.signing(0).key, updated: now, bits: { hashwx: 8 } }));
+  await send(relayPort, by({ signer: heidi.signing(0), kind: GRANT_KIND, body: { to: ivy.identity, role: roleOf(allow), allow } }, GRANT_DEFINITION));
+  const image = by({ by: ivy.identity, signer: ivy.signing(0), kind: CONTAINER_IMAGE_KIND, body: { ...(await stored('1.0')).body, name: 'candle', tag: 'nightly' } }, CONTAINER_IMAGE_DEFINITION);
+  await send(relayPort, image);
+  assert.equal((await run('pull', formatAddress(heidi.identity, CONTAINER_IMAGE_KIND, image.slot!), 'nightly')).out, amd64.digest);
 });
 
 test('a tag moves to another image, of which only what is new is sent and fetched', async () => {

@@ -442,6 +442,13 @@ export const FACTS: Record<SignName, Facts> = {
       'Sekhmet, the goddess with a lion’s head, is “the powerful one”.',
     ],
   },
+  S45: {
+    read: 'Read nekhekh: “flail”.',
+    facts: [
+      'Kings held one with a crook, as the god Osiris does.',
+      'Tutankhamun, who became king as a child, had a crook and flail of a child’s size in his tomb.',
+    ],
+  },
   U13: {
     read: 'Read heb: “to plough”. Also peret: “seed”.',
     facts: [

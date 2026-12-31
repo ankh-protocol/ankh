@@ -54,6 +54,17 @@ version, and whoever knows both knows its address.
 its `app` is no release of that app. Clients MUST ignore it. Whoever builds
 someone else's app publishes an app of their own.
 
+### Who may release
+
+Its author can let someone else sign releases, with a [Grant](grant.md) whose `scope` is the
+app, and whose `allow` is:
+
+```json grant.body.allow
+[{ "kind": "<app-release>", "body.app": "$scope" }]
+```
+
+The release's `author` is still the app's, and its `key` says who signed it.
+
 ## Files
 
 | Member | Type | Required | Meaning |

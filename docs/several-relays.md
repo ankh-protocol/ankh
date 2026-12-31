@@ -345,7 +345,7 @@ record in a queue until each relay it goes to has taken it
 ([11 §3](../spec/11-homes.md#3-publishing)). Comparing finds what the queue lost, or
 what the relay did.
 
-Publish key records first, then deletions, then the rest
+Publish key records first, then grants, then deletions, then the rest
 ([07 §2](../spec/07-relays.md#2-publishing-records)):
 
 | Answer | Do |
@@ -353,6 +353,7 @@ Publish key records first, then deletions, then the rest
 | Stored, or `duplicate` | Take it off the queue |
 | `deleted` | Get the deletion (§3), check it, and delete the app's copy too |
 | `key-missing` | Publish the key record, and send it again |
+| `grant-missing` | Publish the grant that lets its signer sign it ([01 §11](../spec/01-keys.md#11-grants)), and send it again |
 | `rate-limited`, or `503` | Wait as long as `Retry-After` says |
 | `refused`, `restricted`, `too-large` | Don't send it there again. Count it as the relay's when comparing. If the relay is a home, tell the user |
 
