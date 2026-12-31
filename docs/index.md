@@ -109,7 +109,7 @@ What a field may hold ([03 §5](../spec/03-definitions.md#5-types)).
 | `cid` | Any CID | [03 §5.8](../spec/03-definitions.md#58-cid) |
 | `ciphertext` | Something encrypted, its type in it | [03 §5.18](../spec/03-definitions.md#518-ciphertext) |
 | `encrypted` | A value only the record's author can open | [03 §5.19](../spec/03-definitions.md#519-encrypted) |
-| `filter` | A query's `where` | [03 §5.17](../spec/03-definitions.md#517-filter) |
+| `filter` | Conditions on a record | [03 §5.17](../spec/03-definitions.md#517-filter) |
 | `id` | A record's id | [03 §5.6](../spec/03-definitions.md#56-id) |
 | `identity` | A DID | [03 §5.5](../spec/03-definitions.md#55-identity) |
 | `integer` | A whole number from 0 | [03 §5.2](../spec/03-definitions.md#52-integer) |
@@ -165,7 +165,8 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 
 ## Operators
 
-In filters ([08 §2](../spec/08-queries.md#2-filters)).
+In a query's filters ([08 §2](../spec/08-queries.md#2-filters)). A field of type `filter`
+has some of them ([03 §5.17](../spec/03-definitions.md#517-filter)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |

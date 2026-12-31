@@ -243,7 +243,7 @@ interface Check {
   /** The subqueries so far, as canonical JSON: the same one again counts once (10 §1.2). */
   subqueries: Set<string>;
   conditions: { count: number };
-  /** A filter on one record by itself (03 §5.17): no `$text`, `$autocomplete`, subqueries or `meta` but `meta.deletes`. */
+  /** A field of type `filter` (03 §5.17): no `$not`, `$elemMatch`, `$text`, `$autocomplete`, subqueries or `meta` but `meta.deletes`. */
   standalone?: boolean;
 }
 
@@ -295,12 +295,14 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         if (typeof v !== 'boolean') fail('invalid', `${field}: $exists takes true or false`);
         break;
       case '$not':
+        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $not`);
         if (!isObject(v) || Object.keys(v).length === 0 || !Object.keys(v).every((k) => k.startsWith('$'))) {
           fail('invalid', `${field}: $not takes an object of operators`);
         }
         checkOperators(field, v, c, inElement);
         break;
       case '$elemMatch':
+        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $elemMatch`);
         if (!isObject(v)) fail('invalid', `${field}: $elemMatch takes a filter`);
         if (Object.keys(v).every((k) => k.startsWith('$') && !LOGIC.has(k))) checkOperators(field, v, c, true);
         else checkFilter(v, c, true);
@@ -519,10 +521,10 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
 }
 
 /**
- * Validate a filter on one record by itself (03 §5.17), as a key record's
- * `allow` is (01 §4.1): a query's `where` without `$text`, `$autocomplete`,
- * subqueries or `meta` but `meta.deletes`, which a verifier decides from the
- * record and its kind's definition. Throws `invalid:`.
+ * Validate a field of type `filter` (03 §5.17), as a key record's `allow` is
+ * (01 §4.1): conditions on one record, which a verifier decides from it and
+ * its kind's definition. What it may have is final, and only what 03 §5.17
+ * lists, whatever a query's `where` may have. Throws `invalid:`.
  */
 export function checkRecordFilter(f: unknown): Filter {
   checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, subqueries: new Set(), conditions: { count: 0 }, standalone: true }, false, true);

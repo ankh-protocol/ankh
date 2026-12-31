@@ -114,8 +114,11 @@ test('a key can be limited to records that name one client (02 §2.9)', () => {
   assert.equal(by(formatAddress(app.identity, K.essay, 'torch')), false);
 });
 
-test('allow is a filter on one record: no $text, $autocomplete or subqueries, at most 8,192 bytes', () => {
+test('allow is a filter on one record: no $not, $elemMatch, $text, $autocomplete or subqueries, at most 8,192 bytes', () => {
   assert.doesNotThrow(withAllow({ kind: K.note, expires: { $exists: false } }));
+  assert.throws(withAllow({ 'body.topics': { $not: { $eq: 'news' } } }), /no \$not/);
+  assert.throws(withAllow({ 'body.topics': { $elemMatch: { $eq: 'chess' } } }), /no \$elemMatch/);
+  assert.throws(withAllow({ $or: [{ kind: K.note }, { 'body.topics': { $not: { $only: ['chess'] } } }] }), /no \$not/);
   assert.throws(withAllow({ $text: 'chess' }), /no \$text/);
   assert.throws(withAllow({ 'body.topics': { $autocomplete: 'che' } }), /no \$autocomplete/);
   assert.throws(withAllow({ author: { $in: { $from: { kind: K.follow }, $select: 'body.subject' } } }), /no subqueries/);

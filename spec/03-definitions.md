@@ -318,7 +318,7 @@ and what that type takes.
 | `map` (§5.14) | any members, of one type | `of`*, `max` |
 | `ref` (§5.15) | what a named type holds | `to`* |
 | `union` (§5.16) | one of several objects | `variants`* |
-| `filter` (§5.17) | a query's `where` | `max` |
+| `filter` (§5.17) | conditions on a record | `max` |
 | `ciphertext` (§5.18) | something encrypted, in a way of the kind's own | |
 | `encrypted` (§5.19) | a value only the author can open | `of`*, `key`* |
 | `sealed` (§5.20) | a signed record only one identity can open | `to`*, `key`*, `kind` |
@@ -491,12 +491,60 @@ holds `{ "variant": "poll", "options": ["tea", "coffee"] }`.
 "allow": { "type": "filter", "max": 8192 }
 ```
 
-A query's `where` ([08 §2](08-queries.md#2-filters)) on one record by itself,
-so without `$text`, `$autocomplete`, subqueries, or `meta` but `meta.deletes`. It's
-decided from the record and its definition alone, indexed or not. `max` is its
-canonical size in bytes. Key records use it to limit keys
+Conditions on one record. Key records use it to limit keys
 ([01 §4.1](01-keys.md#41-limited-keys)), and relays to say what they take
-([10 §1.1](10-policy.md#11-which-records-it-takes)).
+([10 §1.1](10-policy.md#11-which-records-it-takes)). `max` is its canonical size in
+bytes.
+
+It's written as a query's `where` is ([08 §2](08-queries.md#2-filters)), with fewer
+operators. But **what it means is all here**, and no change to queries changes it, as
+whether a record is valid can depend on it. It's decided from the record and its kind's
+definition alone, whatever the kind indexes.
+
+**A filter is an object.** Each member is one of these, and a record matches if all of
+them hold, so `{}` matches every record:
+
+| Member | Holds if |
+| --- | --- |
+| A path, with a value | it equals the value, as with `$eq` |
+| A path, with an object of at least one operator | every operator holds |
+| `$and`, with an array of at least one filter | all of them match |
+| `$or`, with an array of at least one filter | any of them matches |
+
+**A path** is one of:
+
+- A member of the record but `body`, `sig` and `work`. A regular record's `updated` is its
+  `published`.
+- `body.` and the names of fields, joined by dots. One through an array of objects
+  reaches each of them.
+- `meta.deletes`, what the record deletes ([02 §4.6](02-records.md#46-metadeletes)).
+
+What's at a path is one value or several: an array is its elements. A path with nothing there, an
+empty array or `null` has no values.
+
+| Operator | Holds if |
+| --- | --- |
+| `$eq` | a value equals this |
+| `$ne` | no value equals this |
+| `$in` | a value equals one of this array |
+| `$nin` | no value equals any of this array |
+| `$all` | each of this array, which isn't empty, equals a value |
+| `$only` | there are values, and each equals one of this array |
+| `$gt`, `$gte`, `$lt`, `$lte` | a value is greater than this, greater or equal, less, or less or equal |
+| `$exists` | there are values, with `true`; there are none, with `false` |
+
+- What they compare with is a string, an integer or a boolean, and only equals one of its
+  own type. `published`, `updated` and `expires` take only timestamps
+  ([05 §7](05-encoding.md#7-timestamps)).
+- `$gt`, `$gte`, `$lt` and `$lte` take no booleans, and compare integers by value, and strings by
+  code point. A value of the other type doesn't match. Those on one path in
+  one object must all hold for one value: `[5, 25]` doesn't match
+  `{"$gte": 10, "$lte": 20}`.
+- `$all` and `$only` go only on paths in the body and `meta.deletes`, as the others
+  have one value.
+
+**Anything else is invalid**, any other operator too, such as a query's `$not`,
+`$elemMatch`, `$text` and `$autocomplete`, and a subquery.
 
 ### 5.18 `ciphertext`
 

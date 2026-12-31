@@ -282,8 +282,9 @@ key signs must match it**
   them is refused everywhere.
 - Who makes or holds the key makes no difference. A signer can keep one for
   each of its uses, and a bot or a chess app can sign on its own.
-- The limits are written in the query filter language, so there is no new
-  language and the code already exists.
+- The limits are written as a query's filters are, so there is no new
+  language to learn and the code already exists
+  ([A filter in a record](#a-filter-in-a-record-isnt-a-query)).
 - The key record's slot is the CID of its author, `allow` and key. Every version
   therefore has the same limits, and no relay can see looser ones.
 - It's one filter, as in a query. `$or` says that a key may do several things, and
@@ -1126,6 +1127,26 @@ version adds to the schema**
   unsupported where they're not known, and index modes, which are skipped.
 
 The cost: what's missing at release stays missing.
+
+### A filter in a record isn't a query
+
+**The type `filter` is written as a query's `where` is, but defined by itself, with fewer
+operators** ([03 §5.17](../spec/03-definitions.md#517-filter)).
+
+- A query is asked, answered and gone. A key's `allow` says which records are valid, for as
+  long as they exist. If it were defined as whatever a query is, queries could never
+  change, or old records would become valid or invalid with them.
+- **No `$not` or `$elemMatch`.** Every implementation has to decide a filter
+  the same way, or they disagree on whether a signature counts, so there's as little of it as
+  does the job. `$ne`, `$nin` and `$exists` say what a key may not do. `$not` around
+  `$elemMatch` also matches a record with no values, and so gives away more than it seems to,
+  which is why there's [`$only`](#queries-modeled-on-mongodbs).
+- An operator that isn't there is invalid, as in all of a definition's types. So a mistake
+  in a key's limits is found when it's made.
+
+The costs: a key can't be limited by several fields of one object in an array. Some rules are
+written twice, here and for queries. And the operators are final, as older software
+would take a key with a new one for invalid.
 
 ## Versions and deletion
 
@@ -2462,7 +2483,7 @@ Rejected:
 - What a relay asks depends on the record: its kind, its author, its topic. A
   member for each, as `kinds`, or work by kind,
   can't be combined, and each new policy would need another.
-- Clients and signers have the filters already, for a key's `allow`, which are
+- Clients and signers have these filters already, for a key's `allow`. They're
   decided from the record alone. So a client knows before it mines or signs.
 - The first match decides, so there's nothing to combine, and exceptions go
   above what they're exceptions to.

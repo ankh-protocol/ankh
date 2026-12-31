@@ -19,6 +19,8 @@ interface In {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+/** Is this a query's filter, or one in a record (03 §5.17)? They're written the same way. */
+const isFilter = (s: Schema) => s.ref === 'filter' || s.ref === 'record-filter';
 
 export class Explainer {
   readonly tips: Tips = new Map();
@@ -106,12 +108,12 @@ export class Explainer {
   /** What a schema takes, in a few words. */
   private typeOf(schema: Schema): string {
     const s = this.resolve(schema);
-    if (s.ref && !['condition', 'operators', 'filter'].includes(String(s.ref)) && this.docs.schemas[String(s.ref)]!.title) {
+    if (s.ref && !['condition', 'operators', 'filter', 'record-filter'].includes(String(s.ref)) && this.docs.schemas[String(s.ref)]!.title) {
       const title = this.docs.schemas[String(s.ref)]!.title!;
       return /^[A-Z][a-z]/.test(title) ? title.toLowerCase() : title;
     }
     if (s.title && s.type === 'string') return s.title;
-    if (s.ref === 'filter') return 'filter';
+    if (isFilter(s)) return 'filter';
     if (s.type === 'array') return `array of ${this.typeOf(s.items!)}`.replace(/of (string|integer|filter|path|CID|record|kind definition|include|rule|challenge|permission|identity)$/, (_, t: string) => `of ${t === 'identity' ? 'identities' : `${t}s`}`);
     if (s.anyOf) {
       const types = [...new Set(s.anyOf.map((x) => this.typeOf(x)))];
@@ -130,14 +132,14 @@ export class Explainer {
   private schema(v: Value | undefined, given: Schema, within: In, key?: Tip): void {
     if (!v) return;
     let s = this.resolve(given);
-    if (s.ref === 'filter') return this.filter(v, within, key);
+    if (isFilter(s)) return this.filter(v, within, key);
     if (s.ref === 'type') return this.type(v, within, [], key);
     if (s.ref === 'definition') return this.definition(v, s);
     // By what the value looks like, but keeping what's said of the whole.
     if (s.anyOf && !s.properties && !(v.type === 'scalar' && s.oneOf)) {
       const found = this.pick(v, s.anyOf);
       if (found) s = { ...this.resolve(found), ...(v.type === 'object' ? {} : { description: s.description, externalDocs: s.externalDocs }) };
-      if (s.ref === 'filter') return this.filter(v, within, key);
+      if (isFilter(s)) return this.filter(v, within, key);
     }
     if (v.type === 'array') return v.items.forEach((x) => this.schema(x, s.items ?? {}, within, key));
     if (v.type !== 'object') return this.scalar(v, s, within, key);

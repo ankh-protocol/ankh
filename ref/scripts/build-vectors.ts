@@ -1001,6 +1001,8 @@ function keyVectors() {
     { name: 'a statement by the chess key, a kind its allow doesn\'t name: invalid', record: chessNote(443_000, ['chess'], K.statement) },
     { name: 'a key record: valid, signed by the root', record: laptopRenewed },
     { name: 'the chess key\'s key record, its slot the CID of its allow and key: valid', record: chessKey },
+    { name: 'a key record whose allow has $not, which a query has and a filter in a record doesn\'t (03 §5.17): invalid', record: heidi.issue(4, { at: 3_000, allow: { kind: K.note, 'body.topics': { $not: { $eq: 'news' } } } }) },
+    { name: 'a key record whose allow has $elemMatch, the same: invalid', record: heidi.issue(4, { at: 3_000, allow: { kind: K.note, 'body.topics': { $elemMatch: { $eq: 'chess' } } } }) },
     { name: 'another identity: valid', record: ivyPost },
     { name: 'a deletion naming someone else\'s address: invalid', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'an offer priced 1200: valid', record: addressable(1, { at: 610_000, kind: K.offer, slot: 'bike', body: { title: 'A bike', price: 1200 } }) },

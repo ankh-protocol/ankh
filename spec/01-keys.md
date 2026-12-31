@@ -162,10 +162,8 @@ record, and it can't be deleted, so that is for the owner's signer to remember.
 `allow` limits what a key can sign. Anything can hold such a key: a device, a
 signer ([12](12-signers.md)), an app, a bot or a server.
 
-- It's one filter, ≤ 8,192 bytes canonical, in `where` syntax
-  ([08 §2](08-queries.md#2-filters)), decided from the record and its
-  definition alone: no `$text`, `$autocomplete`, subqueries, or `meta` but
-  `meta.deletes`.
+- It's one `filter` ([03 §5.17](03-definitions.md#517-filter)), ≤ 8,192 bytes
+  canonical, decided from the record and its definition alone.
 - A record signed with the key is **valid only if the filter matches it.**
 - For several things, each with conditions of its own, it has an `$or`.
 

@@ -3681,7 +3681,7 @@
               },
               {
                 "const": "filter",
-                "description": "A query’s `where`.",
+                "description": "Conditions on a record.",
                 "externalDocs": {
                   "description": "03 §5.17",
                   "url": "../../spec/03-definitions.md#517-filter"
@@ -4252,56 +4252,6 @@
               "url": "../../spec/08-queries.md#2-filters"
             }
           },
-          "$in": {
-            "anyOf": [
-              {
-                "type": "array",
-                "items": {
-                  "type": [
-                    "string",
-                    "integer",
-                    "boolean"
-                  ]
-                }
-              },
-              {
-                "$ref": "#/components/schemas/subquery"
-              },
-              {
-                "$ref": "#/components/schemas/page-values"
-              }
-            ],
-            "description": "Equals one of these.",
-            "externalDocs": {
-              "description": "08 §2",
-              "url": "../../spec/08-queries.md#2-filters"
-            }
-          },
-          "$nin": {
-            "anyOf": [
-              {
-                "type": "array",
-                "items": {
-                  "type": [
-                    "string",
-                    "integer",
-                    "boolean"
-                  ]
-                }
-              },
-              {
-                "$ref": "#/components/schemas/subquery"
-              },
-              {
-                "$ref": "#/components/schemas/page-values"
-              }
-            ],
-            "description": "Equals none of these, or is absent.",
-            "externalDocs": {
-              "description": "08 §2",
-              "url": "../../spec/08-queries.md#2-filters"
-            }
-          },
           "$all": {
             "type": "array",
             "items": {
@@ -4384,6 +4334,56 @@
               "url": "../../spec/08-queries.md#2-filters"
             }
           },
+          "$in": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "boolean"
+                  ]
+                }
+              },
+              {
+                "$ref": "#/components/schemas/subquery"
+              },
+              {
+                "$ref": "#/components/schemas/page-values"
+              }
+            ],
+            "description": "Equals one of these.",
+            "externalDocs": {
+              "description": "08 §2",
+              "url": "../../spec/08-queries.md#2-filters"
+            }
+          },
+          "$nin": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "boolean"
+                  ]
+                }
+              },
+              {
+                "$ref": "#/components/schemas/subquery"
+              },
+              {
+                "$ref": "#/components/schemas/page-values"
+              }
+            ],
+            "description": "Equals none of these, or is absent.",
+            "externalDocs": {
+              "description": "08 §2",
+              "url": "../../spec/08-queries.md#2-filters"
+            }
+          },
           "$elemMatch": {
             "anyOf": [
               {
@@ -4421,6 +4421,221 @@
         "externalDocs": {
           "description": "08 §2",
           "url": "../../spec/08-queries.md#2-filters"
+        }
+      },
+      "record-filter": {
+        "title": "Filter on a record",
+        "type": "object",
+        "properties": {
+          "$and": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/record-filter"
+            },
+            "minItems": 1,
+            "description": "Matches every one of these filters.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$or": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/record-filter"
+            },
+            "minItems": 1,
+            "description": "Matches at least one of these filters.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          }
+        },
+        "patternProperties": {
+          "^[^$]": {
+            "$ref": "#/components/schemas/record-condition"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Conditions on one record, by path, decided from it alone. It matches if all of them do.",
+        "externalDocs": {
+          "description": "03 §5.17",
+          "url": "../../spec/03-definitions.md#517-filter"
+        }
+      },
+      "record-condition": {
+        "title": "Condition on a record",
+        "anyOf": [
+          {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "description": "The value it must equal.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          {
+            "$ref": "#/components/schemas/record-operators"
+          }
+        ],
+        "description": "What must be there: a value, or operators.",
+        "externalDocs": {
+          "description": "03 §5.17",
+          "url": "../../spec/03-definitions.md#517-filter"
+        }
+      },
+      "record-operators": {
+        "title": "Operators on a record",
+        "type": "object",
+        "properties": {
+          "$eq": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "description": "Equals this.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$ne": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ],
+            "description": "Doesn’t equal this, or is absent.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$all": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "description": "Is an array with every one of these.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$only": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "description": "Has values, all of them among these.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$gt": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Is greater than this.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$gte": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Is this or greater.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$lt": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Is less than this.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$lte": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Is this or less.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$exists": {
+            "type": "boolean",
+            "description": "Is there (`true`), or isn’t (`false`).",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$in": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "description": "Equals one of these.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          },
+          "$nin": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "description": "Equals none of these, or is absent.",
+            "externalDocs": {
+              "description": "03 §5.17",
+              "url": "../../spec/03-definitions.md#517-filter"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "What a value must be. All of them apply.",
+        "externalDocs": {
+          "description": "03 §5.17",
+          "url": "../../spec/03-definitions.md#517-filter"
         }
       },
       "subquery": {
@@ -5851,7 +6066,7 @@
         "type": "object",
         "properties": {
           "where": {
-            "$ref": "#/components/schemas/filter",
+            "$ref": "#/components/schemas/record-filter",
             "description": "The records it’s for.",
             "externalDocs": {
               "description": "10 §1.1",
@@ -7123,7 +7338,7 @@
                     }
                   },
                   "allow": {
-                    "$ref": "#/components/schemas/filter",
+                    "$ref": "#/components/schemas/record-filter",
                     "description": "What the key may sign: records that match this.",
                     "externalDocs": {
                       "description": "01 §4.1",
@@ -7207,7 +7422,7 @@
                     }
                   },
                   "allow": {
-                    "$ref": "#/components/schemas/filter",
+                    "$ref": "#/components/schemas/record-filter",
                     "description": "What the key may sign: records that match this.",
                     "externalDocs": {
                       "description": "01 §4.1",

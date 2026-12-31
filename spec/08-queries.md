@@ -55,7 +55,9 @@ specification doesn't define, and that the relay doesn't give or doesn't mark wi
 element. `<post>` means the kind named `post`.
 
 Members are ANDed. A scalar means equality; an object applies
-operators. This section, not MongoDB, defines the semantics.
+operators. This section, not MongoDB, defines the semantics. A field of type `filter` is
+written the same way, with fewer operators, and is defined by itself
+([03 §5.17](03-definitions.md#517-filter)).
 
 | Operator | Field… |
 | --- | --- |

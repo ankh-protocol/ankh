@@ -233,7 +233,7 @@ export const TYPE_WORDS: Record<string, [string, string]> = {
   map: ['An object with any members, all of one type.', '03 §5.14'],
   ref: ['Whatever the type of that name in `types` holds.', '03 §5.15'],
   union: ['One of several types.', '03 §5.16'],
-  filter: ['A query’s `where`.', '03 §5.17'],
+  filter: ['Conditions on a record.', '03 §5.17'],
   ciphertext: ['Something encrypted, with the type of its cipher inside it.', '03 §5.18'],
   encrypted: ['A value that only the record’s author can open.', '03 §5.19'],
   sealed: ['A signed record that only one identity can open.', '03 §5.20'],
@@ -348,6 +348,18 @@ const FIELDS = say(map({ type: 'integer', oneOf: [{ const: 1, description: 'Send
 const strings = (more: Schema = {}) => list(str, more);
 
 const set = (what: string, at = '08 §2') => say({ anyOf: [list(scalar), ref('subquery'), ref('page-values')] }, what, at);
+/** The operators that a query's filters and a field of type `filter` both have, but for `$in` and `$nin`, which take a subquery only in a query. */
+const COMPARISONS = (at: string): Record<string, Schema> => ({
+  '$eq?': say(scalar, 'Equals this.', at),
+  '$ne?': say(scalar, 'Doesn’t equal this, or is absent.', at),
+  '$all?': say(list(scalar), 'Is an array with every one of these.', at),
+  '$only?': say(list(scalar), 'Has values, all of them among these.', at),
+  '$gt?': say({ type: ['string', 'integer'] }, 'Is greater than this.', at),
+  '$gte?': say({ type: ['string', 'integer'] }, 'Is this or greater.', at),
+  '$lt?': say({ type: ['string', 'integer'] }, 'Is less than this.', at),
+  '$lte?': say({ type: ['string', 'integer'] }, 'Is this or less.', at),
+  '$exists?': say(bool, 'Is there (`true`), or isn’t (`false`).', at),
+});
 const QUERIES: Record<string, Schema> = {
   query: {
     title: 'Query',
@@ -406,23 +418,49 @@ const QUERIES: Record<string, Schema> = {
   operators: {
     title: 'Operators',
     ...obj({
-      '$eq?': say(scalar, 'Equals this.', '08 §2'),
-      '$ne?': say(scalar, 'Doesn’t equal this, or is absent.', '08 §2'),
+      ...COMPARISONS('08 §2'),
       '$in?': set('Equals one of these.'),
       '$nin?': set('Equals none of these, or is absent.'),
-      '$all?': say(list(scalar), 'Is an array with every one of these.', '08 §2'),
-      '$only?': say(list(scalar), 'Has values, all of them among these.', '08 §2'),
-      '$gt?': say({ type: ['string', 'integer'] }, 'Is greater than this.', '08 §2'),
-      '$gte?': say({ type: ['string', 'integer'] }, 'Is this or greater.', '08 §2'),
-      '$lt?': say({ type: ['string', 'integer'] }, 'Is less than this.', '08 §2'),
-      '$lte?': say({ type: ['string', 'integer'] }, 'Is this or less.', '08 §2'),
-      '$exists?': say(bool, 'Is there (`true`), or isn’t (`false`).', '08 §2'),
       '$elemMatch?': say({ anyOf: [ref('operators'), ref('filter')] }, 'Is an array with one element that matches this.', '08 §2'),
       '$not?': say(ref('operators'), 'Doesn’t match these operators.', '08 §2'),
       '$autocomplete?': say(str, 'Has a word that starts with this.', '08 §2'),
     }),
     description: 'What a value must be. All of them apply.',
     at: '08 §2',
+  },
+  'record-filter': {
+    title: 'Filter on a record',
+    type: 'object',
+    properties: {
+      $and: say(list(ref('record-filter'), { minItems: 1 }), 'Matches every one of these filters.', '03 §5.17'),
+      $or: say(list(ref('record-filter'), { minItems: 1 }), 'Matches at least one of these filters.', '03 §5.17'),
+    },
+    patternProperties: { '^[^$]': ref('record-condition') },
+    additionalProperties: false,
+    description: 'Conditions on one record, by path, decided from it alone. It matches if all of them do.',
+    at: '03 §5.17',
+  },
+  'record-condition': {
+    title: 'Condition on a record',
+    anyOf: [
+      { ...scalar, description: 'The value it must equal.', at: '03 §5.17' },
+      ref('record-operators'),
+    ],
+    description: 'What must be there: a value, or operators.',
+    at: '03 §5.17',
+  },
+  'record-operators': {
+    title: 'Operators on a record',
+    ...obj(
+      {
+        ...COMPARISONS('03 §5.17'),
+        '$in?': say(list(scalar), 'Equals one of these.', '03 §5.17'),
+        '$nin?': say(list(scalar), 'Equals none of these, or is absent.', '03 §5.17'),
+      },
+      { minProperties: 1 },
+    ),
+    description: 'What a value must be. All of them apply.',
+    at: '03 §5.17',
   },
   subquery: {
     title: 'Subquery',
@@ -742,7 +780,7 @@ const RELAYS: Record<string, Schema> = {
     title: 'Rule',
     ...obj(
       {
-        where: say(ref('filter'), 'The records it’s for.', '10 §1.1'),
+        where: say(ref('record-filter'), 'The records it’s for.', '10 §1.1'),
         'restricted?': say(bool, 'Whether it takes them only from authors it lets in.', '10 §1.1'),
         'work?': WORK('a record'),
         'maxBytes?': say({ ...int, default: MAX_RECORD_BYTES }, 'The largest it takes, in bytes. 65,536 if absent.', '10 §1.1'),
@@ -905,7 +943,7 @@ const FILES: Record<string, Schema> = {
 const IDENTITY = say(ref('identity'), 'Which of the identities the client holds to use.', '12 §1');
 const DEFS = say(list(ref('definition')), 'The definitions of the kinds the request takes.', '12 §2.3');
 const PUBLIC_KEY = say(ref('key'), 'The signing key.', '12 §3.6');
-const ALLOW = say(ref('filter'), 'What the key may sign: records that match this.', '01 §4.1');
+const ALLOW = say(ref('record-filter'), 'What the key may sign: records that match this.', '01 §4.1');
 const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '12 §3.10');
 
 const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {

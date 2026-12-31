@@ -2,7 +2,7 @@
 
 What a relay may choose: whom it lets in, which records it takes,
 what it asks for them, how long it keeps them, and its limits. Its information document says
-it beforehand, in the filters queries use. **Challenges** ask for work, or
+it beforehand, in filters on a record. **Challenges** ask for work, or
 whatever a page can ask for, from identities rather than addresses.
 
 ```diagram policy
@@ -94,7 +94,7 @@ matches it, and by no other. If none does, the relay refuses it, as `refused`.
 
 | Member | Meaning | Absent |
 | --- | --- | --- |
-| `where` | A filter on one record ([03 §5.17](03-definitions.md#517-filter)) | required |
+| `where` | A `filter` ([03 §5.17](03-definitions.md#517-filter)) | required |
 | `restricted` | Whether only from authors it lets in; others get `restricted`. Of a record by nobody, who sends it ([07 §2](07-relays.md#2-publishing-records)) | `false` |
 | `work` | The least work the record needs (§4), in bits by algorithm ([02 §7](02-records.md#7-proof-of-work)), at least one | none |
 | `maxBytes` | The largest, as `meta.bytes`; over it, `too-large`. It may be more than 65,536, or less | 65,536 |
