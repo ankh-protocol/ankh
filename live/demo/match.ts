@@ -82,7 +82,7 @@ export class Match {
   }
 
   static async enter(person: Person, secret: string, hooks: Hooks, transports?: Transport[]): Promise<Match> {
-    const { carrier } = await joinChannel(person.relay.url, secret, { auth: person.auth(), transports });
+    const { carrier } = await joinChannel(person.relay.url, secret, { auth: await person.auth(), transports });
     const match = new Match(person, secret, (o) => new LiveSession({ secret, carrier, sign: person.sign, keyRecords: keyRecordsAt(person.relay), ...o }), hooks);
     carrier.onclose = (reason) => hooks.onend?.(reason);
     match.session.publish(BASE);

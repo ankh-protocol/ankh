@@ -28,6 +28,8 @@ npm run measure:loss # what a bad network does to each transport (Linux, with tc
   is without it, to compare. Most proxies and tunnels don't pass WebTransport on: UDP port 8791
   has to be reached itself, at what `--transport-url https://…:8791` says, with `--host 0.0.0.0`.
   With `--relay-url` alone, it's over WebSockets.
+- `npm start -- --relay https://relay.example.com` plays over a relay that's there already, if it has
+  live channels, and runs none. Matches, names and results are then records on that relay.
 
 ## Over the network
 

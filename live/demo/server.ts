@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The demo: a relay with live channels, whose records are in memory, and its
-// page. Browsers run the same TypeScript as Node, with its types taken out.
+// The demo: its page, and a relay with live channels, whose records are in
+// memory, unless it's told of another. Browsers run the same TypeScript as Node, with its types taken out.
 
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -31,7 +31,8 @@ const freePort = (host: string) =>
     });
   });
 
-export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0.1', relayUrl = undefined as string | undefined, transportUrl = undefined as string | undefined } = {}) {
+/** The demo's own relay, and WebTransport for it. */
+async function startRelay({ relayPort, host, relayUrl, transportUrl }: { relayPort: number; host: string; relayUrl?: string; transportUrl?: string }) {
   const at = relayPort || (await freePort(host));
   const relay = createRelay({
     host,
@@ -47,6 +48,18 @@ export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0
   await relay.listen();
   // The same port as the relay's, but of UDP. Where the relay is reached at another URL, it's only there if it's said where.
   const transport = relayUrl !== undefined && transportUrl === undefined ? undefined : await serveTransport(relay.live!, { port: at, host, url: transportUrl });
+  return {
+    url: relay.config.url,
+    close: async () => {
+      transport?.close();
+      await relay.close();
+    },
+  };
+}
+
+/** `useRelay` is the URL of a relay to use, in place of one of its own. */
+export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0.1', relayUrl = undefined as string | undefined, transportUrl = undefined as string | undefined, useRelay = undefined as string | undefined } = {}) {
+  const relay = useRelay === undefined ? await startRelay({ relayPort, host, relayUrl, transportUrl }) : { url: useRelay, close: async () => {} };
 
   const server = createServer((req, res) => {
     void (async () => {
@@ -57,7 +70,7 @@ export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0
       let body = await readFile(join(ROOT, file), 'utf8');
       if (file.endsWith('.ts')) body = stripTypeScriptTypes(body);
       if (/\.[tj]s$/.test(file)) body = withPaths(body, join(ROOT, file));
-      if (path === '/') body = body.replace('%RELAY%', relay.config.url);
+      if (path === '/') body = body.replace('%RELAY%', relay.url);
       res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache' });
       res.end(body);
     })().catch(() => {
@@ -72,7 +85,6 @@ export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0
     close: async () => {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
-      transport?.close();
       await relay.close();
     },
   };
@@ -84,6 +96,6 @@ if (import.meta.main) {
     return i >= 0 ? process.argv[i + 1] : undefined;
   };
   const number = (name: string) => (flag(name) === undefined ? undefined : Number(flag(name)));
-  const demo = await startDemo({ port: number('port'), relayPort: number('relay-port'), host: flag('host'), relayUrl: flag('relay-url'), transportUrl: flag('transport-url') });
-  console.log(`Star duel: ${demo.url} (relay: ${demo.relay.config.url})`);
+  const demo = await startDemo({ port: number('port'), relayPort: number('relay-port'), host: flag('host'), relayUrl: flag('relay-url'), transportUrl: flag('transport-url'), useRelay: flag('relay') });
+  console.log(`Star duel: ${demo.url} (relay: ${demo.relay.url})`);
 }

@@ -2,11 +2,12 @@
 
 import { signer, type Signer } from '../../ref/src/algs.ts';
 import { authHeader, createAuth } from '../../ref/src/auth.ts';
-import { RelayClient } from '../../ref/src/client.ts';
+import { MAX_WORK, RelayClient, workFor } from '../../ref/src/client.ts';
 import { b64u, timestamp } from '../../ref/src/codec.ts';
 import { kinds, PROFILE_KIND, SIGNING_KEY_KIND, standardKinds, type KindLookup } from '../../ref/src/kinds.ts';
 import { createRecord, type AnkhRecord, type Body } from '../../ref/src/record.ts';
 import { validateRecord } from '../../ref/src/validate.ts';
+import { leastWork, withWork } from '../../ref/src/work.ts';
 import { LOBBY_DEFINITION, RESULT_DEFINITION } from '../src/formats.ts';
 
 interface Made {
@@ -18,7 +19,7 @@ interface Made {
 const own = kinds(LOBBY_DEFINITION, RESULT_DEFINITION);
 export const lookup: KindLookup = (kind) => own(kind) ?? standardKinds(kind);
 
-const make = () =>
+const make = (relay: string) =>
   new Promise<Made>((resolve, reject) => {
     const worker = new Worker('/live/demo/identity.worker.ts', { type: 'module' });
     worker.onmessage = (e: MessageEvent<Made>) => {
@@ -26,7 +27,7 @@ const make = () =>
       worker.terminate();
     };
     worker.onerror = (e) => reject(new Error(e.message || 'the identity couldn\'t be made'));
-    worker.postMessage(null);
+    worker.postMessage(relay);
   });
 
 export class Person {
@@ -52,7 +53,7 @@ export class Person {
       const s = JSON.parse(saved) as { identity: string; secret: string; keyRecord: AnkhRecord };
       made = { ...s, secret: b64u.decode(s.secret) };
     } else {
-      made = await make();
+      made = await make(relay.url);
       if (kept) sessionStorage.setItem(at, JSON.stringify({ ...made, secret: b64u.encode(made.secret) }));
     }
     const person = new Person(made, relay);
@@ -74,8 +75,9 @@ export class Person {
     });
   };
 
-  publish(o: Parameters<Person['sign']>[0]): Promise<unknown> {
-    return this.relay.publish(this.sign(o), lookup);
+  async publish(o: Parameters<Person['sign']>[0]): Promise<unknown> {
+    const record = this.sign(o);
+    return this.relay.publish(withWork(record, await workFor(record, [this.relay], lookup)), lookup);
   }
 
   rename(name: string): Promise<unknown> {
@@ -84,9 +86,11 @@ export class Person {
   }
 
   /** An Authorization header, good for a few minutes yet. */
-  auth(): string {
+  async auth(): Promise<string> {
     if (!this.token || this.token.until < Date.now()) {
-      this.token = { header: authHeader(createAuth({ author: this.identity, signer: this.signer, url: this.relay.url, now: Date.now() })), until: Date.now() + 480_000 };
+      const { work } = (await this.relay.info()).auth;
+      const bits = work && leastWork(work, MAX_WORK);
+      this.token = { header: authHeader(createAuth({ author: this.identity, signer: this.signer, url: this.relay.url, now: Date.now(), bits })), until: Date.now() + 480_000 };
     }
     return this.token.header;
   }
