@@ -77,6 +77,7 @@ export const SECTIONS: Section[] = [
       spec('12-signers', 'D46'),
       spec('13-push', 'Y8'),
       spec('14-files', 'O51'),
+      spec('15-live', 'Y6'),
       { part: 'Reference', realm: 'north' },
       { src: 'docs/index.md', path: '/spec/names/', sign: 'G26' },
       { src: 'docs/rationale.md', path: '/spec/rationale/', sign: 'F34' },

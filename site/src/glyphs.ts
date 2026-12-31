@@ -82,6 +82,7 @@ export const SIGNS = {
   Y1: ['𓏛', 'A papyrus roll, tied and sealed'],
   Y3: ['𓏞', "A scribe's palette, water pot and reed"],
   Y5: ['𓏠', 'A game of senet, with its pieces'],
+  Y6: ['𓏡', 'A piece from a game of senet'],
   Y7: ['𓏢', 'A harp'],
   Y8: ['𓏣', 'A sistrum, shaken to wake the gods'],
   Z9: ['𓏴', 'Two sticks, crossed: to break'],

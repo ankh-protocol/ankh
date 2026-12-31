@@ -598,6 +598,13 @@ export const FACTS: Record<SignName, Facts> = {
       'In time it was a game against death, and the prize was the next life.',
     ],
   },
+  Y6: {
+    read: 'Read iba: “gaming piece”, and in “to dance” for its sound.',
+    facts: [
+      'Each of the two players had pieces of one shape, often cones against spools, so nobody mixed them up.',
+      'The number of them varied. Seven for each player was common, and later five.',
+    ],
+  },
   Y7: {
     read: 'Put after benet: “harp”.',
     facts: [

@@ -86,14 +86,15 @@ Where records are kept and found, and who is let read them.
 
 ### Built on top
 
-How apps use keys they don't hold, hear of records while they aren't running, and
-keep files.
+How apps use keys they don't hold, hear of records while they aren't running, keep
+files, and talk or play live.
 
 | Document | Covers |
 | --- | --- |
 | [12 Signers](12-signers.md) | What apps ask of whatever holds the keys: the same requests in browsers, over Unix sockets, on Android and from afar |
 | [13 Push notifications](13-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
 | [14 Files](14-files.md) | How relays store files: where pictures, videos and other files are uploaded, and found by their CIDs |
+| [15 Live channels](15-live.md) | A proposal: games, voice and video through a relay that can't read them |
 
 The specification has only what every app, relay and signer must agree on.
 Posts, profiles, private messages and the rest are [kinds](../kinds/README.md),

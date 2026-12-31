@@ -4,8 +4,9 @@ A prototype of real-time data on Ankh: games, voice and video among a few
 people, through a relay that passes it on and can read none of it. The demo is
 a game with all three.
 
-**It's an experiment, not part of the protocol.** No cryptographer has looked at
-it. A relay that has it says so with a member of `/info` named by a URL, as any
+**It's an experiment.** The protocol is proposed in
+[15 Live channels](../spec/15-live.md), and no cryptographer has looked at it. A relay
+that has it says so with a member of `/info` named by a URL, as any
 [extension](../spec/10-policy.md) does, and the reference relay has it off
 unless its config has `live`.
 

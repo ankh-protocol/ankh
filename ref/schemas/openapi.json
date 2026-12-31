@@ -6017,6 +6017,14 @@
               "url": "../../spec/14-files.md#7-what-it-says-of-itself"
             }
           },
+          "https://ankh.social/live": {
+            "$ref": "#/components/schemas/live-info",
+            "description": "It has live channels, as is proposed. Absent: it hasn’t.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-live.md#7-joining"
+            }
+          },
           "nostr": {
             "type": "object",
             "properties": {},
@@ -6768,6 +6776,250 @@
         "externalDocs": {
           "description": "14 §5",
           "url": "../../spec/14-files.md#5-listing"
+        }
+      },
+      "live-info": {
+        "title": "Live channels of a relay",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Where to ask for tickets.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-live.md#7-joining"
+            }
+          },
+          "transports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ways to connect that it has: `websocket`, and maybe `webtransport`.",
+            "externalDocs": {
+              "description": "15 §8.2",
+              "url": "../../spec/15-live.md#82-transports"
+            }
+          },
+          "maxPeople": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The most in a channel.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-live.md#7-joining"
+            }
+          },
+          "maxBitsPerSecond": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The most that each may send.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-live.md#7-joining"
+            }
+          },
+          "maxMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How long a channel may last.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-live.md#7-joining"
+            }
+          }
+        },
+        "required": [
+          "url",
+          "transports",
+          "maxPeople",
+          "maxBitsPerSecond",
+          "maxMinutes"
+        ],
+        "description": "How to have a live channel at a relay, and how much it takes.",
+        "externalDocs": {
+          "description": "15 §7",
+          "url": "../../spec/15-live.md#7-joining"
+        }
+      },
+      "live-request": {
+        "title": "Request for a ticket",
+        "type": "object",
+        "properties": {
+          "locator": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Which channel to open or join. It comes from the channel’s secret.",
+            "externalDocs": {
+              "description": "15 §2",
+              "url": "../../spec/15-live.md#2-channels"
+            }
+          }
+        },
+        "required": [
+          "locator"
+        ],
+        "additionalProperties": false,
+        "description": "What an app sends to open a live channel, or to join it.",
+        "externalDocs": {
+          "description": "15 §7",
+          "url": "../../spec/15-live.md#7-joining"
+        }
+      },
+      "live-ticket": {
+        "title": "Ticket to a live channel",
+        "type": "object",
+        "properties": {
+          "sender": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The participant’s number in this channel.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-live.md#7-joining"
+            }
+          },
+          "expires": {
+            "$ref": "#/components/schemas/timestamp",
+            "description": "Until when the ticket is good.",
+            "externalDocs": {
+              "description": "15 §7",
+              "url": "../../spec/15-live.md#7-joining"
+            }
+          },
+          "websocket": {
+            "type": "string",
+            "description": "Where to connect with a WebSocket.",
+            "externalDocs": {
+              "description": "15 §8.2",
+              "url": "../../spec/15-live.md#82-transports"
+            }
+          },
+          "webtransport": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Where to connect with WebTransport.",
+                "externalDocs": {
+                  "description": "15 §8.2",
+                  "url": "../../spec/15-live.md#82-transports"
+                }
+              },
+              "certificates": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/base64url"
+                },
+                "description": "SHA-256 hashes of the relay’s certificate, if no authority signed it.",
+                "externalDocs": {
+                  "description": "15 §7",
+                  "url": "../../spec/15-live.md#7-joining"
+                }
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "description": "How to connect with WebTransport. Absent: the relay hasn’t got it.",
+            "externalDocs": {
+              "description": "15 §8.2",
+              "url": "../../spec/15-live.md#82-transports"
+            }
+          }
+        },
+        "required": [
+          "sender",
+          "expires",
+          "websocket"
+        ],
+        "description": "Lets one participant connect to a live channel, once.",
+        "externalDocs": {
+          "description": "15 §7",
+          "url": "../../spec/15-live.md#7-joining"
+        }
+      },
+      "live-tracks": {
+        "title": "Tracks of a participant",
+        "type": "object",
+        "properties": {
+          "tracks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "track": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Its number, which its packets have.",
+                  "externalDocs": {
+                    "description": "15 §6",
+                    "url": "../../spec/15-live.md#6-tracks"
+                  }
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/kind",
+                  "description": "The format of its packets.",
+                  "externalDocs": {
+                    "description": "15 §6",
+                    "url": "../../spec/15-live.md#6-tracks"
+                  }
+                },
+                "delivery": {
+                  "type": "string",
+                  "oneOf": [
+                    {
+                      "const": "datagram",
+                      "description": "What’s lost is skipped."
+                    },
+                    {
+                      "const": "group",
+                      "description": "What’s lost ends its group, and the next goes on."
+                    },
+                    {
+                      "const": "reliable",
+                      "description": "All of it arrives, in order."
+                    }
+                  ],
+                  "description": "What becomes of packets that are lost.",
+                  "externalDocs": {
+                    "description": "15 §6.1",
+                    "url": "../../spec/15-live.md#61-delivery"
+                  }
+                }
+              },
+              "required": [
+                "track",
+                "kind",
+                "delivery"
+              ],
+              "additionalProperties": {
+                "description": "What the track’s format says there is.",
+                "externalDocs": {
+                  "description": "15 §6",
+                  "url": "../../spec/15-live.md#6-tracks"
+                }
+              }
+            },
+            "maxItems": 64,
+            "description": "All that the participant sends now, but for this list.",
+            "externalDocs": {
+              "description": "15 §6",
+              "url": "../../spec/15-live.md#6-tracks"
+            }
+          }
+        },
+        "required": [
+          "tracks"
+        ],
+        "description": "What a participant says on track 0, encrypted: what else they send.",
+        "externalDocs": {
+          "description": "15 §6",
+          "url": "../../spec/15-live.md#6-tracks"
         }
       },
       "signer-request": {

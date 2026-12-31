@@ -124,6 +124,7 @@ Everything is Markdown, and reads well right here. Start with the
 | [12 Signers](spec/12-signers.md) | What apps ask of whatever holds the keys |
 | [13 Push notifications](spec/13-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
 | [14 Files](spec/14-files.md) | How relays store files: where pictures, videos and other files are uploaded, and found by their CIDs |
+| [15 Live channels](spec/15-live.md) | A proposal: games, voice and video through a relay that can't read them |
 
 ### Kinds
 
