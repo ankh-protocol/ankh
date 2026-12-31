@@ -311,7 +311,7 @@ Each **include** is an object:
   query's limits. `$text` is `invalid`.
 - So order matters: with keys last, everything can be checked.
 - Clients SHOULD include keys only on a first load, when they have none. A key
-  record is some 9 KB, against 1 for a post, and doesn't change but to be
+  record is some 9 KB compressed, against 1 for a post, and doesn't change but to be
   revoked.
 
 **An include is a lookup**: each value finds at most one address, or one

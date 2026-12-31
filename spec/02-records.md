@@ -115,7 +115,7 @@ delete anything its identity published.
 
 The name of the key that signed it, which is a CID and not the key itself
 ([01 §4](01-keys.md#4-key-records)). It's one of the author's signing keys, or
-the author's root if the kind says so, as `key`'s does
+the author's root if the kind says so, as `signing-key`'s does
 ([03 §3.11](03-definitions.md#311-key)). A signing key's name is also the slot of
 the key record that issued it, so it says what to fetch to check `sig`
 ([07 §3](07-relays.md#3-keys)). `null` in a record by nobody (§6).
@@ -123,7 +123,7 @@ the key record that issued it, so it says what to fetch to check `sig`
 ### 2.4 `kind`
 
 ```json record
-"kind": "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney"
+"kind": "bafkreih6b7uqxia4fio66euivxan4mstxqs43sakb5yz7ji4hvfqwx5h5q"
 ```
 
 The CID of the kind's definition ([03 §2](03-definitions.md#2-kind-ids)), which
@@ -413,8 +413,8 @@ they're sent with it: `{ "meta.bytes": { "$lte": 4096 } }`.
 ```
 
 The proof of work it has (§7), in bits, by each algorithm that the relay knows,
-from the proofs it has. `0` for one that the record has no proof by. It's the one
-value here that can change while a relay holds the record, and then only rises.
+from the proofs it has. `0` for one that the record has no proof by. It can
+change while a relay holds the record, but only rises.
 
 Queries name one algorithm's, as `meta.work.hashwx`, in conditions and `fields`.
 One the relay doesn't know is `unsupported`.

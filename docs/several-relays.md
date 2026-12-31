@@ -165,7 +165,7 @@ A post can't be checked, so not shown, without its author's key record. **For au
 the app knows, it has that already.** For a new one it takes one more round trip, once.
 
 **Ask for each key that's lacking in a request of its own**, all at the same time, from
-the relay that sent the post, and those of the newest posts first. They are 9 KB each,
+the relay that sent the post, and those of the newest posts first. They are 9 KB each, compressed,
 so this way each post can be shown when its key is there, not when all are:
 
 ```json query
@@ -430,7 +430,7 @@ Trust is of two kinds, and each saves something else:
 | You trust it not to | You can leave out | Which saves |
 | --- | --- | --- |
 | Leave things out | The other relays (§2), or ask them only now and then. With one relay, ask it for whole records, and no ids | About 6 KB a page for each that sends 5 whole, and 1 KB for each other |
-| Make things up | Signatures and key records | 14 KB a page, 9 KB for each new key, and checking them |
+| Make things up | Signatures and key records | 14 KB a page and 9 KB for each new key, compressed, and checking them |
 
 A relay earns the second only from whoever knows its operator: the user's own, or
 the app developer's. **Never give it to a relay because a link or a record named

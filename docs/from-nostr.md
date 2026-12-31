@@ -162,7 +162,6 @@ Named by their definition's hash: no registry
 | `30063`, with its `3063`s (NIP-82) | one `app-release` ([App release](../kinds/app-release.md)): its assets are `files`, `c` is `channel`, with `main` as `stable`, and `f` is `os` and `arches`. `supported_nip` is the app's `opens`; `min_allowed_version` is `state` `withdrawn` on each version before it | made from its app and version |
 | `31990` (NIP-89) | the same `app`: `k` tags and URLs are its `opens`. A `url` ends where the URI goes, so one with more after `<bech32>` can't be carried over | a name |
 | `31989` (NIP-89) | a `reaction` to the app ([Opening records](../kinds/app.md#opening-records)) | made from its subject |
-
 | `30617` (NIP-34) | `repository` ([Repository](../kinds/repository.md)): `description` as `summary`, `web` as `url`, `r` with `euc` as `firstCommit`, `t` as `topics`. `relays` are the author's homes. `maintainers` hold keys of the repository's author, so a list can't be carried over | a name: a `d` tag may have capitals |
 | `30618` | `repository-state` ([Repository state](../kinds/repository-state.md)): `refs/…` tags and `HEAD` go to its manifest, with the packs that have the commits. The event has no packs, so they're made from a clone | the repository's |
 | `1617` | `pull-request`, one for a whole series, once its patches are applied to a clone | random |
@@ -345,7 +344,7 @@ The same requests, however the signer is reached ([12](../spec/12-signers.md)):
 | NIP-07 | `window.ankh.signer({ method, params })` ([12 §5.2](../spec/12-signers.md#52-browsers)) |
 | NIP-46 | `ankh+signer:` ([Remote signers](../kinds/connection-message.md#remote-signers)), which the app shows, as with `nostrconnect:`. There's no `bunker:`. What an app asks for isn't in its URI, but on the relay, encrypted ([Connection request](../kinds/connection-request.md)) |
 | NIP-55 | Android intents ([12 §5.4](../spec/12-signers.md#54-android)) |
-| NIP-5F | Unix sockets ([12 §5.3](../spec/12-signers.md#53-unix-sockets)) |
+| NIP-5F ([proposed](https://github.com/nostr-protocol/nips/pull/2565)) | Unix sockets ([12 §5.3](../spec/12-signers.md#53-unix-sockets)) |
 | `window.nostr` | `nostr-key`, `nostr-sign`, and `nostr-nip44-encrypt`, `nostr-nip44-decrypt`, `nostr-nip04-encrypt` and `nostr-nip04-decrypt` ([12 §3.8](../spec/12-signers.md#38-nostr-key)). `connect` says which of them the signer has. A library that takes a `window.nostr` needs a few lines between |
 | `getPublicKey()` | `connect`; every other request names an identity |
 | `signEvent` | `sign`, with the kind's definition ([12 §2.3](../spec/12-signers.md#23-definitions)) |

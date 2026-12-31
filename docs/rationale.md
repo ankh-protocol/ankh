@@ -47,8 +47,8 @@ it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
   (Grover). They don't break it outright (Shor).
 - Lattices are young, and attacks on them are already published.
   [Anthropic's](https://github.com/anthropics/formal-math/tree/main/lattices),
-  from November 2026, cover NTRU lattices, Falcon's family. They are
-  impractical at the key sizes in use.
+  from November 2026, cover NTRU lattices, Falcon's family, though only with keys somewhat
+  shorter than Falcon's. They are impractical at the sizes in use.
 - A break of the signing algorithm allows forgeries until the root revokes
   those keys. It can't take the identity.
 - Encryption is the exception: hashes can't agree on a key, so it uses
@@ -832,7 +832,7 @@ reorders a list.
 ### What's in the protocol, and what's only a kind
 
 **If someone else could have published it as a kind, and every relay and
-signer would work the same, it isn't part of the protocol.** That leaves six
+signer would work the same, it isn't part of the protocol.** That leaves seven
 kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 
 - A post passes the test: relays store it, index it and delete it by its
@@ -841,7 +841,8 @@ kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 - `signing-key`, `auth` and `encryption-key` don't: rules name them. Nor does
   `homes`, which relays take from anyone whose keys they hold.
   `deletion` does what any kind with `deletes` can, but relays ask less of it, and
-  of `erasure`.
+  of `erasure`. `live-hello` is what the keys of a [live channel](#live-channels) come from, so all
+  who are in one need the same.
 - The test goes both ways. A rule in the protocol that named a standard kind
   would make that kind part of it, and no one could replace it. So what's
   said of `mentions`, or of who gets a comment, is said of kinds, not of
@@ -932,8 +933,8 @@ the top, `author`, `slot` or `body.to`, as queries do**
   one path.
 - **What may ever be several is a list**, since a kind can't change and a later
   form would be another way to say the same: the roles a key may have,
-  groups of which one member is needed, what to show of an unknown kind. Whom a `sealed` field is to, its key and its kind stay single:
-  a ciphertext has one of each.
+  and groups of which one member is needed. Whom a `sealed` field is to, its key
+  and its kind stay single: a ciphertext has one of each.
 
 ### Slots are required
 
@@ -1156,13 +1157,13 @@ Rejected:
 - `meta.deletes` does what the one kind id did: finds every deletion, to copy
   or explain it, and limits keys. It is the one `meta` path `allow` takes, as
   the record and its definition fix it and every verifier has both.
-- Relays go easier on `deletion` alone: no challenge.
+- Relays go easier on `deletion` and `erasure` alone: no challenge.
   Others could put a deletion of nothing on spam to get past one.
 
 The cost: "every kind but `deletion`" no longer keeps a key from deleting, and
 signers must look in the definition to warn. Rejected: effects in general.
 The protocol's other kinds have one use each: checking any record needs
-`key`, and `auth` is part of a request.
+`signing-key`, and `auth` is part of a request.
 
 ### Deleting everything takes the root
 
@@ -1533,7 +1534,7 @@ decrypt is for one kind** ([03 §5.19](../spec/03-definitions.md#519-encrypted),
 
 The costs: relays see the kind, so they know who has `example-notes`; `readers`
 hides it from the rest. And a changed schema is a new kind, to be allowed
-again, unless it was left open.
+again.
 
 Rejected:
 
@@ -1696,7 +1697,7 @@ and is refused without them, even by a relay that has them**
   for its kind to say.
 
 The cost is upload. Definitions of the kinds defined here are 0.2 to
-6.5 KB, 0.1 to 1 KB compressed, and a post's is larger than most posts.
+6.1 KB, 0.1 to 1 KB compressed, and a post's is larger than most posts.
 Readers never pay it: queries send no definitions, and each is fetched once
 and cached for good. A relay that knows a kind only hashes its definition.
 
@@ -2535,7 +2536,7 @@ Rejected:
 **One set of requests, permissions and errors, which every transport carries as
 they are** ([12](../spec/12-signers.md)).
 
-- Nostr has four signer interfaces (NIP-07, 46, 55, 5F), each different.
+- Nostr has four signer interfaces (NIP-07, 46, 55, and 5F, which is only [proposed](https://github.com/nostr-protocol/nips/pull/2565)), each different.
 - A transport only carries messages, so there's one API to learn, and a library
   written for one transport works over all.
 - What a transport needs of its own, such as a pairing's secret, is beside the
@@ -2593,7 +2594,7 @@ them, even by a signer that has them**
   messages never has the user asked about another app's records. The signer
   doesn't say which kind it was, as nobody has allowed the client to know.
 
-The cost: 0.2 to 6.5 KB with each request. In a browser or on a phone that's
+The cost: 0.2 to 6.1 KB with each request. In a browser or on a phone that's
 nothing. A remote signer's goes through relays each time.
 
 Rejected: optional definitions, signers that fetch or remember them, and an
@@ -2636,7 +2637,7 @@ secret** ([Connection request](../kinds/connection-request.md)).
 
 - People scan these from a screen, so they have to stay small: an identity, a
   relay and a secret. Each permission has a kind's id, of 59 characters, and
-  needs the kind's definition, of up to 6.5 KB.
+  needs the kind's definition, of up to 6.1 KB.
 - The app has published its key records there already, so it's one more record.
 - It's there before the URI is shown. On a phone, opening the signer often
   suspends the app, which then couldn't send anything until the user went back.
@@ -3572,8 +3573,8 @@ apps go by the labelers they or their users choose**
 
 - It works as a standing does: one record for each author and subject, joined by
   queries and includes, and nothing new for relays to do.
-- **It isn't a standing.** That says who's let in, one word for each person, by the
-  person's identity as its slot. A label is of anything with a URI, in several words,
+- **It isn't a standing.** That says who's let in, one word for each person or
+  thing in a place. A label is of anything with a URI, in several words,
   and says nothing of who gets in.
 - **It isn't `labels`**, which is what an author says of their own. The words are the
   same, so one setting does for both. The field is called `words`, as a shared field means

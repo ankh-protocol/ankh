@@ -161,7 +161,7 @@ apart, in **`meta`**:
   "seq": 1797271800000000,
   "received": "2026-12-14T18:10:00.000Z",
   "bytes": 1353,
-  "work": { "hashwx": 16 },
+  "work": { "hashwx": 17 },
   …
 }
 ```

@@ -133,7 +133,7 @@ A key record is about 12 KB, too large for a header, so a client sends it
 apart, once for each key. When a service refuses a request (§5), it says where
 in `keys`, a base URL. The client publishes the record there as it would to a
 relay ([07 §2](07-relays.md#2-publishing-records)): `POST <keys>/records`, with
-the definition of `key`, and no token. It has the record from its signer
+the definition of `signing-key`, and no token. It has the record from its signer
 ([12 §3.1](12-signers.md#31-connect)).
 
 **A service can take them itself.** It then needs no relay, and makes no
