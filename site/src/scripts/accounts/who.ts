@@ -49,7 +49,7 @@ async function show() {
   const said = el('span');
   said.append(el('strong', current.name), el('small', short(current.identity)));
   me.append(face(current), said);
-  const save = item('button', ICONS.key, 'Save your secret ankh', () => showSecret(current));
+  const save = item('button', ICONS.key, 'Save your secret code', () => showSecret(current));
   save.className = 'due';
   const add = item('button', ICONS.plus, 'Add an account');
   add.dataset.join = 'login';

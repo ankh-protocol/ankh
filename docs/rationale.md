@@ -196,45 +196,35 @@ implementation.
   them, 128 bits leaves 2⁹⁵ guesses for somebody's, and an identity can't be moved
   to another root. 192 leaves 2¹⁵⁹.
 - **With the check, it's 27 bytes: 36 characters exactly**, each of 6 bits. So the text
-  needs no padding, and each character is a sign of the picture.
+  needs no padding.
 - HKDF stretches it to what each keygen takes, so those lengths, of 48 and 64
   bytes, say nothing of how long it must be.
 
 Rejected:
 
 - **16 bytes**, for the reasons above, though nobody could guess one today.
-- **32 bytes.** 192 bits are already beyond guessing, and it leaves the picture 14 signs to
-  repair itself with, not 24.
+- **32 bytes.** 192 bits are already beyond guessing, and the text would be longer.
 
-### The seed is kept as text or a picture, not words
+### The seed is kept as text, not words
 
-**`ankh-secret:` and 36 characters, or the same as hieroglyphs on an ankh**
-([01 §10.1](../spec/01-keys.md#101-as-text), [The secret ankh](secret-ankh.md)).
+**`ankh-secret:` and 36 characters** ([01 §10.1](../spec/01-keys.md#101-as-text)).
 
 - **It has one form that every app takes.** Were it up to each, someone couldn't log
   in to one app with what another gave them.
-- **A picture is easier to keep.** People save pictures already, and don't copy 18 words
-  onto paper. It can lose more than a third of itself, and a wrong one is never read as right.
-- **Text is for the rest**: password managers, and those who can't see or save a picture. Its
+- **It's short**, so it can be copied, kept in a password manager, or written down. Its
   start says what it is, to people and to software that looks for leaked secrets.
 - **The check says so if it was mistyped.** Its label has the version, so if a later
   one makes keys differently, older software refuses its secrets, and doesn't
   make another identity from them.
-- **Phones back up photos.** Among them, it's still there when the phone is lost, with
-  nothing more to do.
 
-The costs: a picture looks harmless, so it says on itself that it's a secret. Whoever gets
-into someone's photos, or the cloud they're in, has the identity, so apps offer the text too,
-to keep elsewhere. And it can't be read out over a telephone as words can.
+The cost: it can't be read out over a telephone as words can.
 
 Rejected:
 
 - **BIP-39 words.** They're known from wallets, whose keys and derivation paths Ankh has
   none of. A wallet would take them, and so would whoever asks for "your 12 words".
-- **A QR code.** It looks like something to scan, share and print, and like every other
-  one. It's also harder to know again in a folder of pictures.
-- **A passphrase over it.** Forgetting it would lose the identity too. An app can encrypt the
-  file it saves, in its own way.
+- **A passphrase over it.** Forgetting it would lose the identity too. An app can encrypt what
+  it saves, in its own way.
 
 ### A signing key can be pasted into an app
 
@@ -267,8 +257,7 @@ Rejected:
 - **The identity first, in place of the key's name.** A limited key's name depends on its
   limits, so finding its record would take all of the identity's, at 12 KB each.
 - **The key's record in it.** That's 12 KB more to paste, and may be out of date.
-- **`ankh-root:` for the seed.** People should see that it's a secret, and its picture is
-  the secret ankh.
+- **`ankh-root:` for the seed.** People should see that it's a secret.
 - **A link that opens an app.** Links are kept in histories and sent to servers.
 
 ### Keys can be limited

@@ -10,7 +10,6 @@ import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, operation
 import { resolveKey } from '../src/keys.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { derivationKey, deriveSecret, keySeeds, nostrKeyPair } from '../src/derive.ts';
-import { inscribe } from '../src/picture/code.ts';
 import { formatSecret, parseSecret } from '../src/seed.ts';
 import { openAnkhKey, parseAnkhKey } from '../src/ankh-key.ts';
 import { publishRequest } from '../src/publish.ts';
@@ -291,13 +290,12 @@ test('query vectors return the same records, in the same order', () => {
   for (const c of read('queries.json').counts) assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
 });
 
-test('signer vectors have the text and the signs of a seed (01 §10.1), make the same keys from it (01 §10), and derive the same secrets and Nostr keys (12 §3.5, §6.3)', () => {
+test('signer vectors have the text of a seed (01 §10.1), make the same keys from it (01 §10), and derive the same secrets and Nostr keys (12 §3.5, §6.3)', () => {
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const i of read('signers.json').identities) {
     const s = bytes(i.seedHex);
     assert.equal(formatSecret(s), i.secret, i.name);
     assert.deepEqual(parseSecret(i.secret), s, i.name);
-    assert.deepEqual(inscribe(s), i.signs, i.name);
     assert.equal(signer('slh128s', keySeeds.root(s)).identity, i.keys.identity, i.name);
     i.keys.encryption.forEach((k: string, n: number) => assert.equal(kemKeyPair(keySeeds.encryption(s, n)).key, k, `${i.name}: encryption ${n}`));
     const dk = derivationKey(s);

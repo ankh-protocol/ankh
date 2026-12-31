@@ -45,7 +45,6 @@ invalid) is part of the design, and worth getting right now.
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/messages.md` | How to add direct messages to an app |
 | `docs/several-relays.md` | How to read from several relays fast, and sync apps and relays |
-| `docs/secret-ankh.md` | How to draw and read the picture that an identity is kept as |
 | `docs/todo.md` | What's open, and only that |
 | `scripts/` | What runs the checks |
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
@@ -85,8 +84,6 @@ A change to the protocol is one commit that leaves everything agreeing:
    to see that only what you meant to change did. Update its README if what
    the vectors cover changed. If JSON other than a kind's body changed, change
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
-   The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
-   `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
 4. **`relay/`** and **`push/`**: whatever the change touches.
    If it's of what a relay does that can be seen from outside, `ref/src/relay-tests/` gets a
    test of it too: that's what the site's Test a relay runs.
@@ -217,7 +214,7 @@ Numbers in the text come from these. Run them again if what they measure changed
   `scripts/dialog.ts`: never `alert`, `confirm` or `prompt`.
 - Signing up and logging in are in `scripts/accounts/join.ts`, and any button with
   `data-join` opens them. What a dialog calls things is what other sites do: sign up,
-  log in, log out. An account's secret is its secret ankh, or as text its code. A key is
+  log in, log out. An account's secret is its secret code, `ankh-secret:`. A key is
   only ever one made for one app, `ankh-key:`, which is in `scripts/accounts/keys.ts`.
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.

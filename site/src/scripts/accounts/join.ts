@@ -9,7 +9,7 @@ import { enter, nameField } from './dialogs';
 import { extension, face, signInWithExtension, use } from './index';
 import { keyStep } from './keys';
 import { qr } from './qr';
-import { pictureStep, secretStep } from './secret';
+import { codeStep, secretStep } from './secret';
 
 /** Opens either, which leads to the other. */
 export function join(at: 'signup' | 'login'): void {
@@ -89,7 +89,7 @@ function login(s: Sheet): Step {
     b.insertAdjacentHTML('beforeend', ICONS.chevron);
     ways.append(b);
   };
-  way(ICONS.key, 'Secret ankh', 'The picture you saved, or its code', () => s.show(restore(s)));
+  way(ICONS.key, 'Secret code', 'The one you saved when you signed up', () => s.show(restore(s)));
   way(ICONS.phone, 'Another device', 'Scan a code with the app that has your account', () => s.show(device(s)));
   if (extension()) way(ICONS.puzzle, 'Browser extension', 'It asks you which account to use', (b) => during(b, 'Waiting for your extension…', async () => entered(s, await signInWithExtension())));
   way(ICONS.clipboard, 'Key', 'One that you made for this site', () =>
@@ -114,9 +114,9 @@ function entered(s: Sheet, identity: string): void {
 }
 
 const restore = (s: Sheet): Step =>
-  pictureStep(s, {
-    title: 'Open your secret ankh',
-    says: 'The picture you saved when you created your account. It’s read here, and goes nowhere.',
+  codeStep({
+    title: 'Enter your secret code',
+    says: 'You saved it when you created your account. It starts with ankh-secret, and stays in this browser.',
     go: 'Log in',
     going: 'Logging in…',
     take: async (secret) => entered(s, await ref('restore', secret, relays())),

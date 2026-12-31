@@ -26,13 +26,13 @@ import { ICONS } from '../icons';
 
   <div class="nudge" id="nudge" hidden>
     <Fragment set:html={ICONS.key} />
-    <p><strong>Save your secret ankh</strong> If you lose this browser, it’s the only way back into your account.</p>
+    <p><strong>Save your secret code</strong> If you lose this browser, it’s the only way back into your account.</p>
     <button type="button" class="act" id="save">Save it now</button>
   </div>
 
   <div class="choices">
     <button type="button" id="rename"><span>Name</span><small id="is-name"></small><Fragment set:html={ICONS.chevron} /></button>
-    <button type="button" id="secret"><span>Secret ankh</span><small id="is-secret"></small><Fragment set:html={ICONS.chevron} /></button>
+    <button type="button" id="secret"><span>Secret code</span><small id="is-secret"></small><Fragment set:html={ICONS.chevron} /></button>
     <p id="via"><span>Signs with</span><small id="is-via"></small></p>
     <button type="button" id="keys"><span>Keys for other apps</span><small id="is-keys"></small><Fragment set:html={ICONS.chevron} /></button>
     <a href="/tools/signer/"><span>Connected apps</span><small id="is-apps"></small><Fragment set:html={ICONS.chevron} /></a>

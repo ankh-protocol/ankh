@@ -16,7 +16,6 @@
     "check": "tsc --noEmit",
     "vectors": "node scripts/gen-vectors.ts",
     "schemas": "node scripts/gen-schemas.ts",
-    "picture": "node scripts/gen-picture.ts",
     "measure": "node scripts/measure-compression.ts",
     "measure:reading": "node scripts/measure-reading.ts",
     "measure:relays": "node scripts/measure-relays.ts",

@@ -7,7 +7,7 @@ import { copies, during, ref } from '../ref';
 import { relays } from '../relays';
 import { type Account, get, type MadeKey } from './db';
 import { enter } from './dialogs';
-import { pictureStep } from './secret';
+import { codeStep } from './secret';
 
 /** How long a key may last, in days. */
 const LASTS = [
@@ -28,8 +28,8 @@ export const until = (a: Account): string => (a.keyRecord.body.until === undefin
 export function showKeys(a: Account): void {
   sheet((s) => {
     if (a.secret !== undefined) return list(s, a);
-    return pictureStep(s, {
-      title: 'Add your secret ankh',
+    return codeStep({
+      title: 'Add your secret code',
       says: 'Making and revoking keys takes it, and it isn’t in this browser.',
       go: 'Add it',
       going: 'Checking it…',
@@ -52,7 +52,7 @@ function list(s: Sheet, a: Account): Step {
   }
   return {
     title: 'Keys for other apps',
-    says: 'An app that asks you to paste a key can have one of its own. It never needs your secret ankh, and you can revoke its key at any time.',
+    says: 'An app that asks you to paste a key can have one of its own. It never needs your secret code, and you can revoke its key at any time.',
     body: keys.length > 0 ? [rows] : [],
     acts: [button('Make a key', () => s.show(make(s, a)))],
   };

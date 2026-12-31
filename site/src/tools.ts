@@ -22,7 +22,7 @@ export const TOOLS: Tool[] = [
     slug: 'accounts',
     title: 'Accounts',
     sign: 'D28',
-    about: 'Your name, your secret ankh, and the apps that use your account.',
+    about: 'Your name, your secret code, and the apps that use your account.',
     rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/12-signers/']],
   },
   {

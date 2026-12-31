@@ -32,7 +32,7 @@ file in [Media and emoji](../kinds/media.md).
 | Root key | What signs the identity's other keys, and is the identity | [01 §2](../spec/01-keys.md#2-keys) |
 | Rule | Which records a relay takes, and on what terms | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
 | Scheduled | Of a record: held by a relay until its time comes | [07 §7](../spec/07-relays.md#7-scheduled-records) |
-| Secret | An identity's seed, as text or as a picture | [01 §10.1](../spec/01-keys.md#101-as-text), [The secret ankh](secret-ankh.md) |
+| Secret | An identity's seed, as text | [01 §10.1](../spec/01-keys.md#101-as-text) |
 | Seed | The 24 bytes that an identity's root and encryption keys are made from | [01 §10](../spec/01-keys.md#10-the-seed) |
 | Signing key | What signs an identity's records; as text, `ankh-key:` | [01 §2](../spec/01-keys.md#2-keys), [01 §11](../spec/01-keys.md#11-a-signing-key-as-text) |
 | Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |

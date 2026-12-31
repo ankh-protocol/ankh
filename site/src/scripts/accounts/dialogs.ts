@@ -57,14 +57,14 @@ export function logOut(a: Account): void {
     const { secret } = a;
     if (secret !== undefined && !a.saved)
       return {
-        title: 'Save your secret ankh first',
+        title: 'Save your secret code first',
         says: `If you log out without it, ${a.name} is gone for good. Nobody can get it back for you.`,
         acts: [button('Save it now', () => s.show(secretStep(a, secret, s.close))), out('Log out and lose it', 'danger')],
       };
     const cancel = button('Cancel', s.close, 'quiet');
     return {
       title: `Log out of ${a.name}?`,
-      says: a.saved ? 'You need your secret ankh to log in again. Apps connected to this account stop working.' : 'Without its secret ankh, which isn’t in this browser, the account is gone for good. Apps connected to it stop working.',
+      says: a.saved ? 'You need your secret code to log in again. Apps connected to this account stop working.' : 'Without its secret code, which isn’t in this browser, the account is gone for good. Apps connected to it stop working.',
       acts: [out('Log out', a.saved ? 'main' : 'danger'), cancel],
       focus: cancel,
     };

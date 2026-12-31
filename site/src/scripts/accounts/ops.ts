@@ -17,7 +17,6 @@ import { formatSecret, newSeed, parseSecret } from '../../../../ref/src/seed.ts'
 import { AnkhSigner, type Grants, type Held, type Permission, type Question, type SignerAnswer, type SignerRequest } from '../../../../ref/src/signer.ts';
 import { validateRecord } from '../../../../ref/src/validate.ts';
 import { type Bits, leastWork, mostWork } from '../../../../ref/src/work.ts';
-import type { NotFound, Pixels } from '../../../../ref/src/picture/index.ts';
 import { type Draft, draft, type DraftOf, encryptedFields } from '../../draft';
 import * as db from './db';
 import { createRecord } from './connection';
@@ -176,7 +175,7 @@ function keyIn(typed: string): AnkhKey {
 
 /** The root of an account whose secret is here. */
 function rootHere(account: db.Account | undefined): RootSigner {
-  if (account?.secret === undefined) throw new Error('This takes your secret ankh, which isn’t in this browser.');
+  if (account?.secret === undefined) throw new Error('This takes your secret code, which isn’t in this browser.');
   return rootOf(parseSecret(account.secret));
 }
 
@@ -189,15 +188,6 @@ function seedIn(typed: string): Uint8Array {
     throw new Error('That isn’t a secret code. Check that it’s all there, and as it was.');
   }
 }
-
-/** What draws and reads secret ankhs, which few visits need. */
-const picture = () => import('../../../../ref/src/picture/index.ts');
-
-const UNREAD: Record<NotFound['why'], string> = {
-  'no-suns': 'There’s no secret ankh in that picture.',
-  'too-little': 'Too much of the ankh is cut off. About two thirds of its signs must be there.',
-  unreadable: 'That ankh is too unclear to read. Try the picture you saved, not a copy that was sent or edited.',
-};
 
 /** A new account, until it's kept. */
 let made: db.Account | undefined;
@@ -576,16 +566,6 @@ export const accountOps = {
     const seed = seedIn(typed);
     if (rootOf(seed).identity !== identity) throw new Error('That’s the secret of another account.');
     await db.change('accounts', identity, { secret: formatSecret(seed), saved: true });
-  },
-  /** A secret as a picture: an SVG. */
-  async drawSecret(secret: string): Promise<string> {
-    return (await picture()).drawSecret(parseSecret(secret));
-  },
-  /** The secret in a picture of one. */
-  async readSecret(pixels: Pixels): Promise<string> {
-    const found = (await picture()).readPicture(pixels);
-    if (!found.ok) throw new Error(UNREAD[found.why]);
-    return formatSecret(found.seed);
   },
   /** Makes an `ankh+signer:` link for a signer to take. `invited` settles once one has. */
   async invite(relays: string[]): Promise<{ uri: string; expires: string }> {

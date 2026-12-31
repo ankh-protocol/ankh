@@ -55,7 +55,6 @@ export const SIGNS = {
   V1: ['𓍢', 'A coil of rope: a hundred'],
   V10: ['𓍷', 'A cartouche, the ring round a name'],
   V29: ['𓎝', 'A swab of fiber: to wipe'],
-  V39: ['𓎬', 'The knot of Isis, worn for protection'],
   W1: ['𓎯', 'A jar of oil, sealed'],
   W24: ['𓏌', 'A bowl, filled again'],
   Y1: ['𓏛', 'A papyrus roll, tied and sealed'],

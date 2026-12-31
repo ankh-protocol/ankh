@@ -436,12 +436,6 @@ ankh-secret:SLEjtR5x4Y0nfsjKoG5_5v1bYyAWQw5NtzwC
   without `ankh-secret:`.
 - It MUST NOT be in a record, or sent to a server.
 
-### 10.2 As a picture
-
-Each of the 36 characters is also a hieroglyph, on a golden ankh with 24 more that
-repair it if it's damaged. [The secret ankh](../docs/secret-ankh.md) says how to draw
-one and read one. Software that takes the text SHOULD take the picture too.
-
 ## 11. A signing key as text
 
 An app is best given no key at all, but a [signer](12-signers.md) to ask. Where that
