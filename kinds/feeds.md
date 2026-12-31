@@ -22,18 +22,13 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
   ] }
 ```
 
-- **An app that shows more kinds** adds them to `kind`, such as [articles](article.md).
-- **To have posts on the topics one follows too**, put a second condition beside `author`, in
-  an `$or` ([Topic follow](topic-follow.md#queries)).
+- **An app that shows more kinds** adds them to `kind`.
 - **From several relays**, ask a few for the newest posts, all for the ids of the page,
   and get the rest once ([Several relays](../docs/several-relays.md)).
 - **What is followed elsewhere** ([Follow](follow.md#reading)) isn't on the relay.
   The range on `body.subject` finds only people on Ankh
   ([By how a URI begins](follow.md#by-how-a-uri-begins)), so the rest doesn't count towards
   the relay's `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
-- **To have those followed in private too** ([Private follow](private-follow.md)), the
-  subquery's `kind` is `{"$in": [<follow>, <private-follow>]}`. Only one's homes have
-  those, and only the author may read them, so the request is authenticated.
 - **Who and what is muted** ([Mute](mute.md)), the client leaves out, as it does
   reposts and quotes of them. Feeds often come from relays that aren't the
   reader's homes, and needn't know whom they mute.
@@ -56,9 +51,7 @@ It MUST be authenticated as the reader, as nobody else may read their mutes
 ([08 §12](../spec/08-queries.md#12-readers)).
 
 Mentions are their authors' claims, so clients SHOULD check that a comment,
-reaction or repost is of something of the reader's before saying so. A
-[Tip](tip.md) is one too, until the client finds its payment
-([Checking the payment](tip.md#checking-the-payment)).
+reaction or repost is of something of the reader's before saying so.
 
 **As push notifications**, an app registers the same with each home
 ([13 §1.1](../spec/13-push.md#11-registering)), and for new private
@@ -71,9 +64,9 @@ what is said in threads they have muted, or of them:
     "body.mentions": "<me>",
     "author": { "$ne": "<me>", "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
     "$or": [
-      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>", "<tip>"] } },
+      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>"] } },
       { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
-      { "kind": { "$in": ["<reaction>", "<repost>", "<tip>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
+      { "kind": { "$in": ["<reaction>", "<repost>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
   "follows": { "where": {
     "kind": "<follow>", "body.subject": "<me>",
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },

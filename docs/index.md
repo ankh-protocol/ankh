@@ -22,7 +22,6 @@ file in [Media and emoji](../kinds/media.md).
 | Limited key | One that may sign only some records | [01 §4.1](../spec/01-keys.md#41-limited-keys) |
 | Locator | Where relays keep what is said in a room | [The secret](../kinds/room.md#the-secret) |
 | Name of a key | The CID by which records name it | [01 §4](../spec/01-keys.md#4-key-records) |
-| Markdown | What the text of articles, releases and some others is written in | [Markdown](../kinds/fields.md#markdown) |
 | Nobody | `did:null:null`, the author of unsigned records | [01 §1.1](../spec/01-keys.md#11-nobody) |
 | Operation | Something a service does, which a token can be limited to | [09 §8](../spec/09-authentication.md#8-operations) |
 | Private key | What signs or opens, in no record | [05 §5.1](../spec/05-encoding.md#51-private-keys) |
@@ -294,27 +293,18 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
 | `auth` | Who a request is from | [Auth](../kinds/auth.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `connection-message` | A request or answer between programs | [Connection message](../kinds/connection-message.md) |
 | `connection-request` | What an app asks for in a pairing URI | [Connection request](../kinds/connection-request.md) |
 | `deletion` | A deletion of records | [Deletion](../kinds/deletion.md) |
-| `draft` | A record that isn't finished | [Draft](../kinds/draft.md) |
-| `emoji-pack` | Custom emoji to pick from | [Emoji pack](../kinds/emoji-pack.md) |
 | `encryption-key` | The key to encrypt to | [Encryption key](../kinds/encryption-key.md) |
 | `erasure` | A deletion of all an identity published | [Erasure](../kinds/erasure.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes | [Homes](../kinds/homes.md) |
-| `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
-| `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
-| `muted-words` | Words and topics someone wants to see no more of | [Muted words](../kinds/muted-words.md) |
-| `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
-| `private-bookmark` | Something someone wants to find again | [Private bookmark](../kinds/private-bookmark.md) |
-| `private-follow` | Whom or what someone follows, known only to them | [Private follow](../kinds/private-follow.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
 | `report` | A request to look at something | [Report](../kinds/report.md) |
@@ -322,8 +312,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `signing-key` | A signing key | [Signing key](../kinds/signing-key.md) |
-| `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
-| `topic-follow` | A topic someone wants to read about, known to them and their relays | [Topic follow](../kinds/topic-follow.md) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |
 
 ## Signers' methods

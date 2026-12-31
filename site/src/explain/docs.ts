@@ -193,9 +193,6 @@ function read(root: string): Docs {
     if (parent === 'facets' || parent === 'facet') return table('kinds/fields.md', 'facets')?.get(name);
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
-    if (parent === 'bookmark') return table('kinds/private-bookmark.md', 'what-is-in-it')?.get(name);
-    if (kind === 'draft' && parent === 'draft') return table('kinds/draft.md', 'what-is-in-it')?.get(name);
-    if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);
     if (name === 'variant') return own('Which it is: an `image`, a `video`, an `audio` or a `file`.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'language') return own('The language it’s in, as a BCP 47 tag.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'name' && /^emojis?$/.test(parent)) return own('What to call it: letters, digits, `_` and `-`.', 'kinds/media.md#custom-emoji');

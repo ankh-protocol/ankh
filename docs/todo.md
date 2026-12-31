@@ -221,7 +221,7 @@ What other networks have that Nostr's common kinds don't:
 - An app's name and description in several languages.
 - That whoever holds an Android certificate is who publishes the app.
 - A block of code, a list or a quote in a [Comment](../kinds/comment.md), which has only
-  facets, though what it answers may be an article in Markdown.
+  facets.
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
@@ -240,11 +240,6 @@ Porting them also tests the schema and its limits.
 - **Homes** ([11](../spec/11-homes.md)), with several relays and apps: how
   often a feed lacks what only its author's homes have, what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
-- **Linked accounts** ([Linked account](../kinds/linked-account.md)): how many fediverse
-  servers have fields on profiles, and let a browser read an actor; and what to do about
-  sites that browsers can't read, such as X and Instagram.
-- **Kind `26540` on Nostr** ([Linked account](../kinds/linked-account.md#nostr)): list it in
-  Nostr's registry of kinds before a release, so nobody else takes it.
 - **Ranking by a relay's own field** ([02 §4.8](../spec/02-records.md#48-a-relays-own)):
   a relay that has one, over many records. How often does a record come twice, or go
   missing, as scores change between pages? And do relays come to use the same names, so that an

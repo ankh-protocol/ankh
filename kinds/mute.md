@@ -19,8 +19,7 @@ they and their relays know. To unmute, delete it.
 - **`expires`** ends a mute that is only for a while
   ([04 §4](../spec/04-versions.md#4-expiration)). Without it, the mute lasts until
   it's deleted.
-- Words and topics are muted by another kind,
-  [Muted words](muted-words.md).
+- Words and topics have no URI, so they'd be muted by another kind.
 
 ## Fields
 

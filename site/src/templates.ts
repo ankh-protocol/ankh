@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, ARTICLE_KIND, kindOf, MESSAGE_KIND, POST_KIND, publishOf } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, kindOf, POST_KIND, publishOf } from '../../ref/src/kinds.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 import { pages, partOf } from './site';
@@ -20,10 +20,6 @@ const POST = formatAddress(IVY, POST_KIND, 'dl4h5ttapvxwb');
 /** As a room's secret or its locator is: 32 bytes. */
 const SECRET = 'oX9sPvstYP4GgJVwaj4oecRgmtRco2d9B3fTSHQcIvw';
 const LOCATOR = '53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM';
-/** The CID of a file that isn't anywhere. */
-const FILE = 'bafkreiaphusb7eqgk7cxq6b62cqetdlfb3372pwk2ta6rwblwikxz3shxy';
-/** A custom emoji that isn't anywhere either. */
-const EMOJI = { name: 'blobcat', url: 'https://emoji.example/blobcat.webp', type: 'image/webp', cid: FILE, size: 8412, width: 128, height: 128 };
 interface Start {
   body: Record<string, unknown>;
   slot?: string;
@@ -33,25 +29,14 @@ interface Start {
 const STARTS: Record<string, Start> = {
   profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example/', title: 'Notes' }] } },
   follow: { body: { subject: IVY } },
-  'private-follow': { body: { subject: IVY } },
-  'topic-follow': { body: { topic: 'quantum' } },
-  'linked-account': { body: { subject: 'https://github.com/heidi', proof: '5f0c2d9e7ab14c6388d1e2b7a9403c5d' } },
   post: { body: { content: 'Life, prosperity, health.' } },
-  article: { slot: 'why-ankh', body: { title: 'Why Ankh uses Falcon', summary: 'Signatures that last, and what they cost.', content: 'A signature has to outlive the machine that made it.\n\n## The sizes\n\nThey’re **larger** than before.', topics: ['cryptography'] } },
   comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },
   reaction: { body: { subject: POST, reactions: ['❤️'], mentions: [IVY] } },
   repost: { body: { subject: POST, mentions: [IVY] } },
-  draft: { body: { draft: { kind: POST_KIND, body: '{"content":"Life, prosperity,"}' } } },
-  'emoji-pack': { slot: 'blobcats', body: { name: 'Blobcats', emojis: [EMOJI], topics: ['cats'] } },
-  'private-bookmark': { body: { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read', title: 'Why Ankh' } } },
   mute: { body: { subject: IVY } },
-  'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
   report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
-  'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
-  tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
   room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com/'] } },
   message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
-  'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },
   homes: { body: { relays: ['https://relay.example.com/', 'https://ankh.example.org/'] } },
   deletion: { body: { addresses: [`ankh:${YOU}/${POST_KIND}/p6yqcueapkm3x`] } },
   auth: { body: { url: 'https://relay.example.com/' } },

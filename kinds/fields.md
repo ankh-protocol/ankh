@@ -9,13 +9,13 @@ Use these names, types and indexes for these meanings, and not for others:
 
 | Field | Type | Index | Meaning |
 | --- | --- | --- | --- |
-| `content` | `string` | `text` | Main text. Plain, unless its kind says [Markdown](#markdown). |
+| `content` | `string` | `text` | Main text. Plain, unless its kind says otherwise. |
 | `title` | `string` | `autocomplete`, `text` | Title of a work. Always plain. |
 | `name` | `string` | `autocomplete`, `text` | Name of a person, group or thing; a file's, with its extension ([Media and emoji](media.md)). |
 | `summary` | `string` | `text` | A sentence or two about it. Always plain. |
 | `mentions` | `array` of URI, `unique` | `exact` | People named, by URI ([Mentions](#mentions)); clients notify them. |
 | `facets` | `array` of facets ([Facets](#facets)) | | Mentions, links, topics, custom emoji and styles in `content`, by code points. |
-| `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name, or that a pack has. |
+| `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name. |
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`; letters, digits, `_`, and the signs some scripts write words with, such as `・` and the zero-width joiners. |
 | `parent` | URI ([Storage and slots](design.md#storage-and-slots)) | `exact` | What this directly answers. |
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
@@ -70,8 +70,8 @@ What a record knows of a URI besides the URI goes in `refs`, which isn't
 indexed:
 
 ```json post.body
-{ "quote": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
-  "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
+{ "quote": "ankh:did:key:uoCQ1CJy…dKsw/<post>/dl4h5ttapvxwb",
+  "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<post>/dl4h5ttapvxwb",
              "id": "bafkreiaaa3…a4",
              "relays": ["https://relay.example.com/"] }] }
 ```
@@ -226,108 +226,6 @@ that breaks them is valid.
 - **Apps may add styles** without a new kind, as text in one that a client
   doesn't know is only text to it. Give them names that won't collide, such as
   `lantern-glow`.
-
-## Markdown
-
-A `content` that its kind calls Markdown is [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/),
-with the four extensions of [GitHub's specification](https://github.github.com/gfm/)
-that add to it, and **without HTML**:
-
-| | |
-| --- | --- |
-| **All of CommonMark but HTML** | Headings, emphasis, lists, quotes, code, rules, links, pictures |
-| **[Tables](https://github.github.com/gfm/#tables-extension-)** | |
-| **[Task lists](https://github.github.com/gfm/#task-list-items-extension-)** | `- [x] done`. Readers can't check them: the author edits the text |
-| **[Strikethrough](https://github.github.com/gfm/#strikethrough-extension-)** | `~so~` or `~~so~~` |
-| **[Bare links](https://github.github.com/gfm/#autolinks-extension-)** | `https://ankh.dev/why`, `www.example.com` and `heidi@example.com` |
-
-Clients MUST support all of it, and MUST NOT read anything else as markup, such as
-footnotes, alerts, formulas, diagrams, `:emoji:`, `@name`, `#topic` or front matter. Those are
-what CommonMark makes of them: mostly text, and a diagram is a block of code.
-
-- **A line break alone is a space.** Two spaces or a `\` before it break the line.
-- Clients MAY color code by the language it names.
-- There are no facets: Markdown says what they would.
-
-### HTML
-
-**HTML is shown as text, exactly as it's written.** Clients MUST find it as CommonMark
-does ([blocks](https://spec.commonmark.org/0.31.2/#html-blocks),
-[in a line](https://spec.commonmark.org/0.31.2/#raw-html)), and MUST NOT put it in a page,
-or leave any of it out: not tags thought harmless, such as `<br>`, nor comments.
-
-- `a <b>*word*</b>` is the text `a <b>`, the word in italics, and the text `</b>`.
-- A block of HTML is a paragraph of text, with its line breaks. Markdown in it isn't read.
-- `&amp;` and `<https://ankh.dev/why>` aren't HTML but Markdown, for a character and a link.
-
-### Links
-
-- **A link is to an `https:`, `http:`, `mailto:`, `ankh:`, `did:` or `nostr:` URI.**
-  Clients MUST show any other as only its text, such as one to `javascript:`. So too
-  one that isn't whole, such as `/about` or `#sizes`: a record isn't at any one
-  address that it could start from.
-- **A person** is mentioned by a link to their URI in `mentions`: `[Heidi](did:key:…)`.
-  A client shows any other link to a person as a link.
-- **To compare one** with what's in `mentions` or `media`, a client first undoes Markdown's
-  own escapes, and writes it as a `url` is ([03 §5.10](../spec/03-definitions.md#510-url)).
-  Of one with relays, it compares the URI alone ([02 §5.3](../spec/02-records.md#53-links)).
-
-### Pictures
-
-Pictures, videos and sounds are written `![what it shows](URL)`. **A client loads
-one only if its URL is that of an entry in the record's `media`**, which says its size, type and
-hash, and shows it as that entry's `variant` is ([Media and emoji](media.md)). So a text
-can't make its readers' clients fetch from a server it doesn't say.
-
-Any other is a link with what it shows as its text, or its URL if that's
-empty. It's only that text if it's in a link already, or if its URL can't be a link.
-In a kind without `media`, no picture loads.
-
-## Money
-
-Money is one object, whatever its field is called, such as what a [Tip](tip.md) `paid`. Both of its
-fields are required, as neither says anything alone:
-
-```json tip.body
-"paid": { "amount": 2000, "currency": "CHF" }
-```
-
-`amount` is a whole number of the unit that `currency` names, so that amounts of one
-currency compare as numbers:
-
-| `currency` | Of | `amount` counts |
-| --- | --- | --- |
-| Three capitals of [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html): `USD`, `EUR`, `JPY` | Money of a country | Its minor unit: cents, or whole yen |
-| `msat` | Bitcoin, on the chain, Lightning or elsewhere | Thousandths of a satoshi |
-| `piconero` | Monero | 10⁻¹² XMR |
-| `gwei` | Ether | 10⁻⁹ ETH |
-| `lamport` | SOL | 10⁻⁹ SOL |
-| A [CAIP-19](https://chainagnostic.org/CAIPs/caip-19) id: `eip155:1/erc20:0xa0b86991…` | Any other asset on a blockchain | Millionths of one |
-
-Each has only the one unit here, whatever its own software counts in. The largest integer
-is 2^53 − 1 ([03 §5.2](../spec/03-definitions.md#52-integer)), which is over 90,000 bitcoin in
-`msat`.
-
-## Identifiers
-
-What has no record here has a URI too: a book, a film, a place. When everyone uses the same one,
-records by people who don't know of each other are found to be about one thing: a
-[Comment](comment.md) on a book and a [Post](post.md) that quotes it.
-
-| Of | Its URI |
-| --- | --- |
-| A book | `urn:isbn:` and its ISBN, of 13 digits without hyphens: `urn:isbn:9783161484100`. One of 10 is written as its 13 |
-| A magazine or a series | `urn:issn:` and its ISSN: `urn:issn:0028-0836` |
-| A paper | `https://doi.org/` and its DOI, in lowercase |
-| A recording | its page on MusicBrainz: `https://musicbrainz.org/recording/…` |
-| A podcast | the URL of its RSS feed, and its GUID: `urn:uuid:…` |
-| A place | its page on OpenStreetMap: `https://www.openstreetmap.org/node/…` |
-| A film, and anything else | its page on Wikidata: `https://www.wikidata.org/wiki/Q…` |
-
-- Each has the one form that [02 §5.2](../spec/02-records.md#52-referring-to-things) asks
-  for, so that equal things are equal strings.
-- **Whoever refers to a thing by one** (as a `subject`, a `parent` or a `quote`) uses the first that this
-  table has for it.
 
 ## Labels
 

@@ -105,7 +105,7 @@ There are no others. A definition with one is invalid.
 ### 3.1 `name`
 
 ```json definition
-"name": "payment-methods"
+"name": "encryption-key"
 ```
 
 Lowercase words of letters and digits, joined by single hyphens, ≤ 64

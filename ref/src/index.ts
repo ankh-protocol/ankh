@@ -16,8 +16,6 @@ export * from './client.ts';
 export * from './remote.ts';
 export * from './files.ts';
 export * from './facets.ts';
-export * from './markdown.ts';
-export * from './accounts.ts';
 export * from './keys.ts';
 export * from './ankh-key.ts';
 export * from './validate.ts';

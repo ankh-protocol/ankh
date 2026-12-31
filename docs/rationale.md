@@ -560,7 +560,6 @@ Rejected:
   regular records have no slot.
 - Its protocol beside it, as NIP-48 has. A URI is enough to compare, and to open.
 - A signature by the original, or by its author. Most networks have none to give.
-  Who has an account elsewhere is for a [Linked account](../kinds/linked-account.md) to say.
 
 ### An app is named by its address
 
@@ -1718,7 +1717,7 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
   per query. Proxies and logs see requests.
 - A query typed by hand, for `curl` say, is a `POST`, which takes any form.
 - Always over TLS, though records are signed: a signature doesn't hide tokens,
-  private follows, push secrets or what someone reads, nor show that a revocation was
+  whom someone mutes, push secrets or what someone reads, nor show that a revocation was
   left out. But for a `.onion` address, which Tor encrypts to the key that the address is, and
   for which certificates are hard to get.
 - The key exchange only should be post-quantum, and none is named. What's private in a record is
@@ -3136,11 +3135,11 @@ The cost: until someone makes them, apps can't share these. And two may make a k
 ### Names of kinds stand alone
 
 **A kind's name says what it is, with nothing around it** ([Names](../kinds/design.md#names)):
-`linked-account`, and not `account`.
+`signing-key`, and not `key`.
 
 - It's shown alone. A signer asks whether an app may sign one, and there it can't be
   explained. A name that's right only on its own page misleads there.
-- `account` was taken for one's own.
+- `key` could as well be one to encrypt to.
 - The cost is longer names. Nobody types them often, and a record has the hash instead.
 
 ### Posts and comments are two kinds
@@ -3448,15 +3447,14 @@ known of it is in `refs`** ([Follow](../kinds/follow.md)).
   and would be public.
 - No `mentions`, which would repeat the subject. Notifications ask for follows by
   `subject`.
-- **A private one is a kind of its own** ([Private follow](../kinds/private-follow.md)). A
-  kind says who may read its records, and its slot is random, as a
-  [mute's](#mutes-are-private-but-relays-read-them) is and for the same reason. It
-  isn't encrypted, so a relay's feed can join it. It has no previews, since the copy
-  of a page's image would be on a server for anyone to see.
+- **A private one would be a kind of its own.** A
+  kind says who may read its records, and its slot would be random, as a
+  [mute's](#mutes-are-private-but-relays-read-them) is and for the same reason. Left
+  unencrypted, a relay's feed could join it.
 
 The costs: a relay can't tell apart what is `https:`, so an app that wants only
 the fediverse's gets those with the blogs, and reads `refs`. Someone followed on two networks has two
-follows, which only a link between the accounts shows to be of one person.
+follows, and nothing here says that they're one person.
 
 Rejected:
 
@@ -3491,11 +3489,9 @@ unmuting someone would tell them that they had been muted, as anyone can hash
 the identities they know. The cost: there can be two
 mutes of one person, which do no harm, as a subquery's values are a set.
 
-**Words are encrypted, in a kind of their own**
-([Muted words](../kinds/muted-words.md)). No filter can leave out records by the
+**Words aren't muted by it.** No filter can leave out records by the
 words in them, so relays would have no use for these, and they can say more of
-someone than whom they mute does. Topics could be left out, but are muted for the
-same reasons. The cost: pushes with a muted word are still sent.
+someone than whom they mute does. They'd be encrypted, in a kind of an app's own.
 
 Rejected:
 
@@ -3540,227 +3536,38 @@ Rejected:
 - A member for whether it was dealt with. Only its author can edit it, and it's
   the operator's own business.
 
-### An article is Markdown
-
-**A post is plain text with facets; an article is Markdown, with no HTML**
-([Article](../kinds/article.md)).
-
-- Facets suit a line or two. Headings, lists, tables and quotes in them would be a
-  format of our own that no editor writes.
-- Writers have Markdown already, and it's readable as it is, so `$text` and clients
-  that know none of it still work.
-- Its slot is a name, as links to an article are read by people and last for years.
-
-### One Markdown, without HTML
-
-**Every kind with Markdown has the same: CommonMark, GitHub's four extensions, and HTML
-shown as text** ([Markdown](../kinds/fields.md#markdown)).
-
-- One client shows articles and releases, and what works in one should in all.
-- CommonMark says exactly how it's read, unlike the Markdown before it, and comes with tests.
-  It's named by its version, so a later one can't change what a signed text says.
-- GitHub's extensions are the only ones that are specified as exactly, and most libraries
-  have them. Footnotes, alerts and formulas have no such text: GitHub itself has them, but
-  not in its specification, and each library reads them a little differently.
-- **HTML is someone else's code in a reader's page.** Cleaning it is a list of tags and
-  attributes that has to be right in every client, and holes in such lists are
-  found every year. An app without a browser in it couldn't show it at all.
-- **It's shown, not dropped**, so that readers see what was signed. If some clients left it out,
-  a comment could tell one reader what another never sees.
-- It's found as CommonMark does and then shown, as any library's tree has it. To have none
-  to find would read better, as Markdown in a `<div>` would still work, but many libraries
-  can't turn it off.
-- **Only pictures in `media` load.** Otherwise a text could name any server, which would learn
-  who reads it. It also gives each a size, a hash and a place on the page before
-  it's there.
-- **Links have a list of schemes**, not a list of those that are refused, which would miss
-  the next one. Those within a page would need every client to name headings alike, and
-  CommonMark doesn't say how.
-- A line break alone is a space, so a text wrapped at 80 columns, as commit messages
-  and changelogs are, isn't ragged on a phone.
-
-The costs: a `<br>` in a table, or a comment left from a template, is there to see. Who
-types a line break in a release's notes may have meant one. And an essay's footnotes
-have to be links or a list at its end. Rejected: a few safe tags, since each brings
-attributes and nesting with it, and a dialect of our own, which no editor writes.
-
 ### There is no kind for lists
 
 **No kind is a list of anything.** What people keep in lists on Nostr is a kind of its own here if
-the protocol or most apps need it, each with the fields and readers that fit:
-[follows](../kinds/follow.md), [mutes](../kinds/mute.md),
-[topics](../kinds/topic-follow.md), [bookmarks](../kinds/private-bookmark.md).
+every social app needs it, each with the fields and readers that fit:
+[follows](../kinds/follow.md) and [mutes](../kinds/mute.md).
 
 - One kind for them all needs a word in each record that says what it's of. That's a second
   kind inside the first, whose name isn't a hash, so two apps can mean different things by it.
 - Relays can't check it. A list of people could have a book on it, and one of emoji packs a person.
 - Signers ask by kind, so whoever lets an app change a shelf of books lets it change
   everything else that's a list too.
-- Pinned posts, shelves, sets of people to read and shops of apps have no kind at all yet. A definition can't
+- Bookmarks, topics, pinned posts, shelves and sets of people to read have no kind at all yet. A definition can't
   change once it's out, so each is better made with an app that needs it, and anyone can make one.
 
 The cost: until someone does, apps don't share these, such as which emoji packs someone uses.
 
-### A bookmark is private
+### Profiles are small
 
-**A `private-bookmark` is a record for each thing, encrypted whole**
-([Private bookmark](../kinds/private-bookmark.md)). Relays have no use for what's in it, and it says
-what someone reads. Two devices that each add one can't undo each other's. To recommend a thing to others,
-people post or repost it.
+**A profile is a name, two pictures, a bio, links and a few words more**
+([Profile](../kinds/profile.md)).
 
-### A draft holds a record of any kind
-
-**A `draft` is one encrypted record, with a kind, a slot and a body in it**
-([Draft](../kinds/draft.md)).
-
-- Every kind that people write needs drafts. One of its own for each, or a flag in each,
-  would be a rule for every kind, and a flag is public.
-- What's in it needn't be valid, so half a text can be kept. Its body is JSON in a
-  string, as no type could say what's in the body of any kind.
-- Relays see that someone is writing, and when, but not what, nor of which kind.
-- Its slot is random, not the one the record is to have, which may be the title.
-
-The costs: an app opens all of them to find those it can go on with. And encrypting takes
-a third more room, so the longest article fits in a record but not in a draft.
-
-### An emoji pack is one record
-
-**An `emoji-pack` holds its emoji itself** ([Emoji pack](../kinds/emoji-pack.md)).
-
-- A picker needs all of a pack or none of it, and 200 pictures' names and hashes fit in one
-  record. One for each would be 200 signatures to check before a row of cats is there.
-- The cost is that two devices can undo each other's changes, which is why an edit says what it
-  replaces. A pack is edited by one person, now and then.
-- Each `cid` is indexed, so an emoji seen in a post leads to its pack. A pointer from the post
-  would tie it to a pack that can go.
-
-### What one reads about is for relays, not for everyone
-
-**A `topic-follow` has readers, and a random slot** ([Topic follow](../kinds/topic-follow.md)). To
-follow a person is public, as people want to be seen to have followers. A topic has nobody
-to tell, and can say what someone suffers from. A relay still has to read it, to join it with
-posts, as with mutes.
-
-### A tip is of any means, and its payment confirms it
-
-**A `tip` says that its author paid, by whatever means, and counts if a client finds the
-payment** ([Tip](../kinds/tip.md)).
-
-- **Its recipient may be away.** Most have no server that signs for them, so what
-  waits for them to confirm it would show hours or days after it was paid.
-- NIP-57 is for Lightning alone. Its receipts are made by the recipient's Lightning
-  server, whose key has to be looked up, and which has to know of Nostr. LNURL's `verify`
-  asks the same server, which needn't know of Ankh.
-- **What a payment shows depends on the means.** An ordinary address shows who was paid,
-  a silent payment and Monero do with a proof, and that names who paid as well.
-  A Lightning preimage shows that some invoice was paid, not whose, so there it's the provider's
-  word, and only for an invoice that says whose it is.
-- **The amount and the address are taken from the payment and the recipient's own methods**, so
-  a tip can't claim more than was paid, or a payment to someone else.
-- `method` is a word, not one of a list, so a new means needs no new kind.
-- It has one recipient. A payment to three people is three tips, each checked
-  against that person's methods.
-
-The costs: a tip in cash or by bank never counts, as nobody else can look. Clients
-need code for each means they check, and someone to ask. It ties an identity to a payment in public,
-which clients have to say. On an ordinary address, someone can claim another's payment, which counts
-once all the same, but maybe under no name. And people can pay themselves, which no protocol for
-any means of paying prevents.
-
-Rejected:
-
-- **A receipt by the recipient**, even beside this one, for what can't be checked. It comes late, needs a
-  key on a server to come at once, and is only their word: they can confirm what never came.
-- A kind for each means, which apps that only show tips would have to know
-  one by one.
-- Asking a wallet to pay, which is between an app and a wallet, and not a
-  record.
-
-**`amount` counts one fixed unit for each currency**
-([Money](../kinds/fields.md#money)), chosen so that what people really pay fits in
-an integer. Tokens with 18 places after the point wouldn't, so they're counted in
-millionths. Rejected: a decimal in a string, which queries can't sort.
-
-**The two are one object, with both required**, so relays refuse a number of nothing in particular.
-As two fields of a body they could only be asked to go together, and each client would have to look.
-The cost is longer paths in queries.
-
-**A tip has to say what it `paid`**, though the payment decides what counts. It's shown before anyone has
-looked, or where they can't. Leaving it out would hide nothing, as whoever can find the payment
-sees how much it was.
-
-### Profiles are small; payment methods are their own kind
-
-**A profile is a name, two pictures, a bio, links and a few words more; how to pay its
-author is `payment-methods`, a list of URIs**
-([Profile](../kinds/profile.md),
-[Payment methods](../kinds/payment-methods.md)).
-
-- Every feed fetches profiles, and few readers pay. Methods kept apart
-  leave the profile about the same size for everyone.
-- A wallet's key can be limited to the kind, so it keeps addresses current
-  without being able to change a name.
-- Each URI is its scheme's own (`lightning:`, `bitcoin:`, `monero:`), which
-  wallets already open. `payto:` (RFC 8905) wraps them in a scheme few
-  wallets know; one `lightning` field knows only one network.
+- Every feed fetches profiles, and few readers pay anyone. So how to pay someone is for a kind
+  of its own, to which a wallet's key can then be limited.
 - `links` have titles, as people have more than one page, and used to need
-  another site to list them. That they're the person's isn't checked: what can be
-  is an [account](#an-account-counts-only-if-it-names-the-identity-back).
-- `account` is the one account to show beside the name, and only a URI. It's in
-  the profile because feeds show it, and another signed record for each author
-  would cost far more. Which one it is, its author chooses: some are known by their
-  GitHub account, others by one on the fediverse or Nostr.
+  another site to list them. That they're the person's isn't checked. Accounts
+  elsewhere that name the identity back can be, by another kind.
 - A name is of 64 characters at most, as it's beside all that someone writes, and each app would cut a longer one
   its own way. One that's empty isn't valid, so there's one way to have none.
 - A bio has facets, as a post does. It mentions at most 8, since every
   feed loads it, for each author.
 - A pinned post would cost as much, for something only the profile's page shows,
   so it isn't here.
-
-### An account counts only if it names the identity back
-
-**A `linked-account` record names an account elsewhere, and is worth nothing until the
-account names the identity** ([Linked account](../kinds/linked-account.md)). It's Keybase's
-idea, without Keybase.
-
-- Keybase had people post a signed statement on each account. No signature is needed: only
-  the account's owner writes its gist or its profile, and only the identity signs the record.
-- **GitHub's is a gist**, as in Nostr's NIP-39. A bio needs no `proof` to be
-  found, but it's short, and is for saying who one is. An identity in it would also need
-  something beside it to tell a claim from a mention, and a gist says nothing else.
-- The record has the gist's id, as nothing else says which it is. A record that says where
-  its proof is could point to what someone else wrote, so clients check whose the gist is.
-  Its text names the account too: whoever forks Ivy's gist has a copy of the text under their
-  own name, and Ivy could otherwise claim their account with it.
-- **On the fediverse it's a field on the profile**, which is made for such things. A post
-  would do, but a client would have to check who wrote it, and would need its URL. The cost:
-  a server without such fields can't link its accounts.
-- **A Nostr account signs an event, and the record has all of it**, so any Nostr library
-  can check it, and nobody asks a Nostr relay. As only its signature, the event would have
-  to be made again from a text, exactly. One published on Nostr could be taken back, but each check would need
-  the account's relays.
-- Its kind is `26540`: ANKH on a telephone's keys is 2654, and the 0 puts it among the
-  kinds that Nostr's relays don't store.
-- **A proof has no end.** A Nostr account can't take back what it signed, and an `until`
-  would let it lapse. But whoever has the identity can delete the record, so it would help
-  only those who lost their identity and not their Nostr key, and only after months. Everyone else
-  would have to sign again each year, or lose a true link without knowing.
-- **Addresses on blockchains aren't accounts here.** Few would want one linked to them: it shows all it
-  ever paid. For being paid there are payment methods. And checking them took two more kinds of signature,
-  and for contracts a question to their chain.
-- One record for each, not a list: one can be deleted, found by its account, and
-  written by a key limited to it.
-- Rules for each site are in the text, not in records that clients run. Keybase's
-  server sent its clients scripts for checking each site, and as its own
-  documents say, whoever had the server could have made false proofs pass.
-
-The cost: some sites can't be read from a browser, so an app there can't show accounts on them, and
-reading any says who is looking.
-
-Rejected: a kind for what someone else found, who can read them. Each reader would have to choose whom to
-believe, and one that every client trusted would be Keybase's server again. Also a signature by the root, which is offline, so few would link anything;
-and proofs from all sites in one format, as each site lets its users write in
-different places.
 
 ### Wraps are by nobody
 

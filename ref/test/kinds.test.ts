@@ -16,15 +16,6 @@ import {
   COMMENT_KIND,
   POST_DEFINITION,
   HOMES_KIND,
-  ARTICLE_KIND,
-  TIP_KIND,
-  TOPIC_FOLLOW_KIND,
-  EMOJI_PACK_KIND,
-  LINKED_ACCOUNT_KIND,
-  PRIVATE_FOLLOW_KIND,
-  PRIVATE_BOOKMARK_KIND,
-  DRAFT_KIND,
-  PAYMENT_METHODS_KIND,
   POST_KIND,
   FOLLOW_KIND,
   PROFILE_KIND,
@@ -33,7 +24,6 @@ import {
   CONNECTION_MESSAGE_KIND,
   CONNECTION_REQUEST_KIND,
   MESSAGE_KIND,
-  MESSAGE_REACTION_KIND,
   ROOM_KIND,
   ROOM_RECORD_KIND,
   WRAP_KIND,
@@ -69,13 +59,8 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(SIGNING_KEY_KIND, 'bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney');
   assert.equal(DELETION_KIND, 'bafkreifu42hxdoiuicxlqbmy4itqp66cr5sd3knryth5lumcslsf3fumkm');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
-  assert.equal(PROFILE_KIND, 'bafkreidp3hzn7l7flii6hdspdtkxhbbu4yritvtajgcdmtxpr56zd6pvv4');
+  assert.equal(PROFILE_KIND, 'bafkreibak677bmfkc6vrieb3iq4lh3ufq6nhefizobpkvwfsj67e67urxq');
   assert.equal(FOLLOW_KIND, 'bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza');
-  assert.equal(LINKED_ACCOUNT_KIND, 'bafkreiffepae64hpbti6x2kv77wbg4woay6j3v75zfijrtbzrq7vsqhu5u');
-  assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope');
-  assert.equal(PRIVATE_BOOKMARK_KIND, 'bafkreiaesrpaa2qon7mxpe36iathqgg27rjmhfq63wuxsxdallvrqxz2gi');
-  assert.equal(DRAFT_KIND, 'bafkreihhhh2ayx3xisc2zmghsfgs3jkjobzdgiuqzneeloca6jtvet3evi');
-  assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
   assert.equal(ENCRYPTION_KEY_KIND, 'bafkreieffoytjruasbrkgxuontsnrdzfl25zhvsggk2ywvljmese7pyhfa');
   assert.equal(CONNECTION_MESSAGE_KIND, 'bafkreicytugpi7eqvzmjvpqgjvrbgi34hz5aaptnylah52d5q64pt2myme');
   assert.equal(CONNECTION_REQUEST_KIND, 'bafkreifmxly52gcjrws5zgthca6htvqcy3yy2rtm5425ayfmelm7o74b7m');
@@ -83,16 +68,11 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(MESSAGE_KIND, 'bafkreig3aqbebnnmcheu5zhy6oje3cyavpffrb6pvogc7vc7biatezevrm');
   assert.equal(ROOM_KIND, 'bafkreigg5chvhcn54mygpac2vraobmvmdtoihqu7nysbhcaxgeffyzhb5a');
   assert.equal(ROOM_RECORD_KIND, 'bafkreid5j4wfzobaodqtyd33mbhefwab4kvttcmwnayvuweos5oineqmnm');
-  assert.equal(MESSAGE_REACTION_KIND, 'bafkreihvtfvjoelh2jrxjpxs2in4i3kbtzoqq3xzlq7urtco7rky74j42q');
   assert.equal(POST_KIND, 'bafkreih6b7uqxia4fio66euivxan4mstxqs43sakb5yz7ji4hvfqwx5h5q');
   assert.equal(COMMENT_KIND, 'bafkreidn2kwgyztgvzd3jfxtkk6uxm3hwop6lx7hxrh4utxrutdq4odiga');
   assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');
   assert.equal(REPOST_KIND, 'bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
-  assert.equal(ARTICLE_KIND, 'bafkreiazvd2zwkcfvugd3hudv5kmccncwnonsaf7hzatj63j4i4nbbxn3a');
-  assert.equal(TOPIC_FOLLOW_KIND, 'bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y');
-  assert.equal(EMOJI_PACK_KIND, 'bafkreidthqy3wzkylfa33xgjb647z4shqlodvcijbgmzxttosr6qxpovti');
-  assert.equal(TIP_KIND, 'bafkreieandgh7jikzvgoh5ls5tqvbekozr7smmj3n7dagwvw223vv2fdsm');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
     assert.equal(kindOf(d), cidOf(d as unknown as Record<string, unknown>));

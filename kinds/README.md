@@ -26,16 +26,12 @@ others, which relays and signers treat as they do anyone's.
 
 ## People
 
-Who someone is, whom they follow, and which accounts elsewhere are theirs. Nobody has to say
-in public whom or what they follow.
+Who someone is, and whom they follow.
 
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`profile`](profile.md) | Who an identity is | everyone |
 | [`follow`](follow.md) | Whom or what someone follows, on Ankh or elsewhere | everyone |
-| [`private-follow`](private-follow.md) | The same, without others knowing | its author and their relays |
-| [`topic-follow`](topic-follow.md) | A topic someone wants to read about | its author and their relays |
-| [`linked-account`](linked-account.md) | An account of its author's elsewhere: on GitHub, the fediverse or Nostr | everyone |
 
 ## Posts
 
@@ -45,13 +41,9 @@ those of them.
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`post`](post.md) | Something said, starting a thread | everyone |
-| [`article`](article.md) | A text with a title, in Markdown | everyone |
 | [`comment`](comment.md) | An answer to anything with a URI | everyone |
 | [`reaction`](reaction.md) | Someone's reactions to one thing | everyone |
 | [`repost`](repost.md) | Something passed on to followers | everyone |
-| [`draft`](draft.md) | A record of any kind that isn't finished | its author |
-| [`private-bookmark`](private-bookmark.md) | Something someone wants to find again | its author |
-| [`emoji-pack`](emoji-pack.md) | Custom emoji to pick from | everyone |
 
 ## Moderation
 
@@ -62,23 +54,12 @@ query.
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`mute`](mute.md) | A person or thread someone wants to see no more of | its author and their relays |
-| [`muted-words`](muted-words.md) | Words and topics someone wants to see no more of | its author |
 | [`report`](report.md) | A request to someone who can act on it to look at a person, a record or anything else | whom it's to, its author and the relay |
-
-## Money
-
-Money goes by whatever means someone names, and never through Ankh. These say how to pay, and
-that it was done.
-
-| Kind | Is | Read by |
-| --- | --- | --- |
-| [`payment-methods`](payment-methods.md) | How to pay someone | everyone |
-| [`tip`](tip.md) | That its author paid someone, by whatever means | everyone |
 
 ## Private messages
 
 A direct message and a group chat are both a room. One wrap for each member starts it, and
-room records carry all that's said from then on, also of other kinds that are
+room records carry all that's said from then on, also of any kinds that are
 [made for rooms](room.md#kinds-for-rooms). [Direct messages](../docs/messages.md) says how to
 add them to an app.
 
@@ -86,7 +67,6 @@ add them to an app.
 | --- | --- | --- |
 | [`room`](room.md) | A private conversation, of two people or a group, and the secret that opens it | those in the room |
 | [`message`](message.md) | Something said in a room | those in the room |
-| [`message-reaction`](message-reaction.md) | Someone's reactions to one message | those in the room |
 | [`room-record`](room-record.md) | What relays see of anything said in a room | those in the room, once opened |
 | [`wrap`](wrap.md) | A record sealed to one reader, from nobody | whom it's to |
 

@@ -283,8 +283,8 @@ A record's `media`, with one of each but audio:
 
 A **custom emoji** is a small picture in the place of a character. It has a
 `name`, which does for `thumbhash` and `alt`, and otherwise the members of an
-`avatar`. A record has up to 32, in `emojis`, a reaction up to 16, a
-profile up to 8, and an [Emoji pack](emoji-pack.md) up to 200:
+`avatar`. A record has up to 32, in `emojis`, a reaction up to 16, and a
+profile up to 8:
 
 ```json post.body
 "emojis": [
@@ -300,7 +300,6 @@ profile up to 8, and an [Emoji pack](emoji-pack.md) up to 200:
   under its facet, which is what readers see until it loads, or if it can't be
   shown, what screen readers say, and what clients show that don't show custom
   emoji.
-- **To pick from many**, people publish and share them in [Emoji pack](emoji-pack.md)s.
 - Clients show it as tall as the text around it, and MAY show a post of
   nothing else larger. They SHOULD let readers turn off those that move.
 - Encrypted ones, in a message, each have a `cid` of their own, as

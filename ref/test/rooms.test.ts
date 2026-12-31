@@ -5,13 +5,13 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { concat, b64u, canonical, utf8 } from '../src/codec.ts';
 import { decryptRecord } from '../src/encrypted.ts';
-import { checkDefinition, DELETION_KIND, ERASURE_KIND, kindOf, kinds, MESSAGE_KIND, MESSAGE_REACTION_KIND, ROOM_KIND, ROOM_RECORD_KIND, slotFrom, MESSAGE_REACTION_DEFINITION, type Definition } from '../src/kinds.ts';
+import { checkDefinition, DELETION_KIND, ERASURE_KIND, kindOf, kinds, MESSAGE_KIND, ROOM_KIND, ROOM_RECORD_KIND, slotFrom, type Definition } from '../src/kinds.ts';
 import { createNobodyRecord, createRecord, uriOf, type AnkhRecord, type Body } from '../src/record.ts';
 import { checkRoom, createRoomRecord, createRoomSecret, currentRoom, isGroup, openRoomRecord, roomKey, roomLocator, roomMembers } from '../src/rooms.ts';
 import { box, createWrap, padded } from '../src/sealed.ts';
 import { CIPHERTEXT_TYPE, keySlot } from '../src/algs.ts';
 import { validateRecord } from '../src/validate.ts';
-import { at, K, kem, makeIdentity, membersSlot, record, seed, storeWith, T0, teach } from './helpers.ts';
+import { at, DEFINITIONS, K, kem, makeIdentity, membersSlot, record, seed, storeWith, T0, teach } from './helpers.ts';
 
 const ivy = makeIdentity('nobody/ivy');
 const jon = makeIdentity('nobody/jon');
@@ -19,7 +19,7 @@ const eve = makeIdentity('nobody/eve');
 type Who = typeof ivy;
 const NOW = T0 + 1_000_000;
 const RELAYS = ['https://relay.example.com/'];
-const lookup = kinds();
+const lookup = kinds(DEFINITIONS['room-reaction']);
 
 const room = (by: Who, people: Who[], ms = 1, o: { secret?: string; edits?: AnkhRecord; name?: string } = {}) => {
   const members = roomMembers(people.map((m) => m.identity));
@@ -136,7 +136,7 @@ test('other people are another conversation, even with the same secret (kinds/ro
   assert.throws(() => openRoomRecord(m, trap, lookup), /doesn't open/);
 });
 
-test('a message is edited, deleted for good, and reacted to (kinds/message.md, kinds/message-reaction.md)', () => {
+test('a message is edited, deleted for good, and reacted to (kinds/message.md, kinds/room.md#kinds-for-rooms)', () => {
   const s = storeWith(NOW, [ivy, jon]);
   const r = room(ivy, [ivy, jon]);
   const locator = roomLocator(r);
@@ -150,11 +150,11 @@ test('a message is edited, deleted for good, and reacted to (kinds/message.md, k
   }
   assert.equal(s.query({ where: { kind: MESSAGE_KIND } })[0]!.id, last.id, 'a deletion is the last, whatever its date');
   const body = { locator, subject: uriOf(first), reactions: ['❤️'] };
-  const slot = slotFrom(MESSAGE_REACTION_DEFINITION, { author: jon.identity, body } as unknown as AnkhRecord);
-  const reaction = createRecord({ author: jon.identity, signer: jon.signing(0), kind: MESSAGE_REACTION_KIND, slot, updated: at(12), body });
+  const slot = slotFrom(DEFINITIONS['room-reaction'], { author: jon.identity, body } as unknown as AnkhRecord);
+  const reaction = createRecord({ author: jon.identity, signer: jon.signing(0), kind: K['room-reaction'], slot, updated: at(12), body });
   assert.deepEqual(openRoomRecord(createRoomRecord(reaction, r), r, lookup), reaction);
-  const none = createRecord({ author: jon.identity, signer: jon.signing(0), kind: MESSAGE_REACTION_KIND, slot, updated: at(13), body: { ...body, reactions: [] } });
-  assert.equal(validateRecord(none, [jon.issue(0)]).valid, true);
+  const none = createRecord({ author: jon.identity, signer: jon.signing(0), kind: K['room-reaction'], slot, updated: at(13), body: { ...body, reactions: [] } });
+  assert.equal(validateRecord(none, [jon.issue(0)], lookup).valid, true);
 });
 
 const someLocator = (label: string) => b64u.encode(seed(label, 32));

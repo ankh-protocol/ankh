@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
 import { cidOf } from '../src/codec.ts';
-import { ARTICLE_KIND, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_KIND, kindOf, STANDARD_DEFINITIONS } from '../src/kinds.ts';
+import { DELETION_KIND, ERASURE_KIND, SIGNING_KEY_KIND, kindOf, STANDARD_DEFINITIONS } from '../src/kinds.ts';
 import type { CountQuery, Query } from '../src/query.ts';
 import { timeOf, type AnkhRecord } from '../src/record.ts';
 import type { Store } from '../src/store.ts';
@@ -161,8 +161,8 @@ test('without its sig a record\'s id still checks, and with it added later the r
   assert.ok(validateRecord(whole, [ivy.issue(0)], testKinds).valid);
 });
 
-test('only what is shown of an article is sent', () => {
-  const article = record(ivy, { kind: ARTICLE_KIND, slot: 'a', at: 1, body: { title: 'Why Ankh', content: 'Long.' } });
+test('only what is shown of someone is sent', () => {
+  const profile = record(ivy, { kind: K.profile, slot: '', at: 1, body: { name: 'Ivy', content: 'Long.' } });
   const [q] = guide<Query>('query', '### Ask only for what\'s shown');
-  assert.deepEqual(relay(article).answer(q!), [{ id: article.id, author: ivy.identity, published: article.published, body: { title: 'Why Ankh' } }]);
+  assert.deepEqual(relay(profile).answer(q!), [{ id: profile.id, author: ivy.identity, body: { name: 'Ivy' } }]);
 });

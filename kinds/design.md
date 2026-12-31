@@ -26,8 +26,8 @@ In short:
 - **Units in the name** when not obvious: `durationMs`, `distanceM`. `size`
   is bytes. No floats: integers in a unit small enough (msat, cents, ms, m).
 - **A kind's `name` says what it is without its page**, as people see it alone: a signer
-  asks whether an app may sign one. So it's `linked-account`, as an `account` could be
-  one's own. Lowercase, with hyphens.
+  asks whether an app may sign one. So it's `signing-key`, as a `key` could be
+  one to encrypt to. Lowercase, with hyphens.
 - **A part of something starts with what it's part of**: a release of an app is an
   `app-release`. What everyone calls it stays as it is (`post`, `message`).
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
@@ -42,7 +42,7 @@ In short:
   never change: kinds that delete ([04 §5](../spec/04-versions.md#5-deletion)),
   authentications ([09](../spec/09-authentication.md)), and what others' records
   answer for good, such as a poll that people vote in; and for what happens once,
-  such as a payment ([Tip](tip.md)).
+  such as a payment.
 - **A log**, whose readers must all take the same records in the same order,
   is a regular kind with `expires` `forbidden` and `deleters` `[]`, so none
   goes missing. It names one relay, and is read there by `meta.seq`
@@ -69,7 +69,7 @@ In short:
     someone's role is in each community.
 
 - **Several things that belong together go in one record**, as the
-  emoji of an [Emoji pack](emoji-pack.md) do: it comes whole, in its order, with one signature.
+  tracks of an album would: it comes whole, in its order, with one signature.
   Each has a record of its own only if they're many without end, or change all the time from several devices, as with a [Follow](follow.md).
 
 | Pattern | Slot | Examples |
@@ -121,8 +121,7 @@ kind of its own, in an `encrypted` field
   ([12 §4](../spec/12-signers.md#4-permissions)). Name it for the app and what's in it,
   `example-notes` not `data`. What is more sensitive than the rest gets its own
   kind, so allowing settings never allows passwords.
-- What several apps share, such as
-  [Private bookmark](private-bookmark.md)s and [Draft](draft.md)s, has one kind for
+- What several apps share, such as bookmarks and drafts, has one kind for
   all of them.
 - Give it `readers` `["author"]` ([08 §12](../spec/08-queries.md#12-readers)), so
   nobody but relays learns the record exists. They still see its kind, slot and
@@ -130,8 +129,7 @@ kind of its own, in an `encrypted` field
 - **Its slot MUST NOT tell what's private.** Deletions are public, and show the
   slot of what they delete ([04 §5](../spec/04-versions.md#5-deletion)). So one that
   is about a person or a thing has a random slot, not one made from its target,
-  which anyone could guess and check, as a [Mute](mute.md#writing) and a
-  [Private follow](private-follow.md#writing) do.
+  which anyone could guess and check. A [Mute](mute.md#writing) has one.
 - What a relay is to use for its user, such as whom to leave out, it has to read.
   That goes in an indexed field, not an `encrypted` one, still with `readers`
   `["author"]`: only the author's own queries can join it.

@@ -361,33 +361,6 @@ const LINKS: Type = {
 /** kinds/fields.md#labels: what a record's author says it is, to hide or mark it by. */
 const LABELS: Type = { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, max: 16, unique: true, index: ['exact'] };
 
-/** kinds/linked-account.md: that its author has an account elsewhere, with where the account says so, if its URI doesn't tell (accounts.ts). */
-export const LINKED_ACCOUNT_DEFINITION: Definition = {
-  name: 'linked-account',
-  slot: { type: 'cid', from: ['body.subject'] },
-  body: {
-    type: 'object',
-    fields: {
-      subject: { type: 'url', max: 2048, index: ['exact'] },
-      proof: { type: 'string', min: 1, max: 4096 },
-    },
-    required: ['subject'],
-  },
-};
-
-/** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
-export const PAYMENT_METHODS_DEFINITION: Definition = {
-  name: 'payment-methods',
-  slot: { type: 'string', max: 0 },
-  body: {
-    type: 'object',
-    fields: {
-      methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
-    },
-    required: ['methods'],
-  },
-};
-
 /**
  * 11 §1: an identity's homes: the relays that each hold all the records it publishes and take what's meant for it, and
  * those that hold its files (14), if they aren't the same ones. Relays keep it with its author's key records.
@@ -557,7 +530,6 @@ export const PROFILE_DEFINITION: Definition = {
       emojis: { ...EMOJIS, max: 8 },
       facets: FACETS,
       links: LINKS,
-      account: { type: 'url', max: 2048 },
       location: { type: 'string', max: 128 },
       labels: LABELS,
     },
@@ -570,31 +542,6 @@ export const MUTE_DEFINITION: Definition = {
   slot: RANDOM_SLOT,
   readers: ['author'],
   body: { type: 'object', fields: { subject: URI }, required: ['subject'] },
-};
-
-/** kinds/muted-words.md: the words and topics its author wants to see no more of, which only they can open. */
-export const MUTED_WORDS_DEFINITION: Definition = {
-  name: 'muted-words',
-  slot: { type: 'string', max: 0 },
-  readers: ['author'],
-  body: {
-    type: 'object',
-    fields: {
-      key: { type: 'cid' },
-      muted: {
-        type: 'encrypted',
-        key: 'body.key',
-        of: {
-          type: 'object',
-          fields: {
-            words: { type: 'array', of: { type: 'string', min: 1, max: 256 }, max: 1000, unique: true },
-            topics: { type: 'array', of: TOPIC, max: 1000, unique: true },
-          },
-        },
-      },
-    },
-    required: ['key', 'muted'],
-  },
 };
 
 /** kinds/report.md: asks those it's to, whom alone relays serve it to besides its author, to look at something. Its slot is random, as deletions show it. */
@@ -716,174 +663,12 @@ export const REPOST_DEFINITION: Definition = {
   },
 };
 
-/** kinds/design.md#storage-and-slots: a slot its author names, of the characters a URI takes as they are. */
-const NAMED_SLOT: Type = RANDOM_SLOT;
-
-/** kinds/design.md#names: a word of an open list: lowercase letters and digits, in words joined by hyphens. */
-const WORD: Type = { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' };
-
-/** kinds/fields.md#references: the versions and relays of what a record names, without previews. */
-const PLAIN_REFS: Type = (({ title: _t, summary: _s, image: _i, ...fields }) => ({ ...REFS, of: { ...REFS.of!, fields } }) as Type)(REFS.of!.fields!);
-
-/** kinds/article.md: a text with a title, in Markdown. */
-export const ARTICLE_DEFINITION: Definition = {
-  name: 'article',
-  slot: NAMED_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      title: { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] },
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      content: { type: 'string', max: 1000000, index: ['text'] },
-      image: { type: 'ref', to: 'image' },
-      mentions: MENTIONS,
-      topics: TOPICS,
-      languages: { type: 'array', of: LANGUAGE, max: 8, unique: true, index: ['exact'] },
-      labels: LABELS,
-      media: MEDIA_FOUND,
-      refs: REFS,
-    },
-    required: ['title', 'content'],
-  },
-};
-
 /** kinds/follow.md: that its author follows something with a URI. */
 export const FOLLOW_DEFINITION: Definition = {
   name: 'follow',
   slot: { type: 'cid', from: ['body.subject'] },
   types: { image: image('public') },
   body: { type: 'object', fields: { subject: URI, refs: REFS }, required: ['subject'] },
-};
-
-/** kinds/private-follow.md: a follow that only its author and their relays see. Its slot is random, as deletions show it. */
-export const PRIVATE_FOLLOW_DEFINITION: Definition = {
-  name: 'private-follow',
-  slot: RANDOM_SLOT,
-  readers: ['author'],
-  body: { type: 'object', fields: { subject: URI, refs: PLAIN_REFS }, required: ['subject'] },
-};
-
-/** kinds/private-bookmark.md: something its author wants to find again, encrypted for them alone. */
-export const PRIVATE_BOOKMARK_DEFINITION: Definition = {
-  name: 'private-bookmark',
-  slot: RANDOM_SLOT,
-  readers: ['author'],
-  body: {
-    type: 'object',
-    fields: {
-      key: { type: 'cid' },
-      bookmark: {
-        type: 'encrypted',
-        key: 'body.key',
-        of: {
-          type: 'object',
-          fields: {
-            subject: { type: 'url', max: 2048 },
-            folder: { type: 'string', min: 1, max: 256 },
-            title: { type: 'string', min: 1, max: 256 },
-            content: { type: 'string', max: 10000 },
-          },
-          required: ['subject'],
-        },
-      },
-    },
-    required: ['key', 'bookmark'],
-  },
-};
-
-/** kinds/draft.md: a record of any kind that isn't finished, encrypted for its author alone. */
-export const DRAFT_DEFINITION: Definition = {
-  name: 'draft',
-  slot: RANDOM_SLOT,
-  readers: ['author'],
-  body: {
-    type: 'object',
-    fields: {
-      key: { type: 'cid' },
-      draft: {
-        type: 'encrypted',
-        key: 'body.key',
-        of: {
-          type: 'object',
-          fields: {
-            kind: { type: 'cid' },
-            slot: { type: 'string', max: 512 },
-            body: { type: 'string' },
-          },
-          required: ['kind', 'body'],
-        },
-      },
-    },
-    required: ['key', 'draft'],
-  },
-};
-
-/** kinds/fields.md: the title of a work, and a sentence or two about it. */
-const TITLE: Type = { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] };
-const SUMMARY: Type = { type: 'string', max: 1000, index: ['text'] };
-/** kinds/topic-follow.md: a topic its author wants to read about, known to them and their relays. Its slot is random, as deletions show it. */
-export const TOPIC_FOLLOW_DEFINITION: Definition = {
-  name: 'topic-follow',
-  slot: RANDOM_SLOT,
-  readers: ['author'],
-  body: { type: 'object', fields: { topic: { ...TOPIC, index: ['exact'] } }, required: ['topic'] },
-};
-
-/** kinds/emoji-pack.md: the most custom emoji in a pack, so that a record of them is within what relays often take (10 §1.1). */
-export const MAX_PACK_EMOJIS = 200;
-
-/** kinds/emoji-pack.md: custom emoji to pick from, all in one record. Their `cid` is indexed, so a pack is found by an emoji seen elsewhere. */
-export const EMOJI_PACK_DEFINITION: Definition = {
-  name: 'emoji-pack',
-  slot: NAMED_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      name: TITLE,
-      emojis: {
-        type: 'array',
-        of: (({ fields, ...type }: Type): Type => ({ type: type.type, fields: { ...fields, cid: { type: 'cid', index: ['exact'] }, name: { ...fields!.name!, index: ['text'] } }, required: type.required }))(emoji('public')),
-        min: 1,
-        max: MAX_PACK_EMOJIS,
-      },
-      summary: SUMMARY,
-      image: { type: 'ref', to: 'image' },
-      links: LINKS,
-      license: { type: 'string', min: 1, max: 256, index: ['exact'] },
-      topics: TOPICS,
-      labels: LABELS,
-    },
-    required: ['name', 'emojis'],
-  },
-};
-
-/** kinds/fields.md#money: how much, and of what, each worth nothing without the other. */
-const MONEY: Type = {
-  type: 'object',
-  fields: { amount: { type: 'integer', min: 1, index: ['exact', 'sort'] }, currency: { type: 'string', min: 1, max: 256, index: ['exact'] } },
-  required: ['amount', 'currency'],
-};
-
-/** kinds/tip.md: that its author paid someone, by whatever means. It's regular, as a payment is made once. */
-export const TIP_DEFINITION: Definition = {
-  name: 'tip',
-  body: {
-    type: 'object',
-    fields: {
-      subject: URI,
-      recipient: URI,
-      paid: MONEY,
-      method: { ...WORD, index: ['exact'] },
-      transaction: { type: 'string', min: 1, max: 512, index: ['exact'] },
-      proof: { type: 'string', min: 1, max: 10000 },
-      content: { type: 'string', max: 10000, index: ['text'] },
-      mentions: FEW_MENTIONS,
-      refs: PLAIN_REFS,
-    },
-    required: ['subject', 'recipient', 'paid'],
-  },
 };
 
 /** kinds/room.md: the bytes of a room's secret or locator, 32, in base64url: 43 characters. */
@@ -979,24 +764,6 @@ export const MESSAGE_DEFINITION: Definition = {
   },
 };
 
-/** kinds/message-reaction.md: someone's reactions to one message in a room. None takes them back. */
-export const MESSAGE_REACTION_DEFINITION: Definition = {
-  name: 'message-reaction',
-  slot: { type: 'cid', from: ['body.subject'] },
-  publish: 'refuse',
-  types: { emoji: emoji('secret') },
-  body: {
-    type: 'object',
-    fields: {
-      locator: LOCATOR,
-      subject: { type: 'url', max: 2048 },
-      reactions: { type: 'array', of: { type: 'string', min: 1, max: 128 }, max: 16, unique: true },
-      emojis: REACTION_EMOJIS,
-    },
-    required: ['locator', 'subject', 'reactions'],
-  },
-};
-
 /** 03 §2: a kind's id, the CID of its definition. */
 export function kindOf(definition: Definition): string {
   return cidOf(definition as unknown as Record<string, unknown>);
@@ -1013,27 +780,16 @@ export const HOMES_KIND = kindOf(HOMES_DEFINITION);
 /** The standard kinds, which nothing in the protocol depends on (kinds/README.md). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
 export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
-export const PRIVATE_FOLLOW_KIND = kindOf(PRIVATE_FOLLOW_DEFINITION);
-export const TOPIC_FOLLOW_KIND = kindOf(TOPIC_FOLLOW_DEFINITION);
 export const MUTE_KIND = kindOf(MUTE_DEFINITION);
-export const MUTED_WORDS_KIND = kindOf(MUTED_WORDS_DEFINITION);
 export const REPORT_KIND = kindOf(REPORT_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
-export const ARTICLE_KIND = kindOf(ARTICLE_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
 export const REPOST_KIND = kindOf(REPOST_DEFINITION);
-export const EMOJI_PACK_KIND = kindOf(EMOJI_PACK_DEFINITION);
-export const PRIVATE_BOOKMARK_KIND = kindOf(PRIVATE_BOOKMARK_DEFINITION);
-export const DRAFT_KIND = kindOf(DRAFT_DEFINITION);
-export const LINKED_ACCOUNT_KIND = kindOf(LINKED_ACCOUNT_DEFINITION);
-export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
-export const TIP_KIND = kindOf(TIP_DEFINITION);
 export const WRAP_KIND = kindOf(WRAP_DEFINITION);
 export const ROOM_KIND = kindOf(ROOM_DEFINITION);
 export const ROOM_RECORD_KIND = kindOf(ROOM_RECORD_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
-export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
 export const CONNECTION_MESSAGE_KIND = kindOf(CONNECTION_MESSAGE_DEFINITION);
 export const CONNECTION_REQUEST_KIND = kindOf(CONNECTION_REQUEST_DEFINITION);
 
@@ -1051,25 +807,14 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
 export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   profile: PROFILE_DEFINITION,
   follow: FOLLOW_DEFINITION,
-  'private-follow': PRIVATE_FOLLOW_DEFINITION,
-  'topic-follow': TOPIC_FOLLOW_DEFINITION,
-  'linked-account': LINKED_ACCOUNT_DEFINITION,
   post: POST_DEFINITION,
-  article: ARTICLE_DEFINITION,
   comment: COMMENT_DEFINITION,
   reaction: REACTION_DEFINITION,
   repost: REPOST_DEFINITION,
-  draft: DRAFT_DEFINITION,
-  'private-bookmark': PRIVATE_BOOKMARK_DEFINITION,
-  'emoji-pack': EMOJI_PACK_DEFINITION,
   mute: MUTE_DEFINITION,
-  'muted-words': MUTED_WORDS_DEFINITION,
   report: REPORT_DEFINITION,
-  'payment-methods': PAYMENT_METHODS_DEFINITION,
-  tip: TIP_DEFINITION,
   room: ROOM_DEFINITION,
   message: MESSAGE_DEFINITION,
-  'message-reaction': MESSAGE_REACTION_DEFINITION,
   'room-record': ROOM_RECORD_DEFINITION,
   wrap: WRAP_DEFINITION,
   'connection-message': CONNECTION_MESSAGE_DEFINITION,

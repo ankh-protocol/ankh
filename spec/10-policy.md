@@ -32,7 +32,7 @@ says where its endpoints are, what else it does, and what it asks. All but `path
   "publish": [
     { "where": { "kind": "<signing-key>" }, "work": { "hashwx": 16 } },
     { "where": { "kind": "<post>" }, "work": { "hashwx": 16 }, "maxBytes": 8192, "history": "forever" },
-    { "where": { "kind": "<article>" }, "restricted": true },
+    { "where": { "kind": "<comment>" }, "restricted": true },
     { "where": {}, "work": { "hashwx": 8 }, "keep": 30 }
   ],
   "meta": {

@@ -229,6 +229,45 @@ export const DEFINITIONS = {
       required: ['app', 'version', 'files'],
     },
   },
+  /** Whom someone follows, known to them and their relays alone: a random slot, and one reader (kinds/design.md#private-data). */
+  watch: {
+    name: 'watch',
+    slot: { type: 'string', min: 1, max: 128 },
+    readers: ['author'],
+    body: { type: 'object', fields: { subject: { type: 'url', max: 2048, index: ['exact'] } }, required: ['subject'] },
+  },
+  /** That its author gave someone something of value: an object whose fields are sorted by and asked for. */
+  gift: {
+    name: 'gift',
+    body: {
+      type: 'object',
+      fields: {
+        recipient: { type: 'url', max: 2048, index: ['exact'] },
+        worth: {
+          type: 'object',
+          fields: { amount: { type: 'integer', min: 1, index: ['exact', 'sort'] }, currency: { type: 'string', min: 1, max: 256, index: ['exact'] } },
+          required: ['amount', 'currency'],
+        },
+        receipt: { type: 'string', max: 512, index: ['exact'] },
+      },
+      required: ['recipient', 'worth'],
+    },
+  },
+  /** A kind made for rooms: what someone thinks of a message (kinds/room.md#kinds-for-rooms). */
+  'room-reaction': {
+    name: 'room-reaction',
+    slot: { type: 'cid', from: ['body.subject'] },
+    publish: 'refuse',
+    body: {
+      type: 'object',
+      fields: {
+        locator: { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' },
+        subject: { type: 'url', max: 2048 },
+        reactions: { type: 'array', of: { type: 'string', min: 1, max: 128 }, max: 16, unique: true },
+      },
+      required: ['locator', 'subject', 'reactions'],
+    },
+  },
   /** A kind whose slot is an address. */
   bookmark: {
     name: 'bookmark',

@@ -52,8 +52,6 @@ const ICONS = {
   program: '<path d="M3 5h18v14H3zM3 9h18"/><path d="M6 7h.01"/>',
   mute: '<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   flag: '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>',
-  bookmark: '<path d="M6 3h12v18l-6-5-6 5z"/>',
-  pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
 } as const;
 
@@ -63,14 +61,6 @@ const icon = (name: keyof typeof ICONS) => svg(ICONS[name], 'pv-icon');
 const blobcat = () =>
   svg(
     '<path d="M5 14C4 8 5 4 7 4c2 0 3 3 4 3h10c1 0 2-3 4-3 2 0 3 4 2 10 2 5 1 13-11 13S3 19 5 14z" fill="#fcc21b" stroke="#c98a06"/><path d="M11 14v2.5M21 14v2.5" stroke="#3b2a12" stroke-width="2.6"/><path d="M13 19.5c1 1.6 2.6 1.6 3 0 .4 1.6 2 1.6 3 0" stroke="#3b2a12"/>',
-    'pv-emoji',
-    32,
-  );
-
-/** The other one of its pack, asleep (kinds/emoji-pack.md). */
-const sleepyCat = () =>
-  svg(
-    '<path d="M3 24c0-7 5-11 13-11 3 0 5-3 7-3 1 0 1 3 3 5 5 5 4 12-6 12H9c-4 0-6-1-6-3z" fill="#fcc21b" stroke="#c98a06"/><path d="M17 20c.8.9 2 .9 2.800 0M23 20c.8.9 2 .9 2.800 0" stroke="#3b2a12"/><path d="M26 4h4l-4 4h4" stroke="#7d86a8"/>',
     'pv-emoji',
     32,
   );
@@ -87,7 +77,6 @@ const PICTURES = {
   Olivia: [64, 64, '<path fill="#f3e3b8" d="M0 0h64v64H0z"/><path fill="none" stroke="#6b5a2a" stroke-width="2.500" stroke-linecap="round" d="M14 54C24 44 38 28 50 10"/><path fill="#7d9a45" d="M24 43C12 42 8 34 7 28c9 0 16 5 17 15zM35 30c-9-3-12-10-12-17 8 2 13 8 12 17zM41 23c9 2 15-2 18-7-8-3-15 0-18 7z"/><circle cx="37" cy="42" r="7" fill="#4c5a24"/><circle cx="26" cy="53" r="5.500" fill="#5e6e2c"/>'],
   banner: [600, 200, '<path fill="#f7a35c" d="M0 0h600v200H0z"/><path fill="#f3c06b" d="M0 60h600v140H0z"/><circle cx="410" cy="92" r="34" fill="#fff1c9"/><path fill="#b9738c" d="m0 120 70-52 60 44 86-70 78 72 66-40 80 52 70-58 90 60v72H0z"/><path fill="#fff" opacity=".75" d="m216 42-26 21 14-3 13 8 12-10 12 6z"/><path fill="#6a5490" d="m0 158 90-54 74 46 96-62 84 60 90-44 76 40 90-34v90H0z"/><path fill="#2c2f63" d="m0 186 120-36 100 28 110-34 120 34 150-30v52H0z"/>'],
   whiteboard: [480, 270, '<path fill="#b9b3a6" d="M0 0h480v270H0z"/><path fill="#8d95a3" d="M52 24h376v210H52z"/><path fill="#fbfcfd" d="M60 32h360v194H60z"/><path fill="#6f7785" d="M150 234h180v9H150z"/><path fill="#1c3fb4" d="M172 228h34v7h-34z"/><path fill="#cf3a1c" d="M216 228h34v7h-34z"/><path fill="none" stroke="#1c3fb4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M240 121c-27-20-29-67 1-68 29 0 26 48-1 68zM197 129c28-3 58-2 86 0M240 124c2 28-1 52 1 80"/><path fill="none" stroke="#cf3a1c" stroke-width="4" stroke-linecap="round" d="M330 78c-14-3-30 1-44 10M286 88l11-10M286 88l14 4M340 70h44M340 84h30M92 180h54M92 194h38M92 166h46"/>'],
-  pen: [64, 64, '<path fill="#132a86" d="M0 0h64v64H0z"/><path fill="#f6b73c" d="m32 8 13 25-8 14H27l-8-14z"/><path fill="none" stroke="#132a86" stroke-width="2.500" d="M32 8v24"/><circle cx="32" cy="34" r="3.500" fill="#132a86"/><path fill="#fff" d="M26 49h12v7H26z"/>'],
 } as const satisfies Record<string, readonly [number, number, string]>;
 
 /** Who the examples' identities are. An app has a name and a picture from each one's profile. */
@@ -264,22 +253,6 @@ const bytes = (n: string) => (Number(n) >= 1024 ** 3 ? `${(Number(n) / 1024 ** 3
 /** One entry of a list of facts. */
 const fact = (name: string, ...value: Child[]) => div('pv-fact', h('span', { className: ['pv-name'] }, name), h('span', { className: ['pv-value'] }, value as ElementContent[]));
 
-/** An account as an app might show it: what it's called, and where. */
-const elsewhere = (uri: string) => {
-  const github = /^https:\/\/github\.com\/(.*)$/.exec(uri);
-  if (github) return `${github[1]} on GitHub`;
-  const fediverse = /^https:\/\/([^/]+)\/users\/([^/]+)$/.exec(uri);
-  if (!fediverse) throw new Error(`explain/preview.ts can't name ${uri}`);
-  return `@${fediverse[2]}@${fediverse[1]}`;
-};
-
-/** An amount in words (kinds/fields.md#money). */
-const money = (amount: string, currency: string) => {
-  if (currency === 'CHF') return new Intl.NumberFormat('en-GB', { style: 'currency', currency, currencyDisplay: 'code', minimumFractionDigits: Number(amount) % 100 ? 2 : 0 }).format(Number(amount) / 100);
-  if (currency !== 'msat') throw new Error(`explain/preview.ts can't write an amount of ${currency}`);
-  return `${(Number(amount) / 1000).toLocaleString('en-US')} sats`;
-};
-
 const DRAWINGS: Record<string, Drawing> = {
   profile: {
     caption: 'As an app might show it',
@@ -288,7 +261,6 @@ const DRAWINGS: Record<string, Drawing> = {
         v.part('body/banner', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-banner' }),
         v.part('body/avatar', picture('Heidi', 'pv-picture'), { as: 'div', className: 'pv-face' }),
         v.part('body/name', v.text('body/name'), { as: 'div', className: 'pv-hero' }),
-        v.part('body/account', elsewhere(v.text('body/account')), { as: 'div', className: 'pv-title', note: 'Shown only once that account’s profile is found to name this identity.' }),
         v.plain('author'),
         v.content(),
         line(
@@ -306,42 +278,11 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-foot', v.when('published', day, 'Since ')),
     ],
   },
-  'private-follow': {
-    caption: 'As an app might show it, to its author alone',
-    draw: (v) => [
-      div('pv-pair', v.person('author'), h('span', { className: ['pv-between'] }, ['follows', icon('arrow')]), v.person('body/subject', { note: 'Whom they follow. The slot says nothing of it.' })),
-      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('lock'), 'Only you see this']), v.when('published', day, 'Since ')),
-    ],
-  },
-  'private-bookmark': {
-    caption: 'As a relay sees it: something it can’t open',
-    draw: (v) => [
-      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('bookmark'), h('strong', 'Bookmark')]), v.person('author'), v.when('published', day)),
-      v.sealed('body/bookmark', 'Only its author sees what is bookmarked here, and in which folder.'),
-      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
-    ],
-  },
-  draft: {
-    caption: 'As a relay sees it: something it can’t open',
-    draw: (v) => [
-      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('pencil'), h('strong', 'Draft')]), v.person('author'), v.when('updated', moment, 'Changed ')),
-      v.sealed('body/draft', 'Only its author sees the text here, and what kind of record it’s to be.'),
-      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
-    ],
-  },
   mute: {
     caption: 'As an app might show it, to its author alone',
     draw: (v) => [
       div('pv-event', icon('mute'), v.person('author'), 'muted', v.person('body/subject', { note: 'Whom they mute. The slot says nothing of it.' })),
       div('pv-foot', v.when('published', day, 'Since '), v.when('expires', day, 'Until ')),
-    ],
-  },
-  'muted-words': {
-    caption: 'As a relay sees it: a list it can’t open',
-    draw: (v) => [
-      div('pv-head', h('span', { className: ['pv-tagged', 'pv-title'] }, [icon('mute'), h('strong', 'Muted words')]), v.person('author'), v.when('updated', day, 'Changed ')),
-      v.sealed('body/muted', 'Only its author sees the words and topics here.'),
-      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('key'), 'Opened by ', v.plain('body/key')])),
     ],
   },
   report: {
@@ -351,46 +292,6 @@ const DRAWINGS: Record<string, Drawing> = {
       v.fetched('body/subject', 'Send me 1 coin, and I’ll send you 2 back!'),
       v.content(),
       div('pv-foot', h('span', { className: ['pv-tagged'] }, ['To ', ...v.each('body/to').map((p) => v.person(p, { note: 'They run the relay, and only they and the author are given this.' }))]), v.when('published')),
-    ],
-  },
-  article: {
-    caption: 'As an app might show it',
-    draw: (v) => {
-      const [first, heading, last] = v.text('body/content').split('\n\n') as [string, string, string];
-      const [, before, name, after] = /^(.*)\[(.*)\]\([^)]*\)(.*)$/.exec(last)!;
-      return [
-        v.part('body/image', picture('whiteboard', 'pv-picture'), { as: 'div', className: 'pv-media' }),
-        v.part('body/title', v.text('body/title'), { as: 'div', className: 'pv-hero' }),
-        v.part('body/summary', v.text('body/summary'), { as: 'div' }),
-        div('pv-head', v.person('author'), v.when('published', day), v.when('updated', day, 'Changed ')),
-        v.part('body/content', [h('p', first), h('p', [h('strong', heading.replace(/^#+ /, ''))]), h('p', [before!, h('span', { className: ['pv-mention'] }, name), after!])], { as: 'div', className: 'pv-content' }),
-        line(v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
-      ];
-    },
-  },
-  'topic-follow': {
-    caption: 'As an app might show it, to its author alone',
-    draw: (v) => [
-      div('pv-event', v.person('author'), 'follows', v.part('body/topic', `#${v.text('body/topic')}`, { className: 'pv-topic' })),
-      div('pv-foot', h('span', { className: ['pv-tagged'] }, [icon('lock'), 'Only you see this']), v.when('published', day, 'Since ')),
-    ],
-  },
-  'emoji-pack': {
-    caption: 'As a picker might show it',
-    draw: (v) => [
-      div('pv-head', v.part('body/name', h('strong', v.text('body/name')), { className: 'pv-title' }), v.each('body/topics').map((p) => v.part(p, `#${v.text(p)}`, { className: 'pv-topic' }))),
-      v.part('body/summary', v.text('body/summary'), { as: 'div' }),
-      line(v.each('body/emojis').map((p, i) => v.part(p, [i ? sleepyCat() : blobcat(), h('span', { className: ['pv-name'] }, v.text(`${p}/name`))], { className: 'pv-tagged pv-badge' }))),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['By ', v.person('author')]), h('span', ['License: ', v.plain('body/license')]), v.when('updated', day, 'Changed ')),
-    ],
-  },
-  tip: {
-    caption: 'As an app might show it, once it has found the payment',
-    draw: (v) => [
-      div('pv-event', v.person('author'), 'tipped', v.person('body/recipient', { note: 'Who was paid.' }), v.part('body/paid', h('strong', money(v.text('body/paid/amount'), v.text('body/paid/currency'))), { className: 'pv-title', note: 'In thousandths of a satoshi, as `currency` says.' })),
-      v.fetched('body/subject', 'Why Ankh uses Falcon'),
-      v.content(),
-      div('pv-foot', h('span', ['By ', v.part('body/method', v.text('body/method'))]), h('span', ['Payment ', v.plain('body/transaction')]), v.when('published')),
     ],
   },
   post: {
@@ -419,27 +320,6 @@ const DRAWINGS: Record<string, Drawing> = {
   repost: {
     caption: 'As an app might show it',
     draw: (v) => [div('pv-head', icon('repost'), v.person('author'), 'reposted', v.when('published')), v.fetched('body/subject', IVYS_POST)],
-  },
-  'linked-account': {
-    caption: 'As an app might show it, once checked',
-    draw: (v) => [
-      div('pv-head', v.person('author'), 'is also', v.part('body/subject', h('strong', elsewhere(v.text('body/subject'))), { className: 'pv-title' })),
-      div('pv-facts', fact('Says so in', 'gist ', v.part('body/proof', mono(middle(v.text('body/proof')))))),
-    ],
-  },
-  'payment-methods': {
-    caption: 'As an app might show it',
-    draw: (v) => [
-      div('pv-head', 'Pay', v.person('author')),
-      div(
-        'pv-rows',
-        v.each('body/methods').map((p, i) => {
-          // A silent-payment address is in the URI's `sp`.
-          const [, scheme, to] = /^([a-z]+):(?:\?sp=)?(.*)$/.exec(v.text(p))!;
-          return v.part(p, [h('strong', scheme![0]!.toUpperCase() + scheme!.slice(1)), mono(middle(to!))], { as: 'div', className: 'pv-row', note: i ? undefined : 'This one is first, so it’s the one to use if the payer can.' });
-        }),
-      ),
-    ],
   },
   wrap: {
     caption: 'As a relay sees it: an envelope it can’t open',
@@ -478,13 +358,6 @@ const DRAWINGS: Record<string, Drawing> = {
     draw: (v) => [
       div('pv-room', icon('lock'), ' Room ', v.plain('body/locator')),
       div('pv-chat', div('pv-head', v.person('author'), v.when('published', time)), v.content()),
-    ],
-  },
-  'message-reaction': {
-    caption: 'As an app might show it, to those in the room',
-    draw: (v) => [
-      div('pv-room', icon('lock'), ' Room ', v.plain('body/locator')),
-      div('pv-chat', v.fetched('body/subject', 'Lunch?'), line(v.each('body/reactions').map((p) => v.part(p, v.text(p), { className: 'pv-reaction' })), v.person('author'), v.when('published', time))),
     ],
   },
   'connection-message': {

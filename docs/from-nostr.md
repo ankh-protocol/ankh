@@ -128,9 +128,7 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, and `nip05` nowhere | `""` |
-| `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
-| `10011`, `i` tags | `linked-account` ([Linked account](../kinds/linked-account.md)), one for each. GitHub's is a gist here too, with another text, and on the fediverse it's a field on the profile, not a post | made from the account |
+| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16`, `lud06` and `nip05` go nowhere | `""` |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
 | `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…` for those not on Ankh, with its relay hint in `refs`. Petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
@@ -141,20 +139,13 @@ Named by their definition's hash: no registry
 | `14` | `message` ([Message](../kinds/message.md)), in a [Room](../kinds/room.md) | random |
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
 | `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `unlabeled`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone | random |
-| `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
+| `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags go nowhere. Its encrypted items become the same, so a relay then sees whom they mute: ask first | random |
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([14 §8](../spec/14-files.md#8-who-may-upload)) | regular |
 | `24133`, `23194`, `23195` | `connection-message` ([Connection message](../kinds/connection-message.md)) | regular |
 | `10063` (Blossom) | `homes`, with the relays: there's one list for both, as relays store files too, and one of the three may be for files alone ([14 §9](../spec/14-files.md#9-what-clients-do)) | `""` |
-| `30023` | `article` ([Article](../kinds/article.md)): Markdown, with its pictures in `media`. HTML in it is shown as text ([Markdown](../kinds/fields.md#markdown)), so convert it, or leave it out; `published_at` as `published`. A `nostr:npub1…` in the text becomes a link to it | its `d` tag, if it has only the characters allowed |
-| `30024`, `31234` (NIP-37) | `draft` ([Draft](../kinds/draft.md)), of any kind, encrypted | random |
-| `10003`, `30003` (NIP-51) | a `private-bookmark` ([Private bookmark](../kinds/private-bookmark.md)) for each item, encrypted or not, with a set's `title` as `folder`. Only its author can read them, so only they can carry them over | random |
-| `10015` (NIP-51) | `topic-follow` ([Topic follow](../kinds/topic-follow.md)), one for each `t` tag, which only its author and their relays see | random |
-| `30030` (NIP-30, NIP-51) | `emoji-pack` ([Emoji pack](../kinds/emoji-pack.md)). A bridge fetches each picture, for its hash and size, and splits a set of more than 200 | its `d` tag, if it has only the characters allowed |
-| NIP-51's other lists, such as pinned notes, sets of people, emoji packs in use and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
-| `9734`, `9735` (NIP-57) | `tip` ([Tip](../kinds/tip.md)), by whoever paid, by any means. There's no receipt: clients look for the payment | regular |
-| `9321` (NIP-61) | `tip`, its `method` `cashu`. The token itself goes to its recipient in private | regular |
+| Articles (`30023`); drafts (NIP-37); emoji packs; accounts elsewhere (NIP-39); zaps (NIP-57, NIP-61) and ways to pay someone (`lud16`, NIP-A3); NIP-51's other lists, such as bookmarks, topics, pinned notes, sets of people and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
 
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works
@@ -323,7 +314,6 @@ The root signs **key records**, for the keys that sign
 | NIP-26 | limited keys, `allow` ([01 §4.1](../spec/01-keys.md#41-limited-keys)) |
 | `pubkey` | key record, fetched once ([07 §3](../spec/07-relays.md#3-keys)), or with a page by `include` ([08 §9](../spec/08-queries.md#9-includes)) |
 | NIP-05 | none yet: names on domains are [to do](todo.md#names-on-domains) |
-| NIP-39 | `linked-account` ([Linked account](../kinds/linked-account.md)) |
 
 ### Signers
 
@@ -344,8 +334,7 @@ The same requests, however the signer is reached ([12](../spec/12-signers.md)):
 **You can keep your nsec.** A signer may have a Nostr key for each identity
 ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
-nothing on Ankh, but it can show others that both are you, if you want that
-([Linked account](../kinds/linked-account.md#nostr)).
+nothing on Ankh.
 
 ## Encryption
 

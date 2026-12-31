@@ -45,9 +45,8 @@ Someone on the fediverse, whose URI looks like any web page's:
 - **One of an Ankh identity goes to its homes too**
   ([11 §3](../spec/11-homes.md#3-publishing)), so they are told, and can find
   their followers there. People elsewhere aren't told.
-- **A topic** has no URI, and is followed by another kind, [Topic follow](topic-follow.md).
-- **To follow in private**, publish a [Private follow](private-follow.md) instead,
-  which only its author and their relays can read.
+- **It's public.** A topic, which has no URI, or someone followed in private is for another
+  kind ([Private data](design.md#private-data)).
 - What else an app keeps of someone followed, such as a name of one's own for
   them, or whether to show their reposts, is
   [Private data](design.md#private-data).
@@ -58,9 +57,6 @@ Someone on the fediverse, whose URI looks like any web page's:
   The rest, a client gets by each one's protocol, and MAY show in the same feed.
 - A client SHOULD list follows by a protocol it doesn't know, or that don't say
   which, as links, and MUST NOT delete them for that.
-- Someone may be followed twice, on Ankh and by an account elsewhere. If the two
-  are linked ([Checking](linked-account.md#checking)), clients SHOULD show them as one
-  person, and unfollow both at once.
 - What `refs` says is its author's claim, and relays can't check it.
 
 ## Queries

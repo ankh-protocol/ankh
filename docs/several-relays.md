@@ -472,11 +472,11 @@ keeps it.
 
 ### Ask only for what's shown
 
-An app can name just the members that it draws, as for a list of articles:
+An app can name just the members that it draws, as for a list of people:
 
 ```json query
-{ "where": { "kind": "<article>" }, "limit": 20,
-  "fields": { "author": 1, "published": 1, "body.title": 1 } }
+{ "where": { "kind": "<profile>" }, "limit": 20,
+  "fields": { "author": 1, "body.name": 1 } }
 ```
 
 Then not even the `id` can be checked. It saves little on short posts, 2.7 KB in
@@ -500,7 +500,7 @@ Whatever the relay, get the whole record and check it before the app:
 
 - **encrypts to a key** ([06 §1](../spec/06-encryption.md#1-encryption-keys)), as
   a false one gives away the message
-- pays someone, by their [payment methods](../kinds/payment-methods.md)
+- pays someone, by what a record says of how
 - lets someone in, or gives them a right, by a record
 - opens a sealed or encrypted record: relays can't check what's inside, so nobody has
 - deletes something it keeps, or replaces it with another version

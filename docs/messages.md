@@ -42,10 +42,9 @@ question each time ([12 §4](../spec/12-signers.md#4-permissions)):
     "permissions": [
       { "method": "decrypt", "kind": "<room>" },
       { "method": "sign", "kind": "<room>" },
-      { "method": "sign", "kind": "<message>" },
-      { "method": "sign", "kind": "<message-reaction>" }
+      { "method": "sign", "kind": "<message>" }
     ],
-    "definitions": [<room's>, <message's>, <message-reaction's>]
+    "definitions": [<room's>, <message's>]
   }
 }
 ```
@@ -266,7 +265,7 @@ relays, without signing in:
 | To | Send |
 | --- | --- |
 | Answer a message | a `message` with that one's address as `parent` |
-| React | a [Message reaction](../kinds/message-reaction.md) |
+| React, or anything else | a record of a kind [made for rooms](../kinds/room.md#kinds-for-rooms). None is defined here |
 | Edit | a new version, with the same `slot` and `published` |
 | Delete | a version with `state` `deleted` and no text |
 | Send a picture or a file | a `message` with `media`, each file encrypted under a secret of its own ([06 §3](../spec/06-encryption.md#3-encrypted-files)) |

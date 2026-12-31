@@ -25,13 +25,6 @@ export const FACTS: Record<SignName, Facts> = {
       'In a tale of the Middle Kingdom, a peasant who has been robbed complains to an official so well that he’s kept waiting, through nine speeches, just so that they can be written down. He wins in the end.',
     ],
   },
-  A30: {
-    read: 'Often silent: put after words for praise and greeting.',
-    facts: [
-      'People on tomb walls stand like this before a god, with their palms to him.',
-      'Dua, “to praise”, has the consonants of the word for morning, when hymns were sung to the rising sun.',
-    ],
-  },
   A32: {
     read: 'Often silent: put after words for dancing and joy.',
     facts: [
@@ -250,13 +243,6 @@ export const FACTS: Record<SignName, Facts> = {
       'The Hyksos, who ruled the north for a century, are “rulers of foreign lands”. The word begins with this sign.',
     ],
   },
-  N28: {
-    read: 'Read kha: “to appear”, “to rise”.',
-    facts: [
-      'The sun does it at dawn, and a king did it when he took the throne: one word for both.',
-      'It’s in Khafre, whose pyramid is the second at Giza, and in Khaemwaset, a prince who restored monuments that were a thousand years old in his own day.',
-    ],
-  },
   N31: {
     read: 'Read wat: “road”.',
     facts: [
@@ -412,13 +398,6 @@ export const FACTS: Record<SignName, Facts> = {
       'The guards of the Valley of the Kings had one that showed a jackal over nine bound captives. It’s stamped on Tutankhamun’s tomb.',
     ],
   },
-  S24: {
-    read: 'Read tjes: “knot”, “to tie”.',
-    facts: [
-      'To tie, to join and to put in order were one word. So it also stood for a saying: words tied together.',
-      'Knots were magic. Spells say how many to tie in a cord, and what to say over each, before it’s worn against harm.',
-    ],
-  },
   S34: {
     read: 'Read ankh: “life”, and “to live”.',
     facts: [
@@ -529,13 +508,6 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Seven sacred oils were buried with the dead, each with its name on its jar or its place on a slab.',
       'Tutankhamun’s tomb was robbed twice not long after he was buried: first for metal, and then for the oils, which were as well worth the risk. The thieves’ finger marks are still inside some of the jars.',
-    ],
-  },
-  W22: {
-    read: 'Read henqet, “beer”, or silent: put after words for beer, jars and tribute.',
-    facts: [
-      'Wages were paid in bread and beer. Lists of who got how much, in loaves and jugs, survive from every period.',
-      'At Abydos, a brewery from around 3000 BC could make some 22,000 liters at a time: beer for thousands of people.',
     ],
   },
   W24: {

@@ -209,7 +209,7 @@ limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
 ```
 
 **What the record is a copy of**, by its URI (§5.2): the post on another network
-that a bridge brought here, or the page that someone's old article was on. Queries
+that a bridge brought here, or the page that someone's old post was on. Queries
 find copies of a thing by it, and clients can lead to the original.
 
 - **It's the author's own claim**, and proves neither that the original says the
@@ -507,7 +507,7 @@ A field that refers to something holds its URI, as one string:
 | Anything else | its URL or URI: `https:`, `nostr:`, `urn:isbn:`… |
 
 ```json post.body
-{ "quote": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh" }
+{ "quote": "ankh:did:key:uoCQ1CJy…dKsw/<post>/dl4h5ttapvxwb" }
 ```
 
 URIs compare as strings, so queries and joins use them as they are

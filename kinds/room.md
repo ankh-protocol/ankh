@@ -23,7 +23,7 @@ that secret, and kept once on the room's relays, which can't tell who is in it.
 ```
 
 What people say in it is in [Room record](room-record.md)s, each holding a
-[Message](message.md), a [Message reaction](message-reaction.md), or a record of
+[Message](message.md) or a record of
 [any other kind made for rooms](#kinds-for-rooms).
 
 ## The least an app needs
@@ -197,7 +197,8 @@ An app that isn't running hears of a room by registering its locator
 
 ## Kinds for rooms
 
-Anyone can make a kind to be used in rooms, such as a poll. It has:
+Anyone can make a kind to be used in rooms, such as a poll, or reactions to
+messages. It has:
 
 - `publish` `refuse` ([03 §3.9](../spec/03-definitions.md#39-publish)), so a
   member who hands one to relays bare is refused;

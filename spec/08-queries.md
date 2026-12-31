@@ -134,7 +134,7 @@ found by (§12.1).
 `where` only, once, not in subqueries:
 
 ```json query
-{ "where": { "kind": "<article>", "$text": "\"post-quantum signatures\" -lattices" },
+{ "where": { "kind": "<post>", "$text": "\"post-quantum signatures\" -lattices" },
   "sort": { "meta.score": -1 } }
 ```
 
@@ -210,12 +210,12 @@ A projection of paths to `1` or `0`:
 - Any body path works, indexed or not. Missing values and emptied
   objects/arrays are left out; a `null` `key` or `sig` is sent as it is.
 
-`{"published": 1, "body.title": 1, "meta.uri": 1}` sends:
+`{"published": 1, "body.name": 1, "meta.uri": 1}` sends:
 
 ```json result
 { "id": "bafkreic4d3…6a", "published": "2026-12-06T22:33:20.123Z",
-  "body": { "title": "Why Ankh" },
-  "meta": { "uri": "ankh:did:key:uoCQVf6g…tppw/<article>/why-ankh" } }
+  "body": { "name": "Heidi" },
+  "meta": { "uri": "ankh:did:key:uoCQVf6g…tppw/<profile>/" } }
 ```
 
 **A projection isn't a record:** it can't be verified. Never store, forward
