@@ -597,16 +597,15 @@ without it, even by a relay or signer that has it**
 ([07 §2](../spec/07-relays.md#2-publishing-records),
 [14 §2.3](../spec/14-signers.md#23-definitions)).
 
-- Leaving it out fails at once, on the first relay a developer tries. If relays took records of
-  kinds they knew, a client that forgot would work on its author's relay and fail on someone
-  else's.
-- A signer needs no network, and doesn't tell a relay what its user is about to sign.
-- A relay stores a definition only with a record it took, so its limits cover both. Definitions
-  sent alone would be storage that anyone could fill.
+- Leaving it out fails on the first relay a developer tries, not only on those that don't know
+  the kind.
+- A signer needs no network, and tells no relay what its user is about to sign.
+- A relay stores a definition only with a record it took. Sent alone, they'd be storage that
+  anyone could fill.
 
-The cost: 0.1 to 1 KB more in each request, compressed. Readers fetch each once, as a file.
+The cost: 0.1 to 1 KB more in each request, compressed.
 
-Rejected: an error that asks for a definition, and a retry. It comes up seldom, so clients would
+Rejected: an error that asks for a definition, and a retry. It's seldom needed, so clients would
 leave it untested.
 
 ### A high floor
@@ -652,15 +651,15 @@ Rejected: aggregation. Its cost has no bound, and it can't be kept live.
 
 ### Queries can be replaced
 
-**What a query at `/query` means never changes. It can be added to, and a language that breaks it
+**What a query at `/query` means never changes, but it can be added to. A language that breaks it
 goes at another endpoint, which the relay's document names**
-([07 §1.2](../spec/07-relays.md#12-endpoints)). Nothing signed is a query, so relays can have both,
-and drop the old one once few use it.
+([07 §1.2](../spec/07-relays.md#12-endpoints)).
 
-- A name that a relay doesn't know is unsupported, so an app can tell an older relay from a mistake
-  of its own, and ask for less.
-- Some apps are never updated, and do only what they came with. So they have to know from the
-  start that a refusal of all they ask means they're too old, or they'd show an empty feed.
+- Nothing signed is a query, so relays can have both, and drop the old one once few use it.
+- As unknown names are unsupported, an app can tell an older relay from its own mistake, and ask
+  for less.
+- Apps that are never updated have to know from the start that they can be too old, or they'd show
+  an empty feed.
 
 The cost: a misspelled name gets the same answer as a new one, so the message has to name it.
 

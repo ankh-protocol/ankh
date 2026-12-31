@@ -40,9 +40,10 @@ be over 8,000 bytes, or one written by hand.
 **A name that the relay doesn't know is `unsupported`**, as a later version may define it. That's
 a member, an operator, a path that doesn't start with a member of a record, or a `meta` field
 that this specification doesn't define, and that the relay doesn't give or doesn't mark with
-`sort`. The relay MUST NOT ignore it. One that this version defines, but not for there, is
-`invalid`, and so is one that isn't written as a name may be ([02 §3](02-records.md#3-the-body)),
-after the `$` of an operator.
+`sort`.
+
+It's `invalid` if this version defines it, but not for there, or if it isn't written as a name
+may be ([02 §3](02-records.md#3-the-body)), after the `$` of an operator.
 
 ## 2. Filters
 
