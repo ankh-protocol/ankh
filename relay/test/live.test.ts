@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createServer, connect as dial } from 'node:net';
 import { after, test } from 'node:test';
-import { authHeader, concat, createAuth, createRecord, DEFAULT_RULES, RelayClient, utf8, type Body } from '../../ref/src/index.ts';
+import { authHeader, concat, createAuth, createRecord, DEFAULT_RULES, RelayClient, SIGNING_KEY_KIND, utf8, type Body } from '../../ref/src/index.ts';
 import { channelOf, createChannelSecret } from '../../ref/src/live/keys.ts';
 import { encodeDirect, encodeHeader, encodeHello, encodeWant, readFrom, readHeader, TYPE } from '../../ref/src/live/packet.ts';
 import { LiveSession, type Carrier, type Peer } from '../../ref/src/live/session.ts';
@@ -99,7 +99,7 @@ test('people meet at a relay, and what they say goes only to those who asked', a
       secret,
       carrier,
       sign: (o) => createRecord({ author: who.identity, signer: who.signing(0), kind: o.kind, published: new Date(NOW).toISOString(), body: o.body as Body }),
-      keyRecords: (author, key) => client.query({ where: { author, slot: key, kind: FORMAT } }),
+      keyRecords: (author, key) => client.query({ where: { author, slot: key, kind: SIGNING_KEY_KIND } }),
       ontracks: (p) => p.tracks.some((t) => t.track === 1) && session.want(p, 1),
       ondata: (_, t, a) => got.push(`${t.track}: ${new TextDecoder().decode(a.payload)}`),
     });
