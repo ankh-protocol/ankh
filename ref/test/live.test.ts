@@ -17,7 +17,15 @@ const sam = makeIdentity('live/sam');
 const heidi = makeIdentity('live/heidi');
 
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
-const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+/** How many messages any relay here has delivered. */
+let delivered = 0;
+/** Waits until nothing more was delivered for a while, however long that takes on a busy machine. */
+async function settle(ms = 80): Promise<void> {
+  for (let before = -1; before !== delivered; ) {
+    before = delivered;
+    await new Promise((r) => setTimeout(r, ms));
+  }
+}
 
 /** A relay in memory. `meddle` sees each message as it's passed on, and gives what is instead. */
 class Hub {
@@ -46,6 +54,7 @@ class Hub {
   }
 
   deliver(to: number, bytes: Uint8Array): void {
+    delivered++;
     queueMicrotask(() => this.links.get(to)?.onmessage(bytes));
   }
 
