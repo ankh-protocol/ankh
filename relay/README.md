@@ -236,7 +236,7 @@ proxy answer with a file of your own, before `handle @nostr`:
   for one identity. What waits is in memory, so a restart forgets it. A kind's definition
   is read from the relay's records, even if it's uploaded too. Whoever has files here isn't
   idle, and transfers don't count as `busy`. It keeps files until they're deleted, and for 30 days after, which count toward the `quota`, and can't
-  resume uploads yet ([to do](../docs/todo.md#files)).
+  resume uploads yet.
 - **Auth records** are cached until they expire, or their key's record changes.
 - **Definitions** are served in canonical form, rebuilt from storage.
 - **Schemas** ([07 §1.7](../spec/07-relays.md#17-schemas)) are those in

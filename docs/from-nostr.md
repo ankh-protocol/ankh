@@ -312,7 +312,7 @@ The root signs **key records**, for the keys that sign
 | leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)). With `since`, they undo what they received from it after that time, deletions too ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)) |
 | NIP-26 | limited keys, `allow` ([01 §4.1](../spec/01-keys.md#41-limited-keys)) |
 | `pubkey` | key record, fetched once ([07 §3](../spec/07-relays.md#3-keys)), or with a page by `include` ([08 §9](../spec/08-queries.md#9-includes)) |
-| NIP-05 | none yet: names on domains are [to do](todo.md#names-on-domains) |
+| NIP-05 | none yet |
 
 ### Signers
 
@@ -357,7 +357,7 @@ nothing on Ankh.
 | NIP-42 AUTH to read wraps | `readers` ([08 §12](../spec/08-queries.md#12-readers)) |
 | kind 10050 inbox relays | the reader's homes ([13 §3](../spec/13-homes.md#3-publishing)) to start a room, then the room's relays |
 | Marmot (MLS) | none, on purpose: a [Room](../kinds/room.md) has one secret for all its members' devices ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)) |
-| Concord, communities | not yet ([to do](todo.md#communities)) |
+| Concord, communities | not yet |
 
 A wrap is one layer, not two, and carries no key or signature: about 5.3 KB,
 against about 12 KB more with a throwaway identity
@@ -372,7 +372,7 @@ Relays keep no groups, as NIP-29's do
 | --- | --- |
 | private | a [Room](../kinds/room.md), of up to 64 people, which relays can't read |
 | open to read, with members who write | none here. A kind that says who is let in, by whoever decides, does it: queries join it, so it needs nothing of relays |
-| large and private | not yet ([to do](todo.md#communities)) |
+| large and private | not yet |
 
 ## Not there yet
 

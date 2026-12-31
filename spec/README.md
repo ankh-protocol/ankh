@@ -85,5 +85,4 @@ MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are as in
 [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174), only in capitals.
 
 This is draft 0: everything in it can still change. The
-[rationale](../docs/rationale.md) says why each choice was made, and
-[To do](../docs/todo.md) what's still open.
+[rationale](../docs/rationale.md) says why each choice was made.

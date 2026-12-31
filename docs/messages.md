@@ -262,4 +262,4 @@ A room hides what is said, and from its relays who is in it. It
 sent a room, whoever has a message can prove who wrote it, and whoever gets a room's secret reads
 all that was said under it ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)).
 
-There are no read receipts or typing that all apps share yet ([to do](todo.md#messages)).
+There are no read receipts or typing that all apps share yet.

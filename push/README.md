@@ -10,7 +10,7 @@ Web apps don't need one: a browser gives them a target itself
 [UnifiedPush](https://unifiedpush.org), whose endpoints are Web Push.
 
 It's tested against stand-ins for Apple's and Google's servers, not yet
-against the real ones ([to do](../docs/todo.md#try)).
+against the real ones.
 
 ## Running it
 

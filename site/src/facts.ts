@@ -349,13 +349,6 @@ export const FACTS: Record<SignName, Facts> = {
       'Sekhmet, the goddess with a lion’s head, is “the powerful one”.',
     ],
   },
-  U13: {
-    read: 'Read heb: “to plough”. Also peret: “seed”.',
-    facts: [
-      'Ploughing began when the flood went down. The seed was thrown first, and animals trod it in.',
-      'The year had three seasons: the flood, the growing and the harvest.',
-    ],
-  },
   U17: {
     read: 'Read gereg: “to found”, “to set up”.',
     facts: [

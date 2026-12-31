@@ -3,9 +3,8 @@
 Ankh is a specification first: the [`spec/`](spec/README.md) and
 [`kinds/`](kinds/README.md) Markdown is the protocol, and the code in this
 repository follows it. Proposals, questions and fixes are all welcome, as
-issues or pull requests. If you're not sure where something stands,
-[To do](docs/todo.md) lists what's open, and the
-[rationale](docs/rationale.md) says why each choice was made.
+issues or pull requests. The [rationale](docs/rationale.md) says why each choice
+was made.
 
 ## Nothing is released: change anything
 
@@ -48,7 +47,6 @@ invalid) is part of the design, and worth getting right now.
 | `docs/sign-in.md` | How a website signs people in |
 | `docs/syncing.md` | How to keep a copy in step, on a device or another relay |
 | `docs/design.md` | How to design a kind |
-| `docs/todo.md` | What's open, and only that |
 | `scripts/` | What runs the checks |
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
@@ -92,8 +90,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    test of it too: that's what the site's Test a relay runs.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
-   cover it; `todo.md`, removing what's settled
-   and adding what's now open.
+   cover it.
 6. **`spec/README.md`** and **`README.md`**: if the overview, or the
    repository's summary, changed. The README's example is a whole post, so
    it must still be one.

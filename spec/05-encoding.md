@@ -119,7 +119,7 @@ A private key that is moved, as in an `ankh-key:`
 
 | Key | Multicodec | Varint | Holds | Length | Starts |
 | --- | --- | --- | --- | --- | --- |
-| Falcon-512 | `falcon-512-priv`, `0x132e` ([to do](../docs/todo.md#private-keys-of-falcon)) | `ae 26` | the key as Falcon's specification encodes it: 1,281 bytes, the first `0x59` | 1,712 | `uriZ` |
+| Falcon-512 | `falcon-512-priv`, `0x132e` (not registered yet) | `ae 26` | the key as Falcon's specification encodes it: 1,281 bytes, the first `0x59` | 1,712 | `uriZ` |
 | ML-KEM-1024 | `mlkem-1024-priv-seed`, `0x132d` | `ad 26` | the 64 bytes that it's made from, `d ‖ z` | 89 | `urS` |
 
 - The public key can be computed from either. A Falcon-512 key's seed won't do, as

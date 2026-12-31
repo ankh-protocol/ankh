@@ -79,7 +79,6 @@ export const SECTIONS: Section[] = [
       { src: 'docs/rationale.md', path: '/spec/rationale/', sign: 'F34' },
       { src: 'ref/vectors/README.md', path: '/spec/vectors/', sign: 'D36' },
       { src: 'ref/schemas/README.md', path: '/spec/schemas/', sign: 'O28' },
-      { src: 'docs/todo.md', path: '/spec/todo/', sign: 'U13' },
     ],
   },
   {

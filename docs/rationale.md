@@ -266,7 +266,7 @@ several algorithms from the start, as a relay is as strong as the weakest it tak
 - Numbers come from the clock, as a relay that counted 1, 2, 3 and was restored from a backup
   would give numbers again that clients have read past.
 
-The cost: a relay of many servers has to agree on its numbers ([to do](todo.md#requests)).
+The cost: a relay of many servers has to agree on its numbers.
 
 Rejected: sorting by time received, as two records can arrive in one millisecond, and clocks are
 set back.
@@ -665,8 +665,8 @@ Rejected: conditions in `where`, as whoever left them out would get everything.
   be any number.
 
 The cost: every relay has to do it, and what the client has is sent again. With keys and
-profiles kept, going without is faster. It has yet to be [tried in a real
-client](todo.md#requests).
+profiles kept, going without is faster. It has yet to be tried in a real
+client.
 
 ### Relays rank by fields of their own
 
@@ -723,7 +723,7 @@ of the ids' hashes, as whoever chooses ids can make others with the same sum.
   authentication it's refused, or an app that forgot would say that there are no messages.
 
 The cost: a signer with many apps needs a subscription for each, as a request authenticates one
-identity ([to do](todo.md#requests)).
+identity.
 
 ## Authentication and relay policy
 
@@ -830,7 +830,7 @@ big relay in the middle, as whoever runs it decides what everyone sees.
 - Who may read would depend on other records at the time of asking, so queries, deletions,
   limited keys and signers would each need rules for it.
 
-The cost: a room takes up to 64 people. Larger communities are [to do](todo.md#communities).
+The cost: a room takes up to 64 people. Nothing is for larger communities yet.
 
 Rejected: groups that a relay owns, as in NIP-29. The group is gone with it.
 
@@ -1079,7 +1079,7 @@ people](../kinds/room.md#other-people)).
 The costs: with someone new, a chat starts afresh, and the same people can't have two.
 
 Rejected: an owner, as when they're gone nobody can add or remove anyone. Groups that need one
-are communities ([to do](todo.md#communities)).
+are communities, which have no kinds yet.
 
 ## Sizes
 

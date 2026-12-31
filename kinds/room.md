@@ -153,7 +153,7 @@ without someone, start one with those who should be in it.
   way.
 
 A group that people join and leave, with someone to say who may, needs more than
-this ([to do](../docs/todo.md#communities)).
+this, and has no kinds yet.
 
 ## Reading
 

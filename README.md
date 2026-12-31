@@ -148,7 +148,6 @@ What social apps are made of, each defined on a page of its own in
 | [Designing a kind](docs/design.md) | How to make a kind of your own that works with others |
 | [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |
 | [Index](docs/index.md) | Where each member of a record or definition, operator, error and limit is defined |
-| [To do](docs/todo.md) | What's still open |
 
 ## What's in this repository
 
