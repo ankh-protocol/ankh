@@ -48,22 +48,6 @@ the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 yet ([05 §5.1](../spec/05-encoding.md#51-private-keys)). It's the first code free after
 ML-KEM's private keys. If another is given, it changes here.
 
-### Live channels
-
-Chapter 15 is an experimental draft until these are settled:
-
-- **The key exchange needs a cryptographer** ([15 §4](../spec/15-live.md#4-keys)), above all that a
-  hello shown by someone else leads nowhere.
-- **Coming back** after a lost connection is joining anew, as someone new, which makes
-  everyone's keys new, and loses what was on its way. Should one be able to go on?
-- **Nobody is in charge.** Whoever has the secret can join, fill the channel, or come and go to
-  keep everyone making keys. Could whoever opened it have the relay throw someone out,
-  without the relay learning who anyone is?
-- **Broadcasts**, of one to hundreds or thousands, want something else: relays that pass on to relays, and
-  a key that doesn't change with each who comes.
-- **A format for calls**, so that two apps can be in one: who sends which sound and pictures, and
-  how one asks for them. It needs nothing of the protocol.
-
 ### Stolen keys
 
 - **The derivation key** gives every app's secrets
@@ -296,8 +280,6 @@ Porting them also tests the schema and its limits.
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
-- **Live channels** ([15](../spec/15-live.md)), between people far apart, over phones' networks and with
-  more than two: how voice does, and how a sender should go down to what gets through.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
 - **HashWX** ([02 §7](../spec/02-records.md#7-proof-of-work)): whether someone other
   than its author can run it much faster on a graphics card, and how fast an iPhone

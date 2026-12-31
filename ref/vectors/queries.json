@@ -238,7 +238,6 @@
         "bafkreigd2jfc4oe3bndidh7tp6vmqvggvhplit2wnxsvqg2yt5x5ognfwq",
         "bafkreihlfdblyulqkpwk5epvhevovu6dg4iwo2crnacrscpm7hat6sdtie",
         "bafkreiah6krohkltmusgki6zpi4cht2q3vzoagwrmlkri4uxneo7zlzbo4",
-        "bafkreid47qld7kmgnzgtgldpwqsr7k5uzdvv5bbkw4wk5sxnedtgnemgdi",
         "bafkreicp2xt5thnz6xsvozwte6o4z25mseohsq4pffbbhfw6tay2xrad5u",
         "bafkreiej62wllhcaiv6553zvxsno2g4xgobamk6phvf4f23aql4pzk3pmm",
         "bafkreif5cl5wlctpy2hvk2mtdfsd7mcw7x6hunnzdjpjoay5vbtp36ev3a",
@@ -4404,7 +4403,7 @@
         "split": 3
       },
       "expected": {
-        "count": 93,
+        "count": 92,
         "ranges": [
           {
             "from": "2025-12-06T23:59:59.000Z",
@@ -4418,8 +4417,8 @@
           },
           {
             "from": "2025-12-07T00:06:46.000Z",
-            "count": 31,
-            "fingerprint": "bafkreia2vjwspjo2d3bgv4qusogszvq6yfgwy425wkepexefhtmx2m76ii"
+            "count": 30,
+            "fingerprint": "bafkreidgg46u4v323h7aatffn7t6qq35ht5btj4qw2y6p3co7bmnfnwjeu"
           }
         ]
       }

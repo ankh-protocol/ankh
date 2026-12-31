@@ -52,7 +52,6 @@ import {
 import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, Refusal as FilesRefusal, SILENT_MS, type Files } from './files.ts';
 import { DEFAULTS, filesOf, relayUrl, type Challenges, type Config } from './config.ts';
-import { createLive, LIVE_DEFAULTS, type Live } from './live.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
 import { SqliteBackend } from './sqlite.ts';
@@ -160,8 +159,6 @@ export interface Relay {
   readonly schedule: Scheduler;
   /** The files it keeps for people (14), if it stores any. */
   readonly files: Files | undefined;
-  /** Its live channels, if it has any. */
-  readonly live: Live | undefined;
   /** What it challenges (10 §2). */
   readonly gate: Gatekeeper;
   /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (10 §3). */
@@ -232,12 +229,11 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   const filesConfig = filesOf(c);
   /** What it says of its answers (07 §1.7). */
-  const described = descriptions(c.url, c.path, { files: filesConfig !== undefined, live: c.live !== false });
+  const described = descriptions(c.url, c.path, { files: filesConfig !== undefined });
   /** Is it for files alone (07 §5.1)? It then takes key records, and has nothing to be asked for. */
   const filesAlone = isForFilesAlone({ files: filesConfig && {}, publish: c.publish });
   const files = filesConfig && createFiles(filesConfig, { base, now, authorOf, send });
 
-  const live = c.live ? createLive({ ...LIVE_DEFAULTS, ...c.live }, { now, mayOpen }) : undefined;
 
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
@@ -258,7 +254,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     })),
     ...(files ? { files: { ...files.info, ...(identities ? { restricted: true } : {}) } } : {}),
     ...(c.nostr ? { nostr: c.nostr } : {}),
-    ...(live ? { live: live.info } : {}),
   };
 
   /** Check a request's token for an operation, as `checkAuth` does, unless it was before. Whether it's for the request's body is still to be checked. */
@@ -289,18 +284,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (r.code === 'challenge-required') throw refuse('challenge-required', r.message, { challenges: r.challenges });
     if (r.code === 'auth-required') throw refuseAuth(r.message);
     throw refuse(r.code, r.message);
-  }
-
-  /** Whether whoever has this token may open a live channel (15 §3): if not, the body of the error that says why. */
-  function mayOpen(token: string | undefined, address?: string): ErrorBody | undefined {
-    try {
-      const { bound } = authorOf({ method: 'GET', url: `${c.path}/live`, headers: { authorization: token }, socket: { remoteAddress: address } }, RELAY_OPERATIONS.live);
-      if (bound?.cid !== undefined) throw refuseAuth('the auth record is for another body');
-      return undefined;
-    } catch (e) {
-      if (e instanceof Refusal) return e.response.body;
-      throw e;
-    }
   }
 
   /** Who a request for this operation (09 §8.1) is made by (09 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
@@ -703,11 +686,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       if (req.method !== 'DELETE') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/push/ takes DELETE' } } }, { Allow: 'DELETE' });
       return registrations(req, res, url, path.slice('/push/'.length));
     }
-    if (path === '/live') {
-      if (!live) throw refuse('unsupported', 'this relay has no live channels');
-      if (req.method !== 'GET') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/live takes GET' } } }, { Allow: 'GET' });
-      throw new Refusal({ status: 426, body: { error: { code: 'invalid', message: '/live takes a WebSocket' } } }, { Upgrade: 'websocket', Connection: 'Upgrade' });
-    }
     if (path.startsWith('/challenges/')) {
       const allowed = ['GET', 'HEAD', 'POST'];
       if (!allowed.includes(req.method ?? '')) throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: `/challenges/ takes ${allowed.join(', ')}` } } }, { Allow: allowed.join(', ') });
@@ -778,13 +756,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     });
   });
 
-  if (live) {
-    server.on('upgrade', (req, socket, head) => {
-      if (pathOf(req) === '/live') live.upgrade(req, socket as Socket, head);
-      else socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
-    });
-  }
-
   /** When identities were last looked at for dropping: at most hourly, since it reads every key record. */
   let swept = 0;
   let aged = 0;
@@ -817,7 +788,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     push,
     schedule,
     files,
-    live,
     gate,
     dropIdle: () => dropIdle(true),
     server,
@@ -845,7 +815,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       }),
     close: async () => {
       await files?.stop();
-      live?.close();
       await new Promise<void>((resolve) => {
         clearInterval(purge);
         clearInterval(load);

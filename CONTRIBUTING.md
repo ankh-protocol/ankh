@@ -37,7 +37,7 @@ invalid) is part of the design, and worth getting right now.
 
 | Path | |
 | --- | --- |
-| `spec/` | The specification, 01 to 15: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
+| `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
 | `kinds/` | The kinds, a page each, the protocol's own too, and how to design others. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |
@@ -52,7 +52,6 @@ invalid) is part of the design, and worth getting right now.
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
-| `live/` | A game with voice and video over a live channel ([15](spec/15-live.md)), and WebTransport for a relay. What isn't the game's is in `ref/src/live/` and `relay/src/live.ts` |
 | `containers/` | A command to push and pull container images on Ankh |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
 
@@ -85,7 +84,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
    The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
    `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
-4. **`relay/`**, **`push/`**, **`live/`** and **`containers/`**: whatever the change touches.
+4. **`relay/`**, **`push/`** and **`containers/`**: whatever the change touches.
    If it's of what a relay does that can be seen from outside, `ref/src/relay-tests/` gets a
    test of it too: that's what the site's Test a relay runs.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
@@ -98,7 +97,7 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `live/` and
+Node 24. The TypeScript in `ref/`, `relay/`, `push/` and
 `containers/` runs with no build step.
 
 ```sh

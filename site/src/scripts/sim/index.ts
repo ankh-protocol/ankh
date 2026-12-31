@@ -15,6 +15,5 @@ import './homes';
 import './signer';
 import './push';
 import './files';
-import './live';
 import './walkthrough';
 import './site';

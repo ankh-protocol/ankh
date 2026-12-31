@@ -3,7 +3,6 @@
 import { readFileSync } from 'node:fs';
 import { checkRules, DEFAULT_LIMITS, knowsWork, LIMIT_FLOORS, readInfo, WORK_ALGORITHMS, type Bits, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
 import { FILES_DEFAULTS, type FilesConfig } from './files.ts';
-import type { LiveConfig } from './live.ts';
 
 /** What it asks of requests (10 §1): with `read`, reads need authentication. */
 export interface Auth extends StoreAuth {
@@ -38,8 +37,6 @@ export interface Config {
   push: Push;
   /** What files it takes (14), over `filesOf`'s defaults. `false`: it stores none, and has only definitions. */
   files: Partial<FilesConfig> | false;
-  /** Live channels (15), over `LIVE_DEFAULTS`. `false`: it has none. */
-  live: Partial<LiveConfig> | false;
   /** That a Nostr relay is at the same host (07 §5.2), for its information document. This isn't one: a proxy sends it what's for Nostr. */
   nostr?: Record<string, unknown>;
   /** Seconds between purges of expired records, and between looks at what waits to be pushed again (13 §3). */
@@ -109,7 +106,6 @@ export const DEFAULTS: Config = {
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
   push: { loopback: false },
   files: {},
-  live: false,
   purgeInterval: 60,
   heartbeat: 30,
 };

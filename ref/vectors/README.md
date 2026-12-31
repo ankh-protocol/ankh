@@ -15,7 +15,6 @@ again.
 | [`signers.json`](signers.json) | Seeds, each as text and as the signs of a picture by number ([The secret ankh](../../docs/secret-ankh.md)), and the keys made from it ([01 §10](../../spec/01-keys.md#10-the-seed)); and what signers derive from an identity's derivation key: clients' secrets ([12 §3.5](../../spec/12-signers.md#35-derive)) and the default Nostr key ([12 §6.3](../../spec/12-signers.md#63-the-nostr-key)) |
 | [`auth.json`](auth.json) | `auth` records with the tokens they make ([09 §2](../../spec/09-authentication.md#2-the-token)); the kinds of the operations defined here ([09 §8](../../spec/09-authentication.md#8-operations), [14 §8](../../spec/14-files.md#8-who-may-upload)); requests to a service with tokens, for any request or one, or for some operations, good and bad, with who each is from or the error ([09 §3](../../spec/09-authentication.md#3-what-a-service-checks), [09 §4](../../spec/09-authentication.md#4-one-request)); key records sent to a service that takes them itself, a revocation among them, and who can sign in after each ([09 §3.1](../../spec/09-authentication.md#31-key-records)) |
 | [`push.json`](push.json) | What may be registered for push notifications, with ids, and what may not ([13 §1.1](../../spec/13-push.md#11-registering), [13 §2](../../spec/13-push.md#2-targets)); pushes of records, whole and by id, and a catch-up, with their encrypted bodies ([13 §3.3](../../spec/13-push.md#33-the-message)); the `Authorization` of one |
-| [`live.json`](live.json) | A live channel, an experimental draft, from its secret to its messages: what comes from the secret ([15 §2](../../spec/15-live.md#2-channels)), two hellos ([15 §4.1](../../spec/15-live.md#41-the-hello)), the keys of the two and of a sender ([15 §4](../../spec/15-live.md#4-keys)), and messages, good and changed, to one alone and to several ([15 §5.1](../../spec/15-live.md#51-encrypting)) |
 | [`accounts.json`](accounts.json) | URIs of accounts, well-formed and not ([Which accounts](../../kinds/linked-account.md#which-accounts)); gists and ActivityPub actors, with the identities each names ([Gists](../../kinds/linked-account.md#gists), [Fields on a profile](../../kinds/linked-account.md#fields-on-a-profile)); events that Nostr accounts sign, good and bad ([Nostr](../../kinds/linked-account.md#nostr)) |
 | [`sites.json`](sites.json) | Manifests of sites, valid and invalid, with the CID and size a record gives ([The manifest](../../kinds/site.md#the-manifest)); requests for paths, with the file, redirect or status each is answered with ([Paths](../../kinds/site.md#paths)), by rules in `_redirects` too, valid and invalid ([Redirects](../../kinds/site.md#redirects)); the URL of a file on a mirror ([Mirrors](../../kinds/site.md#mirrors)) |
 | [`containers.json`](containers.json) | OCI digests with the CIDs of the same files, or the error ([Digests and CIDs](../../kinds/container-image.md#digests-and-cids)); manifests of container images, with the files each names, or why it's refused ([The manifest](../../kinds/container-image.md#the-manifest)) |
@@ -54,9 +53,6 @@ MUST use fresh randomness.**
 - **Room records** ([Room record](../../kinds/room-record.md)): the salt is
   `seed("vector/room/salt/<n>", 24)`.
 - **Files' secrets:** `seed("vector/file/<name>", 32)`.
-- **Live channels** ([15](../../spec/15-live.md)): what each encapsulates takes
-  `seed("vector/live/<name>/encapsulation", 32)`, and the salts of their hellos' boxes are
-  `seed("vector/live/salt/hello/<name>", 24)`.
 
 ## Signatures
 

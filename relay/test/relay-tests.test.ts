@@ -10,7 +10,7 @@ import { run, told } from './tested.ts';
 test('this relay passes them all, and nothing is left of what they published', async () => {
   const { results, tester, left } = await run();
   assert.deepEqual(told(results, 'fail', 'warn'), []);
-  assert.deepEqual(told(results, 'skip').map((s) => s.replace(/:.*/s, '')), ['Is at an https URL', 'Says unsupported of requests about files, if it stores none', 'Says unsupported of queries, if it’s for files alone', 'Says unsupported at /live, if it has no live channels']);
+  assert.deepEqual(told(results, 'skip').map((s) => s.replace(/:.*/s, '')), ['Is at an https URL', 'Says unsupported of requests about files, if it stores none', 'Says unsupported of queries, if it’s for files alone']);
   assert.equal(results.length, RELAY_TESTS.flatMap((g) => g.tests).length);
   assert.deepEqual(tester.idle, [], 'a query that finds nothing would pass at a relay that never finds anything');
   // Two erasures, and the deletion of what was published after one.

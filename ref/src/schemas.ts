@@ -731,7 +731,6 @@ const RELAYS: Record<string, Schema> = {
           'What files it takes. Absent: it stores none.',
           '14 §7',
         ),
-        'live?': say(ref('live-info'), 'Its live channels, and how much they take. Absent: it has none.', '15 §2'),
         'nostr?': say(obj({}, { open: true }), 'It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.', '07 §5.2'),
       },
       { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },
@@ -897,36 +896,6 @@ const FILES: Record<string, Schema> = {
     }),
     description: 'What a relay keeps for the identity that asks.',
     at: '14 §5',
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Live channels
-
-const LIVE: Record<string, Schema> = {
-  'live-info': {
-    title: 'Live channels of a relay',
-    ...obj(
-      {
-        maxPeople: say(int, 'The most in a channel.', '15 §2'),
-        maxBitsPerSecond: say(int, 'The most that each may send.', '15 §2'),
-        maxMinutes: say(int, 'How long a channel may last.', '15 §2'),
-        'webtransport?': say(
-          obj(
-            {
-              url: say(str, 'Where to connect.', '15 §6.2'),
-              'certificates?': say(list(ref('base64url')), 'SHA-256 hashes of the relay’s certificates, if no authority signed them.', '15 §2'),
-            },
-            { open: true },
-          ),
-          'How to connect with WebTransport. Absent: the relay hasn’t got it.',
-          '15 §6.2',
-        ),
-      },
-      { open: true },
-    ),
-    description: 'How much a relay’s live channels take, and how else to connect.',
-    at: '15 §2',
   },
 };
 
@@ -1129,4 +1098,4 @@ const OTHERS: Record<string, Schema> = {
 };
 
 /** Every schema, by name. Their `$ref`s are to `#/$defs/<name>`. */
-export const SCHEMAS: Readonly<Record<string, Schema>> = { ...RECORDS, ...DEFINITIONS, ...QUERIES, ...RELAYS, ...PUSH, ...FILES, ...LIVE, ...SIGNERS, ...OTHERS, ...VALUES };
+export const SCHEMAS: Readonly<Record<string, Schema>> = { ...RECORDS, ...DEFINITIONS, ...QUERIES, ...RELAYS, ...PUSH, ...FILES, ...SIGNERS, ...OTHERS, ...VALUES };

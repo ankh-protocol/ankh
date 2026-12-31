@@ -245,19 +245,6 @@ const PATHS: Json = {
       responses: { 200: { description: 'Registered.', headers: OFFER, content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
     },
   },
-  '/live': {
-    get: {
-      operationId: 'connectLive',
-      summary: 'Connect with a WebSocket, to join a live channel',
-      at: '15 §6',
-      security: [],
-      responses: {
-        101: { description: 'A WebSocket, over which all else is said.' },
-        426: { description: 'It wasn’t a request for a WebSocket.', headers: { Upgrade: header('`websocket`') }, content: json('error') },
-        ...errors('unsupported'),
-      },
-    },
-  },
   '/push/{id}': {
     delete: {
       operationId: 'removeRegistration',
@@ -287,7 +274,7 @@ export const OPENAPI: Json = {
       ankh: {
         type: 'http',
         scheme: 'Ankh',
-        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s, without the `path`. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `relay-live`, `file-upload`, `file-list` or `file-delete`.',
+        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s, without the `path`. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `file-upload`, `file-list` or `file-delete`.',
       },
     },
     schemas: SCHEMAS,

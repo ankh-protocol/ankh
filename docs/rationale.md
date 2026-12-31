@@ -873,7 +873,7 @@ reorders a list.
 ### What's in the protocol, and what's only a kind
 
 **If someone else could have published it as a kind, and every relay and
-signer would work the same, it isn't part of the protocol.** That leaves seven
+signer would work the same, it isn't part of the protocol.** That leaves six
 kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 
 - A post passes the test: relays store it, index it and delete it by its
@@ -882,8 +882,7 @@ kinds in it ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)).
 - `signing-key`, `auth` and `encryption-key` don't: rules name them. Nor does
   `homes`, which relays take from anyone whose keys they hold.
   `deletion` does what any kind with `deletes` can, but relays ask less of it, and
-  of `erasure`. `live-hello` is what the keys of a [live channel](#live-channels) come from, so all
-  who are in one need the same.
+  of `erasure`.
 - The test goes both ways. A rule in the protocol that named a standard kind
   would make that kind part of it, and no one could replace it. So what's
   said of `mentions`, or of who gets a comment, is said of kinds, not of
@@ -901,7 +900,7 @@ else's kinds like guests.
 ### Kind definitions decide the rest
 
 **Definitions set slots and expiry. Clients decide pinning and merging.** The
-protocol defines only the means, plus seven kinds of its own.
+protocol defines only the means, plus six kinds of its own.
 
 ### Definitions state their kinds' own rules
 
@@ -1850,7 +1849,7 @@ Rejected:
 - `/blobs`, for all of it. It's the more exact word, as they have no names, but
   "file" is everyone's.
 
-### Relays ship with seven kinds
+### Relays ship with six kinds
 
 **A relay has only the protocol's own kinds until records teach it others**
 ([07 §4](../spec/07-relays.md#4-kinds)).
@@ -3111,102 +3110,6 @@ Rejected:
 - Hashing files as trees, as BLAKE3 or IPFS's own do, so that part of a video can
   be checked. No browser has it, and SHA-256 is what everything else here uses.
   Encrypted files can be checked in parts already.
-
-## Live channels
-
-Chapter 15 is an experimental draft: it's here to be tried, and may change or go when
-the rest no longer can.
-
-### Messages aren't records
-
-**Each participant signs one record on joining, and what follows is bytes under symmetric keys**
-([15 §1](../spec/15-live.md#1-how-it-goes)).
-
-- A record has a signature of 666 bytes, JSON around it and a check by the relay. A voice is 50
-  messages a second, of some 80 bytes each, and a position in a game is 17.
-- Rejected: signing every so often, for what was said since. It would prove things to others
-  that they don't need, and what's said until the next signature is by nobody.
-- Those there know who sent what, but can't prove it to others, as in speech. What has
-  to be proved is a record: the result of a match, signed by who played.
-
-### The relay delivers bytes, and no more
-
-**A message is to everyone or to some, and is reliable or may be lost. The relay knows of
-nothing else** ([15 §5](../spec/15-live.md#5-messages)). A draft before this had tracks, each with a
-format, a list of them that everyone got, a request to the relay for each, and
-groups of packets for video. All that was for calls, and the rest had to look like one.
-
-- **Whoever wants something asks who has it**, and is then among those it's sent to. So the
-  sender knows what's wanted, and needn't make, encrypt or send what isn't. With requests to the
-  relay they never heard.
-- **Naming whom a message is to** also lets a game's own program send each player
-  what they alone may see. With tracks, whoever was in the channel could ask for any and read it.
-- **A video is a message for each picture.** After a gap, its reader asks for a whole one.
-  Groups needed one every few seconds, whether anything was lost or not, and all of a group after a
-  lost part was lost too.
-- The cost: two apps for calls share nothing unless they agree on a format. That's
-  theirs to make, as a kind is, and can change without the protocol.
-
-**Lanes, so that what's reliable waits only for what it follows**
-([15 §5.3](../spec/15-live.md#53-what-may-be-lost)). In one order for all, a file would hold up every shot
-and every key.
-
-**A priority, as the relay can't tell a voice from a video.** When someone's connection is too
-slow, something is left out, and only the sender knows what matters least.
-
-### One key for what's to several
-
-**What's for one person is under a key of the two. All else is encrypted once, under a key that
-everyone there has** ([15 §5.1](../spec/15-live.md#51-encrypting)).
-
-- Encrypting for each reader would have a sender upload everything as many times as there
-  are people.
-- So whoever reads what's for everyone could also write it. The relay says which connection a message
-  came by, and it takes the relay and a participant together to fake one.
-- Rejected: a tag after each packet for each reader, by which they'd know the sender whatever
-  the relay does. It was 8 bytes for each, so it stopped at 8 people, and what's safe among
-  eight and not among nine is hard to build on. What must not be faked can go to each alone.
-- Rejected: a signature on each message, which is larger than what it signs.
-
-**Each pair's keys take a secret from both sides** ([15 §4.2](../spec/15-live.md#42-of-each-two)). Anyone
-in the channel has the others' hellos, and could show one as if it were their own, then or
-later. Only its author can open what's encapsulated to its key.
-
-**The keys are new for each session**, so what a relay recorded can't be opened with an identity's
-keys, should they leak later.
-
-### Every two exchange keys
-
-**No tree of keys, as in MLS** ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). With n people it's n²
-exchanges of 1,568 bytes, which for 32 takes some 3 seconds of one processor doing the work of
-all of them, and for 8 half a second. MLS would need an order of changes that all agree on, and
-much more to implement. It's worth that for hundreds of people, which this isn't for.
-
-### Joining takes the secret alone
-
-**Whoever opens a channel signs in, and whoever joins needn't** ([15 §3](../spec/15-live.md#3-joining)). Someone
-has to answer for what the relay carries, and one is enough. If all signed in, the relay
-would have a list of who talks with whom.
-
-**The first message joins**, and no request before it. Browsers can't send a header with a
-WebSocket, and a ticket to put in its URL would be one more thing to ask for, keep and expire.
-
-### WebTransport, and a WebSocket where it doesn't get through
-
-**Both carry the same messages** ([15 §6.2](../spec/15-live.md#62-transports)). Over TCP, one lost packet holds
-up all that follow. With 3% lost each way, half of voice came late over a
-WebSocket, and 8% late or never over WebTransport.
-
-- Every relay with live channels has the WebSocket, as some networks let no UDP through, and many
-  proxies pass nothing else on.
-- Rejected: WebRTC. Between two people it's shorter, but shows each one's address to the
-  other, and often needs a relay (TURN) anyway. Through a server it brings its own keys, formats and
-  negotiation, all to do again what's here.
-
-### Relays may leave them out
-
-They take bandwidth that records don't, and connections that a relay behind a CDN hasn't got. No app
-on Ankh needs them but those that are live, so they aren't in [the floor](#a-high-floor).
 
 ## The standard kinds
 

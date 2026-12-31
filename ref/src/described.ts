@@ -24,21 +24,20 @@ export interface Descriptions {
   at(path: string): { type: string; body: unknown } | undefined;
 }
 
-/** The OpenAPI document of a relay: every endpoint, but those for files if it stores none (14 §1), and for live channels if it has none (15 §2). Definitions are still read as files are (07 §4.1). */
-function openapi(url: string, path: string, { files, live }: { files: boolean; live: boolean }): Json {
+/** The OpenAPI document of a relay: every endpoint, but those for files if it stores none (14 §1). Definitions are still read as files are (07 §4.1). */
+function openapi(url: string, path: string, { files }: { files: boolean }): Json {
   const doc = read('openapi.json') as { paths: Record<string, Json> };
   if (!files) {
     delete doc.paths['/files'];
     for (const method of ['put', 'delete']) delete doc.paths['/files/{cid}']![method];
   }
-  if (!live) delete doc.paths['/live'];
   // What it says of itself is at its origin, wherever the rest is (07 §1.2).
   const about = { ...doc.paths[INFO_PATH], servers: [{ url: atRelay(url, '') }] };
   return { ...doc, servers: [{ url: atRelay(url, path) }], paths: { ...doc.paths, [INFO_PATH]: about } };
 }
 
 /** What the relay at this URL, whose endpoints are at `path`, serves of itself. */
-export function descriptions(url: string, path: string, o: { files: boolean; live: boolean }): Descriptions {
+export function descriptions(url: string, path: string, o: { files: boolean }): Descriptions {
   const schemas = read('ankh.schema.json');
   const served = new Map([
     ['/ankh.schema.json', { type: 'application/schema+json', body: schemas }],
