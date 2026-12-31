@@ -79,7 +79,7 @@ Example, follows at any work and strangers with 20 bits:
 
 ```json query
 { "where": { "kind": "<post>", "$or": [
-    { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } },
+    { "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } },
     { "meta.work.hashwx": { "$gte": 20 } } ] } }
 ```
 
@@ -256,14 +256,16 @@ current versions matching `$from` form the set. Home feed minus mutes:
 ```json filter
 { "kind": "<post>",
   "author": {
-    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" },
+    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" },
     "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } }
 ```
 
 Slots and fields that name an identity compare with `author`; those that name a
 record or an address, with `meta.uri`
 ([02 §5.2](02-records.md#52-referring-to-things)). A field may hold other URIs
-too, which match nothing, but count towards the limits.
+too, which match nothing, but count towards the limits. A range on the field, as the
+one on `body.subject` here, leaves them out: `;` is the character after `:`, so it has
+all that begins with `did:key:`.
 
 1. No `sort`, `limit` or `versions`. Matches current, undeleted, unexpired
    versions.

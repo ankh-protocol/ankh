@@ -70,7 +70,7 @@ Someone on the fediverse, whose URI looks like any web page's:
 | All someone follows | `{"kind": <follow>, "author": <them>}` |
 | Part of it, by how its URIs begin | the same with a range on `body.subject` ([below](#by-how-a-uri-begins)) |
 | Someone's followers | `{"kind": <follow>, "body.subject": <them>}`; counted, how many |
-| Which of someone's followers one follows | `{"kind": <follow>, "body.subject": <them>, "author": {"$in": {"$from": {"kind": <follow>, "author": <me>}, "$select": "body.subject"}}}`; with oneself as `<them>`, who follows back |
+| Which of someone's followers one follows | `{"kind": <follow>, "body.subject": <them>, "author": {"$in": {"$from": {"kind": <follow>, "author": <me>, "body.subject": {"$gte": "did:key:", "$lt": "did:key;"}}, "$select": "body.subject"}}}`; with oneself as `<them>`, who follows back |
 | Whom of a page's authors one follows | an include by `body.subject` ([08 §9](../spec/08-queries.md#9-includes)) |
 
 ### By how a URI begins

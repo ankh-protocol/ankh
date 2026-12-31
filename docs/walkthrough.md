@@ -176,13 +176,15 @@ Her app asks a relay for posts by those she follows, with their profiles:
 ```json query
 { "where": {
     "kind": "<post>",
-    "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQ1CJy…dKsw" }, "$select": "body.subject" } } },
+    "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQ1CJy…dKsw", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } } },
   "limit": 20,
   "include": [
     { "where": { "kind": "<profile>", "slot": "", "author": { "$in": { "$select": "author" } } } } ] }
 ```
 
-in the URL of one `GET`, so that anyone's cache can answer it again:
+The range on `body.subject` is of all that begins with `did:key:`, so of people on Ankh, as
+she may follow blogs and accounts elsewhere too. The query goes in the URL of one `GET`, so
+that anyone's cache can answer it again:
 
 ```http
 GET /query?q=%7B%22include%22%3A… HTTP/2

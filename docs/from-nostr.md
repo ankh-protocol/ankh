@@ -296,9 +296,14 @@ A home feed without sending the follow list
 ```json filter
 { "kind": "<post>",
   "author": {
-    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" },
+    "$in":  { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" },
     "$nin": { "$from": { "kind": "<mute>",   "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } } }
 ```
+
+The range on `body.subject` finds only the follows of people on Ankh
+([By how a URI begins](../kinds/follow.md#by-how-a-uri-begins)). Without it, those of
+`nostr:npub1…` would match no author, but still count towards the relay's
+`maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
 
 ### Includes
 

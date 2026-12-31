@@ -195,7 +195,7 @@ Those that open posts, and that someone the user follows likes
         "$from": {
           "kind": "<reaction>",
           "body.reactions": "❤️",
-          "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw" }, "$select": "body.subject" } }
+          "author": { "$in": { "$from": { "kind": "<follow>", "author": "did:key:uoCQVf6g…tppw", "body.subject": { "$gte": "did:key:", "$lt": "did:key;" } }, "$select": "body.subject" } }
         },
         "$select": "body.subject"
       }
