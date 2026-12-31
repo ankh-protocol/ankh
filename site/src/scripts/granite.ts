@@ -145,14 +145,17 @@ void main() {
   vec3 warm = vec3(1., .85, .66) * lamp;
   // And some daylight, from above.
   float sky = (.55 + .45 * dot(n, normalize(vec3(-.35, -.75, .55)))) * shape.b;
-  vec3 all = warm * fall * mix(.6, 1., shape.b) + vec3(.68, .77, 1.) * sky * .74;
+  // The letters take all of the lamp, and the stone around them less the nearer it
+  // is: it's where the reader points, so what's there has to be the easiest to read.
+  float taken = mix(1. / (1. + lamp * .45), 1., here);
+  vec3 all = warm * taken * fall * mix(.6, 1., shape.b) + vec3(.68, .77, 1.) * sky * .74;
 
   // What's cut is pale, as the dust left in the real one is.
   vec3 base = color.rgb * color.rgb;
-  float quiet = part(uv) == ${NAMES} ? 1. : 1. - .68 * uAny * (1. - on);
+  float quiet = part(uv) == ${NAMES} ? 1. : 1. - .5 * uAny * (1. - on);
   vec3 c = mix(base, vec3(.80, .77, .70) * quiet, here * .94) * all;
-  float gloss = pow(max(dot(n, h), 0.), 46.) * .16 + pow(max(dot(n, h), 0.), 9.) * .012;
-  c += warm * gloss * color.a * (1. - here);
+  float gloss = pow(max(dot(n, h), 0.), 46.) * .05 + pow(max(dot(n, h), 0.), 9.) * .008;
+  c += warm * taken * gloss * color.a * (1. - here);
 
   // Gold, poured in the grooves and still hot.
   if (on > 0.) {
