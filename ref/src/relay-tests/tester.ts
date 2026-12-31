@@ -73,6 +73,8 @@ export interface TesterOptions {
   sleep?: (ms: number) => Promise<void>;
   fetch?: typeof fetch;
   signal?: AbortSignal;
+  /** The keys of whom it publishes as, by name, instead of new ones. For the tests of the tests. */
+  keys?: { root: (name: string) => RootSigner; key: (name: string) => Signer };
 }
 
 const show = (x: unknown, most = 200) => {
@@ -237,11 +239,13 @@ export class Tester {
   private ticks = 0;
   private open = 0;
   private readonly waiting: (() => void)[] = [];
+  readonly keys: NonNullable<TesterOptions['keys']>;
 
   constructor(url: string, o: TesterOptions = {}) {
     this.url = url;
     this.fetch = o.fetch ?? ((...a) => globalThis.fetch(...a));
     this.signal = o.signal;
+    this.keys = o.keys ?? { root: () => signer('slh128s'), key: () => signer('falcon512') };
     this.fakeClock = o.now !== undefined;
     const now = o.now ?? Date.now;
     this.now = () => now() + this.skew;
@@ -493,8 +497,7 @@ export class Tester {
 
   private person(name: string): Person {
     const updated = timestamp(this.start);
-    const root = signer('slh128s');
-    const key = signer('falcon512');
+    const [root, key] = [this.keys.root(name), this.keys.key(name)];
     let record: AnkhRecord | undefined;
     // Signed when it's needed, as a root takes a second or more in a browser.
     return { name, identity: root.identity, root, key, get record() { return (record ??= createKeyRecord({ root, key: key.key, updated })); } };

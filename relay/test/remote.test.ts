@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { after, test } from 'node:test';
-import { AnkhSigner, ALL_DEFINITIONS, createConnectionRecord, keySlot, POST_KIND, RelayClient, RemoteSigner, SignerError, SignerHost, validateRecord, workOf, type ConnectionState, type Grants, type HostState, type Permission, type Question } from '../../ref/src/index.ts';
-import { kem, makeIdentity } from '../../ref/test/helpers.ts';
+import { AnkhSigner, ALL_DEFINITIONS, b64u, createConnectionRecord, createEncryptionKeyRecord, createKeyRecord, keySlot, POST_KIND, RelayClient, RemoteSigner, SignerError, SignerHost, validateRecord, workOf, type ConnectionOptions, type ConnectionState, type Grants, type HostState, type Permission, type Question } from '../../ref/src/index.ts';
+import { at, kem, key, makeIdentity, root, seed, signingSecret } from '../../ref/test/helpers.ts';
 import { createRelay } from '../src/server.ts';
 
 const heidi = makeIdentity('heidi');
@@ -43,6 +43,16 @@ function signerFor(o: { answers?: boolean; permissions?: Permission[]; grants?: 
   return { signer: new AnkhSigner([held], user, Date.now, grants), asked, grants };
 }
 
+/** Identities for connections, the same in every run: a root takes a second to make one. The last test has real ones. */
+let connections = 0;
+function made(): Pick<ConnectionOptions, 'createSeeds' | 'createRecord'> {
+  const label = `remote/${connections++}`;
+  return {
+    createSeeds: () => ({ root: b64u.encode(seed(`slh128s/${label}`, 48)), signing: b64u.encode(signingSecret(label)), encryption: b64u.encode(seed(`mlkem768/${label}`, 64)) }),
+    createRecord: ({ which }) => (which === 'keyRecord' ? createKeyRecord({ root: root(label), key: key(label).key, updated: at() }) : createEncryptionKeyRecord(root(label), kem(label).key, at())),
+  };
+}
+
 const params = { client: { name: 'Example' } };
 const signs = (content: string) => {
   const now = new Date().toISOString();
@@ -57,11 +67,11 @@ test('a signer takes an app\'s pairing URI, and signs its posts; both go on from
   const relays = [await relay()];
   const { signer, asked, grants } = signerFor();
   let app: ConnectionState;
-  const { uri, remote, connected } = await RemoteSigner.invite(relays, params, { save: (s) => void (app = structuredClone(s)) });
+  const { uri, remote, connected } = await RemoteSigner.invite(relays, params, { ...made(), save: (s) => void (app = structuredClone(s)) });
   assert.match(uri, /^ankh\+signer:did:key:/);
   await assert.rejects(SignerHost.accept(uri.replace('ankh+signer:', 'ankh+wallet:'), signer), /not a pairing link for signers/);
   let kept: HostState;
-  const host = (await SignerHost.accept(uri, signer, { save: (s) => void (kept = structuredClone(s)) }))!;
+  const host = (await SignerHost.accept(uri, signer, { ...made(), save: (s) => void (kept = structuredClone(s)) }))!;
   closing.push(() => host.stop());
   assert.equal((await connected).identity, heidi.identity);
   assert.deepEqual((await connected).methods, []);
@@ -83,7 +93,7 @@ test('a signer takes an app\'s pairing URI, and signs its posts; both go on from
 
   // The URI was for one signer: the app doesn't hear another that takes it.
   const { signer: late, asked: askedLate } = signerFor();
-  const second = await SignerHost.accept(uri, late);
+  const second = await SignerHost.accept(uri, late, made());
   closing.push(() => second!.stop());
   isPost(await new RemoteSigner(app!).signer(signs('five')), 'five');
   assert.equal(askedLate.length, 0);
@@ -91,9 +101,9 @@ test('a signer takes an app\'s pairing URI, and signs its posts; both go on from
 
 test('an app gets what its user allows, until it lets go, or nothing if they decline', { timeout: 60_000 }, async () => {
   const relays = [await relay()];
-  const invited = await RemoteSigner.invite(relays, { ...params, permissions: [{ method: 'sign', kind: POST_KIND }], definitions: [POST] });
+  const invited = await RemoteSigner.invite(relays, { ...params, permissions: [{ method: 'sign', kind: POST_KIND }], definitions: [POST] }, made());
   const { signer, asked } = signerFor({ permissions: [{ method: 'sign', kind: POST_KIND }] });
-  const host = await SignerHost.accept(invited.uri, signer);
+  const host = await SignerHost.accept(invited.uri, signer, made());
   closing.push(() => host!.stop());
   assert.equal((await invited.connected).identity, heidi.identity);
   isPost(await invited.remote.signer(signs('hello')), 'hello');
@@ -103,17 +113,17 @@ test('an app gets what its user allows, until it lets go, or nothing if they dec
   await invited.remote.end();
   await assert.rejects(invited.remote.signer(signs('more')), (e: SignerError) => e.code === 'unavailable', 'the relay refuses a key that was retired');
 
-  const declined = await RemoteSigner.invite(relays, params);
+  const declined = await RemoteSigner.invite(relays, params, made());
   const refused = assert.rejects(declined.connected, (e: SignerError) => e.code === 'not-allowed');
-  assert.equal(await SignerHost.accept(declined.uri, signerFor({ answers: false }).signer), undefined);
+  assert.equal(await SignerHost.accept(declined.uri, signerFor({ answers: false }).signer, made()), undefined);
   await refused;
 });
 
 test('it does the work a relay asks, and one relay of two is enough', { timeout: 60_000 }, async () => {
   const url = await relay({ challenges: { newIdentity: 6 } });
   const { signer } = signerFor();
-  const { uri, remote, connected } = await RemoteSigner.invite(['http://127.0.0.1:9', url], params);
-  const host = await SignerHost.accept(uri, signer);
+  const { uri, remote, connected } = await RemoteSigner.invite(['http://127.0.0.1:9', url], params, made());
+  const host = await SignerHost.accept(uri, signer, made());
   closing.push(() => host!.stop());
   await connected;
   isPost(await remote.signer(signs('worked for')), 'worked for');

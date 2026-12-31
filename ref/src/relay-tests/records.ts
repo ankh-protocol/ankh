@@ -1,7 +1,7 @@
 // Publishing (07 §2, §3), versions (04 §1, 07 §2.1), and deleting (04 §4, §5).
 
 import { formatAddress } from '../address.ts';
-import { CONTEXT, signer, type Signer } from '../algs.ts';
+import { CONTEXT, type Signer } from '../algs.ts';
 import { canonical, timestamp } from '../codec.ts';
 import { queryTarget } from '../http.ts';
 import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_KIND, type Definition } from '../kinds.ts';
@@ -26,7 +26,7 @@ export const limitedKey = (t: Tester) =>
   t.once('publishing the record of a limited key', async () => {
     const { ann } = await t.people();
     const allow = [{ kind: K.entry, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } }, { kind: AUTH_KIND, 'body.url': t.url }];
-    const key = t.limited(signer('falcon512'), allow);
+    const key = t.limited(t.keys.key('limited'), allow);
     await t.taken(t.keyRecord(ann, key, { allow }), {}, 'a limited key');
     return key;
   });
@@ -35,7 +35,7 @@ export const limitedKey = (t: Tester) =>
 const oldKey = (t: Tester) =>
   t.once('publishing the record of a key with an until', async () => {
     const { ann } = await t.people();
-    const key = signer('falcon512');
+    const key = t.keys.key('old');
     const until = t.tick();
     const record = t.keyRecord(ann, key, { until, updated: timestamp(t.start) });
     await t.taken(record, {}, 'a key with an until');
@@ -141,7 +141,7 @@ export const publishing: Test[] = [
   }],
   ['01 §5', 'Refuses a key record that its author’s root didn’t sign', async (t) => {
     const { ann, ben } = await t.people();
-    const key = signer('falcon512').key;
+    const key = t.keys.key('forged').key;
     const slot = keySlot(ann.identity, key);
     const e = remade(ann.record, { slot, body: { publicKey: key } }, ben.key);
     refused(await t.publish(e), 'invalid');
@@ -385,7 +385,7 @@ export const deleting: Test[] = [
   ['01 §8.1', 'Undoes what it received from a stolen key after since: what it deleted and edited is back, and what it wrote is gone', async (t) => {
     queries(t);
     const { ann } = await t.people();
-    const key = signer('falcon512');
+    const key = t.keys.key('stolen');
     const record = t.keyRecord(ann, key);
     await t.taken(record, {}, 'the key');
     const said = t.entry(ann, 'said before the theft', {}, { signer: key });

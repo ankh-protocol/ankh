@@ -115,12 +115,21 @@ locked versions of packages. So there's no choosing what to run. All worktrees s
 what passed, so after a rebase or a merge only what that changed runs. It installs
 dependencies too, whenever a lock file changes.
 
+**All of it takes under a minute, and has to stay so.** Two things make that possible, both
+kept in Git's own folder: the code that Node has compiled, and the keys and signatures that
+`ref/test/helpers.ts` makes, as a root takes a third of a second to sign. Those are made
+again when `algs.ts`, `codec.ts` or `ref/`'s packages change, which takes that one run
+half a minute more.
+
 - `scripts/test.ts` finds what a test needs by reading it, so a test names a file by a
   path relative to its own. One made any other way isn't seen, and its changes wouldn't
   run the test.
-- A test that takes over ten seconds is one to make smaller. What takes long is mostly
-  signing as a root, so share identities, and what a test needs a hundred of can be
-  fewer if the number is an argument.
+- A file of tests that takes over ten seconds by itself is one to make smaller, or to split,
+  as files run at the same time and the tests in one don't. `npm test` says how long each took.
+- What takes long is mostly signing as a root. Only `makeIdentity`'s signatures are kept, and
+  only if what they sign is the same in every run: so give records a fixed time, not the
+  clock's. What a test needs a hundred of can be fewer if the number is an argument.
+- Wait for what is to happen, not for some milliseconds: other things are running too.
 
 Numbers in the text come from these. Run them again if what they measure changed:
 

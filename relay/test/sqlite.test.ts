@@ -15,6 +15,9 @@ const NOW = T0 + 100_000_000;
 const APPS = ['lantern', 'torch'].map((slot) => formatAddress(people[0]!.identity, K.essay, slot));
 const TOPICS = ['ankh', 'nostr', 'quantum', 'chess', 'go'];
 
+/** What `world` publishes, in order, once it was made. */
+const made: AnkhRecord[] = [];
+
 /** The same records, published to a store on each backend in the same order. */
 function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   const mem = new Store(() => NOW, { backend: new MemoryBackend() });
@@ -28,6 +31,10 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   };
   for (const p of people) publish(p.issue(0));
   for (const d of [...Object.values(STANDARD_DEFINITIONS), ...Object.values(DEFINITIONS)]) assert.deepEqual(teach(sql, d), teach(mem, d));
+  if (made.length) {
+    for (const e of made.slice(records.length)) publish(e);
+    return { mem, sql, records };
+  }
   let ms = 0;
   // Times repeat, so that ties are broken by id.
   const at = () => 1_000 * Math.floor((ms += 700) / 1_000);
@@ -67,6 +74,7 @@ function world(): { mem: Store; sql: Store; records: AnkhRecord[] } {
   publish(record(people[1]!, { kind: DELETION_KIND, at: at(), body: { ids: own.map((e) => e.id) } }));
   const art = articles.find((e) => e.author === people[2]!.identity)!;
   publish(record(people[2]!, { kind: DELETION_KIND, at: at(), body: { addresses: [formatAddress(art.author, K.essay, art.slot!)] } }));
+  made.push(...records);
   return { mem, sql, records };
 }
 

@@ -20,6 +20,7 @@ import {
   type ConnectionState,
   type ConnectionIdentity,
   type ConnectionRecordOf,
+  type ConnectionSeeds,
 } from './connections.ts';
 import { RelayClient, RelayError, workFor } from './client.ts';
 import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND, SIGNING_KEY_KIND, standardKinds } from './kinds.ts';
@@ -39,6 +40,8 @@ export interface ConnectionOptions {
   fetch?: typeof fetch;
   /** Makes a connection's records. They're asked for together, so one that has threads can make each on its own. */
   createRecord?: (of: ConnectionRecordOf) => AnkhRecord | Promise<AnkhRecord>;
+  /** What a connection's keys are made from, instead of new seeds. For tests. */
+  createSeeds?: () => ConnectionSeeds;
 }
 
 const failure = (e: unknown) => (e instanceof AnkhError || e instanceof RelayError ? { code: 'unavailable', message: e.message } : { code: 'unavailable', message: (e as Error).message });
@@ -241,7 +244,7 @@ class Line {
 
 /** A new identity for a connection, its records with the work that its relays say they ask. */
 async function newConnection(relays: string[], now: number, o: ConnectionOptions): Promise<ConnectionIdentity> {
-  const seeds = createConnectionSeeds();
+  const seeds = (o.createSeeds ?? createConnectionSeeds)();
   const updated = timestamp(now);
   const clients = relays.map((url) => new RelayClient(url, o.fetch));
   const make = async (which: ConnectionRecordOf['which']) => {
@@ -249,7 +252,8 @@ async function newConnection(relays: string[], now: number, o: ConnectionOptions
     return withWork(record, await workFor(record, clients, standardKinds));
   };
   const [keyRecord, encryptionKeyRecord] = await Promise.all([make('keyRecord'), make('encryptionKeyRecord')]);
-  return { ...seeds, keyRecord, encryptionKeyRecord };
+  // The same object, as its keys are kept with it.
+  return Object.assign(seeds, { keyRecord, encryptionKeyRecord });
 }
 
 const newState = async (role: ConnectionState['role'], relays: string[], now: number, o: ConnectionOptions): Promise<ConnectionState> => ({ role, me: await newConnection(relays, now, o), relays });

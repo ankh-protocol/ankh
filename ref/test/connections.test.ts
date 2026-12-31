@@ -68,11 +68,12 @@ test('connection request vectors open, or don\'t, as they say', () => {
   }
 });
 
+const [a, b] = [createConnectionIdentity(T0), createConnectionIdentity(T0)];
+
 /** Two sides of a connection that know each other's identities and keys, as they do once paired. */
 function pair() {
-  const [a, b] = [createConnectionIdentity(T0), createConnectionIdentity(T0)];
   const side = (role: 'client' | 'service', me: typeof a, other: typeof a): ConnectionState => ({ role, me, relays: ['https://relay.example.com'], them: other.keyRecord.author, theirKey: other.encryptionKeyRecord.body.publicKey as string });
-  return { client: new Connection(side('client', a, b)), service: new Connection(side('service', b, a)) };
+  return { client: new Connection(side('client', a, b), connectionKeys(a)), service: new Connection(side('service', b, a), connectionKeys(b)) };
 }
 const isSealed = (e: { body: Record<string, unknown> }) => 'key' in e.body;
 
@@ -122,7 +123,7 @@ test('nobody can send another\'s message as their own, and a stranger is let in 
   const { client, service } = pair();
   const e = service.send({ secret: 'right' }, T0);
   const open = new Connection({ ...client.state, them: undefined });
-  assert.deepEqual(open.receive({ ...e, author: createConnectionIdentity(T0).keyRecord.author }, () => true), []);
+  assert.deepEqual(open.receive({ ...e, author: app.identity }, () => true), []);
   assert.deepEqual(open.receive(e, () => false), []);
   assert.equal(open.state.them, undefined);
   assert.deepEqual(open.receive(e, (m) => (m as { secret: string }).secret === 'right'), [{ secret: 'right' }]);

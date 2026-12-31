@@ -37,7 +37,7 @@ const run = (...args: string[]): Promise<{ out: string; err: string }> =>
   new Promise((done, failed) =>
     execFile(process.execPath, [fileURLToPath(new URL('../src/main.ts', import.meta.url)), ...args], {
       cwd: dir,
-      env: { PATH: process.env.PATH, HOME: dir, XDG_DATA_HOME: join(dir, 'data'), ANKH_SIGNER_SOCKET: join(dir, 'heidi.sock'), NODE_EXTRA_CA_CERTS: join(dir, 'cert.pem'), ANKH_RELAYS: relay },
+      env: { NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE, PATH: process.env.PATH, HOME: dir, XDG_DATA_HOME: join(dir, 'data'), ANKH_SIGNER_SOCKET: join(dir, 'heidi.sock'), NODE_EXTRA_CA_CERTS: join(dir, 'cert.pem'), ANKH_RELAYS: relay },
     }, (e, out, err) => (e ? failed(new Error(`${args.join(' ')}\n${out}${err}`)) : done({ out: out.trim(), err }))));
 
 const send = async (port: number, record: AnkhRecord) => {

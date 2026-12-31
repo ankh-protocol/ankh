@@ -69,8 +69,14 @@ function flat(signs: number[], { width, turn = 0, cut = 0 }: { width: number; tu
   const data = new Uint8ClampedArray(w * h * 4);
   const fill = (shape: Contour[], color: string) => {
     const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-    coverage(shape.map((c) => c.map(place)), w, h, 1, 0, 0).forEach((part, i) => {
-      if (part) for (let c = 0; c < 3; c++) data[i * 4 + c] = data[i * 4 + c]! * (1 - part) + rgb[c]! * part;
+    const placed = shape.map((c) => c.map(place));
+    // Only where it is, as the whole picture is a hundred times that of a sign.
+    const [xs, ys] = [0, 1].map((n) => placed.flat().map((point) => point[n]!)) as [number[], number[]];
+    const [left, top] = [Math.max(0, Math.floor(Math.min(...xs))), Math.max(0, Math.floor(Math.min(...ys)))];
+    const [wide, high] = [Math.max(0, Math.min(w, Math.ceil(Math.max(...xs))) - left), Math.max(0, Math.min(h, Math.ceil(Math.max(...ys))) - top)];
+    coverage(placed, wide, high, 1, -left, -top).forEach((part, i) => {
+      const at = ((top + Math.floor(i / wide)) * w + left + (i % wide)) * 4;
+      if (part) for (let c = 0; c < 3; c++) data[at + c] = data[at + c]! * (1 - part) + rgb[c]! * part;
     });
   };
   const circle = ([x, y]: Point, r: number): Contour => Array.from({ length: 48 }, (_, i) => [x + r * Math.cos((i / 24) * Math.PI), y + r * Math.sin((i / 24) * Math.PI)]);

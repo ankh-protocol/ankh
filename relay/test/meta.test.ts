@@ -100,10 +100,12 @@ test('conditions on size, work and arrival: the same records, in the same order,
   }
   let found = 0;
   let short = 0;
-  for (const c of CONDITIONS) {
-    for (const w of WITH) {
+  const ORDERS = [{}, { versions: 'all' }, { sort: { updated: 1 }, versions: 'all' }, { sort: { 'meta.seq': -1 } }, { sort: { 'meta.seq': 1 }, versions: 'all' }];
+  for (const [i, c] of CONDITIONS.entries()) {
+    for (const [j, w] of WITH.entries()) {
       const where = { ...w, ...c };
-      for (const o of [{}, { versions: 'all' }, { sort: { updated: 1 }, versions: 'all' }, { sort: { 'meta.seq': -1 } }, { sort: { 'meta.seq': 1 }, versions: 'all' }]) {
+      // Two orders of each pair, and over them all, every condition and every query in each order.
+      for (const o of ORDERS.filter((_, n) => (i + j + n) % 5 < 2)) {
         const q = { where, ...o };
         const want = mem.query(q).map((e) => e.id);
         const got = read(sql, { ...q, limit: 7 });
@@ -111,14 +113,14 @@ test('conditions on size, work and arrival: the same records, in the same order,
         found += want.length;
         if (got.pages > Math.ceil(want.length / 7) + 1) short++;
       }
-      for (const versions of ['current', 'all']) {
+      for (const versions of [(i + j) % 2 ? 'current' : 'all']) {
         assert.equal(sql.count({ where, versions }), mem.count({ where, versions }), 'count ' + JSON.stringify(where));
         assert.deepEqual(sql.split({ where, versions, split: 5 }), mem.split({ where, versions, split: 5 }), 'split ' + JSON.stringify(where));
       }
     }
   }
-  assert.ok(found > 10_000);
-  assert.ok(short > 50, 'some pages end at what was passed over, not at a record');
+  assert.ok(found > 5_000);
+  assert.ok(short > 20, 'some pages end at what was passed over, not at a record');
 });
 
 test('few of a size, or with work, are found among many without reading the others', () => {

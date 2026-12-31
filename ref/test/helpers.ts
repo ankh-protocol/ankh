@@ -1,9 +1,13 @@
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type { Bits, Proofs } from '../src/work.ts';
 import { pathToFileURL } from 'node:url';
 import { createSigningKey, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type RootSigner, type Signer } from '../src/algs.ts';
-import { concat, H, rawCid, timestamp, utf8 } from '../src/codec.ts';
+import { b64u, cidBytes, concat, H, hex, rawCid, timestamp, utf8 } from '../src/codec.ts';
 import { createRecord, createKeyRecord, limitedSigner, refOf, uriOf, type Body, type AnkhRecord, type Revocation } from '../src/record.ts';
+import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
 import { definitionBytes, kindOf, kinds, slotFrom, COMMENT_DEFINITION, FOLLOW_DEFINITION, MUTE_DEFINITION, POST_DEFINITION, PROFILE_DEFINITION, REACTION_DEFINITION, ROOM_DEFINITION, REPOST_DEFINITION, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import type { Filter } from '../src/query.ts';
 import { Store, type Backend, type DefinitionResult, type StoreOptions } from '../src/store.ts';
@@ -15,6 +19,42 @@ export function seed(label: string, length: number): Uint8Array {
   return concat(...parts).slice(0, length);
 }
 
+/** The folder that `npm test` keeps keys and signatures in from one run to the next, as making them takes longer than all else. */
+const KEPT = process.env.ANKH_KEPT;
+/** What makes them: whatever is changed here, they're made again. */
+const MAKERS = KEPT ? ['../src/algs.ts', '../src/codec.ts', '../package-lock.json'].map((f) => H(readFileSync(new URL(f, import.meta.url)))) : [];
+
+/** A key that `make` gives, or gave before for the same name, to any test. */
+function keptKey(name: string, make: () => string): string {
+  if (!KEPT) return make();
+  const path = join(KEPT, hex(H(concat(...MAKERS, utf8(name)))));
+  if (existsSync(path)) return readFileSync(path, 'utf8');
+  const made = make();
+  // Whole at once, as other tests may be reading it.
+  writeFileSync(`${path}.${process.pid}`, made);
+  renameSync(`${path}.${process.pid}`, path);
+  return made;
+}
+
+/** The file of all the signatures that this test asked for when it last ran. */
+const signatures = KEPT ? join(KEPT, `${(process.argv[1] ?? '').split('/').slice(-3).join('-')}-${hex(H(concat(...MAKERS))).slice(0, 16)}.json`) : '';
+const signed: Record<string, string> = signatures && existsSync(signatures) ? JSON.parse(readFileSync(signatures, 'utf8')) : {};
+/** Those that it asked for in this run, which are kept for the next if any is new. */
+const asked: Record<string, string> = {};
+let anyNew = false;
+if (signatures) {
+  process.on('exit', () => {
+    if (!anyNew) return;
+    writeFileSync(`${signatures}.${process.pid}`, JSON.stringify(asked));
+    renameSync(`${signatures}.${process.pid}`, signatures);
+  });
+}
+
+function keptSignature(name: string, sign: () => string): string {
+  if (!KEPT) return sign();
+  return (asked[name] ??= signed[name] ?? ((anyNew = true), sign()));
+}
+
 const roots = new Map<string, RootSigner>();
 const keys = new Map<string, Signer>();
 
@@ -22,22 +62,55 @@ const keys = new Map<string, Signer>();
 // that of a root's, which are much faster to make without it.
 const deterministic = !/(?<!vectors)\.test\.ts$/.test(process.argv[1] ?? '');
 
+/**
+ * The deterministic signature of a root, by OpenSSL from 3.5, which takes a fifth of the time that JavaScript does.
+ * Undefined where there's none. They're the same bytes: the vectors have one that `signer` made.
+ */
+function signFast(secretKey: Uint8Array, cid: string, context: string): string | undefined {
+  const dir = mkdtempSync(join(tmpdir(), 'ankh-sign-'));
+  const [key, message] = [join(dir, 'key'), join(dir, 'message')];
+  try {
+    // The private key in PKCS #8.
+    writeFileSync(key, concat(Uint8Array.of(0x30, 0x52, 2, 1, 0, 0x30, 0x0b, 6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 3, 0x14, 4, 0x40), secretKey));
+    writeFileSync(message, cidBytes(cid));
+    return b64u.encode(execFileSync('openssl', ['pkeyutl', '-sign', '-rawin', '-inkey', key, '-keyform', 'DER', '-in', message, '-pkeyopt', `context-string:${context}`, '-pkeyopt', 'deterministic:1'], { stdio: ['ignore', 'pipe', 'ignore'] }));
+  } catch {
+    return undefined;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** A root key made from its label, cached. */
 export function root(label: string): RootSigner {
   const k = `slh128s/${label}`;
-  if (!roots.has(k)) roots.set(k, signer('slh128s', seed(k, ROOT_SEED_LENGTH), { deterministic }));
+  if (!roots.has(k)) {
+    let made: RootSigner | undefined;
+    let secret: Uint8Array | undefined;
+    const real = () => (made ??= signer('slh128s', seed(k, ROOT_SEED_LENGTH), { deterministic }));
+    const secretKey = () => (secret ??= slh_dsa_sha2_128s.keygen(seed(k, ROOT_SEED_LENGTH)).secretKey);
+    const identity = keptKey(k, () => real().identity);
+    roots.set(k, {
+      identity,
+      key: identity.slice('did:key:'.length),
+      sign: (cid, context) => keptSignature(`${k} ${deterministic} ${context} ${cid}`, () => (deterministic ? signFast(secretKey(), cid, context) : undefined) ?? real().sign(cid, context)),
+    });
+  }
   return roots.get(k)!;
 }
 
 /** A deterministic falcon512 signing key, cached because Falcon key generation is slow. */
 export function key(label: string): Signer {
   const k = `falcon512/${label}`;
-  if (!keys.has(k)) keys.set(k, signer('falcon512', signingSecret(label), { deterministic: true }));
+  if (!keys.has(k)) {
+    const real = signer('falcon512', signingSecret(label), { deterministic: true });
+    keys.set(k, { key: real.key, sign: (cid, context) => keptSignature(`${k} ${context} ${cid}`, () => real.sign(cid, context)) });
+  }
   return keys.get(k)!;
 }
 
 /** The private key of `key(label)`. */
-export const signingSecret = (label: string): Uint8Array => createSigningKey(seed(`falcon512/${label}`, 48));
+export const signingSecret = (label: string): Uint8Array => b64u.decode(keptKey(`falcon512/${label}`, () => b64u.encode(createSigningKey(seed(`falcon512/${label}`, 48)))));
 
 export function kem(label: string) {
   return kemKeyPair(seed(`mlkem768/${label}`, 64));

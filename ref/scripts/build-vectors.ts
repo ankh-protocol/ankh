@@ -1,7 +1,7 @@
 // Builds the test vectors in ref/vectors deterministically. See ref/vectors/README.md.
 
 import { formatAddress, formatRecordUri } from '../src/address.ts';
-import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, signer as createSigner, type Alg } from '../src/algs.ts';
+import { CIPHERTEXT_TYPE, CONTEXT, didMethod, formatKey, isIdentity, isWellFormedIdentity, isWellFormedKey, kemKeyPair, keySlot, keyTypeName, MULTICODEC, parseKey, ROOT_SEED_LENGTH, signer as createSigner, type Alg } from '../src/algs.ts';
 import { base58 } from '@scure/base';
 import { AnkhError, b32, b64u, canonical, cidHash, cidOf, cidType, concat, encodeSlot, H, hex, isCid, isTimestamp, isWellFormedCid, parseQueryJson, rawCid, timestamp, utf8, varint } from '../src/codec.ts';
 import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf, type Body, type AnkhRecord } from '../src/record.ts';
@@ -562,7 +562,8 @@ function encodingVectors() {
       key: r.key,
       cid: message,
       context: CONTEXT.record,
-      deterministicSig: r.sign(message, CONTEXT.record),
+      // By the reference itself, as the tests may have others from OpenSSL.
+      deterministicSig: createSigner('slh128s', seed('slh128s/vector/root', ROOT_SEED_LENGTH), { deterministic: true }).sign(message, CONTEXT.record),
     },
     {
       alg: 'falcon512',

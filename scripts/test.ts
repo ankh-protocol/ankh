@@ -12,7 +12,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,11 @@ process.chdir(ROOT);
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
 
 const PACKAGES = ['ref', 'relay', 'push', 'git', 'containers', 'live', 'site'];
-const PASSED = join(git('rev-parse', '--path-format=absolute', '--git-common-dir').trim(), 'ankh-passed');
+const GIT_DIR = git('rev-parse', '--path-format=absolute', '--git-common-dir').trim();
+const PASSED = join(GIT_DIR, 'ankh-passed');
+/** The keys and signatures that ref/test/helpers.ts keeps, and the code that Node has compiled. */
+const KEPT = join(GIT_DIR, 'ankh-kept');
+const KEEPS = { ANKH_KEPT: join(KEPT, 'keys'), NODE_COMPILE_CACHE: join(KEPT, 'compiled') };
 const KEPT_MS = 30 * 86_400_000;
 /** Changes whenever what a key stands for does. */
 const VERSION = `1 ${process.version}`;
@@ -141,7 +145,7 @@ const checks: Check[] = [];
 for (const dir of PACKAGES) {
   const own = under(dir);
   for (const test of own.filter((f) => /^\w+\/test\/[^/]+\.test\.ts$/.test(f))) {
-    const run = [[process.execPath, '--test', test.slice(dir.length + 1)]];
+    const run = [[process.execPath, test.slice(dir.length + 1)]];
     checks.push({ name: test, dir, run, inputs: () => closure([test], false) });
     // The tests of the store are also those of the relay's (relay/README.md).
     const backend = 'relay/src/sqlite.ts';
@@ -149,7 +153,8 @@ for (const dir of PACKAGES) {
   }
   if (dir === 'site') {
     // It has pages of all that's written, and links to files anywhere.
-    checks.push({ name: 'site build and types', dir, run: [['npm', 'run', 'build'], ['npm', 'run', 'check']], inputs: () => files.filter((f) => !/^\w+\/test\//.test(f)) });
+    const inputs = () => files.filter((f) => !/^\w+\/test\//.test(f));
+    checks.push({ name: 'site build', dir, run: [['npm', 'run', 'build']], inputs }, { name: 'site types', dir, run: [['npm', 'run', 'check', '--', '--noSync']], inputs });
   } else {
     checks.push({ name: `${dir} types`, dir, run: [['npm', 'run', 'check']], inputs: () => closure([...own.filter((f) => f.endsWith('.ts')), `${dir}/tsconfig.json`, ...(dir === 'ref' ? under('scripts') : [])], true) });
   }
@@ -173,9 +178,19 @@ function install(dir: string): Promise<void> {
   });
 }
 
+/** Has Astro write the types of the site's collections, if what they're made from changed. It takes as long as checking all types does. */
+async function sync(): Promise<void> {
+  const stamp = 'site/.astro/.ankh-synced';
+  const from = hash(...['site/package-lock.json', 'site/astro.config.mjs', 'site/src/content.config.ts'].map((f) => readFileSync(f)));
+  if (existsSync(stamp) && readFileSync(stamp, 'utf8') === from) return;
+  const { code, out } = await start(['npx', 'astro', 'sync'], 'site');
+  if (code !== 0) throw new Error(`astro sync:\n${out}`);
+  writeFileSync(stamp, from);
+}
+
 function start([command, ...rest]: string[], dir: string, env: Record<string, string> = {}): Promise<{ code: number; out: string }> {
   return new Promise((done) => {
-    const child = spawn(command!, rest, { cwd: dir, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command!, rest, { cwd: dir, env: { ...process.env, ...KEEPS, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.setEncoding('utf8').on('data', (s) => (out += s));
     child.stderr.setEncoding('utf8').on('data', (s) => (out += s));
@@ -186,6 +201,11 @@ function start([command, ...rest]: string[], dir: string, env: Record<string, st
 
 mkdirSync(join(PASSED, 'times'), { recursive: true });
 for (const f of readdirSync(PASSED)) if (f !== 'times' && Date.now() - statSync(join(PASSED, f)).mtimeMs > KEPT_MS) unlinkSync(join(PASSED, f));
+mkdirSync(KEEPS.ANKH_KEPT, { recursive: true });
+for (const f of readdirSync(KEPT, { recursive: true, withFileTypes: true })) {
+  const path = join(f.parentPath, f.name);
+  if (f.isFile() && Date.now() - statSync(path).mtimeMs > KEPT_MS) rmSync(path, { force: true });
+}
 
 const timeFile = (c: Check) => join(PASSED, 'times', c.name.replace(/\W+/g, '-'));
 /** How long it took last: the longest go first, so that none is left to run alone. */
@@ -210,6 +230,7 @@ const failed: string[] = [];
 if (todo.length) {
   // All of them import from ref.
   await Promise.all([...new Set(['ref', ...todo.map(({ c }) => c.dir)])].map(install));
+  if (todo.some(({ c }) => c.name === 'site types')) await sync();
   const work = async () => {
     for (let next = todo.shift(); next; next = todo.shift()) {
       const { c, key } = next;
