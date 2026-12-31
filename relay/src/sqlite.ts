@@ -10,6 +10,11 @@
 // rows are kept in the order they were stored. Text a kind indexes `text` goes
 // in an FTS5 table.
 //
+// Records that not everyone may find (08 §12) are kept apart: their terms are
+// under other fields, and they're in none of the indexes that the rest are read
+// by, or in FTS5. They're read only by what opens them, so that they change
+// nothing for whoever has none of it, not even how much is read.
+//
 // The backend only finds candidates. The Store checks each one with the
 // reference implementation's matching, so the SQL here never decides what a
 // query means: it narrows, and orders.
@@ -20,6 +25,7 @@
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import {
   addressOf,
+  compareSort,
   isAddressable,
   isObject,
   NOBODY,
@@ -70,6 +76,7 @@ CREATE TABLE IF NOT EXISTS records (
   received TEXT NOT NULL,
   bytes INTEGER NOT NULL,
   step INTEGER NOT NULL,
+  hidden INTEGER NOT NULL,
   current INTEGER NOT NULL,
   tie TEXT NOT NULL,
   json TEXT NOT NULL
@@ -77,11 +84,12 @@ CREATE TABLE IF NOT EXISTS records (
 CREATE INDEX IF NOT EXISTS records_address ON records (address, step DESC, updated DESC, tie) WHERE address IS NOT NULL;
 CREATE INDEX IF NOT EXISTS records_current ON records (address) WHERE address IS NOT NULL AND current = 1;
 CREATE INDEX IF NOT EXISTS records_expires ON records (expires) WHERE expires IS NOT NULL;
-CREATE INDEX IF NOT EXISTS records_published ON records (published, tie);
-CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, expires);
-CREATE INDEX IF NOT EXISTS records_bytes ON records (bytes);
-CREATE TABLE IF NOT EXISTS work (seq INTEGER NOT NULL, alg TEXT NOT NULL, bits INTEGER NOT NULL, PRIMARY KEY (seq, alg)) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS work_bits ON work (alg, bits, seq);
+CREATE INDEX IF NOT EXISTS records_published ON records (published, tie) WHERE hidden = 0;
+CREATE INDEX IF NOT EXISTS records_updated ON records (updated, tie, kind, current, expires) WHERE hidden = 0;
+CREATE INDEX IF NOT EXISTS records_open ON records (seq) WHERE hidden = 0;
+CREATE INDEX IF NOT EXISTS records_bytes ON records (bytes) WHERE hidden = 0;
+CREATE TABLE IF NOT EXISTS work (seq INTEGER NOT NULL, alg TEXT NOT NULL, bits INTEGER NOT NULL, hidden INTEGER NOT NULL, PRIMARY KEY (seq, alg)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS work_bits ON work (alg, bits, seq) WHERE hidden = 0;
 CREATE TABLE IF NOT EXISTS terms (
   field TEXT NOT NULL,
   value NOT NULL,
@@ -105,6 +113,8 @@ CREATE INDEX IF NOT EXISTS bin_binned ON bin (binned);
 CREATE TABLE IF NOT EXISTS bin_of (who TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (who, id)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS bin_of_id ON bin_of (id);
 CREATE TABLE IF NOT EXISTS rollbacks (key TEXT PRIMARY KEY, author TEXT NOT NULL, after INTEGER NOT NULL, upto INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS cursor_key (key BLOB NOT NULL);
+INSERT INTO cursor_key SELECT randomblob(32) WHERE NOT EXISTS (SELECT 1 FROM cursor_key);
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS scheduled (identity TEXT NOT NULL, id TEXT NOT NULL, time TEXT NOT NULL, failed TEXT, json TEXT NOT NULL, PRIMARY KEY (identity, id));
@@ -134,6 +144,10 @@ const DELETES = 'deletes';
 const DELETES_BY = 'deletes+author';
 /** Who may delete a record besides its author (03 §3.6). */
 const DELETER = 'deleter';
+/** What opens a record that not everyone may find (08 §12), as the Store says. */
+const OPENS = 'opens';
+/** After every other field of such a record, so that nothing that reads the rest comes across it. */
+const HIDDEN = '!';
 const PREFIX = '^';
 /** After a body path, the terms of a path indexed `sort`, read in value order (03 §7.4). */
 const SORTED = '~';
@@ -156,7 +170,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 27;
+const SCHEMA_VERSION = 28;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -262,10 +276,26 @@ class Where {
   in(column: string, values: Value[]): void {
     this.add(`${column} IN (${values.map(() => '?').join(', ')})`, ...values);
   }
+  /** Both of these. */
+  and(other: Where): Where {
+    const w = new Where();
+    w.parts.push(...this.parts, ...other.parts);
+    w.params.push(...this.params, ...other.params);
+    return w;
+  }
   get sql(): string {
     return this.parts.length === 0 ? '' : ` AND ${this.parts.join(' AND ')}`;
   }
 }
+
+/** A place in SQL for each value of a list. */
+const marks = (values: readonly unknown[]) => values.map(() => '?').join(', ');
+
+/** Any of a list of strings, however long, as one parameter. */
+const AMONG = '(SELECT value FROM json_each(?))';
+
+/** The column that a sort by a time or by arrival reads. */
+const timeColumn = (sort: string) => (sort === 'published' || sort === 'updated' ? sort : sort === SEQ ? 'seq' : undefined);
 
 /** The URI of a row of `records` (as `r`), its `meta.uri` (02 §5.1). No index has it: `byUri` finds the rows. */
 const URI = "coalesce(r.address, 'ankh:' || r.author || '/' || r.id)";
@@ -283,8 +313,7 @@ function urisIn(conds: Cond[]): Value[] | undefined {
  */
 function byUri(uris: Value[]): { sql: string; params: Value[] } {
   const ids = uris.map((u) => parseRecordUri(u)?.id).filter((id) => id !== undefined);
-  const marks = (n: number) => (n === 0 ? 'NULL' : new Array(n).fill('?').join(', '));
-  return { sql: `(r.address IN (${marks(uris.length)}) OR r.id IN (${marks(ids.length)}))`, params: [...uris, ...ids] };
+  return { sql: `(r.address IN (${marks(uris) || 'NULL'}) OR r.id IN (${marks(ids) || 'NULL'}))`, params: [...uris, ...ids] };
 }
 
 /** A field of `terms` a query could read by, the values it looks up, and the condition they come from, if one. */
@@ -296,7 +325,8 @@ interface Lookup {
 }
 
 /** Fields of `terms` by how few records each value usually has, fewest first. */
-function selectivity(field: string): number {
+function selectivity(name: string): number {
+  const field = name.endsWith(HIDDEN) ? name.slice(0, -1) : name;
   if (field === AUTHOR_KIND) return 0;
   if (field === 'slot' || field === 'key' || field === 'source' || field === DELETES) return 1;
   if (field.startsWith('body.')) return 2;
@@ -309,7 +339,16 @@ function selectivity(field: string): number {
 type Plan =
   | ({ type: 'terms' } & Lookup)
   | { type: 'records'; estimate: number }
-  | { type: 'set'; sql: string; params: SQLInputValue[]; estimate: number };
+  | ({ type: 'set'; estimate: number } & Rows);
+
+/** Rows of `records` (as `r`), by what follows FROM in SQL. */
+interface Rows {
+  from: string;
+  params: SQLInputValue[];
+}
+
+/** How the records open to all are read: some rows in any order, or runs in order. */
+type Planned = Rows | { runs: Generator<DbRow>[] };
 
 /** A min-heap of ordered runs, by their next row's position. */
 class Heap<T> {
@@ -353,6 +392,12 @@ class Heap<T> {
     return top;
   }
 }
+
+/** A condition as a hidden record's terms have it. */
+const ofHidden = (c: Cond): Cond => (c.field.startsWith('body.') ? { ...c, field: c.field + HIDDEN } : c);
+
+/** Which records conditions are for: those open to all, the hidden ones, whose conditions `ofHidden` gives, or both. */
+type Part = 'open' | 'hidden' | 'both';
 
 /** The records stored after one `seq` and before another. */
 interface Span {
@@ -431,6 +476,7 @@ export interface SqliteOptions {
 
 export class SqliteBackend implements Backend {
   readonly db: DatabaseSync;
+  private readonly key: Uint8Array;
   private readonly statements = new Map<string, StatementSync>();
   private depth = 0;
   private readonly rank: boolean;
@@ -445,6 +491,7 @@ export class SqliteBackend implements Backend {
     if (made && version !== SCHEMA_VERSION) throw new Error(`${path} was made by another version of the relay; move it aside and start a new one`);
     this.db.exec(SCHEMA);
     this.db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+    this.key = (this.db.prepare('SELECT key FROM cursor_key').get() as { key: Uint8Array }).key;
   }
 
   close(): void {
@@ -486,13 +533,13 @@ export class SqliteBackend implements Backend {
     return r && (JSON.parse(r.json) as AnkhRecord);
   }
 
-  insert(e: AnkhRecord, { seq, received }: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void {
+  insert(e: AnkhRecord, { seq, received }: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number, opens?: readonly string[]): void {
     this.transaction(() => {
       const address = isAddressable(e) ? addressOf(e) : null;
       const updated = e.updated ?? e.published;
       this.st(
-        'INSERT INTO records (seq, id, author, kind, key, slot, address, published, updated, expires, client, source, received, bytes, step, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, e.source ?? null, received, sizeOf(e), step, e.id, JSON.stringify(e));
+        'INSERT INTO records (seq, id, author, kind, key, slot, address, published, updated, expires, client, source, received, bytes, step, hidden, current, tie, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+      ).run(seq, e.id, e.author, e.kind, e.key ?? null, e.slot ?? null, address, e.published, updated, e.expires ?? null, e.client ?? null, e.source ?? null, received, sizeOf(e), step, opens ? 1 : 0, e.id, JSON.stringify(e));
       for (const alg of Object.keys(e.work ?? {})) this.putWork(seq, alg, workOf(e, alg));
       const terms: [string, Value][] = [[AUTHOR_KIND, `${e.author} ${e.kind}`]];
       for (const m of TERM_MEMBERS) {
@@ -521,8 +568,10 @@ export class SqliteBackend implements Backend {
         if (modes.includes('sort') && (typeof values[0] === 'string' || typeof values[0] === 'number')) terms.push([`body.${path}${SORTED}`, values[0]]);
       }
       const ins = this.st('INSERT INTO terms (field, value, seq, published, updated, tie, current) VALUES (?, ?, ?, ?, ?, ?, 1)');
-      for (const [f, v] of terms) ins.run(f, v, seq, e.published, updated, e.id);
-      if (text.length > 0) this.st('INSERT INTO fts (rowid, content) VALUES (?, ?)').run(seq, text.join('\n'));
+      for (const [f, v] of terms) ins.run(opens ? f + HIDDEN : f, v, seq, e.published, updated, e.id);
+      for (const v of new Set(opens)) ins.run(OPENS, v, seq, e.published, updated, e.id);
+      // A ranking goes by all that is in the index, so hidden records aren't: the Store searches those that are opened.
+      if (text.length > 0 && !opens) this.st('INSERT INTO fts (rowid, content) VALUES (?, ?)').run(seq, text.join('\n'));
       if (address !== null) this.updateCurrent(address);
     });
   }
@@ -555,7 +604,7 @@ export class SqliteBackend implements Backend {
   }
 
   private putWork(seq: number, alg: string, bits: number): void {
-    this.st('INSERT OR REPLACE INTO work (seq, alg, bits) VALUES (?, ?, ?)').run(seq, alg, bits);
+    this.st('INSERT OR REPLACE INTO work (seq, alg, bits, hidden) SELECT seq, ?, ?, hidden FROM records WHERE seq = ?').run(alg, bits, seq);
   }
 
   private deleteSeq(seq: number): void {
@@ -632,7 +681,7 @@ export class SqliteBackend implements Backend {
 
   /** Read a batch at a time, in the order of `terms_published`, so that the Store may delete what it's given. */
   *involving(who: string, until: string): Iterable<AnkhRecord> {
-    for (const field of ['author', DELETER]) {
+    for (const field of ['author', DELETER, 'author' + HIDDEN, DELETER + HIDDEN]) {
       for (let published = LEAST, tie = LEAST; ; ) {
         const rows = this.st(
           'SELECT t.published, t.tie, r.json FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ? AND t.published <= ? AND (t.published, t.tie) > (?, ?) ORDER BY t.published, t.tie LIMIT 256',
@@ -709,10 +758,11 @@ export class SqliteBackend implements Backend {
   signedSince({ key, after, upto }: Rollback, since: string, limit: number): Row[] {
     // What was received later has a higher seq than any that time gives (02 §4.2), so the index starts there. One that came back has a higher one still, but not its time.
     const from = Math.max(after, Date.parse(since) * 1_000);
-    const rows = this.st(
-      "SELECT r.seq, r.json FROM terms t INDEXED BY terms_arrival CROSS JOIN records r ON r.seq = t.seq WHERE t.field = 'key' AND t.value = ? AND t.seq > ? AND t.seq <= ? AND r.received > ? ORDER BY t.seq LIMIT ?",
-    ).all(key, from, upto, since, limit) as { seq: number; json: string }[];
-    return rows.map((r) => this.row(r)!);
+    const st = this.st(
+      'SELECT r.seq, r.json FROM terms t INDEXED BY terms_arrival CROSS JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ? AND t.seq > ? AND t.seq <= ? AND r.received > ? ORDER BY t.seq LIMIT ?',
+    );
+    const rows = ['key', 'key' + HIDDEN].flatMap((field) => st.all(field, key, from, upto, since, limit) as { seq: number; json: string }[]);
+    return rows.sort((a, b) => a.seq - b.seq).slice(0, limit).map((r) => this.row(r)!);
   }
 
   rollbacks(): Rollback[] {
@@ -725,6 +775,10 @@ export class SqliteBackend implements Backend {
 
   endRollback(key: string): void {
     this.st('DELETE FROM rollbacks WHERE key = ?').run(key);
+  }
+
+  cursorKey(): Uint8Array {
+    return this.key;
   }
 
   definition(kind: string): Definition | undefined {
@@ -785,11 +839,14 @@ export class SqliteBackend implements Backend {
   }
 
   /** What SQL checks of every candidate, on `records` as r: expiry, current versions, and the conditions on columns. */
-  private filters(o: Pick<ScanOptions, 'where' | 'versions' | 'now'>, conds: Cond[]): Where {
+  private filters(o: Pick<ScanOptions, 'where' | 'versions' | 'now'>, conds: Cond[], part: Part = 'open'): Where {
     const w = new Where();
+    if (part !== 'both') w.add(`r.hidden = ${part === 'open' ? 0 : 1}`);
     w.add('(r.expires IS NULL OR r.expires > ?)', o.now);
     for (const c of conds) {
       if ('eq' in c && COLUMNS.has(c.field) && c.eq.length <= 1_000) w.in(`r.${c.field}`, c.eq);
+      // What opens a hidden record doesn't always have its kind, which the filter must name.
+      else if ('eq' in c && c.field === 'kind' && part !== 'open') w.add(`(r.hidden = 0 OR r.kind IN ${AMONG})`, JSON.stringify(c.eq));
       if ('eq' in c && TIMES.has(c.field)) w.in(`r.${c.field}`, c.eq);
       if ('range' in c && TIMES.has(c.field)) for (const r of c.range) w.add(`r.${c.field} ${SQL_OP[r.op]} ?`, r.v);
       if ('exists' in c && (COLUMNS.has(c.field) || c.field === 'expires')) w.add(`r.${c.field} IS NOT NULL`);
@@ -825,12 +882,12 @@ export class SqliteBackend implements Backend {
       if (c.field !== 'meta.bytes' && !worked) continue;
       const w = this.checks([c]);
       if (w.parts.length === 0) continue;
-      let from = 'records r INDEXED BY records_bytes WHERE 1' + w.sql;
+      let from = 'records r INDEXED BY records_bytes WHERE r.hidden = 0' + w.sql;
       if (worked) {
         // Records without work have no row to find, so only what they don't meet is looked up.
         const some = 'eq' in c ? c.eq.length > 0 && c.eq.every((v) => (v as number) > 0) : 'range' in c && c.range.some((r) => (r.op === '$gte' && (r.v as number) > 0) || (r.op === '$gt' && (r.v as number) >= 0));
         if (!some) continue;
-        from = 'work w INDEXED BY work_bits CROSS JOIN records r ON r.seq = w.seq WHERE w.alg = ?' + w.sql.replaceAll(META[c.field]!.sql, 'w.bits');
+        from = 'work w INDEXED BY work_bits CROSS JOIN records r ON r.seq = w.seq WHERE w.hidden = 0 AND w.alg = ?' + w.sql.replaceAll(META[c.field]!.sql, 'w.bits');
         w.params.unshift(c.field.slice(WORK.length));
       }
       const { n } = this.st('SELECT count(*) AS n FROM (SELECT 1 FROM ' + from + ' LIMIT ' + ESTIMATE_CAP + ')').get(...w.params) as { n: number };
@@ -855,20 +912,22 @@ export class SqliteBackend implements Backend {
   }
 
   /** The `terms` lookups a query could read by, each with how many rows it has, counted up to ESTIMATE_CAP. */
-  private lookups(conds: Cond[]): Lookup[] {
+  private lookups(conds: Cond[], suffix = ''): Lookup[] {
     const out: Lookup[] = [];
     const author = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'author' && 'eq' in c);
     const kind = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'kind' && 'eq' in c);
     if (author && kind && author.eq.length * kind.eq.length <= MAX_RUNS) {
       const values = author.eq.flatMap((a) => kind.eq.map((k) => `${a} ${k}`));
-      out.push({ field: AUTHOR_KIND, values, estimate: this.estimate(AUTHOR_KIND, values) });
+      out.push({ field: AUTHOR_KIND + suffix, values, estimate: this.estimate(AUTHOR_KIND + suffix, values) });
     }
     for (const c of conds) {
-      const field = termField(c.field);
-      if (field !== undefined && 'eq' in c && c.eq.length <= MAX_RUNS) out.push({ field, values: c.eq, estimate: c.eq.length === 0 ? 0 : this.estimate(field, c.eq), cond: c });
+      const name = termField(c.field);
+      if (name === undefined) continue;
+      const field = name + suffix;
+      if ('eq' in c && c.eq.length <= MAX_RUNS) out.push({ field, values: c.eq, estimate: c.eq.length === 0 ? 0 : this.estimate(field, c.eq), cond: c });
     }
-    // Estimates stop counting at ESTIMATE_CAP, so ties go to the field that usually has fewer records.
-    return out.sort((a, b) => a.estimate - b.estimate || selectivity(a.field) - selectivity(b.field));
+    // Estimates stop counting at ESTIMATE_CAP, so ties go to the field that usually has fewer records. If there's nothing to find, to the one with the fewest values to look up.
+    return out.sort((a, b) => a.estimate - b.estimate || (a.estimate === 0 && a.values.length - b.values.length) || selectivity(a.field) - selectivity(b.field));
   }
 
   /** The FTS5 query for a `$text` search: what it must find (08 §3). What it excludes, the Store checks. */
@@ -881,29 +940,60 @@ export class SqliteBackend implements Backend {
 
   scan(o: ScanOptions): Scan {
     const { conds, search } = conditions(o.where);
-    const timeColumn = o.sort === 'published' || o.sort === 'updated' ? o.sort : o.sort === SEQ ? 'seq' : undefined;
+    const opens = o.opens && [...new Set(o.opens)];
+    const checks = this.checks(conds);
+
+    // An id is a lookup, whatever else the query asks. So is a URI. A hidden record's body values are under other fields, so the Store checks those.
+    const ids = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'id' && 'eq' in c)?.eq;
+    const uris = urisIn(conds);
+    if (ids || uris) {
+      const w = this.filters(o, conds.filter((c) => !c.field.startsWith('body.')), 'both').and(checks);
+      // With the +, SQLite checks a record's few terms against the list, rather than look each of the list up among them.
+      if (opens) w.add(`(r.hidden = 0 OR EXISTS (SELECT 1 FROM terms x WHERE x.seq = r.seq AND x.field = '${OPENS}' AND +x.value IN ${AMONG}))`, JSON.stringify(opens));
+      const found = ids ? { sql: `r.id IN (${marks(ids)})`, params: ids } : byUri(uris!);
+      return this.set({ from: `records r WHERE ${found.sql}${w.sql}`, params: [...found.params, ...w.params] });
+    }
+    // Best matches first: in the order of the search index's own ranking. Hidden records have none, so with those the Store ranks them all.
+    if (search !== undefined && o.sort === 'meta.score' && this.rank && opens?.length === 0) return { rows: this.ranked(SqliteBackend.match(search), o, this.filters(o, conds)), sorted: true };
+    const open = this.plan(o, conds, search);
+    if (opens?.length === 0) return 'runs' in open ? { rows: this.merged(open.runs, o.dir), sorted: true } : this.set(open);
+
+    const column = timeColumn(o.sort);
+    const w = this.filters(o, conds.map(ofHidden), 'hidden');
+    const all = w.and(checks);
+    /** Hidden records with a value of a field of `terms`. */
+    const having = (field: string, list: string, values: Value[]): Rows => ({ from: `terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN ${list}${all.sql}`, params: [field, ...values, ...all.params] });
+    if (opens === undefined) {
+      const lookup = this.lookups(conds, HIDDEN)[0];
+      const hidden = this.set(lookup ? having(lookup.field, `(${marks(lookup.values)})`, lookup.values) : { from: `records r WHERE 1${all.sql}`, params: all.params });
+      return SqliteBackend.together('runs' in open ? { rows: this.merged(open.runs, o.dir), sorted: true } : this.set(open), hidden);
+    }
+    // What is opened is read by what opens it alone, or how much is read would tell how many other records meet the conditions.
+    if (!column && !o.sort.startsWith('body.')) return SqliteBackend.together(this.set(open as Rows), this.set(having(OPENS, AMONG, [JSON.stringify(opens)])));
+    const opened = column ? this.runs(OPENS, opens, column, o, w, this.arrived(conds), checks) : [this.inOrder(having(OPENS, AMONG, [JSON.stringify(opens)]), o, HIDDEN)];
+    return { rows: this.merged([...('runs' in open ? open.runs : [this.inOrder(open, o)]), ...opened], o.dir), sorted: true };
+  }
+
+  /** The rows of two scans, in any order. */
+  private static together(a: Scan, b: Scan): Scan {
+    return {
+      sorted: false,
+      rows: {
+        *[Symbol.iterator]() {
+          yield* a.rows;
+          yield* b.rows;
+        },
+      },
+    };
+  }
+
+  /** How to read the records open to all that may match. In runs, if the sort is one that an index has. */
+  private plan(o: ScanOptions, conds: Cond[], search: string | undefined): Planned {
+    const column = timeColumn(o.sort);
     const checks = this.checks(conds);
     /** What a scan in order checks, but for `checks`, of which it says what they leave out. */
     const inOrder = this.filters(o, conds);
-    const w = new Where();
-    for (const x of [inOrder, checks]) {
-      w.parts.push(...x.parts);
-      w.params.push(...x.params);
-    }
-
-    // An id is a lookup, whatever else the query asks.
-    const ids = conds.find((c): c is Cond & { eq: Value[] } => c.field === 'id' && 'eq' in c);
-    if (ids) {
-      return this.set(`SELECT r.seq, r.json FROM records r WHERE r.id IN (${ids.eq.map(() => '?').join(', ')})${w.sql}`, [...ids.eq, ...w.params]);
-    }
-    // So is a URI.
-    const uris = urisIn(conds);
-    if (uris) {
-      const found = byUri(uris);
-      return this.set(`SELECT r.seq, r.json FROM records r WHERE ${found.sql}${w.sql}`, [...found.params, ...w.params]);
-    }
-    // Best matches first: in the order of the search index's own ranking.
-    if (search !== undefined && o.sort === 'meta.score' && this.rank) return { rows: this.ranked(SqliteBackend.match(search), o, inOrder), sorted: true };
+    const w = inOrder.and(checks);
 
     // Which condition to read by: the one with the fewest records.
     const plans: Plan[] = this.lookups(conds).map((l) => ({ type: 'terms', ...l }));
@@ -926,33 +1016,31 @@ export class SqliteBackend implements Backend {
     if (search !== undefined) {
       const match = SqliteBackend.match(search);
       const n = (this.st(`SELECT count(*) AS n FROM (SELECT 1 FROM fts WHERE fts MATCH ? LIMIT ${ESTIMATE_CAP})`).get(match) as { n: number }).n;
-      plans.push({ type: 'set', sql: `SELECT r.seq, r.json FROM fts JOIN records r ON r.seq = fts.rowid WHERE fts MATCH ?${w.sql}`, params: [match, ...w.params], estimate: n });
+      plans.push({ type: 'set', from: `fts JOIN records r ON r.seq = fts.rowid WHERE fts MATCH ?${w.sql}`, params: [match, ...w.params], estimate: n });
     }
-    for (const m of this.measured(conds)) plans.push({ type: 'set', sql: 'SELECT r.seq, r.json FROM ' + m.from + w.sql, params: [...m.params, ...w.params], estimate: m.estimate });
+    for (const m of this.measured(conds)) plans.push({ type: 'set', from: m.from + w.sql, params: [...m.params, ...w.params], estimate: m.estimate });
     const arrived = this.arrived(conds);
     if (arrived) {
-      const n = (this.st(`SELECT count(*) AS n FROM (SELECT 1 FROM records WHERE seq > ? AND seq < ? LIMIT ${ESTIMATE_CAP})`).get(arrived.after, arrived.before) as { n: number }).n;
-      plans.push({ type: 'set', sql: `SELECT r.seq, r.json FROM records r WHERE 1${w.sql}`, params: w.params, estimate: n });
+      const n = (this.st(`SELECT count(*) AS n FROM (SELECT 1 FROM records WHERE hidden = 0 AND seq > ? AND seq < ? LIMIT ${ESTIMATE_CAP})`).get(arrived.after, arrived.before) as { n: number }).n;
+      plans.push({ type: 'set', from: `records r WHERE 1${w.sql}`, params: w.params, estimate: n });
     }
-    if (timeColumn) plans.push({ type: 'records', estimate: Infinity });
+    if (column) plans.push({ type: 'records', estimate: Infinity });
 
     // The fewest records first; a set read in any order only if it is small, since it is read whole.
     plans.sort((a, b) => a.estimate - b.estimate);
     // Sorted by a body path: its values in order, unless a condition finds few enough records to sort.
     if (o.sort.startsWith('body.') && !(plans[0] && plans[0].estimate < ESTIMATE_CAP)) {
-      return { rows: this.sortedByValue(`${o.sort}${SORTED}`, o, inOrder), sorted: true };
+      return { runs: [this.sortedByValue(`${o.sort}${SORTED}`, o, inOrder)] };
     }
-    const ordered = timeColumn ? plans.find((p) => p.type !== 'set') : undefined;
+    const ordered = column ? plans.find((p) => p.type !== 'set') : undefined;
     let plan = plans[0];
     if (plan?.type === 'set' && plan.estimate >= ESTIMATE_CAP && ordered) plan = ordered;
-    if (plan?.type === 'terms' && !timeColumn) {
-      const sql = `SELECT DISTINCT r.seq, r.json FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${plan.values.map(() => '?').join(', ')})${w.sql}`;
-      return this.set(sql, [plan.field, ...plan.values, ...w.params]);
+    if (plan?.type === 'terms' && !column) {
+      return { from: `terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${marks(plan.values)})${w.sql}`, params: [plan.field, ...plan.values, ...w.params] };
     }
-    if (plan?.type === 'terms') return { rows: this.merge(plan.field, plan.values, timeColumn!, o, inOrder, arrived, checks), sorted: true };
-    if (plan?.type === 'records') return { rows: this.ordered(timeColumn!, o, inOrder, arrived, checks), sorted: true };
-    if (plan?.type === 'set') return this.set(plan.sql, plan.params);
-    return this.set(`SELECT r.seq, r.json FROM records r WHERE 1${w.sql}`, w.params);
+    if (plan?.type === 'terms') return { runs: this.runs(plan.field, plan.values, column!, o, inOrder, arrived, checks) };
+    if (plan?.type === 'records') return { runs: [this.ordered(column!, o, inOrder, arrived, checks)] };
+    return plan?.type === 'set' ? plan : { from: `records r WHERE 1${w.sql}`, params: w.params };
   }
 
   /**
@@ -1016,8 +1104,8 @@ export class SqliteBackend implements Backend {
    * that takes, so no record is read, unless a condition finds few enough, or
    * is on what that index doesn't have.
    */
-  entries(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): (ExpiringEntry & { kind: string })[] | undefined {
-    type Rows = (ExpiringEntry & { kind: string })[];
+  entries(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): ExpiringEntry[] | undefined {
+    type Found = ExpiringEntry[];
     const exact = new Where();
     if (!exactly(o.where, exact)) return undefined;
     const { conds } = conditions(o.where);
@@ -1032,13 +1120,13 @@ export class SqliteBackend implements Backend {
       return b;
     };
     const limited = o.limit !== undefined && Number.isFinite(o.limit) ? ' LIMIT ' + o.limit : '';
-    const select = 'r.tie AS id, r.updated, r.kind, r.expires';
+    const select = 'r.tie AS id, r.updated, r.expires';
     const order = ' ORDER BY r.updated, r.tie';
     const b = between('r');
     const uris = urisIn(conds);
     if (uris) {
       const found = byUri(uris);
-      return this.st('SELECT ' + select + ' FROM records r WHERE ' + found.sql + b.sql + rest + order).all(...found.params, ...b.params, ...params) as unknown as Rows;
+      return this.st('SELECT ' + select + ' FROM records r WHERE ' + found.sql + b.sql + rest + order).all(...found.params, ...b.params, ...params) as unknown as Found;
     }
     const lookup = this.lookups(conds)[0];
     // Little is between two entries, so a kind's are looked up there, though it has many.
@@ -1051,9 +1139,9 @@ export class SqliteBackend implements Backend {
       const sql =
         'SELECT ' + (one ? '' : 'DISTINCT ') + select + ' FROM terms t ' + (one ? 'CROSS ' : '') + 'JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (' + lookup.values.map(() => '?').join(', ') + ')' +
         t.sql + rest + (one ? ' ORDER BY t.updated, t.tie' + limited : order);
-      return this.st(sql).all(lookup.field, ...lookup.values, ...t.params, ...params) as unknown as Rows;
+      return this.st(sql).all(lookup.field, ...lookup.values, ...t.params, ...params) as unknown as Found;
     }
-    return this.st('SELECT ' + select + ' FROM records r INDEXED BY records_updated WHERE 1' + b.sql + rest + order + limited).all(...b.params, ...params) as unknown as Rows;
+    return this.st('SELECT ' + select + ' FROM records r INDEXED BY records_updated WHERE 1' + b.sql + rest + order + limited).all(...b.params, ...params) as unknown as Found;
   }
 
   /** A plan that reads the rows of `terms` for a field that meet a condition, in any order. */
@@ -1061,15 +1149,16 @@ export class SqliteBackend implements Backend {
     const n = (this.st(`SELECT count(*) AS n FROM (SELECT 1 FROM terms t WHERE t.field = ? AND ${cond} LIMIT ${ESTIMATE_CAP})`).get(field, ...params) as { n: number }).n;
     return {
       type: 'set',
-      sql: `SELECT DISTINCT r.seq, r.json FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND ${cond}${w.sql}`,
+      from: `terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND ${cond}${w.sql}`,
       params: [field, ...params, ...w.params],
       estimate: n,
     };
   }
 
   /** Rows in any order. */
-  private set(sql: string, params: SQLInputValue[]): Scan {
-    const st = this.st(sql);
+  private set({ from, params }: Rows): Scan {
+    // Only by a term is a record there more than once.
+    const st = this.st(`SELECT ${from.startsWith('terms ') ? 'DISTINCT ' : ''}r.seq, r.json FROM ${from}`);
     const self = this;
     return {
       sorted: false,
@@ -1094,7 +1183,7 @@ export class SqliteBackend implements Backend {
     const cmp = dir === -1 ? '<' : '>';
     const order = dir === -1 ? 'DESC' : 'ASC';
     const current = from === 'terms' && w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
-    const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : 'records r WHERE 1';
+    const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : `records r INDEXED BY records_${column} WHERE 1`;
     return `SELECT r.seq${SqliteBackend.shown(from, checks)}, ${t}.${column} AS sv, ${t}.tie FROM ${source}${current} AND (${t}.${column}, ${t}.tie) ${cmp} (?, ?)${w.sql} ORDER BY ${t}.${column} ${order}, ${t}.tie ${order} LIMIT ?`;
   }
 
@@ -1105,9 +1194,10 @@ export class SqliteBackend implements Backend {
     return from === 'records' ? ', CASE WHEN ' + met + ' THEN r.json END AS json' : ', (' + met + ') AS ok';
   }
 
-  /** The row of a run from `records`, or that it was passed over. */
+  /** The row of a run, or that it was passed over. */
   private rowOf(r: DbRow): Row | Passed {
-    return typeof r.json === 'string' ? this.row(r as { seq: number; json: string })! : { passed: { value: r.sv, id: r.tie } };
+    if (r.ok === 0 || r.json === null) return { passed: { value: r.sv, id: r.tie } };
+    return this.row((r.json === undefined ? this.st('SELECT seq, json FROM records WHERE seq = ?').get(r.seq) : r) as { seq: number; json: string })!;
   }
 
   /** A run of rows in order, fetched a few at a time, growing: `first` rows, then four times as many, up to 1,024. */
@@ -1136,7 +1226,7 @@ export class SqliteBackend implements Backend {
     if (o.after && o.dir === -1) before = Math.min(before, Number(o.after.value));
     const t = from === 'terms' ? 't' : 'r';
     const current = from === 'terms' && w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
-    const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : 'records r WHERE 1';
+    const source = from === 'terms' ? 'terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value = ?' : 'records r INDEXED BY records_open WHERE 1';
     const sql = `SELECT r.seq${SqliteBackend.shown(from, checks)}, r.seq AS sv, r.tie FROM ${source}${current} AND ${t}.seq > ? AND ${t}.seq < ?${w.sql} ORDER BY ${t}.seq ${o.dir === -1 ? 'DESC' : 'ASC'} LIMIT ?`;
     for (let size = first; ; size = Math.min(size * 4, 1_024)) {
       const rows = this.st(sql).all(...checks.params, ...key, after, before, ...w.params, size) as unknown as DbRow[];
@@ -1148,48 +1238,70 @@ export class SqliteBackend implements Backend {
   }
 
   /** All of `records` in order. */
-  private *ordered(column: string, o: ScanOptions, w: Where, span: Span | undefined, checks: Where): Generator<Row | Passed> {
-    const rows = column === 'seq' ? this.arrivals('records', [], o, w, 16, span, checks) : this.run(this.orderedSql('records', column, o.dir, w, checks), checks.params, o, w, 16, SqliteBackend.start(o));
-    for (const r of rows) yield this.rowOf(r);
+  private ordered(column: string, o: ScanOptions, w: Where, span: Span | undefined, checks: Where): Generator<DbRow> {
+    return column === 'seq' ? this.arrivals('records', [], o, w, 16, span, checks) : this.run(this.orderedSql('records', column, o.dir, w, checks), checks.params, o, w, 16, SqliteBackend.start(o));
   }
 
   /** Records with a value at a path indexed `sort`, in order of the value, then `published`, then the id (03 §7.4, 08 §5). */
-  private *sortedByValue(field: string, o: ScanOptions, w: Where): Generator<Row> {
+  private sortedByValue(field: string, o: ScanOptions, w: Where): Generator<DbRow> {
     const cmp = o.dir === -1 ? '<' : '>';
     const order = o.dir === -1 ? 'DESC' : 'ASC';
     const current = w.parts.includes('r.current = 1') ? ' AND t.current = 1' : '';
     const sql = `SELECT r.seq, r.json, t.value AS sv, t.published, t.tie FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND substr(t.field, -1) = '${SORTED}'${current} AND (t.value, t.published, t.tie) ${cmp} (?, ?, ?)${w.sql} ORDER BY t.value ${order}, t.published ${order}, t.tie ${order} LIMIT ?`;
-    const start = o.after ? [o.after.value as string | number, o.after.published ?? LEAST, o.after.id] : o.dir === -1 ? [ABOVE_VALUES, GREATEST, GREATEST] : [-Infinity, LEAST, LEAST];
-    for (const r of this.run(sql, [field], o, w, 16, start)) yield this.row(r as { seq: number; json: string })!;
+    return this.run(sql, [field], o, w, 16, SqliteBackend.startOfValues(o));
   }
 
-  /** The record of a row whose JSON was left out. */
-  private bySeq(seq: number): Row {
-    return this.row(this.st('SELECT seq, json FROM records WHERE seq = ?').get(seq) as { seq: number; json: string })!;
+  /** A run of rows that no index has in order, past the position, sorted whole for each page. `suffix` is of their terms. */
+  private *inOrder({ from, params }: Rows, o: ScanOptions, suffix = ''): Generator<DbRow> {
+    const column = timeColumn(o.sort);
+    const [value, given, start] = column
+      ? [`r.${column}`, [], o.after ? (column === 'seq' ? [Number(o.after.value), o.after.id] : SqliteBackend.start(o)) : undefined]
+      : ['(SELECT x.value FROM terms x WHERE x.seq = r.seq AND x.field = ?)', [`${o.sort}${SORTED}${suffix}`], o.after && SqliteBackend.startOfValues(o)];
+    const place = column ? ['sv', 'tie'] : ['sv', 'published', 'tie'];
+    const past = start ? ` AND (${place.join(', ')}) ${o.dir === -1 ? '<' : '>'} (${marks(start)})` : '';
+    const sql = `SELECT * FROM (SELECT DISTINCT r.seq, ${value} AS sv, ${column ? '' : 'r.published, '}r.tie FROM ${from}) WHERE sv IS NOT NULL${past} ORDER BY ${place.map((x) => `${x} ${o.dir === -1 ? 'DESC' : 'ASC'}`).join(', ')}`;
+    yield* this.st(sql).iterate(...given, ...params, ...(start ?? [])) as Iterable<unknown> as Iterable<DbRow>;
   }
 
-  /** The runs of each value merged in order, each record once. */
-  private *merge(field: string, values: Value[], column: string, o: ScanOptions, w: Where, span: Span | undefined, checks: Where): Generator<Row | Passed> {
+  /** Where a run in order of a body value starts. */
+  private static startOfValues(o: ScanOptions): SQLInputValue[] {
+    if (o.after) return [o.after.value as string | number, o.after.published ?? LEAST, o.after.id];
+    return o.dir === -1 ? [ABOVE_VALUES, GREATEST, GREATEST] : [-Infinity, LEAST, LEAST];
+  }
+
+  /** A run for each value of a field of `terms`. */
+  private runs(field: string, values: Value[], column: string, o: ScanOptions, w: Where, span: Span | undefined, checks: Where): Generator<DbRow>[] {
     const sql = this.orderedSql('terms', column, o.dir, w, checks);
-    type Run = { it: Generator<DbRow>; cur: DbRow };
-    const before = (a: DbRow, b: DbRow) => (a.sv !== b.sv ? (a.sv < b.sv) === (o.dir === 1) : (a.tie < b.tie) === (o.dir === 1));
-    const heap = new Heap<Run>((a, b) => before(a.cur, b.cur));
     const distinct = [...new Set(values)];
     // Many runs read a few rows each to start: most of them never reach the page.
     const first = distinct.length > 16 ? 2 : 16;
-    for (const v of distinct) {
-      const it = column === 'seq' ? this.arrivals('terms', [field, v], o, w, first, span, checks) : this.run(sql, [...checks.params, field, v], o, w, first, SqliteBackend.start(o));
+    return distinct.map((v) => (column === 'seq' ? this.arrivals('terms', [field, v], o, w, first, span, checks) : this.run(sql, [...checks.params, field, v], o, w, first, SqliteBackend.start(o))));
+  }
+
+  /** Runs merged in order, each record once. */
+  private *merged(runs: Generator<DbRow>[], dir: 1 | -1): Generator<Row | Passed> {
+    type Run = { it: Generator<DbRow>; cur: DbRow };
+    // Times, `seq` and ids compare as they are. Only values from a body, whose rows have `published` besides, may be of either type and any text.
+    const plain = <T>(a: T, b: T) => (a === b ? 0 : a < b ? -1 : 1);
+    const order = (a: DbRow, b: DbRow) => (a.published === undefined ? plain(a.sv, b.sv) : compareSort(a.sv, b.sv) || plain(a.published, b.published!)) || plain(a.tie, b.tie);
+    const heap = new Heap<Run>((a, b) => order(a.cur, b.cur) * dir < 0);
+    for (const it of runs) {
       const next = it.next();
       if (!next.done) heap.push({ it, cur: next.value });
     }
     let last = -1;
-    while (heap.size > 0) {
-      const run = heap.pop()!;
-      const seq = Number(run.cur.seq);
-      if (seq !== last) yield run.cur.ok === 0 ? { passed: { value: run.cur.sv, id: run.cur.tie } } : this.bySeq(seq);
-      last = seq;
-      const next = run.it.next();
-      if (!next.done) heap.push({ it: run.it, cur: next.value });
+    try {
+      while (heap.size > 0) {
+        const run = heap.pop()!;
+        const seq = Number(run.cur.seq);
+        if (seq !== last) yield this.rowOf(run.cur);
+        last = seq;
+        const next = run.it.next();
+        if (!next.done) heap.push({ it: run.it, cur: next.value });
+      }
+    } finally {
+      // One may be reading from the database still, if the page is full.
+      for (const it of runs) it.return(undefined);
     }
   }
 

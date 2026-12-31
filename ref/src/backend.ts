@@ -4,8 +4,9 @@
 // query, which the Store checks one by one. `MemoryBackend` keeps everything
 // in maps; a relay keeps it in a database (see relay/).
 
+import { randomBytes } from '@noble/hashes/utils.js';
 import { addressOf, isAddressable, type AnkhRecord } from './record.ts';
-import { compareStrings, type Filter, type Scalar } from './query.ts';
+import { compareStrings, stringsNamed, type Filter, type Scalar } from './query.ts';
 import type { Counted } from './counts.ts';
 import type { ExpiringEntry } from './splits.ts';
 import type { Entry } from './sync.ts';
@@ -67,6 +68,12 @@ export interface ScanOptions {
   after?: Position;
   /** Records that expire at or before this time may be left out. */
   now: string;
+  /**
+   * Of records not open to all, only those that one of these opens are read, as
+   * `insert` was told, and of kinds that `where` names: any other MUST NOT be among the rows, nor change which
+   * others are, or in what order (08 §12). Absent: every record, for the Store itself.
+   */
+  opens?: readonly string[];
 }
 
 /**
@@ -100,9 +107,10 @@ export interface Backend {
    * what it deletes: its `meta.deletes` (02 §4.6). `deleters` is who may
    * delete it besides its author (03 §3.6), by whom `involving` finds it.
    * `step` is how far its kind's ratchet is (04 §1), which decides which
-   * version is current before `updated` does.
+   * version is current before `updated` does. `opens` is given for a record that
+   * not everyone may find (08 §12): what a query must have one of to read it.
    */
-  insert(e: AnkhRecord, arrival: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number): void;
+  insert(e: AnkhRecord, arrival: Arrival, index: IndexMap, indexed: Record<string, unknown>, deletes: readonly string[], deleters: readonly string[], step: number, opens?: readonly string[]): void;
   /** Give a record it holds another proof by an algorithm, which gives it this much work (02 §7). Nothing else of it changes. */
   setProof(id: string, alg: string, proof: Proof, bits: number): void;
   delete(id: string): void;
@@ -141,6 +149,8 @@ export interface Backend {
   /** Begin one, or say how far it is, in place of the key's before. */
   setRollback(r: Rollback): void;
   endRollback(key: string): void;
+  /** A random key of 32 bytes for cursors (08 §5), the same for as long as it keeps what it holds. */
+  cursorKey(): Uint8Array;
   /** Kinds learned from their definitions (07 §2, §4). */
   definition(kind: string): Definition | undefined;
   addDefinition(kind: string, d: Definition): void;
@@ -148,21 +158,22 @@ export interface Backend {
   /**
    * Optionally, count what a filter (its subqueries resolved) matches without
    * the Store reading the records, when the backend can decide the filter
-   * exactly (08 §11), and which of them expire. Undefined when it can't, and
-   * the Store reads the records.
+   * exactly (08 §11), and which of them expire: of records open to all, as are
+   * those of `countAuthors` and `entries`. Undefined when it can't, and the
+   * Store reads the records.
    */
   count?(o: { where: Filter; versions: 'current' | 'all'; now: string }): Counted | undefined;
   /** Optionally, count the authors of what a filter matches, but for nobody (08 §11). As for `count`, undefined when the backend can't decide the filter exactly. */
   countAuthors?(o: { where: Filter; versions: 'current' | 'all'; now: string }): number | undefined;
   /**
-   * Optionally, the id, `updated` and kind of all that a filter (its
+   * Optionally, the id and `updated` of all that a filter (its
    * subqueries resolved) matches, by `updated` and then id, without the Store
    * reading the records, for a count with `split` (08 §11.1). As for `count`,
    * undefined when the backend can't decide the filter exactly. With `after`
    * and `upto`, only those after one entry, and up to and with another. With
    * `limit`, only the first so many, or all if it would read as much anyway.
    */
-  entries?(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): (ExpiringEntry & { kind: string })[] | undefined;
+  entries?(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): ExpiringEntry[] | undefined;
   /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (02 §4.2). The Store may delete them as they come. */
   arrivedBy(time: number): Iterable<Row>;
   /** The highest `seq` it was ever given, even if that record is gone, or 0. */
@@ -236,8 +247,11 @@ export class MemoryBackend implements Backend {
   private readonly deletions = new Map<string, Set<string>>();
   private readonly bins = new Map<string, Binned & { at: number; rolled: boolean; marked?: boolean; deleters: readonly string[] }>();
   private readonly rolling = new Map<string, Rollback>();
+  private readonly key = randomBytes(32);
   /** Who may delete each record held besides its author, if anyone. */
   private readonly deleters = new Map<string, readonly string[]>();
+  /** What opens the records that not everyone may find (08 §12). */
+  private readonly opens = new Map<string, readonly string[]>();
   /** How far along their kinds' ratchets records are, if at all (04 §1). */
   private readonly steps = new Map<string, number>();
   private readonly definitions = new Map<string, Definition>();
@@ -267,7 +281,8 @@ export class MemoryBackend implements Backend {
     return currentOf([...ids].filter((id) => step(id) === furthest).map((id) => this.records.get(id)!.record), undefined)?.id;
   }
 
-  insert(e: AnkhRecord, arrival: Arrival, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0): void {
+  insert(e: AnkhRecord, arrival: Arrival, _index?: IndexMap, _indexed?: Record<string, unknown>, deletes: readonly string[] = [], deleters: readonly string[] = [], step = 0, opens?: readonly string[]): void {
+    if (opens) this.opens.set(e.id, opens);
     if (step > 0) this.steps.set(e.id, step);
     if (deleters.length > 0) this.deleters.set(e.id, deleters);
     if (deletes.length > 0) this.deletes.set(e.id, deletes);
@@ -293,6 +308,7 @@ export class MemoryBackend implements Backend {
     this.records.delete(id);
     this.arrivals.delete(id);
     this.deleters.delete(id);
+    this.opens.delete(id);
     this.steps.delete(id);
     for (const name of this.deletes.get(id) ?? []) {
       const by = this.deletions.get(name)!;
@@ -379,6 +395,10 @@ export class MemoryBackend implements Backend {
     this.rolling.delete(key);
   }
 
+  cursorKey(): Uint8Array {
+    return this.key;
+  }
+
   definition(kind: string): Definition | undefined {
     return this.definitions.get(kind);
   }
@@ -388,14 +408,16 @@ export class MemoryBackend implements Backend {
   }
 
   scan(o: ScanOptions): Scan {
-    if (o.versions === 'all') return { rows: this.records.values(), sorted: false };
+    const kinds = stringsNamed(o.where, 'kind');
+    const found = ({ record: { id, kind } }: Row) => o.opens === undefined || (this.opens.get(id)?.some((x) => o.opens!.includes(x) && kinds.includes(kind)) ?? true);
+    if (o.versions === 'all') return { rows: [...this.records.values()].filter(found), sorted: false };
     const rows: Row[] = [];
     for (const row of this.records.values()) if (!isAddressable(row.record)) rows.push(row);
     for (const ids of this.addresses.values()) {
       const id = this.currentId(ids);
       if (id !== undefined) rows.push(this.records.get(id)!);
     }
-    return { rows, sorted: false };
+    return { rows: rows.filter(found), sorted: false };
   }
 
   *arrivedBy(time: number): Iterable<Row> {

@@ -49,7 +49,7 @@ invalid) is part of the design, and worth getting right now.
 | `docs/secret-ankh.md` | How to draw and read the picture that an identity is kept as |
 | `docs/todo.md` | What's open, and only that |
 | `scripts/` | What runs the checks |
-| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
+| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, JSON Schemas with the OpenAPI document of relays, and in `proofs/`, [proofs](#proofs) of what the rules lead to |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
 | `live/` | A game with voice and video over a live channel ([15](spec/15-live.md)), and WebTransport for a relay. What isn't the game's is in `ref/src/live/` and `relay/src/live.ts` |
@@ -85,14 +85,16 @@ A change to the protocol is one commit that leaves everything agreeing:
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
    The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
    `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
-4. **`relay/`**, **`push/`**, **`live/`** and **`containers/`**: whatever the change touches.
+4. **`ref/proofs/`**: the model of a rule that changed, if it has one
+   ([Proofs](#proofs)).
+5. **`relay/`**, **`push/`**, **`live/`** and **`containers/`**: whatever the change touches.
    If it's of what a relay does that can be seen from outside, `ref/src/relay-tests/` gets a
    test of it too: that's what the site's Test a relay runs.
-5. **`docs/`**: the rationale for the new choice, replacing the old one's;
+6. **`docs/`**: the rationale for the new choice, replacing the old one's;
    `index.md` for anything named; `walkthrough.md` and `from-nostr.md` if they
    cover it; `todo.md`, removing what's settled
    and adding what's now open.
-6. **`spec/README.md`** and **`README.md`**: if the overview, or the
+7. **`spec/README.md`** and **`README.md`**: if the overview, or the
    repository's summary, changed. The README's example is a whole post, so
    it must still be one.
 
@@ -129,6 +131,36 @@ half a minute more.
   only if what they sign is the same in every run: so give records a fixed time, not the
   clock's. What a test needs a hundred of can be fewer if the number is an argument.
 - Wait for what is to happen, not for some milliseconds: other things are running too.
+
+### Proofs
+
+Some rules are proved to lead to what they're for, whatever records there are and in
+whatever order they come, in [`ref/proofs/`](ref/proofs/):
+
+| | Proves, among others |
+| --- | --- |
+| `deletion.clvr` | What a store has left doesn't depend on the order of arrival, and nothing deleted comes back, if no key was stolen |
+| `version.clvr` | Everyone finds the same version current, though some dropped older ones, and a ratchet only moves forward |
+| `key.clvr` | Revocation is permanent, and nothing more is taken from a compromised key |
+| `replace.clvr` | Of two requests that replace one version, at most one is taken, and one that was taken can be sent again |
+| `split.clvr` | Each record is in one range, no time is in two, and there are no more than were asked for |
+| `missing.clvr` | Comparing finds all that the other has and we lack, and ends |
+| `paging.clvr` | What matches all along is on one page, and nothing is on two, if what it's sorted by doesn't change |
+| `readers.clvr` | Answers and counts are as if what someone may not read weren't there |
+| `permission.clvr` | A refusal stands unless a rule with more values allows, in whatever order rules were made |
+
+- A `.clvr` file is a model of the rule in CleverLang, with laws that its kernel checks.
+  A model isn't the code. So the test beside it runs the code on made-up examples, and has
+  the kernel check that the model says the same of each.
+- It takes [CleverLang](https://cleverlang.org) 0.4.2, as `clever` on the path or in
+  `~/.clever/bin`. Without it `npm test` says that it leaves the proofs out.
+- What a model leaves out or assumes is said at its top. All of them take signatures to be
+  good, and hashes to be of one thing each.
+- A law about lists goes through best if recursive functions take only numbers and
+  booleans besides the list, and if each step of an induction is a law of its own, an
+  equation of what is claimed of the longer list and of the shorter.
+
+### Measurements
 
 Numbers in the text come from these. Run them again if what they measure changed:
 

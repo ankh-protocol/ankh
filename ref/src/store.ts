@@ -8,7 +8,7 @@
 // `publish` validates and stores in one step; `receive` does the same for a request to publish, as a relay takes it.
 
 import { didMethod, keyTypeName, MULTICODEC_NAME, NOBODY, parseKey, rootOf } from './algs.ts';
-import { AnkhError, b64u, canonical, cidType, fail, isCid, isObject, isTimestamp, timestamp, utf8 } from './codec.ts';
+import { AnkhError, canonical, cidType, fail, isCid, isObject, timestamp } from './codec.ts';
 import { compareEntries, splitEntries, type Entry, type SplitCount } from './sync.ts';
 import { formatAddress, parseAddress } from './address.ts';
 import { addressOf, checkEnvelope, deletedTargets, isAddressable, isSigned, revocationOf, sizeOf, timeOf, sinceOf, uriOf, type AnkhRecord, type Deleted } from './record.ts';
@@ -61,6 +61,7 @@ import {
   SCORE,
   selected,
   sortValue,
+  stringsNamed,
   textScore,
   type Accept,
   type AcceptMember,
@@ -77,6 +78,7 @@ import {
   type Scalar,
 } from './query.ts';
 import { Counts } from './counts.ts';
+import { decodeCursor, encodeCursor } from './cursor.ts';
 import { Splits, withoutTimes, type ReadEntries } from './splits.ts';
 import { isStale, Joins, rulesOut, type Found as Joined } from './joins.ts';
 import { readPublishRequest, type PublishRequest } from './publish.ts';
@@ -84,7 +86,7 @@ import { validateRecord } from './validate.ts';
 import { Gatekeeper, type Asking, type Challenge, type Gate } from './challenge.ts';
 import { checkOwnMeta, DEFAULT_RULES, isAlwaysTaken, LIMIT_FLOORS, MAX_RECORD_BYTES, ruleFor, type Days, type PublishRule } from './info.ts';
 import { withKnownWork, workOf, type Bits } from './work.ts';
-import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Binned, type Passed, type Position, type Row } from './backend.ts';
+import { comparePositions, conflict, conflicts, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Binned, type Passed, type Position, type Row, type Scan } from './backend.ts';
 
 export { compareSort, currentOf, isAhead, MemoryBackend, type Arrival, type Backend, type Binned, type Passed, type Position, type Rollback, type Row, type Scan, type ScanOptions } from './backend.ts';
 
@@ -212,21 +214,6 @@ export interface Page {
   included?: Answer[];
   incomplete?: true;
   next?: string;
-}
-
-/** A cursor (08 §5): a position in a query's order, as base64url of its canonical JSON. */
-export function encodeCursor(p: Position): string {
-  return b64u.encode(utf8(canonical([p.value ?? null, p.id, ...(p.published === undefined ? [] : [p.published])])));
-}
-
-export function decodeCursor(s: string): Position {
-  try {
-    const [value, id, published] = JSON.parse(new TextDecoder().decode(b64u.decode(s))) as [Scalar | null, string, string?];
-    if (typeof id !== 'string' || !isCid(id) || (value !== null && !['string', 'number', 'boolean'].includes(typeof value)) || (published !== undefined && !isTimestamp(published))) throw new Error();
-    return { value: value ?? undefined, id, ...(published === undefined ? {} : { published }) };
-  } catch {
-    fail('invalid', 'not a cursor this relay made');
-  }
 }
 
 /** How a query is read: its filter resolved, its order, and how much may be read. */
@@ -694,7 +681,7 @@ export class Store {
     return false;
   }
 
-  /** The records the backend finds for a filter, latest first, and perhaps others, which whoever asks checks. */
+  /** The records the backend finds for a filter, in any order, and perhaps others, which whoever asks checks. */
   private *candidates(where: Filter, versions: 'current' | 'all', sort: 'published' | 'updated'): Generator<AnkhRecord> {
     for (const row of this.backend.scan({ where, versions, sort, dir: -1, now: timestamp(this.now()) }).rows) if (!('passed' in row)) yield row.record;
   }
@@ -774,7 +761,11 @@ export class Store {
     if (gone) return 'its author\'s records, or those of someone who may delete it, were deleted after it was published';
     if (!isAddressable(e)) {
       // A deletion that came first counts if its author is one who may delete the record.
-      return this.deletersOf(e).some((who) => this.backend.deletion(e.id, who) !== undefined) ? 'the record was deleted' : undefined;
+      const deleted = this.deletersOf(e).some((who) => {
+        const at = this.backend.deletion(e.id, who);
+        return at !== undefined && e.published <= at;
+      });
+      return deleted ? 'the record was deleted' : undefined;
     }
     // A deletion of an address goes by when it was first published, which its edits keep (04 §5).
     const deletedAt = this.backend.deletion(addressOf(e));
@@ -836,11 +827,43 @@ export class Store {
     const deleters = this.deletersOf(e).filter((who) => who !== e.author);
     const before = !this.keeps || !isAddressable(e) ? undefined : this.holds(e);
     this.backend.unbin(e.id);
-    this.backend.insert(e, arrival, this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0);
+    this.backend.insert(e, arrival, this.indexOf(e), this.indexedView(e).body, deletes, deleters, d ? stepOf(d, e.body) : 0, this.openedBy(e, d));
     this.changed(e);
     if (this.keeps && (before === undefined || isAhead(e, before, d))) this.shift(before, e);
     if (deletes.length > 0) this.applyDeletion(e, deleted);
     return { ok: true };
+  }
+
+  /**
+   * What a query must have one of to read this record, unless everyone may find
+   * it (08 §12): one of its readers, with its kind, or the value it's found by, with where that is.
+   */
+  private openedBy(e: AnkhRecord, d: Definition | undefined): string[] | undefined {
+    if (d?.readers) return identitiesAt(d.readers, e).map((who) => `${who} ${e.kind}`);
+    return d?.unlisted === undefined ? undefined : [`${d.unlisted} ${valueAt(d.unlisted, e)}`];
+  }
+
+  /**
+   * What a filter has of those, asked by `viewer`: only of the kinds that it
+   * names. Never more than the values it has, or few kinds with many values
+   * would be many lookups.
+   */
+  private opens(where: Filter, viewer: string | undefined): string[] {
+    const opens: string[] = [];
+    const paths = new Set<string>();
+    for (const kind of new Set(stringsNamed(where, 'kind'))) {
+      const d = this.definition(kind);
+      if (d?.readers && viewer !== undefined) opens.push(`${viewer} ${kind}`);
+      if (d?.unlisted !== undefined) paths.add(d.unlisted);
+    }
+    for (const path of paths) for (const v of stringsNamed(where, path)) opens.push(`${path} ${v}`);
+    return opens;
+  }
+
+  /** What the backend has for a prepared query, of what whoever asks may find. What they may not isn't read, or how far a page gets would tell of it. */
+  private scan(r: Read, o: { where?: Filter; after?: Position } = {}): Scan {
+    const { versions, sort, dir } = r;
+    return this.backend.scan({ where: r.where, versions, sort, dir, ...o, now: timestamp(this.now()), opens: this.opens(r.where, r.viewer) });
   }
 
   /** A record's `meta` values (02 §4): those read from the record, and what the store gave it when it took it. */
@@ -873,8 +896,8 @@ export class Store {
   private applyDeletion(d: AnkhRecord, { ids, addresses, identities }: Deleted): void {
     for (const id of ids) {
       const e = this.backend.get(id)?.record;
-      // An id names a regular record, which the deletion's author may delete.
-      if (e && !isAddressable(e) && this.deletersOf(e).includes(d.author)) this.depart(e, true, { rolled: false });
+      // An id names a regular record, published no later than the deletion, whose author may delete it.
+      if (e && !isAddressable(e) && e.published <= d.published && this.deletersOf(e).includes(d.author)) this.depart(e, true, { rolled: false });
     }
     this.removeAddresses(addresses, d.published);
     for (const who of identities) this.removeAll(d, who);
@@ -1146,7 +1169,7 @@ export class Store {
     const had = r.distinct ? new Map<string, boolean>([[NOBODY, true]]) : undefined;
     // A page of none has no last record to go on from.
     if (limit === 0) return { rows: [] };
-    const scan = this.backend.scan({ where: r.where, versions: r.versions, sort: r.sort, dir: r.dir, after, now: timestamp(this.now()) });
+    const scan = this.scan(r, { after });
     const out: Row[] = [];
     let read = 0;
     if (scan.sorted) {
@@ -1194,7 +1217,7 @@ export class Store {
    */
   private precedes(author: string, r: Read, position: Position): { found: boolean; read: number } {
     // What the filter says of the author holds for this one, as a record of theirs matched.
-    const scan = this.backend.scan({ where: { ...r.where, author }, versions: r.versions, sort: r.sort, dir: r.dir, now: timestamp(this.now()) });
+    const scan = this.scan(r, { where: { ...r.where, author } });
     let read = 0;
     for (const row of scan.rows) {
       if ((read += 'passed' in row ? PASSED : 1) > this.maxRead.set) fail('unsupported', 'the query reads more records than this relay reads for one answer; narrow it');
@@ -1231,7 +1254,7 @@ export class Store {
   /** Every record a filter matches, for a subquery or a count, which can't be cut short (08 §8, §11). */
   private readAll(where: Filter, versions: 'current' | 'all', viewer: string | undefined, accept: Accept, meta: MetaOf = this.metaOf): AnkhRecord[] {
     const r: Read = { where, versions, sort: versions === 'all' ? 'updated' : 'published', dir: -1, viewer, meta, accept, scores: new Map() };
-    const scan = this.backend.scan({ where, versions, sort: r.sort, dir: r.dir, now: timestamp(this.now()) });
+    const scan = this.scan(r);
     const out: AnkhRecord[] = [];
     let read = 0;
     for (const row of scan.rows) {
@@ -1393,7 +1416,7 @@ export class Store {
     if (q.limit === 0) fail('invalid', 'a page has a limit of at least 1; 0 is for a subscription to what arrives');
     const { read: r, includes } = this.prepareAll(q, limits, o.viewer);
     const limit = Math.min(q.limit ?? o.limit ?? Infinity, o.maxLimit ?? Infinity);
-    let { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(o.after));
+    let { rows, next } = this.readPage(r, limit, o.after === undefined ? undefined : decodeCursor(this.backend.cursorKey(), q, o.after));
     const gather = () => this.gather(rows.map((row) => row.record), includes, limits, new Set(rows.map((row) => row.record.id)));
     let more = gather();
     while (more.over && rows.length > 1) {
@@ -1405,7 +1428,7 @@ export class Store {
       records: rows.map((row) => project(row.record, q.fields, r.meta)),
       ...(q.include ? { included: more.found.map((f) => project(f.record, f.fields, this.metaOf)) } : {}),
       ...(more.over ? { incomplete: true as const } : {}),
-      ...(next ? { next: encodeCursor(next) } : {}),
+      ...(next ? { next: encodeCursor(this.backend.cursorKey(), q, next) } : {}),
     };
   }
 
@@ -1564,15 +1587,11 @@ export class Store {
     return splitEntries(entries, q.split);
   }
 
-  /** What the backend can list of a filter's matches without the store reading them, but for what the filter can't find (08 §12); undefined if the store has to look. */
+  /** What the backend can list of a filter's matches without the store reading them; undefined if the store has to look, as at who may read those of a kind that the filter names (08 §12). */
   private entries(where: Filter, versions: 'current' | 'all', accept: Accept, o: { after?: Entry; upto?: Entry; limit?: number; now?: string } = {}): ReturnType<ReadEntries> {
-    const found = this.acceptsAll(accept) ? this.backend.entries?.({ now: timestamp(this.now()), ...o, where, versions }) : undefined;
-    if (!found) return undefined;
-    const more = found.length === o.limit;
-    const hidden = new Set([...new Set(found.map((e) => e.kind))].filter((k) => this.hasReaders(k) || this.definition(k)?.unlisted !== undefined));
-    // One that the filter names may be found, by some.
-    for (const k of hidden) if (namesKind(where, k)) return undefined;
-    return { entries: hidden.size === 0 ? found : found.filter((e) => !hidden.has(e.kind)), more };
+    const limited = stringsNamed(where, 'kind').some((k) => this.hasReaders(k) || this.definition(k)?.unlisted !== undefined);
+    const found = this.acceptsAll(accept) && !limited ? this.backend.entries?.({ now: timestamp(this.now()), ...o, where, versions }) : undefined;
+    return found && { entries: found, more: found.length === o.limit };
   }
 
   /** Does a filter have a top-level condition on `kind` naming only kinds the store knows to have no readers, and not to be unlisted (08 §12)? */

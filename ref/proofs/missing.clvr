@@ -1,0 +1,100 @@
+// Ankh 07 §6.2. Finding the records that another relay has and we lack, by
+// comparing fingerprints of ranges of time.
+//
+// Two sets of records in a range have the same fingerprint only if they are the
+// same, as no two have one hash. Times are milliseconds since 0000-01-01, and
+// ids distinct labels.
+enum Records { None, And(val before: Records, val id: U64, val time: U64) }
+
+// Does one have this record? An id is of one record, so it has one time.
+fun has(records: &Records, id: U64, time: U64): Bool = when (records) {
+  Records.None -> false
+  is Records.And -> (records.id == id && records.time == time) || has(records.before, id, time)
+}
+
+// How a comparison went. Same: its fingerprints were equal. Listed: we asked for its ids. Split:
+// it was asked for again in ranges, the first of them up to `at`. More than two are a
+// split of a split. count: how many records the other relay said a range has.
+enum Compared { Same(val count: U64), Listed(val count: U64), Split(val at: U64, val first: Compared, val rest: Compared) }
+
+// What we then get: from a listed range, whatever we lack.
+fun found(how: &Compared, theirs: &Records, ours: &Records, id: U64, time: U64): Bool = when (how) {
+  is Compared.Same -> false
+  is Compared.Listed -> has(theirs, id, time) && !has(ours, id, time)
+  is Compared.Split -> choose(time < how.at, found(how.first, theirs, ours, id, time), found(how.rest, theirs, ours, id, time))
+}
+
+fun choose(first: Bool, a: Bool, b: Bool): Bool = if (first) a else b
+
+// For the range that this record is in: if the fingerprints were equal, both have it or neither.
+fun honest(how: &Compared, theirs: &Records, ours: &Records, id: U64, time: U64): Bool = when (how) {
+  is Compared.Same -> has(theirs, id, time) == has(ours, id, time)
+  is Compared.Listed -> true
+  is Compared.Split -> choose(time < how.at, honest(how.first, theirs, ours, id, time), honest(how.rest, theirs, ours, id, time))
+}
+
+law finds_what_we_lack(how: Compared, theirs: Records, ours: Records, id: U64, time: U64):
+  !honest(how, theirs, ours, id, time) || found(how, theirs, ours, id, time) == (has(theirs, id, time) && !has(ours, id, time))
+  proof by
+    induction how
+    simp
+
+// Whatever the other relay says, nothing we have is asked for, nor anything it lacks.
+law no_more_than_that(how: Compared, theirs: Records, ours: Records, id: U64, time: U64):
+  !found(how, theirs, ours, id, time) || (has(theirs, id, time) && !has(ours, id, time))
+  proof by
+    induction how
+    simp
+
+// Neighbors that are few enough are listed in one request.
+law listed_together(at: U64, a: U64, b: U64, c: U64, theirs: Records, ours: Records, id: U64, time: U64):
+  found(Compared.Split(at, Compared.Listed(a), Compared.Listed(b)), theirs.share(), ours.share(), id, time) == found(Compared.Listed(c), theirs, ours, id, time)
+  proof by simp
+
+// It ends: a range that is split has at least two, each with a record or more,
+// so there are never more splits in each other than records.
+const MOST: U64 = 0x1f_ffff_ffff_ffffu64
+
+fun count(how: &Compared): U64 = when (how) {
+  is Compared.Same -> how.count
+  is Compared.Listed -> how.count
+  is Compared.Split -> count(how.first) +% count(how.rest)
+}
+
+fun more(a: U64, b: U64): U64 = if (a > b) a else b
+
+fun splits(how: &Compared): U64 = when (how) {
+  is Compared.Same -> 0u64
+  is Compared.Listed -> 0u64
+  is Compared.Split -> 1u64 +% more(splits(how.first), splits(how.rest))
+}
+
+// No range is empty, and all have no more than 2^53 - 1 together, the most that JSON has here.
+fun filled(how: &Compared): Bool = when (how) {
+  is Compared.Same -> how.count > 0u64 && how.count <= MOST
+  is Compared.Listed -> how.count > 0u64 && how.count <= MOST
+  is Compared.Split -> count(how.first) <= MOST && count(how.rest) <= MOST && count(how.first) +% count(how.rest) <= MOST && filled(how.first) && filled(how.rest)
+}
+
+law fewer_in_each(a: U64, b: U64, m: U64, n: U64):
+  !(m <= MOST) || (!(n <= MOST) || (!(a < m) || (!(b < n) || 1u64 +% more(a, b) < m +% n)))
+  proof by bv
+
+law it_ends_split(at: U64, a: Compared, b: Compared):
+  (!filled(Compared.Split(at, a.share(), b.share())) || splits(Compared.Split(at, a.share(), b.share())) < count(Compared.Split(at, a.share(), b.share()))) ==
+  (((!filled(a) || splits(a) < count(a)) && (!filled(b) || splits(b) < count(b))) ||
+    (!(count(a) <= MOST && count(b) <= MOST && count(a) +% count(b) <= MOST && filled(a) && filled(b)) || 1u64 +% more(splits(a), splits(b)) < count(a) +% count(b)))
+  proof by
+    use fewer_in_each(splits(a), splits(b), count(a), count(b))
+    simp
+
+law same_ends(n: U64): !filled(Compared.Same(n)) || splits(Compared.Same(n)) < count(Compared.Same(n))
+  proof by simp
+
+law listed_ends(n: U64): !filled(Compared.Listed(n)) || splits(Compared.Listed(n)) < count(Compared.Listed(n))
+  proof by simp
+
+law it_ends(how: Compared): !filled(how) || splits(how) < count(how)
+  proof by
+    induction how
+    simp [it_ends_split, same_ends, listed_ends]

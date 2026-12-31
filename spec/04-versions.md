@@ -124,14 +124,17 @@ say who may. The kind `deletion` is for only deleting:
 - An id of an addressable version, or of a record the deletion's author may
   not delete, deletes nothing. A relay that gets the deletion first keeps it,
   and checks when the record arrives.
+- **A deletion reaches nothing published after it**, by id or by address. So its
+  `published` MUST NOT be earlier than that of anything it's meant to delete. If
+  the clock is behind, use the latest `published` among those.
 - **Deletions are public**, even of records with `readers`: anyone sees who
   deleted which id, or which address, which shows its kind and slot. So a kind
   that few may read SHOULD have slots that tell nothing
   ([Storage and slots](../kinds/design.md#storage-and-slots)).
-- **Stores remove** named ids and every version at each address with
-  `published` ≤ the deletion's, keep the deletion as a tombstone, and refuse
-  them again with `deleted`. A later `published` starts the address over. For 30 days,
-  what's removed can still come back (§5.2).
+- **Stores remove** the records with named ids, and every version at each named
+  address, whose `published` ≤ the deletion's. They keep the deletion as a
+  tombstone, and refuse those again with `deleted`. A later `published` starts an
+  address over. For 30 days, what's removed can still come back (§5.2).
 - **Of several deletions of one thing, each holds by itself.** If one is undone, what
   the others delete stays deleted.
 - Relays MUST keep every deletion that deleted something they had, or it could
