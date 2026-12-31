@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  CONTAINER_IMAGE_KIND, createKeyRecord, createRecord, digestOf, formatAddress, formatLink, HOMES_KIND, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, publishRequest, rawCid, standardKinds, timestamp,
+  CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, createKeyRecord, createRecord, digestOf, formatAddress, formatLink, HOMES_KIND, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, publishRequest, rawCid, slotFrom, standardKinds, timestamp,
   type AnkhRecord, type ImageRef,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
@@ -157,22 +157,23 @@ test('a tag moves to another image, of which only what is new is sent and fetche
   assert.equal((await stored('latest')).body.name, 'again');
 });
 
-test('a name finds the image, and a digest what the tag no longer names', async () => {
-  const names = async (url: string) => {
-    assert.equal(url, 'https://heidi.example/.well-known/ankh.json?name=heidi');
-    return { names: { heidi: heidi.identity }, relays: { [heidi.identity]: [relay] } };
-  };
+test('a link with a digest finds what the tag no longer names', async () => {
   // In this process, which doesn't trust the certificate.
   const real = globalThis.fetch;
   globalThis.fetch = (url, init) => real(String(url).replace(relay, `http://127.0.0.1:${relayPort}`), init);
+  const at = (address: string, digest?: string) => find(formatLink(address, [relay], digest === undefined ? {} : { digest }), []);
+  const gone = formatAddress(heidi.identity, CONTAINER_IMAGE_KIND, slotFrom(CONTAINER_IMAGE_DEFINITION, { author: heidi.identity, body: { name: 'lantern', tag: '0.9' } })!);
   try {
-    const found = await find(`ankh://heidi@heidi.example/lantern@${amd64.digest}`, [], names);
-    assert.deepEqual([digestOf(found.manifest.cid), found.manifest.type, found.mirrors], [amd64.digest, undefined, files.map((f) => `${f}/files/{cid}`)]);
-    const exact = await find(`ankh://heidi@heidi.example/lantern:0.9@${list.digest}`, [], names);
-    assert.equal(exact.manifest.type, IMAGE_INDEX_TYPES[0]);
-    await assert.rejects(find(`ankh://heidi@heidi.example/torch@${list.digest}`, [], names), /no image/);
-    await assert.rejects(find('ankh://heidi@heidi.example/lantern:2.0', [], names), /no image/);
-    await assert.rejects(find('lantern:1.0', [], names), /neither/);
+    const old = await at(address, amd64.digest);
+    assert.deepEqual([old.name, old.tag, digestOf(old.manifest.cid), old.manifest.type, old.mirrors], ['lantern', '1.0', amd64.digest, undefined, files.map((f) => `${f}/files/{cid}`)]);
+    assert.equal((await at(address, list.digest)).manifest.type, IMAGE_INDEX_TYPES[0]);
+    // A tag that was deleted, of a manifest that others have.
+    assert.equal((await at(gone, list.digest)).manifest.type, IMAGE_INDEX_TYPES[0]);
+    await assert.rejects(at(gone, amd64.digest), /no image/);
+    await assert.rejects(at(gone), /no image/);
+    await assert.rejects(at(address, 'sha256:7c02'), /digest/);
+    await assert.rejects(at(heidi.identity), /neither/);
+    await assert.rejects(find('lantern:1.0', []), /neither/);
   } finally {
     globalThis.fetch = real;
   }

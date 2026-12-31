@@ -2,7 +2,6 @@
 // own format, and what that names is on the same mirrors: OCI's digests and CIDs are of the
 // same hash. Relays can't check a manifest, so whoever pulls an image does.
 
-import { parseAccount, type Account } from './accounts.ts';
 import { cidFromHash, cidHash, fail, hex, isObject, rawCid } from './codec.ts';
 import { compilePattern } from './iregexp.ts';
 import { FILE_TYPE_PATTERN, IMAGE_NAME_PATTERN, IMAGE_TAG_PATTERN, MAX_IMAGE_NAME, MAX_IMAGE_TAG } from './kinds.ts';
@@ -85,28 +84,9 @@ export function parseImageManifest(bytes: Uint8Array, ref: { cid: string; size?:
 /** Is this file of a manifest one itself, with files of its own? */
 export const isImageManifest = (file: Pick<ImageFile, 'type'>): boolean => IMAGE_INDEX_TYPES.includes(file.type) || IMAGE_MANIFEST_TYPES.includes(file.type);
 
-/** An image as people write it (kinds/container-image.md#naming-an-image). */
-export interface ImageName {
-  /** Whose it is, by a name on a domain. */
-  account: Extract<Account, { type: 'name' }>;
-  name: string;
-  tag: string;
-  /** The CID of the manifest that it has to be, whatever the tag names now. */
-  cid?: string;
-}
-
 /** A name and tag, such as `lantern:1.4.0`, whose tag is `latest` if it has none. */
 export function parseImageTag(text: string): { name: string; tag: string } | undefined {
   const at = text.lastIndexOf(':');
   const [name, tag] = at < 0 ? [text, 'latest'] : [text.slice(0, at), text.slice(at + 1)];
   return name.length <= MAX_IMAGE_NAME && NAME.matches(name) && tag.length <= MAX_IMAGE_TAG && TAG.matches(tag) ? { name, tag } : undefined;
-}
-
-/** An image's name, such as `ankh://heidi@heidi.example/lantern:1.4.0`, or undefined if it's none. */
-export function parseImageName(text: string): ImageName | undefined {
-  const m = /^ankh:\/\/(?:([^@/]+)@)?([^@/]+)\/([^@]+)(?:@(sha256:[0-9a-f]{64}))?$/.exec(text);
-  const account = m && parseAccount(`acct:${m[1] ?? '_'}@${m[2]}`);
-  const named = m && parseImageTag(m[3]!);
-  if (!named || account?.type !== 'name') return undefined;
-  return { account, ...named, ...(m[4] === undefined ? {} : { cid: cidOfDigest(m[4]) }) };
 }

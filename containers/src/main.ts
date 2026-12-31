@@ -13,8 +13,8 @@ const USAGE = `ankh-image <command>
   push <folder> <name>[:<tag>]    Upload an image, and have a tag of yours name it
        [--summary <text>] [--source <url>]
        [--ref <name>]             Which image, if the folder has several
-  pull <image> <folder>           Get one: ankh://heidi@heidi.example/lantern:1.4.0,
-                                  that with @sha256:… after it, or a link
+  pull <image> <folder>           Get one, by its address or a link to it, in
+                                  which &digest=sha256:… says which manifest
        [--platform linux/arm64]   For another machine than this
        [--all]                    For every machine that it's made for
 

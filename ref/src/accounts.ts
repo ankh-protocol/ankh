@@ -5,14 +5,12 @@
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bech32, hex as base16 } from '@scure/base';
-import { isRelayUrl } from './address.ts';
 import { isWellFormedIdentity } from './algs.ts';
 import { hex, isObject, utf8 } from './codec.ts';
 import { isUrl, urlForm } from './kinds.ts';
 
 /** An account, as its URI names it (kinds/linked-account.md#which-accounts). */
 export type Account =
-  | { type: 'name'; local: string; domain: string }
   | { type: 'github'; login: string }
   | { type: 'activitypub'; id: string }
   | { type: 'nostr'; publicKey: string };
@@ -20,8 +18,6 @@ export type Account =
 /** The kind of the Nostr event that a Nostr account signs: ANKH on a telephone's keys, and a 0, as relays don't store the kinds from 20000 to 29999. */
 export const NOSTR_ACCOUNT_KIND = 26_540;
 
-const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
-const NAME = new RegExp(`^acct:([a-z0-9._-]{1,64})@((?:${LABEL}\\.)+(?=[a-z0-9-]*[a-z])${LABEL})$`);
 const GITHUB = /^https:\/\/github\.com\/([a-z0-9][a-z0-9_-]{0,38})$/;
 const GIST = /^[0-9a-f]{1,64}$/;
 
@@ -36,8 +32,6 @@ function npub(text: string): string | undefined {
 
 /** The account a URI names, or undefined if it's of no sort listed, or isn't in the one form it has. */
 export function parseAccount(uri: string): Account | undefined {
-  const name = NAME.exec(uri);
-  if (name) return name[2]!.length <= 253 ? { type: 'name', local: name[1]!, domain: name[2]! } : undefined;
   if (uri.startsWith('nostr:')) {
     const text = uri.slice('nostr:'.length);
     const publicKey = text === text.toLowerCase() ? npub(text) : undefined;
@@ -55,8 +49,6 @@ export function parseAccount(uri: string): Account | undefined {
  */
 export function accountDocument(account: Account, proof?: string): string | undefined {
   switch (account.type) {
-    case 'name':
-      return `https://${account.domain}/.well-known/ankh.json?name=${account.local}`;
     case 'github':
       return proof !== undefined && GIST.test(proof) ? `https://api.github.com/gists/${proof}` : undefined;
     case 'activitypub':
@@ -94,11 +86,6 @@ function inField(field: unknown): string[] {
 export function identitiesOf(account: Account, document: unknown): string[] | undefined {
   if (!isObject(document)) return undefined;
   switch (account.type) {
-    case 'name': {
-      if (!isObject(document.names)) return undefined;
-      const identity = Object.hasOwn(document.names, account.local) ? document.names[account.local] : undefined;
-      return typeof identity === 'string' && isWellFormedIdentity(identity) ? [identity] : [];
-    }
     case 'github':
       if (!isObject(document.owner) || typeof document.owner.login !== 'string' || document.owner.login.toLowerCase() !== account.login) return undefined;
       return isObject(document.files) ? Object.values(document.files).flatMap((f) => inGist(account.login, f)) : undefined;
@@ -109,13 +96,6 @@ export function identitiesOf(account: Account, document: unknown): string[] | un
     default:
       return undefined;
   }
-}
-
-/** Where a names file says to look for an identity's records (kinds/linked-account.md#names): hints, at most 3. */
-export function relaysOf(document: unknown, identity: string): string[] {
-  const relays = isObject(document) && isObject(document.relays) && Object.hasOwn(document.relays, identity) ? document.relays[identity] : undefined;
-  if (!Array.isArray(relays)) return [];
-  return relays.filter(isRelayUrl).slice(0, 3);
 }
 
 /** The id of a Nostr event (NIP-01). */

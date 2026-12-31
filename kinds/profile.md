@@ -23,7 +23,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
     "topics": ["ankh"],
     "facets": [{ "start": 28, "end": 33, "feature": { "variant": "topic", "topic": "ankh" } }],
     "links": [{ "url": "https://heidi.example" }],
-    "account": "acct:heidi@heidi.example",
+    "account": "https://social.example/users/heidi",
     "location": "Chur"
   },
   …
@@ -40,7 +40,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
 | `content` | `string` | no | Their bio |
 | `facets`, `mentions`, `topics`, `emojis` | as in [Shared fields](fields.md) | no | For the bio, as a post has. At most 8 mentions, and 8 custom emoji |
 | `links` | `array` of `{url, title}` | no | Their web pages, the main one first. That they're theirs is only what they say |
-| `account` | URI | no | The account elsewhere to show beside their name, such as a name on a domain: whichever they choose ([Linked account](linked-account.md)). Shown only once checked ([below](#the-account-shown)) |
+| `account` | URI | no | The account elsewhere to show beside their name, whichever they choose ([Linked account](linked-account.md)). Shown only once checked ([below](#the-account-shown)) |
 | `location` | `string` | no | Where they are, in their own words |
 | `labels` | `array` of `string` | no | What the account is, such as `bot` ([Labels](fields.md#labels)) |
 
@@ -57,10 +57,9 @@ others with the same `name`.
   ([Checking](linked-account.md#checking)). Otherwise they show the
   profile as if it had none.
 - Clients MUST show where the account is, not only what it's called there:
-  `heidi on GitHub`, as `heidi` elsewhere may be someone else. For a name,
-  `heidi@heidi.example` says it.
+  `heidi on GitHub`, as `heidi` elsewhere may be someone else.
 - One on GitHub or Nostr is also in a [Linked account](linked-account.md) record,
-  whose `proof` it needs. The others SHOULD be too, to be found.
+  whose `proof` it needs. One on the fediverse SHOULD be too, to be found.
 - To unlink one, delete that record and take it out of here.
 
 ## Definition

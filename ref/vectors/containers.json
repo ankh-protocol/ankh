@@ -1,5 +1,5 @@
 {
-  "description": "Container images. digests: the CID of what has an OCI digest (kinds/container-image.md#digests-and-cids), or the error. manifests: the text whose UTF-8 bytes were fetched, what names it, and the files it names in turn, or why it is refused (kinds/container-image.md#the-manifest). names: images as people write them, with what each names, or null (kinds/container-image.md#naming-an-image).",
+  "description": "Container images. digests: the CID of what has an OCI digest (kinds/container-image.md#digests-and-cids), or the error. manifests: the text whose UTF-8 bytes were fetched, what names it, and the files it names in turn, or why it is refused (kinds/container-image.md#the-manifest).",
   "digests": [
     {
       "digest": "sha256:e0b05e0e0c763583e313b201bf6eb341afa0cee95275cc875ef6774068bb175b",
@@ -364,98 +364,6 @@
       },
       "error": "invalid",
       "reason": "manifest: not UTF-8 JSON"
-    }
-  ],
-  "names": [
-    {
-      "text": "ankh://heidi@heidi.example/lantern:1.4.0",
-      "names": {
-        "account": {
-          "type": "name",
-          "local": "heidi",
-          "domain": "heidi.example"
-        },
-        "name": "lantern",
-        "tag": "1.4.0"
-      }
-    },
-    {
-      "text": "ankh://heidi@heidi.example/lantern",
-      "names": {
-        "account": {
-          "type": "name",
-          "local": "heidi",
-          "domain": "heidi.example"
-        },
-        "name": "lantern",
-        "tag": "latest"
-      }
-    },
-    {
-      "text": "ankh://heidi.example/tools/lantern:v1.4.0-rc.1",
-      "names": {
-        "account": {
-          "type": "name",
-          "local": "_",
-          "domain": "heidi.example"
-        },
-        "name": "tools/lantern",
-        "tag": "v1.4.0-rc.1"
-      }
-    },
-    {
-      "text": "ankh://heidi@heidi.example/lantern@sha256:e0b05e0e0c763583e313b201bf6eb341afa0cee95275cc875ef6774068bb175b",
-      "names": {
-        "account": {
-          "type": "name",
-          "local": "heidi",
-          "domain": "heidi.example"
-        },
-        "name": "lantern",
-        "tag": "latest",
-        "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm"
-      }
-    },
-    {
-      "text": "ankh://heidi@heidi.example/lantern:1.4.0@sha256:e0b05e0e0c763583e313b201bf6eb341afa0cee95275cc875ef6774068bb175b",
-      "names": {
-        "account": {
-          "type": "name",
-          "local": "heidi",
-          "domain": "heidi.example"
-        },
-        "name": "lantern",
-        "tag": "1.4.0",
-        "cid": "bafkreihawbpa4ddwgwb6ge5sag7w5m2bv6qm52ksoxgioxxwo5agroyxlm"
-      }
-    },
-    {
-      "text": "heidi.example/lantern:1.4.0",
-      "names": null
-    },
-    {
-      "text": "ankh://heidi@heidi.example",
-      "names": null
-    },
-    {
-      "text": "ankh://heidi@heidi.example/Lantern",
-      "names": null
-    },
-    {
-      "text": "ankh://heidi@heidi.example/lantern:",
-      "names": null
-    },
-    {
-      "text": "ankh://heidi@heidi.example/lantern:-x",
-      "names": null
-    },
-    {
-      "text": "ankh://heidi@heidi.example/lantern/",
-      "names": null
-    },
-    {
-      "text": "ankh://heidi@heidi.example/lantern@sha256:7c02",
-      "names": null
     }
   ]
 }

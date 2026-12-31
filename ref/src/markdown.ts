@@ -10,7 +10,7 @@ import { urlForm } from './kinds.ts';
 import type { Body } from './record.ts';
 
 /** The schemes a link may have (kinds/fields.md#links). */
-export const LINK_SCHEMES: readonly string[] = ['https', 'http', 'mailto', 'ankh', 'did', 'nostr', 'acct'];
+export const LINK_SCHEMES: readonly string[] = ['https', 'http', 'mailto', 'ankh', 'did', 'nostr'];
 
 /** A piece of a text as it's shown. Blocks are named as in mdast. `html`, references and definitions are never among them. */
 export type Shown =

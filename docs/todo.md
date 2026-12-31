@@ -111,6 +111,16 @@ Chapter 15 is an experimental draft until these are settled:
 
 ## Missing
 
+### Names on domains
+
+An identity has no name that people can type, as `heidi@heidi.example` would be. A file on the
+domain can say whose a name is, as NIP-05's does, and whoever reads it checks that the identity
+says the same. What's open is which file: one of Ankh's own is simple, but nothing else reads it.
+[`did:web`](https://w3c-ccg.github.io/did-method-web/) is a standard that others use, and could
+say where someone's homes are, but its document can say much more, which clients would have to
+ignore. Names also want a short way to be written in a link, for images
+([Naming an image](../kinds/container-image.md#naming-an-image)) and for people.
+
 ### Finding someone's homes
 
 A link names relays ([02 §5.3](../spec/02-records.md#53-links)), but someone with

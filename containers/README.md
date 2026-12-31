@@ -14,7 +14,7 @@ export ANKH_RELAYS=https://relay.example.com
 
 | Variable | Option | Meaning | If absent |
 | --- | --- | --- | --- |
-| `ANKH_RELAYS` | `--relay` | Relays to look for people's [homes](../spec/11-homes.md) on | only those that a link or a name's file says |
+| `ANKH_RELAYS` | `--relay` | Relays to look for people's [homes](../spec/11-homes.md) on | only those that a link says |
 | `ANKH_FILES` | `--files` | Relays to upload files to, which become the image's mirrors | [the user's own](../spec/14-files.md#9-what-clients-do) |
 
 A variable has several with spaces between, and an option is given several times.
@@ -33,13 +33,13 @@ which Podman, Buildah and Skopeo read and write:
 podman save --format oci-dir -o lantern localhost/lantern
 ankh-image push lantern lantern:1.4.0 --source https://git.example/lantern
 
-ankh-image pull ankh://heidi@heidi.example/lantern:1.4.0 lantern
+ankh-image pull 'ankh:did:key:uoCQVf6g…/bafkrei…/bafkrei…?relay=https://relay.example.com' lantern
 podman pull oci:lantern:localhost/lantern:1.4.0
 podman run localhost/lantern:1.4.0
 ```
 
 A push prints the record's address, and the digest of what it names. A pull takes
-that address too, or a link to it, or a name with the digest after it.
+that address, or a link to it, which can have the digest: `&digest=sha256:…`.
 
 - **A pull is for this machine's processor**, on Linux, or for that of `--platform
   linux/arm64`. With `--all`, it gets every one, which is what to push again elsewhere.

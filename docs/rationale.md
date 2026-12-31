@@ -3833,8 +3833,8 @@ author is `payment-methods`, a list of URIs**
   is an [account](#an-account-counts-only-if-it-names-the-identity-back).
 - `account` is the one account to show beside the name, and only a URI. It's in
   the profile because feeds show it, and another signed record for each author
-  would cost far more. Which one it is, its author chooses: some are known by a
-  domain, others by a GitHub or Nostr account.
+  would cost far more. Which one it is, its author chooses: some are known by their
+  GitHub account, others by one on the fediverse or Nostr.
 - A name is of 64 characters at most, as it's beside all that someone writes, and each app would cut a longer one
   its own way. One that's empty isn't valid, so there's one way to have none.
 - A bio has facets, as a post does. It mentions at most 8, since every
@@ -3878,12 +3878,6 @@ idea, without Keybase.
 - Rules for each site are in the text, not in records that clients run. Keybase's
   server sent its clients scripts for checking each site, and as its own
   documents say, whoever had the server could have made false proofs pass.
-
-**Names are in a file of our own**, `/.well-known/ankh.json`, as NIP-05's are.
-WebFinger answers for one account at a time by its query, which static hosting
-can't, and a domain that runs a fediverse server has given that path away. A DNS
-record can't be read by a browser. `acct:` (RFC 7565) is WebFinger's URI for such
-a name, and it needs nothing else of WebFinger.
 
 The cost: some sites can't be read from a browser, so an app there can't show accounts on them, and
 reading any says who is looking.
@@ -4223,6 +4217,10 @@ are longer with their `/`s than a slot in a link should be.
 a manifest needn't say what it is, and one that can be read in two ways could show a
 scanner another image than the one that runs
 ([CVE-2021-41190](https://github.com/opencontainers/distribution-spec/security/advisories/GHSA-mc8v-mgrf-8f4m)).
+
+**A digest goes in a link**, as a parameter of the kind's own. A record can't say it for
+whoever runs the image, as it's they who choose to stay with what they've tried. And an
+address and its digest are then one text to copy, which any app that opens links can read.
 
 The costs: a layer is one file, so a server that takes only small ones can't have the
 image; and programs that run containers can't pull from a relay by themselves.

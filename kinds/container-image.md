@@ -88,26 +88,29 @@ still valid.
 
 ## Naming an image
 
-| Written | Names |
-| --- | --- |
-| `ankh://heidi@heidi.example/lantern:1.4.0` | The image by that name and tag, of whoever has that name on the domain ([Names](linked-account.md#names)). `ankh://heidi.example/lantern` is by the domain's own name, `_`, and the tag `latest` |
-| That, and `@sha256:7c02…` | Only the manifest with this digest, whatever a tag names now |
-| The record's address, or a link to it ([02 §5.3](../spec/02-records.md#53-links)) | The same as its name and tag |
+An image is named by its record's address, or a [link](../spec/02-records.md#53-links) to it,
+which also says where to find it. In a link, `digest` is the digest of the manifest that it
+has to be:
+
+```uri
+ankh:did:key:uoCQVf6g…tppw/<container-image>/bafkreid2n…er4q?relay=https://relay.example.com&digest=sha256:7c02…
+```
 
 **A tag moves, and a digest doesn't.** What runs for others SHOULD name the
-digest, and be changed to the next on purpose.
+digest, and be changed to the next on purpose. With one, only that manifest will do, whatever
+the tag names now. A client refuses a link whose `digest` isn't one that it can read.
 
-A name's domain is only asked who its owner is. It isn't a registry, so other
-programs can't pull by these names yet. What has pulled an image gives it to them
-under a name of its own.
+Programs that run containers can't pull by an address yet. What has pulled an image gives it
+to them under a name of its own.
 
 ## Pulling
 
 1. **Get the record** from the author's homes ([11](../spec/11-homes.md)), and take
    the current one. A client MUST NOT go back: one with an earlier `updated` than it
    has seen is refused, or a relay could hide a fix.
-   With a digest, any record of the author's with that `name` will do, for its
-   `mirrors`: first one whose `manifest` it is, then the others.
+   With a `digest` that the record doesn't name now, any other of the author's with its
+   `name` will do, for its `mirrors`: first one whose `manifest` has that digest, then the
+   others. If there's no record at the address any more, one with that `manifest` will.
 2. **Fetch the manifest** from `mirrors` ([Fetching](site.md#fetching)), and check
    its CID. From an index, take the image for the platform that it's to run on, the
    first if there are several, and fetch its manifest too.
@@ -156,7 +159,7 @@ and write.
 An [App](app.md) says what a program is, and an [App release](app-release.md) has the files
 of a version, notes and all. One that comes as a container has its manifests among
 those files ([Files](app-release.md#files)), so a store finds it. The image's tags are
-for whoever runs it, who asks for it by name.
+for whoever runs it.
 
 ## Queries
 

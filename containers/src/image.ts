@@ -3,10 +3,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, digestOf, isImageManifest, MAX_IMAGE_MANIFEST, parseAddress, parseImageManifest, parseImageName, parseLink, slotFrom, uriOf,
+  cidOfDigest, CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, digestOf, isImageManifest, MAX_IMAGE_MANIFEST, parseAddress, parseImageManifest, parseLink, slotFrom, uriOf,
   type AnkhRecord, type Body, type ImageFile, type ImageManifest, type ImageRef,
 } from '../../ref/src/index.ts';
-import { bytes, document, FileRelay, findHomes, firstOf, forFiles, forRecords, fromMirrors, later, mirrorAt, namesUrl, publishToHomes, read, reasonOf, Relay, whoIs, type Say } from './net.ts';
+import { bytes, FileRelay, findHomes, firstOf, forFiles, forRecords, fromMirrors, later, mirrorAt, publishToHomes, read, reasonOf, Relay, type Say } from './net.ts';
 import { data, type Signs } from './signer.ts';
 import { filesOf, type Layout } from './layout.ts';
 
@@ -142,33 +142,31 @@ function see(record: AnkhRecord): void {
   writeFileSync(path, JSON.stringify({ ...seen, [address]: record.updated }));
 }
 
-/** Finds an image by its name, its address or a link to it (kinds/container-image.md#naming-an-image). */
-export async function find(text: string, relays: readonly string[], get: (url: string) => Promise<unknown> = document): Promise<Found> {
+/** Finds an image by its address or a link to it (kinds/container-image.md#naming-an-image). */
+export async function find(text: string, relays: readonly string[]): Promise<Found> {
   const link = parseLink(text);
   const address = link && parseAddress(link.uri);
-  if (link && address) {
-    if (address.kind !== CONTAINER_IMAGE_KIND) throw new Error('that address isn\'t of a container image');
-    const homes = await homesFrom(address.author, [...link.relays, ...relays]);
-    return current(await firstOf(homes, (url) => new Relay(url).at(address.author, address.kind, address.slot)), text);
-  }
-  const named = parseImageName(text);
-  if (!named) throw new Error(`${text} is neither ankh://name@domain/image:tag, nor an address or a link`);
-  const { identity, hints } = whoIs(named.account, await get(namesUrl(named.account)));
-  const homes = await homesFrom(identity, [...hints, ...relays]);
-  const { name, tag, cid } = named;
-  if (cid === undefined) {
-    const slot = slotFrom(CONTAINER_IMAGE_DEFINITION, { author: identity, body: { name, tag } })!;
-    return current(await firstOf(homes, (url) => new Relay(url).at(identity, CONTAINER_IMAGE_KIND, slot)), text);
-  }
-  // By its digest: any of the image's tags says where its files are, though none may name it any more.
-  const where = { kind: CONTAINER_IMAGE_KIND, author: identity, 'body.name': name };
+  if (!link || !address) throw new Error(`${text} is neither an image's address nor a link to it`);
+  const { author, kind, slot } = address;
+  if (kind !== CONTAINER_IMAGE_KIND) throw new Error('that address isn\'t of a container image');
+  const digest = link.parameters.digest;
+  const cid = digest === undefined ? undefined : cidOfDigest(digest);
+  const homes = await homesFrom(author, [...link.relays, ...relays]);
+  const at = await firstOf(homes, (url) => new Relay(url).at(author, kind, slot));
+  if (cid === undefined) return current(at, text);
+  const now = at?.body as unknown as ImageBody | undefined;
+  if (now?.manifest.cid === cid) return now;
+  // Any of the image's tags says where its files are, though none may name this manifest any more.
+  const [path, value] = now ? ['body.name', now.name] : ['body.manifest.cid', cid];
+  const matches = ({ name, manifest }: ImageBody) => (now ? name === now.name : manifest.cid === cid);
   const tags = (await firstOf(homes, async (url) => {
-    const found = (await new Relay(url).query({ where, sort: { updated: -1 }, limit: 100 })).filter((r) => r.author === identity && r.kind === CONTAINER_IMAGE_KIND && r.body.name === name);
+    const found = (await new Relay(url).query({ where: { kind, author, [path]: value }, sort: { updated: -1 }, limit: 100 })).filter((r) => r.author === author && r.kind === kind).map((r) => r.body as unknown as ImageBody).filter(matches);
     return found.length ? found : undefined;
-  }))?.map((r) => r.body as unknown as ImageBody) ?? [];
-  if (tags.length === 0) throw new Error(`there's no image ${text}`);
+  })) ?? [];
   const exact = tags.find((t) => t.manifest.cid === cid);
-  return { name, tag, manifest: exact?.manifest ?? { cid }, mirrors: exact?.mirrors ?? [...new Set(tags.flatMap((t) => t.mirrors))] };
+  const as = now ?? exact;
+  if (!as) throw new Error(`there's no image ${text}`);
+  return { name: as.name, tag: as.tag, manifest: exact?.manifest ?? { cid }, mirrors: exact?.mirrors ?? [...new Set([as, ...tags].flatMap((t) => t.mirrors))] };
 }
 
 function current(record: AnkhRecord | undefined, text: string): Found {

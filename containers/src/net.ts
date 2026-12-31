@@ -2,8 +2,8 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, isRelayUrl, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
-  type Account, type AnkhRecord, type Bits, type FilesInfo, type KeepState, type Query, type RelayInfo,
+  currentOf, HOMES_KIND, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, isRelayUrl, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, standardKinds, timestamp, validateRecord, withWork, workFor,
+  type AnkhRecord, type Bits, type FilesInfo, type KeepState, type Query, type RelayInfo,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
 
@@ -181,18 +181,6 @@ export async function forFiles(homes: readonly string[]): Promise<string[]> {
   return store;
 }
 
-type NameAccount = Extract<Account, { type: 'name' }>;
-
-/** Where a domain says whose its names are (kinds/linked-account.md#names). */
-export const namesUrl = ({ local, domain }: NameAccount) => `https://${domain}/.well-known/ankh.json?name=${local}`;
-
-/** Who has a name, by what its domain says, and relays to look on. */
-export function whoIs(account: NameAccount, names: unknown): { identity: string; hints: string[] } {
-  const [identity] = identitiesOf(account, names) ?? [];
-  if (!identity) throw new Error(`${account.domain} has nobody by the name ${account.local}`);
-  return { identity, hints: relaysOf(names, identity) };
-}
-
 /**
  * Publishes a record in place of the version `replaces`, or `null` if there's none: to the first of its author's
  * homes that takes records, and if that takes it, to the rest. Gives it as it was taken, or undefined if another version came first.
@@ -299,9 +287,4 @@ export async function fromMirrors<T>(mirrors: readonly string[], cid: string, ta
     }
   }
   throw new Error(`no mirror has ${cid} (${failed.join('; ')})`);
-}
-
-/** A small JSON file at a URL that mustn't redirect, such as a domain's names (kinds/linked-account.md#names). */
-export async function document(url: string): Promise<unknown> {
-  return ask(url, { redirect: 'error' });
 }

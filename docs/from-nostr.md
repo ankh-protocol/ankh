@@ -127,7 +127,7 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` to `account` as an `acct:` URI, once its domain has a names file | `""` |
+| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, and `nip05` nowhere | `""` |
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
 | `10011`, `i` tags | `linked-account` ([Linked account](../kinds/linked-account.md)), one for each. GitHub's is a gist here too, with another text, and on the fediverse it's a field on the profile, not a post | made from the account |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
@@ -324,7 +324,7 @@ The root signs **key records**, for the keys that sign
 | leaked nsec | revoke as `compromised`: relays take nothing more from the key, and another signs again what should last ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)). With `since`, they undo what they received from it after that time, deletions too ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)) |
 | NIP-26 | limited keys, `allow` ([01 §4.1](../spec/01-keys.md#41-limited-keys)) |
 | `pubkey` | key record, fetched once ([07 §3](../spec/07-relays.md#3-keys)), or with a page by `include` ([08 §9](../spec/08-queries.md#9-includes)) |
-| NIP-05 | `/.well-known/ankh.json` ([Names](../kinds/linked-account.md#names)), the same but for identities in place of keys |
+| NIP-05 | none yet: names on domains are [to do](todo.md#names-on-domains) |
 | NIP-39 | `linked-account` ([Linked account](../kinds/linked-account.md)) |
 
 ### Signers

@@ -1,7 +1,7 @@
 # Linked account
 
-Says that its author has an account elsewhere: a name on a domain, a GitHub or
-fediverse account, a Nostr key. Anyone can say so, so it counts only if the
+Says that its author has an account elsewhere: on GitHub, the fediverse or
+Nostr. Anyone can say so, so it counts only if the
 account says the same of the identity.
 
 ```json record
@@ -36,7 +36,6 @@ accounts are equal strings. Clients MUST ignore a `subject` written otherwise.
 
 | Account | `subject` | Names the identity in |
 | --- | --- | --- |
-| A name on a domain | `acct:heidi@heidi.example`, in lowercase | the domain's names file ([Names](#names)) |
 | GitHub | `https://github.com/heidi`, in lowercase | a gist, which `proof` names ([Gists](#gists)) |
 | ActivityPub | the actor's `id` | a field on its profile ([Fields on a profile](#fields-on-a-profile)) |
 | Nostr | `nostr:npub1…`, with no relays | an event, which is in `proof` ([Nostr](#nostr)) |
@@ -88,46 +87,6 @@ name and a value. One named `Ankh` has the identity as its value:
 A gist or an actor that isn't as said here isn't the account's, and the account
 is unknown ([Checking](#checking)). One that is, but doesn't name the identity, isn't
 linked.
-
-## Names
-
-A domain says whose its names are in one file, which can be static:
-
-```
-GET https://heidi.example/.well-known/ankh.json?name=heidi
-```
-
-```json names-file
-{
-  "names": {
-    "heidi": "did:key:uoCQVf6g…tppw",
-    "_": "did:key:uoCQVf6g…tppw"
-  },
-  "relays": {
-    "did:key:uoCQVf6g…tppw": ["https://relay.example.com", "https://ankh.example.org"]
-  }
-}
-```
-
-| Member | Required | Meaning |
-| --- | --- | --- |
-| `names` | yes | Whose each name is, by what's before its `@` |
-| `relays` | no | Up to 3 relays to look for an identity's records on ([07 §1.1](../spec/07-relays.md#11-relay-urls)), SHOULD be its [homes](../spec/11-homes.md) |
-
-- A name is 1 to 64 of `a`–`z`, `0`–`9`, `.`, `_` and `-`. Its domain has at
-  least two labels, no port, and is in ASCII (`xn--…`).
-- `_@heidi.example` is the domain's own, and is shown as `heidi.example`.
-- `?name=` lets a server with many names answer with one. A static file ignores
-  it, so the answer MAY have others.
-- The server MUST NOT redirect ([Checking](#checking)).
-- The server MUST send `Access-Control-Allow-Origin: *`, or apps on the web
-  can't read it.
-- Clients MUST ignore members they don't know, and MAY stop reading at 64 KiB.
-
-**To find someone by name**, fetch the file, take the identity, and ask the
-`relays` for their homes, profile and account records. Until those name the
-account too, it's only the domain's claim, and clients MUST NOT show the name as
-the identity's.
 
 ## Nostr
 
@@ -192,9 +151,9 @@ A client finds an account **linked** to an identity if both name each other:
 
 - **A stolen signing key** can link the thief's accounts to the identity, but not
   its identity to the owner's accounts. A client that keeps what it found can show what's new.
-- **Domains and names change hands.** So do GitHub's, once freed. The new owner's
+- **Names change hands**, such as GitHub's, once freed. The new owner's account
   doesn't name the identity, so the link ends.
-- **A lost or stolen identity** goes on claiming the owner's accounts. A domain, GitHub
+- **A lost or stolen identity** goes on claiming the owner's accounts. GitHub
   and the fediverse can end that from their side, and Nostr can't.
 - **Nostr's signatures aren't post-quantum.** Whoever breaks its curve can link
   anyone's Nostr account to an identity of their own.

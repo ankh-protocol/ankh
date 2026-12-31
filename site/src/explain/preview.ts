@@ -287,10 +287,11 @@ const fact = (name: string, ...value: Child[]) => div('pv-fact', h('span', { cla
 
 /** An account as an app might show it: what it's called, and where. */
 const elsewhere = (uri: string) => {
-  if (uri.startsWith('acct:')) return uri.slice('acct:'.length);
   const github = /^https:\/\/github\.com\/(.*)$/.exec(uri);
-  if (!github) throw new Error(`explain/preview.ts can't name ${uri}`);
-  return `${github[1]} on GitHub`;
+  if (github) return `${github[1]} on GitHub`;
+  const fediverse = /^https:\/\/([^/]+)\/users\/([^/]+)$/.exec(uri);
+  if (!fediverse) throw new Error(`explain/preview.ts can't name ${uri}`);
+  return `@${fediverse[2]}@${fediverse[1]}`;
 };
 
 /** An amount in words (kinds/fields.md#money). */
@@ -308,7 +309,7 @@ const DRAWINGS: Record<string, Drawing> = {
         v.part('body/banner', picture('banner', 'pv-picture'), { as: 'div', className: 'pv-banner' }),
         v.part('body/avatar', picture('Heidi', 'pv-picture'), { as: 'div', className: 'pv-face' }),
         v.part('body/name', v.text('body/name'), { as: 'div', className: 'pv-hero' }),
-        v.part('body/account', elsewhere(v.text('body/account')), { as: 'div', className: 'pv-title', note: 'Shown only once the domain’s file is found to name this identity.' }),
+        v.part('body/account', elsewhere(v.text('body/account')), { as: 'div', className: 'pv-title', note: 'Shown only once that account’s profile is found to name this identity.' }),
         v.plain('author'),
         v.content(),
         line(

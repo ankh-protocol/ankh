@@ -472,7 +472,7 @@
     {
       "name": "profile, from the laptop: valid",
       "record": {
-        "id": "bafkreieg6gmonw5dxt6n6r4kyxtq2p7f2fwn7kkjpdroihssbtcsgq2oqa",
+        "id": "bafkreigrmiy7ply3wlnzekuftccvevovtzasqdu2lmng2ahkzwqywk5ypi",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
         "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
@@ -514,10 +514,10 @@
               "url": "https://git.example/heidi"
             }
           ],
-          "account": "acct:heidi@heidi.example",
+          "account": "https://social.example/users/heidi",
           "location": "Zürich"
         },
-        "sig": "OTtd7N2zLnPiITIIHpZn0wbRvUHMzfcfKaECMMWPEjVUOPTEw-zEEVHGVORsr0O5UVG36VTX4JvHuL28hm0XJQtCP1t5Wh0XEYeFaOXI3mMxJky7UxsFXbTjuGwiZRBxEVbPpQx1TYazQ6iJCKl29sVSumRiPY05nM16FtW1eeos5OvmDsCWmJdrCxOwONGmaou8-c24LsOy20AWGEw1RTdeWfmzaOIS62xVr5IW1Qsf0XsmHgyOMaIwJHGHYxd3Fat9dXleXoTF2_KZImuZ5Mn3M_oNDI7ta7PMwqupaiV_nOoOZryIllmJMzlYeyjV3KNxLpoBLUKuJQFI5OfQjl2zUQTXJMiepLckfG12BwLza6CzZP0C4CJu02cOzyxY7yV1st_PImbh28HjJREpIXeXEKyL6oW6jPjlwuwb1pWkNyOzHM0Y3FI7xHjPvhT5oVQOm-jTeOfS3EsZREDKA0OWQFMnKQ1FbuqziH2aG3qtg0QpC9WVc2GrlOcd7Hp0Q46DbjoSdS5NyXEKErrwOqUNlazELJ_8mZeS0Lt5NL-onjKS2UTnIdy9Pn9jkPROCpOAbOBTPTqrxq5xnlxmh5sOmC82HdSprn1zTkQJu-fJvDr00sEwhwiI8OH9-mrjbI2gb-YwjZUHeQukEEZgcmyvXH5wtJs2faJOUm6q8X3D73BEPmaZcngM_3uZzNvU4mrNKk-ZIMS7jQeBcHLR5flG_NYmaf-iES8ZEmrNuZioqomhp5L3qHGg7SRNR6hl1HPsjuzxEHITMiDXadYuitSj-ec_xS_D3yMvnxVCkUrc-jptd_RTeOeKh7GqZm5LZKfPl21Khw8E3Ka9jB-9uVMjduWGJQe80uzV2LQAAAAAAAAAAAAAAAAA"
+        "sig": "OXBmfrBPrX_JrJD4XUIW3cwS8dBDBvvFiLAwZDf6h95HILNKaq3tCXINmGWrmIhXwhhPI9hyD8XeSR3GlY6cXs4ukLbc8mVPubXcQF9_CgWktNOvKBVVuO39W5tv5oSybSvzyw1ejVWNkPs_oSFMHVsR48Dl5LuEcbAwJ5sqkbaxLfYvwaEqSLIvDnjTYo7aR-y6VFyqt-oEcmCIaGz0TtszlpCvmGTfw0V9Y213uaQ2EIi0SMLNMYROcY9srhhLNrUEWzmpLnlpn2n6CsUvPs1uc4zPbkyD4yGo0wi441pSYxe1oT36z5KrwlrzR2s5F3SmamLvMOd-9P4_djXSgqm76FXUvMPgrM85UP-9vFJvWxOlt1aWUlhX7ZBMMCQhhoA3FpmvoT6PaWf5JvXynWFI5wXJ3TzTtnkLmyj0fQ6OPQzMJScOvxM-cWm9XeFtNtGW7Zeqx4ruXYSndWvZnEPtFMChqSdLGK8rN4rqH41aCRkVs7A_0rlmTjQR5DyKkK4sYgounQrDuIm1ynJFH4Z089oSnsSpuxaTTp1LW4ZuFrQrdKpkkYq4bzJYVuoR-oTX8Kzhcszb2p3fDckfXRTdS0ErybqDclMvcrrLGTAQ3jshPteoNyrk2bpXWpOdqsY7EFH9tkzLnMUINpQDUKJ0rpKE6syfxz9wcUjiku_bX3vXOHBmrmlVZhRvNAFNdf7S6NZDGENml9u-qj15s3Jfme8ofJjTxyjCQgiHrxoxEAjOz6FUJ1L4dW4Ydq6tCv3c_jS4XHK2-u1Jw69-0zHPBk99AcU2RG4GZxQ3b9sgTPmw_cPjWnG7kTI9atzTOZe2sN11OISBPOe2kycNMdzfM3WWV9LpfXmQAAAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,

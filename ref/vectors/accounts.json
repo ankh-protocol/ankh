@@ -1,18 +1,6 @@
 {
-  "description": "Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name's domain, GitHub (for a gist) or an ActivityPub server answers, whether it is that account's document, and the identities it names. proofs: a record's author, subject and proof on Nostr, and whether it links them.",
+  "description": "Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what GitHub (for a gist) or an ActivityPub server answers, whether it is that account's document, and the identities it names. proofs: a record's author, subject and proof on Nostr, and whether it links them.",
   "subjects": [
-    {
-      "uri": "acct:heidi@heidi.example",
-      "valid": true
-    },
-    {
-      "uri": "acct:_@heidi.example",
-      "valid": true
-    },
-    {
-      "uri": "acct:h.e-i_d1@a.b.xn--p1ai",
-      "valid": true
-    },
     {
       "uri": "https://github.com/heidi",
       "valid": true
@@ -26,39 +14,7 @@
       "valid": true
     },
     {
-      "uri": "acct:Heidi@heidi.example",
-      "valid": false
-    },
-    {
-      "uri": "acct:heidi@Heidi.example",
-      "valid": false
-    },
-    {
-      "uri": "acct:heidi@localhost",
-      "valid": false
-    },
-    {
-      "uri": "acct:heidi@127.0.0.1",
-      "valid": false
-    },
-    {
-      "uri": "acct:heidi@heidi.example:8080",
-      "valid": false
-    },
-    {
-      "uri": "acct:heidi@-heidi.example",
-      "valid": false
-    },
-    {
-      "uri": "acct:heidi@heidi.example.",
-      "valid": false
-    },
-    {
-      "uri": "acct:@heidi.example",
-      "valid": false
-    },
-    {
-      "uri": "acct:heidi@heidi.example/x",
+      "uri": "acct:heidi@heidi.example",
       "valid": false
     },
     {
@@ -99,82 +55,6 @@
     }
   ],
   "documents": [
-    {
-      "name": "a names file",
-      "subject": "acct:heidi@heidi.example",
-      "document": {
-        "names": {
-          "heidi": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
-          "ivy": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
-        },
-        "relays": {
-          "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g": [
-            "https://relay.example.com"
-          ]
-        }
-      },
-      "valid": true,
-      "identities": [
-        "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-      ]
-    },
-    {
-      "name": "a names file with a member a later version added",
-      "subject": "acct:heidi@heidi.example",
-      "document": {
-        "names": {
-          "heidi": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-        },
-        "later": 1
-      },
-      "valid": true,
-      "identities": [
-        "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-      ]
-    },
-    {
-      "name": "a names file that gives the name to another",
-      "subject": "acct:heidi@heidi.example",
-      "document": {
-        "names": {
-          "heidi": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
-        }
-      },
-      "valid": true,
-      "identities": [
-        "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
-      ]
-    },
-    {
-      "name": "a names file without the name",
-      "subject": "acct:heidi@heidi.example",
-      "document": {
-        "names": {
-          "ivy": "did:key:uoCQQnGsZ-dIxVle5epMwCPflv5uCpUS1ZQzZALMZeg3qfg"
-        }
-      },
-      "valid": true,
-      "identities": []
-    },
-    {
-      "name": "a names file, asked for a name that objects have in JavaScript",
-      "subject": "acct:constructor@heidi.example",
-      "document": {
-        "names": {
-          "heidi": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g"
-        }
-      },
-      "valid": true,
-      "identities": []
-    },
-    {
-      "name": "a names file without names",
-      "subject": "acct:heidi@heidi.example",
-      "document": {
-        "relays": {}
-      },
-      "valid": false
-    },
     {
       "name": "a gist that says that the account is the identity's",
       "subject": "https://github.com/heidi",

@@ -9,7 +9,7 @@ import { facetsOf, facetText } from '../src/facets.ts';
 import { shownMarkdown } from '../src/markdown.ts';
 import { parseMarkdown } from './parse-markdown.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
-import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, parseImageName, type ImageRef } from '../src/containers.ts';
+import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, type ImageRef } from '../src/containers.ts';
 import { endsPiece, fingerprint } from '../src/sync.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { ankhRelayOf, nostrRelayOf } from '../src/nostr-relays.ts';
@@ -121,8 +121,6 @@ function nostrEvent(identity: string, changed: { kind?: number; tags?: string[][
 function accountVectors() {
   const heidi = makeIdentity('vector/heidi').identity;
   const ivy = makeIdentity('vector/ivy').identity;
-  const relays = ['https://relay.example.com'];
-  const name = 'acct:heidi@heidi.example';
   const github = 'https://github.com/heidi';
   const actor = 'https://social.example/users/heidi';
   const document = (title: string, subject: string, document: unknown) => {
@@ -137,21 +135,14 @@ function accountVectors() {
   const gist = (content: string, login = 'heidi') => ({ owner: { login }, files: { 'ankh.txt': { filename: 'ankh.txt', content } } });
   const field = (value: string, name = 'Ankh') => ({ id: actor, type: 'Person', attachment: [{ type: 'PropertyValue', name, value }] });
   const uris = [
-    name, 'acct:_@heidi.example', 'acct:h.e-i_d1@a.b.xn--p1ai', github, actor, NOSTR_ACCOUNT,
-    'acct:Heidi@heidi.example', 'acct:heidi@Heidi.example', 'acct:heidi@localhost', 'acct:heidi@127.0.0.1', 'acct:heidi@heidi.example:8080', 'acct:heidi@-heidi.example', 'acct:heidi@heidi.example.', 'acct:@heidi.example', 'acct:heidi@heidi.example/x',
+    github, actor, NOSTR_ACCOUNT, 'acct:heidi@heidi.example',
     'https://github.com/Heidi', 'https://github.com/heidi/', 'https://github.com/heidi/notes', 'https://github.com/heidi?tab=stars', 'http://social.example/users/heidi', 'https://Social.example/users/heidi',
     NOSTR_ACCOUNT.toUpperCase().replace('NOSTR', 'nostr'), `${NOSTR_ACCOUNT.slice(0, -1)}q`, `did:pkh:eip155:1:0x${'0a'.repeat(20)}`,
   ];
   return {
-    description: 'Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name\'s domain, GitHub (for a gist) or an ActivityPub server answers, whether it is that account\'s document, and the identities it names. proofs: a record\'s author, subject and proof on Nostr, and whether it links them.',
+    description: 'Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what GitHub (for a gist) or an ActivityPub server answers, whether it is that account\'s document, and the identities it names. proofs: a record\'s author, subject and proof on Nostr, and whether it links them.',
     subjects: uris.map((uri) => ({ uri, valid: parseAccount(uri) !== undefined })),
     documents: [
-      document('a names file', name, { names: { heidi, ivy }, relays: { [heidi]: relays } }),
-      document('a names file with a member a later version added', name, { names: { heidi }, later: 1 }),
-      document('a names file that gives the name to another', name, { names: { heidi: ivy } }),
-      document('a names file without the name', name, { names: { ivy } }),
-      document('a names file, asked for a name that objects have in JavaScript', 'acct:constructor@heidi.example', { names: { heidi } }),
-      document('a names file without names', name, { relays: {} }),
       document('a gist that says that the account is the identity\'s', github, gist(says)),
       document('a gist with a line break at its end, whose owner is written with a capital', github, gist(`${says}\n`, 'Heidi')),
       document('a gist with another file', github, { ...gist(says), files: { 'a.md': { content: 'Notes' }, ...gist(says).files } }),
@@ -270,7 +261,7 @@ function containerVectors() {
   const pinned = digestOf(cid);
   const sha512 = `sha512:${'ab'.repeat(64)}`;
   return {
-    description: 'Container images. digests: the CID of what has an OCI digest (kinds/container-image.md#digests-and-cids), or the error. manifests: the text whose UTF-8 bytes were fetched, what names it, and the files it names in turn, or why it is refused (kinds/container-image.md#the-manifest). names: images as people write them, with what each names, or null (kinds/container-image.md#naming-an-image).',
+    description: 'Container images. digests: the CID of what has an OCI digest (kinds/container-image.md#digests-and-cids), or the error. manifests: the text whose UTF-8 bytes were fetched, what names it, and the files it names in turn, or why it is refused (kinds/container-image.md#the-manifest).',
     digests: [pinned, `sha256:${hex(H(utf8('')))}`, pinned.toUpperCase(), pinned.slice(0, -1), pinned.slice('sha256:'.length), sha512].map(digest),
     manifests: [
       manifest('the image in Heidi\'s record in records.json, for two platforms', ociText(IMAGE), OCI_INDEX),
@@ -292,10 +283,6 @@ function containerVectors() {
       manifest('a type that isn\'t a manifest\'s', '{"schemaVersion":2}', 'application/json'),
       manifest('not JSON', '<!doctype html>', OCI_MANIFEST),
     ],
-    names: [
-      'ankh://heidi@heidi.example/lantern:1.4.0', 'ankh://heidi@heidi.example/lantern', 'ankh://heidi.example/tools/lantern:v1.4.0-rc.1', `ankh://heidi@heidi.example/lantern@${pinned}`, `ankh://heidi@heidi.example/lantern:1.4.0@${pinned}`,
-      'heidi.example/lantern:1.4.0', 'ankh://heidi@heidi.example', 'ankh://heidi@heidi.example/Lantern', 'ankh://heidi@heidi.example/lantern:', 'ankh://heidi@heidi.example/lantern:-x', 'ankh://heidi@heidi.example/lantern/', 'ankh://heidi@heidi.example/lantern@sha256:7c02',
-    ].map((text) => ({ text, names: parseImageName(text) ?? null })),
   };
 }
 
@@ -1123,7 +1110,7 @@ function keyVectors() {
           topics: ['ankh'],
           facets: [{ start: 8, end: 13, feature: { variant: 'topic', topic: 'ankh' } }],
           links: [{ url: 'https://heidi.example', title: 'Notes' }, { url: 'https://git.example/heidi' }],
-          account: 'acct:heidi@heidi.example',
+          account: 'https://social.example/users/heidi',
           location: 'Zürich',
         },
       }),
@@ -2578,8 +2565,8 @@ function markdownVectors() {
       shown('footnotes are text', 'Small.[^1]\n\n[^1]: By 90 %.'),
       shown('alerts are quotes, and formulas, emoji, names and numbers are text', '> [!NOTE]\n> Read this.\n\n$x^2$ :tada: @ivy #123'),
       shown('front matter is what Markdown makes of it', '---\ntitle: No\n---'),
-      shown('links by each scheme that may be one', `[a](https://ankh.dev) [b](http://ankh.dev/) [c](mailto:heidi@example.com) [d](${address}) [e](${ivy}) [f](${npub}) [g](acct:ivy@ivy.example)`),
-      shown('links that are only their text', '[a](javascript:alert(1)) [b](JavaScript:alert(1)) [c](data:text/html,hi) [d](file:///etc/passwd) [e](/about) [f](#sizes) [g](about.md) [h](//example.com) [*i*]()'),
+      shown('links by each scheme that may be one', `[a](https://ankh.dev) [b](http://ankh.dev/) [c](mailto:heidi@example.com) [d](${address}) [e](${ivy}) [f](${npub})`),
+      shown('links that are only their text', '[acct](acct:ivy@ivy.example) [a](javascript:alert(1)) [b](JavaScript:alert(1)) [c](data:text/html,hi) [d](file:///etc/passwd) [e](/about) [f](#sizes) [g](about.md) [h](//example.com) [*i*]()'),
       shown('a link is written as a url is', '[a](HTTPS://Example.com:443/ü?a=1&amp;b=2)'),
       shown('a link by a definition, of which the first counts', '[a][x]\n\n[x]: https://example.com/1\n[x]: https://example.com/2'),
       shown('people in mentions, and one who is not', `[Ivy](${ivy}) and [Alex](${npub})`, { mentions: [ivy] }),

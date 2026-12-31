@@ -145,7 +145,6 @@ identity is. Each account has one form, so equal people are equal strings:
 | On Nostr | `nostr:npub1…`, with no relays |
 | On ActivityPub | the actor's id |
 | On Bluesky | its DID |
-| A name on a domain | `acct:heidi@heidi.example` ([Which accounts](linked-account.md#which-accounts)) |
 | Elsewhere | its profile's URL |
 
 - What answers something, or is about it (`parent`, `subject`), SHOULD name its
@@ -263,7 +262,7 @@ or leave any of it out: not tags thought harmless, such as `<br>`, nor comments.
 
 ### Links
 
-- **A link is to an `https:`, `http:`, `mailto:`, `ankh:`, `did:`, `nostr:` or `acct:` URI.**
+- **A link is to an `https:`, `http:`, `mailto:`, `ankh:`, `did:` or `nostr:` URI.**
   Clients MUST show any other as only its text, such as one to `javascript:`. So too
   one that isn't whole, such as `/about` or `#sizes`: a record isn't at any one
   address that it could start from.

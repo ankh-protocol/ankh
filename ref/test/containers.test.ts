@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { rawCid, utf8, type AnkhError } from '../src/codec.ts';
-import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, isImageManifest, parseImageManifest, parseImageName, parseImageTag } from '../src/containers.ts';
+import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, isImageManifest, parseImageManifest, parseImageTag } from '../src/containers.ts';
 
 test('a digest and a CID are the same hash (kinds/container-image.md#digests-and-cids)', () => {
   const cid = rawCid(utf8('hi'));
@@ -21,7 +21,7 @@ test('a manifest is read by its digest alone, and by what it says it is (kinds/c
   assert.ok(isImageManifest({ type: IMAGE_INDEX_TYPES[1]! }) && !isImageManifest({ type: file.mediaType }));
 });
 
-test('names and tags are as registries have them (kinds/container-image.md#naming-an-image)', () => {
+test('names and tags are as registries have them (kinds/container-image.md#fields)', () => {
   for (const t of ['a', 'a/b/c', 'a__b', 'a--b', 'a.b:_x', `a:${'x'.repeat(128)}`, 'a'.repeat(128)]) assert.ok(parseImageTag(t), t);
   for (const t of ['', 'A', 'a//b', 'a___b', 'a..b', '-a', 'a-', '/a', 'a:', 'a:.x', 'a:x/y', `a:${'x'.repeat(129)}`, 'a'.repeat(129)]) assert.equal(parseImageTag(t), undefined, t);
   assert.deepEqual(parseImageTag('lantern'), { name: 'lantern', tag: 'latest' });
@@ -38,6 +38,5 @@ test('container image vectors verify (kinds/container-image.md)', () => {
     if (m.expected) assert.deepEqual(read(), m.expected, m.name);
     else assert.throws(read, (e: Error) => e.message === `${m.error}: ${m.reason}`, m.name);
   }
-  for (const n of v.names) assert.deepEqual(parseImageName(n.text) ?? null, n.names, n.text);
-  assert.ok(v.manifests.some((m: { expected?: object }) => m.expected) && v.names.some((n: { names: object | null }) => n.names));
+  assert.ok(v.manifests.some((m: { expected?: object }) => m.expected));
 });
