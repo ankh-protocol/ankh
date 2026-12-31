@@ -1,24 +1,16 @@
 # 11 Files
 
-Records name pictures, videos and other files by URL, with their CID. A relay
-may store those too. It keeps their bytes, gives them to anyone by their CID, and
-never changes them.
+Records name pictures, videos and other files by URL, with their CID. A relay may store those
+too, and gives them to anyone by their CID.
 
 ```diagram files
 app ── uploads a file ──▶ relay ── sends it, by its CID ──▶ readers
 ```
 
-Reading needs no relay in particular: a file is the same wherever it's
-from, and whoever has its CID can check it.
-
 ## 1. Relays that store files
 
-A relay stores records, files or both. **It SHOULD store both**, so that people have
-one place for all that they publish. Which it does is in its
-information document (§7).
-
-A relay that stores files MUST serve all of these, beside what
-[07 §1.2](07-relays.md#12-endpoints) lists:
+A relay stores records, files or both. **It SHOULD store both.** One that stores files MUST
+serve all of these, beside what [07 §1.2](07-relays.md#12-endpoints) lists:
 
 | Method | Path | Token | Does |
 | --- | --- | --- | --- |
@@ -28,19 +20,16 @@ A relay that stores files MUST serve all of these, beside what
 | `GET` | `/files` | `file-list` | Lists the identity's files (§5) |
 | `DELETE` | `/files/<cid>` | `file-delete` | Keeps one no longer (§6) |
 
-All of [07 §1](07-relays.md#1-http) holds for them, but a file's own bytes link to no
-schema, and are compressed only as §2 says. A relay that stores no files
-still gives the definitions of kinds at `/files/<cid>`, as each is a file whose
-CID is the kind ([07 §4.1](07-relays.md#41-serving-definitions)). It answers
-`unsupported` to the rest.
+All of [07 §1](07-relays.md#1-http) holds for them, but a file's own bytes link to no schema. A
+relay that stores no files still gives the definitions of kinds at `/files/<cid>`
+([07 §4.1](07-relays.md#41-serving-definitions)), and answers `unsupported` to the rest.
 
-**A file is kept for identities.** Whoever uploads one keeps it there, and so
-may others, each for themselves. The relay has the bytes once.
+**A file is kept for identities.** Whoever uploads one keeps it there, and so may others, each
+for themselves.
 
-- **Its name is its CID**, which MUST be supported
-  ([05 §2](05-encoding.md#2-hashing)): `unsupported` if it's only well-formed,
-  `invalid` if it isn't that. Nothing may follow it in the URL, such as an extension
-  or a query string: that's `invalid` too.
+**Its name is its CID**, which MUST be supported ([05 §2](05-encoding.md#2-hashing)):
+`unsupported` if it's only well-formed, `invalid` if it isn't that, or if anything follows it in
+the URL, such as an extension or a query string.
 
 ## 2. Reading
 
@@ -61,32 +50,26 @@ Content-Security-Policy: sandbox
 Cross-Origin-Resource-Policy: cross-origin
 ```
 
-- **Anyone may read any file.** A relay MUST NOT ask for a token, and ignores
-  one that is sent. What isn't for everyone is encrypted
-  ([06 §3](06-encryption.md#3-encrypted-files)).
-- It MUST answer `HEAD`, and `Range` of one range
-  ([RFC 9110 §14](https://www.rfc-editor.org/rfc/rfc9110#section-14)), so that a
-  player can seek. `ETag` is the CID, and `If-None-Match` gets `304`.
-- **Compression:** a relay MAY compress a file for whoever's `Accept-Encoding`
-  allows it. `ETag` then starts with `W/`, as a range of the file can't go on
-  from those bytes, and ranges themselves are never compressed.
-- **The bytes never change**, so answers can be cached for good, as above. A
-  relay MUST NOT resize, convert or strip a file.
-- **`Content-Type` is what the file's first bytes show** (§2.1), and never what an
-  uploader said.
-- Only the CID is sure. Clients go by the type in the record, and by its `size`
-  ([Media and emoji](../kinds/media.md#reading)).
-- **A file is someone else's**, and may be a web page. Every answer with one
-  MUST have the last three headers above, so that a browser that opens it runs
-  no script in the relay's origin, where a website may be too. `nosniff` also keeps a page
-  there from loading one as a script or a style.
-- A file it doesn't have is `not-found`. That MUST NOT be cached for more than a
-  minute, as it may be uploaded yet. A relay MUST NOT look for it elsewhere.
+- **Anyone may read any file.** A relay MUST NOT ask for a token, and ignores one that is sent.
+  What isn't for everyone is encrypted ([06 §3](06-encryption.md#3-encrypted-files)).
+- It MUST answer `HEAD`, and `Range` of one range ([RFC
+  9110 §14](https://www.rfc-editor.org/rfc/rfc9110#section-14)). `ETag` is the CID, and
+  `If-None-Match` gets `304`.
+- A relay MAY compress a file for whoever's `Accept-Encoding` allows it. `ETag` then starts with
+  `W/`. Ranges are never compressed.
+- A relay MUST NOT resize, convert or strip a file.
+- **`Content-Type` is what the file's first bytes show** (§2.1), and never what an uploader
+  said. Clients go by the type and `size` in the record ([Media and
+  emoji](../kinds/media.md#reading)).
+- Every answer with a file MUST have the last three headers above, so that a browser that opens
+  it runs no script in the relay's origin.
+- A file it doesn't have is `not-found`. That MUST NOT be cached for more than a minute. A relay
+  MUST NOT look for it elsewhere.
 
 ### 2.1 Types
 
-A file that starts as this table says MUST have that `Content-Type`, and any other
-MUST have `application/octet-stream`:
+A file that starts as this table says MUST have that `Content-Type`, and any other MUST have
+`application/octet-stream`:
 
 | `Content-Type` | Starts with |
 | --- | --- |
@@ -108,12 +91,11 @@ MUST have `application/octet-stream`:
 | `application/zip` | `"PK" 03 04` |
 | `text/vtt` | `"WEBVTT"`, `EF BB BF "WEBVTT"` |
 
-- Two digits are a byte in hexadecimal, and what's in quotes is ASCII. `..` is any one
-  byte, and `…` any number of them, or none. All of it MUST be in the file's first 64 bytes.
+- Two digits are a byte in hexadecimal, and what's in quotes is ASCII. `..` is any one byte, and
+  `…` any number of them, or none. All of it MUST be in the file's first 64 bytes.
 - The first row that fits is the one.
 - A range of a file has the type of the whole.
-- **A kind's definition is `application/json`**, though its bytes don't show it
-  ([07 §4.1](07-relays.md#41-serving-definitions)).
+- A kind's definition is `application/json`, though its bytes don't show it.
 
 ## 3. Uploading
 
@@ -146,26 +128,18 @@ The body is the file, as it is: with `Content-Encoding` it's refused, with `415`
 | `restricted` | The relay doesn't let the identity upload |
 | `blocked` | The relay won't have this file |
 
-- **The relay MUST check the CID** before it answers `201`, or gives the file
-  to anyone.
-- A file may be empty.
-- **Clients SHOULD ask first** (§4), which costs a small request. A relay may
-  have the file already, and one that refuses an upload in the middle often
-  can't tell a browser why.
-- Clients SHOULD send `Content-Length`, and a relay MAY refuse an upload
-  without it, with `411`.
-- **What a token is good for is checked as the upload starts.** One that expires
-  before it's done is still good for it.
-- **The upload's `Content-Type` says only whether the relay takes it** (§7). The
-  relay keeps it for nothing else.
-- `type` is what the file is read as (§2.1), so it may not be what was sent.
-- `uploaded` is when the file was first kept for the identity.
+- **The relay MUST check the CID** before it answers `201`, or gives the file to anyone.
+- **Clients SHOULD ask first** (§4). One that refuses an upload in the middle often can't tell a
+  browser why.
+- Clients SHOULD send `Content-Length`, and a relay MAY refuse an upload without it, with `411`.
+- A token is checked as the upload starts. One that expires before it's done is still good for
+  it.
+- The upload's `Content-Type` says only whether the relay takes it (§7). `type` is what the file
+  is read as (§2.1).
 
 ## 4. Keeping files without sending them
 
-`POST /files` names files to keep, 1 to 1,000, and says which of them have to be
-sent. An app does it before it uploads, to put files on a second relay, and to
-publish a site of which few files changed:
+`POST /files` names files to keep, 1 to 1,000, and says which of them have to be sent:
 
 ```json keep-request
 {
@@ -200,26 +174,21 @@ It answers `200`, with every file in the order asked:
 | `missing` | The relay doesn't have it, and isn't getting it: upload it (§3) |
 | `refused` | It wouldn't take it, for the reason in `error`, whose `code` is as an upload's (§3) |
 
-- **It takes no more than the CID**, as anyone who knows that can read the file
-  already.
-- A file that is refused doesn't stop the others.
-- If the relay has the file, and it isn't of that `size`, it's `refused`, as
-  `invalid`.
+- **It takes no more than the CID**, as anyone who knows that can read the file already.
+- If the relay has the file, and it isn't of that `size`, it's `refused`, as `invalid`.
 - `missing` reserves nothing. The upload may still be refused.
 
 **Fetching.** A relay MAY ignore `from`. One that fetches:
 
-- MUST NOT connect to private or loopback addresses, after a redirect either,
-  nor to anything but `https`.
+- MUST NOT connect to private or loopback addresses, after a redirect either, nor to anything
+  but `https`.
 - MUST stop at `size`, and check the CID.
-- Tries each of `from` in order. If none has the file, it's `missing` when asked
-  for again.
-- MAY forget what it was getting when it restarts, so that it's `missing`.
+- Tries each of `from` in order. If none has the file, or it forgets when it restarts, it's
+  `missing` when asked for again.
 
 ## 5. Listing
 
-`GET /files` lists what the relay keeps for the identity that asks, the latest
-first:
+`GET /files` lists what the relay keeps for the identity that asks, the latest first:
 
 ```json file-list
 {
@@ -244,35 +213,25 @@ first:
 | `used` | Bytes of all that's kept for the identity, and maybe of what it deleted lately (§6) |
 | `quota` | The most the relay keeps for it. Absent: it doesn't say |
 
-- **Nobody can list another's files.** It needs a token, and the list is of its
-  `author`.
-- Its answers MUST have `Cache-Control: no-store`.
+Its answers MUST have `Cache-Control: no-store`.
 
 ## 6. Deleting
 
-`DELETE /files/<cid>` answers `204`, or `not-found` if the file isn't kept for
-the identity. Whoever else keeps it still does. Once nobody does, the relay
-SHOULD stop giving it to anyone.
+`DELETE /files/<cid>` answers `204`, or `not-found` if the file isn't kept for the identity.
+Whoever else keeps it still does. Once nobody does, the relay SHOULD stop giving it to anyone.
 
-**Whoever deleted a file can have it kept again for 30 days**, by asking for that (§4)
-without uploading it, as a thief may have deleted it with their key. So a relay MUST have
-the file until then, and SHOULD then drop it, unless someone keeps it.
+**Whoever deleted a file can have it kept again for 30 days**, by asking for that (§4), as a
+thief may have deleted it. So a relay MUST have the file until then, and SHOULD then drop it,
+unless someone keeps it.
 
-- To anyone else it's as if the relay hadn't got it: it's `not-found`, or `missing`.
-- It MAY count toward what the relay keeps for the identity until then, in `used` too
-  (§5).
-- An erasure ([04 §5.1](04-versions.md#51-deleting-everything)) that the relay takes ends
-  it: the relay MUST drop what its author had deleted, unless someone else keeps it. So who
-  wants all gone at once SHOULD delete the files, and then publish the erasure.
-- **Caches and other relays may still have it.** Clients SHOULD say so to
-  whoever deletes something, as with records
-  ([04 §5](04-versions.md#5-deletion)).
-- **Deleting a record doesn't delete its files**, and nor does an erasure
-  ([04 §5.1](04-versions.md#51-deleting-everything)). A client SHOULD delete
-  those that nothing else of the user's names, and with an erasure, all that §5
-  lists.
-- A relay MAY drop a file, or refuse one, for reasons of its own, such as the
-  law, and at once. It answers `not-found` to readers and `blocked` to uploaders.
+- To anyone else it's `not-found`, or `missing`.
+- It MAY count toward what the relay keeps for the identity until then.
+- An erasure ([04 §5.1](04-versions.md#51-deleting-everything)) that the relay takes ends it:
+  the relay MUST drop what its author had deleted, unless someone else keeps it.
+- **Deleting a record doesn't delete its files**, and nor does an erasure. A client SHOULD
+  delete those that nothing else of the user's names, and before an erasure, all that §5 lists.
+- A relay MAY drop a file, or refuse one, for reasons of its own, such as the law, and at once.
+  It answers `not-found` to readers and `blocked` to uploaders.
 
 ## 7. What it says of itself
 
@@ -294,9 +253,12 @@ A relay that stores files has a member `files` in its information document
 | `restricted` | Whether only those it lets in may upload | `false` |
 | `keep` | Days it keeps a file after it's uploaded, at least, or `"forever"` | `"forever"` |
 
-Which records it takes is in `publish`, as for any relay
-([10 §1.1](10-policy.md#11-which-records-it-takes)). One for files alone takes only
-key records, by which it checks tokens:
+Clients MUST ignore members of `files` that they don't know. Encrypted files are
+`application/octet-stream`, so a relay whose `types` don't have that takes none. After `keep`,
+uploading a file or keeping it again (§4) starts over.
+
+Which records it takes is in `publish`, as for any relay. One for files alone
+([07 §5.1](07-relays.md#51-relays-for-files-alone)) takes only key records:
 
 ```json info
 {
@@ -307,84 +269,51 @@ key records, by which it checks tokens:
 }
 ```
 
-- Such a relay leaves out most of what others do
-  ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
-- Between the two are others, such as one for files and profiles.
-- Clients MUST ignore members of `files` that they don't know.
-- **Encrypted files are `application/octet-stream`**
-  ([06 §3](06-encryption.md#3-encrypted-files)), so a relay whose `types` don't
-  have that takes none.
-- After `keep`, uploading a file or keeping it again (§4) starts over.
-
 ## 8. Who may upload
 
-A request that needs a token (§1) carries it as any to a relay does, and is refused
-in the same way ([09 §7](09-authentication.md#7-relays)). Without one, it gets
-`auth-required`. These are the operations
-([09 §8](09-authentication.md#8-operations)):
+A request that needs a token (§1) carries it as any to a relay does
+([09 §7](09-authentication.md#7-relays)), and may be challenged as any may. Without one, it gets
+`auth-required`.
 
-| Operation | Requests |
-| --- | --- |
-| `file-upload` | `PUT /files/<cid>`, `POST /files` |
-| `file-list` | `GET /files` |
-| `file-delete` | `DELETE /files/<cid>` |
-
-- **One token does for many files**, for up to 10 minutes: an album is one
-  signature.
-- **A token can be for one file**, bound to its request
-  ([09 §4](09-authentication.md#4-one-request)). The `cid` there is the one in
-  the path, unless the file is empty.
-- A file is its uploader's by the token's `author`, not its key, so it stays
-  theirs when they change keys.
-- **Challenges:** a relay MAY ask for one ([10 §2](10-policy.md#2-challenges)),
-  such as a page to pay on.
+- One token does for many files, or for one, bound to its request
+  ([09 §4](09-authentication.md#4-one-request)). The `cid` there is the one in the path, unless
+  the file is empty.
+- A file is its uploader's by the token's `author`, not its key, so it stays theirs when they
+  change keys.
 
 ## 9. What clients do
 
-**Files go to the user's homes** ([13 §1](13-homes.md#1-the-homes-record)): each file
-SHOULD be on every one that stores files, as its document says, and takes this one. One is
-enough to publish. To upload to them:
+**Files go to the user's homes** ([13 §1](13-homes.md#1-the-homes-record)): each file SHOULD be
+on every one that takes it. One is enough to publish. To upload to them:
 
-1. Ask the first to keep the file (§4), and upload it if it's `missing`. If it's
-   refused, go on to the next.
+1. Ask the first to keep the file (§4), and upload it if it's `missing`. If it's refused, go on
+   to the next.
 2. Publish the record, with the file's URL there: `<base URL>/files/<cid>`
    ([07 §1.2](07-relays.md#12-endpoints)).
-3. Ask each of the others to keep it, `from` the first, and upload it to those
-   that don't fetch it.
+3. Ask each of the others to keep it, `from` the first, and upload it to those that don't fetch
+   it.
 
-In that order, no reader finds a record whose file isn't there yet.
+- If none of a user's homes stores files, they upload where the app suggests, and the client
+  SHOULD offer to make that a home.
+- **Finding a file whose URL is dead:** ask the homes of the author of the record that names it,
+  in order, each at `/files/<cid>`.
+- **To move**, ask the new relay to keep all that the old one lists (§5), `from` the old one,
+  then publish the new `homes` record. Records still name the old URL, and readers find the file
+  by the new.
 
-- If none of a user's homes stores files, they upload where the app suggests, and the
-  client SHOULD offer to make that a home, if there's room for one.
-- **Finding a file whose URL is dead:** ask the homes of the author of the record that
-  names it, in order, each at `/files/<cid>`. One that
-  hasn't got it, or stores no files, says so at once. Not every home has every file: one may have been full, or not have taken
-  its type.
-- **To move**, ask the new relay to keep all that the old one lists (§5), `from`
-  the old one, then publish the new `homes` record. Records still name the old URL, and
-  readers find the file by the new. Do the same, without a new record, once a home
-  starts to store files.
-
-**Files in private messages** would tell the relay who sends them. A client
-SHOULD upload those of rooms ([Room](../kinds/room.md)) as an identity made for
-that relay ([10 §3](10-policy.md#3-identities-for-one-relay)), if the relay lets it. It MAY
-make that identity's keys from a secret that `derive` gives it
-([14 §3.5](14-signers.md#35-derive)), so that the user's other devices, with the
-same app, can list and delete the files.
+**Files in private messages** would tell the relay who sends them. A client SHOULD upload those
+of rooms ([Room](../kinds/room.md)) as an identity made for that relay
+([10 §3](10-policy.md#3-identities-for-one-relay)), if the relay lets it. It MAY make that
+identity's keys from a secret that `derive` gives it ([14 §3.5](14-signers.md#35-derive)), so
+that the user's other devices can list and delete the files.
 
 ## 10. Security considerations
 
-- **A relay can't change a file unnoticed**, but only if the reader checks its
-  CID. That takes the whole file: part of a video can't be checked by itself,
-  unless it's encrypted, where each chunk is
-  ([06 §3](06-encryption.md#3-encrypted-files)).
-- **It sees who reads what**: network addresses, and which files are fetched
-  together. Clients SHOULD NOT send it a `Referer`.
-- **It's asked to fetch URLs that strangers give** (§4), so where it may connect
-  matters, and how much it fetches at once for one identity.
-- **Anyone can read all it has**, if they know the CID. A CID can't be guessed,
-  but whoever has the same file knows it, and can ask with `HEAD` whether the
-  relay has it. An encrypted file has a secret of its own, so nobody else has
-  the same.
-- **A stolen signing key** can delete files, if it may sign `auth` records for
-  the relay. An app that only uploads SHOULD ask for `file-upload` alone.
+- **A relay can't change a file unnoticed**, but only if the reader checks its CID. That takes
+  the whole file, unless it's encrypted.
+- **It sees who reads what**: network addresses, and which files are fetched together. Clients
+  SHOULD NOT send it a `Referer`.
+- **Anyone can read all it has**, if they know the CID. Whoever has the same file knows it, and
+  can ask with `HEAD` whether the relay has it.
+- **A stolen signing key** can delete files, if it may sign `auth` records for the relay. An app
+  that only uploads SHOULD ask for `file-upload` alone.
