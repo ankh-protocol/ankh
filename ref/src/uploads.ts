@@ -2,10 +2,9 @@
 // definition is one too (07 §4.1). The bytes and who keeps them are the relay's (../../relay/).
 
 import { operationKind } from './auth.ts';
-import { fail, isCid, isObject, isWellFormedCid } from './codec.ts';
+import { cidHash, fail, hex, isCid, isObject, isWellFormedCid } from './codec.ts';
 import type { ErrorCode } from './http.ts';
 import { compilePattern } from './iregexp.ts';
-import { MIRROR_PATTERN } from './kinds.ts';
 
 /** The operations on files (14 §8). */
 export const FILE_OPERATIONS = {
@@ -45,7 +44,8 @@ export interface KeepRequest {
 /** What became of one file of a request to keep it (14 §4). */
 export type KeepState = { cid: string; state: 'kept' | 'fetching' | 'missing' } | { cid: string; state: 'refused'; error: { code: ErrorCode } };
 
-const MIRROR = compilePattern(MIRROR_PATTERN);
+/** 14 §4: a URL with one `{sha256}` or `{cid}` in it, after the host. */
+const TEMPLATE = compilePattern('https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*');
 const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
 /** A media type, or all of one top-level type. */
 const TYPES = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/(\*|[a-z0-9][a-z0-9!#$&^_.+-]*)$/;
@@ -97,6 +97,13 @@ export function checkFileCid(cid: unknown): asserts cid is string {
   if (!isCid(cid)) fail('unsupported', 'a file is named by a CID of raw and sha2-256');
 }
 
+/** Where the file with this CID is, by one of the URLs that `from` has (14 §4). */
+export function fileUrl(template: string, cid: string): string {
+  if (!TEMPLATE.matches(template)) fail('invalid', 'from: must be an https URL with one {sha256} or {cid}');
+  if (!isCid(cid)) fail('unsupported', 'cid: not of a type this version supports');
+  return template.replace('{sha256}', hex(cidHash(cid))).replace('{cid}', cid);
+}
+
 /** Read the body of `POST /files` (14 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */
 export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): KeepRequest {
   if (!isObject(body)) fail('invalid', 'a request to keep files is an object with files');
@@ -114,7 +121,7 @@ export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): 
     for (const u of from) {
       // On loopback, only for trying a relay out.
       const url = o.loopback && typeof u === 'string' ? u.replace(/^http:/, 'https:') : u;
-      if (typeof url !== 'string' || url.length > 2048 || !MIRROR.matches(url)) fail('invalid', 'from: each is an https URL with one {sha256} or {cid}');
+      if (typeof url !== 'string' || url.length > 2048 || !TEMPLATE.matches(url)) fail('invalid', 'from: each is an https URL with one {sha256} or {cid}');
     }
   }
   return body as unknown as KeepRequest;

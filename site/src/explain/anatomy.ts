@@ -63,8 +63,6 @@ function identity(text: string): Part[] | undefined {
 /** What a link's parameters say (02 §5.3), and those of a kind's own. */
 const LINK_PARAMETERS: Record<string, [string, string]> = {
   relay: ['A relay to find it on, by its URL. There may be up to four.', '02 §5.3'],
-  path: ['Which page of the site.', 'kinds/site.md#links'],
-  digest: ['Which manifest it has to be, whatever the tag names now.', 'kinds/container-image.md#naming-an-image'],
 };
 
 /** A link (02 §5.3): a URI, or a person's DID after `ankh:`, and its parameters. */

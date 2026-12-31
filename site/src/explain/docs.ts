@@ -193,14 +193,9 @@ function read(root: string): Docs {
     if (parent === 'facets' || parent === 'facet') return table('kinds/fields.md', 'facets')?.get(name);
     if (parent === 'feature') return own(FEATURES[name], 'kinds/fields.md#facets');
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
-    if (kind === 'site' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the site’s files.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/site.md#fields') ?? table('kinds/site.md', 'the-manifest')?.get(name);
-    if (kind === 'container-image' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the image’s layers, or an image for each platform.', size: 'The manifest’s size in bytes, exactly.', type: 'What sort of manifest it is, as a media type.' }[name], 'kinds/container-image.md#the-manifest');
     if (parent === 'bookmark') return table('kinds/private-bookmark.md', 'what-is-in-it')?.get(name);
     if (kind === 'draft' && parent === 'draft') return table('kinds/draft.md', 'what-is-in-it')?.get(name);
     if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);
-    if (parent === 'builds') return table('kinds/app.md', 'builds')?.get(name);
-    if (parent === 'opens') return table('kinds/app.md', 'opening-records')?.get(name);
-    if (parent === 'files') return table(kind === 'site' ? 'kinds/site.md' : 'kinds/app-release.md', kind === 'site' ? 'the-manifest' : 'files')?.get(name);
     if (name === 'variant') return own('Which it is: an `image`, a `video`, an `audio` or a `file`.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'language') return own('The language it’s in, as a BCP 47 tag.', 'kinds/media.md#what-a-record-says-of-a-file');
     if (name === 'name' && /^emojis?$/.test(parent)) return own('What to call it: letters, digits, `_` and `-`.', 'kinds/media.md#custom-emoji');

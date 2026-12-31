@@ -19,7 +19,7 @@ export type Schema = {
   $ref?: string;
   title?: string;
   description?: string;
-  /** The section that defines it, as `02 §2.1` or `kinds/site.md#the-manifest`. */
+  /** The section that defines it, as `02 §2.1` or `kinds/media.md#custom-emoji`. */
   at?: string;
   type?: string | string[];
   const?: string | number | boolean;
@@ -1069,31 +1069,6 @@ const OTHERS: Record<string, Schema> = {
     ),
     description: 'Nostr’s signed object, as NIP-01 defines it.',
     at: '12 §3.9',
-  },
-  'site-manifest': {
-    title: 'Site manifest',
-    ...obj(
-      {
-        files: say(
-          map(
-            obj(
-              {
-                cid: say(ref('cid'), 'The CID of its bytes.', 'kinds/site.md#the-manifest'),
-                size: say(int, 'How many bytes it has, exactly.', 'kinds/site.md#the-manifest'),
-                type: say({ type: 'string', maxLength: 255 }, 'Its media type.', 'kinds/site.md#the-manifest'),
-              },
-              { open: true, description: 'A file, by its path on the site.', at: 'kinds/site.md#the-manifest' },
-            ),
-            { minProperties: 1 },
-          ),
-          'The site’s files, by path.',
-          'kinds/site.md#the-manifest',
-        ),
-      },
-      { open: true },
-    ),
-    description: 'Every file of a website, which a `site` record names by its hash.',
-    at: 'kinds/site.md#the-manifest',
   },
 };
 

@@ -30,7 +30,6 @@ import {
   PROFILE_KIND,
   REACTION_KIND,
   REPOST_KIND,
-  SITE_KIND,
   CONNECTION_MESSAGE_KIND,
   CONNECTION_REQUEST_KIND,
   MESSAGE_KIND,
@@ -89,7 +88,6 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(COMMENT_KIND, 'bafkreidn2kwgyztgvzd3jfxtkk6uxm3hwop6lx7hxrh4utxrutdq4odiga');
   assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');
   assert.equal(REPOST_KIND, 'bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa');
-  assert.equal(SITE_KIND, 'bafkreiaxforb7t4zmzlichdnv5ixkb2hl2ldfq76fdcxba47towfurocf4');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
   assert.equal(ARTICLE_KIND, 'bafkreiazvd2zwkcfvugd3hudv5kmccncwnonsaf7hzatj63j4i4nbbxn3a');
   assert.equal(TOPIC_FOLLOW_KIND, 'bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y');

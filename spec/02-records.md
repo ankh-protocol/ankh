@@ -184,11 +184,11 @@ kind may require it, forbid it or limit how late it is
 ### 2.9 `client`
 
 ```json record
-"client": "ankh:did:key:uoCQ1CJy…dKsw/<app>/lantern"
+"client": "ankh:did:key:uoCQQb8w…k2lQ/<profile>/"
 ```
 
 **The app that made this version**, by the address of a record that says what it
-is, such as an [App](../kinds/app.md). Queries find what an app made by it, and a
+is, such as the [Profile](../kinds/profile.md) of an identity of the app's own. Queries find what an app made by it, and a
 limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
 
 - **It's the app's own claim.** Any app can name any other, so clients MUST NOT
@@ -550,7 +550,7 @@ ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com/
 - **They are hints.** A client checks what it gets from them as from any relay, and MUST NOT
   connect to them until the user opens the link.
 - A kind may give its links parameters of its own, such as a page of a
-  [Site](../kinds/site.md#links).
+  website.
 
 ## 6. Records by nobody
 

@@ -109,8 +109,7 @@ domain can say whose a name is, as NIP-05's does, and whoever reads it checks th
 says the same. What's open is which file: one of Ankh's own is simple, but nothing else reads it.
 [`did:web`](https://w3c-ccg.github.io/did-method-web/) is a standard that others use, and could
 say where someone's homes are, but its document can say much more, which clients would have to
-ignore. Names also want a short way to be written in a link, for images
-([Naming an image](../kinds/container-image.md#naming-an-image)) and for people.
+ignore. Names also want a short way to be written in a link.
 
 ### Finding someone's homes
 
@@ -124,27 +123,9 @@ way to look it up that no one runs, such as a hash table shared by relays?
   the IETF's, which may still change. The reference relay doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
-- **Large layers** of a [Container image](../kinds/container-image.md#pushing) are one file
-  each, so they need a relay that takes them, and its information document is the only way to find out.
 - Who pays: a relay may ask for a challenge
   ([10 §2](../spec/10-policy.md#2-challenges)), but its information document can't say what storage
   costs before that.
-
-### Container images
-
-- **Pulling by programs that run containers.** They speak only to registries. A small one
-  on the user's own machine could look up the record and get the files from relays, so that
-  `podman run` and compose files work with an image's name. Such a name can't hold an
-  identity as it's written, as it has to be in lowercase.
-
-### Private work
-
-Container images and sites are public. A private one needs a record that
-only some can read, whose files are encrypted ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
-Who they are changes, so it takes what [rooms](../kinds/room.md) or communities (below)
-have: a secret that its members share, and a new one when someone leaves. A layer of an
-image that is encrypted has another digest, so the record would have to say which file is
-which.
 
 ### Messages
 

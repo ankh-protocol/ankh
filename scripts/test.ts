@@ -21,7 +21,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(ROOT);
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
 
-const PACKAGES = ['ref', 'relay', 'push', 'containers', 'site'];
+const PACKAGES = ['ref', 'relay', 'push', 'site'];
 const GIT_DIR = git('rev-parse', '--path-format=absolute', '--git-common-dir').trim();
 const PASSED = join(GIT_DIR, 'ankh-passed');
 /** The keys and signatures that ref/test/helpers.ts keeps, and the code that Node has compiled. */

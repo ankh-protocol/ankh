@@ -479,7 +479,7 @@ the authors of what matches, each once, but for `did:null:null`. Here, who poste
 with an app on one day:
 
 ```json count-query
-{ "where": { "kind": "<post>", "client": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern",
+{ "where": { "kind": "<post>", "client": "ankh:did:key:uoCQQb8w…k2lQ/<profile>/",
              "updated": { "$gte": "2026-12-27T00:00:00.000Z", "$lt": "2026-12-28T00:00:00.000Z" } },
   "versions": "all", "distinct": "author" }
 ```

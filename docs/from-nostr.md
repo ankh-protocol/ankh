@@ -152,15 +152,9 @@ Named by their definition's hash: no registry
 | `10003`, `30003` (NIP-51) | a `private-bookmark` ([Private bookmark](../kinds/private-bookmark.md)) for each item, encrypted or not, with a set's `title` as `folder`. Only its author can read them, so only they can carry them over | random |
 | `10015` (NIP-51) | `topic-follow` ([Topic follow](../kinds/topic-follow.md)), one for each `t` tag, which only its author and their relays see | random |
 | `30030` (NIP-30, NIP-51) | `emoji-pack` ([Emoji pack](../kinds/emoji-pack.md)). A bridge fetches each picture, for its hash and size, and splits a set of more than 200 | its `d` tag, if it has only the characters allowed |
-| NIP-51's other lists, such as pinned notes, sets of people, emoji packs in use and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34) | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
+| NIP-51's other lists, such as pinned notes, sets of people, emoji packs in use and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
 | `9734`, `9735` (NIP-57) | `tip` ([Tip](../kinds/tip.md)), by whoever paid, by any means. There's no receipt: clients look for the payment | regular |
 | `9321` (NIP-61) | `tip`, its `method` `cashu`. The token itself goes to its recipient in private | regular |
-| `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `mirrors`, with `/{sha256}` added; `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
-| `5128` | none: a manifest's CID names a version for good ([Publishing](../kinds/site.md#publishing)) | |
-| `32267` (NIP-82) | `app` ([App](../kinds/app.md)): `image` as `media`, `t` as `topics`, `repository` as `source`; `f`, with the types of its assets, as `builds` | a name: its `d` tag has periods |
-| `30063`, with its `3063`s (NIP-82) | one `app-release` ([App release](../kinds/app-release.md)): its assets are `files`, `c` is `channel`, with `main` as `stable`, and `f` is `os` and `arches`. `supported_nip` is the app's `opens`; `min_allowed_version` is `state` `withdrawn` on each version before it | made from its app and version |
-| `31990` (NIP-89) | the same `app`: `k` tags and URLs are its `opens`. A `url` ends where the URI goes, so one with more after `<bech32>` can't be carried over | a name |
-| `31989` (NIP-89) | a `reaction` to the app ([Opening records](../kinds/app.md#opening-records)) | made from its subject |
 
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works

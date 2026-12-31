@@ -309,7 +309,7 @@ const REACTION_EMOJIS: Type = { ...EMOJIS, max: 16 };
 /** kinds/media.md: any other picture: a banner, a video's poster, or a post's image, with a larger copy to open. */
 const image = (secrecy: Secrecy): Type => picture(secrecy, MAX_IMAGE_BYTES, { full: copyOf(secrecy, 'image') });
 
-/** kinds/media.md: the media type of a file of any type, a site's among them (kinds/site.md#the-manifest). */
+/** kinds/media.md: the media type of a file of any type. */
 export const FILE_TYPE_PATTERN = '[a-z0-9!#$&^_.+\\-]+/[a-z0-9!#$&^_.+\\-]+';
 
 /** kinds/media.md: a file attached to a post, an image, a video, a sound or any other file, its `variant` saying which. */
@@ -402,33 +402,6 @@ export const HOMES_DEFINITION: Definition = {
       relays: { type: 'array', of: { type: 'url', max: 512 }, min: 1, max: 3, unique: true },
     },
     required: ['relays'],
-  },
-};
-
-/** kinds/site.md#mirrors: a URL with one `{sha256}` or `{cid}` in it, after the host. */
-export const MIRROR_PATTERN = 'https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*';
-
-/** kinds/site.md: a static website, whose manifest lists its files (see sites.ts). */
-export const SITE_DEFINITION: Definition = {
-  name: 'site',
-  slot: { type: 'string', max: 64, pattern: '([a-z0-9]+(-[a-z0-9]+)*)?' },
-  types: { avatar: avatar('public') },
-  body: {
-    type: 'object',
-    fields: {
-      manifest: {
-        type: 'object',
-        fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 } },
-        required: ['cid', 'size'],
-      },
-      mirrors: { type: 'array', of: { type: 'string', max: 2048, pattern: MIRROR_PATTERN }, min: 1, max: 8, unique: true },
-      title: { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] },
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      icon: { type: 'ref', to: 'avatar' },
-      source: { type: 'url', max: 2048 },
-      copiedFrom: { type: 'url', max: 2048, index: ['exact'] },
-    },
-    required: ['manifest', 'mirrors'],
   },
 };
 
@@ -588,90 +561,6 @@ export const PROFILE_DEFINITION: Definition = {
       location: { type: 'string', max: 128 },
       labels: LABELS,
     },
-  },
-};
-
-/** kinds/app.md#builds: what a build of an app runs on: a system, processors, and by its media type, what opens it. */
-const BUILD: Record<string, Type> = {
-  type: { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN, index: ['exact'] },
-  os: { type: 'string', max: 32, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
-  arches: { type: 'array', of: { type: 'string', max: 32, pattern: '[a-z0-9]+(_[a-z0-9]+)*' }, min: 1, max: 8, unique: true, index: ['exact'] },
-};
-
-/** kinds/app.md: a program people use, what it runs on, and which kinds it opens. */
-export const APP_DEFINITION: Definition = {
-  name: 'app',
-  slot: { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
-  types: { avatar: avatar('public'), image: image('public'), media: media('public') },
-  body: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] },
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      content: { type: 'string', max: 100000, index: ['text'] },
-      icon: { type: 'ref', to: 'avatar' },
-      media: { type: 'array', of: { type: 'ref', to: 'media' }, max: 20 },
-      topics: TOPICS,
-      labels: LABELS,
-      url: { type: 'url', max: 2048 },
-      source: { type: 'url', max: 2048 },
-      license: { type: 'string', min: 1, max: 256, index: ['exact'] },
-      builds: { type: 'array', of: { type: 'object', fields: BUILD, required: ['type'] }, min: 1, max: 64, unique: true },
-      opens: {
-        type: 'array',
-        of: {
-          type: 'object',
-          fields: {
-            kinds: { type: 'array', of: { type: 'cid' }, min: 1, max: 64, unique: true, index: ['exact'] },
-            url: { type: 'url', max: 2048 },
-          },
-          required: ['kinds', 'url'],
-        },
-        min: 1,
-        max: 16,
-      },
-    },
-    required: ['name'],
-  },
-};
-
-/** kinds/app-release.md: one version of an app, with its files. One whose `state` is `withdrawn` stays so. */
-export const APP_RELEASE_DEFINITION: Definition = {
-  name: 'app-release',
-  slot: { type: 'cid', from: ['body.app', 'body.version'] },
-  body: {
-    type: 'object',
-    fields: {
-      app: { type: 'address', index: ['exact'] },
-      version: { type: 'string', max: 64, pattern: '[0-9A-Za-z]+([.+_\\-][0-9A-Za-z]+)*', index: ['exact'] },
-      channel: { type: 'string', max: 64, pattern: '[a-z0-9]+([.\\-][a-z0-9]+)*', index: ['exact'] },
-      content: { type: 'string', max: 100000, index: ['text'] },
-      state: { type: 'string', values: ['withdrawn'], ratchet: true, index: ['exact'] },
-      commit: { type: 'string', pattern: '[0-9a-f]{40}|[0-9a-f]{64}', index: ['exact'] },
-      files: {
-        type: 'array',
-        of: {
-          type: 'object',
-          fields: {
-            name: { type: 'string', min: 1, max: 255 },
-            title: { type: 'string', min: 1, max: 128 },
-            url: { type: 'url', max: 2048 },
-            cid: { type: 'cid', index: ['exact'] },
-            size: { type: 'integer', min: 1 },
-            ...BUILD,
-            minOs: { type: 'string', min: 1, max: 64 },
-            appId: { type: 'string', min: 1, max: 256, index: ['exact'] },
-            versionCode: { type: 'integer' },
-            certificates: { type: 'array', of: { type: 'cid' }, min: 1, max: 8, unique: true },
-          },
-          required: ['name', 'url', 'cid', 'size', 'type'],
-        },
-        min: 1,
-        max: 64,
-        unique: true,
-      },
-    },
-    required: ['app', 'version', 'channel', 'files'],
   },
 };
 
@@ -1108,41 +997,6 @@ export const MESSAGE_REACTION_DEFINITION: Definition = {
   },
 };
 
-/** kinds/site.md#mirrors: where files are, by their hashes. */
-const MIRRORS: Type = { type: 'array', of: { type: 'string', max: 2048, pattern: MIRROR_PATTERN }, min: 1, max: 8, unique: true };
-
-/** kinds/container-image.md: an image's name and its tag, as OCI's registries have them. */
-export const IMAGE_NAME_PATTERN = '[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*';
-export const MAX_IMAGE_NAME = 128;
-export const IMAGE_TAG_PATTERN = '[A-Za-z0-9_][A-Za-z0-9_.\\-]*';
-export const MAX_IMAGE_TAG = 128;
-
-/** kinds/container-image.md: what a name and tag of a container's image stand for: a manifest of OCI's (see containers.ts). */
-export const CONTAINER_IMAGE_DEFINITION: Definition = {
-  name: 'container-image',
-  slot: { type: 'cid', from: ['body.name', 'body.tag'] },
-  body: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', max: MAX_IMAGE_NAME, pattern: IMAGE_NAME_PATTERN, index: ['exact', 'autocomplete'] },
-      tag: { type: 'string', max: MAX_IMAGE_TAG, pattern: IMAGE_TAG_PATTERN, index: ['exact'] },
-      manifest: {
-        type: 'object',
-        fields: {
-          cid: { type: 'cid', index: ['exact'] },
-          size: { type: 'integer', min: 1 },
-          type: { type: 'string', max: 255, pattern: FILE_TYPE_PATTERN },
-        },
-        required: ['cid', 'size', 'type'],
-      },
-      mirrors: MIRRORS,
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      source: { type: 'url', max: 2048, index: ['exact'] },
-    },
-    required: ['name', 'tag', 'manifest', 'mirrors'],
-  },
-};
-
 /** 03 §2: a kind's id, the CID of its definition. */
 export function kindOf(definition: Definition): string {
   return cidOf(definition as unknown as Record<string, unknown>);
@@ -1180,10 +1034,6 @@ export const ROOM_KIND = kindOf(ROOM_DEFINITION);
 export const ROOM_RECORD_KIND = kindOf(ROOM_RECORD_DEFINITION);
 export const MESSAGE_KIND = kindOf(MESSAGE_DEFINITION);
 export const MESSAGE_REACTION_KIND = kindOf(MESSAGE_REACTION_DEFINITION);
-export const SITE_KIND = kindOf(SITE_DEFINITION);
-export const APP_KIND = kindOf(APP_DEFINITION);
-export const APP_RELEASE_KIND = kindOf(APP_RELEASE_DEFINITION);
-export const CONTAINER_IMAGE_KIND = kindOf(CONTAINER_IMAGE_DEFINITION);
 export const CONNECTION_MESSAGE_KIND = kindOf(CONNECTION_MESSAGE_DEFINITION);
 export const CONNECTION_REQUEST_KIND = kindOf(CONNECTION_REQUEST_DEFINITION);
 
@@ -1222,10 +1072,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'message-reaction': MESSAGE_REACTION_DEFINITION,
   'room-record': ROOM_RECORD_DEFINITION,
   wrap: WRAP_DEFINITION,
-  app: APP_DEFINITION,
-  'app-release': APP_RELEASE_DEFINITION,
-  site: SITE_DEFINITION,
-  'container-image': CONTAINER_IMAGE_DEFINITION,
   'connection-message': CONNECTION_MESSAGE_DEFINITION,
   'connection-request': CONNECTION_REQUEST_DEFINITION,
 };

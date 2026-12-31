@@ -16,4 +16,3 @@ import './signer';
 import './push';
 import './files';
 import './walkthrough';
-import './site';

@@ -561,8 +561,6 @@ Rejected:
 - Its protocol beside it, as NIP-48 has. A URI is enough to compare, and to open.
 - A signature by the original, or by its author. Most networks have none to give.
   Who has an account elsewhere is for a [Linked account](../kinds/linked-account.md) to say.
-- `copiedFrom`, which a [Site](../kinds/site.md) has, for this too. That's what a thing began
-  as a copy of, and it's its own thing since.
 
 ### An app is named by its address
 
@@ -582,7 +580,7 @@ nothing else** ([02 §2.9](../spec/02-records.md#29-client)).
 
 The costs: it shows everyone which apps someone uses, so people can turn it off;
 a client fetches an app's record once to show its name; and an app that hasn't
-published one can't be named.
+published one, such as a profile of its own, can't be named.
 
 Rejected:
 
@@ -2620,8 +2618,7 @@ Rejected:
   in, which queries join. Its members' records stay theirs.
 
 The costs: a room takes up to 64 people, and nobody can search one but its members' own
-apps. Larger communities are [to do](todo.md#communities), and so are private
-sites and container images ([to do](todo.md#private-work)). They can be kinds, on what rooms
+apps. Larger communities are [to do](todo.md#communities). They can be kinds, on what rooms
 use, with nothing new of relays.
 
 Rejected:
@@ -3016,8 +3013,7 @@ hashes, on servers that don't matter, each as good as another.
 - Its endpoints came one by one, and overlap: `/upload`, `/mirror`, `/media` and
   `/<sha256>` all take files. Here a file has one URL, for reading, uploading and
   deleting alike.
-- Reading a site or a file from Blossom still works
-  ([Mirrors](../kinds/site.md#mirrors)), as a CID has the hash in it.
+- Reading a file from Blossom still works, as a CID has the hash in it.
 
 It's in the specification, not left to each app, as people should be able to
 change apps and still upload where they did.
@@ -3913,201 +3909,6 @@ many write, from their addresses.
 **Deleting off relays takes an identity made for the room**, since only an author
 or a deleter may, and nobody is the author. It's optional: it costs a key
 record, and tells the relay which records are one person's.
-
-### A site names a manifest
-
-**A site's record names a manifest by CID; the manifest, a file like the
-rest, lists the site's files** ([Site](../kinds/site.md)). Nostr's NIP-5A
-lists them in the event.
-
-- A file takes about 140 bytes to list, so a 64 KiB record, the most relays
-  take by default, holds fewer than 500. Documentation and games have more. A
-  manifest can list 100,000, and the record stays under 2 KB.
-- Relays keep and send only the record. Listing someone's sites, or searching
-  them, fetches no file lists.
-- The CID of the manifest names all of a version. NIP-5A needs an aggregate
-  hash for that, and a third kind for snapshots.
-- Canonical JSON, so the same files give the same CID whoever publishes them,
-  and copies are found by one query.
-- Definitions can't describe it: a `map`'s names are camelCase, which paths
-  aren't. As an array, a path could be given twice.
-
-**A site says once where its files are, by hash; other files have a `url`
-each** ([Mirrors](../kinds/site.md#mirrors)).
-
-- A URL for each file would add about 100 bytes to its 140 in the manifest, and
-  moving the site would change the manifest, and so its CID, though no file had
-  changed.
-- Other records name a few files, and a `url` can be anywhere: a release on
-  GitHub, an emoji on a server that knows nothing of hashes. The `cid` beside
-  it lets a client look elsewhere when it's dead.
-- A template, not a base URL, as relays and IPFS have CIDs in different
-  places, and Blossom goes by hex. All work as they are, and so does a plain
-  directory or bucket of files. `{cid}` will
-  do for any later hash function.
-- Two variables and no more of RFC 6570, so filling one in is replacing a
-  string. Not in the host, as each file would then need a connection of its own.
-- `mirrors`, as each has the same files, and any of them will do. `servers`
-  could be of anything, and a plain directory or a gateway isn't much of a
-  *server*. There's no original: the manifest's CID says what the files
-  are, wherever they're from.
-
-Rejected: a list of relays in every record, in place of `url`. A post with one
-picture gains nothing, a borrowed emoji has to be copied or its server listed
-and tried for every file, and no definition can require the list only where
-there are files.
-
-**Each file has a size and a type.**
-
-- With its size, a reader knows what a file costs, and when to stop reading.
-- With its type, a file is what the author says, not what its server or its
-  extension suggests. Servers often guess, or don't know. `/about` can be
-  a page, with no `.html`.
-
-**Unknown paths are answered by `_redirects`**, as on IPFS
-([Redirects](../kinds/site.md#redirects)), not by a file named `404.html`,
-as in NIP-5A.
-
-- Sites that route in the browser would copy `index.html` to `404.html`, and
-  every page would be served as an error. `/* /index.html 200` says what they
-  mean.
-- Moved pages can redirect, so links to them last.
-- The format is Netlify's, which site builders already write, and IPFS has
-  specified the part that needs no server. A site with one works on both.
-- It is a file, so a manifest only lists files, and the rules can grow without
-  a change to it.
-- What IPFS's document leaves open, how paths are decoded and what `*` matches,
-  is as its gateways do it. Where we are stricter: what a rule matched is
-  encoded in `to`, and can't turn a path into another site's address, as
-  `//evil.example` would; and a rule that could never work is an error.
-
-Rejected: a `fallback` member in the manifest, which does one of these things
-and would need another member for each of the others.
-
-**One origin per address**, not per author, since an author's sites may hold
-others' code, and not per version, since an update would lose what readers
-saved.
-
-The cost: one more fetch before the first page, kept for good once made; and
-relays can't check a manifest, so readers do.
-
-Rejected: files listed in the record, or there when few and in a manifest when
-many, which is two ways to do one thing; a directory tree as in IPFS, which
-takes a fetch per directory; an archive of the whole site, which can't be
-fetched or reused in part; and naming the first of a line of copies as well as
-the last, as NIP-5A's `A` does, since following `copiedFrom` finds it.
-
-### An app is described once
-
-**One `app` record says what an app is, what it runs on and which kinds it
-opens** ([App](../kinds/app.md)). Nostr has two kinds for it: NIP-89's, of apps
-that open events, and NIP-82's, of apps to install. An app that is both is
-described twice, by records that don't know of each other.
-
-- **`opens` is a prefix**, to which the URI is added, not a template. Every
-  thing on Ankh has one URI, so there's no form to choose, as between `nevent`
-  and `nprofile`, and nothing to replace.
-- The kinds an app opens say what it supports better than a list of documents.
-- Recommending an app is a reaction to it. NIP-89's recommendation is one record
-  for each kind, that lists apps, so liking an app takes many, and two
-  devices that change one undo each other.
-- **`builds` repeats what the releases have**, on purpose. A store for one
-  sort of package would otherwise read every release of every app to find those
-  it can offer. If the two disagree, a store lists an app that it has nothing
-  of, and no more harm is done.
-- The system and the processor are two members, each with one name for a thing.
-  NIP-82 has one for both, so what runs on every Linux lists them all, and one
-  processor is `aarch64`, `arm64` or `arm64-v8a`.
-
-### A release has its files in it
-
-**One `app-release` record has the notes and every file of a version**
-([App release](../kinds/app-release.md)). NIP-82 has a record for each file, which the
-release names by id.
-
-- Nobody asks for one file without its release, and a file means nothing
-  without one. Apart, a reader makes two requests and checks a signature for
-  each, and a relay can hold some of a version and not the rest.
-- A file takes about 400 bytes, so a release of 64 fits in the 64 KiB that
-  relays take by default.
-- A file has one `url`, and no `mirrors`: its `cid` finds any other copy, on
-  its author's homes first. A container's image is many files, but
-  its manifest names them all, by hash, so they're found the same way.
-- What's to be trusted of a file, such as that someone built the same one, can
-  be said of its `cid`, which stays as it is wherever the file is listed.
-
-**A release can be edited, but its files can't.** Notes have mistakes, and a
-build for one system is often ready after the others. NIP-82's can be edited
-too, but there an edit changes the only date, so nothing tells an old release
-corrected from a new one. Here `published` stays, and orders them.
-
-**The latest is by date, in a channel, not by version.** Versions are written in
-too many ways to compare: is `1.0-hotfix` before `1.0` or after? A rule for it
-would have to be the same in every client, and a relay couldn't sort by it. The
-cost: fixes to an old version need a channel of their own.
-
-**The slot is made from the app and version**, so a version can't be released
-twice, or at an address that says another.
-
-**Only the app's author releases it.** The app's address then says whom to
-trust, and an updater needs nothing else. People who work on an app together,
-and the machines that build it, have keys limited to its releases, so there's no
-list of maintainers to look up, or to get wrong.
-
-**A bad release is `withdrawn`**, each by itself, not all before some version,
-since versions aren't compared. It stays so (`ratchet`): a machine that builds
-releases has a key that could otherwise bring back a harmful one, and people who
-were told to stop using it would be told it's fine. The cost: one withdrawn by
-mistake needs a new version.
-
-The cost: relays can't check that a release is by its app's author, as a
-definition relates no field to another, so readers do.
-
-Rejected: a regular record, which can't be corrected; a release of a repository,
-not of an app, as many apps have none that is public, and some repositories have
-several; and only packages that need nothing else, as NIP-82 has it, since a
-`.deb` is what people want on Debian.
-
-### A container image's files stay as they are
-
-**A `container-image` record says what a name and tag stand for, and names OCI's own
-manifest** ([Container image](../kinds/container-image.md)). The manifest and layers are
-uploaded without a change.
-
-- OCI already does what a [Site](../kinds/site.md)'s manifest does: a small file names
-  the rest, by SHA-256. A digest and a CID are the same hash, so nothing has to say which
-  file on a server is which layer. A manifest of our own would say it all twice.
-- Digests stay what they are elsewhere, so an image can come from a registry, or go
-  to one, and whoever has written down its digest can still check it.
-- A registry is what OCI needs only to say which manifest a tag is, and to hold files. A
-  signed record does the first, and any relay that stores files the second. The registry's word for
-  a tag has no signature, so tools add some of their own, and people have to know whose
-  to expect. Here it's the author's, as with anything else.
-
-**Each tag is a record**, not each image with a list of its tags. Machines that push
-several at once don't wait for each other, an image can have any number of them, and
-a query finds one by its name, or all, by date.
-
-**The slot is made from the name and tag**, as a release's from its app and version. One
-that people can read, such as `lantern:1.4.0`, could disagree with the body, and names
-are longer with their `/`s than a slot in a link should be.
-
-**The manifest's `type` is in the record**, as OCI's own descriptors have it, since
-a manifest needn't say what it is, and one that can be read in two ways could show a
-scanner another image than the one that runs
-([CVE-2021-41190](https://github.com/opencontainers/distribution-spec/security/advisories/GHSA-mc8v-mgrf-8f4m)).
-
-**A digest goes in a link**, as a parameter of the kind's own. A record can't say it for
-whoever runs the image, as it's they who choose to stay with what they've tried. And an
-address and its digest are then one text to copy, which any app that opens links can read.
-
-The costs: a layer is one file, so a server that takes only small ones can't have the
-image; and programs that run containers can't pull from a relay by themselves.
-
-Rejected: layers cut into pieces that every relay takes, since the digest is of
-the whole, so a second list would be needed, and a program to join them; a registry's
-API on every relay, which would have to know about tags, and so read records, and be
-trusted to say what they name; and an image as the files of a release alone, as many images are of no app, and `latest` is no version.
 
 ## Sizes
 

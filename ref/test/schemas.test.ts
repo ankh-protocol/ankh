@@ -52,7 +52,6 @@ test('what the vectors have as valid matches', () => {
   const push = vectors('push');
   for (const r of push.registrations) if (r.expected?.id) assertSchema('registration', r.registration, r.name);
   for (const p of push.pushes) assertSchema('push-message', p.message, p.name);
-  for (const s of vectors('sites').manifests) if (s.valid) assertSchema('site-manifest', JSON.parse(s.text), s.name);
 });
 
 test('what isn\'t of a form doesn\'t match', () => {

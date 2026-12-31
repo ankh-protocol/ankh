@@ -4,17 +4,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readInfo } from '../src/info.ts';
-import { fileUrl } from '../src/sites.ts';
-import { checkFileCid, FILE_TYPES, fileAnswer, fileAt, readKeepRequest, takesType, typeOfBytes } from '../src/uploads.ts';
-import { rawCid, utf8 } from '../src/codec.ts';
+import { checkFileCid, FILE_TYPES, fileAnswer, fileAt, fileUrl, readKeepRequest, takesType, typeOfBytes } from '../src/uploads.ts';
+import { cidHash, hex, rawCid, utf8 } from '../src/codec.ts';
 import { assertSchema, schemaOf } from './openapi.ts';
 
 const v = JSON.parse(readFileSync(new URL('../vectors/files.json', import.meta.url), 'utf8'));
 
-test('a file is at its CID under the server, as a site\'s mirror has it (14 §1)', () => {
+test('a file is at its CID under the server, and where a URL with a place for its hash says (14 §1, 14 §4)', () => {
   for (const f of v.files) {
     assert.equal(fileAt(f.base, f.cid), f.url);
     assert.equal(fileUrl(`${f.base}/files/{cid}`, f.cid), f.url);
+    assert.equal(fileUrl('https://blossom.example/{sha256}', f.cid), `https://blossom.example/${hex(cidHash(f.cid))}`);
   }
 });
 

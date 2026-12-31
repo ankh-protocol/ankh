@@ -186,7 +186,7 @@ publish a site of which few files changed:
 | Member | Required | Meaning |
 | --- | --- | --- |
 | `files` | yes | The files, each with its `cid`, once, and its `size` in bytes |
-| `from` | no | Where the relay may get those it lacks: 1 to 8 URLs to put a hash in, as a site's `mirrors` ([Mirrors](../kinds/site.md#mirrors)) |
+| `from` | no | Where the relay may get those it lacks: 1 to 8 `https:` URLs, each once, with one variable after its host: `{cid}` for the file's CID, or `{sha256}` for the SHA-256 in it, in lowercase hex, as [Blossom](https://github.com/hzrd149/blossom/blob/master/buds/01.md) has files by |
 
 It answers `200`, with every file in the order asked:
 

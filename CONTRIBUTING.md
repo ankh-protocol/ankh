@@ -51,7 +51,6 @@ invalid) is part of the design, and worth getting right now.
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
-| `containers/` | A command to push and pull container images on Ankh |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
 
 Read the rationale for a choice before changing it. If its reasons no longer
@@ -83,7 +82,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
    The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
    `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
-4. **`relay/`**, **`push/`** and **`containers/`**: whatever the change touches.
+4. **`relay/`** and **`push/`**: whatever the change touches.
    If it's of what a relay does that can be seen from outside, `ref/src/relay-tests/` gets a
    test of it too: that's what the site's Test a relay runs.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
@@ -96,8 +95,8 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/`, `relay/`, `push/` and
-`containers/` runs with no build step.
+Node 24. The TypeScript in `ref/`, `relay/` and `push/`
+runs with no build step.
 
 ```sh
 npm test                 # in the repository's root: all that a change could have broken

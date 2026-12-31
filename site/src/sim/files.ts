@@ -1,10 +1,11 @@
 // What a relay does with files (spec/14-files.md): it keeps a photo by its hash, and
-// gives it to whoever asks by that. The hash is the photo's in the story of a site
-// (site.ts). scripts/sim/files.ts tells it.
+// gives it to whoever asks by that. scripts/sim/files.ts tells it.
 
 import { rawCid, utf8 } from '../../../ref/src/codec.ts';
-import { BOAT } from './site';
 import { app, face, FIND, phone, print, relay, right, story } from './story';
+
+/** A photo of a boat. */
+const BOAT = '<svg class="files-drawing" viewBox="0 0 48 40" aria-hidden="true"><path fill="#bfe0f2" d="M2 2h44v36H2z"/><circle cx="37" cy="10" r="4" fill="#fff"/><path fill="#2f6f95" d="M2 28h44v10H2z"/><path fill="#fff" d="M23 6v17H11z"/><path fill="#f4d9d2" d="M25 9v14h9z"/><path fill="#6b4a33" d="M9 25h29l-5 6H14z"/></svg>';
 
 const HASH = print(rawCid(utf8('a boat')));
 const photo = (name: string, when = '', more = '') => `<div class="files-photo ${name} story-paper story-rider"${when}>${BOAT}${more}</div>`;

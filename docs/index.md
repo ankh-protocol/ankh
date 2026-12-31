@@ -294,14 +294,11 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `app` | A program people use | [App](../kinds/app.md) |
-| `app-release` | One version of an app | [App release](../kinds/app-release.md) |
 | `article` | A text with a title, in Markdown | [Article](../kinds/article.md) |
 | `auth` | Who a request is from | [Auth](../kinds/auth.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `connection-message` | A request or answer between programs | [Connection message](../kinds/connection-message.md) |
 | `connection-request` | What an app asks for in a pairing URI | [Connection request](../kinds/connection-request.md) |
-| `container-image` | What a name and tag of a container's image stand for | [Container image](../kinds/container-image.md) |
 | `deletion` | A deletion of records | [Deletion](../kinds/deletion.md) |
 | `draft` | A record that isn't finished | [Draft](../kinds/draft.md) |
 | `emoji-pack` | Custom emoji to pick from | [Emoji pack](../kinds/emoji-pack.md) |
@@ -325,7 +322,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `signing-key` | A signing key | [Signing key](../kinds/signing-key.md) |
-| `site` | A website | [Site](../kinds/site.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
 | `topic-follow` | A topic someone wants to read about, known to them and their relays | [Topic follow](../kinds/topic-follow.md) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |

@@ -141,9 +141,6 @@ What social apps are made of, each defined on a page of its own in
 [mute](kinds/mute.md) ·
 [room](kinds/room.md) ·
 [message](kinds/message.md) ·
-[site](kinds/site.md) ·
-[app](kinds/app.md) ·
-[container image](kinds/container-image.md) ·
 [and more](kinds/README.md).
 [Designing a kind](kinds/design.md) says how to make your own.
 
@@ -170,7 +167,6 @@ What social apps are made of, each defined on a page of its own in
 | [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
 | [`relay/`](relay/) | A relay, for records, files or both: `ref/`'s rules over HTTP, in SQLite |
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
-| [`containers/`](containers/) | Container images over Ankh: a command to push and pull them |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |
 
 Everything runs on Node 24 with no build step. Install `ref/` first, as the

@@ -200,6 +200,35 @@ export const DEFINITIONS = {
       required: ['place', 'subject', 'role'],
     },
   },
+  /** A version of a program: objects in an array, whose fields are found together, and a field that never goes back (03 §6.1, 08 §2.2). */
+  build: {
+    name: 'build',
+    slot: { type: 'cid', from: ['body.app', 'body.version'] },
+    body: {
+      type: 'object',
+      fields: {
+        app: { type: 'address', index: ['exact'] },
+        version: { type: 'string', max: 64, index: ['exact'] },
+        state: { type: 'string', values: ['withdrawn'], ratchet: true, index: ['exact'] },
+        files: {
+          type: 'array',
+          of: {
+            type: 'object',
+            fields: {
+              type: { type: 'string', max: 255, index: ['exact'] },
+              os: { type: 'string', max: 32, index: ['exact'] },
+              arches: { type: 'array', of: { type: 'string', max: 32 }, min: 1, max: 8, unique: true, index: ['exact'] },
+            },
+            required: ['type'],
+          },
+          min: 1,
+          max: 64,
+          unique: true,
+        },
+      },
+      required: ['app', 'version', 'files'],
+    },
+  },
   /** A kind whose slot is an address. */
   bookmark: {
     name: 'bookmark',

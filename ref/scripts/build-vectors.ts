@@ -8,8 +8,6 @@ import { createKeyRecord, createNobodyRecord, createRecord, refOf, timeOf, uriOf
 import { facetsOf, facetText } from '../src/facets.ts';
 import { shownMarkdown } from '../src/markdown.ts';
 import { parseMarkdown } from './parse-markdown.ts';
-import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
-import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, type ImageRef } from '../src/containers.ts';
 import { endsPiece, fingerprint } from '../src/sync.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
 import { ankhRelayOf, nostrRelayOf } from '../src/nostr-relays.ts';
@@ -28,8 +26,6 @@ import {
   slotFrom,
   ALL_DEFINITIONS,
   type Definition,
-  CONTAINER_IMAGE_DEFINITION,
-  APP_RELEASE_DEFINITION,
 } from '../src/kinds.ts';
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
@@ -57,7 +53,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'role', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'homes', 'notes', 'article', 'tip', 'topic-follow', 'emoji-pack'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'role', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'build', 'homes', 'notes', 'article', 'tip', 'topic-follow', 'emoji-pack'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -76,10 +72,6 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   'message-reaction': ALL_DEFINITIONS['message-reaction']!,
   'muted-words': ALL_DEFINITIONS['muted-words']!,
   report: ALL_DEFINITIONS.report!,
-  site: ALL_DEFINITIONS.site!,
-  app: ALL_DEFINITIONS.app!,
-  'app-release': ALL_DEFINITIONS['app-release']!,
-  'container-image': ALL_DEFINITIONS['container-image']!,
   homes: ALL_DEFINITIONS.homes!,
   article: ALL_DEFINITIONS.article!,
   tip: ALL_DEFINITIONS.tip!,
@@ -171,201 +163,6 @@ function accountVectors() {
       proof('an event by another key', { ...nostrEvent(heidi), pubkey: hex(schnorr.getPublicKey(seed('vector/account/other', 32))) }),
       proof('an event without a signature', without(nostrEvent(heidi), 'sig')),
       proof('what isn\'t JSON', 'nevent1'),
-    ],
-  };
-}
-
-// Sites (kinds/site.md).
-const siteFile = (text: string, type = 'text/html') => ({ cid: rawCid(utf8(text)), size: utf8(text).length, type });
-const SITE: Manifest = {
-  files: {
-    '/index.html': siteFile('<!doctype html><title>Heidi</title>'),
-    '/about': siteFile('<!doctype html><title>About</title>'),
-    '/blog/index.html': siteFile('<!doctype html><title>Blog</title>'),
-    '/über uns.html': siteFile('<!doctype html><title>Über uns</title>'),
-    '/app.js': siteFile('export {};\n', 'text/javascript'),
-    '/404.html': siteFile('<!doctype html><title>Not found</title>'),
-  },
-};
-const siteBody = { manifest: encodeManifest(SITE).manifest, mirrors: ['https://blossom.example/{sha256}', 'https://ipfs.example/ipfs/{cid}'], title: 'Heidi\'s notes' };
-
-// Apps and their releases (kinds/app.md, kinds/app-release.md).
-const APK = 'application/vnd.android.package-archive';
-const FLATPAK = 'application/vnd.flatpak';
-const appBody: Body = {
-  name: 'Lantern',
-  summary: 'Read and write posts, by a warm light.',
-  url: 'https://lantern.example/',
-  license: 'AGPL-3.0-or-later',
-  builds: [{ type: 'text/html' }, { type: APK, os: 'android', arches: ['aarch64'] }, { type: FLATPAK, os: 'linux', arches: ['x86_64', 'aarch64'] }],
-  opens: [{ kinds: [K.post, K.profile], url: 'https://lantern.example/open?uri=' }],
-};
-const releaseBody = (app: string, version: string) => ({
-  app,
-  version,
-  channel: 'stable',
-  content: 'Starts twice as fast.',
-  commit: 'b2b4e840bee180905ea2b64f2be46f91e47ba6e9',
-  files: [
-    { name: `lantern-${version}.apk`, ...mediaFile(`lantern-${version}.apk`, APK, 18_350_080), os: 'android', arches: ['aarch64'], minOs: '26', appId: 'example.lantern', versionCode: 10_400, certificates: [cidOf({ file: 'lantern.der' })] },
-    { name: `lantern-${version}.flatpak`, ...mediaFile(`lantern-${version}.flatpak`, FLATPAK, 24_117_248), os: 'linux', arches: ['x86_64'] },
-  ],
-});
-
-// Container images (kinds/container-image.md).
-const ociFile = (name: string, mediaType: string, size: number) => ({ mediaType, digest: `sha256:${hex(H(utf8(`vector/image/${name}`)))}`, size });
-const [OCI_INDEX, DOCKER_LIST] = IMAGE_INDEX_TYPES as [string, string];
-const [OCI_MANIFEST, DOCKER_MANIFEST] = IMAGE_MANIFEST_TYPES as [string, string];
-const ociImage = (architecture: string) => ({
-  schemaVersion: 2,
-  mediaType: OCI_MANIFEST,
-  config: ociFile(`${architecture}/config`, 'application/vnd.oci.image.config.v1+json', 1_469),
-  layers: [ociFile(`${architecture}/base`, 'application/vnd.oci.image.layer.v1.tar+gzip', 3_642_247), ociFile(`${architecture}/lantern`, 'application/vnd.oci.image.layer.v1.tar+zstd', 18_350_080)],
-});
-/** A manifest's text, as tools write it: it isn't canonical JSON. */
-const ociText = (x: unknown) => JSON.stringify(x, null, 2);
-const imageRef = (text: string, type: string): ImageRef => ({ cid: rawCid(utf8(text)), size: utf8(text).length, type });
-const OCI_IMAGES = ['amd64', 'arm64'].map((architecture) => {
-  const { cid, size, type } = imageRef(ociText(ociImage(architecture)), OCI_MANIFEST);
-  return { mediaType: type, digest: digestOf(cid), size, platform: { architecture, os: 'linux' } };
-});
-const IMAGE = { schemaVersion: 2, mediaType: OCI_INDEX, manifests: OCI_IMAGES };
-const imageBody = (tag: string) => ({
-  name: 'lantern', tag, manifest: imageRef(ociText(IMAGE), OCI_INDEX), mirrors: ['https://files.example.com/files/{cid}'],
-  summary: 'Read and write posts, by a warm light.', source: 'https://git.example/lantern',
-});
-
-function containerVectors() {
-  const manifest = (name: string, text: string, type: string, other: Partial<ImageRef> = {}) => {
-    const named = { ...imageRef(text, type), ...other };
-    try {
-      return { name, text, manifest: named, expected: parseImageManifest(utf8(text), named) };
-    } catch (e) {
-      const { code, message } = e as AnkhError;
-      return { name, text, manifest: named, error: code, reason: message.slice(code.length + 2) };
-    }
-  };
-  const one = ociImage('amd64');
-  const of = (name: string, more: object) => manifest(name, ociText({ ...one, ...more }), OCI_MANIFEST);
-  const digest = (digest: string) => {
-    try {
-      return { digest, cid: cidOfDigest(digest) };
-    } catch (e) {
-      return { digest, error: (e as AnkhError).code };
-    }
-  };
-  const { cid } = imageBody('1.4.0').manifest;
-  const pinned = digestOf(cid);
-  const sha512 = `sha512:${'ab'.repeat(64)}`;
-  return {
-    description: 'Container images. digests: the CID of what has an OCI digest (kinds/container-image.md#digests-and-cids), or the error. manifests: the text whose UTF-8 bytes were fetched, what names it, and the files it names in turn, or why it is refused (kinds/container-image.md#the-manifest).',
-    digests: [pinned, `sha256:${hex(H(utf8('')))}`, pinned.toUpperCase(), pinned.slice(0, -1), pinned.slice('sha256:'.length), sha512].map(digest),
-    manifests: [
-      manifest('the image in Heidi\'s record in records.json, for two platforms', ociText(IMAGE), OCI_INDEX),
-      manifest('one of the two', ociText(one), OCI_MANIFEST),
-      manifest('one of Docker\'s own format', ociText({ ...one, mediaType: DOCKER_MANIFEST }), DOCKER_MANIFEST),
-      manifest('a list of Docker\'s own format', ociText({ ...IMAGE, mediaType: DOCKER_LIST }), DOCKER_LIST),
-      manifest('one that doesn\'t say its type', ociText(without(one, 'mediaType')), OCI_MANIFEST),
-      of('one with members that OCI may add', { annotations: { 'org.opencontainers.image.version': '1.4.0' }, later: 1 }),
-      manifest('an index that names something else too', ociText({ ...IMAGE, manifests: [...OCI_IMAGES, ociFile('notes', 'application/xml', 12)] }), OCI_INDEX),
-      manifest('another size', ociText(one), OCI_MANIFEST, { size: 1 }),
-      manifest('other bytes', ociText(one), OCI_MANIFEST, { cid }),
-      manifest('one that is named as an index', ociText(one), OCI_INDEX),
-      manifest('an index that also has layers', ociText({ ...IMAGE, layers: one.layers }), OCI_INDEX),
-      manifest('one that also has manifests', ociText({ ...one, manifests: OCI_IMAGES }), OCI_MANIFEST),
-      of('one of an older schema', { schemaVersion: 1 }),
-      of('one without layers', { layers: undefined }),
-      of('a layer named by SHA-512', { layers: [{ ...one.layers[0], digest: sha512 }] }),
-      of('a layer without its size', { layers: [without(one.layers[0]!, 'size')] }),
-      manifest('a type that isn\'t a manifest\'s', '{"schemaVersion":2}', 'application/json'),
-      manifest('not JSON', '<!doctype html>', OCI_MANIFEST),
-    ],
-  };
-}
-
-function siteVectors() {
-  const text = canonical(SITE);
-  const page = SITE.files['/index.html']!;
-  const manifestCase = (name: string, text: string) => {
-    const bytes = utf8(text);
-    const manifest = { cid: rawCid(bytes), size: bytes.length };
-    try {
-      parseManifest(bytes, manifest);
-      return { name, text, manifest, valid: true };
-    } catch (e) {
-      return { name, text, manifest, valid: false, reason: (e as Error).message.replace(/^invalid: /, '') };
-    }
-  };
-  const of = (name: string, x: unknown) => manifestCase(name, canonical(x));
-  const at = (path: string) => of(`a file at ${JSON.stringify(path)}`, { files: { [path]: page } });
-  /** Requests to the site, with a redirects file if given. */
-  const requests = (name: string, targets: string[], redirects?: string) => {
-    const manifest = redirects === undefined ? SITE : { files: { ...SITE.files, [REDIRECTS_PATH]: siteFile(redirects, 'text/plain') } };
-    const bytes = redirects === undefined ? undefined : utf8(redirects);
-    return { name, manifest, ...(redirects === undefined ? {} : { redirects }), requests: targets.map((target) => ({ target, expected: resolveSitePath(manifest, target, bytes) })) };
-  };
-  const badRedirects = (name: string, text: string) => {
-    try {
-      parseRedirects(utf8(text));
-    } catch (e) {
-      return { name, text, reason: (e as Error).message.replace(/^invalid: /, '') };
-    }
-    throw new Error(`${name}: should be refused`);
-  };
-  return {
-    description: 'Manifests of sites (kinds/site.md#the-manifest): the text whose UTF-8 bytes were fetched, what the site\'s record says of them, and whether they are a valid manifest. And requests for paths in sites (kinds/site.md#paths), as they are in a URL, with the status and the path of the file each is answered with, or where it redirects; redirects is the text of the site\'s /_redirects (kinds/site.md#redirects). And texts that are no valid /_redirects. And where a mirror has the file with a CID (kinds/site.md#mirrors).',
-    fileUrls: siteBody.mirrors.map((mirror) => ({ mirror, cid: page.cid, url: fileUrl(mirror, page.cid) })),
-    manifests: [
-      manifestCase('the site in Heidi\'s record in records.json', text),
-      of('one with members a later version added', { files: { '/index.html': { ...page, later: 1 } }, later: ['x'] }),
-      of('an empty file', { files: { '/empty.txt': siteFile('', 'text/plain') } }),
-      of('a file whose CID is of a type this version doesn\'t support', { files: { '/index.html': { ...page, cid: SHA3_CID } } }),
-      at('/.well-known/ankh'),
-      at('/100%.html'),
-      manifestCase('not in canonical form: a space', text.replace(':', ': ')),
-      manifestCase('a path twice', `{"files":{"/a":${canonical(page)},"/a":${canonical(page)}}}`),
-      manifestCase('not JSON', '<!doctype html>'),
-      of('no files', { files: {} }),
-      of('files as an array', { files: [page] }),
-      at('index.html'), at('/'), at('/blog/'), at('//index.html'), at('/../index.html'), at('/a\\b'), at('/a\nb'),
-      of('a file without its size', { files: { '/index.html': without(page, 'size') } }),
-      of('a file without its type', { files: { '/index.html': without(page, 'type') } }),
-      of('a type with a parameter', { files: { '/index.html': { ...page, type: 'text/html; charset=utf-8' } } }),
-      of('a CID in hex', { files: { '/index.html': { ...page, cid: hex(cidHash(page.cid)) } } }),
-    ],
-    paths: [
-      requests('with no redirects: a /404.html is only a file', ['/', '/index.html', '/about', '/about/', '/about?x=1', '/blog', '/blog?page=2', '/blog/', '/%C3%BCber%20uns.html', '/%61bout', '/About', '/none', '/404.html', '/%ff', '/%']),
-      requests('that routes in the browser', ['/about', '/blog', '/none', '/none/deeper?x=1', '/%ff', '/_redirects'], '/* /index.html 200\n'),
-      requests('with a page for paths not found', ['/', '/about', '/none', '/none/deeper'], '/* /404.html 404\n'),
-      requests('with every kind of rule, the first that matches used', [
-        '/old', '/old/', '/old?x=1', '/Old', '/temporary', '/other', '/post', '/kept',
-        '/posts/2026/hello', '/posts/2026/hello%20world', '/posts/2026', '/posts/2026/a/b', '/posts/2026/a%2Fb',
-        '/docs', '/docs/', '/docs/a', '/docs/a/b%3F?q=1', '/gone', '/law', '/lost', '/to-blog', '/%C3%BC', '/u', '/nothing',
-      ], [
-        '# from to status', '', '/old /about', '/old /never 302', '\t/temporary   /about\t302  ', '/other /about 303', '/post /about 307', '/kept /about 308\r',
-        '/posts/:year/:slug /articles/:slug-:year/:none', '/docs/* https://docs.example/en/:splat 302',
-        '/gone /404.html 410', '/law /missing.html 451', '/lost /missing.html 200', '/to-blog /blog/?x=1 200', '/%C3%BC /über', '/u /%C3%BCber%20uns.html 200',
-      ].join('\n')),
-      requests('with queries in its rules', ['/s', '/s?q=ankh', '/s?lang=de&q=a%20b', '/c/42?ref=x', '/f?a=1'], '/s /search?lang=en&all=1\n/c/:id https://shop.example/item?id=:id 302\n/f /about?b=2#top 302\n'),
-      requests('whose rule can\'t be made to go to another site', ['/x/evil.example', '/x//evil.example', '/x/%5Cevil.example', '/x/%2F%2Fevil.example', '/x/%2e%2e%2f%2fevil.example', '/x/a%3Fb%23c', '/y/evil.example'], '/x/* /:splat\n/y/* /:splat 200\n'),
-      requests('with a redirects file that isn\'t valid: an error, but not for files it has', ['/', '/about', '/blog', '/none'], '/* /index.html 200!\n'),
-      requests('with an empty redirects file', ['/', '/none'], ''),
-    ],
-    invalidRedirects: [
-      badRedirects('a rule with only a path', '/a\n'),
-      badRedirects('a rule with four parts, on the second line', '/a /b\n/a /b 301 x\n'),
-      badRedirects('a forced redirect', '/a /b 301!\n'),
-      badRedirects('a status rules can\'t have', '/a /b 500\n'),
-      badRedirects('a rule for something other than a path', 'a /b\n'),
-      badRedirects('a * before the end', '/a/*/b /c\n'),
-      badRedirects('a * that isn\'t a whole segment', '/a/b* /c\n'),
-      badRedirects('a name given twice', '/:a/:a /b\n'),
-      badRedirects('a name with a hyphen', '/:a-b /b\n'),
-      badRedirects('a segment named splat', '/:splat /b\n'),
-      badRedirects('bad percent-encoding', '/%zz /b\n'),
-      badRedirects('a URL with status 200', '/a https://example.com/ 200\n'),
-      badRedirects('a URL of another scheme', '/a javascript:alert(1)\n'),
-      badRedirects('a relative path to go to', '/a b\n'),
     ],
   };
 }
@@ -1046,14 +843,17 @@ function keyVectors() {
   };
   const unknownKind: Definition = { name: 'riddle', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
-  // An app of Heidi's, and two of its releases (kinds/app.md, kinds/app-release.md).
-  const lantern = formatAddress(id, K.app, 'lantern');
-  const releaseSlot = (version: string) => slotFrom(APP_RELEASE_DEFINITION, { author: id, body: { app: lantern, version } })!;
-  const release13 = addressable(1, { at: 402_100, kind: K['app-release'], slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0') });
-  const release14 = addressable(1, { at: 402_200, kind: K['app-release'], slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.4.0') });
-  // Two tags of an image of Heidi's (kinds/container-image.md).
-  const imageSlot = (name: string, tag: string) => slotFrom(CONTAINER_IMAGE_DEFINITION, { author: id, body: { name, tag } })!;
-  const image = (at: number, body: object, slot = imageSlot('lantern', '1.4.0')) => addressable(1, { at, kind: K['container-image'], slot, body: body as Body });
+  // Two versions of a program of Heidi's, which has a profile of its own.
+  const lantern = formatAddress(id, K.profile, '');
+  const FLATPAK = 'application/vnd.flatpak';
+  const buildBody = (version: string): Body => ({
+    app: lantern,
+    version,
+    files: [{ type: 'text/html' }, { type: 'application/vnd.android.package-archive', os: 'android', arches: ['aarch64'] }, { type: FLATPAK, os: 'linux', arches: ['x86_64', 'aarch64'] }],
+  });
+  const buildSlot = (version: string) => slotFrom(VECTOR_DEFINITIONS.build, { author: id, body: { app: lantern, version } })!;
+  const build13 = addressable(1, { at: 402_100, kind: K.build, slot: buildSlot('1.3.0'), body: buildBody('1.3.0') });
+  const build14 = addressable(1, { at: 402_200, kind: K.build, slot: buildSlot('1.4.0'), body: buildBody('1.4.0') });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   /** Who runs a relay, whom reports are to (kinds/report.md). */
   const operator = makeIdentity('vector/operator').identity;
@@ -1137,27 +937,11 @@ function keyVectors() {
     },
     { name: 'payment methods with a Lightning address that is no URI: invalid', record: addressable(1, { at: 401_800, kind: K['payment-methods'], slot: '', body: { methods: ['heidi@getalby.com'] } }) },
     { name: 'payment methods with none: invalid', record: addressable(1, { at: 401_900, kind: K['payment-methods'], slot: '', body: { methods: [] } }) },
-    { name: 'a site, its manifest in sites.json, at the slot "": valid', record: addressable(1, { at: 401_910, kind: K.site, slot: '', body: siteBody }) },
-    { name: 'a site by name, copied from another site, with where its source is: valid', record: addressable(1, { at: 401_920, kind: K.site, slot: 'my-notes', body: { ...siteBody, summary: 'What I learn', source: 'https://git.example/notes', copiedFrom: 'https://ivy.example/' } }) },
-    { name: 'a site whose name has a capital: invalid', record: addressable(1, { at: 401_930, kind: K.site, slot: 'Notes', body: siteBody }) },
-    { name: 'a site that gives only its manifest\'s CID: invalid, as it needs a size too', record: addressable(1, { at: 401_940, kind: K.site, slot: 'notes', body: { ...siteBody, manifest: { cid: siteBody.manifest.cid } } }) },
-    { name: 'an app, with what it\'s made for and which kinds it opens: valid', record: addressable(1, { at: 402_010, kind: K.app, slot: 'lantern', body: appBody }) },
-    { name: 'an app whose slot is empty: invalid', record: addressable(1, { at: 402_020, kind: K.app, slot: '', body: appBody }) },
-    { name: 'an app with a build that says no type: invalid', record: addressable(1, { at: 402_030, kind: K.app, slot: 'torch', body: { ...appBody, builds: [{ os: 'linux' }] } }) },
-    { name: 'a release of the app, its slot made from the app and version: valid', record: release14 },
-    { name: 'the release before it, edited after it came out, which keeps its place in time: valid', record: addressable(1, { at: 402_300, kind: K['app-release'], slot: releaseSlot('1.3.0'), body: { ...releaseBody(lantern, '1.3.0'), state: 'withdrawn', content: 'Withdrawn: it loses drafts.' }, edits: release13 }) },
-    { name: 'the withdrawn release again, without its state: valid, but the withdrawn version stays current', record: addressable(1, { at: 402_350, kind: K['app-release'], slot: releaseSlot('1.3.0'), body: releaseBody(lantern, '1.3.0'), edits: release13 }) },
-    { name: 'a release at the slot of another version: invalid', record: addressable(1, { at: 402_400, kind: K['app-release'], slot: releaseSlot('1.4.0'), body: releaseBody(lantern, '1.5.0') }) },
-    { name: 'a release without files: invalid', record: addressable(1, { at: 402_500, kind: K['app-release'], slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [] } }) },
-    { name: 'a release that names a processor as others do, with a hyphen: invalid', record: addressable(1, { at: 402_600, kind: K['app-release'], slot: releaseSlot('1.5.0'), body: { ...releaseBody(lantern, '1.5.0'), files: [{ ...releaseBody(lantern, '1.5.0').files[0]!, arches: ['arm64-v8a'] }] } }) },
-    { name: 'a container image, its manifest in containers.json, at the slot made from its name and tag: valid', record: image(402_650, imageBody('1.4.0')) },
-    { name: 'the same image by another tag: valid', record: image(402_652, imageBody('latest'), imageSlot('lantern', 'latest')) },
-    { name: 'a container image at the slot of another tag: invalid', record: image(402_654, imageBody('1.5.0')) },
-    { name: 'a container image whose name has a capital: invalid', record: image(402_656, { ...imageBody('1.4.0'), name: 'Lantern' }, imageSlot('Lantern', '1.4.0')) },
-    { name: 'a container image whose tag starts with a hyphen: invalid', record: image(402_658, imageBody('-x'), imageSlot('lantern', '-x')) },
-    { name: 'a container image that doesn\'t say its manifest\'s type: invalid', record: image(402_660, { ...imageBody('1.4.0'), manifest: without(imageBody('1.4.0').manifest, 'type') }) },
-    { name: 'a site with no mirrors: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: [] } }) },
-    { name: 'a site whose mirror has nowhere to put a hash: invalid', record: addressable(1, { at: 401_952, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: ['https://blossom.example'] } }) },
+    { name: 'a build, with objects in an array: valid', record: build14 },
+    { name: 'the build before it, withdrawn after it came out, which keeps its place in time: valid', record: addressable(1, { at: 402_300, kind: K.build, slot: buildSlot('1.3.0'), body: { ...buildBody('1.3.0'), state: 'withdrawn' }, edits: build13 }) },
+    { name: 'the withdrawn build again, without its state: valid, but the withdrawn version stays current', record: addressable(1, { at: 402_350, kind: K.build, slot: buildSlot('1.3.0'), body: buildBody('1.3.0'), edits: build13 }) },
+    { name: 'a build at the slot of another version: invalid', record: addressable(1, { at: 402_400, kind: K.build, slot: buildSlot('1.4.0'), body: buildBody('1.5.0') }) },
+    { name: 'a build without files: invalid', record: addressable(1, { at: 402_500, kind: K.build, slot: buildSlot('1.5.0'), body: { ...buildBody('1.5.0'), files: [] } }) },
     { name: 'an account on Nostr, with the event it signed (accounts.json checks more): valid', record: from('linked-account', 401_951, { subject: NOSTR_ACCOUNT, proof: JSON.stringify(nostrEvent(id)) }) },
     { name: 'an account on GitHub, with the id of its gist: valid', record: from('linked-account', 401_955, { subject: 'https://github.com/heidi', proof: '5f0c2d9e7ab14c6388d1e2b7a9403c5d' }) },
     { name: 'an account on the fediverse, which needs no proof: valid', record: from('linked-account', 401_952, { subject: 'https://social.example/users/heidi' }) },
@@ -1169,7 +953,7 @@ function keyVectors() {
     { name: 'a draft of an essay, at the slot the essay is to have: valid', record: toSelf(401_963, 'draft', 'c2rgn6vkp9sja', { draft: { kind: K.essay, slot: 'on-keys', body: JSON.stringify({ title: 'On keys', content: 'Not done.' }) } }) },
     { name: 'a draft that isn\'t encrypted: invalid', record: addressable(1, { at: 401_964, kind: K.draft, slot: 'f8wqj3xhm6tza', body: { key: kem('vector/heidi').key, draft: { kind: K.essay, body: '{}' } } as unknown as Body }) },
     { name: 'Ivy\'s role in what is Heidi\'s, at a slot made from two fields: valid', record: from('role', 401_958, { place: id, subject: ivy.identity, role: 'member' }) },
-    { name: 'a role at the slot of another place: invalid', record: addressable(1, { at: 401_959, kind: K.role, slot: from('role', 401_958, { place: id, subject: ivy.identity, role: 'member' }).slot!, body: { place: 'https://heidi.example', subject: ivy.identity, role: 'member' } }) },
+    { name: 'a role at the slot of another place: invalid', record: addressable(1, { at: 401_959, kind: K.role, slot: from('role', 401_958, { place: id, subject: ivy.identity, role: 'member' }).slot!, body: { place: 'https://heidi.example/', subject: ivy.identity, role: 'member' } }) },
     { name: 'a role that doesn\'t say where: invalid', record: from('role', 401_959, { subject: ivy.identity, role: 'member' }) },
     // Texts and tips.
     { name: 'an article, in Markdown, mentioning Ivy by a link: valid', record: addressable(1, { at: 403_700, kind: K.article, slot: 'Falcon_1.0', body: { title: 'Why Falcon', summary: 'Small signatures.', content: '## Sizes\n\nThanks, [Ivy](' + ivy.identity + ').', mentions: [ivy.identity], topics: ['quantum'], languages: ['en'] } }) },
@@ -1221,8 +1005,8 @@ function keyVectors() {
     { name: 'a statement whose work is a number, not proofs by algorithm: invalid', record: proved(7) },
     { name: 'a statement whose work has no proof: invalid, as it has no work then', record: proved({}) },
     { name: 'a statement with a proof of more than 1,024 characters: invalid', record: proved({ later: 'x'.repeat(1_025) }) },
-    { name: 'a statement naming the app that made it, by its address: valid', record: madeWith(404_600, formatAddress(id, K.app, 'lantern')) },
-    { name: 'a statement naming an app at an address of an identity this version doesn\'t support: valid, as only its form is checked', record: madeWith(404_610, `ankh:did:web:example.com/${K.app}/lantern`) },
+    { name: 'a statement naming the app that made it, by its address: valid', record: madeWith(404_600, lantern) },
+    { name: 'a statement naming an app at an address of an identity this version doesn\'t support: valid, as only its form is checked', record: madeWith(404_610, `ankh:did:web:example.com/${K.profile}/`) },
     { name: 'a statement naming an app by its website: invalid, as a client is an address', record: madeWith(404_620, 'https://lantern.example/') },
     { name: 'a statement that is a copy of a Nostr note, by its URI: valid', record: copyOf(404_630, NOSTR_NOTE) },
     { name: 'a statement that is a copy of a web page: valid', record: copyOf(404_640, 'https://heidi.example/notes/1') },
@@ -1368,7 +1152,7 @@ function keyVectors() {
     {
       name: 'a wrap to Ivy that names the app that made it: invalid, as a record by nobody has no client',
       record: (({ id: _i, sig: _s, ...rest }) => {
-        const named = { ...rest, client: formatAddress(id, K.app, 'lantern') };
+        const named = { ...rest, client: lantern };
         return { id: cidOf(named), ...named, sig: null };
       })(wrapToIvy),
     },
@@ -1575,17 +1359,14 @@ function keyVectors() {
     { name: 'bookmarked records: their URIs joined with the bookmarks\' slots', query: { where: { 'meta.uri': { $in: { $from: { kind: K.bookmark }, $select: 'slot' } } } } },
     { name: 'reactions with one custom emoji, by its cid', query: { where: { kind: K.reaction, 'body.reactions': blobcat.cid } } },
     { name: 'reactions and reposts mentioning Ivy, as comments answering her do', query: { where: { kind: { $in: [K.reaction, K.repost] }, 'body.mentions': ivy.identity } } },
-    { name: 'apps with a build for Android on AArch64, whether it says so or runs on any processor', query: { where: { kind: K.app, 'body.builds': { $elemMatch: { os: 'android', $or: [{ arches: 'aarch64' }, { arches: { $exists: false } }] } } } } },
-    { name: 'apps with a Flatpak for Android, which no one build is: nothing', query: { where: { kind: K.app, 'body.builds': { $elemMatch: { os: 'android', type: FLATPAK } } } } },
-    { name: 'apps that open posts', query: { where: { kind: K.app, 'body.opens.kinds': K.post } } },
+    { name: 'builds with a file for Android on AArch64, whether it says so or runs on any processor', query: { where: { kind: K.build, 'body.files': { $elemMatch: { os: 'android', $or: [{ arches: 'aarch64' }, { arches: { $exists: false } }] } } } } },
+    { name: 'builds with a Flatpak for Android, which no one file is: nothing', query: { where: { kind: K.build, 'body.files': { $elemMatch: { os: 'android', type: FLATPAK } } } } },
     { name: 'what was made with an app, as each record says: client', query: { where: { client: lantern } } },
     { name: 'copies of a Nostr note, as each says: source', query: { where: { source: NOSTR_NOTE } } },
     { name: 'statements that are a copy of nothing', query: { where: { kind: K.statement, source: { $exists: false } } } },
-    { name: 'an app\'s releases, the latest first, though the one before was edited since', query: { where: { kind: K['app-release'], author: id, 'body.app': lantern } } },
-    { name: 'its withdrawn releases: one stays so, whatever is published after', query: { where: { kind: K['app-release'], author: id, 'body.app': lantern, 'body.state': 'withdrawn' } } },
-    { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K['app-release'], author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },
-    { name: 'an image\'s tags, the last pushed first', query: { where: { kind: K['container-image'], author: id, 'body.name': 'lantern' }, sort: { updated: -1 } } },
-    { name: 'every tag that names one manifest now', query: { where: { kind: K['container-image'], 'body.manifest.cid': imageBody('latest').manifest.cid } } },
+    { name: 'an app\'s builds, the latest first, though the one before was edited since', query: { where: { kind: K.build, author: id, 'body.app': lantern } } },
+    { name: 'its withdrawn builds: one stays so, whatever is published after', query: { where: { kind: K.build, author: id, 'body.app': lantern, 'body.state': 'withdrawn' } } },
+    { name: 'the latest build for Linux that isn\'t withdrawn', query: { where: { kind: K.build, author: id, 'body.app': lantern, 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },
     { name: 'posts that Heidi hasn\'t reacted to: all but those whose URIs a subquery finds', query: { where: { kind: K.post, 'meta.uri': { $nin: { $from: { kind: K.reaction, author: id }, $select: 'body.subject' } } } } },
     { name: 'posts by those Heidi follows in private, asked by her', query: { where: { kind: K.post, author: { $in: privately } } }, as: id },
     { name: 'the same, asked by someone else: none', query: { where: { kind: K.post, author: { $in: privately } } }, as: outsider },
@@ -2605,8 +2386,6 @@ export function buildVectors(): Record<string, unknown> {
     'keys.json': keysFile,
     'records.json': recordsFile,
     'queries.json': queriesFile,
-    'sites.json': siteVectors(),
-    'containers.json': containerVectors(),
     'files.json': uploadVectors(),
     'markdown.json': markdownVectors(),
     'accounts.json': accountVectors(),

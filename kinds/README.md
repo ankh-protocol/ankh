@@ -90,17 +90,6 @@ add them to an app.
 | [`room-record`](room-record.md) | What relays see of anything said in a room | those in the room, once opened |
 | [`wrap`](wrap.md) | A record sealed to one reader, from nobody | whom it's to |
 
-## Apps and websites
-
-Programs and sites, published by whoever makes them, with their files on relays.
-
-| Kind | Is | Read by |
-| --- | --- | --- |
-| [`app`](app.md) | A program people use, and the kinds it opens | everyone |
-| [`app-release`](app-release.md) | One version of an app, with its files | everyone |
-| [`site`](site.md) | A static website | everyone |
-| [`container-image`](container-image.md) | What a name and tag of a container's image stand for, without a registry | everyone |
-
 ## Between programs
 
 An encrypted connection, such as that of an app and a signer. People don't see these.

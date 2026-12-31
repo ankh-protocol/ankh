@@ -28,13 +28,13 @@ In short:
 - **A kind's `name` says what it is without its page**, as people see it alone: a signer
   asks whether an app may sign one. So it's `linked-account`, as an `account` could be
   one's own. Lowercase, with hyphens.
-- **A part of something starts with what it's part of**: `app-release`,
-  `message-reaction`. What everyone calls it stays as it is (`post`, `message`).
+- **A part of something starts with what it's part of**: a release of an app is an
+  `app-release`. What everyone calls it stays as it is (`post`, `message`).
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
   what they hold (`image`, `poll`, `link`).
 - `source` isn't a field for what a record is a copy of, as every record can say that
-  itself ([02 §2.10](../spec/02-records.md#210-source)). In a body it's where the source
-  code is, as in an [App](app.md).
+  itself ([02 §2.10](../spec/02-records.md#210-source)). In a body it's where something's source
+  code is.
 
 ## Storage and slots
 
@@ -75,7 +75,7 @@ In short:
 | Pattern | Slot | Examples |
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
-| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, emoji packs, sites |
+| Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, emoji packs |
 | One per target | the target's identity; or made from `subject`, and what else there's one for each of | reactions, reposts, follows |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports, drafts |
 
