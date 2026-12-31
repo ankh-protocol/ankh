@@ -163,6 +163,9 @@ Numbers in the text come from these. Run them again if what they measure changed
   fails on a link to anything else, and on commands and paths in the text.
 - Plain, short sentences that say exactly what's required. MUST, SHOULD and
   MAY only as in RFC 2119.
+- **The spec is short.** A sentence for each rule, and none for what follows from another
+  rule, what anyone would do anyway, or how an app should look. A reason goes in the
+  rationale, unless someone who doesn't know it would build something unsafe.
 - State each rule once and link to it elsewhere, as
   `[08 §2](08-queries.md#2-filters)`, or by name to a page of `kinds/`. A
   section of the same page is only `§2`: the site links it, and its build fails
