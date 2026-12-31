@@ -558,7 +558,7 @@ its user.
 - `of` takes no `index`, `deletes` or `ratchet`, at any depth, and no
   `encrypted`: nobody else can see what's in it.
 - Relays check only that the field is a well-formed ciphertext (§5.18), of at
-  least 1,108 bytes if its type is supported. What's in it never makes a record invalid, since only its author can tell.
+  least 1,588 bytes if its type is supported. What's in it never makes a record invalid, since only its author can tell.
 - Whoever opens it checks the value against `of` and
   [02 §3](02-records.md#3-the-body), as if it were the field's, and MUST NOT
   use one that fails.

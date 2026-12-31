@@ -3,7 +3,7 @@ import type { Bits } from '../src/work.ts';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress, formatLink, formatRecordUri, parseAddress, parseLink, parseRecordUri } from '../src/address.ts';
-import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem768, MULTICODEC, kemKeyPair, parseKey, rootOf, signer, verify, type Context } from '../src/algs.ts';
+import { didMethod, isIdentity, isWellFormedIdentity, isWellFormedKey, keyTypeName, mlkem1024, MULTICODEC, kemKeyPair, parseKey, rootOf, signer, verify, type Context } from '../src/algs.ts';
 import { b64u, canonical, cidOf, cidType, concat, H, hex, isCid, isTimestamp, isWellFormedCid, parseQueryJson, varint } from '../src/codec.ts';
 import { errorResponse, parseQueryString, publishResponse, queryTarget } from '../src/http.ts';
 import { authHeader, authToken, checkAuth, checkBoundBody, checkToken, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
@@ -34,15 +34,15 @@ test('vectors reproduce byte for byte', { skip: !!process.env.ANKH_BACKEND }, ()
   }
 });
 
-test('ML-KEM-768 is as FIPS 203 says (05 §4): NIST\'s first ACVP key pair, with SHA-256 of its keys, and what is encapsulated to it', () => {
-  const [d, z] = ['662f991d44c84d2580dd89393968ec2ddd33b905195c3596ec5293cd714f78cb', 'c843f5583d31b7593c28859da3a127764d124352b6a7cc5b87d74ffc22894e05'];
+test('ML-KEM-1024 is as FIPS 203 says (05 §4): NIST\'s first ACVP key pair, with SHA-256 of its keys, and what is encapsulated to it', () => {
+  const [d, z] = ['7c8871d318c2c067887104c7e51c86d10f91ce1ebbfdc1c05584468e878d1114', 'ef0634e59c78932b723a17fd4053a08b61ceaa9abef3b2b16e0d4babee33a2a0'];
   const pair = kemKeyPair(Uint8Array.from(Buffer.from(d + z, 'hex')));
   const { publicKey } = parseKey(pair.key, 'encryption');
-  assert.equal(hex(H(publicKey)), '1d36fae0368a910719b0a7f18524d0c4d4bad9f531a6b83d1b61ad2c37e1b165');
-  assert.equal(hex(H(pair.secretKey)), 'c9080ab64d442e821563837d4212f611ee0f7cdeca271e7f9623a4c7dd2c5a6a');
-  const { cipherText, sharedSecret } = mlkem768.encapsulate(publicKey);
-  assert.equal(cipherText.length, 1088);
-  assert.deepEqual(mlkem768.decapsulate(cipherText, pair.secretKey), sharedSecret);
+  assert.equal(hex(H(publicKey)), '0dd1df69dfe2385da4c63d10126fac981f52e36658bdc95e1c718c6a34294fc7');
+  assert.equal(hex(H(pair.secretKey)), 'f0b9dd13cd09c85eccf703eb9df8f5e9576d21a8c6e30225e18c0021384d043f');
+  const { cipherText, sharedSecret } = mlkem1024.encapsulate(publicKey);
+  assert.equal(cipherText.length, 1568);
+  assert.deepEqual(mlkem1024.decapsulate(cipherText, pair.secretKey), sharedSecret);
 });
 
 test('encoding vectors verify', () => {
@@ -312,7 +312,7 @@ test('live vectors: each side opens what the other sent, and nothing that was ch
   }
   // As Ivy, who made b's half, and opens a's.
   const [heidi, ivy] = v.participants;
-  const ss = mlkem768.decapsulate(bytes(v.pair.a.ciphertextHex), kemKeyPair(bytes(ivy.encryptionSeedHex)).secretKey);
+  const ss = mlkem1024.decapsulate(bytes(v.pair.a.ciphertextHex), kemKeyPair(bytes(ivy.encryptionSeedHex)).secretKey);
   assert.equal(hex(ss), v.pair.a.secretHex);
   const keys = pairKeys({ hello: ivy.hello.id, secret: bytes(v.pair.b.secretHex), ciphertext: bytes(v.pair.b.ciphertextHex) }, { hello: heidi.hello.id, secret: ss, ciphertext: bytes(v.pair.a.ciphertextHex) });
   assert.deepEqual([hex(keys.receive), hex(keys.send)], [v.pair.aToBHex, v.pair.bToAHex]);

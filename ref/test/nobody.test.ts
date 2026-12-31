@@ -23,8 +23,8 @@ const jon = makeIdentity('nobody/jon');
 const eve = makeIdentity('nobody/eve');
 const NOW = T0 + 1_000_000;
 
-/** Bytes as long as a sealed short message padded to 2 KB: its type, an ML-KEM-768 ciphertext, 2,048 bytes and a tag (06 §2, kinds/wrap.md). */
-const sealed = (label: string) => b64u.encode(concat(CIPHERTEXT_TYPE, seed(`wrap/${label}`, 1088 + 2048 + 16)));
+/** Bytes as long as a sealed short message padded to 2 KB: its type, an ML-KEM-1024 ciphertext, 2,048 bytes and a tag (06 §2, kinds/wrap.md). */
+const sealed = (label: string) => b64u.encode(concat(CIPHERTEXT_TYPE, seed(`wrap/${label}`, 1568 + 2048 + 16)));
 
 /** The CID of someone's encryption key, as wraps name it (06 §2). */
 const keyOf = (label: string, who = ivy) => keySlot(who.identity, kem(label).key);
@@ -266,9 +266,9 @@ test('what wraps hold is signed, and never published by itself (kinds/room.md)',
   assert.equal(validateRecord(room([]), keyRecords).valid, false);
 });
 
-test('something short, wrapped, is about 4.7 KB', () => {
+test('something short, wrapped, is about 5.3 KB', () => {
   const bytes = JSON.stringify(wrap(ivy.identity)).length;
-  assert.ok(bytes > 4_600 && bytes < 4_800, `${bytes} bytes`);
+  assert.ok(bytes > 5_200 && bytes < 5_400, `${bytes} bytes`);
 });
 
 test('deleters: whoever they name deletes a record by its id, now or before it arrives, and no one else (03 §3, 04 §5)', () => {
@@ -378,8 +378,8 @@ test('accept\'s encryption leaves out keys of types a sender can\'t encrypt to, 
   const where = { author: ivy.identity, kind: ENCRYPTION_KEY_KIND };
   const found = (accept?: Record<string, string[]>) => s.query({ where, limit: 1, ...(accept && { accept }) }).map((e) => e.id);
   assert.deepEqual(found(), [mine.id]);
-  assert.deepEqual(found({ encryption: ['mlkem-1024-pub', 'mlkem-768-pub'] }), [mine.id]);
-  assert.deepEqual(found({ encryption: ['mlkem-1024-pub'] }), []);
+  assert.deepEqual(found({ encryption: ['mlkem-768-pub', 'mlkem-1024-pub'] }), [mine.id]);
+  assert.deepEqual(found({ encryption: ['mlkem-768-pub'] }), []);
   assert.deepEqual(found({ encryption: [] }), []);
   assert.equal(s.count({ where, accept: { encryption: [] } }), 0);
   assert.equal(s.live({ where, accept: { encryption: [] } }).matches(mine), false);
@@ -387,8 +387,8 @@ test('accept\'s encryption leaves out keys of types a sender can\'t encrypt to, 
   const keys = { author: ivy.identity, kind: SIGNING_KEY_KIND };
   assert.ok(s.count({ where: keys }) > 0);
   assert.equal(s.count({ where: keys, accept: { encryption: [] } }), s.count({ where: keys }));
-  // ML-KEM-1024's, mlkem-1024-pub: valid, but a relay that doesn't know its name can't tell who asks for it.
-  const later = publicKeyRecord('u' + b64u.encode(concat(varint(0x120d), new Uint8Array(1568).fill(1))), 2);
+  // ML-KEM-768's, mlkem-768-pub: valid, but a relay that doesn't know its name can't tell who asks for it.
+  const later = publicKeyRecord('u' + b64u.encode(concat(varint(0x120c), new Uint8Array(1184).fill(1))), 2);
   assert.deepEqual(validateRecord(later), { valid: true, signer: 'root' });
   const refused = s.publish(later);
   assert.ok(!refused.ok && refused.code === 'unsupported', JSON.stringify(refused));

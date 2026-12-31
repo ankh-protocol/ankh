@@ -120,7 +120,7 @@ test('of two deletions of a thing, the one that wasn\'t undone holds (04 §5)', 
 
 test('what someone else wrote, and the thief deleted as one of its deleters, comes back (03 §3.6)', () => {
   const w = world();
-  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(1_000), body: { to: nia.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1105))) } });
+  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(1_000), body: { to: nia.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1585))) } });
   w.at(1_000);
   assert.equal(code(w.s.publish(wrap, otto.identity)), 'ok');
   assert.equal(w.send(delIds([wrap.id], 10_000), 10_000), 'ok');

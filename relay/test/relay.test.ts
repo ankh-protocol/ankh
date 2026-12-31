@@ -549,7 +549,7 @@ test('an auth record that lists operations is for those endpoints alone, from th
 test('wraps: by nobody, taken only authenticated, read only by whom they\'re for, kept from shared caches (07 §2, 08 §12, kinds/wrap.md)', async () => {
   const r = await start();
   try {
-    const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: ROOM_KIND, key: cidOf({ publicKey: 'an encryption key' }), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1105))) } });
+    const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(5), body: { to: lev.identity, kind: ROOM_KIND, key: cidOf({ publicKey: 'an encryption key' }), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1585))) } });
     const anonymous = await r.publish(wrap);
     assert.equal(anonymous.status, 401);
     assert.equal(anonymous.body.error.code, 'auth-required');

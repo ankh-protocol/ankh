@@ -97,7 +97,7 @@ id, not that it was a wrap. The sender can't take one back.
 
 Each wrap is sealed alone, so readers learn of each other only from the
 record inside.
-A room of two people, wrapped, is about 4.7 KB
+A room of two people, wrapped, is about 5.3 KB
 ([Sizes](../docs/rationale.md#sizes)).
 
 ## Definition

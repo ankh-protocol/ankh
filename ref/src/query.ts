@@ -72,7 +72,7 @@ export const DEFAULT_ACCEPT: Readonly<Record<AcceptMember, readonly string[]>> =
   did: ['key'],
   root: ['slhdsa-sha2-128s-pub'],
   signing: ['falcon-512-pub'],
-  encryption: ['mlkem-768-pub'],
+  encryption: ['mlkem-1024-pub'],
   cid: CID_TYPES,
 };
 

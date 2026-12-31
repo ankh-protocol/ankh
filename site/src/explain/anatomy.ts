@@ -21,7 +21,7 @@ const plain = (text: string): Part => ({ text });
 const KEY_TYPES: [string, string, string][] = [
   ['oC', 'SLH-DSA-SHA2-128s', 'what root keys are'],
   ['sC', 'Falcon-512', 'what signing keys are'],
-  ['jC', 'ML-KEM-768', 'what encryption keys are'],
+  ['jS', 'ML-KEM-1024', 'what encryption keys are'],
   ['gMAC', 'ChaCha20-Poly1305', 'what opens an encrypted file'],
 ];
 

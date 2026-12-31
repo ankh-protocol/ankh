@@ -795,7 +795,7 @@ function encodingVectors() {
     canonical: canonicalCases,
     timestamps,
     signatures,
-    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem768'), key: k.key },
+    kem: { label: 'vector', multicodecVarintHex: prefix('mlkem1024'), key: k.key },
     identity: {
       identity: r.identity,
       publicKeyHex: hex(parseKey(r.key, 'root').publicKey),
@@ -1370,7 +1370,7 @@ function keyVectors() {
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
     { name: 'notes, encrypted by their author for herself (06 §2.2; encryption.json opens them): valid', record: addressable(1, { at: 401_950, kind: K.notes, slot: '', body: heidisNotes().body as Body }) },
     { name: 'notes not encrypted: invalid', record: addressable(1, { at: 401_960, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: { text: 'x' } } }) },
-    { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1104))) } }) },
+    { name: 'notes too short to be encrypted: invalid', record: addressable(1, { at: 401_970, kind: K.notes, slot: '', body: { key: keySlot(id, kem('vector/heidi').key), notes: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1584))) } }) },
     { name: 'a statement with a slot, though its kind is regular: invalid', record: addressable(1, { at: 402_000, kind: K.statement, slot: 'x', body: { content: 'x' } }) },
     { name: 'a statement without its required content: invalid', record: regular(1, { at: 403_000, body: { topics: ['ankh'] } }) },
     {
@@ -1600,7 +1600,7 @@ function keyVectors() {
     { name: 'a message with an image whose larger copy has no secret: invalid', record: said(711_306, { content: 'Look.', media: [{ ...photo, secret: secretOf('cat.webp'), full: { ...mediaFile('cat-full.jpg', 'image/jpeg', 9_400_000), width: 6000, height: 4000 } }] }) },
     { name: 'a message with an image whose secret is of a type this version doesn\'t support: valid, though the image can\'t be opened', record: said(711_307, { content: 'Look.', media: [{ ...photo, secret: LATER_SECRET }] }) },
     { name: 'a message with an image whose secret is bytes without a type: invalid', record: said(711_308, { content: 'Look.', media: [{ ...photo, secret: b64u.encode(seed('vector/file/cat.webp', 32)) }] }) },
-    { name: 'a message with an image whose secret is an ML-KEM-768 key: invalid, as that is for encrypting to someone', record: said(711_309, { content: 'Look.', media: [{ ...photo, secret: kem('vector/ivy').key }] }) },
+    { name: 'a message with an image whose secret is an ML-KEM-1024 key: invalid, as that is for encrypting to someone', record: said(711_309, { content: 'Look.', media: [{ ...photo, secret: kem('vector/ivy').key }] }) },
     { name: 'a message with an encrypted video whose poster has no secret: invalid', record: said(711_302, { content: 'Look.', media: [{ ...clip, secret: secretOf('cat.mp4') }] }) },
     { name: 'a message with a web page\'s preview, its image encrypted: valid', record: said(711_305, { content: 'https://example.com', facets: [{ start: 0, end: 20, feature: { variant: 'link', uri: 'https://example.com' } }], refs: [{ uri: 'https://example.com', title: 'Example', image: { ...without(photo, 'variant'), secret: secretOf('cat.webp') } as Body }] }) },
     { name: 'a message that doesn\'t say which room it\'s for: invalid', record: addressable(1, { at: 711_308, kind: K.message, slot: 'm9', body: { content: 'Anyone?' } }) },
@@ -1717,14 +1717,14 @@ function keyVectors() {
     { name: 'posts with a video', query: { where: { kind: K.post, 'body.media.variant': 'video' } } },
     { name: 'cards by a URL in media: a path through an array of a union', query: { where: { kind: K.card, 'body.media.url': 'https://example.com/b.jpg' } } },
     // What a client can check (08 §7).
-    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], signing: ['falcon-512-pub'], encryption: ['mlkem-768-pub'], cid: ['raw/sha2-256'] } } },
+    { name: 'accept with the defaults written out: the same as without', query: { where: { kind: K.post }, accept: { did: ['key'], root: ['slhdsa-sha2-128s-pub'], signing: ['falcon-512-pub'], encryption: ['mlkem-1024-pub'], cid: ['raw/sha2-256'] } } },
     {
       name: 'accept with values and a member the relay doesn\'t know: ignored, so the same again',
-      query: { where: { kind: K.post }, accept: { signing: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['raw/sha2-256', 'raw/sha3-256'], enc: ['mlkem-1024-pub'] } },
+      query: { where: { kind: K.post }, accept: { signing: ['falcon-512-pub', 'mldsa-44-pub'], cid: ['raw/sha2-256', 'raw/sha3-256'], enc: ['mlkem-768-pub'] } },
     },
     { name: 'accept naming only a type of signing key the relay doesn\'t know: of Heidi\'s, only her key records and encryption key, which her root signs', query: { where: { author: id }, accept: { signing: ['mldsa-44-pub'] } } },
-    { name: 'Heidi\'s encryption key, asked with a type the relay doesn\'t know beside its own: hers', query: { where: { author: id, kind: K['encryption-key'] }, accept: { encryption: ['mlkem-1024-pub', 'mlkem-768-pub'] }, limit: 1 } },
-    { name: 'accept naming only a type of encryption key the relay doesn\'t know: of Heidi\'s key records and encryption key, only the key records', query: { where: { author: id, kind: { $in: [SIGNING_KEY_KIND, K['encryption-key']] } }, accept: { encryption: ['mlkem-1024-pub'] } } },
+    { name: 'Heidi\'s encryption key, asked with a type the relay doesn\'t know beside its own: hers', query: { where: { author: id, kind: K['encryption-key'] }, accept: { encryption: ['mlkem-768-pub', 'mlkem-1024-pub'] }, limit: 1 } },
+    { name: 'accept naming only a type of encryption key the relay doesn\'t know: of Heidi\'s key records and encryption key, only the key records', query: { where: { author: id, kind: { $in: [SIGNING_KEY_KIND, K['encryption-key']] } }, accept: { encryption: ['mlkem-768-pub'] } } },
     { name: 'accept naming only did:web: nothing', query: { where: { kind: K.post }, accept: { did: ['web'] } } },
     { name: 'accept naming only raw CIDs of SHA3-256: nothing, as every record has CIDs of SHA-256', query: { where: { author: id }, accept: { cid: ['raw/sha3-256'] } } },
     { name: 'a home feed asked with an accept that lets no record a signing key signed through: nothing', query: { where: { kind: K.post, author: { $in: follows } }, accept: { signing: [] } } },
@@ -2207,8 +2207,8 @@ function connectionVectors() {
   const { key: _, ...unnamed } = first.body;
   const hexOf = (s: string) => hex(b64u.decode(s));
   return {
-    client: { identity: client.keys.identity, encryptionSeedHex: hex(seed('mlkem768/vector/app', 64)), sharedSecretHex: hexOf(client.state.sent!.ss) },
-    service: { identity: service.keys.identity, encryptionSeedHex: hex(seed('mlkem768/vector/signer', 64)), sharedSecretHex: hexOf(service.state.sent!.ss) },
+    client: { identity: client.keys.identity, encryptionSeedHex: hex(seed('mlkem1024/vector/app', 64)), sharedSecretHex: hexOf(client.state.sent!.ss) },
+    service: { identity: service.keys.identity, encryptionSeedHex: hex(seed('mlkem1024/vector/signer', 64)), sharedSecretHex: hexOf(service.state.sent!.ss) },
     messages,
     refused: [
       { name: 'the app\'s first, sent again by another identity as its own', record: copied(first) },
@@ -2426,7 +2426,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: membersSlot([heidi]), updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (12 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (12 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-768 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, some rooms (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the room each is opened with, by its place in the list, and what it holds, or that it\'s refused as invalid. In connectionRequests, a pairing URI and its request\'s locator (kinds/connection-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In connectionMessages, the start of a connection (kinds/connection-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
+    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (12 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (12 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-1024 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, some rooms (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the room each is opened with, by its place in the list, and what it holds, or that it\'s refused as invalid. In connectionRequests, a pairing URI and its request\'s locator (kinds/connection-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In connectionMessages, the start of a connection (kinds/connection-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -2790,7 +2790,7 @@ function liveVectors() {
     description:
       "A live channel (15), from its secret to its messages. In channel, what comes from the secret (15 §2). In participants, each one's hello, by the key records in keys.json, as it is encrypted for the others, and the seed (d ‖ z) of its encryption key (15 §4.1). In pair, the ciphertext and secret that each made for the key in the other's hello, and the two keys that come of them (15 §4.2); a is the first participant. In senderKey, the secret of a key of Heidi's, the key that comes of it, and the message on lane 0 that gives it to Ivy, but for its step (15 §4.3). In messages, some that Heidi sends (15 §5.1): key is 0 for that of two, and one without a lane may be lost. In refused, messages that Ivy must ignore.",
     channel: { secret, locator: channel.locator, keyHex: hex(channel.key) },
-    participants: [heidi, ivy].map((p) => ({ name: p.name, encryptionSeedHex: hex(seed(`mlkem768/vector/live/${p.name}`, 64)), hello: p.hello, sealedHex: hex(p.sealed) })),
+    participants: [heidi, ivy].map((p) => ({ name: p.name, encryptionSeedHex: hex(seed(`mlkem1024/vector/live/${p.name}`, 64)), hello: p.hello, sealedHex: hex(p.sealed) })),
     pair: {
       a: { ciphertextHex: hex(a.ciphertext), secretHex: hex(a.secret) },
       b: { ciphertextHex: hex(b.ciphertext), secretHex: hex(b.secret) },

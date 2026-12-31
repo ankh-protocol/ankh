@@ -52,7 +52,7 @@ it rests on SHA-256 alone: **A** **N**ew **K**ey **H**ierarchy.
 - A break of the signing algorithm allows forgeries until the root revokes
   those keys. It can't take the identity.
 - Encryption is the exception: hashes can't agree on a key, so it uses
-  ML-KEM-768, a lattice ([below](#encryption-is-ml-kem-768-alone)).
+  ML-KEM-1024, a lattice ([below](#encryption-is-ml-kem-1024-alone)).
 
 Rejected: a lattice or curve root.
 [NIPs #2566](https://github.com/nostr-protocol/nips/pull/2566) arrived at a
@@ -182,9 +182,10 @@ implementation.
 
 **192 bits, for every identity** ([01 §10](../spec/01-keys.md#10-the-seed)).
 
-- **It's no weaker than any key it makes.** ML-KEM-768 is made to be as hard to break
-  as a 192-bit cipher, and the root and signing keys as a 128-bit one. Of 128 bits,
-  the seed would be the weakest way in to what's encrypted.
+- **Nobody can guess it.** The root and signing keys are made to be as hard to break as a
+  128-bit cipher. ML-KEM-1024 is made to be as hard as a 256-bit one, but what it has over
+  192 is for better attacks on lattices ([below](#encryption-is-ml-kem-1024-alone)),
+  which are no help in guessing a seed.
 - **One guess tries every identity at once**, as their keys are public. With 2³³ of
   them, 128 bits leaves 2⁹⁵ guesses for somebody's, and an identity can't be moved
   to another root. 192 leaves 2¹⁵⁹.
@@ -196,7 +197,7 @@ implementation.
 Rejected:
 
 - **16 bytes**, for the reasons above, though nobody could guess one today.
-- **32 bytes.** It's stronger than any key it makes, and leaves the picture 14 signs to
+- **32 bytes.** 192 bits are already beyond guessing, and it leaves the picture 14 signs to
   repair itself with, not 24.
 
 ### The seed is kept as text or a picture, not words
@@ -1322,15 +1323,22 @@ And an identity needs a string anyway.
 
 ## Encryption
 
-### Encryption is ML-KEM-768 alone
+### Encryption is ML-KEM-1024 alone
 
-**Encryption keys are ML-KEM-768, with no elliptic curve beside it**
+**Encryption keys are ML-KEM-1024, with no elliptic curve beside it**
 ([05 §4](../spec/05-encoding.md#4-algorithms)).
 
-- Opening has to be fast. A new device opens every wrap and encrypted field
-  its owner has, each with a decapsulation of its own.
-- In the reference implementation, on a laptop, one takes 0.6 ms with the key
-  already expanded. With X25519 as well, as in X-Wing, it takes 3.4 ms.
+- **What's sealed can't be sealed again.** Whoever copied it can wait for a better
+  attack, so the margin has to be there from the start. Attacks on lattices like
+  ML-KEM's are new, and expected to improve. The cryptographers who reviewed
+  [those of November 2026](https://cirg.org/statements/1) advise the highest level that
+  an application can support.
+- **Few things are sealed.** A conversation takes one decapsulation, for the wrap that
+  starts it, and its messages none ([Room](../kinds/room.md)). Each encrypted field
+  takes one.
+- **Opening is fast enough.** A new device opens every wrap and encrypted field its
+  owner has. In the reference implementation, on a laptop, one takes 0.57 ms, so
+  10,000 take 6 seconds, once. Native code takes 0.04 ms.
 - A curve would be a backup that may not hold. Quantum computers break it, and
   [ordinary ones may](#elliptic-curves-are-on-their-way-out).
 - It's a finished standard, in wide use.
@@ -1343,12 +1351,12 @@ what was sealed. For what's sealed after, a new algorithm is a new type of key.
 
 Rejected:
 
-- **X-Wing**, ML-KEM-768 with X25519, so both must break. It adds only 32 bytes
-  to a key and 32 to a ciphertext, but takes over five times as long to open,
-  for a backup worth less each year.
-- **ML-KEM-1024**, for a wider margin. It adds 480 bytes to every ciphertext and
-  384 to a key, and takes 1.0 ms to open. No known attack makes 768 practical
-  to break.
+- **X-Wing**, ML-KEM-768 with X25519, so both must break. It takes 2.1 ms to open,
+  nearly four times as long, for a backup worth less each year.
+- **ML-KEM-768.** Its ciphertexts are 480 bytes shorter and its keys 384, and it takes
+  0.36 ms to open. No known attack makes it practical to break. But the
+  difference is small, and it's the margin that can't be added later. TLS to relays
+  still has 768 ([07 §1.1](../spec/07-relays.md#11-relay-urls)), as that's what browsers offer.
 
 ### One cipher
 
@@ -1418,7 +1426,7 @@ what others send them is**
   key. So if a key leaks, its owner moves to another.
 - It takes only a public key. Clients encrypt, signers only decrypt.
 
-The costs: 1,064 bytes more than a symmetric box, and it's as safe as ML-KEM,
+The costs: 1,544 bytes more than a symmetric box, and it's as safe as ML-KEM,
 not as a symmetric cipher alone.
 
 Rejected: a symmetric box, under one key from the derivation key. Nothing named
@@ -2757,7 +2765,7 @@ are P-256.
   exchange is post-quantum ([07 §1.1](../spec/07-relays.md#11-relay-urls)).
 - Forging `vapid`'s signatures lets someone send pushes that don't open.
 
-Rejected: sealing the message with ML-KEM inside as well. It adds 1,088 bytes
+Rejected: sealing the message with ML-KEM inside as well. It adds 1,568 bytes
 to a message of at most 2,697, so few records would fit, to protect against
 someone who has `auth`.
 
@@ -3058,7 +3066,7 @@ keys, should they leak later.
 ### Every two exchange keys
 
 **No tree of keys, as in MLS** ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). With n people it's n²
-exchanges of 1,088 bytes, which for 32 takes some 4 seconds of one processor doing the work of
+exchanges of 1,568 bytes, which for 32 takes some 3 seconds of one processor doing the work of
 all of them, and for 8 half a second. MLS would need an order of changes that all agree on, and
 much more to implement. It's worth that for hundreds of people, which this isn't for.
 
@@ -3865,7 +3873,7 @@ way.
 each, under that secret** ([Room](../kinds/room.md)).
 
 - NIP-17 wraps every message for every reader. A group of 20 costs 20 records of
-  4.7 KB for "ok", each a post-quantum ciphertext. A room record is
+  5.3 KB for "ok", each a post-quantum ciphertext. A room record is
   3.1 KB, once.
 - Each wrap names its reader, so relays see how often someone is written to, and
   when. They see that a room was started with someone once.
@@ -4219,7 +4227,7 @@ what's closed of both.
 | A short post, signed with Falcon-512 | 1.3 KB |
 | A key record, signed by the root | 12 KB, fetched once per key |
 | An encryption key's record, signed by the root | 13 KB |
-| A room of two people, wrapped | 4.7 KB, per member, once |
+| A room of two people, wrapped | 5.3 KB, per member, once |
 | A short message in a room | 3.1 KB, however many read it |
 | A Nostr note, for comparison | 0.5 KB |
 

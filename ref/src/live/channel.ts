@@ -3,7 +3,7 @@
 // bytes. How those get to the relay is a `Carrier`'s.
 
 import { randomBytes } from '@noble/hashes/utils.js';
-import { kemKeyPair, mlkem768, type KemKeyPair } from '../algs.ts';
+import { kemKeyPair, mlkem1024, type KemKeyPair } from '../algs.ts';
 import { RelayError } from '../client.ts';
 import { concat, isObject, parseJson } from '../codec.ts';
 import { LIVE_HELLO_KIND, standardKinds } from '../kinds.ts';
@@ -367,8 +367,8 @@ export class LiveChannel {
   /** Someone's secret for the key of the two, or a sender key of theirs. */
   private stepped(other: Other, bytes: Uint8Array): void {
     const [step, rest] = [bytes[0], bytes.slice(1)];
-    if (step === STEP.secret && !other.pair && rest.length === 1088) {
-      const secret = mlkem768.decapsulate(rest, this.kem.secretKey);
+    if (step === STEP.secret && !other.pair && rest.length === 1568) {
+      const secret = mlkem1024.decapsulate(rest, this.kem.secretKey);
       other.pair = pairKeys(other.mine!, { hello: other.hello.id, secret, ciphertext: rest });
       this.rekey();
     } else if (step === STEP.key && other.pair) {

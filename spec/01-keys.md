@@ -59,7 +59,7 @@ nothing else ([02 §6](02-records.md#6-records-by-nobody)).
 | --- | --- | --- | --- |
 | **Root key** | SLH-DSA-SHA2-128s | yes: it's what follows `did:key:` in the identity | signs records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), and nothing else: of the protocol's own, key records, encryption keys and erasures ([04 §5.1](04-versions.md#51-deleting-everything)) |
 | **Signing keys** | Falcon-512 ([05 §4](05-encoding.md#4-algorithms)) | yes, in key records | sign everything else; an identity can have any number, such as one per device |
-| **Encryption key** | ML-KEM-768 ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
+| **Encryption key** | ML-KEM-1024 ([05 §4](05-encoding.md#4-algorithms)) | yes, in an `encryption-key` record, signed by the root ([06 §1](06-encryption.md#1-encryption-keys)) | receives private messages, and encrypts what its owner keeps for themselves |
 
 Only the root issues and revokes keys, of either sort, and deletes everything at
 once. Unrevoked signing keys

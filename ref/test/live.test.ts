@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { kemKeyPair, mlkem768 } from '../src/algs.ts';
+import { kemKeyPair, mlkem1024 } from '../src/algs.ts';
 import { concat, utf8 } from '../src/codec.ts';
 import { createRecord, type AnkhRecord, type Body } from '../src/record.ts';
 import { LiveChannel, type Carrier, type ChannelOptions, type How, type Person } from '../src/live/channel.ts';
@@ -140,8 +140,8 @@ test('a pair has the same keys on both sides, and takes both of their private ke
   const [a, b] = [kemKeyPair(), kemKeyPair()];
   const [idA, idB] = ['bafkreie6kau56jhuwamv4yj3byppmby4pfhrprojacpwvlhnffvaaawhwy', 'bafkreiamd4ndlah753jr4vlfh3yxmk6uk4auyd2x32vkwaizywn7wjqpd4'];
   const [toB, toA] = [encapsulate(b.key), encapsulate(a.key)];
-  const ofA = pairKeys({ hello: idA, ...toB }, { hello: idB, ciphertext: toA.ciphertext, secret: mlkem768.decapsulate(toA.ciphertext, a.secretKey) });
-  const ofB = pairKeys({ hello: idB, ...toA }, { hello: idA, ciphertext: toB.ciphertext, secret: mlkem768.decapsulate(toB.ciphertext, b.secretKey) });
+  const ofA = pairKeys({ hello: idA, ...toB }, { hello: idB, ciphertext: toA.ciphertext, secret: mlkem1024.decapsulate(toA.ciphertext, a.secretKey) });
+  const ofB = pairKeys({ hello: idB, ...toA }, { hello: idA, ciphertext: toB.ciphertext, secret: mlkem1024.decapsulate(toB.ciphertext, b.secretKey) });
   assert.deepEqual([ofA.send, ofA.receive], [ofB.receive, ofB.send]);
   assert.notDeepEqual(ofA.send, ofA.receive);
   // Whoever shows A's hello as their own can make a secret for B, but not read B's for A.
@@ -317,7 +317,7 @@ test('showing someone\'s hello doesn\'t make one them', async () => {
   const step = (bytes: Uint8Array) => thief.send(encodeSend({ reliable: true, lane: KEYS_LANE, to: [s!.number], sealed: bytes }));
   step(hub.hellos.get(i!.number)!);
   await settle(20);
-  step(concat(Uint8Array.of(2), randomBytes(1088)));
+  step(concat(Uint8Array.of(2), randomBytes(1568)));
   step(concat(Uint8Array.of(3), randomBytes(80)));
   await settle();
   assert.deepEqual(names(s!.channel), ['ivy']);

@@ -136,7 +136,7 @@ session alone:
 ```
 
 - `channel`: the channel's `locator` (§2), in base64url.
-- `publicKey`: a new ML-KEM-768 key ([05 §5](05-encoding.md#5-keys)). Its other
+- `publicKey`: a new ML-KEM-1024 key ([05 §5](05-encoding.md#5-keys)). Its other
   half MUST NOT leave the app, and MUST be forgotten when the session ends. It isn't
   the identity's own encryption key ([06 §1](06-encryption.md#1-encryption-keys)).
 
@@ -163,7 +163,7 @@ hellos don't expire. Who sent it is known only once they have used its key.
 Whoever has another's hello makes a secret for the key in it, and sends them `c`:
 
 ```notation
-(ss, c) = ML-KEM-768.Encaps(publicKey)
+(ss, c) = ML-KEM-1024.Encaps(publicKey)
 ```
 
 With both secrets, both derive the same two keys. `a` is the one whose hello has

@@ -14,7 +14,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
-    "publicKey": "ujCQ…"
+    "publicKey": "ujSQ…"
   },
   …
 }
@@ -30,7 +30,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `publicKey` | `key` | yes | The key to encrypt to, an ML-KEM-768 key ([05 §5](../spec/05-encoding.md#5-keys)) |
+| `publicKey` | `key` | yes | The key to encrypt to, an ML-KEM-1024 key ([05 §5](../spec/05-encoding.md#5-keys)) |
 | `revoked` | `string` | no | Don't encrypt to it any more. `retired`: nobody should; `compromised`: someone else may have what opens it. No later version takes that back |
 
 ## Writing

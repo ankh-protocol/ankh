@@ -26,7 +26,7 @@ to (§2), as a key record's is for signing keys.
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
-    "publicKey": "ujCQ…"
+    "publicKey": "ujSQ…"
   },
   …
 }
@@ -50,7 +50,7 @@ to (§2), as a key record's is for signing keys.
 }
 ```
 
-- `publicKey`: an ML-KEM-768 key ([05 §5](05-encoding.md#5-keys)).
+- `publicKey`: an ML-KEM-1024 key ([05 §5](05-encoding.md#5-keys)).
   Clients refuse to encrypt to any other algorithm.
 - **Only the root signs one.** Whoever could publish one could read whatever is
   encrypted to the identity from then on, so a stolen signing key can neither
@@ -67,7 +67,7 @@ one can still encrypt to it. Of each type, its **current** key is the one with
 the latest `published`, the default order:
 
 ```json query
-{"where": {"author": <identity>, "kind": <encryption-key>}, "limit": 1, "accept": {"encryption": ["mlkem-768-pub"]}}
+{"where": {"author": <identity>, "kind": <encryption-key>}, "limit": 1, "accept": {"encryption": ["mlkem-1024-pub"]}}
 ```
 
 - `accept` ([08 §7](08-queries.md#7-accept)) leaves out keys of types the sender
@@ -115,7 +115,7 @@ box(k, aad, m)            = type ‖ salt ‖ encrypt(ikm = k, salt, "ankh/v1/bo
                             where salt = 24 random bytes
 
 seal(ek, context, aad, m) = type ‖ c ‖ encrypt(ikm = ss, salt = "", context, aad, m)
-                            where (ss, c) = ML-KEM-768.Encaps(ek)
+                            where (ss, c) = ML-KEM-1024.Encaps(ek)
 
 encrypt(ikm, salt, context, aad, m) = ChaCha20-Poly1305.Seal(key, nonce = 12 zero bytes, m, aad)
     where key = HKDF-SHA256(ikm, salt, info = UTF-8(context) ‖ 0x00 ‖ type, 32)
@@ -134,7 +134,7 @@ encrypt(ikm, salt, context, aad, m) = ChaCha20-Poly1305.Seal(key, nonce = 12 zer
   Every box MUST have a new `salt`, and everything sealed a new `Encaps`, even
   the same message again.
 - `ek`: an encryption key (§1), which MUST pass the encapsulation key check
-  of [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), section 7.2. `c`: 1,088 bytes.
+  of [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), section 7.2. `c`: 1,568 bytes.
 - `ss`: 32 bytes; the sealer keeps it for protocols that derive keys from it
   ([Encryption](../kinds/connection-message.md#encryption)).
 - `context` separates uses ([05 §6](05-encoding.md#6-signatures)).
@@ -159,7 +159,7 @@ can't yet, rather than that it's corrupt.
 1. Look up `key` among yours, old ones too (§1). If you don't have it, you
    can't open this: say so, rather than that it's corrupt.
 2. Read `type`. If you don't support it, stop, as above.
-3. Split off `c` (1,088 bytes), decapsulate, derive the key the same way, and
+3. Split off `c` (1,568 bytes), decapsulate, derive the key the same way, and
    open the rest.
 
 Decapsulation never fails by itself, so a wrong key fails at the tag. A

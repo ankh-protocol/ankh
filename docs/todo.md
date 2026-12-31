@@ -189,8 +189,8 @@ nobody in charge, and this is for the rest. It would be kinds of its own. A sket
   whoever was put out could choose what to have seen, so that they weren't.
 - **A ban** has every client leave someone out at once. Then the secrets change, and each
   member who remains fetches theirs, not everyone's. Each shares a key with the staff from
-  when they join, under which new secrets go. With ML-KEM for each it would be some 1.5 kB a
-  member, 15 MB for 10,000, and with such a key 64 bytes. ML-KEM is for when someone who
+  when they join, under which new secrets go. With ML-KEM for each it would be some 2.2 kB a
+  member, 22 MB for 10,000, and with such a key 64 bytes. ML-KEM is for when someone who
   has those keys is put out.
 - **An invitation** is a link that works while nobody is there, and can be withdrawn.
 

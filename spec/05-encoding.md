@@ -80,7 +80,7 @@ base64url: MUST reject padding, foreign characters, nonzero unused low bits.
 | --- | --- | --- | --- | --- |
 | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | `slhdsa-sha2-128s-pub`, `0x1220` | 32 B | 7,856 B signature | root keys |
 | Falcon-512, round 3 ([specification v1.2](https://falcon-sign.info/falcon.pdf)), padded signatures | `falcon-512-pub`, `0x1230` | 897 B | 666 B signature | signing keys |
-| ML-KEM-768 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) | `mlkem-768-pub`, `0x120c` | 1,184 B | 1,088 B ciphertext | encryption keys |
+| ML-KEM-1024 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) | `mlkem-1024-pub`, `0x120d` | 1,568 B | 1,568 B ciphertext | encryption keys |
 | ChaCha20-Poly1305 ([RFC 8439](https://www.rfc-editor.org/rfc/rfc8439)) | `chacha20-poly1305`, `0xa000` | 32 B, secret | 16 B more, for each chunk of a file | ciphertexts ([06 §2](06-encryption.md#2-sealing)), files' secrets ([06 §3](06-encryption.md#3-encrypted-files)) |
 
 - MUST support all of them; MUST reject one in a role it isn't allowed.
@@ -103,7 +103,7 @@ u<base64url(varint(code) ‖ key)>
 | --- | --- | --- | --- |
 | SLH-DSA-SHA2-128s | `a0 24` | 47 | `uoC` |
 | Falcon-512 | `b0 24` | 1,200 | `usC` |
-| ML-KEM-768 | `8c 24` | 1,583 | `ujC` |
+| ML-KEM-1024 | `8d 24` | 2,095 | `ujS` |
 | ChaCha20-Poly1305 | `80 c0 02` | 48 | `ugMAC` |
 
 ```key

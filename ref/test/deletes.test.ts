@@ -135,7 +135,7 @@ test('an erasure deletes all its author may, everywhere, and refuses it again (0
   const v2 = record(gina, { slot: 'a', at: 2, edits: v1, body: { title: 'two' } });
   const said = record(gina, { at: 3, body: text('Thursday.') });
   const fixed = correction(gina, 4, said.id);
-  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(7), body: { to: gina.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1105))) } });
+  const wrap = createNobodyRecord({ kind: WRAP_KIND, published: at(7), body: { to: gina.identity, kind: K.statement, key: cidOf({}), ciphertext: b64u.encode(concat(CIPHERTEXT_TYPE, new Uint8Array(1585))) } });
   const profileLater = record(gina, { slot: 'late', at: 30, body: { title: 'late' } });
   const gone = [v1, v2, said, fixed, wrap];
   for (const e of [...gone, profileLater]) if (e !== said) assert.equal(code(s.publish(e, e.author === NOBODY ? hugo.identity : e.author)), 'ok');

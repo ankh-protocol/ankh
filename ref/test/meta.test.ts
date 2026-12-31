@@ -51,12 +51,12 @@ test('accept: what a client can check, the defaults what this version defines (0
   assert.deepEqual(s.publish(e), { ok: true });
   const all = ids(s.query({ where: {} }));
   assert.equal(all.length, 3, 'a statement and two key records');
-  const defaults = { did: ['key'], root: ['slhdsa-sha2-128s-pub'], signing: ['falcon-512-pub'], encryption: ['mlkem-768-pub'], cid: ['raw/sha2-256'] };
+  const defaults = { did: ['key'], root: ['slhdsa-sha2-128s-pub'], signing: ['falcon-512-pub'], encryption: ['mlkem-1024-pub'], cid: ['raw/sha2-256'] };
   const q = (accept: unknown, where: object = {}) => ids(s.query({ where, accept }));
   assert.deepEqual(q(defaults), all, 'the defaults written out are no accept at all');
   assert.deepEqual(q({}), all);
   // Values the relay doesn't know are dropped, and members it doesn't know ignored.
-  assert.deepEqual(q({ ...defaults, signing: ['falcon-512-pub', 'mldsa-44-pub'], enc: ['mlkem-1024-pub'], later: { any: 'thing' } }), all);
+  assert.deepEqual(q({ ...defaults, signing: ['falcon-512-pub', 'mldsa-44-pub'], enc: ['mlkem-768-pub'], later: { any: 'thing' } }), all);
   // Only names it doesn't know: no record signed by a signing key, but key records, which the root signs.
   assert.deepEqual(q({ signing: ['mldsa-44-pub'] }), ids(s.query({ where: { kind: SIGNING_KEY_KIND } })));
   assert.deepEqual(q({ signing: [] }), ids(s.query({ where: { kind: SIGNING_KEY_KIND } })));

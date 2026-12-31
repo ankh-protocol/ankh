@@ -89,7 +89,7 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
   follows, so a relay builds the home feed itself
   ([08](spec/08-queries.md)).
 - **Private things stay private.** Messages are encrypted under a secret shared
-  with ML-KEM-768 ([06](spec/06-encryption.md)), and relays give nobody else what
+  with ML-KEM-1024 ([06](spec/06-encryption.md)), and relays give nobody else what
   someone keeps for themselves, such as mutes and drafts
   ([08 §12](spec/08-queries.md#12-readers)).
 

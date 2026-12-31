@@ -1514,8 +1514,8 @@ export function isUrl(x: unknown): x is string {
   return typeof x === 'string' && urlForm(x) === x;
 }
 
-/** 06 §2: the fewest bytes of something sealed: its type, an ML-KEM-768 ciphertext, a tag, and one byte. */
-export const MIN_SEALED = 3 + 1088 + 16 + 1;
+/** 06 §2: the fewest bytes of something sealed: its type, an ML-KEM-1024 ciphertext, a tag, and one byte. */
+export const MIN_SEALED = 3 + 1568 + 16 + 1;
 
 const chars = (s: string) => [...s].length;
 

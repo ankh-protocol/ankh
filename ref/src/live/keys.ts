@@ -7,7 +7,7 @@ import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { mlkem768, parseKey } from '../algs.ts';
+import { mlkem1024, parseKey } from '../algs.ts';
 import { b64u, canonical, cidBytes, concat, H, readVarint, utf8, varint } from '../codec.ts';
 import type { AnkhRecord } from '../record.ts';
 import { box, unbox } from '../sealed.ts';
@@ -39,7 +39,7 @@ export function openHello(channelKey: Uint8Array, sealed: Uint8Array): Uint8Arra
 
 /** A secret for the owner of an encryption key, and what tells it to them. `random` is only for test vectors. */
 export function encapsulate(publicKey: string, random?: Uint8Array): { ciphertext: Uint8Array; secret: Uint8Array } {
-  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(publicKey, 'encryption').publicKey, random);
+  const { cipherText, sharedSecret } = mlkem1024.encapsulate(parseKey(publicKey, 'encryption').publicKey, random);
   return { ciphertext: cipherText, secret: sharedSecret };
 }
 

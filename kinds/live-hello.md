@@ -15,7 +15,7 @@ kind may still change or go even once the others are final.
   "published": "2026-12-14T18:09:58.412Z",
   "body": {
     "channel": "W9jhNdggC2xoXpzc6cPqSb0ApR3bGvXo1eWDdLwQm7E",
-    "publicKey": "ujCQ…"
+    "publicKey": "ujSQ…"
   },
   …
 }

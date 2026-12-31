@@ -48,7 +48,7 @@ let connections = 0;
 function made(): Pick<ConnectionOptions, 'createSeeds' | 'createRecord'> {
   const label = `remote/${connections++}`;
   return {
-    createSeeds: () => ({ root: b64u.encode(seed(`slh128s/${label}`, 48)), signing: b64u.encode(signingSecret(label)), encryption: b64u.encode(seed(`mlkem768/${label}`, 64)) }),
+    createSeeds: () => ({ root: b64u.encode(seed(`slh128s/${label}`, 48)), signing: b64u.encode(signingSecret(label)), encryption: b64u.encode(seed(`mlkem1024/${label}`, 64)) }),
     createRecord: ({ which }) => (which === 'keyRecord' ? createKeyRecord({ root: root(label), key: key(label).key, updated: at() }) : createEncryptionKeyRecord(root(label), kem(label).key, at())),
   };
 }

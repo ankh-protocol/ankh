@@ -113,7 +113,7 @@ export function key(label: string): Signer {
 export const signingSecret = (label: string): Uint8Array => b64u.decode(keptKey(`falcon512/${label}`, () => b64u.encode(createSigningKey(seed(`falcon512/${label}`, 48)))));
 
 export function kem(label: string) {
-  return kemKeyPair(seed(`mlkem768/${label}`, 64));
+  return kemKeyPair(seed(`mlkem1024/${label}`, 64));
 }
 
 export const T0 = 1_765_065_600_000; // 2025-12-07T00:00:00.000Z, in milliseconds

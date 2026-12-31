@@ -362,7 +362,7 @@ nothing on Ankh, but it can show others that both are you, if you want that
 | Nostr | Ankh |
 | --- | --- |
 | NIP-04, NIP-44 to yourself | `encrypted` fields, with a schema, bound to their author, kind and field ([03 §5.19](../spec/03-definitions.md#519-encrypted), [06 §2.2](../spec/06-encryption.md#22-encrypted-fields)) |
-| NIP-04, NIP-44 to others | ML-KEM-768 sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
+| NIP-04, NIP-44 to others | ML-KEM-1024 sealing ([06 §2](../spec/06-encryption.md#2-sealing)) |
 | NIP-59 gift wrap (kind 1059) | `wrap` by `did:null:null`, unsigned ([Wrap](../kinds/wrap.md)), or any kind with a `sealed` field ([06 §2.1](../spec/06-encryption.md#21-sealed-fields)) |
 | NIP-59 seal (kind 13) | none: sealing needs no sender key, so the wrap is the seal |
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([Wrap](../kinds/wrap.md)) |
@@ -381,7 +381,7 @@ nothing on Ankh, but it can show others that both are you, if you want that
 | Marmot (MLS) | none, on purpose: a [Room](../kinds/room.md) has one secret for all its members' devices ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)) |
 | Concord, communities | not yet ([to do](todo.md#communities)) |
 
-A wrap is one layer, not two, and carries no key or signature: about 4.7 KB,
+A wrap is one layer, not two, and carries no key or signature: about 5.3 KB,
 against about 12 KB more with a throwaway identity
 ([rationale](rationale.md#wraps-are-by-nobody)).
 

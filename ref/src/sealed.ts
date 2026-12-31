@@ -6,7 +6,7 @@ import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
-import { CIPHERTEXT_TYPE, keySlot, mlkem768, NOBODY, parseKey, readCiphertext } from './algs.ts';
+import { CIPHERTEXT_TYPE, keySlot, mlkem1024, NOBODY, parseKey, readCiphertext } from './algs.ts';
 import { b64u, canonical, concat, fail, utf8 } from './codec.ts';
 import { identitiesAt, isSealable, valueAt, WRAP_KIND, type KindLookup, type Type } from './kinds.ts';
 import { checkRecord, createNobodyRecord, KindMissing, type AnkhRecord } from './record.ts';
@@ -16,8 +16,8 @@ const MIN_PADDED = 1024;
 const SALT_LENGTH = 24;
 const TAG_LENGTH = 16;
 const ZERO_NONCE = new Uint8Array(12);
-/** 06 §2: the bytes of an ML-KEM-768 ciphertext. */
-const KEM_CIPHERTEXT_LENGTH = 1088;
+/** 06 §2: the bytes of an ML-KEM-1024 ciphertext. */
+const KEM_CIPHERTEXT_LENGTH = 1568;
 
 /** 06 §2: the key that encrypts one message alone. Its cipher is in it, so none is used with two. */
 const keyFor = (ikm: Uint8Array, salt: Uint8Array | undefined, context: string) => hkdf(sha256, ikm, salt, concat(utf8(context), new Uint8Array([0]), CIPHERTEXT_TYPE), 32);
@@ -62,7 +62,7 @@ export function seal(ek: string, context: string, aad: Uint8Array, m: Uint8Array
 
 /** `seal`, with ML-KEM's shared secret `ss`, of which a connection makes its session key (kinds/connection-message.md#encryption). */
 export function sealShared(ek: string, context: string, aad: Uint8Array, m: Uint8Array, random?: Uint8Array): { bytes: Uint8Array; ss: Uint8Array } {
-  const { cipherText, sharedSecret: ss } = mlkem768.encapsulate(parseKey(ek, 'encryption').publicKey, random);
+  const { cipherText, sharedSecret: ss } = mlkem1024.encapsulate(parseKey(ek, 'encryption').publicKey, random);
   return { bytes: concat(CIPHERTEXT_TYPE, cipherText, encrypt(keyFor(ss, undefined, context), aad, m)), ss };
 }
 
@@ -76,7 +76,7 @@ export function unsealShared(decapsulationKey: Uint8Array, context: string, aad:
   const c = untyped(bytes);
   if (!c || c.length < KEM_CIPHERTEXT_LENGTH) return undefined;
   // With the wrong key this gives another secret, not an error, and it doesn't open.
-  const ss = mlkem768.decapsulate(c.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
+  const ss = mlkem1024.decapsulate(c.slice(0, KEM_CIPHERTEXT_LENGTH), decapsulationKey);
   const m = decrypt(keyFor(ss, undefined, context), aad, c.slice(KEM_CIPHERTEXT_LENGTH));
   return m && { m, ss };
 }
