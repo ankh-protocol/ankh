@@ -231,7 +231,7 @@ can't encrypt to, aren't sent:
 | --- | --- | --- | --- |
 | `did` | DID methods | `author`'s method listed | `["key"]` |
 | `root` | Root key types ([05 §4](05-encoding.md#4-algorithms)) | `author`'s root listed | `["slhdsa-sha2-128s-pub"]` |
-| `signing` | Signing key types | Signing key listed; records signed by a root ([03 §3.11](03-definitions.md#311-key)) exempt | `["falcon-512-pub"]` |
+| `signing` | Signing key types | Signing key listed, whoever's it is ([01 §11](01-keys.md#11-grants)); records signed by a root ([03 §3.11](03-definitions.md#311-key)) exempt | `["falcon-512-pub"]` |
 | `encryption` | Encryption key types | It isn't an `encryption-key` record ([06 §1](06-encryption.md#1-encryption-keys)), or its `publicKey`'s type is listed | `["mlkem-1024-pub"]` |
 | `cid` | CID codec/hash ([05 §2](05-encoding.md#2-hashing)) | `id`, `kind`, `key` listed | `["raw/sha2-256"]` |
 

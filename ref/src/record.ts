@@ -23,6 +23,7 @@ import {
   type Definition,
   type KindLookup,
   type Named,
+  GRANT_KIND,
 } from './kinds.ts';
 import type { Filter } from './query.ts';
 import { checkProofs, withWork, type Bits, type Proofs } from './work.ts';
@@ -198,6 +199,12 @@ export function checkAgainstKind(e: AnkhRecord, d: Definition): void {
   const from = slotFrom(d, e);
   if (addressable && from !== undefined && e.slot !== from) fail('invalid', `slot must be the CID of the record's ${d.slot!.from!.join(', ')}`);
   checkIndexedValues(e, d);
+  if (e.kind === GRANT_KIND && e.body.role !== roleOf(e.body.allow as Filter[])) fail('invalid', 'role must be the CID of what the grant allows');
+}
+
+/** 01 §11.1: a role's name, the CID of what it allows. */
+export function roleOf(allow: Filter[]): string {
+  return cidOf({ allow });
 }
 
 /** Does a record name its author's root as the key that signed it (03 §3.11)? Assumes its envelope has been checked. */
@@ -429,6 +436,8 @@ export function createNobodyRecord(o: { kind: string; published: string; expires
  */
 export function createRecord(o: {
   author: string;
+  /** Whose key signs it, if it's another's, whom the author lets by a grant (01 §11). */
+  by?: string;
   signer: Signer;
   kind: string;
   published?: string;
@@ -449,7 +458,7 @@ export function createRecord(o: {
   return build(
     {
       author: o.author,
-      key: keySlot(o.author, o.signer.key, o.signer.allow),
+      key: keySlot(o.by ?? o.author, o.signer.key, o.signer.allow),
       kind: o.kind,
       published,
       updated: o.updated,

@@ -66,7 +66,7 @@ Who makes a record, what it holds, and how it's signed and encrypted.
 
 | Document | Covers |
 | --- | --- |
-| [01 Identities and keys](01-keys.md) | The root key, and the records that issue, limit and revoke signing keys |
+| [01 Identities and keys](01-keys.md) | The root key, the records that issue, limit and revoke signing keys, and grants, which let others sign |
 | [02 Records](02-records.md) | A whole record, member by member: the envelope, the body, and `meta`, what relays know about it |
 | [03 Kind definitions](03-definitions.md) | How a kind says what its records hold, who may read and delete them, and what relays index |
 | [04 Versions and deletion](04-versions.md) | Editing, which version is current, expiring, deleting |

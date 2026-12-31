@@ -16,6 +16,7 @@ file in [Media and emoji](../kinds/media.md).
 | Definition | What a kind says of its records | [03](../spec/03-definitions.md) |
 | Facet | A range of text that is a link, a mention or styled | [Facets](../kinds/fields.md#facets) |
 | Gateway | What passes relays' pushes on to Apple and Google | [13 §5](../spec/13-push.md#5-gateways) |
+| Grant | What lets another identity sign some of its author's records | [01 §11](../spec/01-keys.md#11-grants) |
 | Home | A relay that holds all someone publishes | [11](../spec/11-homes.md) |
 | Identity | A DID with a root key in it | [01 §1](../spec/01-keys.md#1-the-identity) |
 | Key record | What issues, changes and revokes a signing key | [01 §4](../spec/01-keys.md#4-key-records) |
@@ -30,6 +31,7 @@ file in [Media and emoji](../kinds/media.md).
 | Readers | The only ones relays serve a record to | [08 §12](../spec/08-queries.md#12-readers) |
 | Registration | What an app is pushed, and where | [13 §1](../spec/13-push.md#1-registrations) |
 | Regular | Of a record: never changes | [02 §2](../spec/02-records.md#2-the-envelope) |
+| Role | What a grant allows, named by its hash | [01 §11.1](../spec/01-keys.md#111-roles) |
 | Room | A private conversation of up to 64 people | [Room](../kinds/room.md) |
 | Root key | What signs the identity's other keys, and is the identity | [01 §2](../spec/01-keys.md#2-keys) |
 | Rule | Which records a relay takes, and on what terms | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes) |
@@ -268,6 +270,7 @@ A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [12 §
 | `expired` | It has ended | [04 §4](../spec/04-versions.md#4-expiration) |
 | `failed` | The relay failed | [07 §1.6](../spec/07-relays.md#16-errors) |
 | `future` | Its time is too far ahead | [07 §2](../spec/07-relays.md#2-publishing-records), [07 §7.1](../spec/07-relays.md#71-scheduling) |
+| `grant-missing` | First publish the grant that lets the signer sign it | [01 §11.2](../spec/01-keys.md#112-checking-one) |
 | `invalid` | Malformed, or against a rule | [02 §8](../spec/02-records.md#8-validation) |
 | `key-expired` | Made after the key's `until` | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
 | `key-missing` | Publish the key record first | [07 §3](../spec/07-relays.md#3-keys) |
@@ -321,6 +324,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `encryption-key` | The key to encrypt to | [Encryption key](../kinds/encryption-key.md) |
 | `erasure` | A deletion of all an identity published | [Erasure](../kinds/erasure.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
+| `grant` | Lets another identity sign some of its author's records | [Grant](../kinds/grant.md) |
 | `homes` | The relays that hold all someone publishes | [Homes](../kinds/homes.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |

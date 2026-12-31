@@ -1,7 +1,7 @@
 // 13: a signer, with the methods that every one has. It knows nothing of how
 // it's reached: transports.ts carries the requests, and says who they're from.
 
-import { CONTEXT, keySlot, type Signer as SigningKey } from './algs.ts';
+import { CONTEXT, isIdentity, keySlot, type Signer as SigningKey } from './algs.ts';
 import { AnkhError, b64u, byteLength, cidOf, fail, isCid, isObject, timestamp } from './codec.ts';
 import { deriveSecret } from './derive.ts';
 import { decryptRecord, type DecapsulationKeys } from './encrypted.ts';
@@ -47,6 +47,8 @@ export interface Permission {
   kind?: string;
   slot?: string;
   body?: Record<string, unknown>;
+  /** With `sign`: whose records, if they're not the identity's own (01 §11). */
+  author?: string;
   info?: string;
 }
 
@@ -72,6 +74,8 @@ export interface Question {
   /** How many records and addresses it deletes. */
   deletes: number;
   info?: string;
+  /** With `sign`: whose record it is, if the identity signs it for another (01 §11). */
+  author?: string;
   /** With `sign`: the whole record, but for its signature. */
   record?: AnkhRecord;
 }
@@ -116,6 +120,10 @@ function readPermission(p: Record<string, unknown>, lookup: (kind: string) => De
   if (p.method === 'decrypt') return isSealable(d) || Object.values(d.body.fields).some((t) => t.type === 'encrypted') ? { method: 'decrypt', kind } : undefined;
   if (p.method !== 'sign' || isRootSigned(d)) return undefined;
   const out: Permission = { method: 'sign', kind };
+  if (p.author !== undefined) {
+    if (!isIdentity(p.author)) return undefined;
+    out.author = p.author;
+  }
   const scoped = (path: string, v: unknown) => {
     const type = path === 'slot' ? d.slot : d.body.fields[path.slice('body.'.length)];
     if (!d.scope?.includes(path) || !type) return false;
@@ -140,8 +148,8 @@ function readPermission(p: Record<string, unknown>, lookup: (kind: string) => De
 }
 
 /** 12 §4: does a permission to sign take in this record? */
-function covers(p: Permission, e: AnkhRecord): boolean {
-  if (p.method !== 'sign' || p.kind !== e.kind) return false;
+function covers(p: Permission, e: AnkhRecord, identity: string): boolean {
+  if (p.method !== 'sign' || p.kind !== e.kind || (p.author ?? identity) !== e.author) return false;
   if (p.slot !== undefined && p.slot !== e.slot) return false;
   return Object.entries(p.body ?? {}).every(([f, v]) => Object.hasOwn(e.body, f) && same(v, e.body[f]));
 }
@@ -236,9 +244,9 @@ export class AnkhSigner {
     if (!isObject(template)) return fail('invalid', 'record must be an object');
     for (const m of ['id', 'work', 'sig']) if (m in template) fail('invalid', `record: a template has no ${m}`);
     checkMembers(template, TEMPLATE, 'record');
-    if (template.author !== undefined && template.author !== held.identity) fail('invalid', 'author: not the identity that signs');
+    if (template.author !== undefined && template.author !== held.identity && template.kind === AUTH_KIND) fail('invalid', 'author: nobody signs in as another identity');
     const key = keySlot(held.identity, held.signer.key, held.signer.allow);
-    const fields = { ...template, author: held.identity, key: template.key ?? key };
+    const fields = { ...template, author: template.author ?? held.identity, key: template.key ?? key };
     // As it will be, but for the signature.
     const definitions = definitionsOf(params.definitions);
     const record = checkRecord({ ...fields, id: cidOf(fields), sig: '' }, (kind) => {
@@ -253,13 +261,14 @@ export class AnkhSigner {
     if (record.key !== key) throw new KeyChanged(key);
 
     const deleted = deletedTargets(record, d);
-    if (!this.permissions(client, held).some((p) => covers(p, record))) {
+    if (!this.permissions(client, held).some((p) => covers(p, record, held.identity))) {
       const scope = Object.fromEntries((d.scope ?? []).map((path) => [path, valueAt(path, record)] as const).filter(([, v]) => v !== undefined));
-      await this.ask({ client: client.name, method: 'sign', identity: held.identity, kinds: [d.name], scope, deletes: deleted.ids.length + deleted.addresses.length, record });
+      await this.ask({ client: client.name, method: 'sign', identity: held.identity, ...(record.author === held.identity ? {} : { author: record.author }), kinds: [d.name], scope, deletes: deleted.ids.length + deleted.addresses.length, record });
     }
     const signed = { ...record, sig: held.signer.sign(record.id, CONTEXT.record) };
     const valid = validateRecord(signed, held.keyRecords, definitions.lookup);
-    return valid.valid ? signed : fail('invalid', valid.reason);
+    // Whether the author lets the identity sign it is for relays to say, which have the grant (01 §11).
+    return valid.valid || valid.code === 'grant-missing' ? signed : fail('invalid', valid.reason);
   }
 
   /** 12 §3.4 */

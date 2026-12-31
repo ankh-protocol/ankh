@@ -8,6 +8,8 @@ import { currentOf } from './backend.ts';
 
 /** What the current version of a signing key's key record says about it (01 §6). */
 export interface KeyState {
+  /** Whose key it is. */
+  author: string;
   /** The typed signing key. */
   key: string;
   /** The slot of its key records, which records signed with it name in `key` (01 §4). */
@@ -38,10 +40,16 @@ export function keyRecordIsValid(x: unknown): x is AnkhRecord {
  * ignored. Undefined if no valid key record issues it.
  */
 export function resolveKey(author: string, id: string, records: unknown[]): KeyState | undefined {
-  const versions = records.filter((x): x is AnkhRecord => keyRecordIsValid(x) && x.author === author && x.slot === id);
+  const key = findKey(id, records);
+  return key?.author === author ? key : undefined;
+}
+
+/** The state of signing key `id`, whoever issued it: its name says whose it is, so only one identity can have (01 §4). */
+export function findKey(id: string, records: unknown[]): KeyState | undefined {
+  const versions = records.filter((x): x is AnkhRecord => (x as AnkhRecord | undefined)?.slot === id && keyRecordIsValid(x));
   const current = currentOf(versions, SIGNING_KEY_DEFINITION);
   if (current === undefined) return undefined;
-  const state: KeyState = { key: issuedKey(current), id };
+  const state: KeyState = { author: current.author, key: issuedKey(current), id };
   const allow = allowOf(current);
   if (allow !== undefined) state.allow = allow;
   const revoked = revocationOf(current);
@@ -53,9 +61,12 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   return state;
 }
 
-/** 01 §4.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches. `d` is the definition of the record's kind. */
+/**
+ * 01 §4.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches,
+ * which has to have a condition on `author` if the record is another's (01 §11.3). `d` is the definition of the record's kind.
+ */
 export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolean {
-  return state.allow === undefined || state.allow.some((f) => matchesRecord(e, f, d));
+  return state.allow === undefined || state.allow.some((f) => (e.author === state.author || 'author' in f) && matchesRecord(e, f, d));
 }
 
 /**

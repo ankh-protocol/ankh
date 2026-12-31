@@ -316,7 +316,8 @@ Signs a record. The client writes it, and publishes it once it's signed.
 | `kind`, `published`, `body` | Required |
 | `updated`, `slot` | Required if addressable, else forbidden |
 | `expires`, `client`, `source` | As in the record |
-| `author`, `key` | Optional: filled if absent, checked if present |
+| `author` | Optional: `identity` if absent. Another, to sign for it by a grant ([01 §11](01-keys.md#11-grants)) |
+| `key` | Optional: filled if absent, checked if present |
 | `id`, `work`, `sig`, `meta` | Forbidden |
 
 The result is the signed record.
@@ -330,15 +331,16 @@ The result is the signed record.
 
 **The signer**:
 
-1. Refuses with `invalid` a forbidden member, or `author` ≠ `identity`, and with
-   `unsupported` a member it doesn't know
+1. Refuses with `invalid` a forbidden member, or an `auth` record with
+   `author` ≠ `identity`, and with `unsupported` a member it doesn't know
    ([02 §2.13](02-records.md#213-members-added-later)).
 2. Picks a signing key for the identity: issued, unrevoked, not past its
    `until`, and if limited, allowing this record
    ([01 §4.1](01-keys.md#41-limited-keys)). None: `unavailable`. If the
    template names another key: `key-changed`.
 3. Fills in `author` and `key`, computes `id` and `sig`, and MUST check the
-   result is valid ([02 §8](02-records.md#8-validation)), else `invalid`.
+   result is valid ([02 §8](02-records.md#8-validation)), else `invalid`. It
+   doesn't need the grant of another `author`: relays check that.
 
 - **Never with the root.** If the kind has `key` `root`
   ([03 §3.11](03-definitions.md#311-key)), the signer MUST refuse with
@@ -842,6 +844,7 @@ What a client may do without the user being asked. It asks for them in
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
 | `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://files.example.com", "kinds": ["<file-upload>"] } }` | the same, for uploads alone |
 | `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
+| `{ "method": "sign", "kind": "<post>", "author": "did:key:…" }` | `sign`, that kind, for that identity ([01 §11](01-keys.md#11-grants)) |
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |
 | `{ "method": "derive" }` | `derive`, any `info` |
@@ -861,6 +864,8 @@ What a client may do without the user being asked. It asks for them in
   right types, or the entry is dropped. A path they leave out may have any
   value, or none. An array must be the same whole, in order: an entry for
   uploads doesn't allow a record that adds deleting, or has no `kinds`.
+- **`author`**: absent means only the identity's own records. If it's another
+  identity, only records signed for that one. Anything else drops the entry.
 - **`sign` for `auth`** needs a `body` with `url`, or the entry is dropped: it
   would let the client sign in anywhere as the user
   ([09 §6](09-authentication.md#6-signing-in-anywhere)). A signer MUST NOT offer
@@ -1061,6 +1066,10 @@ the values there, and permissions can be narrowed to them (§4).
   without `kinds`, that it's for everything there.
 - With `request` ([09 §4](09-authentication.md#4-one-request)), it SHOULD show
   that too.
+
+**For another identity.** When a record's `author` isn't the identity that signs
+([01 §11](01-keys.md#11-grants)), the signer MUST name both: "Ivy, let Builder publish a
+release of Heidi's app Lantern?"
 
 **Deletions.** When a record deletes others
 ([04 §5](04-versions.md#5-deletion)), whatever its kind's name, the signer

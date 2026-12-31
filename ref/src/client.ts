@@ -94,16 +94,17 @@ export class RelayClient {
     return (await this.page(query, o)).records;
   }
 
-  /** The same, with what its `include` finds (08 §9). */
-  async page(query: unknown, o: RelayRequest = {}): Promise<{ records: AnkhRecord[]; included: AnkhRecord[] }> {
-    const target = queryTarget('/query', query);
+  /** The same, with what its `include` finds (08 §9). `after` is the `next` of the page before. */
+  async page(query: unknown, { after, ...o }: RelayRequest & { after?: string } = {}): Promise<{ records: AnkhRecord[]; included: AnkhRecord[]; next?: string }> {
+    const cursor = after === undefined ? '' : `after=${encodeURIComponent(after)}`;
+    const target = queryTarget('/query', query) + (cursor && `&${cursor}`);
     const headers = { Accept: 'application/json' };
     const res = await (target.length <= MAX_TARGET
       ? this.request(target, { headers, cache: 'no-store' }, o)
-      : this.request('/query', { method: 'POST', body: JSON.stringify(query), headers: { ...headers, 'Content-Type': 'application/json' }, cache: 'no-store' }, o));
+      : this.request('/query' + (cursor && `?${cursor}`), { method: 'POST', body: JSON.stringify(query), headers: { ...headers, 'Content-Type': 'application/json' }, cache: 'no-store' }, o));
     const body: unknown = await res.json();
     if (!isObject(body) || !Array.isArray(body.records)) return fail('failed', `${this.url} answered with no records`);
-    return { records: body.records as AnkhRecord[], included: Array.isArray(body.included) ? (body.included as AnkhRecord[]) : [] };
+    return { records: body.records as AnkhRecord[], included: Array.isArray(body.included) ? (body.included as AnkhRecord[]) : [], ...(typeof body.next === 'string' ? { next: body.next } : {}) };
   }
 
   /**

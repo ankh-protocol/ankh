@@ -115,6 +115,7 @@ delete anything its identity published.
 
 The name of the key that signed it, which is a CID and not the key itself
 ([01 §4](01-keys.md#4-key-records)). It's one of the author's signing keys, or
+of another identity that the author lets sign ([01 §11](01-keys.md#11-grants)), or
 the author's root if the kind says so, as `signing-key`'s does
 ([03 §3.11](03-definitions.md#311-key)). A signing key's name is also the slot of
 the key record that issued it, so it says what to fetch to check `sig`
@@ -646,16 +647,18 @@ A record is **valid** when:
 3. `sig` verifies with the key `key` names
    ([01 §4](01-keys.md#4-key-records)): the author's root, if the
    kind has `key` `root` ([03 §3.11](03-definitions.md#311-key)); otherwise the
-   key from `author`'s valid key record at slot `key`, whose `allow`, if any, the record MUST match
-   ([01 §4.1](01-keys.md#41-limited-keys)). A record by `did:null:null` has no
+   key from the valid key record at slot `key`, whose `allow`, if any, the record MUST match
+   ([01 §4.1](01-keys.md#41-limited-keys)). If the key belongs to another identity than
+   `author`, the record also needs a grant by `author`
+   ([01 §11.2](01-keys.md#112-checking-one)). A record by `did:null:null` has no
    signature, so this step doesn't apply (§6).
 
 | State | When | Handling |
 | --- | --- | --- |
-| **unresolved** | key record missing, or the definition of its kind or of an address it deletes | fetch it ([07 §3](07-relays.md#3-keys), [07 §4](07-relays.md#4-kinds)) |
+| **unresolved** | key record or grant missing, or the definition of its kind or of an address it deletes | fetch it ([07 §3](07-relays.md#3-keys), [07 §4](07-relays.md#4-kinds)) |
 | **unsupported** | it has a member that this version doesn't, named as one may be (§2.13); `id`, `kind` or `key` is a CID of an unsupported type; `author` an unsupported identity; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 
 Body values, `client` and `source` never make a record unsupported, though relays refuse encryption keys
-of types they don't support ([07 §2](07-relays.md#2-publishing-records)). Records signed by a revoked key
+of types they don't support ([07 §2](07-relays.md#2-publishing-records)). Records signed by a revoked key, or by a grant that has ended,
 stay valid ([01 §8](01-keys.md#8-what-relays-and-clients-do)).

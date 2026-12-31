@@ -182,6 +182,25 @@ export const SIGNING_KEY_DEFINITION: Definition = {
   },
 };
 
+/** 01 §11: lets another identity sign some of its author's records, with keys of its own. */
+export const GRANT_DEFINITION: Definition = {
+  name: 'grant',
+  slot: { type: 'cid', from: ['body.role', 'body.scope', 'body.to'] },
+  expires: 'forbidden',
+  deleters: [],
+  body: {
+    type: 'object',
+    fields: {
+      to: { type: 'identity', index: ['exact'] },
+      role: { type: 'cid', index: ['exact'] },
+      allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
+      scope: { type: 'address', index: ['exact'] },
+      ended: { type: 'boolean' },
+    },
+    required: ['to', 'role', 'allow'],
+  },
+};
+
 /** 04 §5: the kind made only to delete. Others may too, by a field with `deletes`. */
 export const DELETION_DEFINITION: Definition = {
   name: 'deletion',
@@ -1202,6 +1221,7 @@ export function kindOf(definition: Definition): string {
 /** The protocol's own kinds (03 §9). */
 export const SIGNING_KEY_KIND = kindOf(SIGNING_KEY_DEFINITION);
 export const ENCRYPTION_KEY_KIND = kindOf(ENCRYPTION_KEY_DEFINITION);
+export const GRANT_KIND = kindOf(GRANT_DEFINITION);
 export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const ERASURE_KIND = kindOf(ERASURE_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
@@ -1244,6 +1264,7 @@ export const CONNECTION_REQUEST_KIND = kindOf(CONNECTION_REQUEST_DEFINITION);
 /** The protocol's own kinds by name, which every relay ships with (03 §9, 07 §4). */
 export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'signing-key': SIGNING_KEY_DEFINITION,
+  grant: GRANT_DEFINITION,
   'encryption-key': ENCRYPTION_KEY_DEFINITION,
   deletion: DELETION_DEFINITION,
   erasure: ERASURE_DEFINITION,

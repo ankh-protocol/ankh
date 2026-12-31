@@ -20,8 +20,8 @@ const json = (x: unknown) => JSON.stringify(x, null, 2);
   <textarea id="record" class="json" rows="14" spellcheck="false">{json(record)}</textarea>
   <p class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></p>
   <details>
-    <summary>Its author’s key records</summary>
-    <p>A record names the key that signed it. Ask a relay for the <code>key</code> record at that name, its <code>slot</code>. Paste one, or an array of them.</p>
+    <summary>Key records and grants</summary>
+    <p>A record names the key that signed it. Ask a relay for the <code>key</code> record at that name, its <code>slot</code>. Paste one, or an array of them. If another identity than the author signed it, add the author’s <code>grant</code> to them, and the record of the key that signed that.</p>
     <textarea id="keys" class="json" rows="8" spellcheck="false" aria-label="Key records">{json(issued)}</textarea>
   </details>
   <details>

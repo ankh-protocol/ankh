@@ -31,9 +31,10 @@ const ops = {
       bytes = sizeOf(record as object);
     } catch {}
     if (!v.valid) return { state: v.unresolved ? 'unresolved' : 'invalid', kind, why: v.reason.replace(/^(invalid|unsupported): /, ''), bytes };
-    const by = v.signer === 'root' ? 'Signed by its author’s root.' : v.signer === 'nobody' ? 'By nobody, so nothing signs it.' : 'Signed by a key its author issued.';
+    const by = v.signer === 'root' ? 'Signed by its author’s root.' : v.signer === 'nobody' ? 'By nobody, so nothing signs it.' : 'by' in v && v.by ? `Signed by ${v.by}, whom its author lets sign it.` : 'Signed by a key its author issued.';
+    const ended = 'ended' in v && v.ended ? ' The grant that lets them has ended, so take this only if you had it before.' : '';
     const revoked = 'revoked' in v && v.revoked ? ' That key has since been revoked, so take this only if you had it before.' : '';
-    return { state: 'valid', kind, why: by + revoked, bytes };
+    return { state: 'valid', kind, why: by + revoked + ended, bytes };
   },
   /** A definition's kind, whether it's a valid one, and what it hashes. */
   kind(definition: unknown): { id: string; canonical: string; known?: string; error?: string; indexes?: string[] } {

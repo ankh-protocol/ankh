@@ -257,6 +257,66 @@ key signs must match one of them**
 Rejected: routing every record through a signer. Note that limits are
 public.
 
+### People sign for others by grants
+
+**An author can let another identity sign some records, with its own keys**
+([01 §11](../spec/01-keys.md#11-grants)). Without this, everyone who worked on a project
+needed a key of the project's identity.
+
+- **Everyone can see who did what.** With a key of the project's, others saw only which key
+  it was.
+- **People keep one identity, in one signer**, on whatever devices they like. Before, the
+  project's root had to issue a key for each device of each person, and renew them all
+  every 90 days.
+- **The author is still the project.** So a release of an app has one address, whoever
+  signs it, two edits at once are a conflict (`replaces`), and queries need nothing new. None of
+  that holds if each maintainer publishes releases of their own.
+- **Relays check it**, with the same filters as for limited keys. In Nostr's NIP-26, an event's
+  author was whoever signed it, so every client had to look inside to see whom it was for,
+  and few did.
+- **Records have no new member.** The name of a key is a hash of its owner too, so `key`
+  already said whose it is.
+
+**A role is named by a hash of what it allows**, as a kind is by one of its definition. An
+admin may give certain roles, listed by hash. The alternative was for relays to work out
+whether one set of filters allows more than another, which is hard to do, and harder to do
+the same everywhere.
+
+- The filters are in each grant, so checking one takes no other file.
+- `$scope` lets all apps share the same roles. Otherwise each would have its own
+  hashes, and nobody could tell that one is "Release".
+
+**Those who may make grants can't pass that on.** Otherwise checking one record could take
+a chain of any length, or go around in a circle, if two people had let each other in.
+
+**Once a grant ends, relays take nothing more by it**, not even what's dated before. A key past
+its `until` still signs for the time before, so grants had that too at first. But a date is only
+what its signer says. Whoever left could still publish a release, or let a friend in, by a record
+dated back, and each thing they could replace had to be signed again first. Now only what they
+signed is, for relays that don't have it.
+
+**Nobody signs in for someone else.** Every service would have to know about grants, and
+an upload would count against the wrong account.
+
+The costs:
+
+- To check a record, a relay may need three key records and two grants, and it has to keep
+  them all.
+- Who works on what is public.
+- The author still has one root, and whoever holds it can lose it.
+
+Rejected:
+
+- **An identity that several roots control**, such as two of three. It says who runs a
+  project, not who did what. Its members would be fixed for good, unless there's a log of
+  changes, as did:plc and KERI have. Each root's signature is also 7,856 bytes. It could
+  still come later as another DID method, since records by unknown ones are unsupported, not
+  invalid. Until then, several people can each keep a part of the
+  [seed](../spec/01-keys.md#10-the-seed).
+- **Grants that only the root signs.** The root should be kept somewhere safe, not needed
+  each time someone joins.
+- **Admins who make other admins**, as on GitHub. That's the chain above.
+
 ### A compromised key is frozen
 
 **Once a key is marked compromised, relays keep what they have from it and take
@@ -866,7 +926,7 @@ else's kinds like guests.
 ### Kind definitions decide the rest
 
 **Definitions set slots and expiry. Clients decide pinning and merging.** The
-protocol defines only the means, plus seven kinds of its own.
+protocol defines only the means, plus eight kinds of its own.
 
 ### Definitions state their kinds' own rules
 
@@ -1755,7 +1815,7 @@ Rejected:
 - `/blobs`, for all of it. It's the more exact word, as they have no names, but
   "file" is everyone's.
 
-### Relays ship with seven kinds
+### Relays ship with eight kinds
 
 **A relay has only the protocol's own kinds until records teach it others**
 ([07 §4](../spec/07-relays.md#4-kinds)).
@@ -3135,7 +3195,8 @@ on Ankh needs them but those that are live, so they aren't in [the floor](#a-hig
   - A poll can't be edited, or its author could swap the answers once people voted. A vote is at a slot made from the
     poll, so each person has one.
   - A repository's branches and commits can be files, which a record names by hash, so it needs no Git server. Only its
-    author's word on it counts, and those who work on it hold limited keys of the author's. With several authors, two who
+    author's word on it counts, and those who work on it sign for the author by
+    [grants](#people-sign-for-others-by-grants). With several authors, two who
     push at once would undo each other without knowing.
 
 The cost: until someone makes them, apps can't share these. And two may make a kind for the same thing.

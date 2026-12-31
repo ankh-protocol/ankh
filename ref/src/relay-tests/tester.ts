@@ -527,10 +527,10 @@ export class Tester {
    * A record. All of them expire tomorrow, so that if the tests can't delete
    * what they published, it's gone by then.
    */
-  record(who: Person, kind: string, body: Body, o: { slot?: string; at?: string; edits?: AnkhRecord; signer?: Signer; expires?: string | null; client?: string; source?: string } = {}): AnkhRecord {
+  record(who: Person, kind: string, body: Body, o: { slot?: string; at?: string; edits?: AnkhRecord; signer?: Signer; by?: Person; expires?: string | null; client?: string; source?: string } = {}): AnkhRecord {
     const at = o.at ?? this.tick();
     const expires = o.expires === null ? undefined : (o.expires ?? timestamp(this.start + DAY));
-    return createRecord({ author: who.identity, signer: o.signer ?? who.key, kind, published: o.edits?.published ?? at, ...(o.slot === undefined ? {} : { slot: o.slot, updated: at }), expires, client: o.client, source: o.source, body });
+    return createRecord({ author: who.identity, by: o.by?.identity, signer: o.signer ?? (o.by ?? who).key, kind, published: o.edits?.published ?? at, ...(o.slot === undefined ? {} : { slot: o.slot, updated: at }), expires, client: o.client, source: o.source, body });
   }
 
   entry(who: Person, content: string, more: Body = {}, o: Parameters<Tester['record']>[3] = {}): AnkhRecord {

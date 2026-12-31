@@ -249,7 +249,7 @@ service, not to all, and for some of what it does.
 
 | Value | Its records are signed by |
 | --- | --- |
-| absent (default) | one of the author's signing keys |
+| absent (default) | one of the author's signing keys, or of an identity that the author lets sign ([01 §11](01-keys.md#11-grants)) |
 | `root` | the author's root ([01 §2](01-keys.md#2-keys)) |
 | `null` | nobody: they are by `did:null:null`, and unsigned ([02 §6](02-records.md#6-records-by-nobody)) |
 
@@ -783,13 +783,14 @@ An invalid definition makes every record of its kind invalid.
 
 ## 9. The protocol's own kinds
 
-Seven kinds are part of the protocol. Their definitions are like any other, but
+Eight kinds are part of the protocol. Their definitions are like any other, but
 its rules name them: someone else couldn't have published them, and had relays
 and signers do the same.
 
 | Kind | What the protocol does with it | Chapter |
 | --- | --- | --- |
 | [`signing-key`](../kinds/signing-key.md) | Says which keys sign for an identity, and what they may still sign | [01 §4](01-keys.md#4-key-records) |
+| [`grant`](../kinds/grant.md) | Lets another identity sign some of its author's records | [01 §11](01-keys.md#11-grants) |
 | [`encryption-key`](../kinds/encryption-key.md) | Says which key to encrypt to for an identity | [06 §1](06-encryption.md#1-encryption-keys) |
 | [`deletion`](../kinds/deletion.md) | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
 | [`erasure`](../kinds/erasure.md) | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |

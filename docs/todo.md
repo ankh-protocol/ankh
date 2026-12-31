@@ -109,6 +109,17 @@ Chapter 15 is an experimental draft until these are settled:
   ([04 §4](../spec/04-versions.md#4-expiration)): does the one before come
   back? Stores that kept it and stores that dropped it must agree.
 
+### Grants
+
+- **Moderators.** An identity that lets people into an app
+  ([Standing](../kinds/standing.md)) could have several moderators, each with their own keys. That
+  takes a usual role for it, and `$scope` may not be enough to say where it holds.
+- **Handing over an app** that began under someone's own identity. Its address names
+  them for good, and grants don't change that.
+- **What was signed by a grant that's undone**, as a thief made it
+  ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)). It stays on relays that have it,
+  for the author to delete. Undoing it too would take a relay more to find.
+
 ## Missing
 
 ### Finding someone's homes

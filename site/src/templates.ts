@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatAddress } from '../../ref/src/address.ts';
 import { kemKeyPair } from '../../ref/src/algs.ts';
-import { ALL_DEFINITIONS, APP_KIND, ARTICLE_KIND, kindOf, MESSAGE_KIND, POST_KIND, publishOf } from '../../ref/src/kinds.ts';
+import { ALL_DEFINITIONS, APP_KIND, APP_RELEASE_KIND, ARTICLE_KIND, kindOf, MESSAGE_KIND, POST_KIND, publishOf } from '../../ref/src/kinds.ts';
+import { roleOf } from '../../ref/src/record.ts';
 import { draft, encryptedFields, randomSlot, type SlotIs, slotIs } from './draft';
 import { REPO } from './paths';
 import { pages, partOf } from './site';
@@ -16,6 +17,8 @@ export const YOU = '<you>';
 const { keyRecords }: { keyRecords: { author: string }[] } = JSON.parse(readFileSync(join(REPO, 'ref/vectors/keys.json'), 'utf8'));
 /** Two of the test vectors' identities. */
 const [HEIDI, IVY] = [...new Set(keyRecords.map((k) => k.author))] as [string, string];
+/** kinds/app-release.md#who-may-release */
+const RELEASING = [{ kind: APP_RELEASE_KIND, 'body.app': '$scope' }];
 const POST = formatAddress(IVY, POST_KIND, 'dl4h5ttapvxwb');
 /** As a room's secret or its locator is: 32 bytes. */
 const SECRET = 'oX9sPvstYP4GgJVwaj4oecRgmtRco2d9B3fTSHQcIvw';
@@ -58,6 +61,7 @@ const STARTS: Record<string, Start> = {
   'app-release': { body: { app: `ankh:${YOU}/${APP_KIND}/lantern`, version: '1.4.0', channel: 'stable', content: 'Starts twice as fast.', files: [{ name: 'lantern-1.4.0.zip', url: 'https://lantern.example/lantern-1.4.0.zip', type: 'application/zip', cid: FILE, size: 18_350_080 }] } },
   site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
   'container-image': { body: { name: 'lantern', tag: '1.4.0', manifest: { cid: FILE, size: 856, type: 'application/vnd.oci.image.index.v1+json' }, mirrors: ['https://files.example.com/files/{cid}'], summary: 'Read and write posts, by a warm light.' } },
+  grant: { body: { to: IVY, role: roleOf(RELEASING), allow: RELEASING, scope: `ankh:${YOU}/${APP_KIND}/lantern` } },
   homes: { body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } },
   deletion: { body: { addresses: [`ankh:${YOU}/${POST_KIND}/p6yqcueapkm3x`] } },
   auth: { body: { url: 'https://relay.example.com' } },

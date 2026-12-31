@@ -165,10 +165,12 @@ home, run by someone else, and SHOULD see that one of the homes stores files.
 
 To move:
 
-1. Copy everything to the new home: key records first, then every other record,
+1. Copy everything to the new home: key records first, then grants
+   ([01 §11](01-keys.md#11-grants)), then every other record,
    from an old home or from the user's own copy
-   ([01 §8](01-keys.md#8-what-relays-and-clients-do)). It takes nothing signed
-   with a compromised key. If it asks for more work than a record has, the client
+   ([01 §8](01-keys.md#8-what-relays-and-clients-do)). What others signed by a
+   grant takes their key records too. It takes nothing signed
+   with a compromised key, or by a grant that has ended. If it asks for more work than a record has, the client
    does that and sends the same record: nothing is signed again
    ([02 §7](02-records.md#7-proof-of-work)).
 2. Schedule on it what is scheduled on an old one

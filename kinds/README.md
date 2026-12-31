@@ -18,6 +18,7 @@ others, which relays and signers treat as they do anyone's.
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`signing-key`](signing-key.md) | A key that signs for an identity, and what it may sign | everyone |
+| [`grant`](grant.md) | That another identity may sign some of its author's records | everyone |
 | [`encryption-key`](encryption-key.md) | The key to encrypt to for an identity | everyone |
 | [`deletion`](deletion.md) | A deletion of records | everyone |
 | [`erasure`](erasure.md) | A deletion of all an identity published | everyone |

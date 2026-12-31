@@ -67,7 +67,7 @@ test('a key\'s state is its current version\'s, and revocations are permanent (0
   const later = alice.issue(0, { at: 300, edits: compromised, until: 9_000 });
   const state = (...versions: AnkhRecord[]) => resolveKey(alice.identity, alice.signing(0).id, versions);
   // A version without the revocation is never current once there is one with it, whatever its date.
-  const expected = { key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised' };
+  const expected = { author: alice.identity, key: alice.signing(0).key, id: alice.signing(0).id, revoked: 'compromised' };
   assert.deepEqual(state(k0, compromised, later), expected);
   assert.deepEqual(state(later, compromised, k0), expected);
   // The current version alone says as much as all of them.
