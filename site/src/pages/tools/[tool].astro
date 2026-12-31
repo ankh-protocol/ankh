@@ -13,6 +13,9 @@ export function getStaticPaths() {
 }
 
 const { tool } = Astro.props;
+const parent = TOOLS.find((t) => t.slug === tool.of);
+if (tool.of && !parent) throw new Error(`${tool.slug} is of ${tool.of}, which isn’t a tool`);
+const up = parent ? { href: `/tools/${parent.slug}/`, name: parent.title } : { href: '/tools/', name: 'Tools' };
 const found = import.meta.glob<{ default: AstroComponentFactory }>('../../tools/*.astro', { eager: true });
 const Body = found[`../../tools/${tool.slug}.astro`]?.default;
 if (!Body) throw new Error(`src/tools/${tool.slug}.astro: not found`);
@@ -22,7 +25,7 @@ if (!Body) throw new Error(`src/tools/${tool.slug}.astro: not found`);
   <main data-tool={tool.slug} data-realm="cosmos">
     <header class="title">
       <div class="title-text">
-        <a class="up" href="/tools/" aria-label="Back to Tools"><Fragment set:html={ICONS.chevron} />Tools</a>
+        <a class="up" href={up.href} aria-label={`Back to ${up.name}`}><Fragment set:html={ICONS.chevron} />{up.name}</a>
         <h1>{tool.title}</h1>
         <p>{tool.about}</p>
       </div>

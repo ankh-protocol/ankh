@@ -19,6 +19,21 @@ export function button(text: string, f: (button: HTMLButtonElement) => unknown, 
   return b;
 }
 
+/** Ways to go on, a row each. */
+export function choices(ways: { icon: string; title: string; says: string; go: (button: HTMLButtonElement) => unknown }[]): HTMLElement {
+  const rows = el('div', '', 'choices');
+  for (const { icon, title, says, go } of ways) {
+    const b = button('', go, 'plain');
+    b.innerHTML = icon;
+    const text = el('span');
+    text.append(el('strong', title), el('small', says));
+    b.append(text);
+    b.insertAdjacentHTML('beforeend', ICONS.chevron);
+    rows.append(b);
+  }
+  return rows;
+}
+
 /** One thing asked or said. */
 export interface Step {
   title: string;

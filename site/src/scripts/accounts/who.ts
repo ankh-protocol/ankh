@@ -61,7 +61,7 @@ async function show() {
     add,
     el('hr'),
     link(ICONS.settings, 'Settings', '/tools/accounts/'),
-    link(ICONS.apps, 'Connected apps', '/tools/signer/'),
+    link(ICONS.apps, 'Connected apps', '/tools/apps/'),
     item('button', ICONS.leave, 'Log out', () => logOut(current)),
   );
 }

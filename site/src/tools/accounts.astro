@@ -34,8 +34,7 @@ import { ICONS } from '../icons';
     <button type="button" id="rename"><span>Name</span><small id="is-name"></small><Fragment set:html={ICONS.chevron} /></button>
     <button type="button" id="secret"><span>Secret code</span><small id="is-secret"></small><Fragment set:html={ICONS.chevron} /></button>
     <p id="via"><span>Signs with</span><small id="is-via"></small></p>
-    <button type="button" id="keys"><span>Keys for other apps</span><small id="is-keys"></small><Fragment set:html={ICONS.chevron} /></button>
-    <a href="/tools/signer/"><span>Connected apps</span><small id="is-apps"></small><Fragment set:html={ICONS.chevron} /></a>
+    <a href="/tools/apps/" id="apps"><span>Connected apps</span><small id="is-apps"></small><Fragment set:html={ICONS.chevron} /></a>
     <button type="button" class="danger" id="log-out"><span>Log out</span></button>
   </div>
 
@@ -48,22 +47,24 @@ import { ICONS } from '../icons';
 <script>
   import { ICONS } from '../icons';
   import { accounts, face, short, use } from '../scripts/accounts';
-  import { type Account, all, onChange } from '../scripts/accounts/db';
+  import { day, using } from '../scripts/accounts/apps';
+  import { type Account, onChange } from '../scripts/accounts/db';
   import { logOut, rename } from '../scripts/accounts/dialogs';
-  import { showKeys, until, working } from '../scripts/accounts/keys';
   import { showSecret } from '../scripts/accounts/secret';
   import { button, el } from '../scripts/dialog';
   import { onPage } from '../scripts/page';
   import { copies } from '../scripts/ref';
 
   const VIA = { here: '', extension: 'Your browser extension', remote: 'Your other device' };
+  const until = (end: unknown) => (end === undefined ? 'A key made for this site' : `A key, until ${day(end)}`);
 
   onPage('[data-tool=accounts]', (place, signal) => {
     const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
     let me: Account | undefined;
 
     const show = async () => {
-      const [{ list, current }, hosts] = await Promise.all([accounts(), all('hosts')]);
+      const { list, current } = await accounts();
+      const apps = current ? await using(current) : { hosts: [], keys: [] };
       if (signal.aborted) return;
       me = current;
       $('out').hidden = current !== undefined;
@@ -77,11 +78,9 @@ import { ICONS } from '../icons';
       $('secret').hidden = current.via !== 'here';
       $('is-secret').textContent = unsaved ? 'Not saved yet' : current.secret === undefined ? 'Not in this browser' : 'Saved';
       $('via').hidden = current.via === 'here';
-      $('is-via').textContent = current.via === 'key' ? until(current) : VIA[current.via];
-      $('keys').hidden = current.via !== 'here';
-      $('is-keys').textContent = String(working(current).length || 'None');
-      const apps = hosts.filter((h) => h.grants.some(([id]) => id === current.identity)).length;
-      $('is-apps').textContent = apps === 0 ? 'None' : String(apps);
+      $('is-via').textContent = current.via === 'key' ? until(current.keyRecord.body.until) : VIA[current.via];
+      $('apps').hidden = current.keys === undefined;
+      $('is-apps').textContent = String(apps.hosts.length + apps.keys.length || 'None');
       const add = button('', () => {}, 'plain');
       add.dataset.join = 'login';
       add.innerHTML = ICONS.plus;
@@ -108,7 +107,6 @@ import { ICONS } from '../icons';
     copies($<HTMLButtonElement>('copy'), () => me!.identity);
     $('rename').addEventListener('click', () => rename(me!));
     for (const id of ['secret', 'save']) $(id).addEventListener('click', () => showSecret(me!));
-    $('keys').addEventListener('click', () => showKeys(me!));
     $('log-out').addEventListener('click', () => logOut(me!));
   });
 </script>

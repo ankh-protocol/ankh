@@ -3,7 +3,7 @@
 
 import { button, el, sheet } from '../dialog';
 import { during, ref } from '../ref';
-import { type Account, change } from './db';
+import { type Account, change, working } from './db';
 import { secretStep } from './secret';
 
 /** Has Enter in a field do what a button does. */
@@ -62,9 +62,10 @@ export function logOut(a: Account): void {
         acts: [button('Save it now', () => s.show(secretStep(a, secret, s.close))), out('Log out and lose it', 'danger')],
       };
     const cancel = button('Cancel', s.close, 'quiet');
+    const apps = working(a).length > 0 ? 'Connected apps that have a key go on working until it ends, unless you disconnect them first. Any others stop.' : 'Connected apps stop working.';
     return {
       title: `Log out of ${a.name}?`,
-      says: a.saved ? 'You need your secret code to log in again. Apps connected to this account stop working.' : 'Without its secret code, which isn’t in this browser, the account is gone for good. Apps connected to it stop working.',
+      says: `${a.saved ? 'You need your secret code to log in again.' : 'Without its secret code, which isn’t in this browser, the account is gone for good.'} ${apps}`,
       acts: [out('Log out', a.saved ? 'main' : 'danger'), cancel],
       focus: cancel,
     };

@@ -11,6 +11,8 @@ export interface Tool {
   slug: string;
   title: string;
   sign: SignName;
+  /** The slug of the tool it's a page of, which leads to it: /tools/ doesn't list it. */
+  of?: string;
   /** What it does, in a line or two: under its title, and in the list. */
   about: string;
   /** The parts of the specification it follows, as links on this site. */
@@ -33,11 +35,12 @@ export const TOOLS: Tool[] = [
     rules: [['Identities and keys', '/spec/01-keys/'], ['The envelope', '/spec/02-records/#2-the-envelope']],
   },
   {
-    slug: 'signer',
-    title: 'Sign in elsewhere',
+    slug: 'apps',
+    of: 'accounts',
+    title: 'Connected apps',
     sign: 'S42',
-    about: 'Use your accounts in other apps. They ask this site to sign, it asks you, and your keys stay here.',
-    rules: [['Signers', '/spec/12-signers/'], ['Remote signers', '/kinds/connection-message/#remote-signers']],
+    about: 'The other apps that use your account. Connect one, or disconnect it.',
+    rules: [['Signers', '/spec/12-signers/'], ['Keys as text', '/spec/01-keys/#11-a-signing-key-as-text']],
   },
   {
     slug: 'check',

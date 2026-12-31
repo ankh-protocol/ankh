@@ -206,6 +206,7 @@ Numbers in the text come from these. Run them again if what they measure changed
   `ALL_DEFINITIONS` and `site.ts`, which `ref/test/spec.test.ts` checks. The sign
   tool has them too, with the protocol's own last.
 - A tool is an entry in `site/src/tools.ts` and a body, `site/src/tools/<slug>.astro`.
+  One with `of` is a page of another tool, such as an account's connected apps, and isn't listed.
   It calls `ref/`'s own code through `scripts/ref.worker.ts`, never a copy of
   a rule.
 - What the tools know of the user's accounts is in `site/src/scripts/accounts/`.
@@ -217,7 +218,8 @@ Numbers in the text come from these. Run them again if what they measure changed
 - Signing up and logging in are in `scripts/accounts/join.ts`, and any button with
   `data-join` opens them. What a dialog calls things is what other sites do: sign up,
   log in, log out. An account's secret is its secret code, `ankh-secret:`. A key is
-  only ever one made for one app, `ankh-key:`, which is in `scripts/accounts/keys.ts`.
+  only ever one made for one app, `ankh-key:`. An app that has one and an app that asks
+  this site to sign are both connected apps, in one list (`scripts/accounts/apps.ts`).
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.
 - The relay that everyone new to the site starts with is in `site/src/relays.ts`.

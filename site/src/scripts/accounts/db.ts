@@ -40,6 +40,9 @@ export interface Account {
   connection?: ConnectionState;
 }
 
+/** The keys made for other apps that still sign. */
+export const working = (a: Account): MadeKey[] => (a.made ?? []).filter((m) => (m.keyRecord.body.until as string) > new Date().toISOString());
+
 /** An app that signs with accounts here, over a connection. */
 export interface Host {
   /** What the signer knows it by (12 §5.1). */

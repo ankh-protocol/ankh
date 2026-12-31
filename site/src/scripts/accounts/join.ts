@@ -1,13 +1,12 @@
 // Signing up and logging in, from any page: one thing at a time.
 
 import { ICONS } from '../../icons';
-import { button, el, type Sheet, sheet, type Step } from '../dialog';
+import { button, choices, el, type Sheet, sheet, type Step } from '../dialog';
 import { copies, during, ref } from '../ref';
 import { relays, setRelays } from '../relays';
 import { change, get } from './db';
 import { enter, nameField } from './dialogs';
 import { extension, face, signInWithExtension, use } from './index';
-import { keyStep } from './keys';
 import { qr } from './qr';
 import { codeStep, secretStep } from './secret';
 
@@ -79,27 +78,14 @@ function done(s: Sheet, account: { identity: string; name: string }): Step {
 // One that the user has
 
 function login(s: Sheet): Step {
-  const ways = el('div', '', 'choices');
-  const way = (icon: string, title: string, says: string, f: (b: HTMLButtonElement) => unknown) => {
-    const b = button('', f, 'plain');
-    b.innerHTML = icon;
-    const text = el('span');
-    text.append(el('strong', title), el('small', says));
-    b.append(text);
-    b.insertAdjacentHTML('beforeend', ICONS.chevron);
-    ways.append(b);
-  };
-  way(ICONS.key, 'Secret code', 'The one you saved when you signed up', () => s.show(restore(s)));
-  way(ICONS.phone, 'Another device', 'Scan a code with the app that has your account', () => s.show(device(s)));
-  if (extension()) way(ICONS.puzzle, 'Browser extension', 'It asks you which account to use', (b) => during(b, 'Waiting for your extension…', async () => entered(s, await signInWithExtension())));
-  way(ICONS.clipboard, 'Key', 'One that you made for this site', () =>
-    s.show(
-      keyStep(s, () => s.show(login(s)), (identity, its) => {
-        if (relays().length === 0 && its.length > 0) setRelays(its);
-        entered(s, identity);
-      }),
-    ),
-  );
+  const ways = choices([
+    { icon: ICONS.key, title: 'Secret code', says: 'The one you saved when you signed up', go: () => s.show(restore(s)) },
+    { icon: ICONS.phone, title: 'Another device', says: 'Scan a code with the app that has your account', go: () => s.show(device(s)) },
+    ...(extension()
+      ? [{ icon: ICONS.puzzle, title: 'Browser extension', says: 'It asks you which account to use', go: (b: HTMLButtonElement) => during(b, 'Waiting for your extension…', async () => entered(s, await signInWithExtension())) }]
+      : []),
+    { icon: ICONS.clipboard, title: 'Key', says: 'One that you made for this site', go: () => s.show(key(s)) },
+  ]);
   return { art: night(), title: 'Log in', body: [ways], acts: [instead('New to Ankh?', 'Sign up', () => s.show(signUp(s)))] };
 }
 
@@ -122,6 +108,36 @@ const restore = (s: Sheet): Step =>
     take: async (secret) => entered(s, await ref('restore', secret, relays())),
     back: () => s.show(login(s)),
   });
+
+/** Takes a key that was made for this site. */
+function key(s: Sheet): Step {
+  const typed = el('textarea', '', 'line');
+  typed.rows = 3;
+  typed.spellcheck = false;
+  typed.autocapitalize = 'off';
+  typed.autocomplete = 'off';
+  typed.placeholder = 'ankh-key:…';
+  typed.ariaLabel = 'Key';
+  const go = button('Log in', (b) =>
+    during(b, 'Logging in…', async () => {
+      const text = typed.value;
+      // A secret that was pasted by mistake doesn't stay on the page (01 §11).
+      if (/^\s*ankh-secret:/.test(text)) typed.value = '';
+      const found = await ref('takeKey', text, relays());
+      if (relays().length === 0 && found.relays.length > 0) setRelays(found.relays);
+      entered(s, found.identity);
+    }),
+  );
+  enter(typed, go);
+  return {
+    title: 'Paste a key',
+    says: 'Make one for this site in the app that has your account. It starts with ankh-key, and stays in this browser.',
+    body: [typed],
+    acts: [go],
+    focus: typed,
+    back: () => s.show(login(s)),
+  };
+}
 
 /** Shows a code for a signer to scan, which both meet at a relay for. */
 function device(s: Sheet): Step {

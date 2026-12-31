@@ -21,7 +21,7 @@ import '../../styles/tools.css';
     </header>
     <ul class="tool-list">
       {
-        TOOLS.map((t) => (
+        TOOLS.filter((t) => !t.of).map((t) => (
           <li>
             <a href={`/tools/${t.slug}/`}>
               <span style={ink(t.sign)} aria-hidden="true">{SIGNS[t.sign][0]}</span>

@@ -1,0 +1,97 @@
+---
+// The apps that use the account in use, however they do: over a connection, for
+// which this site is their signer (12 §5.5), or with a key of their own (01 §11).
+// scripts/accounts/apps.ts connects them, and asks.ts asks the user what those
+// with a connection want.
+---
+
+<section class="step" id="without" hidden>
+  <h2>You’re not logged in</h2>
+  <p>The apps that use your account are here once you are.</p>
+  <div class="acts">
+    <button type="button" class="act" data-join="signup">Sign up</button>
+    <button type="button" class="act quiet" data-join="login">Log in</button>
+  </div>
+</section>
+
+<section class="step" id="elsewhere" hidden>
+  <h2>This account’s keys are elsewhere</h2>
+  <p>Connect apps to it in <span id="where"></span>, which has them.</p>
+</section>
+
+<section class="step" id="apps" hidden>
+  <h2>Apps that use <span id="whose"></span></h2>
+  <p id="none">There are none yet.</p>
+  <ul class="rows" id="list"></ul>
+  <p id="open">Those that ask this site to sign are answered while it’s open in a tab, on any page. What they ask meanwhile waits for up to ten minutes.</p>
+  <div class="acts"><button type="button" class="act" id="connect">Connect an app</button></div>
+</section>
+
+<script>
+  import { accounts } from '../scripts/accounts';
+  import { connect, day, disconnect, using } from '../scripts/accounts/apps';
+  import { type Account, onChange } from '../scripts/accounts/db';
+  import { button, el } from '../scripts/dialog';
+  import { onPage } from '../scripts/page';
+  import { during, ref } from '../scripts/ref';
+
+  onPage('[data-tool=apps]', (place, signal) => {
+    const $ = <T extends HTMLElement = HTMLElement>(id: string) => place.querySelector<T>(`#${id}`)!;
+    let me: Account | undefined;
+
+    const row = (name: string, says: (string | undefined)[], end: (b: HTMLButtonElement) => unknown) => {
+      const li = el('li');
+      const about = el('div');
+      about.append(el('strong', name), el('small', says.filter(Boolean).join(' · ')));
+      const b = button('Disconnect', end, 'quiet');
+      b.classList.add('small');
+      b.ariaLabel = `Disconnect ${name}`;
+      const acts = el('div', '', 'acts');
+      acts.append(b);
+      li.append(about, acts);
+      return li;
+    };
+
+    const show = async () => {
+      const { list, current } = await accounts();
+      const { hosts, keys } = current ? await using(current) : { hosts: [], keys: [] };
+      if (signal.aborted) return;
+      me = current;
+      $('without').hidden = current !== undefined;
+      $('elsewhere').hidden = !current || current.keys !== undefined;
+      $('apps').hidden = !current?.keys;
+      if (!current) return;
+      $('where').textContent = current.via === 'extension' ? 'your browser extension' : 'the app on your other device';
+      $('whose').textContent = current.name;
+      $('none').hidden = hosts.length + keys.length > 0;
+      $('open').hidden = hosts.length === 0;
+      $('list').replaceChildren(
+        ...hosts.map((h) => {
+          const n = h.grants.find(([id]) => id === current.identity)![1].permissions.length;
+          const others = h.grants.filter(([id]) => id !== current.identity).map(([id]) => list.find((a) => a.identity === id)?.name ?? id);
+          return row(
+            h.claims.name ?? 'An app with no name',
+            [
+              h.claims.url,
+              'Asks this site to sign',
+              n === 0 ? 'you’re always asked' : `does ${n} ${n === 1 ? 'thing' : 'things'} without asking you`,
+              others.length > 0 ? `also uses ${others.join(', ')}` : undefined,
+              `since ${day(h.added)}`,
+            ],
+            (b) => during(b, 'Disconnecting…', () => ref('endHost', h.id)),
+          );
+        }),
+        ...keys.map((k) => row(k.label, ['Has a key of its own', k.reads ? 'can read your private messages' : undefined, `until ${day(k.keyRecord.body.until)}`], () => disconnect(current, k))),
+      );
+    };
+    const update = () =>
+      void show().catch((e: Error) => {
+        $('without').hidden = false;
+        $('without').querySelector('p')!.textContent = e.message;
+      });
+    onChange(update, signal);
+    update();
+
+    $('connect').addEventListener('click', () => connect(me!));
+  });
+</script>
