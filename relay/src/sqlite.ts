@@ -586,7 +586,7 @@ export class SqliteBackend implements Backend {
     return expired;
   }
 
-  /** Every registration for push notifications (13 §1), ended or not. */
+  /** Every registration for push notifications (12 §1), ended or not. */
   registrations(): StoredRegistration[] {
     return (this.st('SELECT json FROM registrations').all() as { json: string }[]).map((r) => JSON.parse(r.json) as StoredRegistration);
   }
@@ -763,7 +763,7 @@ export class SqliteBackend implements Backend {
     return this.st('SELECT id, author FROM copies WHERE id > ? ORDER BY id LIMIT ?').all(after, limit) as { id: string; author: string }[];
   }
 
-  /** At which home each author is followed, and the last `meta.seq` read there (11 §4.1). */
+  /** At which home each author is followed, and the last `meta.seq` read there (13 §4.1). */
   followed(): { author: string; relay: string; seq: number }[] {
     return this.st('SELECT author, relay, seq FROM followed').all() as { author: string; relay: string; seq: number }[];
   }

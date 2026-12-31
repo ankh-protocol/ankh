@@ -2,7 +2,7 @@
 
 [07 Relays](../spec/07-relays.md) over HTTP, running
 [`ref/`](../ref/)'s rules on SQLite. It stores files too
-([14](../spec/14-files.md)), unless told not to, or files alone. Node 24, no extra dependencies, no
+([11](../spec/11-files.md)), unless told not to, or files alone. Node 24, no extra dependencies, no
 build step.
 
 ```sh
@@ -39,7 +39,7 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `auth` | | `{ "work": { "hashwx": 8 } }` | As in its information document, but `identities`, an array of those let in, is in place of `restricted`, and isn't shown. |
 | `publish` | | every record, with 8 bits of work by `hashwx` | The rules for records ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)), but `authors`, an array of those let in, is in place of `restricted`. Have one that takes `signing-key` records, or nobody can publish. Records kept as long as `keep` says are dropped hourly, which reads all that are older than the shortest one. Old versions stay as long as their address. |
 | `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([10 §2](../spec/10-policy.md#2-challenges), [10 §3](../spec/10-policy.md#3-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([10 §4](../spec/10-policy.md#4-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
-| `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([13](../spec/13-push.md)) to private addresses, and over `http`, for trying it out. |
+| `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([12](../spec/12-push.md)) to private addresses, and over `http`, for trying it out. |
 | `files` | | on, for whoever may publish | What files it takes ([Files](#files)). `false`: none, and it has only definitions. |
 | `follows` | | `false` | Whether it gets what those whom its users follow publish, from their homes ([Follows](#follows)). |
 | `nostr` | | none | `{}` if there's a Nostr relay at the same host ([Beside a Nostr relay](#beside-a-nostr-relay)), for its information document. |
@@ -60,7 +60,7 @@ they're in place of these; `"auth": { "work": { "hashwx": 0 } }` asks none of re
 
 ### Files
 
-`files` has these settings ([14](../spec/14-files.md)):
+`files` has these settings ([11](../spec/11-files.md)):
 
 | Setting | Meaning | If absent |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ they're in place of these; `"auth": { "work": { "hashwx": 0 } }` asks none of re
 | `types` | The media types it takes, as `["image/*", "application/pdf"]` | all |
 | `identities` | Who may upload. `auth.identities` holds for files too | those in the `authors` of any rule of `publish`, or anyone if none has them |
 | `quota` | The most bytes kept for one identity | no limit |
-| `fetch` | Whether it gets files from where a request says ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)) | `true` |
+| `fetch` | Whether it gets files from where a request says ([11 §4](../spec/11-files.md#4-keeping-files-without-sending-them)) | `true` |
 | `loopback` | Gets them from this machine and private networks too, and over `http`. Only for trying it out | `false` |
 
 **By default anyone may upload**, as anyone may publish, and files take far more
@@ -99,7 +99,7 @@ meanwhile. Caches in front of it have to be cleared too.
 ### Follows
 
 With `"follows": {}`, it gets what those whom its users follow publish, from their homes, so
-that a user's feed is all here ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)).
+that a user's feed is all here ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)).
 Its settings:
 
 | Setting | Meaning | If absent |
@@ -232,7 +232,7 @@ proxy answer with a file of your own, before `handle @nostr`:
   for who keeps what. An upload is hashed as it's written to `new/` there, and moves to its
   place, named by its CID, only once that's right. Its media type is
   what its first bytes show
-  ([14 §2.1](../spec/14-files.md#21-types)), which is told once, as it arrives. It gets 8 from elsewhere at once, and 2
+  ([11 §2.1](../spec/11-files.md#21-types)), which is told once, as it arrives. It gets 8 from elsewhere at once, and 2
   for one identity. What waits is in memory, so a restart forgets it. A kind's definition
   is read from the relay's records, even if it's uploaded too. Whoever has files here isn't
   idle, and transfers don't count as `busy`. It keeps files until they're deleted, and for 30 days after, which count toward the `quota`, and can't

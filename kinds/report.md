@@ -64,10 +64,10 @@ treat it as `other`, and show the word.
 | What is reported | `to` | Goes to |
 | --- | --- | --- |
 | Something seen on a relay | the `operator` in its information document ([10 §1](../spec/10-policy.md#1-relay-information)) | that relay |
-| Someone or something seen in an app that has moderators | whom the app names | their homes ([11](../spec/11-homes.md)) |
+| Someone or something seen in an app that has moderators | whom the app names | their homes ([13](../spec/13-homes.md)) |
 
 - **It goes nowhere else**, not even to its author's homes
-  ([11 §3](../spec/11-homes.md#3-publishing)): only those in `to` can do
+  ([13 §3](../spec/13-homes.md#3-publishing)): only those in `to` can do
   anything with it. For several relays, make one for each.
 - **Clients MUST NOT send it to the homes of whoever is reported** unless the
   user asks: they may run them, and would learn who reported them.
@@ -128,7 +128,7 @@ Each is authenticated as whoever asks, who has to be one of its readers
 | One's own | `{"kind": <report>, "author": <me>}` |
 
 A subscription ([08 §10](../spec/08-queries.md#10-subscriptions)) or a push
-registration ([13](../spec/13-push.md)) with the first tells an operator as they
+registration ([12](../spec/12-push.md)) with the first tells an operator as they
 come.
 
 ## Definition

@@ -1,4 +1,4 @@
-// What a relay does with files (spec/14-files.md): it keeps a photo by its hash, and
+// What a relay does with files (spec/11-files.md): it keeps a photo by its hash, and
 // gives it to whoever asks by that. scripts/sim/files.ts tells it.
 
 import { rawCid, utf8 } from '../../../ref/src/codec.ts';

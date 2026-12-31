@@ -31,9 +31,9 @@ In this guide, `<me>` stands for the user's identity.
 
 | To | Do |
 | --- | --- |
-| Show a feed from one of the user's homes, which gets it for them ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)) | One query, and what §4 says of streams |
+| Show a feed from one of the user's homes, which gets it for them ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)) | One query, and what §4 says of streams |
 | Show a feed from several relays | §1 to §4 |
-| Show one person's records | Ask one of their homes, and the next if it's slow: each has everything ([11 §4](../spec/11-homes.md#4-reading)) |
+| Show one person's records | Ask one of their homes, and the next if it's slow: each has everything ([13 §4](../spec/13-homes.md#4-reading)) |
 | Show how many reactions something has | Show the largest count ([08 §11](../spec/08-queries.md#11-counts)) |
 | Keep a copy on a device, or of a device on a relay | §5 |
 | Run a relay that has what others have, or what its users follow | §6 |
@@ -279,7 +279,7 @@ page and then whatever is new:
 - A new follow applies only to later records, so ask for the page again when the
   user follows someone.
 - Close streams that nobody is looking at. For an app that isn't running, there are
-  push notifications ([13](../spec/13-push.md)).
+  push notifications ([12](../spec/12-push.md)).
 
 ## 5. Between an app and a relay
 
@@ -343,7 +343,7 @@ everything.
 
 **Don't count on comparing for what the user has just written.** Keep each new
 record in a queue until each relay it goes to has taken it
-([11 §3](../spec/11-homes.md#3-publishing)). Comparing finds what the queue lost, or
+([13 §3](../spec/13-homes.md#3-publishing)). Comparing finds what the queue lost, or
 what the relay did.
 
 Publish key records first, then deletions, then the rest
@@ -422,12 +422,12 @@ what's recent more often. For example:
 - **Spread the load.** Compare with one relay after another, and heed `Retry-After`.
   A relay's first split of everything reads the id of every record it has.
 - **Never connect to private addresses**, if the other relay's URL came from a record
-  ([11 §6](../spec/11-homes.md#6-security-considerations)).
+  ([13 §6](../spec/13-homes.md#6-security-considerations)).
 
 ### For a relay's users
 
 A home gets what those its users follow publish
-([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). It's following as above, of
+([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)). It's following as above, of
 authors, at many relays:
 
 ```json query

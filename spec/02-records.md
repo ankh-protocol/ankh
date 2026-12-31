@@ -550,7 +550,7 @@ ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com/
 - **`relay`** is a relay's URL ([07 §1.1](07-relays.md#11-relay-urls)), and may be given
   up to 4 times, the first to try first. Clients MUST ignore any that isn't a relay's URL or that
   was given before, and then any after the first four that are left.
-  They SHOULD be homes of the author or person ([11](11-homes.md)).
+  They SHOULD be homes of the author or person ([13](13-homes.md)).
 - **They are hints.** A client checks what it gets from them as from any relay, and MUST NOT
   connect to them until the user opens the link.
 - A kind may give its links parameters of its own, such as a page of a

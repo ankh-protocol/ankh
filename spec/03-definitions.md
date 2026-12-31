@@ -239,7 +239,7 @@ What a relay does with one that is published to it:
 
 ### 3.10 `scope`
 
-For signers ([12 §6.1](12-signers.md#61-asking-the-user)), who ask people before they sign:
+For signers ([14 §6.1](14-signers.md#61-asking-the-user)), who ask people before they sign:
 ≤ 8 paths whose values they ask about, and permissions narrow to. Each is
 `slot`, a field of type `string` or `url`, or one that is an array of `cid`.
 `auth` has `["body.url", "body.kinds"]`, so people allow signing in to one
@@ -264,7 +264,7 @@ few kinds should have it. It goes:
 
 - only with `deleters` `[]`, or a signing key could delete what it can't make;
 - not with `scope`: signers never sign one because a client asks
-  ([12 §3.3](12-signers.md#33-sign)).
+  ([14 §3.3](14-signers.md#33-sign)).
 
 Checking such a record takes no key record, as the root is in its `author`.
 
@@ -617,7 +617,7 @@ its user.
   [02 §3](02-records.md#3-the-body), as if it were the field's, and MUST NOT
   use one that fails.
 - The field only ever holds the ciphertext. [06 §2.2](06-encryption.md#22-encrypted-fields)
-  says how to encrypt and edit it, and [12 §3.4](12-signers.md#34-decrypt) how
+  says how to encrypt and edit it, and [14 §3.4](14-signers.md#34-decrypt) how
   a client gets what's in it.
 
 ### 5.20 `sealed`
@@ -640,7 +640,7 @@ what the record it's in tells of it:
 - Relays check only what they do of an `encrypted` field (§5.19).
   What's in it never makes a record invalid, since only its reader can tell.
 - The field only ever holds the ciphertext. A client gets the record in it from
-  its signer ([12 §3.4](12-signers.md#34-decrypt)).
+  its signer ([14 §3.4](14-signers.md#34-decrypt)).
 - What to open, and how, is all in the definition. Software MUST NOT open
   sealed fields only in kinds it knows, such as [Wrap](../kinds/wrap.md): anyone may make
   another.
@@ -849,7 +849,7 @@ and signers do the same.
 | [`deletion`](../kinds/deletion.md) | Deletes, as any kind can with `deletes` (§6.2), but relays ask less of it | [04 §5](04-versions.md#5-deletion) |
 | [`erasure`](../kinds/erasure.md) | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |
 | [`auth`](../kinds/auth.md) | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
-| [`homes`](../kinds/homes.md) | Says which relays hold all an identity publishes | [11 §1](11-homes.md#1-the-homes-record) |
+| [`homes`](../kinds/homes.md) | Says which relays hold all an identity publishes | [13 §1](13-homes.md#1-the-homes-record) |
 
 Relays MUST ship with them ([07 §4](07-relays.md#4-kinds)). **All other kinds
 are outside the protocol**, even those these documents define: nothing in it

@@ -82,13 +82,13 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
 - **Relays speak plain HTTP.** Publishing is a `POST`, a query is a `GET` that
   is easy to cache, and a subscription is a stream of server-sent events
   ([07](spec/07-relays.md)). They can store pictures and other files too
-  ([14](spec/14-files.md)).
+  ([11](spec/11-files.md)).
 - **Queries can join.** One query asks for the posts of everyone someone
   follows, so a relay builds the home feed itself
   ([08](spec/08-queries.md)).
 - **Small relays are enough.** People choose the relays that are their homes, and those get
   what the people they follow publish elsewhere. So a relay for ten people shows as
-  full a feed as the largest ([11](spec/11-homes.md)).
+  full a feed as the largest ([13](spec/13-homes.md)).
 - **Private things stay private.** Messages are encrypted under a secret shared
   with ML-KEM-1024 ([06](spec/06-encryption.md)), and relays give nobody else what
   someone keeps for themselves, such as mutes and drafts
@@ -99,8 +99,6 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
 Everything is Markdown, and reads well right here. Start with the
 [overview](spec/README.md), or follow [one post, end to end](docs/walkthrough.md).
 
-**What a record is**
-
 | | |
 | --- | --- |
 | [01 Identities and keys](spec/01-keys.md) | The root key, and the records that issue, limit and revoke signing keys |
@@ -109,24 +107,14 @@ Everything is Markdown, and reads well right here. Start with the
 | [04 Versions and deletion](spec/04-versions.md) | Editing, which version is current, expiring, deleting |
 | [05 Encoding and cryptography](spec/05-encoding.md) | Canonical JSON, hashes, algorithms, keys, signatures, timestamps |
 | [06 Encryption](spec/06-encryption.md) | Encryption keys, sealed and encrypted fields, encrypted files |
-
-**Relays**
-
-| | |
-| --- | --- |
 | [07 Relays](spec/07-relays.md) | The HTTP API: publishing, keys, definitions, errors |
 | [08 Queries](spec/08-queries.md) | Filters, search, pages, joins, streams and counts |
 | [09 Authentication](spec/09-authentication.md) | Signing in to relays, and to any website or API |
 | [10 Relay policy](spec/10-policy.md) | What a relay may choose: its rules, limits and challenges |
-| [11 Homes](spec/11-homes.md) | The relays that hold all someone publishes |
-
-**Built on top**
-
-| | |
-| --- | --- |
-| [12 Signers](spec/12-signers.md) | What apps ask of whatever holds the keys |
-| [13 Push notifications](spec/13-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
-| [14 Files](spec/14-files.md) | How relays store files: where pictures, videos and other files are uploaded, and found by their CIDs |
+| [11 Files](spec/11-files.md) | How relays store files: where pictures, videos and other files are uploaded, and found by their CIDs |
+| [12 Push notifications](spec/12-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
+| [13 Homes](spec/13-homes.md) | The relays that hold all someone publishes |
+| [14 Signers](spec/14-signers.md) | What apps ask of whatever holds the keys |
 
 ### Kinds
 

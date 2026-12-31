@@ -1,5 +1,5 @@
 // Who may do what: tokens (09), readers (08 §12), scheduled records (07 §7),
-// registrations for push notifications (13), and files (14).
+// registrations for push notifications (12), and files (11).
 
 import { bindRequest, operationKind, RELAY_OPERATIONS } from '../auth.ts';
 import { b64u, isObject, rawCid, timestamp, utf8 } from '../codec.ts';
@@ -205,7 +205,7 @@ export const scheduling: Test[] = [
 ];
 
 export const push: Test[] = [
-  ['13 §1', 'Registers an app, lists it without its secrets, and removes it', async (t) => {
+  ['12 §1', 'Registers an app, lists it without its secrets, and removes it', async (t) => {
     queries(t);
     const { ann, ben } = await t.people();
     // Nothing is ever sent there: what the query is for, nobody writes.
@@ -236,7 +236,7 @@ export const push: Test[] = [
     }
     refused(await t.call('DELETE', `/push/${id}`, { as: ann }), 'not-found');
   }],
-  ['13 §1.1', 'Refuses registrations that aren’t of the form they should be, or without a token', async (t) => {
+  ['12 §1.1', 'Refuses registrations that aren’t of the form they should be, or without a token', async (t) => {
     queries(t);
     const { ann } = await t.people();
     const { target } = createPushTarget('https://push.example.com/relay-test');
@@ -271,7 +271,7 @@ const picture = () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 
 const PNG = { 'Content-Type': 'image/png' };
 
 export const files: Test[] = [
-  ['14 §1', 'Stores files as well as records', async (t) => {
+  ['11 §1', 'Stores files as well as records', async (t) => {
     must(t.info!.files, 'It stores no files, so people need another place for those.');
   }, 'should'],
   ['07 §4.1', 'Says unsupported of requests about files, if it stores none', async (t) => {
@@ -280,7 +280,7 @@ export const files: Test[] = [
     const file = picture();
     for (const [method, path] of [['PUT', `/files/${rawCid(file)}`], ['GET', '/files'], ['DELETE', `/files/${rawCid(file)}`]] as const) refused(await t.call(method, path, { as: ann, ...(method === 'PUT' ? { body: file, headers: PNG } : {}) }), 'unsupported');
   }],
-  ['14 §3', 'Keeps a file, gives it to anyone, lists it, and deletes it', async (t) => {
+  ['11 §3', 'Keeps a file, gives it to anyone, lists it, and deletes it', async (t) => {
     storesFiles(t);
     const { ann, ben } = await t.people();
     const file = picture();
@@ -310,11 +310,11 @@ export const files: Test[] = [
     }
     refused(await t.call('DELETE', at, { as: ann }), 'not-found');
   }],
-  ['14 §2.1', 'Tells what type a file is by its bytes, not by what it’s sent as', async (t) => {
+  ['11 §2.1', 'Tells what type a file is by its bytes, not by what it’s sent as', async (t) => {
     storesFiles(t);
     await withFile(t, async (a) => equal(a.json!.type, 'image/png', `${a.line}: type`));
   }],
-  ['14 §3', 'Refuses a file that isn’t the one it’s sent as, and one without a token', async (t) => {
+  ['11 §3', 'Refuses a file that isn’t the one it’s sent as, and one without a token', async (t) => {
     storesFiles(t);
     const { ann } = await t.people();
     const file = picture();
@@ -327,7 +327,7 @@ export const files: Test[] = [
     status(await t.call('PUT', at, { as: ann, body: file, headers: { ...PNG, 'Content-Encoding': 'gzip' } }), 415);
     refused(await t.call('GET', at), 'not-found');
   }],
-  ['14 §4', 'Keeps a file it has for someone who only names it, and says which it lacks', async (t) => {
+  ['11 §4', 'Keeps a file it has for someone who only names it, and says which it lacks', async (t) => {
     storesFiles(t);
     const { ben } = await t.people();
     await withFile(t, async (_, file) => {
@@ -344,7 +344,7 @@ export const files: Test[] = [
       for (const bad of [[], [{ cid }], [{ cid, size: 5 }, { cid, size: 5 }]]) refused(await keep(bad), 'invalid');
     });
   }],
-  ['14 §7', 'Has no limit under 16 MiB for a file', async (t) => {
+  ['11 §7', 'Has no limit under 16 MiB for a file', async (t) => {
     if (!t.info!.files) throw new Skip('The relay doesn’t store files.');
     const { maxBytes = MIN_FILE_LIMIT } = t.info!.files;
     must(maxBytes >= MIN_FILE_LIMIT, `files.maxBytes is ${maxBytes}, not at least ${MIN_FILE_LIMIT}.`);

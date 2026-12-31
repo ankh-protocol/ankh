@@ -81,7 +81,7 @@ key     = HKDF-SHA256(ikm = secret, salt = UTF-8(slot), info = "ankh/v1/room/key
 ## Starting
 
 1. Look for a room of the same people first. If there's one, write there.
-2. Choose the relays: the author's homes will do ([11](../spec/11-homes.md)).
+2. Choose the relays: the author's homes will do ([13](../spec/13-homes.md)).
 3. **Open the room on each**: publish a room record there, authenticated. From
    then on, the relay takes others from anyone who knows the locator
    ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)). If there's
@@ -176,7 +176,7 @@ Ask each relay by locator, for all rooms at once:
 ## Push notifications
 
 An app that isn't running hears of a room by registering its locator
-([13](../spec/13-push.md)), with each of the room's relays:
+([12](../spec/12-push.md)), with each of the room's relays:
 
 ```json push-queries
 { "rooms": { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } } }

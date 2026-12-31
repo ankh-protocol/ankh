@@ -102,7 +102,7 @@ interface Sent {
   hold?: number;
   /** Scheduled before, and its time has come (07 §7.2): no challenge is asked. */
   due?: boolean;
-  /** Got from a home of its author's for those here who follow them (11 §4.1). */
+  /** Got from a home of its author's for those here who follow them (13 §4.1). */
   copy?: boolean;
 }
 
@@ -452,7 +452,7 @@ export class Store {
    * store has them, and then as `publish` does. The store learns their kinds
    * if it takes the record, and only then. `copy` says that the relay got it
    * for its users, so it's taken from authors who aren't let in, with whatever
-   * work it has, and `dropCopies` drops it (11 §4.1).
+   * work it has, and `dropCopies` drops it (13 §4.1).
    */
   receive(body: unknown, viewer?: string, o: { address?: string; copy?: boolean } = {}): PutResult {
     return this.request(body, viewer, o);
@@ -555,7 +555,7 @@ export class Store {
     if (hold !== undefined && isSigned(e) && e.author !== viewer) return { ok: false, code: 'restricted', message: 'a record is scheduled by its author' };
     const had = this.had(e);
     if (had) {
-      // Published here as any record is, it's a copy no more (11 §4.1).
+      // Published here as any record is, it's a copy no more (13 §4.1).
       if (had.ok && !copy && hold === undefined && this.backend.isCopy(e.id) && !this.againstRules(e, viewer) && !this.challenge(e, 'publish', address)) this.backend.setCopy(e.id, e.author, false);
       return had;
     }
@@ -653,7 +653,7 @@ export class Store {
     for (const { record: e } of this.backend.arrivedBy(now - Math.min(...keeps) * DAY_MS)) {
       // Another version of its address may have taken it along.
       if (this.backend.get(e.id) === undefined || [SIGNING_KEY_KIND, HOMES_KIND].includes(e.kind) || this.isDeletion(e)) continue;
-      // Copies are kept as long as `follows` says (11 §4.1).
+      // Copies are kept as long as `follows` says (13 §4.1).
       if (this.backend.isCopy(e.id)) continue;
       const d = this.definition(e.kind)!;
       const versions = isAddressable(e) ? this.versions(addressOf(e)) : [e];
@@ -668,7 +668,7 @@ export class Store {
   }
 
   /**
-   * 11 §4.1: drop copies whose authors nobody here follows any more, and those
+   * 13 §4.1: drop copies whose authors nobody here follows any more, and those
    * that arrived over `keep` days ago, unless they have an empty slot. What
    * `dropOld` never drops stays. It looks at `limit` of them after an id, and
    * returns the last one's, to go on from, or undefined if that was all.
@@ -696,7 +696,7 @@ export class Store {
 
   /**
    * 10 §3: drop the key records of identities that have no other records
-   * here but their homes, which go with them (11 §2), none of whose keys is
+   * here but their homes, which go with them (13 §2), none of whose keys is
    * revoked, unused since `before` (milliseconds):
    * last used when `used` says, if it knows, and otherwise when their latest
    * key record arrived. Returns the identities dropped.
@@ -1475,7 +1475,7 @@ export class Store {
     return live;
   }
 
-  /** As `live`, but its subqueries aren't resolved until `refresh`, which may throw: until it succeeds, nothing matches (13 §3.1). */
+  /** As `live`, but its subqueries aren't resolved until `refresh`, which may throw: until it succeeds, nothing matches (12 §3.1). */
   watch(input: unknown, limits: QueryLimits = DEFAULT_LIMITS, viewer?: string): LiveQuery {
     const q = this.checked(checkQuery(input, limits, this.meta));
     if (q.distinct !== undefined) fail('invalid', 'a subscription has no distinct: what is first changes as records arrive');
@@ -1495,7 +1495,7 @@ export class Store {
 
   /**
    * Is a record that just arrived, and that a prepared query reads, news to
-   * who is pushed what it matches (13 §3.1)? Not if the version of its address
+   * who is pushed what it matches (12 §3.1)? Not if the version of its address
    * that was current before it matches too.
    */
   isNews(e: AnkhRecord, r: Read): boolean {
@@ -1707,7 +1707,7 @@ export class LiveQuery {
     return this.read !== undefined && this.store.admitsLive(e, this.read);
   }
 
-  /** Should a record that just arrived be pushed for this query (13 §3.1)? Throws as `arrive` does. */
+  /** Should a record that just arrived be pushed for this query (12 §3.1)? Throws as `arrive` does. */
   pushes(e: AnkhRecord): boolean {
     this.store.checkReaders(this.query, this.viewer, this.asked);
     return this.matches(e) && this.store.isNews(e, this.read!);

@@ -37,21 +37,21 @@ export interface Config {
   /** What the relay asks beyond the `work` of `auth` and `publish` (10 §2, §3). */
   challenges: Challenges;
   push: Push;
-  /** What files it takes (14), over `filesOf`'s defaults. `false`: it stores none, and has only definitions. */
+  /** What files it takes (11), over `filesOf`'s defaults. `false`: it stores none, and has only definitions. */
   files: Partial<FilesConfig> | false;
-  /** That it gets what those whom its users follow publish, from their homes (11 §4.1), over `followsOf`'s defaults. `false`: it doesn't. */
+  /** That it gets what those whom its users follow publish, from their homes (13 §4.1), over `followsOf`'s defaults. `false`: it doesn't. */
   follows: Partial<FollowsConfig> | false;
   /** That a Nostr relay is at the same host (07 §5.2), for its information document. This isn't one: a proxy sends it what's for Nostr. */
   nostr?: Record<string, unknown>;
-  /** Seconds between purges of expired records, and between looks at what waits to be pushed again (13 §3). */
+  /** Seconds between purges of expired records, and between looks at what waits to be pushed again (12 §3). */
   purgeInterval: number;
   /** Seconds a subscription waits with nothing to send before a comment (08 §10). */
   heartbeat: number;
 }
 
-/** What it does about push notifications (13). */
+/** What it does about push notifications (12). */
 export interface Push {
-  /** Push to targets on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (13 §6). */
+  /** Push to targets on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (12 §6). */
   loopback: boolean;
 }
 

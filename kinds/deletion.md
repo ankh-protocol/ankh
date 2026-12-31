@@ -42,7 +42,7 @@ It has `ids`, `addresses` or both.
 - **It's public**, whatever it deletes: anyone sees who deleted which id or address, and an
   address shows a kind and a slot.
 - Publish it wherever the record went, other people's homes among them
-  ([11 §3](../spec/11-homes.md#3-publishing)).
+  ([13 §3](../spec/13-homes.md#3-publishing)).
 - It doesn't reach copies that people kept, or relays that never get it.
 
 ## Queries

@@ -1,4 +1,4 @@
-// What homes are (spec/11-homes.md): the relays that someone says have all they
+// What homes are (spec/13-homes.md): the relays that someone says have all they
 // publish. A post goes to each of them. When one doesn't answer, whoever reads
 // them asks another. scripts/sim/homes.ts tells it.
 

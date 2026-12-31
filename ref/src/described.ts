@@ -24,7 +24,7 @@ export interface Descriptions {
   at(path: string): { type: string; body: unknown } | undefined;
 }
 
-/** The OpenAPI document of a relay: every endpoint, but those for files if it stores none (14 §1). Definitions are still read as files are (07 §4.1). */
+/** The OpenAPI document of a relay: every endpoint, but those for files if it stores none (11 §1). Definitions are still read as files are (07 §4.1). */
 function openapi(url: string, path: string, { files }: { files: boolean }): Json {
   const doc = read('openapi.json') as { paths: Record<string, Json> };
   if (!files) {

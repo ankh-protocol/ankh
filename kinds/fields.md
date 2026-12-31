@@ -80,7 +80,7 @@ indexed:
 | --- | --- | --- | --- |
 | `uri` | `url` | yes | A URI the body names |
 | `id` | `id` | no | The version of that record seen |
-| `relays` | `array` of `url` | no | ≤ 4 relays to find it on ([07 §1.1](../spec/07-relays.md#11-relay-urls)). SHOULD be homes of the record's author ([11](../spec/11-homes.md)), or for a URI of another protocol, its relays |
+| `relays` | `array` of `url` | no | ≤ 4 relays to find it on ([07 §1.1](../spec/07-relays.md#11-relay-urls)). SHOULD be homes of the record's author ([13](../spec/13-homes.md)), or for a URI of another protocol, its relays |
 | `protocol` | `string` | no | What to get it by, if its URI doesn't tell ([Protocols](#protocols)): `activitypub` for an https one |
 | `title`, `summary`, `image` | `string`, `string`, `image` | no | A web page's preview ([below](#previews)) |
 
@@ -151,7 +151,7 @@ identity is. Each account has one form, so equal people are equal strings:
   author in `mentions`, if its kind has them, so they are told: a URI's author isn't a value of its
   own.
 - **Clients also publish a record to the homes** of the Ankh identities it
-  mentions ([11 §3](../spec/11-homes.md#3-publishing)), so it's found where they're read.
+  mentions ([13 §3](../spec/13-homes.md#3-publishing)), so it's found where they're read.
 - Mentions are their author's claim. See [Notifications](feeds.md#notifications).
 
 ## Languages

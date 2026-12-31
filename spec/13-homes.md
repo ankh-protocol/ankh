@@ -1,4 +1,4 @@
-# 11 Homes
+# 13 Homes
 
 An identity names one to three relays as its **homes**. Each holds
 everything it publishes in public, and takes what's meant for it. So one relay
@@ -50,8 +50,8 @@ One of the protocol's own kinds
 - **Each home holds every record** its owner publishes (§3). It isn't a list of
   places that might have some of it.
 - **Those that store files hold the owner's files** too
-  ([14 §9](14-files.md#9-what-clients-do)). Whether one does is in its information document
-  ([14 §7](14-files.md#7-what-it-says-of-itself)), and not in this record.
+  ([11 §9](11-files.md#9-what-clients-do)). Whether one does is in its information document
+  ([11 §7](11-files.md#7-what-it-says-of-itself)), and not in this record.
 - **One may be for files alone** ([07 §5.1](07-relays.md#51-relays-for-files-alone)), for
   whoever wants their files elsewhere. It holds no records, so no rule here on records is
   about it. At least one home SHOULD hold records, and those that do SHOULD come first.
@@ -149,7 +149,7 @@ all whom a user follows to show a feed. Those are for what's still lacking:
 notifications ([Feeds and notifications](../kinds/feeds.md)) and private
 messages from them. Ask each, as a sender may have reached only one, and show
 what comes first. To hear of it while closed, it registers with each for push
-notifications ([13](13-push.md)).
+notifications ([12](12-push.md)).
 
 ### 4.1 What a home gets for its users
 
@@ -233,7 +233,7 @@ To move:
 2. Schedule on it what is scheduled on an old one
    ([07 §7](07-relays.md#7-scheduled-records)).
 3. If the old home stores files, have those that will store them keep them all
-   ([14 §9](14-files.md#9-what-clients-do)).
+   ([11 §9](11-files.md#9-what-clients-do)).
 4. Publish the new `homes` record to the new homes, the old ones, and the
    other relays that have the user's key records.
 

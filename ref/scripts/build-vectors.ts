@@ -1870,7 +1870,7 @@ function encryptionVectors() {
   const { kind: _kind, ...fields } = wrap.body.fields;
   const quiet: Definition = { ...wrap, name: 'quiet-wrap', expires: 'required', body: { type: 'object', fields: { ...fields, ciphertext: { type: 'sealed', to: 'body.to', key: 'body.key' } }, required: ['to', 'key', 'ciphertext'] } };
   const definitions = [notes, drafts, wrap, quiet, VECTOR_DEFINITIONS.room, VECTOR_DEFINITIONS.statement];
-  /** Those given and no others, as a signer has them (12 §2.3). */
+  /** Those given and no others, as a signer has them (14 §2.3). */
   const only = (given: Definition[]) => {
     const map = new Map(given.map((d) => [kindOf(d), d]));
     return (kind: string) => map.get(kind);
@@ -1921,7 +1921,7 @@ function encryptionVectors() {
   const bare = createRecord({ author: heidi, signer: author.signing(1), kind: K.statement, published: at(710_000), body: { content: 'Lunch on Friday?' } });
   const toHerself = createRecord({ author: heidi, signer: author.signing(1), kind: K.room, slot: membersSlot([heidi]), updated: at(709_000), body: { ...room.body, members: [heidi] } });
   return {
-    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (12 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (12 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-1024 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, some rooms (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the room each is opened with, by its place in the list, and what it holds, or that it\'s refused as invalid. In connectionRequests, a pairing URI and its request\'s locator (kinds/connection-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In connectionMessages, the start of a connection (kinds/connection-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
+    description: 'Records with encrypted and sealed fields (03 §5.20), and what a signer holding identity finds in them, by field (14 §3.4), with the kinds a client must be allowed to decrypt, or that it refuses them as invalid, but where unsupported. definitions are those of the kinds they use, which a request has to come with (14 §2.3), but for a case with its own. decapsulationKeysHex are the ML-KEM-1024 decapsulation keys, expanded as FIPS 203 has them, by the CID of each one\'s public key, by which records name it (06 §2). Records with encrypted fields are given only as far as opening them needs. ML-KEM\'s randomness and boxes\' salts are fixed here; real ones MUST be random. In files, encrypted files (06 §3): the secret and size a record gives, the file, or fill, the byte it repeats size times, and what it\'s encrypted to, with its length and CID; and ones that don\'t open, invalid but where unsupported. In rooms, some rooms (kinds/room.md), each with its locator and key, and records in them (kinds/room-record.md): the room each is opened with, by its place in the list, and what it holds, or that it\'s refused as invalid. In connectionRequests, a pairing URI and its request\'s locator (kinds/connection-request.md), and records opened with a URI\'s identity and secret: what each holds, or that it\'s refused as invalid. In connectionMessages, the start of a connection (kinds/connection-message.md#encryption): each side\'s connection identity, the seed of its encryption key (d ‖ z, FIPS 203) and the shared secret of its first message; what each sends, in order, and what that holds; and records after those that the service ignores.',
     decapsulationKeysHex: Object.fromEntries(names.map((n) => [keyOf(n), hex(kem(n).secretKey)])),
     definitions,
     cases: [
@@ -1960,7 +1960,7 @@ function encryptionVectors() {
 /** The seed that 01 §10.1 has as text. */
 const EXAMPLE = seed('secret/example', SEED_BYTES);
 
-/** Secrets from derivation keys: apps' (12 §3.5) and default Nostr keys (12 §6.3). */
+/** Secrets from derivation keys: apps' (14 §3.5) and default Nostr keys (14 §6.3). */
 function signerVectors() {
   const identity = (name: string) => {
     const s = name === 'example' ? EXAMPLE : seed(`vector/signer/${name}`, SEED_BYTES);
@@ -1978,7 +1978,7 @@ function signerVectors() {
     return { name, seedHex: hex(s), secret: formatSecret(s), keys, derivationKeyHex: hex(dk), derived, nostr: { secretKeyHex: hex(nostr.secretKey), publicKey: nostr.publicKey } };
   };
   return {
-    description: 'An identity\'s seed, as text (01 §10.1): example is the one there. The keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (12 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (12 §6.3).',
+    description: 'An identity\'s seed, as text (01 §10.1): example is the one there. The keys made from it (01 §10): the identity, and its first two encryption keys. And what signers derive from its derivation key, also made from the seed: the secrets derive gives clients, by the namespace the transport gives and the info the client does (14 §3.5), and the default Nostr key, its public key as Nostr writes it, 32 bytes in hex (14 §6.3).',
     identities: [identity('heidi'), identity('ivy'), identity('example')],
   };
 }
@@ -2039,7 +2039,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
   ];
   return {
     description:
-      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 14 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, its target, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
+      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 11 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, its target, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
     operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'file-upload', 'file-list', 'file-delete'].map((name) => ({ name, kind: operationKind(name) })),
@@ -2090,7 +2090,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
   };
 }
 
-/** Push notifications (13): what may be registered, and pushes of some of the records in records.json. */
+/** Push notifications (12): what may be registered, and pushes of some of the records in records.json. */
 function pushVectors(cases: { name: string; record: unknown; expected: { valid?: boolean } }[]) {
   const relay = 'https://relay.example.com/';
   const now = T0 + 20_000_000_000;
@@ -2119,7 +2119,7 @@ function pushVectors(cases: { name: string; record: unknown; expected: { valid?:
   const bySize = [...valid].sort((a, b) => canonical(a).length - canonical(b).length);
   return {
     description:
-      'Push notifications (13). In registrations, what an app sends to POST /push, and the id it gets or the error it is refused with, within the least limits (10 §1.2). In pushes, messages (13 §3.3) of records in records.json, each with the body that carries it to target, made with senderKeyHex, the P-256 private key made for that push, and saltHex, both random in real ones; appKeyHex, the private key of p256dh, opens it. In authorization, the header of a push at the time now, its signature by RFC 6979, which real ones needn\'t use, and the key that a push service is given of vapid.',
+      'Push notifications (12). In registrations, what an app sends to POST /push, and the id it gets or the error it is refused with, within the least limits (10 §1.2). In pushes, messages (12 §3.3) of records in records.json, each with the body that carries it to target, made with senderKeyHex, the P-256 private key made for that push, and saltHex, both random in real ones; appKeyHex, the private key of p256dh, opens it. In authorization, the header of a push at the time now, its signature by RFC 6979, which real ones needn\'t use, and the key that a push service is given of vapid.',
     bodyBytes: PUSH_BODY_BYTES,
     registrations: [
       registration('one query'),
@@ -2148,7 +2148,7 @@ function pushVectors(cases: { name: string; record: unknown; expected: { valid?:
   };
 }
 
-/** Files on relays (14). */
+/** Files on relays (11). */
 function uploadVectors() {
   const files = ['a page', 'a picture', ''].map((text) => ({ cid: rawCid(utf8(text)), size: utf8(text).length }));
   const from = ['https://files.example.org/files/{cid}', 'https://blossom.example/{sha256}'];
@@ -2171,7 +2171,7 @@ function uploadVectors() {
   };
   return {
     description:
-      'Relays that store files (14). In files, where the relay with a base URL (07 §1.2) has a file (14 §1). In names, what a GET has after /files/: valid, or the error. In starts, the first bytes of files, in hexadecimal, with the media type each is read as (14 §2.1). In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).',
+      'Relays that store files (11). In files, where the relay with a base URL (07 §1.2) has a file (11 §1). In names, what a GET has after /files/: valid, or the error. In starts, the first bytes of files, in hexadecimal, with the media type each is read as (11 §2.1). In requests, bodies of POST /files, valid or refused as a whole with the error (11 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (11 §7).',
     files: files.map(({ cid }) => ({ base: 'https://files.example.com/ankh', cid, url: fileAt('https://files.example.com/ankh', cid) })),
     names: [
       name('a CID', files[1]!.cid),

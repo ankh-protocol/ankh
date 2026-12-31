@@ -1,4 +1,4 @@
-// Simulates homes that get what their users' follows publish from those people's homes (11 §4):
+// Simulates homes that get what their users' follows publish from those people's homes (13 §4):
 // what each relay sends and gets, how late records come, and what a big home's restart does.
 //
 //   node scripts/measure-federation.ts [people, 100000 by default] [relays] [zipf: how unequal homes are, 1 by default]

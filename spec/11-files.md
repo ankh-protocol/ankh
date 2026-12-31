@@ -1,4 +1,4 @@
-# 14 Files
+# 11 Files
 
 Records name pictures, videos and other files by URL, with their CID. A relay
 may store those too. It keeps their bytes, gives them to anyone by their CID, and
@@ -348,7 +348,7 @@ in the same way ([09 §7](09-authentication.md#7-relays)). Without one, it gets
 
 ## 9. What clients do
 
-**Files go to the user's homes** ([11 §1](11-homes.md#1-the-homes-record)): each file
+**Files go to the user's homes** ([13 §1](13-homes.md#1-the-homes-record)): each file
 SHOULD be on every one that stores files, as its document says, and takes this one. One is
 enough to publish. To upload to them:
 
@@ -376,7 +376,7 @@ In that order, no reader finds a record whose file isn't there yet.
 SHOULD upload those of rooms ([Room](../kinds/room.md)) as an identity made for
 that relay ([10 §3](10-policy.md#3-identities-for-one-relay)), if the relay lets it. It MAY
 make that identity's keys from a secret that `derive` gives it
-([12 §3.5](12-signers.md#35-derive)), so that the user's other devices, with the
+([14 §3.5](14-signers.md#35-derive)), so that the user's other devices, with the
 same app, can list and delete the files.
 
 ## 10. Security considerations

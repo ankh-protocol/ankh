@@ -1,4 +1,4 @@
-// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), and people's files if it stores them (14), scheduled records at /scheduled (07 §7) and push notifications at /push (13).
+// 07: the relay's HTTP API, around a Store kept in SQLite, with the definitions it has at /files/ (07 §4.1), and people's files if it stores them (11), scheduled records at /scheduled (07 §7) and push notifications at /push (12).
 
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
@@ -155,15 +155,15 @@ interface Subscription {
 export interface Relay {
   readonly config: Config;
   readonly store: Store;
-  /** The push notifications it sends (13). */
+  /** The push notifications it sends (12). */
   readonly push: Pusher;
   /** The records it holds until their time comes (07 §7). */
   readonly schedule: Scheduler;
-  /** The files it keeps for people (14), if it stores any. */
+  /** The files it keeps for people (11), if it stores any. */
   readonly files: Files | undefined;
-  /** What gets the records of those whom its users follow from their homes (11 §4.1), if it does. */
+  /** What gets the records of those whom its users follow from their homes (13 §4.1), if it does. */
   readonly follower: Follower | undefined;
-  /** Drop the copies that nobody here follows any more, or that are too old, now, rather than at the next hourly sweep (11 §4.1). */
+  /** Drop the copies that nobody here follows any more, or that are too old, now, rather than at the next hourly sweep (13 §4.1). */
   dropCopies(): Promise<void>;
   /** What it challenges (10 §2). */
   readonly gate: Gatekeeper;
@@ -394,7 +394,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
   }
 
-  /** Tell the subscriptions about a record that arrived, if they match it (08 §10), of what came back with it, and of what it deleted or replaced, resolving their subqueries again first if what they found may have changed; and push it (13 §3.1), if it's news. */
+  /** Tell the subscriptions about a record that arrived, if they match it (08 §10), of what came back with it, and of what it deleted or replaced, resolving their subqueries again first if what they found may have changed; and push it (12 §3.1), if it's news. */
   function broadcast(e?: AnkhRecord, news = true): void {
     if (e && news) push.arrive(e);
     // What comes back isn't news, so it isn't pushed.
@@ -412,7 +412,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
   }
 
-  /** What follows from taking a record, however it came: what it cancels of what is scheduled (07 §7.3), whom it has the relay follow (11 §4.1), and who hears of it. */
+  /** What follows from taking a record, however it came: what it cancels of what is scheduled (07 §7.3), whom it has the relay follow (13 §4.1), and who hears of it. */
   function published(sent: AnkhRecord, news = true): void {
     // Without what the store left out of it.
     const e = withKnownWork(sent);
@@ -620,7 +620,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, request, headers, 'publish');
   }
 
-  /** `/push` (13 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
+  /** `/push` (12 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
   async function registrations(req: IncomingMessage, res: ServerResponse, url: URL, id?: string): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.push);
     if (viewer === undefined) throw refuseAuth('registrations are for whoever the request authenticates');
@@ -637,7 +637,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, push.register(await readBody(req, c.limits.maxPushBytes * 2), viewer, key), headers, 'registered');
   }
 
-  /** `/files/<kind>` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (14 §2), if it stores any. */
+  /** `/files/<kind>` (07 §4.1): the definition of every kind the relay has, the file that the kind is the CID of; or a file it keeps (11 §2), if it stores any. */
   async function readFile(req: IncomingMessage, res: ServerResponse, url: URL, cid: string): Promise<void> {
     checkFileCid(cid);
     if (url.search !== '') throw refuse('invalid', 'a file\'s URL has no query string');
@@ -651,7 +651,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const encoding = status === 200 && bytes.length >= COMPRESS_FROM ? acceptedEncoding(asked['accept-encoding']) : undefined;
     if (encoding) {
       bytes = compress(bytes, encoding);
-      // Weak, as these bytes aren't the file's: a range of it can't go on from them (14 §2).
+      // Weak, as these bytes aren't the file's: a range of it can't go on from them (11 §2).
       Object.assign(headers, { ETag: `W/${headers.ETag}`, 'Content-Encoding': encoding, 'Content-Length': String(bytes.length) });
     }
     // A range of it isn't JSON.
@@ -766,7 +766,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         return;
       }
       const cut = transfer ? cutOff(req) : {};
-      // What only whoever asks may see is never kept, refusals too (07 §7, 13 §1); and queries answer by `Accept` (07 §1.5).
+      // What only whoever asks may see is never kept, refusals too (07 §7, 12 §1); and queries answer by `Accept` (07 §1.5).
       const path = pathOf(req) ?? '';
       const always: Record<string, string> = transfer ? { ...cut, ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { 'Cache-Control': 'no-store' }) } : /^\/(scheduled|push)(\/|$)/.test(path) ? { 'Cache-Control': 'no-store' } : path === '/query' ? { Vary: 'Accept, Accept-Encoding' } : {};
       if (err instanceof FilesRefusal) return send(req, res, err.status, err.body, { 'Cache-Control': 'no-store', ...always, ...err.headers });
@@ -806,7 +806,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   }
 
   let dropping = 0;
-  /** Drop what copies needn't be kept (11 §4.1), a batch at a time, answering others in between. Those of a relay that follows nobody any more all go. */
+  /** Drop what copies needn't be kept (13 §4.1), a batch at a time, answering others in between. Those of a relay that follows nobody any more all go. */
   async function dropCopies(): Promise<void> {
     dropping = now();
     for (let after: string | undefined = ''; after !== undefined && server.listening; ) {

@@ -38,15 +38,15 @@ import { FileStore } from './file-store.ts';
 export interface FilesConfig {
   /** The folder its files are in. */
   dir: string;
-  /** The largest file, in bytes (14 §7). */
+  /** The largest file, in bytes (11 §7). */
   maxBytes: number;
-  /** The media types it takes (14 §7). Absent: all. */
+  /** The media types it takes (11 §7). Absent: all. */
   types?: string[];
   /** Who may upload. Absent: anyone. */
   identities?: string[];
   /** The most bytes it keeps for one identity. Absent: as many as there's room for. */
   quota?: number;
-  /** Whether it gets files from where a request says (14 §4). */
+  /** Whether it gets files from where a request says (11 §4). */
   fetch: boolean;
   /** Gets them from this machine and private networks too, and over `http`: for trying it out, never on a relay others can reach. */
   loopback: boolean;
@@ -71,7 +71,7 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Expose-Headers': '*',
 };
-/** What's kept for someone is for them alone (14 §5). */
+/** What's kept for someone is for them alone (11 §5). */
 const PRIVATE = { 'Cache-Control': 'no-store' };
 
 /** A refusal, thrown and answered as an error (07 §1.6). */
@@ -137,14 +137,14 @@ export interface FilesHost {
   /** Its base URL (07 §1.2). */
   base: string;
   now: () => number;
-  /** Who a request is by, which needs a token for the operation (14 §8), and what the token is bound to, whose body is still to be checked. Throws if it has no good one. */
+  /** Who a request is by, which needs a token for the operation (11 §8), and what the token is bound to, whose body is still to be checked. Throws if it has no good one. */
   authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest };
   /** Answers with JSON of the schema named (07 §1.7). */
   send(req: IncomingMessage, res: ServerResponse, status: number, body: unknown, headers: Record<string, string>, schema: string): void;
 }
 
 export interface Files {
-  /** What the relay says of them (14 §7). */
+  /** What the relay says of them (11 §7). */
   readonly info: FilesInfo;
   readonly store: FileStore;
   /** Answer a request for `/files` or what's under it. `target` is what follows the base URL. Throws refusals. */
@@ -172,7 +172,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     return r;
   }
 
-  /** Write bytes to a new file, of at most `max`, and give where it is, its size, its hash in hex and the type they show (14 §2.1). */
+  /** Write bytes to a new file, of at most `max`, and give where it is, its size, its hash in hex and the type they show (11 §2.1). */
   async function receive(from: Readable, max: number, signal?: AbortSignal): Promise<{ path: string; size: number; hash: string; type: string }> {
     const path = store.temporary();
     const hash = createHash('sha256');
@@ -207,14 +207,14 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   function refusal(identity: string, cid: string, size: number): ErrorCode | undefined {
     if (store.isBlocked(cid)) return 'blocked';
     if (size > c.maxBytes) return 'too-large';
-    // One it deleted lately counts already (14 §6).
+    // One it deleted lately counts already (11 §6).
     if (c.quota !== undefined && !store.isBinned(identity, cid) && store.used(identity) + coming(identity) + size > c.quota) return 'too-large';
     return undefined;
   }
 
   const REASONS: Partial<Record<ErrorCode, string>> = { blocked: 'this relay won\'t have this file', 'too-large': 'it\'s larger than this relay takes, or than there\'s room for' };
 
-  /** The media type that a `Content-Type` says, without parameters: only for whether the file is taken (14 §7). */
+  /** The media type that a `Content-Type` says, without parameters: only for whether the file is taken (11 §7). */
   function saidType(header: string | undefined): string {
     const type = header?.split(';')[0]!.trim().toLowerCase() ?? '';
     return MEDIA_TYPE.test(type) ? type : 'application/octet-stream';
@@ -223,7 +223,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   // -------------------------------------------------------------------------
   // Endpoints
 
-  /** `GET /files/<cid>` (14 §2). */
+  /** `GET /files/<cid>` (11 §2). */
   async function read(req: IncomingMessage, res: ServerResponse, cid: string): Promise<void> {
     const file = store.get(cid);
     if (!file) throw new Refusal('not-found', 'this relay doesn\'t have the file', { headers: { 'Cache-Control': 'public, max-age=5' } });
@@ -243,7 +243,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     });
   }
 
-  /** `PUT /files/<cid>` (14 §3). */
+  /** `PUT /files/<cid>` (11 §3). */
   async function upload(req: IncomingMessage, res: ServerResponse, cid: string): Promise<void> {
     const { author, bound } = whose(req, FILE_OPERATIONS.upload);
     if (req.headers['content-encoding']) throw new Refusal('invalid', 'a file is sent as it is, without Content-Encoding', { status: 415 });
@@ -272,7 +272,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     o.send(req, res, added ? 201 : 200, store.kept(author, cid), { ...PRIVATE, ...(added ? { Location: fileAt(o.base, cid) } : {}) }, 'file');
   }
 
-  /** `POST /files` (14 §4). */
+  /** `POST /files` (11 §4). */
   async function keep(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const { author, bound } = whose(req, FILE_OPERATIONS.upload);
     const { files: asked, from } = readKeepRequest(await readJson(req, bound), { loopback: c.loopback });

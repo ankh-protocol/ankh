@@ -23,7 +23,7 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 ```
 
 - **Ask one of the reader's homes**, if its information document says that it follows by the
-  kind that the query does ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). It
+  kind that the query does ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)). It
   has the posts of all whom they follow, as far back as its `keep`. What was reposted or
   quoted may be by others, and is found where its `refs` say
   ([References](fields.md#references)).
@@ -43,7 +43,7 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
 ## Notifications
 
 What mentions the reader, whatever its kind, and follows of them, on each of
-the reader's homes ([11 §4](../spec/11-homes.md#4-reading)), but nothing by those
+the reader's homes ([13 §4](../spec/13-homes.md#4-reading)), but nothing by those
 they have muted ([Mute](mute.md)):
 
 ```json query
@@ -59,7 +59,7 @@ Mentions are their authors' claims, so clients SHOULD check that a comment,
 reaction or repost is of something of the reader's before saying so.
 
 **As push notifications**, an app registers the same with each home
-([13 §1.1](../spec/13-push.md#11-registering)), and for new private
+([12 §1.1](../spec/12-push.md#11-registering)), and for new private
 conversations, which start with a wrap ([Room](room.md)). As every push is shown, the queries leave out what
 the reader wouldn't want to see: their own, those of people they have muted, and
 what is said in threads they have muted, or of them:

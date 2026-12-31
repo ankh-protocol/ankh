@@ -1,5 +1,5 @@
 // The apps elsewhere that use an account. Each has a connection, over which it asks
-// this site to sign (12 §5.5), or a signing key as text (01 §11), made here for it
+// this site to sign (14 §5.5), or a signing key as text (01 §11), made here for it
 // to log in with. To the user both are connected apps, in one list.
 
 import { ICONS } from '../../icons';

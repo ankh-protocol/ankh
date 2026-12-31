@@ -1,4 +1,4 @@
-// Push notifications (13) over HTTP: registering, listing and removing, and what a push service gets.
+// Push notifications (12) over HTTP: registering, listing and removing, and what a push service gets.
 
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -436,7 +436,7 @@ test('a burst ends in a catch-up, and another once ten minutes are over', async 
   }
 });
 
-test('a relay doesn\'t push to private addresses, however they are written (13 §6)', async () => {
+test('a relay doesn\'t push to private addresses, however they are written (12 §6)', async () => {
   for (const a of ['127.0.0.1', '10.1.2.3', '172.31.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::', '::1', 'fe80::1', 'fd00::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::', 'x']) assert.equal(isPublicAddress(a), false, a);
   for (const a of ['1.1.1.1', '172.32.0.1', '2606:4700:4700::1111', '2a00:1450:4001::1']) assert.equal(isPublicAddress(a), true, a);
   const service = await pushService();

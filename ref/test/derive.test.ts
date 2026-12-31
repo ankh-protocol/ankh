@@ -1,4 +1,4 @@
-// Secrets from the derivation key: apps' (12 §3.5) and the default Nostr key (12 §6.3).
+// Secrets from the derivation key: apps' (14 §3.5) and the default Nostr key (14 §6.3).
 
 import assert from 'node:assert/strict';
 import { hkdfSync } from 'node:crypto';

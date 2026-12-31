@@ -55,7 +55,7 @@ export interface RelayLimits extends QueryLimits {
   maxPushBytes: number;
 }
 
-/** Whose records a home gets for its users, and how long it keeps them (11 §4.1). */
+/** Whose records a home gets for its users, and how long it keeps them (13 §4.1). */
 export interface FollowsInfo {
   /** Whom a user follows: what these find with the user as `author` in their `$from`. */
   by: Subquery[];
@@ -107,9 +107,9 @@ export interface RelayInfo {
   publish?: PublishRule[];
   meta?: Record<string, OwnMeta>;
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
-  /** What files it takes, if it stores any (14 §7). */
+  /** What files it takes, if it stores any (11 §7). */
   files?: FilesInfo;
-  /** Whose records it gets from their homes for its users, if it does (11 §4.1). */
+  /** Whose records it gets from their homes for its users, if it does (13 §4.1). */
   follows?: FollowsInfo;
   /** It's on Nostr too, at the same host (07 §5.2). */
   nostr?: Record<string, unknown>;
@@ -140,7 +140,7 @@ export function checkOwnMeta(meta: unknown): void {
   }
 }
 
-/** Validate what a relay says of whom it follows (11 §4.1). Members it doesn't know are ignored. `known` is as in `checkRules`. Throws `invalid:`. */
+/** Validate what a relay says of whom it follows (13 §4.1). Members it doesn't know are ignored. `known` is as in `checkRules`. Throws `invalid:`. */
 export function checkFollowsInfo(x: unknown, known = false): FollowsInfo {
   if (!isObject(x)) fail('invalid', 'follows is an object');
   if (!Array.isArray(x.by) || x.by.length === 0) fail('invalid', 'follows: by is an array of at least one subquery');
@@ -213,7 +213,7 @@ export function ruleFor<R extends { where: Filter }>(rules: readonly R[], e: Ank
 /**
  * Does a relay take a record whatever its rules say, and without a challenge,
  * from an identity whose key records it holds (10 §1.1, §2)? A deletion, an
- * erasure, a key record that revokes a key, or a record of its homes (11 §2).
+ * erasure, a key record that revokes a key, or a record of its homes (13 §2).
  */
 export function isAlwaysTaken(e: AnkhRecord): boolean {
   return e.kind === DELETION_KIND || e.kind === ERASURE_KIND || e.kind === HOMES_KIND || (e.kind === SIGNING_KEY_KIND && revocationOf(e) !== undefined);

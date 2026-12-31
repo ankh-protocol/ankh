@@ -78,7 +78,7 @@ const FILE_HEADERS = {
   'Cross-Origin-Resource-Policy': header('`cross-origin`'),
 };
 
-/** Reading a file (14 §2), or a definition, which every relay has as one (07 §4.1). */
+/** Reading a file (11 §2), or a definition, which every relay has as one (07 §4.1). */
 const readFile = (operationId: string, summary: string, at: string): Json => ({
   operationId,
   summary,
@@ -148,7 +148,7 @@ const PATHS: Json = {
     get: {
       operationId: 'listFiles',
       summary: 'The files kept for the identity',
-      at: '14 §5',
+      at: '11 §5',
       security: [{ ankh: [] }],
       parameters: [{ name: 'after', in: 'query', description: 'The `next` of the page before.', schema: { type: 'string', pattern: '^[A-Za-z0-9._~-]+$' } }],
       responses: { 200: { description: 'A page of them, the latest first.', content: json('file-list') }, ...errors('invalid', 'unsupported', ...ACCESS) },
@@ -156,18 +156,18 @@ const PATHS: Json = {
     post: {
       operationId: 'keepFiles',
       summary: 'Keep files without sending them, and learn which have to be sent',
-      at: '14 §4',
+      at: '11 §4',
       security: [{ ankh: [] }],
       requestBody: { required: true, content: json('keep-request') },
       responses: { 200: { description: 'What became of each.', content: json('kept') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
     },
   },
   '/files/{cid}': {
-    get: readFile('getFile', 'A file, or a range of it. A kind’s definition is one, whose CID is the kind', '14 §2'),
+    get: readFile('getFile', 'A file, or a range of it. A kind’s definition is one, whose CID is the kind', '11 §2'),
     put: {
       operationId: 'uploadFile',
       summary: 'Upload a file',
-      at: '14 §3',
+      at: '11 §3',
       security: [{ ankh: [] }],
       parameters: FILE_CID,
       requestBody: { required: true, content: BYTES },
@@ -182,7 +182,7 @@ const PATHS: Json = {
     delete: {
       operationId: 'deleteFile',
       summary: 'Keep a file no longer',
-      at: '14 §6',
+      at: '11 §6',
       security: [{ ankh: [] }],
       parameters: FILE_CID,
       responses: { 204: { description: 'It isn’t kept for the identity any more.' }, ...errors('invalid', 'not-found', 'unsupported', ...ACCESS) },
@@ -232,14 +232,14 @@ const PATHS: Json = {
     get: {
       operationId: 'listRegistrations',
       summary: 'The identity’s registrations for push notifications',
-      at: '13 §1.2',
+      at: '12 §1.2',
       security: [{ ankh: [] }],
       responses: { 200: { description: 'The registrations.', headers: OFFER, content: json('registrations') }, ...SAME, ...errors('invalid', 'unsupported', ...ACCESS) },
     },
     post: {
       operationId: 'register',
       summary: 'Register for push notifications, or replace a registration',
-      at: '13 §1.1',
+      at: '12 §1.1',
       security: [{ ankh: [] }],
       requestBody: { required: true, content: json('registration') },
       responses: { 200: { description: 'Registered.', headers: OFFER, content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
@@ -249,7 +249,7 @@ const PATHS: Json = {
     delete: {
       operationId: 'removeRegistration',
       summary: 'Stop push notifications',
-      at: '13 §1.3',
+      at: '12 §1.3',
       security: [{ ankh: [] }],
       parameters: [{ name: 'id', in: 'path', required: true, description: 'The registration’s id.', schema: schema('cid') }],
       responses: { 204: { description: 'Removed.' }, ...errors('invalid', 'not-found', 'unsupported', ...ACCESS) },

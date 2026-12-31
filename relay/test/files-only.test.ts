@@ -1,4 +1,4 @@
-// A relay that stores files alone (14): all that's done with files. What they share with records is in files.test.ts.
+// A relay that stores files alone (11): all that's done with files. What they share with records is in files.test.ts.
 
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -85,7 +85,7 @@ async function elsewhere(t: TestContext, listener: RequestListener): Promise<str
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}/{cid}`;
 }
 
-test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async (t) => {
+test('a file is uploaded, and anyone reads it, by its CID (11 §2, §3)', async (t) => {
   const s = await start(t, {}, { path: '/v1' });
   const text = '<script>alert(1)</script>';
   const made = await s.put(text, { headers: { 'Content-Type': 'Text/HTML; charset=utf-8' } });
@@ -121,7 +121,7 @@ test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async 
   assert.equal(pre.headers.get('access-control-allow-methods'), '*');
 });
 
-test('nothing follows the CID in a file\'s URL (14 §1)', async (t) => {
+test('nothing follows the CID in a file\'s URL (11 §1)', async (t) => {
   const s = await start(t);
   const cid = cidOf('a picture');
   assert.equal((await s.put('a picture')).status, 201);
@@ -130,7 +130,7 @@ test('nothing follows the CID in a file\'s URL (14 §1)', async (t) => {
   assert.deepEqual(error(await s.call('DELETE', `/files/${cid}.webp`, { as: gus })), [400, 'invalid']);
 });
 
-test('the type is what the bytes show, and never what an uploader said (14 §2.1)', async (t) => {
+test('the type is what the bytes show, and never what an uploader said (11 §2.1)', async (t) => {
   const s = await start(t, { types: ['text/*', 'image/*'] });
   const pdf = '%PDF-1.7 and the rest';
   for (const [who, type] of [[gus, 'text/html'], [hal, 'image/png']] as const) {
@@ -142,7 +142,7 @@ test('the type is what the bytes show, and never what an uploader said (14 §2.1
   assert.deepEqual([part.text, part.headers.get('content-type')], ['and', 'application/pdf'], 'part of it is of the same type');
 });
 
-test('ranges of a file (14 §2)', async (t) => {
+test('ranges of a file (11 §2)', async (t) => {
   const s = await start(t);
   const { cid } = named('0123456789');
   await s.put('0123456789');
@@ -166,7 +166,7 @@ test('ranges of a file (14 §2)', async (t) => {
   assert.equal((await s.call('GET', `/files/${cid}`, { headers: { Range: 'bytes=0-3', 'If-Range': '"other"' } })).status, 200);
 });
 
-test('an upload that isn\'t what it says leaves nothing (14 §3)', async (t) => {
+test('an upload that isn\'t what it says leaves nothing (11 §3)', async (t) => {
   const s = await start(t, { types: ['image/*', 'application/octet-stream'] });
   const { cid } = named('one');
   assert.deepEqual(error(await s.call('PUT', `/files/${cid}`, { as: gus, body: utf8('two') })), [400, 'invalid']);
@@ -204,7 +204,7 @@ function pour(url: string, authorization: string, size: number, o: { length: boo
   });
 }
 
-test('files over the limits are refused, before or as they come (14 §3, §7)', async (t) => {
+test('files over the limits are refused, before or as they come (11 §3, §7)', async (t) => {
   const s = await start(t, { maxBytes: 16_777_216, quota: 1_000 });
   const at = `${s.base}/files/${cidOf('big')}`;
   for (const length of [true, false]) {
@@ -224,7 +224,7 @@ test('files over the limits are refused, before or as they come (14 §3, §7)', 
   assert.deepEqual([list.used, list.quota], [600, 1_000]);
 });
 
-test('tokens: whose, for which operation, and for which request (14 §8)', async (t) => {
+test('tokens: whose, for which operation, and for which request (11 §8)', async (t) => {
   const s = await start(t, {}, { keys: false });
   const text = 'a file';
   const path = `/files/${cidOf(text)}`;
@@ -269,7 +269,7 @@ test('key records last, so a revoked key stays so (09 §3.1)', async (t) => {
   assert.equal((await again.call('POST', '/records', { body: '{"record":{}}' })).status, 400);
 });
 
-test('files are kept for each who asks, listed for them alone, and go with the last (14 §4 to §6)', async (t) => {
+test('files are kept for each who asks, listed for them alone, and go with the last (11 §4 to §6)', async (t) => {
   const s = await start(t);
   await s.put('one');
   await s.put('two');
@@ -295,7 +295,7 @@ test('files are kept for each who asks, listed for them alone, and go with the l
   assert.deepEqual(error(await drop('one', hal)), [404, 'not-found']);
   assert.equal((await drop('two', hal)).status, 204);
   assert.equal((await s.call('GET', `/files/${cidOf('two')}`)).status, 404);
-  // It has the bytes for 30 days more, for whoever deleted it (14 §6).
+  // It has the bytes for 30 days more, for whoever deleted it (11 §6).
   assert.ok(existsSync(s.relay.files!.store.path(cidOf('two'))));
   s.relay.files!.store.emptyBin(Infinity);
   assert.ok(!existsSync(s.relay.files!.store.path(cidOf('two'))));
@@ -308,7 +308,7 @@ test('files are kept for each who asks, listed for them alone, and go with the l
   assert.equal((await s.call('GET', '/files?after=x', { as: gus })).status, 400);
 });
 
-test('a blocked file is given to nobody and taken from nobody (14 §6)', async (t) => {
+test('a blocked file is given to nobody and taken from nobody (11 §6)', async (t) => {
   const s = await start(t);
   await s.put('bad');
   s.relay.files!.store.block(cidOf('bad'));
@@ -317,7 +317,7 @@ test('a blocked file is given to nobody and taken from nobody (14 §6)', async (
   assert.deepEqual(await s.keep([named('bad')]), [{ cid: cidOf('bad'), state: 'refused', error: { code: 'blocked' } }]);
 });
 
-test('a relay that lets in only some, and what it says of itself (14 §7)', async (t) => {
+test('a relay that lets in only some, and what it says of itself (11 §7)', async (t) => {
   const s = await start(t, { identities: [hal.identity], types: ['image/*'] }, { keys: false, publish: [{ where: { kind: SIGNING_KEY_KIND }, authors: [hal.identity] }] });
   assert.deepEqual(error(await s.sendKey(gus.issue(0))), [403, 'restricted']);
   assert.equal((await s.sendKey(hal.issue(0))).status, 201);
@@ -371,7 +371,7 @@ async function settled(ask: () => Promise<KeepState[]>): Promise<KeepState[]> {
   throw new Error('still fetching');
 }
 
-test('a relay gets files from where it\'s told, and only what was asked for (14 §4)', async (t) => {
+test('a relay gets files from where it\'s told, and only what was asked for (11 §4)', async (t) => {
   const s = await start(t, { loopback: true });
   const has: Record<string, string> = { good: 'good', wrong: 'grong', long: 'long, and longer', moved: 'moved' };
   let asked = 0;
@@ -395,7 +395,7 @@ test('a relay gets files from where it\'s told, and only what was asked for (14 
   assert.equal(asked, before, 'one it has isn\'t fetched');
 });
 
-test('files for two who ask at once are got once, and the second place is tried (14 §4)', async (t) => {
+test('files for two who ask at once are got once, and the second place is tried (11 §4)', async (t) => {
   const s = await start(t, { loopback: true });
   let sent = 0;
   const bad = await elsewhere(t, (_, res) => void res.writeHead(500).end());
@@ -408,7 +408,7 @@ test('files for two who ask at once are got once, and the second place is tried 
   assert.equal(sent, 1);
 });
 
-test('a relay doesn\'t connect to its own network (14 §4)', async (t) => {
+test('a relay doesn\'t connect to its own network (11 §4)', async (t) => {
   let asked = 0;
   const from = (await elsewhere(t, (_, res) => {
     asked++;

@@ -56,7 +56,7 @@ What a record says of a file is only its author's claim.
 - One that is longer than `size`, or doesn't match its `cid`, SHOULD NOT be
   shown. An image's `thumbhash` stays in its place.
 - If `url` fails, or sends other bytes, clients SHOULD look for the file on its
-  author's homes ([14 §9](../spec/14-files.md#9-what-clients-do)), and MAY
+  author's homes ([11 §9](../spec/11-files.md#9-what-clients-do)), and MAY
   get it from anywhere else that has it, by its `cid`.
 - Clients MUST NOT fetch a `file` or `full` until the reader asks. They show a
   file by `name`, `type` and `size`, and once asked MAY show it as a picture
@@ -70,7 +70,7 @@ What a record says of a file is only its author's claim.
 ## Uploading
 
 To those of the user's homes that store files
-([14 §9](../spec/14-files.md#9-what-clients-do)). A file's `url` is then
+([11 §9](../spec/11-files.md#9-what-clients-do)). A file's `url` is then
 `<base URL>/files/<cid>` ([07 §1.2](../spec/07-relays.md#12-endpoints)). Any other place will do that gives everyone the bytes
 at a URL, and allows requests from other origins
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)).

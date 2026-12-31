@@ -1,4 +1,4 @@
-# 12 Signers
+# 14 Signers
 
 A **signer** is a program that keeps your key, so that apps don't have to. When
 an app wants to post as you, it asks your signer, and you approve, much as a
@@ -237,7 +237,7 @@ Asks for an identity to use. The user picks it.
   [09 §3.1](09-authentication.md#31-key-records)), so it needs no relay to find
   it on. If the signer changes keys (`key-changed`) or the key is renewed, the
   client gets the new record by its slot from the identity's homes
-  ([11](11-homes.md)), or connects again.
+  ([13](13-homes.md)), or connects again.
 - The result doesn't say which permissions the user allowed.
 - Declined: `not-allowed`.
 
@@ -1094,7 +1094,7 @@ signer MUST ask every time, and say so.
 Encryption keys ([06 §1](06-encryption.md#1-encryption-keys)) have no
 method, as only signers hold what opens them. A signer that holds the root makes
 the identity's first one, changes it when the user says that it may have
-leaked, and publishes the records to the identity's homes ([11](11-homes.md)).
+leaked, and publishes the records to the identity's homes ([13](13-homes.md)).
 It MUST NOT publish one whose decapsulation key it doesn't hold.
 
 ### 6.3 The Nostr key

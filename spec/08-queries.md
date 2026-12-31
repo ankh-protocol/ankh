@@ -404,7 +404,7 @@ data: {}
 - `EventSource` can't send headers; call `close()` on `closed`.
 - Over `maxSubscriptions`: `rate-limited`.
 - They end with the connection. An app that isn't running hears of records by
-  push notifications ([13](13-push.md)).
+  push notifications ([12](12-push.md)).
 
 **To follow everything in the order it arrived**, open a subscription from
 the last `meta.seq` read, with `meta.seq` in `fields`:
@@ -468,7 +468,7 @@ it the same way. It answers `{"count": 42}`.
 relays hold the same records. It may be too low
 ([rationale](../docs/rationale.md#a-count-is-one-relays)).
 
-- What's sent to someone's homes ([11 §3](11-homes.md#3-publishing)), such as
+- What's sent to someone's homes ([13 §3](13-homes.md#3-publishing)), such as
   follows of them and reactions to what they wrote, is best counted there.
 - To know exactly, fetch the records, and count each address, or regular
   record's id, once.

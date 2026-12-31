@@ -140,11 +140,11 @@ Named by their definition's hash: no registry
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
 | `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `unlabeled`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone | random |
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags go nowhere. Its encrypted items become the same, so a relay then sees whom they mute: ask first | random |
-| `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses. No app connects to the relays of all whom someone follows, as with the outbox model: one's homes do that ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)) | `""` |
+| `10002`, `10050` | `homes` ([13](../spec/13-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses. No app connects to the relays of all whom someone follows, as with the outbox model: one's homes do that ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)) | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
-| `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([14 §8](../spec/14-files.md#8-who-may-upload)) | regular |
+| `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([11 §8](../spec/11-files.md#8-who-may-upload)) | regular |
 | `24133`, `23194`, `23195` | `connection-message` ([Connection message](../kinds/connection-message.md)) | regular |
-| `10063` (Blossom) | `homes`, with the relays: there's one list for both, as relays store files too, and one of the three may be for files alone ([14 §9](../spec/14-files.md#9-what-clients-do)) | `""` |
+| `10063` (Blossom) | `homes`, with the relays: there's one list for both, as relays store files too, and one of the three may be for files alone ([11 §9](../spec/11-files.md#9-what-clients-do)) | `""` |
 | Articles (`30023`); drafts (NIP-37); emoji packs; accounts elsewhere (NIP-39); zaps (NIP-57, NIP-61) and ways to pay someone (`lud16`, NIP-A3); NIP-51's other lists, such as bookmarks, topics, pinned notes, sets of people and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
 
 - Clients send the definition with every record
@@ -238,7 +238,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | `auth-required:` | `401` `auth-required` |
 | NIP-11 | `GET /.well-known/ankh/relay.json` ([10 §1](../spec/10-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
 | relays or services that hold events until their `created_at` | `POST /scheduled`, on every relay ([07 §7](../spec/07-relays.md#7-scheduled-records)) |
-| push servers, the draft NIP-9a | `POST /push` ([13](../spec/13-push.md)), on every relay: it sends Web Push itself, so only phone apps need a server, and that can't read what it passes on |
+| push servers, the draft NIP-9a | `POST /push` ([12](../spec/12-push.md)), on every relay: it sends Web Push itself, so only phone apps need a server, and that can't read what it passes on |
 | `since` on reconnect | `meta.seq`, the order of arrival ([08 §10](../spec/08-queries.md#10-subscriptions)) |
 | | `409` `key-missing` |
 | | `409` `conflict`, to a request with `replaces` ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)) |
@@ -317,22 +317,22 @@ The root signs **key records**, for the keys that sign
 
 ### Signers
 
-The same requests, however the signer is reached ([12](../spec/12-signers.md)):
+The same requests, however the signer is reached ([14](../spec/14-signers.md)):
 
 | Nostr | Ankh |
 | --- | --- |
-| NIP-07 | `window.ankh.signer({ method, params })` ([12 §5.2](../spec/12-signers.md#52-browsers)) |
+| NIP-07 | `window.ankh.signer({ method, params })` ([14 §5.2](../spec/14-signers.md#52-browsers)) |
 | NIP-46 | `ankh+signer:` ([Remote signers](../kinds/connection-message.md#remote-signers)), which the app shows, as with `nostrconnect:`. There's no `bunker:`. What an app asks for isn't in its URI, but on the relay, encrypted ([Connection request](../kinds/connection-request.md)) |
-| NIP-55 | Android intents ([12 §5.4](../spec/12-signers.md#54-android)) |
-| NIP-5F ([proposed](https://github.com/nostr-protocol/nips/pull/2565)) | Unix sockets ([12 §5.3](../spec/12-signers.md#53-unix-sockets)) |
-| `window.nostr` | `nostr-key`, `nostr-sign`, and `nostr-nip44-encrypt`, `nostr-nip44-decrypt`, `nostr-nip04-encrypt` and `nostr-nip04-decrypt` ([12 §3.8](../spec/12-signers.md#38-nostr-key)). `connect` says which of them the signer has. A library that takes a `window.nostr` needs a few lines between |
+| NIP-55 | Android intents ([14 §5.4](../spec/14-signers.md#54-android)) |
+| NIP-5F ([proposed](https://github.com/nostr-protocol/nips/pull/2565)) | Unix sockets ([14 §5.3](../spec/14-signers.md#53-unix-sockets)) |
+| `window.nostr` | `nostr-key`, `nostr-sign`, and `nostr-nip44-encrypt`, `nostr-nip44-decrypt`, `nostr-nip04-encrypt` and `nostr-nip04-decrypt` ([14 §3.8](../spec/14-signers.md#38-nostr-key)). `connect` says which of them the signer has. A library that takes a `window.nostr` needs a few lines between |
 | `getPublicKey()` | `connect`; every other request names an identity |
-| `signEvent` | `sign`, with the kind's definition ([12 §2.3](../spec/12-signers.md#23-definitions)) |
-| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([12 §3.4](../spec/12-signers.md#34-decrypt)) |
-| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([12 §3.4](../spec/12-signers.md#34-decrypt)) |
+| `signEvent` | `sign`, with the kind's definition ([14 §2.3](../spec/14-signers.md#23-definitions)) |
+| `nip44.encrypt`, `nip44.decrypt` to yourself | the client encrypts, with the public key; `decrypt` takes a record and is allowed by kind ([14 §3.4](../spec/14-signers.md#34-decrypt)) |
+| `nip44.decrypt` twice, to open a gift wrap | `decrypt`, once, allowed by the kind inside ([14 §3.4](../spec/14-signers.md#34-decrypt)) |
 
 **You can keep your nsec.** A signer may have a Nostr key for each identity
-([12 §6.3](../spec/12-signers.md#63-the-nostr-key)): one derived for it, or yours if it
+([14 §6.3](../spec/14-signers.md#63-the-nostr-key)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
 nothing on Ankh.
 
@@ -356,7 +356,7 @@ nothing on Ankh.
 | randomized `created_at` | `published` up to 48 hours early |
 | recipient deletes a wrap | `deleters` `["body.to"]` ([04 §5](../spec/04-versions.md#5-deletion)) |
 | NIP-42 AUTH to read wraps | `readers` ([08 §12](../spec/08-queries.md#12-readers)) |
-| kind 10050 inbox relays | the reader's homes ([11 §3](../spec/11-homes.md#3-publishing)) to start a room, then the room's relays |
+| kind 10050 inbox relays | the reader's homes ([13 §3](../spec/13-homes.md#3-publishing)) to start a room, then the room's relays |
 | Marmot (MLS) | none, on purpose: a [Room](../kinds/room.md) has one secret for all its members' devices ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)) |
 | Concord, communities | not yet ([to do](todo.md#communities)) |
 

@@ -133,7 +133,7 @@ apart, once for each key. When a service refuses a request (§5), it says where
 in `keys`, a URL. The client publishes the record there as it would to a
 relay ([07 §2](07-relays.md#2-publishing-records)): `POST <keys>/records`, with
 the definition of `signing-key`, and no token. It has the record from its signer
-([12 §3.1](12-signers.md#31-connect)).
+([14 §3.1](14-signers.md#31-connect)).
 
 **A service can take them itself.** It then needs no relay, and makes no
 requests of its own:
@@ -164,7 +164,7 @@ record's `key` ([07 §3](07-relays.md#3-keys)):
 A service knows that a key is revoked once it's told. So **a client SHOULD send
 each service it signs in to every key record that revokes one of the
 identity's keys**, once, to the same `keys`. It gets them from one of the
-identity's homes ([11](11-homes.md)).
+identity's homes ([13](13-homes.md)).
 
 Until then, whoever has a stolen key can sign in there as the user, up to the
 key's `until` ([01 §7](01-keys.md#7-changing-and-revoking-keys)). A service with
@@ -241,7 +241,7 @@ WWW-Authenticate: Ankh url="https://api.example.com/", keys="https://api.example
 `url`:
 
 - Signers show it when they ask, and allow the kind only by `url`
-  ([12 §4](12-signers.md#4-permissions)).
+  ([14 §4](14-signers.md#4-permissions)).
 - A limited key's filter that takes in `auth` SHOULD have a condition on
   `body.url` ([01 §4.1](01-keys.md#41-limited-keys)). Without one, the key
   signs in everywhere.
@@ -291,9 +291,9 @@ depends on who they are:**
 - the user's scheduled records, but for those by nobody
   ([07 §7.4](07-relays.md#74-what-clients-do));
 - the user's registrations for push notifications, but for those
-  [13 §4](13-push.md#4-what-an-app-does) keeps apart;
+  [12 §4](12-push.md#4-what-an-app-does) keeps apart;
 - the user's files, to upload, list or delete them, but for those
-  [14 §9](14-files.md#9-what-clients-do) keeps apart;
+  [11 §9](11-files.md#9-what-clients-do) keeps apart;
 - a relay that lets in only those it knows
   ([10 §1](10-policy.md#1-relay-information)), if the user has said that they're
   one of them, or one that has granted them something
@@ -353,7 +353,7 @@ A service says in its own documentation which operations it names.
 | `relay-count` | `/count` |
 | `relay-schedule` | `/scheduled` and `/scheduled/<id>`, by any method |
 | `relay-push` | `/push` and `/push/<id>`, by any method |
-| `file-upload`, `file-list`, `file-delete` | Those for files, if it stores them ([14 §8](14-files.md#8-who-may-upload)) |
+| `file-upload`, `file-list`, `file-delete` | Those for files, if it stores them ([11 §8](11-files.md#8-who-may-upload)) |
 
 Other requests to a relay need no token, and it ignores one sent with them.
 The kinds of these are in the [test vectors](../ref/vectors/auth.json).

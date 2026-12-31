@@ -1,4 +1,4 @@
-// Asks the user what an app elsewhere wants of their accounts (12 §4), on
+// Asks the user what an app elsewhere wants of their accounts (14 §4), on
 // whatever page of the site they have open: in all its tabs, and the first
 // answer counts. The worker of one tab does the rest (ops.ts).
 

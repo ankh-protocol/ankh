@@ -1,5 +1,5 @@
 // Getting what those whom the relay's users follow publish, from one of their
-// homes (11 §4.1), so that a user's feed is all here.
+// homes (13 §4.1), so that a user's feed is all here.
 //
 // Each author is followed at one home, and each home once for all who are
 // followed there: a few streams, that name up to 1,000 authors each. A stream
@@ -45,7 +45,7 @@ import { fetchPublic } from './fetch.ts';
 import type { SqliteBackend } from './sqlite.ts';
 
 export interface FollowsConfig {
-  /** Whom a user follows: what these find, with the user as `author` in `$from` (11 §4.1). */
+  /** Whom a user follows: what these find, with the user as `author` in `$from` (13 §4.1). */
   by: Subquery[];
   /** The most people followed for one user, the latest follows first. */
   max: number;
@@ -53,7 +53,7 @@ export interface FollowsConfig {
   keep: Days;
   /** The users it does so for. Anyone who names it as a home, if absent. */
   identities?: readonly string[];
-  /** Follow relays on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (11 §6). */
+  /** Follow relays on this machine and private networks, over `http` too: for trying it out, never on a relay others can reach (13 §6). */
   loopback: boolean;
   /** Milliseconds, more or less, before a home that failed is asked again, and twice as many each time after. */
   retry: number;

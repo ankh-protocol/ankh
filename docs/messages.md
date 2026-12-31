@@ -32,7 +32,7 @@ In this guide, `<me>` stands for the user's identity. Heidi is
 ## 1. Ask for what you need
 
 When the app connects to the user's signer, it asks to do these without a
-question each time ([12 §4](../spec/12-signers.md#4-permissions)):
+question each time ([14 §4](../spec/14-signers.md#4-permissions)):
 
 ```json signer-request
 {
@@ -64,7 +64,7 @@ they have none, say so.
 ## 2. Find the conversations
 
 They're the wraps of rooms on the user's homes
-([11 §4](../spec/11-homes.md#4-reading)). Subscribe on each home
+([13 §4](../spec/13-homes.md#4-reading)). Subscribe on each home
 ([08 §10](../spec/08-queries.md#10-subscriptions)):
 
 ```json query
@@ -87,7 +87,7 @@ good for reading alone ([09 §8.1](../spec/09-authentication.md#81-a-relays)):
 For each wrap:
 
 1. Leave it out if the app has opened it before, as from another home.
-2. Have the signer `decrypt` it ([12 §3.4](../spec/12-signers.md#34-decrypt)).
+2. Have the signer `decrypt` it ([14 §3.4](../spec/14-signers.md#34-decrypt)).
 3. Validate the `room` that comes out, its signature too, as the signer doesn't
    ([02 §8](../spec/02-records.md#8-validation)). Then check
    [who its members are](../kinds/room.md#fields), which its definition can't.
@@ -282,7 +282,7 @@ record of a deleted message, unless the app
 ## 6. Notify
 
 An app that isn't running hears of messages by push
-([13](../spec/13-push.md)). It takes two registrations, which must not be tied
+([12](../spec/12-push.md)). It takes two registrations, which must not be tied
 together.
 
 **For new conversations**, with each of the user's homes, signed in as the user:

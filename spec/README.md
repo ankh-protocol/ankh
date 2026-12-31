@@ -24,12 +24,12 @@ identity ── issues ──▶ signing key ── signs ──▶ record ─�
   kind's definition, even of kinds it has never seen before
   ([07](07-relays.md), [08](08-queries.md)). Everyone names a few relays as
   their homes, where all they publish is found, and what those they follow
-  publish too ([11](11-homes.md)). Records name
+  publish too ([13](13-homes.md)). Records name
   pictures and other files by their hashes, so those can be on any relay
-  ([14](14-files.md)).
+  ([11](11-files.md)).
 - **An app** shows records and makes new ones. It checks them itself, so it
   needn't trust a relay for what they say. A signer keeps the keys, so the app
-  never sees them ([12](12-signers.md)).
+  never sees them ([14](14-signers.md)).
 
 This is a whole record, a post:
 
@@ -57,48 +57,26 @@ its deletion. If you know Nostr, see
 
 ## Chapters
 
-Each builds mostly on those before it, from what everything needs to what an
-app can do without.
-
-### What a record is
-
-Who makes a record, what it holds, and how it's signed and encrypted.
-
 | Document | Covers |
 | --- | --- |
 | [01 Identities and keys](01-keys.md) | The root key, and the records that issue, limit and revoke signing keys |
-| [02 Records](02-records.md) | A whole record, member by member: the envelope, the body, and `meta`, what relays know about it |
+| [02 Records](02-records.md) | A whole record, member by member, and `meta`, what relays know about it |
 | [03 Kind definitions](03-definitions.md) | How a kind says what its records hold, who may read and delete them, and what relays index |
 | [04 Versions and deletion](04-versions.md) | Editing, which version is current, expiring, deleting |
 | [05 Encoding and cryptography](05-encoding.md) | Canonical JSON, hashes, algorithms, keys, signatures, timestamps |
 | [06 Encryption](06-encryption.md) | Encryption keys, sealed and encrypted fields, encrypted files |
-
-### Relays
-
-Where records are kept and found, and who is let read them.
-
-| Document | Covers |
-| --- | --- |
-| [07 Relays](07-relays.md) | The HTTP API: publishing, now or at a later time, keys, definitions, errors, and what every relay supports |
-| [08 Queries](08-queries.md) | Filters, search, pages, joins, includes, streams, counts, and counts split to compare relays by |
+| [07 Relays](07-relays.md) | The HTTP API: publishing, scheduling, keys, definitions, errors, syncing |
+| [08 Queries](08-queries.md) | Filters, search, pages, joins, includes, streams and counts |
 | [09 Authentication](09-authentication.md) | Signing in to relays, and to any website or API |
 | [10 Relay policy](10-policy.md) | What a relay may choose: its rules, limits and challenges |
-| [11 Homes](11-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |
-
-### Built on top
-
-How apps use keys they don't hold, hear of records while they aren't running, and keep
-files.
-
-| Document | Covers |
-| --- | --- |
-| [12 Signers](12-signers.md) | What apps ask of whatever holds the keys: the same requests in browsers, over Unix sockets, on Android and from afar |
-| [13 Push notifications](13-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
-| [14 Files](14-files.md) | How relays store files: where pictures, videos and other files are uploaded, and found by their CIDs |
+| [11 Files](11-files.md) | How relays store pictures, videos and other files, by their CIDs |
+| [12 Push notifications](12-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
+| [13 Homes](13-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |
+| [14 Signers](14-signers.md) | What apps ask of whatever holds the keys |
 
 The specification has only what every app, relay and signer must agree on.
 Posts, profiles, private messages and the rest are [kinds](../kinds/README.md),
-built on it, and nothing in it depends on them.
+built on it.
 
 ## Conventions
 

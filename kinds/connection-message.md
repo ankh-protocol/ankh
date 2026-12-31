@@ -81,7 +81,7 @@ and publishes both records to every connection relay.
 ## Messages
 
 Requests and responses are as signers' are
-([12 §2.1](../spec/12-signers.md#21-messages)): the client asks and the
+([14 §2.1](../spec/14-signers.md#21-messages)): the client asks and the
 service answers. A protocol may let the service ask too.
 
 Connections also carry **notifications**, which have no `id` and are never
@@ -110,7 +110,7 @@ k_client ‖ k_service = HKDF-SHA256(ikm  = ss_client ‖ ss_service,
   the next too if that goes unanswered; later ones are boxed with the sender's half of the **session key**.
 - `ss_client`, `ss_service`: the shared secrets of each side's latest sealed message.
 - A message with `key` is sealed, to that key; one without is boxed.
-- `message` is [12 §2.1](../spec/12-signers.md#21-messages)'s JSON in UTF-8.
+- `message` is [14 §2.1](../spec/14-signers.md#21-messages)'s JSON in UTF-8.
   Associated data is the record's `author`, and the body without `ciphertext`. So
   nobody can send another's message as their own.
 - **Send nothing after your first message until you receive the other's.**
@@ -163,7 +163,7 @@ Each protocol names an **opening request**.
 
 ## Remote signers
 
-A signer ([12](../spec/12-signers.md)) on another device or a server is
+A signer ([14](../spec/14-signers.md)) on another device or a server is
 reached over a connection with protocol `signer`, of which it is the service.
 Only the client sends requests; no notifications. One connection serves every
 identity the client holds. Connection identities are never the user's.
@@ -174,7 +174,7 @@ The client's pairing URI:
 ankh+signer:<the client's connection identity>?relay=<relay>&secret=<secret>
 ```
 
-The opening request is `connect` ([12 §3.1](../spec/12-signers.md#31-connect)),
+The opening request is `connect` ([14 §3.1](../spec/14-signers.md#31-connect)),
 with its `client`, `permissions` and `definitions`. The signer asks the user, then
 answers with the URI's `secret` beside the `result`:
 
@@ -197,7 +197,7 @@ answers with the URI's `secret` beside the `result`:
 ```
 
 Later `connect`s on the connection need no secret. Messages are at most 32,768
-bytes ([12 §2.1](../spec/12-signers.md#21-messages)).
+bytes ([14 §2.1](../spec/14-signers.md#21-messages)).
 
 ## Security considerations
 

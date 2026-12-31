@@ -118,7 +118,7 @@ kind of its own, in an `encrypted` field
 ([03 §5.19](../spec/03-definitions.md#519-encrypted)):
 
 - **The kind is what people allow apps to decrypt**
-  ([12 §4](../spec/12-signers.md#4-permissions)). Name it for the app and what's in it,
+  ([14 §4](../spec/14-signers.md#4-permissions)). Name it for the app and what's in it,
   `example-notes` not `data`. What is more sensitive than the rest gets its own
   kind, so allowing settings never allows passwords.
 - What several apps share, such as bookmarks and drafts, has one kind for

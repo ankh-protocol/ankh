@@ -53,7 +53,7 @@ export interface Delivered {
 
 export type Deliver = (url: string, headers: Record<string, string>, body: Uint8Array) => Promise<Delivered>;
 
-/** Something to send: a record, or without one, a catch-up (13 §3.1). */
+/** Something to send: a record, or without one, a catch-up (12 §3.1). */
 interface Job {
   queries: string[];
   record?: AnkhRecord;
@@ -69,7 +69,7 @@ interface Entry extends StoredRegistration {
   retryAt: number;
   failures: number;
   failingSince?: number;
-  /** When it was last pushed to, within the window (13 §3.1). */
+  /** When it was last pushed to, within the window (12 §3.1). */
   sent: number[];
   /** The queries that matched while the relay held back. */
   held: Set<string>;
@@ -126,7 +126,7 @@ export class Pusher {
     }
   }
 
-  /** Resolve a query's subqueries again. If they find more than the limits allow, it matches nothing until they may find something else (13 §3.1). */
+  /** Resolve a query's subqueries again. If they find more than the limits allow, it matches nothing until they may find something else (12 §3.1). */
   private refresh(live: LiveQuery): void {
     try {
       live.refresh();
@@ -151,7 +151,7 @@ export class Pusher {
     return this.store.now();
   }
 
-  /** Has a registration ended (13 §1.4)? By its time, or its key's state. */
+  /** Has a registration ended (12 §1.4)? By its time, or its key's state. */
   private ended(e: Entry): boolean {
     const now = timestamp(this.now());
     if (e.expires <= now) return true;
@@ -159,7 +159,7 @@ export class Pusher {
     return key === undefined || !acceptsRecord(key, { published: now }).ok;
   }
 
-  /** An identity's registrations that a key may see: all, or if it's limited, its own (13 §1). */
+  /** An identity's registrations that a key may see: all, or if it's limited, its own (12 §1). */
   private seenBy(identity: string, key: string): Entry[] {
     for (const e of [...(this.entries.get(identity)?.values() ?? [])]) if (this.ended(e)) this.drop(e);
     const mine = [...(this.entries.get(identity)?.values() ?? [])];
@@ -171,7 +171,7 @@ export class Pusher {
     return this.entries.has(identity);
   }
 
-  /** `POST /push` (13 §1.1). Throws what it refuses with. */
+  /** `POST /push` (12 §1.1). Throws what it refuses with. */
   register(input: unknown, identity: string, key: string): { id: string; expires: string } {
     const registration = checkRegistration(input, this.limits, { loopback: this.loopback });
     // Those over the limits of a query by what their subqueries find are refused now, as a subscription is.
@@ -195,23 +195,23 @@ export class Pusher {
     return { id, expires: r.expires };
   }
 
-  /** `GET /push` (13 §1.2). */
+  /** `GET /push` (12 §1.2). */
   list(identity: string, key: string): ListedRegistration[] {
     return this.seenBy(identity, key)
       .sort((a, b) => (a.created === b.created ? (a.id < b.id ? -1 : 1) : a.created > b.created ? -1 : 1))
       .map((e) => ({ id: e.id, name: e.registration.name, host: new URL(e.registration.target.url).host, key: e.key, queries: e.registration.queries, created: e.created, expires: e.expires }));
   }
 
-  /** `DELETE /push/<id>` (13 §1.3): whether there was one. */
+  /** `DELETE /push/<id>` (12 §1.3): whether there was one. */
   remove(id: string, identity: string, key: string): boolean {
     const e = this.seenBy(identity, key).find((x) => x.id === id);
     if (e) this.drop(e);
     return e !== undefined;
   }
 
-  /** Push a record that just arrived to the registrations it matches (13 §3.1). */
+  /** Push a record that just arrived to the registrations it matches (12 §3.1). */
   arrive(record: AnkhRecord): void {
-    // A key that was revoked ends what it registered (13 §1.4).
+    // A key that was revoked ends what it registered (12 §1.4).
     if (record.kind === SIGNING_KEY_KIND) {
       for (const e of [...(this.entries.get(record.author)?.values() ?? [])]) if (e.key === record.slot && this.ended(e)) this.drop(e);
     }
@@ -230,7 +230,7 @@ export class Pusher {
     }
   }
 
-  /** Send a registration something, or hold it back (13 §3.1). */
+  /** Send a registration something, or hold it back (12 §3.1). */
   private offer(e: Entry, names: string[], record?: AnkhRecord): void {
     const now = this.now();
     e.sent = e.sent.filter((t) => t > now - PUSH_WINDOW_MS);
@@ -330,7 +330,7 @@ function retryAfterOf(header: string | undefined): number | undefined {
   return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), 24 * HOUR) : undefined;
 }
 
-/** Send a push (13 §3.2). A target that isn't public is answered for with 400, so that it's dropped. */
+/** Send a push (12 §3.2). A target that isn't public is answered for with 400, so that it's dropped. */
 export function post(url: string, headers: Record<string, string>, body: Uint8Array, loopback = false): Promise<Delivered> {
   return new Promise((resolve) => {
     const u = new URL(url);

@@ -59,12 +59,12 @@ Have a signer sign the record, then make one wrap for each of its
 readers, its author among them if `readers` lists `author`, so their other
 devices get it, each sealed alone to that identity's current encryption key
 ([06 §1](../spec/06-encryption.md#1-encryption-keys)). Publish each to its reader's homes
-([11 §3](../spec/11-homes.md#3-publishing)).
+([13 §3](../spec/13-homes.md#3-publishing)).
 
 ## Reading
 
 Have the signer decrypt it
-([12 §3.4](../spec/12-signers.md#34-decrypt)), giving it the definitions of `wrap`
+([14 §3.4](../spec/14-signers.md#34-decrypt)), giving it the definitions of `wrap`
 and of the kind that `kind` names, and validate the record inside. If
 either fails, ignore the wrap, but you may say that the key is missing. Two
 wraps of the same record are one.

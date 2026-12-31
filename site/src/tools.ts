@@ -25,7 +25,7 @@ export const TOOLS: Tool[] = [
     title: 'Accounts',
     sign: 'D28',
     about: 'Your name, your secret code, and the apps that use your account.',
-    rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/12-signers/']],
+    rules: [['Identities and keys', '/spec/01-keys/'], ['Signers', '/spec/14-signers/']],
   },
   {
     slug: 'sign',
@@ -40,7 +40,7 @@ export const TOOLS: Tool[] = [
     title: 'Connected apps',
     sign: 'S42',
     about: 'The other apps that use your account. Connect one, or disconnect it.',
-    rules: [['Signers', '/spec/12-signers/'], ['Keys as text', '/spec/01-keys/#11-a-signing-key-as-text']],
+    rules: [['Signers', '/spec/14-signers/'], ['Keys as text', '/spec/01-keys/#11-a-signing-key-as-text']],
   },
   {
     slug: 'check',

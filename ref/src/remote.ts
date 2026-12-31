@@ -1,4 +1,4 @@
-// 12 §5.5 and kinds/connection-message.md#remote-signers: a signer on another
+// 14 §5.5 and kinds/connection-message.md#remote-signers: a signer on another
 // device, over a connection. `RemoteSigner` is the client's side, which gives it
 // the same function as any other transport, and `SignerHost` the signer's.
 
@@ -263,7 +263,7 @@ async function newConnection(relays: string[], now: number, o: ConnectionOptions
 
 const newState = async (role: ConnectionState['role'], relays: string[], now: number, o: ConnectionOptions): Promise<ConnectionState> => ({ role, me: await newConnection(relays, now, o), relays });
 
-/** What `connect` gave over a connection (12 §3.1). */
+/** What `connect` gave over a connection (14 §3.1). */
 export interface Connected {
   identity: string;
   keyRecord: AnkhRecord;
@@ -378,7 +378,7 @@ export class SignerHost {
   private readonly line: Line;
   private readonly signer: AnkhSigner;
   private readonly stopped = new AbortController();
-  /** What the signer knows the client by (12 §5.1). */
+  /** What the signer knows the client by (14 §5.1). */
   readonly name: string;
 
   constructor(state: HostState, signer: AnkhSigner, o: ConnectionOptions = {}) {
@@ -432,7 +432,7 @@ export class SignerHost {
     try {
       await this.line.say({ id, ...answer });
     } catch (e) {
-      // Too long for a connection (12 §2.1) or not JSON that 05 §1 allows, or no relay took it: then it's asked again, or not.
+      // Too long for a connection (14 §2.1) or not JSON that 05 §1 allows, or no relay took it: then it's asked again, or not.
       if (!(e instanceof AnkhError && e.code === 'invalid')) return void this.answering.delete(id);
       await this.line.say({ id, error: { code: 'unsupported', message: 'the answer is too long for a connection, or not JSON that can go over one' } }).catch(() => {});
     }

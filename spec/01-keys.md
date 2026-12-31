@@ -160,7 +160,7 @@ record, and it can't be deleted, so that is for the owner's signer to remember.
 ### 4.1 Limited keys
 
 `allow` limits what a key can sign. Anything can hold such a key: a device, a
-signer ([12](12-signers.md)), an app, a bot or a server.
+signer ([14](14-signers.md)), an app, a bot or a server.
 
 - It's one `filter` ([03 §5.17](03-definitions.md#517-filter)), ≤ 8,192 bytes
   canonical, decided from the record and its definition alone.
@@ -296,7 +296,7 @@ Those that keep others' records freeze keys too:
 - When they see a new key of an author whose records they keep, they SHOULD
   get all of that author's key records ([07 §3](07-relays.md#3-keys)). A key
   can be revoked with no new one made, so they SHOULD also check now and then,
-  or subscribe. They SHOULD ask one of the author's homes ([11](11-homes.md)),
+  or subscribe. They SHOULD ask one of the author's homes ([13](13-homes.md)),
   as another relay may not have it, or not say.
 - What was sealed in another record, relays couldn't check. A client SHOULD
   show it as unverified if its key is compromised, unless it had it before
@@ -370,7 +370,7 @@ another. The rest is as without `since`. It's up to the author, with another key
   refused with its old `published`. With a new one, it starts its address over
   ([04 §5](04-versions.md#5-deletion)).
 - **Files they deleted** can be kept again without being uploaded, for 30 days
-  ([14 §6](14-files.md#6-deleting)). Ask for all that the author's records name.
+  ([11 §6](11-files.md#6-deleting)). Ask for all that the author's records name.
 - **The encryption key** is safe from a stolen signing key, which can't sign one.
   If the device also held the decapsulation key, change it
   ([06 §1](06-encryption.md#1-encryption-keys)).
@@ -409,8 +409,8 @@ derivation   =                 HKDF-SHA256(seed, info = "ankh/v1/derive")
 
 So whoever has the seed has the same identity in any app, and can open what was
 encrypted to it. Every signer gets the same derivation key, for apps' secrets
-([12 §3.5](12-signers.md#35-derive)) and the default Nostr key
-([12 §6.3](12-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
+([14 §3.5](14-signers.md#35-derive)) and the default Nostr key
+([14 §6.3](14-signers.md#63-the-nostr-key)), and every encryption key's decapsulation
 key, old ones too ([06 §1](06-encryption.md#1-encryption-keys)).
 
 Keep the seed offline. An identity needn't have one: a root made another way is as
@@ -438,7 +438,7 @@ ankh-secret:SLEjtR5x4Y0nfsjKoG5_5v1bYyAWQw5NtzwC
 
 ## 11. A signing key as text
 
-An app is best given no key at all, but a [signer](12-signers.md) to ask. Where that
+An app is best given no key at all, but a [signer](14-signers.md) to ask. Where that
 won't do, someone can give it a signing key of its own, as text to paste:
 
 ```

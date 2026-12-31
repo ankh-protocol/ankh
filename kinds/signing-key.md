@@ -44,7 +44,7 @@ It has no field for which device or app the key is on, as anyone can read it.
 ## Writing
 
 Whoever holds the root makes it, such as a signer that an app asks for a key
-([12 §3.6](../spec/12-signers.md#36-issue)). Publish it to every relay before anything
+([14 §3.6](../spec/14-signers.md#36-issue)). Publish it to every relay before anything
 that the key signs.
 
 | To | Publish |

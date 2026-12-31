@@ -26,7 +26,7 @@ export interface Account {
   added: string;
   /** Its keys are in this browser, a key made for this site is (01 §11), or its signer is an extension or elsewhere. */
   via: 'here' | 'key' | 'extension' | 'remote';
-  /** The record of the key that signs for it (12 §3.1). */
+  /** The record of the key that signs for it (14 §3.1). */
   keyRecord: AnkhRecord;
   /** The seed of one that's here, as text (01 §10.1), which its root is made from too, unless the user took it off this browser. */
   secret?: string;
@@ -45,7 +45,7 @@ export const working = (a: Account): MadeKey[] => (a.made ?? []).filter((m) => (
 
 /** An app that signs with accounts here, over a connection. */
 export interface Host {
-  /** What the signer knows it by (12 §5.1). */
+  /** What the signer knows it by (14 §5.1). */
   id: string;
   added: string;
   state: HostState;

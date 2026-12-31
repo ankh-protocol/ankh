@@ -40,7 +40,7 @@ test('only what could change what a subquery found makes a stream stale', () => 
   assert.equal(live.matches(post), false);
 });
 
-test('a live query over the limits matches nothing until its subqueries find less (13 §3.1)', () => {
+test('a live query over the limits matches nothing until its subqueries find less (12 §3.1)', () => {
   const s = storeWith(T0 + 10_000_000, people);
   const follow = (who: TestIdentity, at: number) => s.publish(record(ana, { ...following(who.identity), at }));
   follow(ben, 1_000);

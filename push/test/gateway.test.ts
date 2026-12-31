@@ -1,4 +1,4 @@
-// The gateway (13 §5), between a relay and stand-ins for Apple's and Google's servers.
+// The gateway (12 §5), between a relay and stand-ins for Apple's and Google's servers.
 
 import assert from 'node:assert/strict';
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
@@ -57,7 +57,7 @@ async function start() {
     made.target.url = ((await res.json()) as { url: string }).url;
     return made;
   };
-  /** What a relay sends (13 §3.2), as the reference relay does. */
+  /** What a relay sends (12 §3.2), as the reference relay does. */
   const push = (t: PushTarget, more: Record<string, string> = {}, body = encryptPush(t, MESSAGE)) =>
     post(t.url, { Authorization: vapidHeader(t, MESSAGE.relay, Date.now()), 'Content-Encoding': 'aes128gcm', TTL: '259200', Urgency: 'high', ...more }, body, true);
   const close = () => {

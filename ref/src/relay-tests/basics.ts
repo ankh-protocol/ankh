@@ -147,7 +147,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.e
 /** The CID of a file that nobody has. */
 const unheardOf = () => rawCid(new TextEncoder().encode(random()));
 
-/** What every answer with a file has (14 §2). */
+/** What every answer with a file has (11 §2). */
 export function fileHeaders(a: Answer, cid: string, type: string): void {
   header(a, 'content-type', type);
   // Weak, if it's compressed.
@@ -169,7 +169,7 @@ export const definitions: Test[] = [
   ['07 §4.1', 'Gives a definition as JSON, with the headers of a file', async (t) => {
     fileHeaders(status(await t.call('GET', path(SIGNING_KEY_KIND)), 200), SIGNING_KEY_KIND, 'application/json');
   }],
-  ['14 §2', 'Answers HEAD, one range, and If-None-Match', async (t) => {
+  ['11 §2', 'Answers HEAD, one range, and If-None-Match', async (t) => {
     const bytes = definitionBytes(PROTOCOL_DEFINITIONS['signing-key']!);
     const at = path(SIGNING_KEY_KIND);
     const head = status(await t.call('HEAD', at), 200);

@@ -1,4 +1,4 @@
-// What a signer does (spec/12-signers.md), as a moving picture in place of its
+// What a signer does (spec/14-signers.md), as a moving picture in place of its
 // diagram where there are scripts. A post goes from an app to a signer, is signed
 // there, and comes back: with the signer in the browser, on a phone, and beside
 // the app on one phone. The app is the same blue card in all of them, and the

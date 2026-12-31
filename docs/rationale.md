@@ -1426,7 +1426,7 @@ Rejected:
 
 **ChaCha20-Poly1305 encrypts everything but pushes, each message under a key of
 its own, which HKDF makes** ([06 §2](../spec/06-encryption.md#2-sealing)). Web
-Push has its own cipher for those ([13 §3.3](../spec/13-push.md#33-the-message)).
+Push has its own cipher for those ([12 §3.3](../spec/12-push.md#33-the-message)).
 
 - A nonce used twice under one key breaks the cipher. With a key for each
   message, the nonce is always zero, and there's none to get wrong.
@@ -1577,7 +1577,7 @@ sentence.
 
 **A kind says which fields are encrypted and what's in them, and permission to
 decrypt is for one kind** ([03 §5.19](../spec/03-definitions.md#519-encrypted),
-[12 §3.4](../spec/12-signers.md#34-decrypt)).
+[14 §3.4](../spec/14-signers.md#34-decrypt)).
 
 - On Nostr, "always decrypt" covers everything. A wallet's seed that one app
   encrypted is open to any other app its user lets read their settings, and
@@ -1774,7 +1774,7 @@ scheduled record that failed, and for a file it wouldn't keep.
   itself in `error`, what comes with it would be among those, and `key` wouldn't say
   whose it is.
 - Signers need the object too, as `error` is beside `id` there
-  ([12 §2.2](../spec/12-signers.md#22-errors)).
+  ([14 §2.2](../spec/14-signers.md#22-errors)).
 - A relay's own failure is `failed`, not `error`, which every one of them is.
 
 ### CORS allows everything
@@ -2148,7 +2148,7 @@ largest** ([08 §11](../spec/08-queries.md#11-counts)).
   more than there are, if the relay is honest.
 - It's seldom far off where people look: follows of someone, and reactions and
   comments to what they wrote, go to their homes too
-  ([11 §3](../spec/11-homes.md#3-publishing)), so one of those has nearly all.
+  ([13 §3](../spec/13-homes.md#3-publishing)), so one of those has nearly all.
 - A relay can keep a number up to date as records come and go, however many
   there are.
 
@@ -2392,7 +2392,7 @@ Rejected:
   can name that instead, and clients do the same either way.
 - **A revocation is a version of the key record,** so it's sent the same way.
   The client brings it, as a user whose key was stolen signs in with another.
-- **`connect` gives the key's record** ([12 §3.1](../spec/12-signers.md#31-connect)),
+- **`connect` gives the key's record** ([14 §3.1](../spec/14-signers.md#31-connect)),
   or a website's page would have to ask a relay for its user's. A new user's may
   be on no relay that the app knows, so its first post would fail too.
 
@@ -2588,7 +2588,7 @@ connection does
 ### Homes, not a relay list
 
 **An identity names at most three relays, each of which holds everything it
-publishes** ([11](../spec/11-homes.md)).
+publishes** ([13](../spec/13-homes.md)).
 
 Nostr's relay list answered three questions at once: where someone's events are,
 where to reach them, and what their app reads from. The last is an app's
@@ -2631,7 +2631,7 @@ Rejected:
 ### Homes follow for their users
 
 **A home gets what those its users follow publish, from their homes**
-([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). Without that, a feed is
+([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)). Without that, a feed is
 only full at a relay that nearly everyone uses, so everyone would have to use it.
 
 This was simulated, with 100,000 people at 1,000 relays, of which the biggest is a home to 24%.
@@ -2723,7 +2723,7 @@ Rejected:
 ### One interface for signers
 
 **One set of requests, permissions and errors, which every transport carries as
-they are** ([12](../spec/12-signers.md)).
+they are** ([14](../spec/14-signers.md)).
 
 - Nostr has four signer interfaces (NIP-07, 46, 55, and 5F, which is only [proposed](https://github.com/nostr-protocol/nips/pull/2565)), each different.
 - A transport only carries messages, so there's one API to learn, and a library
@@ -2765,7 +2765,7 @@ Rejected:
 
 **A request carries every definition the signer needs, and is refused without
 them, even by a signer that has them**
-([12 §2.3](../spec/12-signers.md#23-definitions)).
+([14 §2.3](../spec/14-signers.md#23-definitions)).
 
 - It's as [publishing](#definitions-travel-with-every-record) is, for the same
   reason: a client that left one out would work with a signer that knows the
@@ -2849,7 +2849,7 @@ Rejected:
 ### Signers say which methods they have
 
 **`connect` answers with the optional methods**
-([12 §3.1](../spec/12-signers.md#31-connect)).
+([14 §3.1](../spec/14-signers.md#31-connect)).
 
 - Most are required, so an app can count on them. `issue` and `revoke` can't
   be: they take the root, which is best kept off the phone that signs posts.
@@ -2861,7 +2861,7 @@ Rejected:
 ### Signers may have a Nostr key
 
 **A signer may give each identity one Nostr key, and sign Nostr events with
-it** ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)).
+it** ([14 §6.3](../spec/14-signers.md#63-the-nostr-key)).
 
 - Much that takes a Nostr signature is useful now, Nostr itself first.
 - People on Nostr can bring their key, and one app can post to both.
@@ -2902,7 +2902,7 @@ Rejected:
 ### Relays push
 
 **An app registers queries with the relay, and the relay sends what matches**
-([13](../spec/13-push.md)).
+([12](../spec/12-push.md)).
 
 - The relay already knows what an identity may read, and checks each record
   against open subscriptions as it arrives. A registration is one that
@@ -2926,7 +2926,7 @@ one more server for web apps, which need none.
 
 **A relay speaks only Web Push, and Apple and Google are behind a gateway that
 looks like a browser's push service**
-([13 §5](../spec/13-push.md#5-gateways)).
+([12 §5](../spec/12-push.md#5-gateways)).
 
 - Only an app's developer may push to it on Apple's and Google's services. So
   something of theirs has to be in the way, whatever the protocol. This way it
@@ -2959,7 +2959,7 @@ someone who has `auth`.
 ### The app makes the key pushes are signed with
 
 **`vapid` is the app's, given to each relay**
-([13 §2](../spec/13-push.md#2-targets)). Usually it's the sender's own.
+([12 §2](../spec/12-push.md#2-targets)). Usually it's the sender's own.
 
 - A browser gives a service worker one subscription, tied to one such key. With
   a key for each relay, an app would need a service worker for each of its
@@ -2973,7 +2973,7 @@ that misbehaves can only be stopped by subscribing anew.
 ### Rooms are registered for as someone else
 
 **What relays shouldn't tie to a user gets an identity and a target of its
-own** ([13 §4](../spec/13-push.md#4-what-an-app-does)). A push service must know
+own** ([12 §4](../spec/12-push.md#4-what-an-app-does)). A push service must know
 where the device is, but the relay needn't know that it's the device that hears
 of the user's mentions. Gateways give as many URLs for one device as it asks
 for, and no two can be told to be its.
@@ -2986,7 +2986,7 @@ of any app.
 ### Registrations aren't records
 
 **They're kept by a request, not published**
-([13 §1](../spec/13-push.md#1-registrations)).
+([12 §1](../spec/12-push.md#1-registrations)).
 
 - One is between a device and a relay, as a subscription is. Nobody else has
   anything to check.
@@ -3000,7 +3000,7 @@ one on several relays from several.
 
 ### Every push is as long
 
-**2,800 bytes, whatever is in it** ([13 §3.2](../spec/13-push.md#32-the-request)).
+**2,800 bytes, whatever is in it** ([12 §3.2](../spec/12-push.md#32-the-request)).
 
 - Its length would tell a push service a post from a message, or whose bio it
   is.
@@ -3013,7 +3013,7 @@ nothing would, and phones show each one.
 ### Bursts end in a catch-up
 
 **Once a relay has sent as many as it will, the last says only that there may
-be more** ([13 §3.1](../spec/13-push.md#31-which-records)). A post that ten
+be more** ([12 §3.1](../spec/12-push.md#31-which-records)). A post that ten
 thousand people react to would otherwise be ten thousand pushes, or some
 number after which the reader hears nothing and doesn't know it.
 
@@ -3025,7 +3025,7 @@ record that changes with each emoji.
 ### Relays store records, files or both
 
 **There's one kind of server, a relay, and what it stores is its choice**
-([14 §1](../spec/14-files.md#1-relays-that-store-files)).
+([11 §1](../spec/11-files.md#1-relays-that-store-files)).
 
 - Whoever runs a relay for themselves or a community needs somewhere for its pictures.
   One program, one URL and one set of keys is less to run, and one address does for
@@ -3089,7 +3089,7 @@ Rejected:
 
 ### Files of its own, and not Blossom's
 
-**A small HTTP API puts files at `/files/<cid>`** ([14](../spec/14-files.md)).
+**A small HTTP API puts files at `/files/<cid>`** ([11](../spec/11-files.md)).
 [Blossom](https://github.com/hzrd149/blossom) has the right idea: files by their
 hashes, on servers that don't matter, each as good as another.
 
@@ -3110,7 +3110,7 @@ change apps and still upload where they did.
 request says what the file will be, can be repeated safely, and can have a token
 for that file alone. `POST` to a collection would need all of that in headers.
 
-**`POST /files` does three things that are one** ([14 §4](../spec/14-files.md#4-keeping-files-without-sending-them)):
+**`POST /files` does three things that are one** ([11 §4](../spec/11-files.md#4-keeping-files-without-sending-them)):
 asks what is there, claims it, and has the relay get the rest. Asked apart, a
 file could go between the question and the claim. A site of 1,000 files of which
 two changed takes one request and two uploads. An app that asks first also learns
@@ -3121,7 +3121,7 @@ from an upload that was cut off.
 any server, in any cache and in any backup. With tokens, a picture couldn't be an
 `<img>`, and no CDN could be in front.
 
-**A file has one URL, and its bytes say its type** ([14 §2.1](../spec/14-files.md#21-types)).
+**A file has one URL, and its bytes say its type** ([11 §2.1](../spec/11-files.md#21-types)).
 Most pictures, videos and sounds start with bytes that say what they are, which are the
 same for everyone. So nobody can have a relay call your picture a web page, or anything
 that it isn't, and caches have it once.
@@ -3165,7 +3165,7 @@ having a file kept needs no more than its CID, and shows nobody anything.
 another file, with another hash, which the client hasn't seen, and signs anyway.
 Clients do that before they upload.
 
-**Files go to one's homes** ([14 §9](../spec/14-files.md#9-what-clients-do)). Who reads
+**Files go to one's homes** ([11 §9](../spec/11-files.md#9-what-clients-do)). Who reads
 someone's records knows those already, and needs them for the same reason: a relay that
 is gone.
 
@@ -3543,7 +3543,7 @@ known of it is in `refs`** ([Follow](../kinds/follow.md)).
 - One kind that never needs a successor, for whatever protocols come. More about
   someone followed can be a kind of its own, with the same slot.
 - Relay hints are for those elsewhere. On Ankh they go stale, and
-  [homes](../spec/11-homes.md) say where someone is, in one record that they keep
+  [homes](../spec/13-homes.md) say where someone is, in one record that they keep
   current.
 - No name of one's own for them, nor what to show of theirs: these are settings,
   and would be public.

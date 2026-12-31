@@ -36,7 +36,7 @@ they and their relays know. To unmute, delete it.
   would tell everyone who was muted, once they no longer are.
 - So there may be several mutes of one subject, from two devices, which mean no
   more than one. **To unmute, delete them all.**
-- Publish it to its author's homes ([11 §3](../spec/11-homes.md#3-publishing)),
+- Publish it to its author's homes ([13 §3](../spec/13-homes.md#3-publishing)),
   and **not to those of whom it's of**. Clients SHOULD NOT publish it to other
   relays unless the user asks: each would learn whom they mute.
 

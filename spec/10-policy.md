@@ -75,8 +75,8 @@ says where its endpoints are, what else it does, and what it asks. All but `path
   describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
   has one, so clients never check for that. `files` is one,
   which says that the relay stores files, and which
-  ([14 §7](14-files.md#7-what-it-says-of-itself)). `follows` says that it gets what those
-  whom its users follow publish ([11 §4.1](11-homes.md#41-what-a-home-gets-for-its-users)). `nostr` says that it's a
+  ([11 §7](11-files.md#7-what-it-says-of-itself)). `follows` says that it gets what those
+  whom its users follow publish ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)). `nostr` says that it's a
   Nostr relay too, at the same host
   ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)).
 - **What a relay is for is in `publish` and `files`**, and there's no other member for it:
@@ -111,7 +111,7 @@ beforehand, and goes by the relay's answer.
   flood as the cheapest it takes.
 - **Whatever its rules say**, a relay takes these from an identity whose key
   records it holds: records of kinds `deletion`, `erasure` and `homes`
-  ([11 §2](11-homes.md#2-finding-them)), and key records that revoke a key, each
+  ([13 §2](13-homes.md#2-finding-them)), and key records that revoke a key, each
   of up to 65,536 bytes.
 - A relay that takes an author's records MUST take their key records.
 - **A place it keeps, it keeps for all who know it.** Once a relay holds a
@@ -123,7 +123,7 @@ beforehand, and goes by the relay's answer.
   published the first, or limits how much it takes at one value, by refusing
   with `rate-limited`.
 - What a relay got by itself, for its users, it takes and keeps by other terms
-  ([11 §4.1](11-homes.md#41-what-a-home-gets-for-its-users)).
+  ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)).
 - After `keep`, the relay may drop a record. That deletes nothing: it's taken
   again if someone publishes it. An address goes with all its versions, by the
   rule of its current one, counting from when the last of them arrived, and with
@@ -152,7 +152,7 @@ out:
 | `maxIncluded` | Records they find for a page | 1,000 |
 | `maxScheduled` | Records an identity has scheduled, failed ones too ([07 §7](07-relays.md#7-scheduled-records)) | 100 |
 | `maxScheduleDays` | Days ahead that a record can be scheduled | 90 |
-| `maxRegistrations` | An identity's registrations for push notifications ([13 §1](13-push.md#1-registrations)) | 20 |
+| `maxRegistrations` | An identity's registrations for push notifications ([12 §1](12-push.md#1-registrations)) | 20 |
 | `maxPushQueries` | Queries in one | 10 |
 | `maxPushBytes` | One, in canonical form | 65,536 |
 
@@ -244,10 +244,10 @@ the user, whether or not they have an identity.
   network address.
 - A relay MAY drop the key records of an identity that has no other records
   there but `homes`, nothing scheduled
-  ([07 §7](07-relays.md#7-scheduled-records)), no files ([14 §1](14-files.md#1-relays-that-store-files)),
+  ([07 §7](07-relays.md#7-scheduled-records)), no files ([11 §1](11-files.md#1-relays-that-store-files)),
   no user there who follows it
   and no registration for push
-  notifications ([13 §1](13-push.md#1-registrations)), once unused, unless one
+  notifications ([12 §1](12-push.md#1-registrations)), once unused, unless one
   revokes a key: whoever has the key could then publish an older version. The identity gets `key-missing` and publishes it
   again.
 

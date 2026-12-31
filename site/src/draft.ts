@@ -1,4 +1,4 @@
-// A record before it's signed: what a signer is asked to sign (12 §3.3), made
+// A record before it's signed: what a signer is asked to sign (14 §3.3), made
 // from its body by the rules of its kind. The sign tool uses it in the browser,
 // and the build to check its templates (templates.ts).
 
@@ -37,7 +37,7 @@ export interface DraftOf {
 
 export interface Draft {
   template: Omit<AnkhRecord, 'id' | 'sig' | 'author' | 'key'>;
-  /** What a signer needs with it (12 §2.3), and a relay (07 §2). */
+  /** What a signer needs with it (14 §2.3), and a relay (07 §2). */
   definitions: Definition[];
   /** How many records and addresses publishing it deletes. */
   deletes: number;

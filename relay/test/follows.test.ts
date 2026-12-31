@@ -1,4 +1,4 @@
-// Homes that get what those whom their users follow publish (11 §4.1), between relays over HTTP.
+// Homes that get what those whom their users follow publish (13 §4.1), between relays over HTTP.
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';

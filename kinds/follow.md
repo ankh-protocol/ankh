@@ -43,11 +43,11 @@ Someone on the fediverse, whose URI looks like any web page's:
 - **A blog SHOULD have its `title` there**, so apps can show its name without asking its
   server. A person has none: it would be a name that others gave them.
 - **One of an Ankh identity goes to its homes too**
-  ([11 §3](../spec/11-homes.md#3-publishing)), so they are told, and can find
+  ([13 §3](../spec/13-homes.md#3-publishing)), so they are told, and can find
   their followers there. People elsewhere aren't told.
 - **Say in `refs` where they are**: `relays`, with an Ankh identity's homes. So a home of the
   one who follows finds them, and gets what they publish
-  ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). When those change, the
+  ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)). When those change, the
   follow needn't: the old homes say where they went.
 - **It's public.** A topic, which has no URI, or someone followed in private is for another
   kind ([Private data](design.md#private-data)).

@@ -14,12 +14,12 @@ import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND }
 import { createKeyRecord, createRecord, type AnkhRecord, type Body } from './record.ts';
 import { box, padded, sealShared, unbox, unpadded, unsealShared } from './sealed.ts';
 
-/** 12 §2.1: the longest message over a connection, in bytes. */
+/** 14 §2.1: the longest message over a connection, in bytes. */
 export const MAX_CONNECTION_MESSAGE_BYTES = 32_768;
 /** kinds/connection-message.md: how long a message lasts, in milliseconds. */
 export const CONNECTION_MESSAGE_MS = 10 * 60 * 1000;
 
-/** 12 §2.1: a request, as signers' and connections' messages have it. */
+/** 14 §2.1: a request, as signers' and connections' messages have it. */
 export interface ConnectionRequest {
   id: string;
   method: string;

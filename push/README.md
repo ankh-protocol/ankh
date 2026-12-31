@@ -1,7 +1,7 @@
 # Ankh push gateway
 
 What an app's developer runs so that relays can push to its iPhone and
-Android versions ([13 §5](../spec/13-push.md#5-gateways)). Relays see a Web
+Android versions ([12 §5](../spec/12-push.md#5-gateways)). Relays see a Web
 Push service; it passes what they send on to Apple and Google, and can't read
 it. Node 24, no build step, no database.
 
@@ -51,7 +51,7 @@ npm test && npm run check
 
 1. The app makes a P-256 key pair and 16 random bytes (`p256dh` and `auth`),
    and another P-256 key pair (`vapid`)
-   ([13 §2](../spec/13-push.md#2-targets)).
+   ([12 §2](../spec/12-push.md#2-targets)).
 2. It gets its token from Apple or Google, and sends:
 
    ```http
@@ -62,7 +62,7 @@ npm test && npm run check
    An Apple token is in hex.
 3. `201 { "url": "https://push.example.com/push/…" }`. With the keys, that's
    the target it registers with relays
-   ([13 §1.1](../spec/13-push.md#11-registering)).
+   ([12 §1.1](../spec/12-push.md#11-registering)).
 
 It may do this as often as it likes with one token, and the URLs don't show it:
 one target for the user's own registrations, and another on each relay for
@@ -74,7 +74,7 @@ registrations.
 ## Receiving pushes
 
 All three open the body as [RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)
-says, then do what [13 §4](../spec/13-push.md#4-what-an-app-does) does.
+says, then do what [12 §4](../spec/12-push.md#4-what-an-app-does) does.
 `ref/`'s `decryptPush` is one implementation.
 
 ### iOS
@@ -116,6 +116,6 @@ A second target takes a service worker registered with another `scope`.
 
 The browser opens pushes itself: in the service worker's `push` event,
 `event.data.json()` is the message
-([13 §3.3](../spec/13-push.md#33-the-message)). Show a notification every
+([12 §3.3](../spec/12-push.md#33-the-message)). Show a notification every
 time. On iPhones and iPads, only web apps added to the Home Screen can
 subscribe.

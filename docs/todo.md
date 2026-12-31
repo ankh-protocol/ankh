@@ -51,8 +51,8 @@ ML-KEM's private keys. If another is given, it changes here.
 ### Stolen keys
 
 - **The derivation key** gives every app's secrets
-  ([12 §3.5](../spec/12-signers.md#35-derive)) and the default Nostr key
-  ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)), and nothing replaces it.
+  ([14 §3.5](../spec/14-signers.md#35-derive)) and the default Nostr key
+  ([14 §6.3](../spec/14-signers.md#63-the-nostr-key)), and nothing replaces it.
 - **A relay that came late** undoes too much
   ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)): what it copied after
   `since`, however old. Could it go by when another relay received it, such as one of the
@@ -119,7 +119,7 @@ way to look it up that no one runs, such as a hash table shared by relays?
 
 ### Files
 
-- **Resuming uploads** ([14 §3](../spec/14-files.md#3-uploading)) is by a draft of
+- **Resuming uploads** ([11 §3](../spec/11-files.md#3-uploading)) is by a draft of
   the IETF's, which may still change. The reference relay doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
@@ -230,10 +230,10 @@ What the [first kinds](../kinds/README.md) lack:
 
 ## Try
 
-- **Homes** ([11](../spec/11-homes.md)), with several relays and apps: what delivering to the
+- **Homes** ([13](../spec/13-homes.md)), with several relays and apps: what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
 - **Homes that follow for their users**
-  ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)), with real people: what's
+  ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)), with real people: what's
   known of the load is [simulated](rationale.md#homes-follow-for-their-users), from guesses of whom
   people follow and how much they publish. How often does a feed lack what only its
   author's homes have? And do relays want to sign in to each other, for higher limits?
@@ -248,7 +248,7 @@ What the [first kinds](../kinds/README.md) lack:
   methods every signer has, in a browser, over a Unix socket and over a connection,
   but not `issue`, `revoke`, Nostr's or Android. The tools on Ankh's site are both
   sides of a remote one, for trying others against.
-- **Push notifications** ([13](../spec/13-push.md)), with Apple's and Google's
+- **Push notifications** ([12](../spec/12-push.md)), with Apple's and Google's
   real servers and every browser's: whether an extension opens a push, and
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what

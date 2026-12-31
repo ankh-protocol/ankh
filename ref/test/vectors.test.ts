@@ -253,7 +253,7 @@ test('auth vectors: tokens, and what a service makes of each request (09)', () =
   }
 });
 
-test('push vectors: what may be registered, and pushes that open (13)', () => {
+test('push vectors: what may be registered, and pushes that open (12)', () => {
   const v = read('push.json');
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const c of v.registrations) {
@@ -290,7 +290,7 @@ test('query vectors return the same records, in the same order', () => {
   for (const c of read('queries.json').counts) assert.equal(store.count(c.query, undefined, c.as), c.expected, c.name);
 });
 
-test('signer vectors have the text of a seed (01 §10.1), make the same keys from it (01 §10), and derive the same secrets and Nostr keys (12 §3.5, §6.3)', () => {
+test('signer vectors have the text of a seed (01 §10.1), make the same keys from it (01 §10), and derive the same secrets and Nostr keys (14 §3.5, §6.3)', () => {
   const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
   for (const i of read('signers.json').identities) {
     const s = bytes(i.seedHex);

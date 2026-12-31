@@ -6,19 +6,19 @@ import { cidHash, fail, hex, isCid, isObject, isWellFormedCid } from './codec.ts
 import type { ErrorCode } from './http.ts';
 import { compilePattern } from './iregexp.ts';
 
-/** The operations on files (14 §8). */
+/** The operations on files (11 §8). */
 export const FILE_OPERATIONS = {
   upload: operationKind('file-upload'),
   list: operationKind('file-list'),
   delete: operationKind('file-delete'),
 } as const;
 
-/** The most files one request to keep them may name (14 §4). */
+/** The most files one request to keep them may name (11 §4). */
 export const MAX_KEEP = 1_000;
-/** The least that the largest file a relay takes may be, and what it is if it doesn't say (14 §7). */
+/** The least that the largest file a relay takes may be, and what it is if it doesn't say (11 §7). */
 export const MIN_FILE_LIMIT = 16_777_216;
 
-/** What a relay says of the files it takes, as `files` in its information document (14 §7). */
+/** What a relay says of the files it takes, as `files` in its information document (11 §7). */
 export interface FilesInfo {
   maxBytes?: number;
   types?: string[];
@@ -27,7 +27,7 @@ export interface FilesInfo {
   resumable?: boolean;
 }
 
-/** A file as its relay lists it, and answers to an upload (14 §3, §5). */
+/** A file as its relay lists it, and answers to an upload (11 §3, §5). */
 export interface KeptFile {
   cid: string;
   size: number;
@@ -35,23 +35,23 @@ export interface KeptFile {
   uploaded: string;
 }
 
-/** The body of `POST /files` (14 §4). */
+/** The body of `POST /files` (11 §4). */
 export interface KeepRequest {
   files: { cid: string; size: number }[];
   from?: string[];
 }
 
-/** What became of one file of a request to keep it (14 §4). */
+/** What became of one file of a request to keep it (11 §4). */
 export type KeepState = { cid: string; state: 'kept' | 'fetching' | 'missing' } | { cid: string; state: 'refused'; error: { code: ErrorCode } };
 
-/** 14 §4: a URL with one `{sha256}` or `{cid}` in it, after the host. */
+/** 11 §4: a URL with one `{sha256}` or `{cid}` in it, after the host. */
 const TEMPLATE = compilePattern('https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*');
 const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
 /** A media type, or all of one top-level type. */
 const TYPES = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/(\*|[a-z0-9][a-z0-9!#$&^_.+-]*)$/;
 
 /**
- * What files of each type start with (14 §2.1): bytes in hexadecimal, ASCII in quotes, `..` for any byte, and `…` for
+ * What files of each type start with (11 §2.1): bytes in hexadecimal, ASCII in quotes, `..` for any byte, and `…` for
  * any number of them. The first type that fits is the one.
  */
 export const FILE_TYPES: Readonly<Record<string, readonly string[]>> = {
@@ -82,29 +82,29 @@ const startOf = (start: string) =>
   new RegExp(`^${start.replace(/"([^"]*)"|([0-9A-F]{2})|(\.\.)|(…)| /g, (_, text?: string, byte?: string, any?: string, many?: string) => text ?? (byte ? `\\x${byte}` : any ? '.' : many ? '.*' : ''))}`, 's');
 const STARTS = Object.entries(FILE_TYPES).flatMap(([type, starts]) => starts.map((s) => [startOf(s), type] as const));
 
-/** The media type that a file is read as (14 §2.1), by its first `TYPE_BYTES` bytes. */
+/** The media type that a file is read as (11 §2.1), by its first `TYPE_BYTES` bytes. */
 export function typeOfBytes(start: Uint8Array): string {
   const text = String.fromCharCode(...start.subarray(0, TYPE_BYTES));
   return STARTS.find(([pattern]) => pattern.test(text))?.[1] ?? 'application/octet-stream';
 }
 
-/** Where the relay with a base URL (07 §1.2) has a file (14 §1). */
+/** Where the relay with a base URL (07 §1.2) has a file (11 §1). */
 export const fileAt = (base: string, cid: string): string => `${base}/files/${cid}`;
 
-/** Check the CID that names a file, all that its URL has after `/files/`: `unsupported` if it's only well-formed (14 §1). */
+/** Check the CID that names a file, all that its URL has after `/files/`: `unsupported` if it's only well-formed (11 §1). */
 export function checkFileCid(cid: unknown): asserts cid is string {
   if (!isWellFormedCid(cid)) fail('invalid', 'a file\'s name is its CID, in the form 05 §2 allows, with nothing after it');
   if (!isCid(cid)) fail('unsupported', 'a file is named by a CID of raw and sha2-256');
 }
 
-/** Where the file with this CID is, by one of the URLs that `from` has (14 §4). */
+/** Where the file with this CID is, by one of the URLs that `from` has (11 §4). */
 export function fileUrl(template: string, cid: string): string {
   if (!TEMPLATE.matches(template)) fail('invalid', 'from: must be an https URL with one {sha256} or {cid}');
   if (!isCid(cid)) fail('unsupported', 'cid: not of a type this version supports');
   return template.replace('{sha256}', hex(cidHash(cid))).replace('{cid}', cid);
 }
 
-/** Read the body of `POST /files` (14 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */
+/** Read the body of `POST /files` (11 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */
 export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): KeepRequest {
   if (!isObject(body)) fail('invalid', 'a request to keep files is an object with files');
   for (const m of Object.keys(body)) if (m !== 'files' && m !== 'from') fail('invalid', `a request to keep files has files and from, not ${m}`);
@@ -127,12 +127,12 @@ export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): 
   return body as unknown as KeepRequest;
 }
 
-/** Does a relay that says this of itself take files of a type (14 §7)? */
+/** Does a relay that says this of itself take files of a type (11 §7)? */
 export function takesType(info: FilesInfo, type: string): boolean {
   return info.types === undefined || info.types.some((t) => t === type || (t.endsWith('/*') && type.startsWith(t.slice(0, -1))));
 }
 
-/** Check a relay's `files` (14 §7). Members it doesn't know are ignored. Throws `invalid:`. */
+/** Check a relay's `files` (11 §7). Members it doesn't know are ignored. Throws `invalid:`. */
 export function checkFilesInfo(x: unknown): FilesInfo {
   if (!isObject(x)) fail('invalid', 'files is an object');
   if ('maxBytes' in x && !(isCount(x.maxBytes) && x.maxBytes >= MIN_FILE_LIMIT)) fail('invalid', `files: maxBytes is at least ${MIN_FILE_LIMIT}`);
@@ -160,7 +160,7 @@ export interface FileAnswer {
   end: number;
 }
 
-/** How a relay that has a file answers a `GET` for it (14 §2). For `HEAD`, leave out `range`. The headers are all but CORS's. */
+/** How a relay that has a file answers a `GET` for it (11 §2). For `HEAD`, leave out `range`. The headers are all but CORS's. */
 export function fileAnswer(cid: string, file: { size: number; type: string }, request: FileRequest = {}): FileAnswer {
   const etag = `"${cid}"`;
   const { size } = file;

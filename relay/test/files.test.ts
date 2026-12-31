@@ -1,4 +1,4 @@
-// A relay that stores files and records (14), over HTTP. What's done with files is in files-only.test.ts: here, what the two share.
+// A relay that stores files and records (11), over HTTP. What's done with files is in files-only.test.ts: here, what the two share.
 
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -85,7 +85,7 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   assert.equal((await r.call('GET', pathOf('a picture'))).status, 404);
 });
 
-test('a file that was deleted can be kept again for 30 days, by whoever deleted it, unless they erase all (14 §6)', async (t) => {
+test('a file that was deleted can be kept again for 30 days, by whoever deleted it, unless they erase all (11 §6)', async (t) => {
   const r = await start(t, { files: { quota: 12 } as never });
   const DAY = 86_400_000;
   const keep = async (who: TestIdentity) => (await r.call('POST', '/files', { as: who, body: JSON.stringify({ files: [{ cid: rawCid(utf8('a picture')), size: 9 }] }) })).json.files[0].state;

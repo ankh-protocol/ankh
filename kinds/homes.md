@@ -5,7 +5,7 @@ them. It's how to find someone: with it, one relay that answers is enough to rea
 to reach them.
 
 This is one of [the protocol's own kinds](README.md#core). The rules are in
-[11](../spec/11-homes.md).
+[13](../spec/13-homes.md).
 
 ```json record
 {
@@ -24,7 +24,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 - **The slot is `""`**, so each identity has one.
 - **Each home holds everything**, so readers need only one of them.
 - **They get what those the user follows publish**, if they say so in `follows`
-  ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)), so a feed can come from
+  ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)), so a feed can come from
   one of them.
 - **It isn't a list of the relays an app reads from.** Those are the app's own setting, and
   aren't published.
@@ -39,9 +39,9 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 
 - **They're the person's, not an app's.** An app changes them only when asked to.
 - To move, copy everything to the new home first, then publish this
-  ([11 §5](../spec/11-homes.md#5-choosing-and-changing-homes)).
+  ([13 §5](../spec/13-homes.md#5-choosing-and-changing-homes)).
 - Publish it to each relay that has its author's key records, old homes among them, so that
-  whoever has something by them can find it ([11 §2](../spec/11-homes.md#2-finding-them)).
+  whoever has something by them can find it ([13 §2](../spec/13-homes.md#2-finding-them)).
 
 ## Queries
 

@@ -165,7 +165,7 @@ export interface Backend {
   entries?(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): (ExpiringEntry & { kind: string })[] | undefined;
   /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (02 §4.2). The Store may delete them as they come. */
   arrivedBy(time: number): Iterable<Row>;
-  /** Say that a record is a copy, got for those who follow its author (11 §4.1), or that it isn't any more. */
+  /** Say that a record is a copy, got for those who follow its author (13 §4.1), or that it isn't any more. */
   setCopy(id: string, author: string, copy: boolean): void;
   isCopy(id: string): boolean;
   /** Some of the records said to be copies, in the order of their ids, after one. Those gone by now may be among them. */

@@ -1,4 +1,4 @@
-# 13 Push notifications
+# 12 Push notifications
 
 An app **registers** with a relay the queries it wants to hear of while it
 isn't running. The relay sends what matches, encrypted to the app, as
@@ -96,7 +96,7 @@ limits, `unsupported`; a new registration over `maxRegistrations`,
 - `created`: when it was first registered. The latest comes first.
 
 To show someone all their devices, an app asks each relay they may be
-registered with, their homes ([11](11-homes.md)) first, and shows each id
+registered with, their homes ([13](13-homes.md)) first, and shows each id
 once. To remove a device, it removes it from each.
 
 ### 1.3 Removing
@@ -237,7 +237,7 @@ only the first three.
 - **On a catch-up**, queries the relay for what's new.
 - **When it's opened**, queries as if no push had come.
 - **Registers with each of the user's homes**
-  ([11 §4](11-homes.md#4-reading)), as what others send them may reach only
+  ([13 §4](13-homes.md#4-reading)), as what others send them may reach only
   one, and with any other relay it wants to hear of, such as a room's. When
   the homes change, so do these.
 - **Keeps apart what relays shouldn't tie to the user**, as unlisted records

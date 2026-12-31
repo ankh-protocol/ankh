@@ -257,7 +257,7 @@ async function askRemote(identity: string, request: SignerRequest): Promise<unkn
 }
 
 // ---------------------------------------------------------------------------
-// Being a signer for apps elsewhere (12 §5.5)
+// Being a signer for apps elsewhere (14 §5.5)
 
 /** What a page asks the user for an app, and what they may say. */
 export type Asking =
@@ -294,7 +294,7 @@ const claims = new Map<string, { name?: string; url?: string }>();
 const running = new Map<string, SignerHost>();
 const text = (x: unknown) => (typeof x === 'string' && x !== '' ? x.slice(0, 200) : undefined);
 
-/** What an app may do from now on without asking, if the user says always: this kind, and for signing in, this service (12 §4). */
+/** What an app may do from now on without asking, if the user says always: this kind, and for signing in, this service (14 §4). */
 function alwaysFor({ method, record }: Question): Permission | undefined {
   if (method !== 'sign' || !record) return undefined;
   const { url, kinds } = record.body;
@@ -594,7 +594,7 @@ export const accountOps = {
     invitation?.remote.close();
     invitation = undefined;
   },
-  /** Has an account's signer do something, for one that isn't an extension's. Errors have the signer's code (12 §2.2). */
+  /** Has an account's signer do something, for one that isn't an extension's. Errors have the signer's code (14 §2.2). */
   async ask(identity: string, request: SignerRequest): Promise<SignerAnswer> {
     const account = await db.get('accounts', identity);
     if (account?.keys && isPast(account.keyRecord)) return { error: { code: 'unavailable', message: 'The key that you logged in with has ended. Log out, and in again with a new one.' } };

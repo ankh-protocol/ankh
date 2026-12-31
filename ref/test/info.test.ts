@@ -46,7 +46,7 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
   for (const x of bad) assert.throws(() => readInfo(isObject(x) ? { path: '', ...x } : x), { code: 'invalid' }, JSON.stringify(x));
 });
 
-test('whom a relay follows for its users is found by subqueries, whose author is each of them (11 §4.1)', () => {
+test('whom a relay follows for its users is found by subqueries, whose author is each of them (13 §4.1)', () => {
   const by = [{ $from: { kind: K.follow }, $select: 'body.subject' }];
   const follows = (x: unknown) => () => readInfo({ path: '', follows: x });
   for (const good of [{ by }, { by, max: 1, keep: 30, restricted: true }, { by: [...by, ...by], keep: 'forever', soon: 1 }]) assert.deepEqual(follows(good)().follows, good);
@@ -125,7 +125,7 @@ test('a relay for files alone stores them, and takes only key records (07 §5.1)
   }
 });
 
-test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (11 §2)', () => {
+test('homes are taken whatever the rules say, from identities the relay knows, and kept however old (13 §2)', () => {
   let now = NOW;
   const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
   const s = storeWith(() => now, [], { rules: [{ where: { kind: SIGNING_KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });

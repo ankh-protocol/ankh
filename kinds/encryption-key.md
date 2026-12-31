@@ -36,7 +36,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 ## Writing
 
 The signer that holds the root makes it, with the identity, and publishes it to the
-identity's homes ([12 §6.2](../spec/12-signers.md#62-encryption-keys)). Apps never do.
+identity's homes ([14 §6.2](../spec/14-signers.md#62-encryption-keys)). Apps never do.
 It's changed only when what opens it may have leaked, or for a new algorithm.
 
 ## Queries

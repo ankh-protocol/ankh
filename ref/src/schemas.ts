@@ -200,7 +200,7 @@ const RECORDS: Record<string, Schema> = {
     title: 'Record to sign',
     ...obj({ ...optional(RECORD), kind: RECORD.kind, published: RECORD.published, body: RECORD.body }),
     description: 'A record without `work`, and without `id` and `sig`, which the signer adds, with `author` and `key` if they’re absent.',
-    at: '12 §3.3',
+    at: '14 §3.3',
   },
 };
 for (const absent of ['id', 'work', 'sig']) delete RECORDS.template!.properties![absent];
@@ -571,9 +571,9 @@ const LIMIT_WORDS: Record<keyof typeof LIMIT_FLOORS, [string, string]> = {
   maxIncluded: ['Records included with a page.', '08 §9'],
   maxScheduled: ['Records an identity has scheduled, failed ones too.', '07 §7.1'],
   maxScheduleDays: ['Days ahead that a record can be scheduled.', '07 §7.1'],
-  maxRegistrations: ['An identity’s registrations for push notifications.', '13 §1.1'],
-  maxPushQueries: ['Queries in one registration.', '13 §1.1'],
-  maxPushBytes: ['Bytes of a registration.', '13 §1.1'],
+  maxRegistrations: ['An identity’s registrations for push notifications.', '12 §1.1'],
+  maxPushQueries: ['Queries in one registration.', '12 §1.1'],
+  maxPushBytes: ['Bytes of a registration.', '12 §1.1'],
 };
 
 const WORK = (what: string) =>
@@ -760,29 +760,29 @@ const RELAYS: Record<string, Schema> = {
         'files?': say(
           obj(
             {
-              'maxBytes?': say({ type: 'integer', minimum: MIN_FILE_LIMIT, default: MIN_FILE_LIMIT }, 'The largest file it takes, in bytes. 16 MiB if absent, which is the least.', '14 §7'),
-              'types?': say(strings(), 'The media types it takes, each whole or with `*` after the `/`. Absent: all.', '14 §7'),
-              'restricted?': say(bool, 'Whether only those it lets in may upload.', '14 §7'),
-              'keep?': say(days, 'Days it keeps a file at least, or `"forever"`.', '14 §7'),
-              'resumable?': say(bool, 'Whether an upload that broke off can go on.', '14 §3'),
+              'maxBytes?': say({ type: 'integer', minimum: MIN_FILE_LIMIT, default: MIN_FILE_LIMIT }, 'The largest file it takes, in bytes. 16 MiB if absent, which is the least.', '11 §7'),
+              'types?': say(strings(), 'The media types it takes, each whole or with `*` after the `/`. Absent: all.', '11 §7'),
+              'restricted?': say(bool, 'Whether only those it lets in may upload.', '11 §7'),
+              'keep?': say(days, 'Days it keeps a file at least, or `"forever"`.', '11 §7'),
+              'resumable?': say(bool, 'Whether an upload that broke off can go on.', '11 §3'),
             },
             { open: true },
           ),
           'What files it takes. Absent: it stores none.',
-          '14 §7',
+          '11 §7',
         ),
         'follows?': say(
           obj(
             {
-              by: say(list(obj({ $from: ref('record-filter'), $select: say(str, 'The path that whoever is followed is at.', '08 §8') }), { minItems: 1 }), 'Whom a user follows: what these find, with the user as `author` in `$from`.', '11 §4.1'),
-              'max?': say({ type: 'integer', minimum: 1 }, 'The most people it follows for one user. Absent: no limit.', '11 §4.1'),
-              'keep?': say(days, 'Days it keeps their records after they arrive, at least, or `"forever"`, which it is if absent.', '11 §4.1'),
-              'restricted?': say(bool, 'Whether it does so only for those it lets in.', '11 §4.1'),
+              by: say(list(obj({ $from: ref('record-filter'), $select: say(str, 'The path that whoever is followed is at.', '08 §8') }), { minItems: 1 }), 'Whom a user follows: what these find, with the user as `author` in `$from`.', '13 §4.1'),
+              'max?': say({ type: 'integer', minimum: 1 }, 'The most people it follows for one user. Absent: no limit.', '13 §4.1'),
+              'keep?': say(days, 'Days it keeps their records after they arrive, at least, or `"forever"`, which it is if absent.', '13 §4.1'),
+              'restricted?': say(bool, 'Whether it does so only for those it lets in.', '13 §4.1'),
             },
             { open: true },
           ),
           'It gets what those whom its users follow publish, from their homes. Absent: it doesn’t.',
-          '11 §4.1',
+          '13 §4.1',
         ),
         'nostr?': say(obj({}, { open: true }), 'It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.', '07 §5.2'),
       },
@@ -813,43 +813,43 @@ const RELAYS: Record<string, Schema> = {
 // Push notifications
 
 const PUSH_QUERIES = say(
-  map(obj({ where: QUERIES.query!.properties!.where!, 'accept?': ref('accept') }, { description: 'One of the app’s queries, under a name it chose.', at: '13 §1.1' }), {
+  map(obj({ where: QUERIES.query!.properties!.where!, 'accept?': ref('accept') }, { description: 'One of the app’s queries, under a name it chose.', at: '12 §1.1' }), {
     minProperties: 1,
     propertyNames: { pattern: '^[A-Za-z0-9_-]{1,32}$' },
   }),
   'What to push, as queries by names of the app’s choice.',
-  '13 §1.1',
+  '12 §1.1',
 );
-const EXPIRES = say(ref('timestamp'), 'When the registration ends, unless it’s renewed.', '13 §1.1');
+const EXPIRES = say(ref('timestamp'), 'When the registration ends, unless it’s renewed.', '12 §1.1');
 
 const PUSH: Record<string, Schema> = {
   registration: {
     title: 'Registration',
     ...obj({
-      name: say({ type: 'string', minLength: 1, maxLength: 100 }, 'What people know the app and device by.', '13 §1.1'),
+      name: say({ type: 'string', minLength: 1, maxLength: 100 }, 'What people know the app and device by.', '12 §1.1'),
       target: ref('target'),
       queries: PUSH_QUERIES,
     }),
     description: 'What an app wants to hear of while it isn’t running, and where to push it.',
-    at: '13 §1.1',
+    at: '12 §1.1',
   },
   target: {
     title: 'Target',
     ...obj({
-      url: say({ type: 'string', pattern: '^https://[^#]+$', maxLength: 2048 }, 'Where to push.', '13 §2'),
-      p256dh: say(ref('base64url'), 'The app’s public key for encryption.', '13 §2'),
-      auth: say(ref('base64url'), 'The secret that goes with it.', '13 §2'),
-      vapid: say(ref('base64url'), 'The private key that the relay signs pushes with.', '13 §2'),
+      url: say({ type: 'string', pattern: '^https://[^#]+$', maxLength: 2048 }, 'Where to push.', '12 §2'),
+      p256dh: say(ref('base64url'), 'The app’s public key for encryption.', '12 §2'),
+      auth: say(ref('base64url'), 'The secret that goes with it.', '12 §2'),
+      vapid: say(ref('base64url'), 'The private key that the relay signs pushes with.', '12 §2'),
     }),
     description: 'Where to push, and the keys to do it with: a Web Push subscription.',
-    at: '13 §2',
+    at: '12 §2',
   },
   'push-queries': { title: 'Queries to push', ...PUSH_QUERIES },
   registered: {
     title: 'Answer to registering',
-    ...obj({ id: say(ref('cid'), 'The registration’s id: the CID of `target.url`.', '13 §1.1'), expires: EXPIRES }),
+    ...obj({ id: say(ref('cid'), 'The registration’s id: the CID of `target.url`.', '12 §1.1'), expires: EXPIRES }),
     description: 'The registration, as the relay holds it.',
-    at: '13 §1.1',
+    at: '12 §1.1',
   },
   registrations: {
     title: 'Registrations',
@@ -857,60 +857,60 @@ const PUSH: Record<string, Schema> = {
       registrations: say(
         list(
           obj({
-            id: say(ref('cid'), 'The registration’s id, to remove it by.', '13 §1.3'),
-            name: say(str, 'What people know the app and device by.', '13 §1.1'),
-            host: say(str, 'The host of `target.url`. The relay gives nothing else of it.', '13 §1.2'),
-            key: say(ref('cid'), 'The name of the signing key that registered it last.', '13 §1.2'),
+            id: say(ref('cid'), 'The registration’s id, to remove it by.', '12 §1.3'),
+            name: say(str, 'What people know the app and device by.', '12 §1.1'),
+            host: say(str, 'The host of `target.url`. The relay gives nothing else of it.', '12 §1.2'),
+            key: say(ref('cid'), 'The name of the signing key that registered it last.', '12 §1.2'),
             queries: PUSH_QUERIES,
-            created: say(ref('timestamp'), 'When it was first registered.', '13 §1.2'),
+            created: say(ref('timestamp'), 'When it was first registered.', '12 §1.2'),
             expires: EXPIRES,
           }),
         ),
         'The identity’s registrations, the latest first.',
-        '13 §1.2',
+        '12 §1.2',
       ),
     }),
     description: 'What an identity has registered.',
-    at: '13 §1.2',
+    at: '12 §1.2',
   },
   'push-message': {
     title: 'Pushed message',
     ...obj({
-      relay: say(ref('relay-url'), 'The relay that sent it.', '13 §3.3'),
-      identity: say(ref('identity'), 'Whose registration it is.', '13 §3.3'),
-      queries: say(strings(), 'The names of the queries that matched.', '13 §3.3'),
-      'record?': say(ref('record'), 'The record, whole, if it fits.', '13 §3.3'),
-      'id?': say(ref('cid'), 'Otherwise its id, to query it by.', '13 §3.3'),
+      relay: say(ref('relay-url'), 'The relay that sent it.', '12 §3.3'),
+      identity: say(ref('identity'), 'Whose registration it is.', '12 §3.3'),
+      queries: say(strings(), 'The names of the queries that matched.', '12 §3.3'),
+      'record?': say(ref('record'), 'The record, whole, if it fits.', '12 §3.3'),
+      'id?': say(ref('cid'), 'Otherwise its id, to query it by.', '12 §3.3'),
     }),
     description: 'What a push says, once decrypted.',
-    at: '13 §3.3',
+    at: '12 §3.3',
   },
 };
 
 // ---------------------------------------------------------------------------
 // Files
 
-const FILE_SIZE = say(int, 'How many bytes it has, exactly.', '14 §4');
+const FILE_SIZE = say(int, 'How many bytes it has, exactly.', '11 §4');
 const FILES: Record<string, Schema> = {
   file: {
     title: 'Kept file',
     ...obj({
-      cid: say(ref('cid'), 'The CID of its bytes, which is its name.', '14 §1'),
-      size: say(int, 'How many bytes it has.', '14 §3'),
-      type: say(str, 'The media type it’s read as, by its first bytes.', '14 §3'),
-      uploaded: say(ref('timestamp'), 'When it was first kept for the identity.', '14 §3'),
+      cid: say(ref('cid'), 'The CID of its bytes, which is its name.', '11 §1'),
+      size: say(int, 'How many bytes it has.', '11 §3'),
+      type: say(str, 'The media type it’s read as, by its first bytes.', '11 §3'),
+      uploaded: say(ref('timestamp'), 'When it was first kept for the identity.', '11 §3'),
     }),
     description: 'A file that a relay keeps for an identity.',
-    at: '14 §3',
+    at: '11 §3',
   },
   'keep-request': {
     title: 'Request to keep files',
     ...obj({
-      files: say(list(obj({ cid: say(ref('cid'), 'The file’s CID.', '14 §4'), size: FILE_SIZE }), { minItems: 1, maxItems: MAX_KEEP }), 'The files, each once.', '14 §4'),
-      'from?': say(list({ ...str, maxLength: 2048 }, { minItems: 1, maxItems: 8, uniqueItems: true }), 'Where the relay may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.', '14 §4'),
+      files: say(list(obj({ cid: say(ref('cid'), 'The file’s CID.', '11 §4'), size: FILE_SIZE }), { minItems: 1, maxItems: MAX_KEEP }), 'The files, each once.', '11 §4'),
+      'from?': say(list({ ...str, maxLength: 2048 }, { minItems: 1, maxItems: 8, uniqueItems: true }), 'Where the relay may get those it lacks: URLs to put a hash in, for `{cid}` or `{sha256}`.', '11 §4'),
     }),
     description: 'Files for a relay to keep, by their CIDs, without sending them.',
-    at: '14 §4',
+    at: '11 §4',
   },
   kept: {
     title: 'Answer to keeping files',
@@ -918,7 +918,7 @@ const FILES: Record<string, Schema> = {
       files: say(
         list(
           obj({
-            cid: say(ref('cid'), 'The file’s CID.', '14 §4'),
+            cid: say(ref('cid'), 'The file’s CID.', '11 §4'),
             state: say(
               oneOf({
                 kept: 'The relay has it, and keeps it for the identity now.',
@@ -927,80 +927,80 @@ const FILES: Record<string, Schema> = {
                 refused: 'The relay wouldn’t take it.',
               }),
               'What became of it.',
-              '14 §4',
+              '11 §4',
             ),
-            'error?': say(ref('failure'), 'With `refused`: why.', '14 §4'),
+            'error?': say(ref('failure'), 'With `refused`: why.', '11 §4'),
           }),
         ),
         'Every file asked for, in the same order.',
-        '14 §4',
+        '11 §4',
       ),
     }),
     description: 'Which files the relay keeps now, and which have to be sent.',
-    at: '14 §4',
+    at: '11 §4',
   },
   'file-list': {
     title: 'List of files',
     ...obj({
-      files: say(list(ref('file')), 'A page of them, the latest first.', '14 §5'),
-      'next?': say(str, 'Where the next page starts, for `after`. Absent: this was the last.', '14 §5'),
-      used: say(int, 'Bytes of all that’s kept for the identity.', '14 §5'),
-      'quota?': say(int, 'The most the relay keeps for it.', '14 §5'),
+      files: say(list(ref('file')), 'A page of them, the latest first.', '11 §5'),
+      'next?': say(str, 'Where the next page starts, for `after`. Absent: this was the last.', '11 §5'),
+      used: say(int, 'Bytes of all that’s kept for the identity.', '11 §5'),
+      'quota?': say(int, 'The most the relay keeps for it.', '11 §5'),
     }),
     description: 'What a relay keeps for the identity that asks.',
-    at: '14 §5',
+    at: '11 §5',
   },
 };
 
 // ---------------------------------------------------------------------------
 // Signers
 
-const IDENTITY = say(ref('identity'), 'Which of the identities the client holds to use.', '12 §1');
-const DEFS = say(list(ref('definition')), 'The definitions of the kinds the request takes.', '12 §2.3');
-const PUBLIC_KEY = say(ref('key'), 'The signing key.', '12 §3.6');
+const IDENTITY = say(ref('identity'), 'Which of the identities the client holds to use.', '14 §1');
+const DEFS = say(list(ref('definition')), 'The definitions of the kinds the request takes.', '14 §2.3');
+const PUBLIC_KEY = say(ref('key'), 'The signing key.', '14 §3.6');
 const ALLOW = say(ref('record-filter'), 'What the key may sign: records that match this.', '01 §4.1');
-const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '12 §3.10');
+const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '14 §3.10');
 
 const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
   connect: [
     {
-      'permissions?': say(list(ref('permission')), 'What the client would like to do without asking each time.', '12 §4'),
+      'permissions?': say(list(ref('permission')), 'What the client would like to do without asking each time.', '14 §4'),
       'definitions?': DEFS,
       'client?': say(
-        obj({ 'name?': say(str, 'Its name.', '12 §3.1'), 'url?': say(str, 'Its site.', '12 §3.1'), 'image?': say(str, 'Its picture.', '12 §3.1') }, { open: true }),
+        obj({ 'name?': say(str, 'Its name.', '14 §3.1'), 'url?': say(str, 'Its site.', '14 §3.1'), 'image?': say(str, 'Its picture.', '14 §3.1') }, { open: true }),
         'What the client says it is.',
-        '12 §3.1',
+        '14 §3.1',
       ),
     },
     'Asks for an identity.',
-    '12 §3.1',
+    '14 §3.1',
   ],
-  disconnect: [{ identity: IDENTITY }, 'Lets go of an identity.', '12 §3.2'],
-  sign: [{ identity: IDENTITY, record: say(ref('template'), 'The record to sign.', '12 §3.3'), definitions: DEFS }, 'Signs a record.', '12 §3.3'],
-  derive: [{ identity: IDENTITY, info: say({ type: 'string', minLength: 1, maxLength: 256 }, 'Which of the app’s secrets.', '12 §3.5') }, 'Gives a secret of the app’s own.', '12 §3.5'],
+  disconnect: [{ identity: IDENTITY }, 'Lets go of an identity.', '14 §3.2'],
+  sign: [{ identity: IDENTITY, record: say(ref('template'), 'The record to sign.', '14 §3.3'), definitions: DEFS }, 'Signs a record.', '14 §3.3'],
+  derive: [{ identity: IDENTITY, info: say({ type: 'string', minLength: 1, maxLength: 256 }, 'Which of the app’s secrets.', '14 §3.5') }, 'Gives a secret of the app’s own.', '14 §3.5'],
   decrypt: [
-    { identity: IDENTITY, record: say(obj({ ...optional(RECORD), author: RECORD.author, kind: RECORD.kind, body: RECORD.body, 'meta?': ref('meta') }, { open: true }), 'A record to open, or any object with its `author`, `kind` and `body`.', '12 §3.4'), definitions: DEFS },
+    { identity: IDENTITY, record: say(obj({ ...optional(RECORD), author: RECORD.author, kind: RECORD.kind, body: RECORD.body, 'meta?': ref('meta') }, { open: true }), 'A record to open, or any object with its `author`, `kind` and `body`.', '14 §3.4'), definitions: DEFS },
     'Opens a record’s encrypted and sealed fields.',
-    '12 §3.4',
+    '14 §3.4',
   ],
   issue: [
     { identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'definitions?': DEFS, 'until?': say(ref('timestamp'), 'After when the key signs nothing.', '01 §4') },
     'Issues a signing key.',
-    '12 §3.6',
+    '14 §3.6',
   ],
-  revoke: [{ identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'since?': say(ref('timestamp'), 'When it leaked: what relays received from it later is undone.', '01 §8.1') }, 'Revokes a signing key.', '12 §3.7'],
-  'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '12 §3.8'],
-  'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '12 §3.9') }, 'Signs a Nostr event.', '12 §3.9'],
-  'nostr-nip44-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '12 §3.10') }, 'Encrypts by NIP-44.', '12 §3.10'],
-  'nostr-nip44-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '12 §3.11') }, 'Decrypts by NIP-44.', '12 §3.11'],
-  'nostr-nip04-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '12 §3.12') }, 'Encrypts by NIP-04.', '12 §3.12'],
-  'nostr-nip04-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '12 §3.13') }, 'Decrypts by NIP-04.', '12 §3.13'],
+  revoke: [{ identity: IDENTITY, publicKey: PUBLIC_KEY, 'allow?': ALLOW, 'since?': say(ref('timestamp'), 'When it leaked: what relays received from it later is undone.', '01 §8.1') }, 'Revokes a signing key.', '14 §3.7'],
+  'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '14 §3.8'],
+  'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '14 §3.9') }, 'Signs a Nostr event.', '14 §3.9'],
+  'nostr-nip44-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '14 §3.10') }, 'Encrypts by NIP-44.', '14 §3.10'],
+  'nostr-nip44-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '14 §3.11') }, 'Decrypts by NIP-44.', '14 §3.11'],
+  'nostr-nip04-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '14 §3.12') }, 'Encrypts by NIP-04.', '14 §3.12'],
+  'nostr-nip04-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '14 §3.13') }, 'Decrypts by NIP-04.', '14 §3.13'],
 };
 
-/** The methods of signers (12 §3). */
+/** The methods of signers (14 §3). */
 export const SIGNER_METHODS = Object.keys(PARAMS);
 
-const REQUEST_ID = (what: string, type: string | string[] = 'string') => say({ type }, what, '12 §2.1');
+const REQUEST_ID = (what: string, type: string | string[] = 'string') => say({ type }, what, '14 §2.1');
 const SIGNERS: Record<string, Schema> = {
   'signer-request': {
     title: 'Request to a signer',
@@ -1012,13 +1012,13 @@ const SIGNERS: Record<string, Schema> = {
       }),
     ),
     description: 'What a client asks a signer.',
-    at: '12 §2.1',
+    at: '14 §2.1',
   },
   opened: {
     title: 'Opened fields',
-    ...obj({ fields: say({ type: 'object', minProperties: 1 }, 'What was in each field that the signer opened, by the field’s name.', '12 §3.4') }),
+    ...obj({ fields: say({ type: 'object', minProperties: 1 }, 'What was in each field that the signer opened, by the field’s name.', '14 §3.4') }),
     description: 'What a signer opened of a record.',
-    at: '12 §3.4',
+    at: '14 §3.4',
   },
   'signer-response': {
     title: 'Response of a signer',
@@ -1028,9 +1028,9 @@ const SIGNERS: Record<string, Schema> = {
         {
           anyOf: [
             obj({
-              identity: say(ref('identity'), 'The identity the user picked.', '12 §3.1'),
-              keyRecord: say(ref('record'), 'The record of the key the signer will use.', '12 §3.1'),
-              methods: say(strings(), 'The optional methods it has for the identity.', '12 §3.1'),
+              identity: say(ref('identity'), 'The identity the user picked.', '14 §3.1'),
+              keyRecord: say(ref('record'), 'The record of the key the signer will use.', '14 §3.1'),
+              methods: say(strings(), 'The optional methods it has for the identity.', '14 §3.1'),
             }),
             ref('record'),
             ref('opened'),
@@ -1040,7 +1040,7 @@ const SIGNERS: Record<string, Schema> = {
           ],
         },
         'What the method gives.',
-        '12 §3',
+        '14 §3',
       ),
       'error?': say(
         obj(
@@ -1055,20 +1055,20 @@ const SIGNERS: Record<string, Schema> = {
                 unavailable: 'It’s locked, or failed: try later.',
               }),
               'What went wrong, as a code to act on.',
-              '12 §2.2',
+              '14 §2.2',
             ),
-            'message?': say(str, 'The same, for people.', '12 §2.2'),
-            'key?': say(str, 'With `key-changed`: the right key.', '12 §2.2'),
+            'message?': say(str, 'The same, for people.', '14 §2.2'),
+            'key?': say(str, 'With `key-changed`: the right key.', '14 §2.2'),
           },
           { open: true },
         ),
         'Why it failed.',
-        '12 §2.2',
+        '14 §2.2',
       ),
-      'secret?': say(ref('base64url'), 'With `connect`’s result: on a Unix socket, the client’s secret from now on; over a connection, that of the client’s pairing URI.', '12 §2.1'),
+      'secret?': say(ref('base64url'), 'With `connect`’s result: on a Unix socket, the client’s secret from now on; over a connection, that of the client’s pairing URI.', '14 §2.1'),
     }),
     description: 'What a signer answers.',
-    at: '12 §2.1',
+    at: '14 §2.1',
   },
   notification: {
     title: 'Notification',
@@ -1079,26 +1079,26 @@ const SIGNERS: Record<string, Schema> = {
   'signer-hello': {
     title: 'Hello, on a Unix socket',
     anyOf: [
-      obj({ signer: say(str, 'The signer’s name: it greets first.', '12 §5.3') }, { open: true }),
-      obj({ secret: say(ref('base64url'), 'The client’s secret from its first connection.', '12 §5.3') }, { open: true }),
+      obj({ signer: say(str, 'The signer’s name: it greets first.', '14 §5.3') }, { open: true }),
+      obj({ secret: say(ref('base64url'), 'The client’s secret from its first connection.', '14 §5.3') }, { open: true }),
     ],
     description: 'What each side says first on a Unix socket.',
-    at: '12 §5.3',
+    at: '14 §5.3',
   },
   permission: {
     title: 'Permission',
     ...obj(
       {
-        method: say(str, 'The method it allows.', '12 §4'),
-        'kind?': say({ anyOf: [ref('kind'), int] }, 'The kind it allows it for. A number for a Nostr event’s.', '12 §4'),
-        'body?': say({ type: 'object' }, 'Only with these values, of paths in the kind’s `scope`.', '12 §4'),
-        'slot?': say(str, 'Only at this slot, if it’s in the kind’s `scope`.', '12 §4'),
-        'info?': say(str, 'For `derive`: only this secret.', '12 §4'),
+        method: say(str, 'The method it allows.', '14 §4'),
+        'kind?': say({ anyOf: [ref('kind'), int] }, 'The kind it allows it for. A number for a Nostr event’s.', '14 §4'),
+        'body?': say({ type: 'object' }, 'Only with these values, of paths in the kind’s `scope`.', '14 §4'),
+        'slot?': say(str, 'Only at this slot, if it’s in the kind’s `scope`.', '14 §4'),
+        'info?': say(str, 'For `derive`: only this secret.', '14 §4'),
       },
       { open: true },
     ),
     description: 'Something a client may do without asking.',
-    at: '12 §4',
+    at: '14 §4',
   },
 };
 
@@ -1110,18 +1110,18 @@ const OTHERS: Record<string, Schema> = {
     title: 'Nostr event',
     ...obj(
       {
-        'id?': say(str, 'Its hash, in hex.', '12 §3.9'),
-        'pubkey?': say(str, 'Its author: their public key, in hex.', '12 §3.9'),
-        created_at: say(int, 'When it was made, in seconds since 1970.', '12 §3.9'),
-        kind: say(int, 'What kind of event it is, as a number.', '12 §3.9'),
-        tags: say(list(strings()), 'What it refers to, and what it can be found by.', '12 §3.9'),
-        content: say(str, 'What it says.', '12 §3.9'),
-        'sig?': say(str, 'The signature of its `id`.', '12 §3.9'),
+        'id?': say(str, 'Its hash, in hex.', '14 §3.9'),
+        'pubkey?': say(str, 'Its author: their public key, in hex.', '14 §3.9'),
+        created_at: say(int, 'When it was made, in seconds since 1970.', '14 §3.9'),
+        kind: say(int, 'What kind of event it is, as a number.', '14 §3.9'),
+        tags: say(list(strings()), 'What it refers to, and what it can be found by.', '14 §3.9'),
+        content: say(str, 'What it says.', '14 §3.9'),
+        'sig?': say(str, 'The signature of its `id`.', '14 §3.9'),
       },
       { open: true },
     ),
     description: 'Nostr’s signed object, as NIP-01 defines it.',
-    at: '12 §3.9',
+    at: '14 §3.9',
   },
 };
 

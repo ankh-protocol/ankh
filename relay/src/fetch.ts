@@ -1,5 +1,5 @@
-// Getting what's where someone else says: a file (14 §4), never more of it than
-// they say it has, and what a relay answers (11 §4.1). Only from the internet.
+// Getting what's where someone else says: a file (11 §4), never more of it than
+// they say it has, and what a relay answers (13 §4.1). Only from the internet.
 
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';

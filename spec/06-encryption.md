@@ -55,7 +55,7 @@ to (§2), as a key record's is for signing keys.
 - **Only the root signs one.** Whoever could publish one could read whatever is
   encrypted to the identity from then on, so a stolen signing key can neither
   replace it nor revoke it. The signer that holds the root makes it
-  ([12 §6.2](12-signers.md#62-encryption-keys)), never a client.
+  ([14 §6.2](14-signers.md#62-encryption-keys)), never a client.
 - `revoked`: don't encrypt to it. `compromised`: someone else may have its
   decapsulation key, and read what was sealed to it.
 - All the identity's devices share the decapsulation keys
@@ -77,7 +77,7 @@ the latest `published`, the default order:
   current key of the type it trusts most, whichever was published last.
 - Not the latest `updated`: revoking an old key doesn't make it current.
 - Of several relays' answers, the latest. Senders SHOULD ask a home of theirs
-  ([11](11-homes.md)), as another relay may not have it.
+  ([13](13-homes.md)), as another relay may not have it.
 - If it's `revoked`, there is none of that type: MUST NOT encrypt to an older
   one. That's also why these records can't be deleted or expire.
 
@@ -202,7 +202,7 @@ Sealing takes only a public key, so clients do it themselves, once a signer
 has signed `inner`.
 
 **Opening**, by the signer of the identity in `to`
-([12 §3.4](12-signers.md#34-decrypt)):
+([14 §3.4](14-signers.md#34-decrypt)):
 
 1. Open it with the decapsulation key that `key` names (§2), strip trailing
    spaces, and parse the rest, which MUST be the canonical form of a record.
@@ -239,10 +239,10 @@ aad = UTF-8(C({"author": author, "field": field, "key": key, "kind": kind}))
 2. Check the value ([03 §5.19](03-definitions.md#519-encrypted)), and seal it.
 3. Put the ciphertext in the field, and the key's name where the type's `key`
    says.
-4. Have a signer `sign` the record ([12 §3.3](12-signers.md#33-sign)).
+4. Have a signer `sign` the record ([14 §3.3](14-signers.md#33-sign)).
 
 **Opening.** The author's signer does it
-([12 §3.4](12-signers.md#34-decrypt)): with the decapsulation key that `key`
+([14 §3.4](14-signers.md#34-decrypt)): with the decapsulation key that `key`
 names (§2), then strip trailing spaces, and parse the rest, which MUST be
 canonical JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)).
 

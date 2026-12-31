@@ -89,7 +89,7 @@ export interface Definition {
   readers?: string[];
   /** The path to a value that a filter must name to find its records (03 §3.8, 08 §12.1). Anyone who knows it may read them. */
   unlisted?: string;
-  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.10, 12 §6.1). */
+  /** Paths to the values signers ask about and permissions narrow to: `slot`, or body fields (03 §3.10, 14 §6.1). */
   scope?: string[];
 }
 
@@ -362,8 +362,8 @@ const LINKS: Type = {
 const LABELS: Type = { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, max: 16, unique: true, index: ['exact'] };
 
 /**
- * 11 §1: an identity's homes: the relays that each hold all the records it publishes and take what's meant for it, and
- * those that hold its files (14), if they aren't the same ones. Relays keep it with its author's key records.
+ * 13 §1: an identity's homes: the relays that each hold all the records it publishes and take what's meant for it, and
+ * those that hold its files (11), if they aren't the same ones. Relays keep it with its author's key records.
  */
 export const HOMES_DEFINITION: Definition = {
   name: 'homes',

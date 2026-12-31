@@ -113,13 +113,13 @@ the post has that, and adds it, under the name of the way that it did the work, 
 
 *Rules: [02 §2](../spec/02-records.md#2-the-envelope),
 [02 §7](../spec/02-records.md#7-proof-of-work),
-[12 §2.3](../spec/12-signers.md#23-definitions),
-[12 §3.3](../spec/12-signers.md#33-sign).*
+[14 §2.3](../spec/14-signers.md#23-definitions),
+[14 §3.3](../spec/14-signers.md#33-sign).*
 
 ## 4. The app publishes it
 
 To each of her **homes**, the relays that hold every record she publishes
-([11 §1](../spec/11-homes.md#1-the-homes-record)):
+([13 §1](../spec/13-homes.md#1-the-homes-record)):
 
 ```http publish
 POST /records HTTP/2
@@ -173,7 +173,7 @@ apart, in **`meta`**:
 
 Her app asks one of her homes for posts by those she follows, with their profiles. Heidi
 published to homes of her own, and Ivy's got the post from one of those
-([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)):
+([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)):
 
 ```json query
 { "where": {
@@ -243,7 +243,7 @@ That finds anything that mentions her, of any kind, those made next year
 included.
 
 *Rules: [02 §5](../spec/02-records.md#5-uris-and-references),
-[11 §3](../spec/11-homes.md#3-publishing),
+[13 §3](../spec/13-homes.md#3-publishing),
 [Mentions](../kinds/fields.md#mentions).*
 
 ## 8. Heidi changes it, or takes it back

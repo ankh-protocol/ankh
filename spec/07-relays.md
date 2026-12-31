@@ -2,7 +2,7 @@
 
 A relay is at an origin, and stores records, files or both. `POST` records to
 it, with the definitions of their kinds, and `GET` queries ([08](08-queries.md)). JSON
-everywhere, but for files, which [14](14-files.md) is about. What
+everywhere, but for files, which [11](11-files.md) is about. What
 a relay asks of clients is its own choice ([10](10-policy.md)); what it does isn't (§5).
 
 ```diagram relays
@@ -17,7 +17,7 @@ A **relay's URL** is an origin and a `/`, with nothing after it: `https://exampl
 `https://example.com:8443/` if its port isn't 443. It's in the one form of a `url`
 ([03 §5.10](03-definitions.md#510-url)), so relays' URLs compare as strings.
 
-- **It's what names the relay** wherever something does: homes ([11](11-homes.md)), links
+- **It's what names the relay** wherever something does: homes ([13](13-homes.md)), links
   ([02 §5.3](02-records.md#53-links)), tokens ([09 §1](09-authentication.md#1-the-auth-record))
   and all else that has a relay's URL.
 - An origin has one relay at most, and may have a website or anything else beside it.
@@ -51,11 +51,11 @@ everything else is:
   have the relay answer at that one path and after `path`, not for the whole folder.
 - When an endpoint answers `404` with no error of a relay's (§1.6), a client SHOULD fetch the
   document again, as `path` may have changed. An operator SHOULD choose it once, as the URLs
-  of files in records have it ([14 §1](14-files.md#1-relays-that-store-files)).
+  of files in records have it ([11 §1](11-files.md#1-relays-that-store-files)).
 
 Relays MUST serve all of these after their base URL, but for what one for
 files alone leaves out (§5.1). Those that store files serve more under `/files`
-([14 §1](14-files.md#1-relays-that-store-files)). Other paths are the operator's.
+([11 §1](11-files.md#1-relays-that-store-files)). Other paths are the operator's.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -65,8 +65,8 @@ files alone leaves out (§5.1). Those that store files serve more under `/files`
 | `GET` | `/files/<kind>` | Kind definitions (§4.1) |
 | `GET`, `POST` | `/scheduled` | List and schedule records to be published later (§7) |
 | `GET`, `DELETE` | `/scheduled/<id>` | Get one, or cancel it (§7.3) |
-| `GET`, `POST` | `/push` | List and register for push notifications ([13 §1](13-push.md#1-registrations)) |
-| `DELETE` | `/push/<id>` | Stop them ([13 §1.3](13-push.md#13-removing)) |
+| `GET`, `POST` | `/push` | List and register for push notifications ([12 §1](12-push.md#1-registrations)) |
+| `DELETE` | `/push/<id>` | Stop them ([12 §1.3](12-push.md#13-removing)) |
 
 A record by id or address is a query: `{"versions": "all", "where": {"id": <id>}}`
 or `{"where": {"author": …, "kind": …, "slot": …}}`.
@@ -115,7 +115,7 @@ freshness is the relay's choice.
 
 - Query answers carry `Vary: Accept`; streams `Cache-Control: no-store`.
   Behind a cache that ignores `Vary`, don't let it cache queries.
-- Definitions never change, and are cached as files are ([14 §2](14-files.md#2-reading)).
+- Definitions never change, and are cached as files are ([11 §2](11-files.md#2-reading)).
 - Answers that depend on who asked, as of kinds with readers
   ([08 §12](08-queries.md#12-readers)), MUST NOT be marked for shared caches: no
   `public`, no `s-maxage`.
@@ -133,20 +133,20 @@ is in the table.
 | --- | --- | --- |
 | `invalid` | `400` | Malformed or invalid |
 | `auth-required` | `401` | Authenticate, or auth refused ([09 §7](09-authentication.md#7-relays)); sends `WWW-Authenticate: Ankh` |
-| `blocked` | `403` | Author, client or file blocked ([14 §3](14-files.md#3-uploading)) |
+| `blocked` | `403` | Author, client or file blocked ([11 §3](11-files.md#3-uploading)) |
 | `restricted` | `403` | Identity or author not allowed, or the token is for other operations ([09 §8](09-authentication.md#8-operations)) |
 | `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([01 §8](01-keys.md#8-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2), or too far ahead to schedule (§7.1) |
 | `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
-| `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)), or it doesn't take files of the type ([14 §3](14-files.md#3-uploading)) |
+| `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)), or it doesn't take files of the type ([11 §3](11-files.md#3-uploading)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
-| `not-found` | `404` | No such definition (§4.1), file ([14 §2](14-files.md#2-reading)), scheduled record (§7.3) or registration ([13 §1.3](13-push.md#13-removing)) |
+| `not-found` | `404` | No such definition (§4.1), file ([11 §2](11-files.md#2-reading)), scheduled record (§7.3) or registration ([12 §1.3](12-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
-| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [14 §1](14-files.md#1-relays-that-store-files)) |
+| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [11 §1](11-files.md#1-relays-that-store-files)) |
 | `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations, or changes to a key's `since` ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)); see `Retry-After` |
 | `failed` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
@@ -361,7 +361,7 @@ Answers have key records only if asked: a client gets those it lacks.
 - MUST keep the key records of every identity whose records they keep;
   others they MAY drop ([10 §3](10-policy.md#3-identities-for-one-relay)).
 - MUST keep an identity's `homes` record as long as its key records
-  ([11 §2](11-homes.md#2-finding-them)), and drop them together.
+  ([13 §2](13-homes.md#2-finding-them)), and drop them together.
 - Unknown key: `409 key-missing`; the client publishes the key record and
   retries. A relay MAY fetch it itself.
 
@@ -382,7 +382,7 @@ with one is by its name, so a new kind takes no new relay.
 A definition is a file: its exact canonical UTF-8 bytes
 ([05 §1](05-encoding.md#1-json-and-canonical-form)), whose CID is the kind. A
 relay MUST serve that of every kind it has as it would any file
-([14 §2](14-files.md#2-reading)):
+([11 §2](11-files.md#2-reading)):
 
 ```http definition
 GET /ankh/files/bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu HTTP/2
@@ -401,9 +401,9 @@ ETag: "bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu"
   (§2).
 - MUST keep the definitions a record came with while it holds the record:
   passing the record on takes them. Deleting the file
-  ([14 §6](14-files.md#6-deleting)) doesn't change that.
+  ([11 §6](11-files.md#6-deleting)) doesn't change that.
 - A relay needn't have any other file. Whether it stores them is in its
-  information document ([14 §7](14-files.md#7-what-it-says-of-itself)).
+  information document ([11 §7](11-files.md#7-what-it-says-of-itself)).
 
 Anyone may fetch a definition from any relay or IPFS gateway that
 has it, and check its hash. Any host of static files can have them too, each as a
@@ -433,7 +433,7 @@ Every relay but one for files alone (§5.1) MUST support all of this
   ([08 §11](08-queries.md#11-counts)), also split by time
   ([08 §11.1](08-queries.md#111-splitting-by-time)), and includes
   ([08 §9](08-queries.md#9-includes)).
-- **Push notifications** ([13](13-push.md)).
+- **Push notifications** ([12](12-push.md)).
 - **Access:** authentication ([09 §7](09-authentication.md#7-relays)), readers
   and unlisted records ([08 §12](08-queries.md#12-readers)).
 
@@ -446,16 +446,16 @@ records its rules don't take
 fields, more forms, whatever else its document names
 ([10 §1](10-policy.md#1-relay-information)), more encodings, higher limits,
 keeping old versions longer. Storing files
-([14](14-files.md)) is optional too, and relays SHOULD. So is being on Nostr (§5.2).
+([11](11-files.md)) is optional too, and relays SHOULD. So is being on Nostr (§5.2).
 
 ### 5.1 Relays for files alone
 
 A relay that stores files, and whose rules take only key records
-([14 §7](14-files.md#7-what-it-says-of-itself)), has nothing to be asked for.
+([11 §7](11-files.md#7-what-it-says-of-itself)), has nothing to be asked for.
 
 - It MUST answer `unsupported` at `/query`, `/count`, `/scheduled` and `/push`. An empty
   answer would tell readers that someone has published nothing, and they'd ask no other
-  relay ([11 §4](11-homes.md#4-reading)).
+  relay ([13 §4](13-homes.md#4-reading)).
 - It MAY refuse every other record as `refused`, also those that
   [10 §1.1](10-policy.md#11-which-records-it-takes) has a relay take whatever its
   rules say.
@@ -703,7 +703,7 @@ already, whatever its time, and those by nobody.
 ### 7.4 What clients do
 
 - Schedule a record on each relay that it goes to
-  ([11 §3](11-homes.md#3-publishing)), and cancel it on each. The copies are one
+  ([13 §3](13-homes.md#3-publishing)), and cancel it on each. The copies are one
   record, so nobody sees it twice.
 - Afterwards, look in the list for any that failed, and tell the user.
 - Schedule a record by nobody as an identity made for the relay
