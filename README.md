@@ -143,6 +143,7 @@ What social apps are made of, each defined on a page of its own in
 | [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
 | [Feeds and notifications](docs/feeds.md) | Showing what people post, from one relay or several, and telling someone of it |
 | [Direct messages](docs/messages.md) | Private conversations in an app, from finding them to sending |
+| [Sign in with Ankh](docs/sign-in.md) | Letting people in to a website with no password |
 | [Syncing](docs/syncing.md) | Keeping a copy in step, on a device or another relay |
 | [Designing a kind](docs/design.md) | How to make a kind of your own that works with others |
 | [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |

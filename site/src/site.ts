@@ -128,7 +128,7 @@ export const SECTIONS: Section[] = [
     href: '/guides/walkthrough/',
     sign: 'P3',
     realm: 'sea',
-    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to build with it: feeds, private messages, kinds of your own.',
+    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to build with it: feeds, private messages, signing in, kinds of your own.',
     contents: [
       { part: 'Start here' },
       { src: 'docs/walkthrough.md', path: '/guides/walkthrough/', sign: 'P3' },
@@ -136,6 +136,7 @@ export const SECTIONS: Section[] = [
       { part: 'Build' },
       { src: 'docs/feeds.md', path: '/guides/feeds/', sign: 'N35A' },
       { src: 'docs/messages.md', path: '/guides/messages/', sign: 'N31' },
+      { src: 'docs/sign-in.md', path: '/guides/sign-in/', sign: 'M18' },
       { src: 'docs/syncing.md', path: '/guides/syncing/', sign: 'E34' },
       { src: 'docs/design.md', path: '/guides/design/', sign: 'C19' },
     ],

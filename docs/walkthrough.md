@@ -281,5 +281,6 @@ with her phone's key, her root could undo it for 30 days
 | Write a relay | [07](../spec/07-relays.md), and [07 §5](../spec/07-relays.md#5-what-every-relay-supports) for all it must do |
 | Make a new kind | [03](../spec/03-definitions.md), then [Designing a kind](design.md) |
 | Keep something from others | [08 §12](../spec/08-queries.md#12-readers) for who may read, [06](../spec/06-encryption.md) for what relays shouldn't |
-| Sign people in to a website | [09](../spec/09-authentication.md) |
+| Show a feed | [Feeds and notifications](feeds.md) |
+| Sign people in to a website | [Sign in with Ankh](sign-in.md) |
 | Look up a field, operator or error | [Index](index.md) |

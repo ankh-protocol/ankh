@@ -172,6 +172,14 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s in the middle of Tutankhamun’s throne name, Nebkheperure.',
     ],
   },
+  M18: {
+    read: 'Read ii: “to come”.',
+    facts: [
+      'It’s two signs in one: the reed leaf, for the sound, and the walking legs, for what it means.',
+      'It’s in the name of Nefertiti: “the beautiful one has come”.',
+      '“Welcome” was written with it too.',
+    ],
+  },
   M20: {
     read: 'Read sekhet: “field”, “marsh”.',
     facts: [

@@ -45,6 +45,7 @@ invalid) is part of the design, and worth getting right now.
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/messages.md` | How to add direct messages to an app |
 | `docs/feeds.md` | How to show a feed, from one relay or several, and what to notify someone of |
+| `docs/sign-in.md` | How a website signs people in |
 | `docs/syncing.md` | How to keep a copy in step, on a device or another relay |
 | `docs/design.md` | How to design a kind |
 | `docs/todo.md` | What's open, and only that |

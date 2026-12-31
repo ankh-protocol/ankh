@@ -24,6 +24,7 @@ export const SIGNS = {
   G39: ['𓅭', 'A pintail duck, a bird of passage'],
   H6: ['𓆄', 'A feather, which hearts were weighed against'],
   L1: ['𓆣', 'The scarab: to become'],
+  M18: ['𓇍', 'A reed on legs: to come, and to arrive'],
   M20: ['𓇏', 'Reeds growing in a row: a field'],
   N25: ['𓈉', 'Hills of the desert, and lands abroad'],
   N31: ['𓈐', 'A road, with shrubs beside it'],
