@@ -1716,7 +1716,7 @@
       }
     },
     {
-      "name": "a statement naming an app by its website: invalid, as a client is an address",
+      "name": "a statement naming the app that made it, by its website: valid",
       "record": {
         "id": "bafkreidemoca5qtduf426kr45vcui52xbffs2gnsae6a62mixmejf6js2y",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
@@ -1730,9 +1730,28 @@
         "sig": "OVQW2D4ijJu8rOIPuH23ZA5BGSQzq4h82-Q99TdgVkdFw7mTN1Wbx55XOUS7INORHlI12E6yulbf53vFG6axO-JSvewxNlRUrHfJekxMQ20eGl20fikbplnlxocnMMMiKEp1LOhUlZKPL8OE5d6TNZaGnI0qKqRwmv-20Op7bdG8afAyh9dhOqxCvXrH6pW8zDVDlJ_sCT5lGb9uXm4Ga0eUrMG68KZCzEaxe0MD7dNXuJrTbwSMKrwyvWGUpx9IFDVa0TdZlGsAqXgib_I554movFNg3i8PdyOJQYtvMKs0H5vbnixwq3I4NnlkQjXbj8ldEsUDlJV2qmZho7BWoQX25mpIZMOB86ZqaTHspTj0cpgqg1CDZSaQBIpLnPxEMZ8m0WVccp1uum0P3ozrUubBUOU_yZlqpb1P5sIfKY94ktIAxECwxQ-Fzomq6Bq9O8yhjzJHCAmsmUtHSsZ5xvDgVULhVp9BVSq8ZmGFvWDguOWjS9PM5JVFcqp3YmnMagWiyF9jWh-rm5g_itPLkWymihtl3cDrvK6vJOM-NHjyZsS8MPNzc206pvWLjq1ZpT5ZUTgqNx5IaKC9EW7HqQ1PFu9Q67rYzg6hSzkVjgTrGCDslApTs4ZvlJwTGVmEDH9iRwhma4IW2WkzquZ4h_ekMp2kfT6NoOvUSozFK7U-SmMNKgxiQ8S1pl4HWE3gji2uLIc5cCcKHrxZkK-WvunAbFRGhkaVuVYtgY2QEQmTy1GBTdUOhiZvgHUTAcITbjbVSXSy538WrPEX7eIOhz25p1KxACV9fT5_Yyggsp6vi4c8NjFUvSch_g1iGaNds1AiSU3If7Gtajx-tuMb1bJ4ralFrUtAIr9Y0gAAAAAAAAAAAAAAAAAA"
       },
       "expected": {
+        "valid": true,
+        "signer": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu"
+      }
+    },
+    {
+      "name": "a statement naming an app by a name: invalid, as a client is a URI",
+      "record": {
+        "id": "bafkreidhymakhdtgfmq43o5w5znz73etvxgvqe7b3bfvmquyg4ovk6jgp4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
+        "kind": "bafkreiga4c5mvov2pkhzqpznqntsyvyynskjdxy7hlrdwwh74xbogwqthu",
+        "published": "2025-12-07T00:06:44.625Z",
+        "client": "Lantern",
+        "body": {
+          "content": "Which app made this?"
+        },
+        "sig": "Oe2QkpgfdTMlpxa8BfAkiFGBe8MEUWdl8tlC2zCXNPp8F5sfOptNAeHIiEH5-AcLdUbKMwTnoKvwmCu733G78qTyv3oZ8qrstvnyYE6ws2mi82bsWF61AYNp57Sv7UZ7wSNeyzR_EPPaBypR6dt9f3AlnT_Tq7S1k6JGMT7fIr2vb1KWQaCC7iXNExCQGxuxmvg1fMMTyD8RM1LhqobIu8Q24ohld5vpwiSk7ifdqAS8xGK4bGw7MQDtRhDXZHSskPU7bIdeIh3f9ie2WiRMsw_14Emce1R5Djep-1tD2P_6ai4JLfPhDl0_W_jDOG6GGZlJpy7_q2yMv7AUd4R5dFZunq_FRrdCyFv-jjA_JE1h1_WjbN9H3456Y-qhpOHPucWXD6FhYki084Wj1nJT09ynVMzeGSFc94s3em-eUJHTi2RqzLLDBCXqn3T1MI1qxfNuO9wTplVkh7WhhyFMLxIvwC8Nt0eR_KlevfNU_gupsMevFRJPrJP0jX5VT0sgSD2Pt7VHI-VO7vxlSRj47SBG4kkQazmYKZ7PALLDU_9fKKD3ORuDmGVxvANrH1L5jqWhmHoSGS4FImBP3LMk9qCqnJkjSJGSWGT_NMc06GF4sooVL68VIuyTN4FUfhhYzJMO0ZunKS1uLAzcUnrBR7-36is88UyPk3rHk-oWTvnB6kuYzTebbV_UtByGj8Z9OY9vQ5BXP0jfFsBNXAScoE1jTTLw0a63CtDN9dslPyx4EEwhEm9pdGjja2tXIq0h3jULTslSNEx0dX7cK13poUC0O1iZBnM8-WaZUhvq7kDQn5x7w3P7p8RN9aZhCN97ONO39vZ1kkVVvrpAynuJ07xRMvFYuRjfHPavSQOBQAAAAAAAAAAAAAAA"
+      },
+      "expected": {
         "valid": false,
         "code": "invalid",
-        "reason": "invalid: client must be the address of a record about the app",
+        "reason": "invalid: client must be a URI of at most 2048 characters, in its one form",
         "unresolved": false
       }
     },

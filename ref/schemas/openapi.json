@@ -2816,8 +2816,10 @@
             }
           },
           "client": {
-            "$ref": "#/components/schemas/address",
-            "description": "The app that made it, by the address of a record about it. It’s the app’s own claim.",
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The app that made it, by a URI: that of a record about it, or its website. It’s the app’s own claim.",
             "externalDocs": {
               "description": "02 §2.9",
               "url": "../../spec/02-records.md#29-client"
@@ -3001,8 +3003,10 @@
             }
           },
           "client": {
-            "$ref": "#/components/schemas/address",
-            "description": "The app that made it, by the address of a record about it. It’s the app’s own claim.",
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The app that made it, by a URI: that of a record about it, or its website. It’s the app’s own claim.",
             "externalDocs": {
               "description": "02 §2.9",
               "url": "../../spec/02-records.md#29-client"
@@ -3278,8 +3282,10 @@
             }
           },
           "client": {
-            "$ref": "#/components/schemas/address",
-            "description": "The app that made it, by the address of a record about it. It’s the app’s own claim.",
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The app that made it, by a URI: that of a record about it, or its website. It’s the app’s own claim.",
             "externalDocs": {
               "description": "02 §2.9",
               "url": "../../spec/02-records.md#29-client"
@@ -6947,8 +6953,10 @@
                         }
                       },
                       "client": {
-                        "$ref": "#/components/schemas/address",
-                        "description": "The app that made it, by the address of a record about it. It’s the app’s own claim.",
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 2048,
+                        "description": "The app that made it, by a URI: that of a record about it, or its website. It’s the app’s own claim.",
                         "externalDocs": {
                           "description": "02 §2.9",
                           "url": "../../spec/02-records.md#29-client"

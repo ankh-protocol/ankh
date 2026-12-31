@@ -56,7 +56,7 @@ export interface AnkhRecord {
   slot?: string;
   /** When it stops being valid (02 §2.8). */
   expires?: string;
-  /** The app that made this version, by its address, as it claims (02 §2.9). Never in a record by nobody. */
+  /** The URI of the app that made this version, as it claims (02 §2.9). Never in a record by nobody. */
   client?: string;
   /** The URI of what this record is a copy of, as it claims (02 §2.10). Never in a record by nobody. */
   source?: string;
@@ -84,8 +84,8 @@ const REQUIRED = ['id', 'author', 'key', 'kind', 'published', 'body', 'sig'];
 export const HEADER = MEMBERS.filter((m) => m !== 'body');
 
 export const MAX_BODY_DEPTH = 8;
-/** 02 §2.10: the most characters of a `source`. */
-export const MAX_SOURCE_LENGTH = 2048;
+/** 02 §2.9, 02 §2.10: the most characters of a `client` or a `source`. */
+export const MAX_URI_LENGTH = 2048;
 
 /** Why a key is revoked (01 §7). One no longer used isn't: its `until` has passed. */
 export type Revocation = 'compromised';
@@ -352,13 +352,13 @@ export function checkEnvelope(x: unknown): AnkhRecord {
     if (!isTimestamp(x.expires) || x.expires <= time) fail('invalid', 'expires must be a timestamp later than the record\'s time');
   }
   if ('client' in x) {
-    // Only its form: what's there may be missing, or of a form a later version adds (02 §8).
+    // Only its form: what's there may be missing, or be anything.
     if (nobody) fail('invalid', `a record by ${NOBODY} has no client`);
-    if (!parseAddress(x.client)) fail('invalid', 'client must be the address of a record about the app');
+    checkUri(x.client, 'client');
   }
   if ('source' in x) {
     if (nobody) fail('invalid', `a record by ${NOBODY} has no source`);
-    if (!isUrl(x.source) || [...x.source].length > MAX_SOURCE_LENGTH) fail('invalid', `source must be a URI of at most ${MAX_SOURCE_LENGTH} characters, in its one form`);
+    checkUri(x.source, 'source');
   }
   if ('work' in x) checkProofs(x.work);
   if (!isObject(x.body)) fail('invalid', 'body must be an object');
@@ -367,6 +367,11 @@ export function checkEnvelope(x: unknown): AnkhRecord {
   checkSupportedCid(x.id, 'id', 'the CID of the record');
   if (x.id !== idOf(x)) fail('invalid', 'wrong id');
   return x as unknown as AnkhRecord;
+}
+
+/** 02 §2.9, 02 §2.10: a `client` or a `source` is a URI in its one form (03 §5.10). */
+function checkUri(x: unknown, what: string): void {
+  if (!isUrl(x) || [...x].length > MAX_URI_LENGTH) fail('invalid', `${what} must be a URI of at most ${MAX_URI_LENGTH} characters, in its one form`);
 }
 
 /**

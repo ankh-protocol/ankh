@@ -12,7 +12,7 @@ import { LIMIT_FLOORS, MAX_RECORD_BYTES } from './info.ts';
 import { DEFINITION_SCHEMA, FIELD_NAME, type Type } from './kinds.ts';
 import { MAX_SPLIT } from './sync.ts';
 import { MAX_KEEP, MIN_FILE_LIMIT } from './uploads.ts';
-import { MAX_SOURCE_LENGTH } from './record.ts';
+import { MAX_URI_LENGTH } from './record.ts';
 import { MAX_PROOF_LENGTH, MAX_PROOFS } from './work.ts';
 
 export type Schema = {
@@ -150,8 +150,8 @@ const RECORD = {
   published: say(ref('timestamp'), 'When it was first published. Every version of an address has the same.', '02 §2.6'),
   'updated?': say(ref('timestamp'), 'When this version was made. Only addressable records have it.', '02 §2.7'),
   'expires?': say(ref('timestamp'), 'When it ends.', '02 §2.8'),
-  'client?': say(ref('address'), 'The app that made it, by the address of a record about it. It’s the app’s own claim.', '02 §2.9'),
-  'source?': say({ type: 'string', format: 'uri', maxLength: MAX_SOURCE_LENGTH }, 'What it’s a copy of, by its URI: a post on another network, say. It’s the author’s own claim.', '02 §2.10'),
+  'client?': say({ type: 'string', format: 'uri', maxLength: MAX_URI_LENGTH }, 'The app that made it, by a URI: that of a record about it, or its website. It’s the app’s own claim.', '02 §2.9'),
+  'source?': say({ type: 'string', format: 'uri', maxLength: MAX_URI_LENGTH }, 'What it’s a copy of, by its URI: a post on another network, say. It’s the author’s own claim.', '02 §2.10'),
   'work?': say(
     map(
       { ...say({ anyOf: [int, { type: 'string', maxLength: MAX_PROOF_LENGTH }] }, 'A proof by another algorithm, which whoever doesn’t have it ignores.', '02 §2.11') },

@@ -82,7 +82,7 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `tags`, `content` | `body` |
 | `d` tag | `slot` (random for posts) |
 | `expiration` | `expires` ([04 §4](../spec/04-versions.md#4-expiration)) |
-| `client` tag | `client`, only its address ([02 §2.9](../spec/02-records.md#29-client)) |
+| `client` tag | `client`, only a URI of it: a record's or a website's ([02 §2.9](../spec/02-records.md#29-client)) |
 | `proxy` tag (NIP-48) | `source`, the original's URI, without its protocol. A copy of a Nostr event has `nostr:note1…`, or `nostr:naddr1…` if it's addressable ([02 §2.10](../spec/02-records.md#210-source)) |
 | `nonce` | `work`, with a proof under the name of its algorithm. The id leaves it out, so anyone can add work to a record that's signed already ([02 §7](../spec/02-records.md#7-proof-of-work)) |
 | `sig`, 64 B Schnorr | `sig`, 666 B Falcon-512 |

@@ -154,19 +154,22 @@ test('expires: later than the record\'s time, and as the kind allows', () => {
   assert.match(reason(check(reid({ ...dave.issue(0), expires: at(1) }))), /cannot expire/);
 });
 
-test('client: any well-formed address, and the claim of each version for itself (02 §2.9)', () => {
+test('client: any URI in its one form, and the claim of each version for itself (02 §2.9)', () => {
   const app = formatAddress(dave.identity, K.essay, 'lantern');
   const ev = record(dave, { slot: 'c', client: app });
   assert.equal(check(ev).valid, true);
   assert.equal(check(record(dave, { client: app })).valid, true, 'in a regular record');
   assert.match(reason(check({ ...ev, client: formatAddress(dave.identity, K.essay, 'other') })), /wrong id/);
   assert.equal(check(record(dave, { slot: 'c', at: 1, edits: ev })).valid, true, 'an edit by an app that gives none');
-  // Of an identity and a kind this version doesn't support: only its form is checked.
-  assert.equal(check(record(dave, { client: 'ankh:did:web:example.com/' + K.essay + '/lantern' })).valid, true);
-  for (const client of ['', 'Lantern', 'https://lantern.example/', dave.identity, ev.id, uri(record(dave))]) {
-    assert.match(reason(check(record(dave, { client }))), /client must be the address/, client);
+  // Only its form is checked, so also one of an identity this version doesn't support.
+  const long = (n: number) => 'https://lantern.example/'.padEnd(n, 'x');
+  for (const client of ['ankh:did:web:example.com/' + K.essay + '/lantern', 'https://lantern.example/', dave.identity, uri(record(dave)), long(2_048)]) {
+    assert.equal(check(record(dave, { client })).valid, true, client);
   }
-  for (const client of [null, { name: 'Lantern' }, [app]]) assert.match(reason(check(reid({ ...ev, client }))), /client must be the address/);
+  for (const client of ['', 'Lantern', 'https://lantern.example', ev.id, long(2_049)]) {
+    assert.match(reason(check(record(dave, { client }))), /client must be a URI/, client);
+  }
+  for (const client of [null, { name: 'Lantern' }, [app]]) assert.match(reason(check(reid({ ...ev, client }))), /client must be a URI/);
 });
 
 test('source: any URI in its one form, and the claim of each version for itself (02 §2.10)', () => {

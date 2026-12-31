@@ -561,32 +561,33 @@ Rejected:
 - Its protocol beside it, as NIP-48 has. A URI is enough to compare, and to open.
 - A signature by the original, or by its author. Most networks have none to give.
 
-### An app is named by its address
+### An app is named by a URI
 
-**`client` is the address of a record about the app that made a record, and
-nothing else** ([02 §2.9](../spec/02-records.md#29-client)).
+**`client` is a URI of the app that made a record, and nothing else** ([02 §2.9](../spec/02-records.md#29-client)).
 
 - It's in the envelope since it means the same whatever the kind, and the app
   fills it in without asking the author. As a field, only kinds that thought of it
   would have it, and every definition would repeat it.
-- An address is one app. Two may share a name, and anyone can write a name.
-- An app's new name or icon shows on all it ever made, and none of that is
+- Two apps may share a name, but not an address or a website.
+- An app's new name or icon can show on all it ever made, and none of that is
   repeated in each record. It's a string, so filters, `allow` and joins need
   nothing new.
+- **Any URI will do.** Every app has a website or can have a record, and not all have both. Which
+  of them serves best, and what to show of it, is for apps to find out.
 - Relays check no more than its form. The protocol relies on no standard kind, and
   a record shouldn't be refused for want of another about an app.
 - Records by nobody can't have it: which app made a wrap narrows down who sent it.
 
 The costs: it shows everyone which apps someone uses, so people can turn it off;
-a client fetches an app's record once to show its name; and an app that hasn't
-published one, such as a profile of its own, can't be named.
+a client has to look an app up to show its name, and may not know how to for every URI; and an
+app that gives one URI here and another there is found only by asking for both.
 
 Rejected:
 
 - An object with a name and a URL, as in Nostr's tag. Anyone can write any name,
   it goes out of date, and it would be the only member with others inside.
-- A URL in place of an address, for apps with no record. Then one app could have
-  two names, and finding what it made would take both.
+- Only the address of a record. It's one form that clients could always look up, but an app would
+  have to publish something on Ankh before it could be named.
 - Making the signer vouch for it. Few signers know which app asks, and nobody
   reading the record could tell that one did.
 
@@ -1053,7 +1054,7 @@ name** ([03 §5.13](../spec/03-definitions.md#513-object)).
   a sign that someone uses the app. It can be queried, has its own permission to
   sign, and isn't lost when another app edits the profile.
 - Which app wrote a record isn't such a field, since it's the same question for
-  every kind ([An app is named by its address](#an-app-is-named-by-its-address)).
+  every kind ([An app is named by a URI](#an-app-is-named-by-a-uri)).
 
 The costs: what an app adds to a post is another record to fetch, and a field that
 catches on needs a new version of the kind

@@ -75,7 +75,7 @@ whose it is, what it is, when it was made and with what, and who signed it.
 | `published` (§2.6) | timestamp | When it was first published | yes | yes |
 | `updated` (§2.7) | timestamp | When this version was made | if addressable | yes |
 | `expires` (§2.8) | timestamp | When it stops being valid | no | yes |
-| `client` (§2.9) | address | The app that made it | no | yes |
+| `client` (§2.9) | URI | The app that made it | no | yes |
 | `source` (§2.10) | URI | What it's a copy of | no | yes |
 | `work` (§2.11) | object | Proofs of work done on it | no | **no** |
 | `sig` (§2.12) | base64url or null | The signature of its `id` | yes | **no** |
@@ -187,15 +187,19 @@ kind may require it, forbid it or limit how late it is
 "client": "ankh:did:key:uoCQQb8w…k2lQ/<profile>/"
 ```
 
-**The app that made this version**, by the address of a record that says what it
-is, such as the [Profile](../kinds/profile.md) of an identity of the app's own. Queries find what an app made by it, and a
-limited key's `allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
+**The app that made this version**, by a URI (§5.2): the address of a record that says what it
+is, such as the [Profile](../kinds/profile.md) of an identity of the app's own, or its website,
+`https://lantern.example/`. Queries find what an app made by it, and a limited key's
+`allow` can require it ([01 §4.1](01-keys.md#41-limited-keys)).
 
 - **It's the app's own claim.** Any app can name any other, so clients MUST NOT
   take it as proof of what made the record.
-- **It says nothing but the address.** An app's name and icon are in the record
-  there. Relays check only that it's a well-formed address (§5.1):
-  what's there may be missing, or of any kind.
+- **What to make of it is up to clients.** One may show the name and icon of what's there, link to
+  it, or ignore it.
+- An app SHOULD give the same URI in all it makes, as URIs compare as strings.
+- It's at most 2,048 characters, in the one form of
+  [03 §5.10](03-definitions.md#510-url). Relays check only that: what's there may
+  be missing, or be anything.
 - An app that edits a record names itself, or nothing: never the app that made
   the version before.
 - **It tells whoever can read the record which apps its author uses.** Apps that
