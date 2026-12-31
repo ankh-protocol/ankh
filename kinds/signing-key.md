@@ -53,6 +53,25 @@ that the key signs.
 | Renew it, retire it or revoke it | A new version, as [01 §7](../spec/01-keys.md#7-changing-and-revoking-keys) says |
 | Change what it may sign | One for another new key, and retire this one |
 
+## After a compromise
+
+Revoke the key with `since`, and relays undo most of what a thief did. To find when it
+began, sort what the key signed, `{"author": …, "key": …}`, by `meta.seq`. If in doubt,
+revoke the key now, and say `since` later.
+
+What `since` doesn't cover is up to the author, with another key:
+
+- **Sign again what should last.** A new version with the same `published` keeps its place
+  in feeds, and links to it. New relays take it, and not the one by the compromised key. Regular
+  records can't be signed again: another key makes another record.
+- **Replace** what the thief edited, and **delete** what they wrote.
+- **Publish anew** what they deleted, with a new `published`, as the old one is refused.
+- **Have deleted files kept again** ([11 §6](../spec/11-files.md#6-deleting)), within 30 days.
+- **Change the encryption key** ([06 §1](../spec/06-encryption.md#1-encryption-keys)) if the device
+  held what opens it.
+- **Schedule again** what was scheduled with the key ([07 §7](../spec/07-relays.md#7-scheduled-records)),
+  and cancel what the thief did.
+
 ## Queries
 
 | Finds | Query |

@@ -562,7 +562,7 @@ test('a record in forms a later version adds is refused as unsupported, not inva
   assert.deepEqual(s.query({ where: { 'body.mentions': web } }), [mentions], 'queried by as any other identity');
 });
 
-test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (01 §8.2)', () => {
+test('after a compromise, another key repairs what it can: it signs again, replaces and deletes (kinds/signing-key.md#after-a-compromise)', () => {
   const laptop = erin.issue(1);
   const revoked = erin.issue(0, { at: 600, edits: erin.issue(0), revoked: 'compromised' });
   const old = ev({ slot: 'kept', at: 10, body: { title: 'Mine' } });
