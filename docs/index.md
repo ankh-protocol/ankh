@@ -242,6 +242,13 @@ And of one that stores files ([11 §1](../spec/11-files.md#1-relays-that-store-f
 | `/files` | The files it keeps for someone | [11 §4](../spec/11-files.md#4-keeping-files-without-sending-them), [11 §5](../spec/11-files.md#5-listing) |
 | `/files/<cid>` | A file | [11 §2](../spec/11-files.md#2-reading), [11 §3](../spec/11-files.md#3-uploading), [11 §6](../spec/11-files.md#6-deleting) |
 
+And of one that's on Nostr too ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
+
+| Name | Is | Defined in |
+| --- | --- | --- |
+| `ankh` | In its NIP-11 document: there's an Ankh relay at the same host | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
+| `nostr` | In its information document: there's a Nostr relay at the same host | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
+
 ## Errors
 
 A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [14 §2.2](../spec/14-signers.md#22-errors).
