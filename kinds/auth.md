@@ -35,8 +35,8 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 
 ## Writing
 
-- **Whoever has one can use it** until it expires, so send it only to URLs under its `url`,
-  over HTTPS.
+- **Whoever has one can use it** until it expires, so send it only to URLs under its `url`
+  ([09 §2](../spec/09-authentication.md#2-the-token)).
 - List in `kinds` only what the app needs, so that a service can't be made to do more with it.
 - **Don't sign in to a relay as the user** unless what's asked for depends on who they are
   ([09 §7.1](../spec/09-authentication.md#71-as-whom)). Reading public records doesn't.

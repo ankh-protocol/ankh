@@ -127,7 +127,7 @@ const VALUES: Record<string, Schema> = {
     title: 'relay URL',
     type: 'string',
     pattern: '^https?://[^/?#@]+/$',
-    description: 'A relay’s URL: an `https` origin and `/`, with nothing after it.',
+    description: 'A relay’s URL: an origin and `/`, with nothing after it. It’s `https`, but for `http` on loopback and at `.onion` addresses.',
     at: '07 §1.1',
   },
   path: {

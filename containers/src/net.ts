@@ -2,7 +2,7 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  currentOf, HOMES_KIND, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, isRelayUrl, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, standardKinds, timestamp, validateRecord, withWork, workFor,
+  currentOf, HOMES_KIND, FILE_OPERATIONS, fileUrl, isForFilesAlone, isLoopback, isObject, isRelayUrl, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, standardKinds, timestamp, validateRecord, withWork, workFor,
   type AnkhRecord, type Bits, type FilesInfo, type KeepState, type Query, type RelayInfo,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
@@ -160,7 +160,7 @@ export async function firstOf<T, R>(from: readonly T[], get: (x: T) => Promise<R
 export async function findHomes(identity: string, relays: readonly string[]): Promise<string[]> {
   const asked = [...new Set(relays)];
   const found = await firstOf(asked, (url) => new Relay(url).at(identity, HOMES_KIND, ''));
-  const homes = Array.isArray(found?.body.relays) ? found.body.relays.filter(isRelayUrl).filter((x) => x.startsWith('https:')) : [];
+  const homes = Array.isArray(found?.body.relays) ? found.body.relays.filter(isRelayUrl).filter((x) => !(x.startsWith('http:') && isLoopback(x))) : [];
   return homes.length ? homes : asked;
 }
 

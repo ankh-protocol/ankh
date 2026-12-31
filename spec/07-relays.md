@@ -1,6 +1,6 @@
 # 07 Relays
 
-A relay is at an HTTPS origin, and stores records, files or both. `POST` records to
+A relay is at an origin, and stores records, files or both. `POST` records to
 it, with the definitions of their kinds, and `GET` queries ([08](08-queries.md)). JSON
 everywhere, but for files, which [14](14-files.md) is about. What
 a relay asks of clients is its own choice ([10](10-policy.md)); what it does isn't (§5).
@@ -16,7 +16,6 @@ app ── publishes a record ──▶ relay ── answers queries ──▶ o
 A **relay's URL** is an origin and a `/`, with nothing after it: `https://example.com/`, or
 `https://example.com:8443/` if its port isn't 443. It's in the one form of a `url`
 ([03 §5.10](03-definitions.md#510-url)), so relays' URLs compare as strings.
-Relays MUST use HTTPS; clients MAY use `http` on loopback.
 
 - **It's what names the relay** wherever something does: homes ([11](11-homes.md)), links
   ([02 §5.3](02-records.md#53-links)), tokens ([09 §1](09-authentication.md#1-the-auth-record))
@@ -24,10 +23,9 @@ Relays MUST use HTTPS; clients MAY use `http` on loopback.
 - An origin has one relay at most, and may have a website or anything else beside it.
 - An app MAY show it as the host alone, and take that from whoever types one.
 
-**The key exchange is post-quantum:** relays MUST support TLS 1.3 with
-`X25519MLKEM768` ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024)), or a
-proxy in front of them does, and clients SHOULD use it. Otherwise what's private
-could be recorded now and read later.
+**Relays MUST use HTTPS,** but for `http` on loopback and at `.onion` addresses, which Tor
+encrypts. The key exchange SHOULD be post-quantum, or what's private could be recorded now
+and read later.
 
 ### 1.2 Endpoints
 
@@ -473,7 +471,7 @@ leads to it.
 
 - **Its Nostr URL is its URL with `wss` for `https`,** whatever its `path`:
   `https://relay.example.com/` is `wss://relay.example.com/`. It
-  MUST be there. On loopback, `ws` stands for `http`.
+  MUST be there. `ws` stands for `http`.
 - **Its information document MUST have a member `nostr`** ([10 §1](10-policy.md#1-relay-information)), an
   object, which may be `{}`. A relay without one isn't on Nostr. Clients MUST ignore members
   of it that they don't know. What its Nostr side does and asks is in its

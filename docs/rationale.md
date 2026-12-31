@@ -1403,7 +1403,7 @@ Rejected:
 - **ML-KEM-768.** Its ciphertexts are 480 bytes shorter and its keys 384, and it takes
   0.36 ms to open. No known attack makes it practical to break. But the
   difference is small, and it's the margin that can't be added later. TLS to relays
-  still has 768 ([07 §1.1](../spec/07-relays.md#11-relay-urls)), as that's what browsers offer.
+  mostly has 768, as that's what browsers offer.
 
 ### One cipher
 
@@ -1688,7 +1688,7 @@ Rejected:
 - A URL with a path, as the relay's name. It needs no `path` in the document, but has all the
   above against it.
 - A bare host as the name, `example.com`. It's shorter by eight characters, but isn't a URL, so
-  it couldn't be in a field of URLs, nor say `http` or a port on loopback without rules of its own.
+  it couldn't be in a field of URLs, nor say `http` or a port without rules of its own.
 - Fixed paths at the root, such as `/records` and `/query`. They'd be in the way of a website's.
 - Everything under `/.well-known/ankh/`. RFC 8615 has that for what's looked up about a site, not
   for the site's own API, and many servers treat it apart, as static files.
@@ -1723,9 +1723,13 @@ Rejected: the binary format in [#13](https://github.com/ankh-protocol/ankh/pull/
 - A query typed by hand, for `curl` say, is a `POST`, which takes any form.
 - Always over TLS, though records are signed: a signature doesn't hide tokens,
   private follows, push secrets or what someone reads, nor show that a revocation was
-  left out. Its key exchange must be post-quantum at the relay, whose operator
-  chooses it, and only should be at the client, as a web app can't choose or see
-  its browser's.
+  left out. But for a `.onion` address, which Tor encrypts to the key that the address is, and
+  for which certificates are hard to get.
+- The key exchange only should be post-quantum, and none is named. What's private in a record is
+  encrypted so already ([06](../spec/06-encryption.md)), a web app can't choose or see its
+  browser's, and the web will move on from today's. Tor's to onion services
+  [isn't yet](https://spec.torproject.org/proposals/355-revisiting-pq.html), so what's read
+  over it, and by whom, could be recorded now and known later.
 - HTTP/2 makes many small requests cheap, so there are no batches.
 - Errors are status plus code ([below](#one-form-of-error)). Paging uses cursors.
   Live queries use SSE.
@@ -2855,8 +2859,8 @@ looks like a browser's push service**
 - The key comes from the P-256 secret and `auth` together, `auth` keying an
   HMAC over the other. Whoever breaks P-256 still lacks 128 random bits, which
   only the app and its relays have.
-- `auth` reaches the relay over TLS, whose key exchange is post-quantum
-  ([07 §1.1](../spec/07-relays.md#11-relay-urls)), so a recording of that doesn't
+- `auth` reaches the relay over TLS. Where its key exchange is post-quantum, as it should be
+  ([07 §1.1](../spec/07-relays.md#11-relay-urls)), a recording of that doesn't
   give it away later.
 - Forging `vapid`'s signatures lets someone send pushes that don't open.
 

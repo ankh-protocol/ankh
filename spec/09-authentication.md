@@ -91,8 +91,8 @@ Authorization: Ankh <token>
 - A token is about 1.7 KB. Services MUST accept headers up to 8 KB.
 
 **It's a bearer token.** Whoever has it can use it until it expires, so a
-client MUST send it only over HTTPS (or to loopback), and only to URLs of
-the origin in its `url`. That goes for redirects too.
+client MUST send it only to URLs of the origin in its `url`, and over `http` only where
+a relay may use that ([07 §1.1](07-relays.md#11-relay-urls)). That goes for redirects too.
 
 **It's also lasting evidence.** `expires` ends its use, not its signature.
 Whoever keeps a token can show anyone that the identity's key signed in to

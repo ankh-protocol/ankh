@@ -383,6 +383,7 @@ const SHA3_CID = later(0x01, 0x55, 0x16, 0x20);
 const jsonCidOf = (bytes: Uint8Array) => 'b' + b32.encode(new Uint8Array([0x01, 0x80, 0x04, 0x12, 0x20, ...H(bytes)]));
 /** A CID of the json codec, SHA-256. */
 /** The relay auth records in the vectors of challenges name (09 §7). */
+const ONION = 'relay7examplerelay7examplerelay7examplerelay7examplerela.onion';
 const VECTOR_RELAY = 'https://relay.example.com/';
 const JSON_CID = later(0x01, 0x80, 0x04, 0x12, 0x20);
 /** A did:web identity, with a port and a path, as DIDs write them: no /. */
@@ -500,6 +501,7 @@ function encodingVectors() {
     link('an address, with a parameter of a kind\'s own', `${essay}?relay=${relay}&at=1m20s`, essay, [relay], { at: '1m20s' }),
     link('a relay, percent-encoded whole', `${essay}?relay=https%3A%2F%2Frelay.example.com%3A8443%2F`, essay, ['https://relay.example.com:8443/']),
     link('relays that aren\'t https origins and /, which are ignored, and one given twice', `${essay}?relay=http://a.example&relay=wss://b.example/&relay=https://c.example&relay=https://d.example/ankh&relay=${relay}&relay=${relay}`, essay, [relay]),
+    link('an onion service, whose http Tor encrypts, and loopback, which is ignored', `${essay}?relay=http://${ONION}/&relay=http://127.0.0.1:8787/`, essay, [`http://${ONION}/`]),
     link('five relays: the first four', `${essay}?${[1, 2, 3, 4, 5].map((n) => `relay=https://r${n}.example/`).join('&')}`, essay, [1, 2, 3, 4].map((n) => `https://r${n}.example/`)),
     link('four relays that are ignored, which don\'t count towards the four', `${essay}?${[1, 2, 3, 4].map((n) => `relay=http://r${n}.example`).join('&')}&relay=${relay}`, essay, [relay]),
     link('a parameter nobody knows, given twice: the first', `${essay}?later=a%2Bb&later=c`, essay, [], { later: 'a+b' }),
@@ -517,6 +519,7 @@ function encodingVectors() {
       toNostr('on Nostr', relay, { nostr: {} }),
       toNostr('with a path, which is Ankh\'s alone, and settings that nobody knows', 'https://example.com/', { path: '/ankh', nostr: { later: 1 } }),
       toNostr('on another port', 'https://relay.example.com:8443/', { nostr: {} }),
+      toNostr('an onion service', `http://${ONION}/`, { nostr: {} }),
       toNostr('not on Nostr', relay, {}),
       toNostr('a URL instead of an object', relay, { nostr: 'wss://other.example/' }),
     ],
@@ -528,7 +531,7 @@ function encodingVectors() {
       toAnkh('in capitals, with the port that it has anyway', 'WSS://Relay.Example.com:443', { ankh: {} }),
       toAnkh('it doesn\'t say', 'wss://relay.example.com/', { supported_nips: [1, 11] }),
       toAnkh('a URL instead of an object', 'wss://relay.example.com/', { ankh: 'https://other.example/' }),
-      toAnkh('without TLS, and not on loopback', 'ws://relay.example.com', { ankh: {} }),
+      toAnkh('without TLS, and not on loopback or an onion service', 'ws://relay.example.com', { ankh: {} }),
       toAnkh('with a query, which no relay\'s URL has', 'wss://relay.example.com/?a=1', { ankh: {} }),
     ],
   };

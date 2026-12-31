@@ -76,11 +76,18 @@ export interface Link {
   parameters: Record<string, string>;
 }
 
-/** 07 §1.1: a relay's URL, an origin and `/`: of `https`, or `http` on loopback. */
+const LOOPBACK = /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/i;
+/** The hosts whose relays may use `http` (07 §1.1). */
+const MAY_USE_HTTP = new RegExp(`${LOOPBACK.source}|\\.onion$`, 'i');
+
+/** Is a URL on this machine, so that it means nothing to anyone elsewhere? */
+export const isLoopback = (url: string): boolean => LOOPBACK.test(new URL(url).hostname);
+
+/** 07 §1.1: a relay's URL, an origin and `/`: of `https`, or `http` on loopback or at a `.onion` address. */
 export function isRelayUrl(x: unknown): x is string {
   if (typeof x !== 'string' || !URL.canParse(x)) return false;
   const { origin, protocol, hostname } = new URL(x);
-  return x === `${origin}/` && (protocol === 'https:' || (protocol === 'http:' && /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/.test(hostname)));
+  return x === `${origin}/` && (protocol === 'https:' || (protocol === 'http:' && MAY_USE_HTTP.test(hostname)));
 }
 
 /** 07 §1.2: what's at a path after a relay's origin. After the `path` in its information document, that's its base URL. */
@@ -89,14 +96,15 @@ export const atRelay = (relay: string, path: string): string => new URL(relay).o
 /** A relay's URL in its one form (07 §1.1), from what someone typed, which may be a host alone. Throws if it can't be one. */
 export function relayUrlFrom(typed: string): string {
   const s = typed.trim();
-  const local = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(?=[:/]|$)/i;
   let u: URL;
   try {
-    u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `${local.test(s) ? 'http' : 'https'}://${s}`);
+    const whole = /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
+    u = new URL(whole ? s : `https://${s}`);
+    if (!whole && MAY_USE_HTTP.test(u.hostname)) u = new URL(`http://${s}`);
   } catch {
     throw new Error('That isn’t a URL. A relay’s is like https://relay.example.com.');
   }
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local.test(u.host))) throw new Error('A relay is at an https URL.');
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && MAY_USE_HTTP.test(u.hostname))) throw new Error('A relay is at an https URL.');
   if (u.href !== `${u.origin}/`) throw new Error(`A relay’s URL ends with its host: ${u.origin}.`);
   return u.href;
 }
@@ -109,7 +117,7 @@ export const linkQuery = (parameters: readonly (readonly [string, string])[]): s
 
 /** 02 §5.3: the relays among a link's parameters that count. */
 export function relaysIn(parameters: URLSearchParams): string[] {
-  const relays = new Set(parameters.getAll('relay').filter((r) => r.startsWith('https:') && isRelayUrl(r)));
+  const relays = new Set(parameters.getAll('relay').filter((r) => isRelayUrl(r) && !(r.startsWith('http:') && isLoopback(r))));
   return [...relays].slice(0, MAX_LINK_RELAYS);
 }
 

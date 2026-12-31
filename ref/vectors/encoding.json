@@ -358,6 +358,16 @@
       "parameters": {}
     },
     {
+      "name": "an onion service, whose http Tor encrypts, and loopback, which is ignored",
+      "valid": true,
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=http://relay7examplerelay7examplerelay7examplerelay7examplerela.onion/&relay=http://127.0.0.1:8787/",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
+      "relays": [
+        "http://relay7examplerelay7examplerelay7examplerelay7examplerela.onion/"
+      ],
+      "parameters": {}
+    },
+    {
       "name": "five relays: the first four",
       "valid": true,
       "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=https://r1.example/&relay=https://r2.example/&relay=https://r3.example/&relay=https://r4.example/&relay=https://r5.example/",
@@ -448,6 +458,15 @@
         "url": "wss://relay.example.com:8443/"
       },
       {
+        "name": "an onion service",
+        "relay": "http://relay7examplerelay7examplerelay7examplerelay7examplerela.onion/",
+        "info": {
+          "path": "",
+          "nostr": {}
+        },
+        "url": "ws://relay7examplerelay7examplerelay7examplerelay7examplerela.onion/"
+      },
+      {
         "name": "not on Nostr",
         "relay": "https://relay.example.com/",
         "info": {
@@ -533,7 +552,7 @@
         "relay": null
       },
       {
-        "name": "without TLS, and not on loopback",
+        "name": "without TLS, and not on loopback or an onion service",
         "url": "ws://relay.example.com",
         "nip11": {
           "ankh": {}

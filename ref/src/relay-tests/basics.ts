@@ -1,5 +1,6 @@
 // What a relay says of itself (10 §1), HTTP (07 §1), and definitions as files (07 §4.1).
 
+import { isRelayUrl } from '../address.ts';
 import { b32, concat, isObject, rawCid } from '../codec.ts';
 import { ERROR_STATUS, percentEncode, queryTarget } from '../http.ts';
 import { INFO_PATH, isBasePath, readInfo } from '../info.ts';
@@ -8,8 +9,6 @@ import { canonicalQuery } from '../codec.ts';
 import type { Test } from './index.ts';
 import { K } from './kinds.ts';
 import { equal, Fail, gzipOf, header, jsonBytes, must, random, refused, said, Skip, status, zstdOf, type Answer, type Tester } from './tester.ts';
-
-const LOOPBACK = /^http:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\])([:/]|$)/;
 
 /** Can `fetch` here say which encodings it takes? In a browser it can't. */
 const setsEncoding = () => new Request('https://example.com', { headers: { 'Accept-Encoding': 'gzip' } }).headers.has('accept-encoding');
@@ -37,7 +36,7 @@ export const about: Test[] = [
     for (const m of ['icon', 'contact', 'terms']) must(!(m in a.json!) || isUrl(a.json![m]), `GET ${INFO_PATH}: ${m} isn’t a URL in its one form.`);
   }],
   ['07 §1.1', 'Is at an https URL', async (t) => {
-    if (LOOPBACK.test(t.url)) throw new Skip('It’s on this computer, where http will do.');
+    if (t.url.startsWith('http:') && isRelayUrl(t.url)) throw new Skip('It’s on this computer or an onion service, where http will do.');
     must(t.url.startsWith('https://'), `${t.url} isn’t https.`);
   }],
 ];
