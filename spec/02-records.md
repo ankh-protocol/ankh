@@ -446,11 +446,11 @@ for `sort` and `fields`, never in a condition ([08 §3](08-queries.md#3-full-tex
 
 ### 4.8 A relay's own
 
-Relays may add their own, named as body members are (§3) and listed in `/info`
-with their types ([10 §1](10-policy.md#1-relay-information)). A path the relay
+Relays may add their own, named as body members are (§3) and listed in their
+information documents with their types ([10 §1](10-policy.md#1-relay-information)). A path the relay
 doesn't give is `unsupported`.
 
-**This is how a relay ranks.** Queries can sort by a field that `/info` marks with
+**This is how a relay ranks.** Queries can sort by a field that the document marks with
 `sort`. Here, posts on a topic, by how popular one relay thinks they are:
 
 ```json query
@@ -543,8 +543,8 @@ ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com
   ([URL Standard](https://url.spec.whatwg.org/#application/x-www-form-urlencoded)),
   so `+`, `&`, `%` and `#` in a value are percent-encoded. Of one given more than once, the
   first counts, but for `relay`. Those a client doesn't know are ignored, as is any fragment.
-- **`relay`** is a relay's base URL ([07 §1.1](07-relays.md#11-relay-urls)), and may be given
-  up to 4 times, the first to try first. Clients MUST ignore any that isn't a base URL or that
+- **`relay`** is a relay's URL ([07 §1.1](07-relays.md#11-relay-urls)), and may be given
+  up to 4 times, the first to try first. Clients MUST ignore any that isn't a relay's URL or that
   was given before, and then any after the first four that are left.
   They SHOULD be homes of the author or person ([11](11-homes.md)).
 - **They are hints.** A client checks what it gets from them as from any relay, and MUST NOT

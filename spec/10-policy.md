@@ -1,7 +1,7 @@
 # 10 Relay policy
 
 What a relay may choose: whom it lets in, which records it takes,
-what it asks for them, how long it keeps them, and its limits. `/info` says
+what it asks for them, how long it keeps them, and its limits. Its information document says
 it beforehand, in the filters queries use. **Challenges** ask for work, or
 whatever a page can ask for, from identities rather than addresses.
 
@@ -14,11 +14,13 @@ record ──▶ relay’s rules ── taken ──▶ kept
 
 Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports), but for one that
 stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
-`GET /info` says what else it does, and what it asks. All of it is optional:
-`{}` is a relay that takes every record, from anyone, for free.
+Its **information document**, at `/.well-known/ankh` ([07 §1.2](07-relays.md#12-endpoints)),
+says where its endpoints are, what else it does, and what it asks. All but `path` is optional:
+`{"path": ""}` is a relay that takes every record, from anyone, for free.
 
 ```json info
 {
+  "path": "/ankh",
   "name": "Example Relay",
   "description": "A relay for examples.",
   "icon": "https://relay.example.com/icon.png",
@@ -43,6 +45,7 @@ stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
 
 | Member | Meaning | Absent |
 | --- | --- | --- |
+| `path` | Where its endpoints are, after its URL ([07 §1.2](07-relays.md#12-endpoints)) | required |
 | `name`, `description`, `icon` | For people. `icon` is an image's URL | |
 | `operator` | The identity of who runs it | |
 | `contact`, `terms` | URLs: how to reach them, and the relay's rules in words | |
@@ -74,16 +77,16 @@ stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
   which says that the relay stores files, and which
   ([14 §7](14-files.md#7-what-it-says-of-itself)). `live` says that it has live channels
   ([15 §2](15-live.md#2-channels)), and `nostr` that it's a
-  Nostr relay too, at the same URL
+  Nostr relay too, at the same host
   ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)).
 - **What a relay is for is in `publish` and `files`**, and there's no other member for it:
-  `{}` stores records alone, `{"files": {}}` files as well, and one for files alone has
+  one with neither stores records alone, one with `files` stores files as well, and one for files alone has
   a `publish` that takes only key records.
 - It's the same for everyone who asks, and MUST NOT give away what a relay
   hides, such as records with readers ([08 §12](08-queries.md#12-readers)).
 - It's for clients to know beforehand. The answer to a request is what
   counts: a relay may ask more or less of some (§4). A client that gets a
-  refusal it didn't expect SHOULD fetch `/info` again.
+  refusal it didn't expect SHOULD fetch the document again.
 
 ### 1.1 Which records it takes
 

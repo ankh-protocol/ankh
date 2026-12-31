@@ -2,7 +2,7 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
+  currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, isRelayUrl, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
   type Account, type AnkhRecord, type Bits, type FilesInfo, type KeepState, type Query, type RelayInfo,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
@@ -15,9 +15,6 @@ const MAX_ANSWER = 16_777_216;
 const TOKEN_MS = 8 * 60_000;
 
 export type Say = (line: string) => void;
-
-/** Is this the base URL of a relay (07 §1.1)? */
-export const isHttps = (x: unknown): x is string => typeof x === 'string' && x.startsWith('https://') && URL.canParse(x) && !/[?#]|\/$/.test(x);
 
 /** When an edit of a record is made: now, but after what it replaces. */
 export const later = (than?: AnkhRecord) => timestamp(Math.max(Date.now(), than ? Date.parse(than.updated!) + 1 : 0));
@@ -58,11 +55,23 @@ export const reasonOf = (e: unknown): string => {
   return cause instanceof Error && cause.message ? cause.message : message;
 };
 
+const clients = new Map<string, RelayClient>();
+
+/** The one client for a relay, which knows where its endpoints are once it has asked (07 §1.2). */
+function clientOf(url: string): RelayClient {
+  const client = clients.get(url) ?? new RelayClient(url, bounded);
+  clients.set(url, client);
+  return client;
+}
+
+/** The URL that a relay's files are at, for `mirrors`. */
+export const mirrorAt = async (url: string): Promise<string> => `${await clientOf(url).base()}/files/{cid}`;
+
 const infos = new Map<string, ReturnType<RelayClient['info']>>();
 
 /** What a relay says of itself (10 §1), asked once. */
 function infoOf(url: string): ReturnType<RelayClient['info']> {
-  const info = infos.get(url) ?? new RelayClient(url, bounded).info();
+  const info = infos.get(url) ?? clientOf(url).info();
   infos.set(url, info);
   info.catch(() => infos.delete(url));
   return info;
@@ -76,7 +85,7 @@ const keys = new Map<string, AnkhRecord>();
 export class Relay {
   private readonly client: RelayClient;
   constructor(url: string) {
-    this.client = new RelayClient(url, bounded);
+    this.client = clientOf(url);
   }
 
   /** The records that match, the page's and those included with it, but for any that aren't valid. */
@@ -122,7 +131,7 @@ export class Relay {
 
   /** The work that some relays say they ask of a record. */
   static work(urls: readonly string[]): Work {
-    return (record) => workFor(record, urls.map((url) => new RelayClient(url, bounded)), standardKinds);
+    return (record) => workFor(record, urls.map(clientOf), standardKinds);
   }
 }
 
@@ -151,7 +160,7 @@ export async function firstOf<T, R>(from: readonly T[], get: (x: T) => Promise<R
 export async function findHomes(identity: string, relays: readonly string[]): Promise<string[]> {
   const asked = [...new Set(relays)];
   const found = await firstOf(asked, (url) => new Relay(url).at(identity, HOMES_KIND, ''));
-  const homes = Array.isArray(found?.body.relays) ? found.body.relays.filter(isHttps) : [];
+  const homes = Array.isArray(found?.body.relays) ? found.body.relays.filter(isRelayUrl).filter((x) => x.startsWith('https:')) : [];
   return homes.length ? homes : asked;
 }
 
@@ -209,7 +218,7 @@ export async function publishToHomes(homes: readonly string[], record: AnkhRecor
 
 /** A relay to upload files to. */
 export class FileRelay {
-  /** Its base URL. */
+  /** Its URL (07 §1.1). */
   readonly url: string;
   private readonly signer: Signs;
   private token?: { header: string; until: number };
@@ -236,7 +245,7 @@ export class FileRelay {
     for (let tries = 0; ; tries++) {
       if (!this.token || this.token.until < Date.now()) this.token = { header: await this.signer.token(this.url, [FILE_OPERATIONS.upload], this.bits), until: Date.now() + TOKEN_MS };
       try {
-        return await ask(this.url + path, { ...init, headers: { ...init.headers, Authorization: this.token.header } });
+        return await ask((await clientOf(this.url).base()) + path, { ...init, headers: { ...init.headers, Authorization: this.token.header } });
       } catch (e) {
         if (!(e instanceof RelayError) || tries === 3) throw e;
         const bits = e.work();

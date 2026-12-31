@@ -29,7 +29,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `url` | URL | yes | The service's base URL, in the form of a relay's ([07 §1.1](../spec/07-relays.md#11-relay-urls)) |
+| `url` | URL | yes | The service's URL, an origin in the form of a relay's ([07 §1.1](../spec/07-relays.md#11-relay-urls)) |
 | `kinds` | `array` of `cid` | no | The operations it's for, up to 32, each by its kind ([09 §8](../spec/09-authentication.md#8-operations)). Without it, all of them |
 | `request` | `object` | no | The one request it's for, by its method, target and body ([09 §4](../spec/09-authentication.md#4-one-request)). Without it, any to the service |
 

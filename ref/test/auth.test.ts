@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isUnder, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
+import { authenticateHeader, authHeader, authToken, bindRequest, checkAuth, checkBoundBody, checkToken, createAuth, isOf, operationKind, parseAuthToken, RELAY_OPERATIONS, ServiceKeys } from '../src/auth.ts';
 import { cidOf } from '../src/codec.ts';
 import { ALL_DEFINITIONS, kindOf, PROFILE_KIND } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
@@ -82,7 +82,7 @@ test('a token is the whole record, and only of the kind auth (09 §2, §3)', () 
 
 test('any service checks a token with the key records it finds, and one bound to a request for that alone (09 §3, §4)', () => {
   const now = T0 + 1_000_000;
-  const url = 'https://api.example.com/v1';
+  const url = 'https://api.example.com';
   const body = new TextEncoder().encode('{"amount":5}');
   const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url, now, request: bindRequest('POST', '/transfers', body) });
   const check = (method: string, target: string, keys: unknown[] = [gus.issue(0)]) => checkToken(authHeader(auth), { url, now, request: { method, target }, keyRecords: () => keys })!;
@@ -153,7 +153,7 @@ test('a service takes key records itself, revocations among them, and goes by th
 
 test('what a refusal says, and which URLs a client may send a token to (09 §2, §5)', () => {
   assert.equal(authenticateHeader({ url: 'https://api.example.com', keys: 'https://api.example.com/ankh', bind: 'request' }), 'Ankh url="https://api.example.com", keys="https://api.example.com/ankh", bind="request"');
-  const url = 'https://example.com/api';
-  for (const u of [url, `${url}/x`, `${url}?x`]) assert.ok(isUnder(u, url), u);
-  for (const u of ['https://example.com/apis', 'https://example.com', 'https://example.com.evil.example/api', 'http://example.com/api/x']) assert.ok(!isUnder(u, url), u);
+  const url = 'https://example.com';
+  for (const u of [url, `${url}/x`, `${url}?x`, `${url}:443/`]) assert.ok(isOf(u, url), u);
+  for (const u of ['https://example.com.evil.example/x', 'https://example.com@evil.example', 'https://example.com:8443', 'http://example.com/x', '/x']) assert.ok(!isOf(u, url), u);
 });

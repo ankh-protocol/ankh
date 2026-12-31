@@ -19,7 +19,7 @@ export const MAX_KEEP = 1_000;
 /** The least that the largest file a relay takes may be, and what it is if it doesn't say (14 §7). */
 export const MIN_FILE_LIMIT = 16_777_216;
 
-/** What a relay says in `/info` of the files it takes, as `files` (14 §7). */
+/** What a relay says of the files it takes, as `files` in its information document (14 §7). */
 export interface FilesInfo {
   maxBytes?: number;
   types?: string[];
@@ -88,7 +88,7 @@ export function typeOfBytes(start: Uint8Array): string {
   return STARTS.find(([pattern]) => pattern.test(text))?.[1] ?? 'application/octet-stream';
 }
 
-/** Where the relay at a base URL has a file (14 §1). */
+/** Where the relay with a base URL (07 §1.2) has a file (14 §1). */
 export const fileAt = (base: string, cid: string): string => `${base}/files/${cid}`;
 
 /** Check the CID that names a file, all that its URL has after `/files/`: `unsupported` if it's only well-formed (14 §1). */
@@ -120,12 +120,12 @@ export function readKeepRequest(body: unknown, o: { loopback?: boolean } = {}): 
   return body as unknown as KeepRequest;
 }
 
-/** Does a relay whose `/info` has this take files of a type (14 §7)? */
+/** Does a relay that says this of itself take files of a type (14 §7)? */
 export function takesType(info: FilesInfo, type: string): boolean {
   return info.types === undefined || info.types.some((t) => t === type || (t.endsWith('/*') && type.startsWith(t.slice(0, -1))));
 }
 
-/** Check a relay's `files` in `/info` (14 §7). Members it doesn't know are ignored. Throws `invalid:`. */
+/** Check a relay's `files` (14 §7). Members it doesn't know are ignored. Throws `invalid:`. */
 export function checkFilesInfo(x: unknown): FilesInfo {
   if (!isObject(x)) fail('invalid', 'files is an object');
   if ('maxBytes' in x && !(isCount(x.maxBytes) && x.maxBytes >= MIN_FILE_LIMIT)) fail('invalid', `files: maxBytes is at least ${MIN_FILE_LIMIT}`);

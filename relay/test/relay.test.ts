@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { type ErrorBody, CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, SIGNING_KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { type ErrorBody, CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, INFO_PATH, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, SIGNING_KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -89,7 +89,7 @@ const ids = (es: { id: string }[]) => es.map((e) => e.id);
 test('the information document, CORS, preflights, and endpoints that aren\'t there', async () => {
   const r = await start({ people: [] });
   try {
-    const info = await r.call('/info');
+    const info = await r.call(INFO_PATH);
     assert.equal(info.status, 200);
     assert.equal(info.headers.get('access-control-allow-origin'), '*');
     assert.equal(readInfo(info.body).limits.maxLimit, 500);
@@ -112,19 +112,20 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
   }
 });
 
-test('every answer links to its schema, which the relay serves, and /info to its OpenAPI document (07 §1.7)', async () => {
+test('every answer links to its schema, which the relay serves, and its information document to its OpenAPI one (07 §1.7)', async () => {
   const port = await freePort();
-  // Its base URL has a path, which the links have too.
-  const url = `http://127.0.0.1:${port}/ankh`;
-  const relay = createRelay({ port, url, database: ':memory:' }, () => NOW);
+  // Its endpoints are at a path, which the links have too.
+  const url = `http://127.0.0.1:${port}`;
+  const base = `${url}/ankh`;
+  const relay = createRelay({ port, url, path: '/ankh', database: ':memory:' }, () => NOW);
   await relay.listen();
   try {
     const get = async (path: string, init?: RequestInit) => {
-      const res = await fetch(url + path, init);
+      const res = await fetch((path === INFO_PATH ? url : base) + path, init);
       return { status: res.status, headers: res.headers, body: JSON.parse((await res.text()) || 'null') };
     };
     for (const [path, status, schema] of [
-      ['/info', 200, 'info'],
+      [INFO_PATH, 200, 'info'],
       [queryTarget('/query', { where: {} }), 200, 'page'],
       [queryTarget('/count', { where: {} }), 200, 'count'],
       [queryTarget('/count', { where: { kind: { $in: [K.statement, K.essay] } }, by: 'kind' }), 200, 'count'],
@@ -144,18 +145,23 @@ test('every answer links to its schema, which the relay serves, and /info to its
       assert.equal(served.headers.get('link'), null);
       assert.ok(schemaAt(served.body, at!)(answer.body), path);
     }
-    const info = await get('/info');
+    const info = await get(INFO_PATH);
     assert.equal(info.headers.get('link'), '</ankh/ankh.schema.json#/$defs/info>; rel="describedby", </ankh/openapi.json>; rel="service-desc"');
-    assert.equal((await get('/info', { method: 'HEAD' })).headers.get('link'), info.headers.get('link'));
+    assert.equal((await get(INFO_PATH, { method: 'HEAD' })).headers.get('link'), info.headers.get('link'));
     const api = await get('/openapi.json');
-    assert.deepEqual(api.body.servers, [{ url }]);
+    assert.deepEqual(api.body.servers, [{ url: base }]);
+    assert.deepEqual(api.body.paths[INFO_PATH].servers, [{ url }]);
+    // Nothing else of it is outside that path, nor that inside it.
+    for (const at of ['/', '/ankhx', '/query', '/ankh.schema.json', `/ankh${INFO_PATH}`]) assert.equal((await fetch(url + at)).status, 404, at);
+    assert.equal((await fetch(base)).status, 200);
+    assert.equal((await get(INFO_PATH, { method: 'POST' })).status, 405);
     assert.ok(api.body.paths['/query']);
     assert.equal(api.body.components.schemas.info.externalDocs.url, 'https://ankh.social/spec/10-policy/#1-relay-information');
     assert.equal((await get('/schema.json')).status, 404);
     assert.equal((await get('/ankh.schema.json', { method: 'POST' })).status, 405);
     // What isn't one whole JSON body has no link.
-    assert.equal((await fetch(`${url}/files/${SIGNING_KEY_KIND}`, { headers: { Range: 'bytes=0-9' } })).headers.get('link'), null);
-    const stream = await fetch(url + queryTarget('/query', { where: {} }), { headers: { Accept: 'text/event-stream' } });
+    assert.equal((await fetch(`${base}/files/${SIGNING_KEY_KIND}`, { headers: { Range: 'bytes=0-9' } })).headers.get('link'), null);
+    const stream = await fetch(base + queryTarget('/query', { where: {} }), { headers: { Accept: 'text/event-stream' } });
     assert.equal(stream.headers.get('link'), null);
     await stream.body!.cancel();
   } finally {
@@ -454,11 +460,11 @@ test('a relay whose reads need authentication takes key records without it (07 �
   }
 });
 
-test('rules for records, whose lists of who is let in /info keeps to itself; and a query over maxQueryBytes (10 §1)', async () => {
+test('rules for records, whose lists of who is let in are kept from the rest; and a query over maxQueryBytes (10 §1)', async () => {
   const publish = [{ where: { kind: SIGNING_KEY_KIND } }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000 }, { where: { kind: K.statement }, authors: [kim.identity], maxBytes: 4_000, keep: 30 }];
   const r = await start({ people: [kim, lev], config: { publish, auth: { identities: [kim.identity] }, limits: { maxQueryBytes: 1_000 } as never } });
   try {
-    const info = await r.call('/info', { unchecked: true }); // Its maxQueryBytes is less than one may be.
+    const info = await r.call(INFO_PATH, { unchecked: true }); // Its maxQueryBytes is less than one may be.
     assert.deepEqual(info.body.publish, [{ where: { kind: SIGNING_KEY_KIND }, history: 'forever' }, { where: { kind: K.statement, 'body.topics': 'long' }, maxBytes: 300_000, history: 'forever' }, { where: { kind: K.statement }, restricted: true, maxBytes: 4_000, keep: 30, history: 'forever' }]);
     assert.deepEqual(info.body.auth, { work: { hashwx: 0 }, restricted: true });
     assert.ok(!JSON.stringify(info.body).includes(kim.identity));
@@ -585,7 +591,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
   const r = client(relay, url);
   const auth = (who: TestIdentity, hashwx = 0) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now, bits: { hashwx } })) });
   try {
-    const info = await r.call('/info');
+    const info = await r.call(INFO_PATH);
     assert.deepEqual(info.body.auth, { work: { hashwx: 10 } });
     // Each identity made from this address costs a bit more than the last.
     assert.equal((await r.publish(kim.issue(0))).status, 201);
@@ -951,7 +957,7 @@ test('a relay doesn\'t start with a limit under the least (10 §1.2)', () => {
   for (const maxLimit of [99, 100.5, '100', null]) assert.throws(() => load({ maxLimit }), /maxLimit is at least 100/);
 });
 
-test('a relay beside a Nostr relay says so, and that what is at its base URL goes by Accept (07 §5.2)', async () => {
+test('a relay beside a Nostr relay says so, and that what is at its URL goes by Accept (07 §5.2)', async () => {
   const file = join(dir, 'config.json');
   const load = (nostr: unknown) => {
     writeFileSync(file, JSON.stringify({ nostr }));
@@ -960,7 +966,7 @@ test('a relay beside a Nostr relay says so, and that what is at its base URL goe
   for (const wrong of [true, null, 'wss://relay.example.com']) assert.throws(() => load(wrong), /nostr is an object/);
   const r = await start({ people: [], config: { nostr: load({}).nostr! } });
   try {
-    assert.deepEqual(readInfo((await r.call('/info')).body).nostr, {});
+    assert.deepEqual(readInfo((await r.call(INFO_PATH)).body).nostr, {});
     const page = await fetch(r.url);
     assert.equal(page.status, 200);
     assert.equal(page.headers.get('vary'), 'Accept');
@@ -1005,7 +1011,7 @@ test('by default it asks 8 bits of work, of records and of requests, whatever el
   await relay.listen();
   const r = client(relay, url);
   try {
-    const info = readInfo((await r.call('/info')).body);
+    const info = readInfo((await r.call(INFO_PATH)).body);
     assert.deepEqual(info.auth, { work: { hashwx: 8 }, read: true });
     assert.deepEqual(info.publish.map((rule) => rule.work), [{ hashwx: 8 }]);
     const signer = kim.signing(0);

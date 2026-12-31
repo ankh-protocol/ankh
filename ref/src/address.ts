@@ -76,11 +76,11 @@ export interface Link {
   parameters: Record<string, string>;
 }
 
-/** 07 §1.1: is this an `https` base URL, as the URL Standard serializes it, without a `/` at its end? */
-function isRelayUrl(s: string): boolean {
-  if (!s.startsWith('https://') || /[?#]/.test(s) || s.endsWith('/') || !URL.canParse(s)) return false;
-  const { href, username, password } = new URL(s);
-  return !username && !password && (href === s || href === `${s}/`);
+/** 07 §1.1: a relay's URL, an origin alone: of `https`, or `http` on loopback. */
+export function isRelayUrl(x: unknown): x is string {
+  if (typeof x !== 'string' || !URL.canParse(x)) return false;
+  const { origin, protocol, hostname } = new URL(x);
+  return x === origin && (protocol === 'https:' || (protocol === 'http:' && /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/.test(hostname)));
 }
 
 /** What a parameter's value may have as it is: what a query may (RFC 3986 §3.4), but for what separates parameters, and `+`, which some read as a space. */
@@ -106,7 +106,7 @@ export function parseLink(s: unknown): Link | undefined {
   const parameters = new Map<string, string>();
   for (const [name, value] of new URLSearchParams(at < 0 ? '' : before.slice(at))) {
     if (name === 'relay') {
-      if (relays.size < MAX_LINK_RELAYS && isRelayUrl(value)) relays.add(value);
+      if (relays.size < MAX_LINK_RELAYS && value.startsWith('https:') && isRelayUrl(value)) relays.add(value);
     } else if (!parameters.has(name)) parameters.set(name, value);
   }
   return { uri, relays: [...relays], parameters: Object.fromEntries(parameters) };

@@ -124,9 +124,9 @@ way to look it up that no one runs, such as a hash table shared by relays?
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
 - **Large layers** of a [Container image](../kinds/container-image.md#pushing) are one file
-  each, so they need a relay that takes them, and `/info` is the only way to find out.
+  each, so they need a relay that takes them, and its information document is the only way to find out.
 - Who pays: a relay may ask for a challenge
-  ([10 §2](../spec/10-policy.md#2-challenges)), but `/info` can't say what storage
+  ([10 §2](../spec/10-policy.md#2-challenges)), but its information document can't say what storage
   costs before that.
 
 ### Container images

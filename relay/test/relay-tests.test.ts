@@ -21,8 +21,8 @@ test('what isn’t a relay is told at once', async () => {
 });
 
 test('a relay’s URL, from what someone types', () => {
-  for (const [typed, url] of [['relay.example.com', 'https://relay.example.com'], [' https://Relay.example.com/ankh/ ', 'https://relay.example.com/ankh'], ['localhost:8080', 'http://localhost:8080'], ['http://127.0.0.1:1/x', 'http://127.0.0.1:1/x']]) assert.equal(relayUrlFrom(typed!), url);
-  for (const bad of ['', 'http://relay.example.com', 'wss://relay.example.com', 'https://relay.example.com/?x', 'https://a@relay.example.com', 'http://localhost.example.com']) assert.throws(() => relayUrlFrom(bad), bad);
+  for (const [typed, url] of [['relay.example.com', 'https://relay.example.com'], [' https://Relay.example.com/ ', 'https://relay.example.com'], ['localhost:8080', 'http://localhost:8080'], ['http://127.0.0.1:1', 'http://127.0.0.1:1']]) assert.equal(relayUrlFrom(typed!), url);
+  for (const bad of ['', 'http://relay.example.com', 'wss://relay.example.com', 'https://relay.example.com/?x', 'https://relay.example.com/ankh', 'https://a@relay.example.com', 'http://localhost.example.com']) assert.throws(() => relayUrlFrom(bad), bad);
 });
 
 test('each test is about a section that there is', () => {

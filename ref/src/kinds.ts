@@ -1372,7 +1372,7 @@ export const standardKinds: KindLookup = kinds();
 /**
  * 03 §5.10: a URL in its one form, or undefined if it isn't an absolute one: as
  * the WHATWG URL Standard serializes it, but with no `/` after an origin alone,
- * as relays' base URLs are written (07 §1.1).
+ * as relays' URLs are written (07 §1.1).
  */
 export function urlForm(x: string): string | undefined {
   // Without a base, the URL Standard parses only absolute URLs, which have a scheme.

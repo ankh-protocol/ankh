@@ -46,7 +46,7 @@ does the rest. [Direct messages](../docs/messages.md) goes through it step by st
 | --- | --- | --- | --- |
 | `secret` | `base64url` | yes | 32 random bytes, which open the room ([below](#the-secret)) |
 | `members` | `array` of `identity` | yes | Everyone in it, its author too, in the order of their characters' code points |
-| `relays` | `array` of `url` | yes | Base URLs ([07 §1.1](../spec/07-relays.md#11-relay-urls)) of the 1–3 relays that keep it. Each holds all of it |
+| `relays` | `array` of `url` | yes | URLs ([07 §1.1](../spec/07-relays.md#11-relay-urls)) of the 1–3 relays that keep it. Each holds all of it |
 | `name` | `string` | no | What a group is called |
 | `avatar` | `avatar` | no | A group's picture, encrypted ([Media and emoji](media.md)) |
 

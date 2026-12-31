@@ -62,7 +62,7 @@ function identity(text: string): Part[] | undefined {
 
 /** What a link's parameters say (02 §5.3), and those of a kind's own. */
 const LINK_PARAMETERS: Record<string, [string, string]> = {
-  relay: ['A relay to find it on, by its base URL. There may be up to four.', '02 §5.3'],
+  relay: ['A relay to find it on, by its URL. There may be up to four.', '02 §5.3'],
   path: ['Which page of the site.', 'kinds/site.md#links'],
 };
 
@@ -124,7 +124,7 @@ function pairing(text: string): Part[] | undefined {
   if (!m) return undefined;
   const [, protocol, id, query] = m as unknown as [string, string, string, string];
   const PARAMETERS: Record<string, string> = {
-    relay: 'A relay the connection is on, by its base URL. There may be several.',
+    relay: 'A relay the connection is on, by its URL. There may be several.',
     secret: '32 random bytes that show the other side has seen this URI. Good once.',
   };
   return [

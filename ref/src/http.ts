@@ -82,7 +82,7 @@ const CURSOR = /^[A-Za-z0-9._~-]+$/;
  * The one request target for a query (08 §1): its canonical form,
  * percent-encoded, in `q`, and the cursor of the page wanted, if any, in
  * `after`. `path` is the endpoint's, as `/query` or `/count`, after the
- * relay's base URL.
+ * relay's base URL (07 §1.2).
  */
 export function queryTarget(path: string, query: unknown, after?: string): string {
   if (after !== undefined && !CURSOR.test(after)) fail('invalid', 'a cursor is made of unreserved characters');

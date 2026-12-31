@@ -7,9 +7,10 @@
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
+import { isRelayUrl } from './address.ts';
 import { createSigningKey, isIdentity, KEM_SEED_LENGTH, kemKeyPair, keySlot, ROOT_SEED_LENGTH, signer, type KemKeyPair, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, b64u, canonical, concat, encodeSlot, fail, isObject, parseJson, timestamp, utf8 } from './codec.ts';
-import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND, urlForm } from './kinds.ts';
+import { CONNECTION_MESSAGE_KIND, CONNECTION_REQUEST_KIND, ENCRYPTION_KEY_KIND } from './kinds.ts';
 import { createKeyRecord, createRecord, type AnkhRecord, type Body } from './record.ts';
 import { box, padded, sealShared, unbox, unpadded, unsealShared } from './sealed.ts';
 
@@ -84,14 +85,6 @@ export interface Pairing {
   secret: string;
 }
 
-/** 07 §1.1: a relay's base URL that a client may use: `https`, or `http` on loopback. */
-export function isRelayUrl(x: unknown): x is string {
-  if (typeof x !== 'string' || urlForm(x) !== x || x.endsWith('/')) return false;
-  const u = new URL(x);
-  if (u.username || u.password || x.includes('?') || x.includes('#')) return false;
-  return u.protocol === 'https:' || (u.protocol === 'http:' && /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/.test(u.hostname));
-}
-
 export function formatPairing({ protocol, identity, relays, secret }: Pairing): string {
   const parameters = [...relays.map((r) => `relay=${encodeSlot(r)}`), `secret=${secret}`];
   return `ankh+${protocol}:${identity}?${parameters.join('&')}`;
@@ -115,7 +108,7 @@ export function parsePairing(uri: string): Pairing {
   const values = (name: string) =>
     search.split('&').flatMap((p) => (p.startsWith(`${name}=`) ? [percentDecode(p.slice(name.length + 1))] : []));
   const relays = [...new Set(values('relay'))];
-  if (relays.length === 0 || !relays.every(isRelayUrl)) fail('invalid', 'the pairing link has no relay, or one that isn\'t a base URL');
+  if (relays.length === 0 || !relays.every(isRelayUrl)) fail('invalid', 'the pairing link has no relay, or one whose URL isn\'t a relay\'s');
   const secret = values('secret')[0] ?? fail('invalid', 'the pairing link has no secret');
   secretBytes(secret);
   return { protocol, identity, relays, secret };

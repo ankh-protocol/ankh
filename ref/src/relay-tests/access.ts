@@ -78,10 +78,10 @@ export const tokens: Test[] = [
   ['09 §4', 'Takes a token bound to a request for that request, and for no other', async (t) => {
     queries(t);
     const { ann } = await t.people();
-    status(await mine(t, t.token(ann, { request: bindRequest('GET', '/scheduled') })), 200);
-    for (const [method, target] of [['GET', '/push'], ['DELETE', '/scheduled']] as const) refused(await mine(t, t.token(ann, { request: bindRequest(method, target) })), 'auth-required');
+    status(await mine(t, t.token(ann, { request: bindRequest('GET', `${t.info!.path}/scheduled`) })), 200);
+    for (const [method, target] of [['GET', '/push'], ['DELETE', '/scheduled']] as const) refused(await mine(t, t.token(ann, { request: bindRequest(method, t.info!.path + target) })), 'auth-required');
     const [body, other] = [5, 6].map((limit) => jsonBytes({ where: { kind: K.entry }, limit }));
-    const send = (signed: Uint8Array) => t.call('POST', '/query', { body, headers: { 'Content-Type': 'application/json' }, auth: t.token(ann, { request: bindRequest('POST', '/query', signed) }) });
+    const send = (signed: Uint8Array) => t.call('POST', '/query', { body, headers: { 'Content-Type': 'application/json' }, auth: t.token(ann, { request: bindRequest('POST', `${t.info!.path}/query`, signed) }) });
     status(await send(body!), 200);
     refused(await send(other!), 'auth-required');
   }],
@@ -154,7 +154,7 @@ export const scheduling: Test[] = [
     const a = status(await schedule(t, ann, e), 201);
     equal(a.json, { id: e.id }, `${a.line}: the answer`);
     const at = `/scheduled/${e.id}`;
-    equal(a.headers.get('location'), t.url + at, `${a.line}: Location`);
+    equal(a.headers.get('location'), t.base + at, `${a.line}: Location`);
     noStore(a);
     equal(status(await schedule(t, ann, e), 200).json!.duplicate, true, 'duplicate, for one that was scheduled before,');
     const list = status(await t.call('GET', '/scheduled', { as: ann }), 200);
@@ -293,7 +293,7 @@ export const files: Test[] = [
     refused(await t.call('GET', at), 'not-found');
     const a = status(await put(), 201);
     try {
-      equal(a.headers.get('location'), t.url + at, `${a.line}: Location`);
+      equal(a.headers.get('location'), t.base + at, `${a.line}: Location`);
       equal({ cid: a.json!.cid, size: a.json!.size }, { cid, size: file.length }, `${a.line}: the answer`);
       status(await put(), 200);
       const got = status(await t.call('GET', at), 200);
@@ -380,7 +380,7 @@ function hasLive(t: Tester): void {
 
 /** What comes by a connection, in order. */
 async function connected(t: Tester) {
-  const carrier = await connect(t.url);
+  const carrier = await connect(t.base);
   const got: Uint8Array[] = [];
   let wake = () => {};
   carrier.onmessage = (m) => {

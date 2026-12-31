@@ -124,10 +124,10 @@ const VALUES: Record<string, Schema> = {
     at: '05 §3',
   },
   'relay-url': {
-    title: 'base URL',
+    title: 'relay URL',
     type: 'string',
-    pattern: '^https?://',
-    description: 'A base URL: `https`, in one form, with no user info, query, fragment or `/` at the end.',
+    pattern: '^https?://[^/?#@]+$',
+    description: 'A relay’s URL: an `https` origin in its one form, with nothing after it.',
     at: '07 §1.1',
   },
   path: {
@@ -191,7 +191,7 @@ const RECORDS: Record<string, Schema> = {
         'deletes?': say(list(str), 'What it deletes: ids, addresses and identities.', '02 §4.6'),
         'score?': say(int, 'How well it matches a text search, on this relay.', '02 §4.7'),
       },
-      { additionalProperties: { type: ['string', 'integer', 'boolean', 'array'], description: 'A field of the relay’s own, which its `/info` describes.', at: '10 §1' } },
+      { additionalProperties: { type: ['string', 'integer', 'boolean', 'array'], description: 'A field of the relay’s own, which its information document describes.', at: '10 §1' } },
     ),
     description: 'What this relay knows about the record. Nobody signed it.',
     at: '02 §4',
@@ -656,6 +656,7 @@ const RELAYS: Record<string, Schema> = {
     title: 'Relay information',
     ...obj(
       {
+        path: say({ type: 'string', pattern: '^(/[A-Za-z0-9._~-]+)*$' }, 'Where its endpoints are, after its URL: empty, or like `/ankh`.', '07 §1.2'),
         'name?': say(str, 'Its name, for people.', '10 §1'),
         'description?': say(str, 'What it’s for, for people.', '10 §1'),
         'icon?': say(str, 'The URL of an image.', '10 §1'),

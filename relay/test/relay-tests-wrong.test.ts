@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isObject } from '../../ref/src/index.ts';
+import { INFO_PATH, isObject } from '../../ref/src/index.ts';
 import { run, titleOf } from './tested.ts';
 
 /** Changes what a relay answers, before it's seen. */
@@ -34,13 +34,13 @@ test('a relay that does wrong fails', async () => {
       if (body.duplicate) delete body.duplicate;
       if (isObject(body.error) && body.error.code === 'conflict') delete body.error.current;
       if (isObject(body.error) && body.error.code === 'too-large') return 500;
-      if (url.endsWith('/info')) body.limits = { maxLimit: 5 };
+      if (url.endsWith(INFO_PATH)) body.limits = { maxLimit: 5 };
       return status;
     }),
   });
   const failed = results.filter((r) => r.state === 'fail').map(titleOf);
   for (const title of [
-    'What /info says is in the form it should be, and no limit is under the least',
+    'What it says there is in the form it should be, and no limit is under the least',
     'Says that it has a record already: 200, and duplicate',
     'With replaces null, takes a record only if nothing is at its address',
     'Refuses definitions over maxDefinitionBytes as too-large',

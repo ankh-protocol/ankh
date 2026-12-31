@@ -5113,7 +5113,7 @@
       }
     },
     {
-      "name": "an auth record for a service's bare base URL, expiring ten minutes after it was made: valid",
+      "name": "an auth record for a service's URL, expiring ten minutes after it was made: valid",
       "record": {
         "id": "bafkreigt7fxjfbgwff6booj4t5eapkbqpod5n5pabycsdip5kvrrukqe54",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",

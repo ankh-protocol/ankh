@@ -14,7 +14,7 @@ author ── publishes ──▶ first home ── answers ──▶ reader
 
 One of the protocol's own kinds
 ([03 §9](03-definitions.md#9-the-protocols-own-kinds)), addressable, with slot
-`""`. `relays` are the homes, by their base URLs
+`""`. `relays` are the homes, by their URLs
 ([07 §1.1](07-relays.md#11-relay-urls)), the one to try first first:
 
 ```json record
@@ -49,12 +49,12 @@ One of the protocol's own kinds
 - **Each home holds every record** its owner publishes (§3). It isn't a list of
   places that might have some of it.
 - **Those that store files hold the owner's files** too
-  ([14 §9](14-files.md#9-what-clients-do)). Whether one does is in its `/info`
+  ([14 §9](14-files.md#9-what-clients-do)). Whether one does is in its information document
   ([14 §7](14-files.md#7-what-it-says-of-itself)), and not in this record.
 - **One may be for files alone** ([07 §5.1](07-relays.md#51-relays-for-files-alone)), for
   whoever wants their files elsewhere. It holds no records, so no rule here on records is
   about it. At least one home SHOULD hold records, and those that do SHOULD come first.
-- Clients MUST ignore entries that aren't `https` base URLs.
+- Clients MUST ignore entries that aren't relays' URLs, or aren't `https`.
 - **Homes are the person's, not an app's.** A client MUST NOT change them
   unless the user asks it to. It MAY suggest some to a user who has none. It
   MUST NOT add relays only because it reads from them.
@@ -101,8 +101,8 @@ New versions and deletions go wherever the record went, other people's homes
 among them. A scheduled record waits on each relay it's to go to
 ([07 §7.4](07-relays.md#74-what-clients-do)).
 
-No record goes to a home for files alone. A client that hasn't read a home's `/info`
-learns that it's one when it refuses.
+No record goes to a home for files alone. A client learns that it's one from its
+information document, or when it refuses.
 
 **To the author's homes:**
 

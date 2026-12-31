@@ -11,15 +11,17 @@ export interface Auth extends StoreAuth {
 }
 
 export interface Config {
-  /** The relay's base URL (07 §1.1), which auth records name. */
+  /** The relay's URL (07 §1.1), which auth records name. */
   url: string;
+  /** Where its endpoints are, after that (07 §1.2): empty, or like `/ankh`. */
+  path: string;
   host: string;
   port: number;
   /** A SQLite file, or `:memory:`. */
   database: string;
   name: string;
   description: string;
-  /** The rest of what `/info` says for people (10 §1), if anything. */
+  /** The rest of what it says of itself for people (10 §1), if anything. */
   icon?: string;
   operator?: string;
   contact?: string;
@@ -27,7 +29,7 @@ export interface Config {
   /** Subscriptions are counted per identity when authenticated, per address otherwise. */
   limits: RelayLimits;
   auth: Auth;
-  /** Which records it takes (10 §1.1). Its `authors` are who is let in, which `/info` keeps to itself. */
+  /** Which records it takes (10 §1.1). Its `authors` are who is let in, which it doesn't say. */
   publish: readonly StoreRule[];
   /** The most records read for one answer: for a page, and for a set (a subquery's, a count's). */
   maxRead: { page: number; set: number };
@@ -38,7 +40,7 @@ export interface Config {
   files: Partial<FilesConfig> | false;
   /** Live channels (15), over `LIVE_DEFAULTS`. `false`: it has none. */
   live: Partial<LiveConfig> | false;
-  /** That a Nostr relay is at the same URL (07 §5.2), for `/info`. This isn't one: a proxy sends it what's for Nostr. */
+  /** That a Nostr relay is at the same host (07 §5.2), for its information document. This isn't one: a proxy sends it what's for Nostr. */
   nostr?: Record<string, unknown>;
   /** Seconds between purges of expired records, and between looks at what waits to be pushed again (13 §3). */
   purgeInterval: number;
@@ -89,6 +91,7 @@ const WORK: Bits = { hashwx: 8 };
 
 export const DEFAULTS: Config = {
   url: 'http://127.0.0.1:8787',
+  path: '',
   host: '127.0.0.1',
   port: 8787,
   database: 'relay.db',
@@ -124,15 +127,15 @@ export function filesOf(c: Pick<Config, 'files' | 'database' | 'publish'>): File
   return { ...FILES_DEFAULTS, ...(lists.length > 0 ? { identities: [...new Set(lists.flat())] } : {}), ...c.files, dir };
 }
 
-/** A base URL in its one form (07 §1.1): no trailing slash, query or fragment. */
-export function baseUrl(s: string): string {
-  const u = new URL(s);
-  if (u.search || u.hash || u.username || u.password) throw new Error(`a relay URL has no query, fragment or user: ${s}`);
-  return u.href.replace(/\/+$/, '');
+/** A relay's URL in its one form (07 §1.1): an origin alone. */
+function relayUrl(s: string): string {
+  const { origin, href } = new URL(s);
+  if (href !== `${origin}/`) throw new Error(`a relay's URL ends with its host, and where its endpoints are is its path: ${s}`);
+  return origin;
 }
 
 /**
- * The configuration: flags (`--port`, `--host`, `--url`, `--database`), over
+ * The configuration: flags (`--port`, `--host`, `--url`, `--path`, `--database`), over
  * the environment (ANKH_RELAY_PORT and so on), over a JSON file (`--config`),
  * over the defaults.
  */
@@ -159,15 +162,16 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
   const url = flag('url');
   if (url) c.url = url;
   else if (!fromFile.url) c.url = `http://${c.host === '0.0.0.0' ? '127.0.0.1' : c.host}:${c.port}`;
-  c.url = baseUrl(c.url);
-  for (const r of [c.auth, ...c.publish]) if ('restricted' in r) throw new Error('restricted is for /info: list who is let in, as identities in auth, and authors in publish');
+  c.url = relayUrl(c.url);
+  c.path = flag('path') ?? c.path;
+  for (const r of [c.auth, ...c.publish]) if ('restricted' in r) throw new Error('restricted is what the relay says: list who is let in, as identities in auth, and authors in publish');
   for (const r of c.publish) if (r.authors !== undefined && !Array.isArray(r.authors)) throw new Error('publish: authors is an array of the identities let in');
   for (const [name, least] of Object.entries(LIMIT_FLOORS)) {
     const given = c.limits[name as keyof typeof LIMIT_FLOORS];
     if (!Number.isSafeInteger(given) || given < least) throw new Error(`limits: ${name} is at least ${least} (10 §1.2)`);
   }
   checkRules(c.publish.map(({ authors: _, ...r }) => r));
-  readInfo({ auth: c.auth, ...(c.nostr === undefined ? {} : { nostr: c.nostr }) });
+  readInfo({ path: c.path, auth: c.auth, ...(c.nostr === undefined ? {} : { nostr: c.nostr }) });
   for (const r of [c.auth, ...c.publish]) for (const alg of Object.keys(r.work ?? {})) if (!knowsWork(alg)) throw new Error(`work: this relay has no algorithm ${alg}: it has ${Object.keys(WORK_ALGORITHMS).join(', ')}`);
   return c;
 }

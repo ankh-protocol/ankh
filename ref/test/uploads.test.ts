@@ -58,13 +58,13 @@ test('a file\'s name is a CID that\'s supported (14 §1)', () => {
   assert.throws(() => checkFileCid(rawCid(utf8('x')).toUpperCase()), { code: 'invalid' });
 });
 
-test('a server says what it takes in /info (14 §7)', () => {
+test('a server says what it takes (14 §7)', () => {
   for (const t of v.types) assert.equal(takesType({ types: t.types }, t.type), t.taken, t.type);
   for (const files of [{}, { maxBytes: 16_777_216, types: ['image/*', 'text/css'], restricted: true, keep: 30, later: 'x' }, { keep: 'forever', resumable: true }]) {
-    assert.deepEqual(readInfo({ files }).files, files);
-    assertSchema('info', { files });
+    assert.deepEqual(readInfo({ path: '', files }).files, files);
+    assertSchema('info', { path: '', files });
   }
-  for (const files of [true, { maxBytes: 16_777_215 }, { types: ['*'] }, { types: ['*/*'] }, { types: 'image/*' }, { keep: 0 }, { restricted: 1 }]) assert.throws(() => readInfo({ files }), { code: 'invalid' }, JSON.stringify(files));
+  for (const files of [true, { maxBytes: 16_777_215 }, { types: ['*'] }, { types: ['*/*'] }, { types: 'image/*' }, { keep: 0 }, { restricted: 1 }]) assert.throws(() => readInfo({ path: '', files }), { code: 'invalid' }, JSON.stringify(files));
 });
 
 test('how a file is read: whole, in part, or not again (14 §2)', () => {

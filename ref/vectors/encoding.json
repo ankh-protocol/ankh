@@ -338,19 +338,19 @@
       }
     },
     {
-      "name": "a relay with a path, percent-encoded whole",
+      "name": "a relay, percent-encoded whole",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=https%3A%2F%2Fexample.com%2Fankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=https%3A%2F%2Frelay.example.com%3A8443",
       "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
       "relays": [
-        "https://example.com/ankh"
+        "https://relay.example.com:8443"
       ],
       "parameters": {}
     },
     {
-      "name": "relays that aren't https base URLs, which are ignored, and one given twice",
+      "name": "relays that aren't https origins, which are ignored, and one given twice",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=https://relay.example.com&relay=https://relay.example.com",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=https://d.example/ankh&relay=https://relay.example.com&relay=https://relay.example.com",
       "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
       "relays": [
         "https://relay.example.com"
@@ -420,40 +420,46 @@
     "fromInfo": [
       {
         "name": "on Nostr",
-        "base": "https://relay.example.com",
+        "relay": "https://relay.example.com",
         "info": {
+          "path": "",
           "nostr": {}
         },
         "url": "wss://relay.example.com"
       },
       {
-        "name": "at a path, with settings that nobody knows",
-        "base": "https://example.com/ankh",
+        "name": "with a path, which is Ankh's alone, and settings that nobody knows",
+        "relay": "https://example.com",
         "info": {
+          "path": "/ankh",
           "nostr": {
             "later": 1
           }
         },
-        "url": "wss://example.com/ankh"
+        "url": "wss://example.com"
       },
       {
         "name": "on another port",
-        "base": "https://relay.example.com:8443",
+        "relay": "https://relay.example.com:8443",
         "info": {
+          "path": "",
           "nostr": {}
         },
         "url": "wss://relay.example.com:8443"
       },
       {
         "name": "not on Nostr",
-        "base": "https://relay.example.com",
-        "info": {},
+        "relay": "https://relay.example.com",
+        "info": {
+          "path": ""
+        },
         "url": null
       },
       {
         "name": "a URL instead of an object",
-        "base": "https://relay.example.com",
+        "relay": "https://relay.example.com",
         "info": {
+          "path": "",
           "nostr": "wss://other.example"
         },
         "url": null
@@ -471,7 +477,7 @@
           ],
           "ankh": {}
         },
-        "base": "https://relay.example.com"
+        "relay": "https://relay.example.com"
       },
       {
         "name": "with a slash at the end, as many are written",
@@ -479,17 +485,25 @@
         "nip11": {
           "ankh": {}
         },
-        "base": "https://relay.example.com"
+        "relay": "https://relay.example.com"
       },
       {
-        "name": "at a path, with settings that nobody knows",
-        "url": "wss://example.com/ankh/",
+        "name": "with settings that nobody knows",
+        "url": "wss://example.com",
         "nip11": {
           "ankh": {
             "later": 1
           }
         },
-        "base": "https://example.com/ankh"
+        "relay": "https://example.com"
+      },
+      {
+        "name": "at a path, where no Ankh relay can be",
+        "url": "wss://example.com/nostr",
+        "nip11": {
+          "ankh": {}
+        },
+        "relay": null
       },
       {
         "name": "in capitals, with the port that it has anyway",
@@ -497,7 +511,7 @@
         "nip11": {
           "ankh": {}
         },
-        "base": "https://relay.example.com"
+        "relay": "https://relay.example.com"
       },
       {
         "name": "it doesn't say",
@@ -508,7 +522,7 @@
             11
           ]
         },
-        "base": null
+        "relay": null
       },
       {
         "name": "a URL instead of an object",
@@ -516,7 +530,7 @@
         "nip11": {
           "ankh": "https://other.example"
         },
-        "base": null
+        "relay": null
       },
       {
         "name": "without TLS, and not on loopback",
@@ -524,15 +538,15 @@
         "nip11": {
           "ankh": {}
         },
-        "base": null
+        "relay": null
       },
       {
-        "name": "with a query, which no base URL has",
+        "name": "with a query, which no relay's URL has",
         "url": "wss://relay.example.com/?a=1",
         "nip11": {
           "ankh": {}
         },
-        "base": null
+        "relay": null
       }
     ]
   },

@@ -44,7 +44,7 @@ The messages are the same over both, and people in one channel can each have ano
 So over a WebSocket one lost packet holds up everything after it until it's sent again. Over WebTransport it
 holds up only what it's part of. If WebTransport hasn't connected after 3 seconds, as on networks that let no
 UDP through, the app takes the WebSocket. A relay whose certificate no authority signed gives its
-hash in its `/info`, which browsers accept for one that's good for 14 days at most.
+hash in its information document, which browsers accept for one that's good for 14 days at most.
 
 ## What's sent
 

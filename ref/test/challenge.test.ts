@@ -12,7 +12,7 @@ import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
 const ida = makeIdentity('challenge/ida');
 const jon = makeIdentity('challenge/jon');
-const LINE = { method: 'GET', target: '/info' };
+const LINE = { method: 'GET', target: '/query' };
 const RELAY = 'https://relay.example.com';
 const MINUTE = 60_000;
 

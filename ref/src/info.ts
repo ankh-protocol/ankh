@@ -9,6 +9,12 @@ import { revocationOf, type AnkhRecord } from './record.ts';
 import { checkFilesInfo, type FilesInfo } from './uploads.ts';
 import { isWorkName, type Bits } from './work.ts';
 
+/** Where a relay's information document is, at its URL (07 §1.2). */
+export const INFO_PATH = '/.well-known/ankh';
+
+/** Is this a `path` (07 §1.2): empty, or segments of unreserved characters, each after a `/`, but none that URLs resolve? */
+export const isBasePath = (x: unknown): x is string => typeof x === 'string' && /^(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._~-]+)*$/.test(x);
+
 /** What a relay says of its live channels (15 §2). */
 export interface LiveInfo {
   maxPeople: number;
@@ -85,6 +91,8 @@ const ACCEPTS = ['did', 'root', 'signing', 'encryption', 'cid', 'members', 'inde
 
 /** An information document (10 §1). Whatever else it does is a member too, by its name. */
 export interface RelayInfo {
+  /** Where its endpoints are, after its URL (07 §1.2). */
+  path: string;
   name?: string;
   description?: string;
   icon?: string;
@@ -100,7 +108,7 @@ export interface RelayInfo {
   files?: FilesInfo;
   /** It has live channels (15 §2). */
   live?: LiveInfo;
-  /** It's on Nostr too, at the same URL (07 §5.2). */
+  /** It's on Nostr too, at the same host (07 §5.2). */
   nostr?: Record<string, unknown>;
 }
 
@@ -159,6 +167,7 @@ export function checkRules(rules: unknown): PublishRule[] {
  */
 export function readInfo(x: unknown): FullInfo {
   if (!isObject(x)) fail('invalid', 'an information document is an object');
+  if (!isBasePath(x.path)) fail('invalid', 'path is empty, or like /ankh');
   const { limits = {}, auth = {}, accept = {}, publish = DEFAULT_RULES } = x;
   if (!isObject(limits)) fail('invalid', 'limits is an object');
   for (const [name, floor] of Object.entries(LIMIT_FLOORS)) {

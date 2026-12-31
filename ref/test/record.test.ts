@@ -456,9 +456,9 @@ test('key records are signed by the root and checked for their shape', () => {
   assert.match(reason(shaped({ slot: undefined, updated: undefined })), /kind signing-key is addressable/);
 });
 
-test('auth records: a service\'s base URL, and an expires at most ten minutes after published', () => {
+test('auth records: a service\'s URL, and an expires at most ten minutes after published', () => {
   const auth = (body: Body, expires?: number) => record(dave, { kind: AUTH_KIND, body, expires });
-  for (const url of ['https://relay.example.com', 'https://example.com/ankh']) assert.equal(check(auth({ url }, 600_000)).valid, true, url);
+  for (const url of ['https://relay.example.com', 'https://relay.example.com:8443']) assert.equal(check(auth({ url }, 600_000)).valid, true, url);
   assert.match(reason(check(auth({ url: 'https://relay.example.com' }, 600_001))), /more than 600 seconds/);
   assert.match(reason(check(auth({ url: 'https://relay.example.com' }))), /must have expires/);
   assert.match(reason(check(auth({ url: 'relay.example.com' }, 60_000))), /body.url: must be an absolute URL/);

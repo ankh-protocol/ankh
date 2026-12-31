@@ -25,11 +25,12 @@ const PATIENCE_MS = 3_000;
 /** Connects to a relay for a live channel, which is still to be joined. */
 export async function connectLive(relay: string, o: ConnectOptions = {}): Promise<Carrier> {
   const { WebTransport = (globalThis as { WebTransport?: TransportConstructor }).WebTransport, transports = ['webtransport', 'websocket'] } = o;
+  const client = new RelayClient(relay);
   let last: unknown = new RelayError(relay, { code: 'unavailable', message: 'the relay has no way to connect that may be used' });
   for (const t of transports) {
     try {
-      if (t === 'websocket') return await connect(relay);
-      const at = WebTransport && (await new RelayClient(relay).info()).live?.webtransport;
+      if (t === 'websocket') return await connect(await client.base());
+      const at = WebTransport && (await client.info()).live?.webtransport;
       if (at) return await connectTransport(at, WebTransport);
     } catch (e) {
       last = e;
@@ -38,10 +39,10 @@ export async function connectLive(relay: string, o: ConnectOptions = {}): Promis
   throw last;
 }
 
-/** A carrier over a WebSocket, once it's open. */
-export function connect(relay: string): Promise<Carrier> {
+/** A carrier over a WebSocket, once it's open, to the relay with this base URL (07 §1.2). */
+export function connect(base: string): Promise<Carrier> {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`${relay.replace(/^http/, 'ws')}/live`);
+    const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/live`);
     ws.binaryType = 'arraybuffer';
     const box = inbox();
     const carrier: Carrier = {
@@ -60,7 +61,7 @@ export function connect(relay: string): Promise<Carrier> {
       close: () => ws.close(1000),
     };
     ws.onopen = () => resolve(carrier);
-    ws.onerror = () => reject(new RelayError(relay, { code: 'unavailable', message: 'the relay takes no connection for live channels' }));
+    ws.onerror = () => reject(new RelayError(base, { code: 'unavailable', message: 'the relay takes no connection for live channels' }));
     ws.onmessage = (e: MessageEvent<ArrayBuffer>) => box.take(new Uint8Array(e.data));
     ws.onclose = (e) => carrier.onclose(e.reason || (e.code === 1000 ? 'it was closed' : 'the connection was lost'));
   });

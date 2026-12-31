@@ -5,6 +5,7 @@
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bech32, hex as base16 } from '@scure/base';
+import { isRelayUrl } from './address.ts';
 import { isWellFormedIdentity } from './algs.ts';
 import { hex, isObject, utf8 } from './codec.ts';
 import { isUrl, urlForm } from './kinds.ts';
@@ -108,13 +109,6 @@ export function identitiesOf(account: Account, document: unknown): string[] | un
     default:
       return undefined;
   }
-}
-
-/** Is this a relay's base URL in its one form (07 §1.1), over https? */
-function isRelayUrl(x: unknown): x is string {
-  if (typeof x !== 'string' || !x.startsWith('https://') || /[?#]|\/$/.test(x) || !URL.canParse(x)) return false;
-  const url = new URL(x);
-  return url.username === '' && url.password === '' && url.href.replace(/\/$/, '') === x;
 }
 
 /** Where a names file says to look for an identity's records (kinds/linked-account.md#names): hints, at most 3. */

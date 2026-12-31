@@ -79,8 +79,8 @@ test('encoding vectors verify', () => {
     assert.deepEqual(parsed, { uri: l.uri, relays: l.relays, parameters: l.parameters }, l.name);
     assert.deepEqual(parseLink(formatLink(l.uri, l.relays, l.parameters)), parsed, l.name);
   }
-  for (const { name, base, info, url } of v.nostrRelays.fromInfo) assert.equal(nostrRelayOf(base, info) ?? null, url, name);
-  for (const { name, url, nip11, base } of v.nostrRelays.fromNip11) assert.equal(ankhRelayOf(url, nip11) ?? null, base, name);
+  for (const { name, relay, info, url } of v.nostrRelays.fromInfo) assert.equal(nostrRelayOf(relay, info) ?? null, url, name);
+  for (const { name, url, nip11, relay } of v.nostrRelays.fromNip11) assert.equal(ankhRelayOf(url, nip11) ?? null, relay, name);
   for (const u of v.recordUris) {
     if (u.valid) {
       assert.equal(formatRecordUri(u.author, u.id), u.uri, u.name);

@@ -54,12 +54,13 @@ send to nobody. With it goes the relay's URL.
 
 A channel is on one relay, and is there as long as someone is in it.
 
-**A relay that has live channels says so** with `live` in `/info`
+**A relay that has live channels says so** with `live` in its information document
 ([10 §1](10-policy.md#1-relay-information)). One that has none answers requests for
 `/live` with `unsupported`.
 
 ```json info
 {
+  "path": "",
   "live": {
     "maxPeople": 32,
     "maxBitsPerSecond": 4000000,
@@ -310,7 +311,7 @@ To none is to everyone who's there. In lane 0, `sealed` is the step's byte and w
 ### 6.2 Transports
 
 A relay that has live channels MUST have the WebSocket, at `/live` after its base URL, and MAY
-have WebTransport, at the URL in its `/info`.
+have WebTransport, at the URL in its information document.
 
 | | WebTransport | WebSocket |
 | --- | --- | --- |

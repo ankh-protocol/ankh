@@ -6,7 +6,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { authHeader, bindRequest, createAuth, DEFAULT_RULES, ERASURE_KIND, FILE_OPERATIONS, SIGNING_KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
+import { authHeader, bindRequest, createAuth, DEFAULT_RULES, ERASURE_KIND, FILE_OPERATIONS, INFO_PATH, SIGNING_KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed } from '../../ref/test/openapi.ts';
 import { filesOf } from '../src/config.ts';
@@ -24,8 +24,9 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
     });
   });
   const clock = { now: T0 + 100_000_000 };
-  const url = `http://127.0.0.1:${port}/ankh`;
-  const relay = createRelay({ port, url, database: join(dir, 'relay.db'), publish: DEFAULT_RULES, ...config, auth: { work: { hashwx: 0 }, ...config.auth } }, () => clock.now);
+  const url = `http://127.0.0.1:${port}`;
+  const base = `${url}/ankh`;
+  const relay = createRelay({ port, url, path: '/ankh', database: join(dir, 'relay.db'), publish: DEFAULT_RULES, ...config, auth: { work: { hashwx: 0 }, ...config.auth } }, () => clock.now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
   t.after(async () => {
@@ -35,7 +36,7 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
   const token = (who: TestIdentity, more: Partial<Parameters<typeof createAuth>[0]> = {}) => authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now: clock.now, ...more }));
   const call = async (method: string, path: string, x: { as?: TestIdentity; auth?: string; body?: string; headers?: Record<string, string> } = {}) => {
     const authorization = x.auth ?? (x.as && token(x.as));
-    const res = await fetch(url + path, { method, body: x.body, headers: { ...(authorization ? { Authorization: authorization } : {}), ...x.headers } });
+    const res = await fetch((path === INFO_PATH ? url : base) + path, { method, body: x.body, headers: { ...(authorization ? { Authorization: authorization } : {}), ...x.headers } });
     const body = await res.text();
     const type = res.headers.get('content-type');
     const read = path.startsWith('/files/') && method === 'GET' && res.ok;
@@ -54,11 +55,11 @@ const pathOf = (body: string) => `/files/${rawCid(utf8(body))}`;
 
 test('a relay keeps files, for those whose key records it has', async (t) => {
   const r = await start(t, {}, [ann]);
-  assert.deepEqual(readInfo((await r.call('GET', '/info')).json).files, { maxBytes: 104_857_600 });
+  assert.deepEqual(readInfo((await r.call('GET', INFO_PATH)).json).files, { maxBytes: 104_857_600 });
   const { paths } = (await r.call('GET', '/openapi.json')).json;
   assert.ok(paths['/query'] && paths['/files/{cid}'].put);
   const made = await r.put('a picture', { headers: { 'Content-Type': 'image/webp' } });
-  assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'application/octet-stream', r.url + pathOf('a picture')]);
+  assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'application/octet-stream', `${r.url}/ankh${pathOf('a picture')}`]);
   assert.ok(existsSync(join(r.dir, 'relay.db-files', 'files.db')));
 
   const read = await r.call('GET', pathOf('a picture'), { headers: { Range: 'bytes=2-' } });
@@ -122,13 +123,13 @@ test('a token is held to its operations and its request, for files as for record
     assert.equal((await r.call('DELETE', pathOf('one'), { auth: uploads })).status, 403);
     assert.equal((await r.put('one', { auth: queries })).status, 403);
   }
-  const bound = r.token(ann, { request: bindRequest('PUT', pathOf('two'), utf8('two')) });
+  const bound = r.token(ann, { request: bindRequest('PUT', `/ankh${pathOf('two')}`, utf8('two')) });
   for (let i = 0; i < 2; i++) {
     assert.ok((await r.put('two', { auth: bound })).status < 300);
     assert.equal((await r.put('one', { auth: bound })).status, 401);
     assert.equal((await r.call('PUT', pathOf('two'), { auth: bound, body: 'not' })).status, 400);
   }
-  const other = r.token(ann, { request: bindRequest('PUT', pathOf('three'), utf8('two')) });
+  const other = r.token(ann, { request: bindRequest('PUT', `/ankh${pathOf('three')}`, utf8('two')) });
   for (let i = 0; i < 2; i++) assert.equal((await r.put('three', { auth: other })).status, 401);
 });
 
@@ -152,7 +153,7 @@ test('a definition stays, as JSON, whoever uploads or deletes it as a file (07 Â
 test('who may upload is who may publish, unless files say otherwise', async (t) => {
   const publish = [{ where: { kind: SIGNING_KEY_KIND } }, { where: {}, authors: [ann.identity] }];
   const r = await start(t, { publish });
-  assert.equal(readInfo((await r.call('GET', '/info')).json).files!.restricted, true);
+  assert.equal(readInfo((await r.call('GET', INFO_PATH)).json).files!.restricted, true);
   assert.equal((await r.put('x')).status, 201);
   assert.equal((await r.put('x', { as: ben })).error, 'restricted');
   const database = 'relay.db';
@@ -160,7 +161,7 @@ test('who may upload is who may publish, unless files say otherwise', async (t) 
   assert.equal(filesOf({ files: {}, database, publish: DEFAULT_RULES })!.identities, undefined);
 
   const closed = await start(t, { auth: { identities: [ann.identity] } });
-  assert.equal(readInfo((await closed.call('GET', '/info')).json).files!.restricted, true);
+  assert.equal(readInfo((await closed.call('GET', INFO_PATH)).json).files!.restricted, true);
   assert.equal((await closed.put('x')).status, 201);
   assert.equal((await closed.put('x', { as: ben })).error, 'restricted');
 });
@@ -176,7 +177,7 @@ test('uploads meet the relay\'s challenge, and whoever has files isn\'t idle (10
 
 test('a relay that stores no files has definitions alone', async (t) => {
   const r = await start(t, { files: false });
-  assert.equal((await r.call('GET', '/info')).json.files, undefined);
+  assert.equal((await r.call('GET', INFO_PATH)).json.files, undefined);
   for (const refused of [await r.put('x'), await r.call('DELETE', pathOf('x'), { as: ann }), await r.call('GET', '/files', { as: ann })]) assert.deepEqual([refused.status, refused.error], [422, 'unsupported']);
   assert.equal((await r.call('GET', `/files/${SIGNING_KEY_KIND}`)).status, 200);
   assert.ok(!('/files' in (await r.call('GET', '/openapi.json')).json.paths));

@@ -2,7 +2,7 @@
 
 import { b32, concat, isObject, rawCid } from '../codec.ts';
 import { ERROR_STATUS, percentEncode, queryTarget } from '../http.ts';
-import { readInfo } from '../info.ts';
+import { INFO_PATH, isBasePath, readInfo } from '../info.ts';
 import { definitionBytes, isUrl, kindOf, PROTOCOL_DEFINITIONS, SIGNING_KEY_KIND, type Definition } from '../kinds.ts';
 import { canonicalQuery } from '../codec.ts';
 import type { Test } from './index.ts';
@@ -15,26 +15,26 @@ const LOOPBACK = /^http:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\])([:/]|$)/;
 const setsEncoding = () => new Request('https://example.com', { headers: { 'Accept-Encoding': 'gzip' } }).headers.has('accept-encoding');
 
 export const about: Test[] = [
-  ['10 §1', 'Answers /info with a JSON object', async (t) => {
-    const a = status(await t.call('GET', '/info'), 200);
-    must(a.json, `GET /info was answered with something that isn’t a JSON object.`);
+  ['07 §1.2', 'Says of itself what it is, and where its endpoints are, at /.well-known/ankh', async (t) => {
+    const a = status(await t.call('GET', INFO_PATH), 200);
+    must(a.json, `GET ${INFO_PATH} was answered with something that isn’t a JSON object.`);
     t.setClock(a.headers.get('date'));
     try {
       t.info = readInfo(a.json);
     } catch {
       // The next test says what's wrong with it. The others go by the least a relay does.
-      t.info = readInfo({});
+      t.info = readInfo({ path: isObject(a.json) && isBasePath(a.json.path) ? a.json.path : '' });
     }
   }],
-  ['10 §1.2', 'What /info says is in the form it should be, and no limit is under the least', async (t) => {
-    const a = status(await t.call('GET', '/info'), 200);
+  ['10 §1.2', 'What it says there is in the form it should be, and no limit is under the least', async (t) => {
+    const a = status(await t.call('GET', INFO_PATH), 200);
     try {
       readInfo(a.json);
     } catch (e) {
-      throw new Fail(`GET /info: ${(e as Error).message.replace(/^invalid: /, '')}.`);
+      throw new Fail(`GET ${INFO_PATH}: ${(e as Error).message.replace(/^invalid: /, '')}.`);
     }
-    for (const m of ['name', 'description', 'icon', 'operator', 'contact', 'terms']) must(!(m in a.json!) || typeof a.json![m] === 'string', `GET /info: ${m} isn’t a string.`);
-    for (const m of ['icon', 'contact', 'terms']) must(!(m in a.json!) || isUrl(a.json![m]), `GET /info: ${m} isn’t a URL in its one form.`);
+    for (const m of ['name', 'description', 'icon', 'operator', 'contact', 'terms']) must(!(m in a.json!) || typeof a.json![m] === 'string', `GET ${INFO_PATH}: ${m} isn’t a string.`);
+    for (const m of ['icon', 'contact', 'terms']) must(!(m in a.json!) || isUrl(a.json![m]), `GET ${INFO_PATH}: ${m} isn’t a URL in its one form.`);
   }],
   ['07 §1.1', 'Is at an https URL', async (t) => {
     if (LOOPBACK.test(t.url)) throw new Skip('It’s on this computer, where http will do.');
@@ -57,12 +57,12 @@ function linked(t: Tester, a: Answer, rel: string): string {
   const link = a.headers.get('link') ?? '';
   const target = [...link.matchAll(/<([^>]*)>([^<]*)/g)].find(([, , params]) => new RegExp(`rel="?([^"]* )?${rel}( [^"]*)?"?`).test(params!))?.[1];
   must(target !== undefined, `${a.line} has no Link with rel="${rel}".`);
-  return new URL(target, `${t.url}/info`).href;
+  return new URL(target, t.base).href;
 }
 
 export const http: Test[] = [
   ['07 §1.4', 'Answers preflights, so that any web page can use it', async (t) => {
-    const paths = ['/info', '/records', '/query', '/count', `/files/${SIGNING_KEY_KIND}`, '/scheduled', '/push'];
+    const paths = [INFO_PATH, '/records', '/query', '/count', `/files/${SIGNING_KEY_KIND}`, '/scheduled', '/push'];
     for (const a of await Promise.all(paths.map((p) => t.call('OPTIONS', p)))) preflight(a);
   }],
   ['07 §1.6', 'Refuses a method that an endpoint doesn’t take as invalid', async (t) => {
@@ -101,7 +101,7 @@ export const http: Test[] = [
   ['07 §1.3', 'Takes a URL of 8,000 bytes', async (t) => {
     queries(t);
     const target = (n: number) => queryTarget('/query', { where: { kind: K.entry, slot: 'x'.repeat(n) } });
-    const base = new URL(t.url).pathname.replace(/\/$/, '').length;
+    const base = t.info!.path.length;
     status(await t.ask('/query', { where: { kind: K.entry, slot: 'x'.repeat(8_000 - base - target(0).length) } }, { get: true }), 200);
   }],
   ['08 §1', 'Takes a query in a URL in one form only', async (t) => {
@@ -124,14 +124,14 @@ export const http: Test[] = [
     queries(t);
     header(status(await t.ask('/query', { where: { kind: K.entry }, limit: 1 }, { get: true }), 200), 'vary', /(^|,)\s*(accept|\*)\s*(,|$)/i);
   }],
-  ['07 §1.7', 'Links its answers to the JSON Schemas of them, and /info to an OpenAPI document, and serves both', async (t) => {
-    const info = await t.call('GET', '/info');
+  ['07 §1.7', 'Links its answers to the JSON Schemas of them, and the first to an OpenAPI document, and serves both', async (t) => {
+    const info = await t.call('GET', INFO_PATH);
     const answers = [info, await t.call('GET', '/records')];
     if (!t.filesAlone) answers.push(await t.ask('/count', { where: { kind: K.entry } }));
     for (const url of new Set([...answers.map((a) => linked(t, a, 'describedby')), linked(t, info, 'service-desc')])) {
       const at = url.replace(/#.*/, '');
-      must(at.startsWith(t.url), `${at} isn’t served by the relay itself.`);
-      const a = status(await t.call('GET', at.slice(t.url.length)), 200);
+      must(at.startsWith(t.base), `${at} isn’t served by the relay itself.`);
+      const a = status(await t.call('GET', at.slice(t.base.length)), 200);
       must(isObject(a.json), `${a.line} isn’t JSON.`);
     }
   }, 'should'],

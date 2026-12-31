@@ -39,7 +39,7 @@ Its `body` has:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `url` | yes | The service's base URL, in the form of [07 §1.1](07-relays.md#11-relay-urls) |
+| `url` | yes | The service's URL, an origin in the form of a relay's ([07 §1.1](07-relays.md#11-relay-urls)) |
 | `kinds` | no | The operations it's for, up to 32, each by its kind (§8). Absent: all |
 | `request` | no | The one request it's for (§4). Absent: any to the service |
 
@@ -91,9 +91,8 @@ Authorization: Ankh <token>
 - A token is about 1.7 KB. Services MUST accept headers up to 8 KB.
 
 **It's a bearer token.** Whoever has it can use it until it expires, so a
-client MUST send it only over HTTPS (or to loopback), and only to URLs under
-its `url`: those that are `url`, or start with it and then `/` or `?`. That
-goes for redirects too.
+client MUST send it only over HTTPS (or to loopback), and only to URLs whose
+origin is its `url`. That goes for redirects too.
 
 **It's also lasting evidence.** `expires` ends its use, not its signature.
 Whoever keeps a token can show anyone that the identity's key signed in to
@@ -111,7 +110,7 @@ The service MUST refuse a token unless:
    record it has (§3.1).
 3. A relay would take a record of its time from its key
    ([01 §8](01-keys.md#8-what-relays-and-clients-do)).
-4. `url` is the service's own base URL, compared as a string. A service
+4. `url` is the service's own, compared as a string. A service
    goes by the URL it's configured with, not by the `Host` header.
 5. `published` is at most 10 minutes from now, and `expires` is still to
    come.
@@ -131,7 +130,7 @@ service's to say.
 
 A key record is about 12 KB, too large for a header, so a client sends it
 apart, once for each key. When a service refuses a request (§5), it says where
-in `keys`, a base URL. The client publishes the record there as it would to a
+in `keys`, a URL. The client publishes the record there as it would to a
 relay ([07 §2](07-relays.md#2-publishing-records)): `POST <keys>/records`, with
 the definition of `signing-key`, and no token. It has the record from its signer
 ([12 §3.1](12-signers.md#31-connect)).
@@ -152,7 +151,7 @@ requests of its own:
 - When it learns that a key is revoked, it SHOULD end the sessions that the key
   began.
 
-**Or `keys` is a relay's base URL,** and the service asks that relay by the
+**Or `keys` is a relay's base URL** ([07 §1.2](07-relays.md#12-endpoints)), and the service asks that relay by the
 record's `key` ([07 §3](07-relays.md#3-keys)):
 
 - It MUST check what it gets itself, and MUST NOT go by what it got more than
@@ -178,7 +177,7 @@ With `request`, a token is good for one request and no other:
 | Field | Value |
 | --- | --- |
 | `method` | The request's method, as sent |
-| `target` | What follows `url` in the request's URL, as sent: path and query, or `""`. At most 4,096 characters |
+| `target` | The path and query of the request's URL, as sent, whatever part of them all the service's requests share: at least `/`, and at most 4,096 characters |
 | `cid` | The CID ([05 §2](05-encoding.md#2-hashing)) of the body's bytes, before any `Content-Encoding`. Absent exactly when there's no body, or an empty one |
 
 ```json auth.body
@@ -215,12 +214,12 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
 | Parameter | Sent | Meaning |
 | --- | --- | --- |
 | `url` | always | What to put in `url` |
-| `keys` | always | Where to send key records (§3.1), a base URL |
+| `keys` | always | Where to send key records (§3.1): the URL that `/records` goes after, with no `/` at its end |
 | `bind` | if needed | `"request"`: the token must have `request` (§4) |
 | `error` | when it applies | `key-missing`, `key-revoked` or `key-expired`, as in [07 §1.6](07-relays.md#16-errors) |
 | `key` | with `key-missing` | The record's `key` |
 
-- **A client MUST check that the URL it requested is under `url`** (§2)
+- **A client MUST check that `url` is the origin it sent the request to**
   before signing. Otherwise a service could get a token for another.
 - On `key-missing`, the client sends the key record to `keys` (§3.1), and the
   request again. On `key-expired`, it does so if it has a later version of the

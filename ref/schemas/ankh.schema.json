@@ -461,7 +461,7 @@
           "boolean",
           "array"
         ],
-        "description": "A field of the relay’s own, which its `/info` describes.",
+        "description": "A field of the relay’s own, which its information document describes.",
         "externalDocs": {
           "description": "10 §1",
           "url": "../../spec/10-policy.md#1-relay-information"
@@ -2588,6 +2588,15 @@
       "title": "Relay information",
       "type": "object",
       "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(/[A-Za-z0-9._~-]+)*$",
+          "description": "Where its endpoints are, after its URL: empty, or like `/ankh`.",
+          "externalDocs": {
+            "description": "07 §1.2",
+            "url": "../../spec/07-relays.md#12-endpoints"
+          }
+        },
         "name": {
           "type": "string",
           "description": "Its name, for people.",
@@ -3086,6 +3095,9 @@
           }
         }
       },
+      "required": [
+        "path"
+      ],
       "additionalProperties": {
         "type": "object",
         "description": "Something else the relay does, by its name, with settings of its own.",
@@ -5550,10 +5562,10 @@
       }
     },
     "relay-url": {
-      "title": "base URL",
+      "title": "relay URL",
       "type": "string",
-      "pattern": "^https?://",
-      "description": "A base URL: `https`, in one form, with no user info, query, fragment or `/` at the end.",
+      "pattern": "^https?://[^/?#@]+$",
+      "description": "A relay’s URL: an `https` origin in its one form, with nothing after it.",
       "externalDocs": {
         "description": "07 §1.1",
         "url": "../../spec/07-relays.md#11-relay-urls"

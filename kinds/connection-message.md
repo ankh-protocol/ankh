@@ -132,7 +132,7 @@ ankh+<protocol>:<the client's connection identity>?relay=<relay>&secret=<secret>
 | Part | Means |
 | --- | --- |
 | `<protocol>` | What the client needs a service of: `a`–`z`, `0`–`9`, `-` (e.g. `signer`) |
-| `relay` | A relay base URL ([07 §1.1](../spec/07-relays.md#11-relay-urls)). One or more: the connection's relays. |
+| `relay` | A relay's URL ([07 §1.1](../spec/07-relays.md#11-relay-urls)). One or more: the connection's relays. |
 | `secret` | 32 random bytes, base64url. Single use. |
 
 - Parameters are in any order, and others are ignored. They're

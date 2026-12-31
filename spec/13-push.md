@@ -189,7 +189,7 @@ Urgency: high
   ([RFC 8292](https://www.rfc-editor.org/rfc/rfc8292)). `aud` is `url`'s
   origin, `exp` at most 24 hours away, and `sub` the relay's `contact`
   ([10 §1](10-policy.md#1-relay-information)) if it has one, otherwise its
-  base URL.
+  URL.
 - **`TTL`:** 3 days, in seconds.
 - No `Topic`, which would tell the push service what goes together.
 
@@ -210,7 +210,7 @@ JSON, in UTF-8:
 
 | Member | Meaning |
 | --- | --- |
-| `relay` | The relay's base URL |
+| `relay` | The relay's URL ([07 §1.1](07-relays.md#11-relay-urls)) |
 | `identity` | Whose registration it is: several of an app's accounts may have one target |
 | `queries` | The names of the queries that matched |
 | `record` | The record, whole and without `meta`, if the message then fits |

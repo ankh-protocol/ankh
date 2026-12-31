@@ -66,7 +66,7 @@ export const publishing: Test[] = [
     const e = t.entry(ann, 'hello');
     const a = await t.taken(e);
     const target = queryTarget('/query', { versions: 'all', where: { id: e.id } });
-    equal(a.headers.get('location'), t.url + target, `${a.line}: Location`);
+    equal(a.headers.get('location'), t.base + target, `${a.line}: Location`);
     const { records } = await t.pages({ versions: 'all', where: { id: e.id } });
     equal(records[0] && withoutWork(records[0]), withoutWork(e), 'The record at its Location');
   }],

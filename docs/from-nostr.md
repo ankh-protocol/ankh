@@ -252,15 +252,15 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([09 §4](../spec/09-authentication.md#4-one-request)). The service is sent the key record once ([09 §3.1](../spec/09-authentication.md#31-key-records)) |
 | `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish, which may ask for a payment, and may be offered before it's needed ([10 §2](../spec/10-policy.md#2-challenges)) |
 | `auth-required:` | `401` `auth-required` |
-| NIP-11 | `GET /info` ([10 §1](../spec/10-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
+| NIP-11 | `GET /.well-known/ankh` ([10 §1](../spec/10-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
 | relays or services that hold events until their `created_at` | `POST /scheduled`, on every relay ([07 §7](../spec/07-relays.md#7-scheduled-records)) |
 | push servers, the draft NIP-9a | `POST /push` ([13](../spec/13-push.md)), on every relay: it sends Web Push itself, so only phone apps need a server, and that can't read what it passes on |
 | `since` on reconnect | `meta.seq`, the order of arrival ([08 §10](../spec/08-queries.md#10-subscriptions)) |
 | | `409` `key-missing` |
 | | `409` `conflict`, to a request with `replaces` ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)) |
 
-**A relay can be on both, at one URL** ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
-`wss://relay.example.com` on Nostr is `https://relay.example.com` on Ankh. Its `/info` has
+**A relay can be on both, at one host** ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
+`wss://relay.example.com` on Nostr is `https://relay.example.com` on Ankh. Its document there has
 `nostr`, and its NIP-11 document `ankh`, each an object. So a relay's Nostr URL needn't change
 for it to be an Ankh relay too, and an app can suggest homes from the relays that someone
 uses on Nostr already.
@@ -278,7 +278,7 @@ One canonical URL form, so CDNs cache shared answers
 | `since`, `until` | `published` with `$gte`, `$lte`; for what a relay got since, `meta.seq` |
 | `search` | `$text`, `meta.score` |
 | `pow:` | `meta.work.hashwx` |
-| `sort:hot`, `sort:top` and such in `search`, on some relays | `sort` by a field of the relay's own, such as `meta.hot`, which its `/info` lists ([02 §4.8](../spec/02-records.md#48-a-relays-own)) |
+| `sort:hot`, `sort:top` and such in `search`, on some relays | `sort` by a field of the relay's own, such as `meta.hot`, which its information document lists ([02 §4.8](../spec/02-records.md#48-a-relays-own)) |
 | (none) | `meta.bytes`, `accept`, `fields` |
 | `distinct:author` in `search`, on some relays | `distinct`, on every relay, also in a count ([08 §5.1](../spec/08-queries.md#51-one-of-each-author)) |
 | several filters | `$or` |

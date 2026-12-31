@@ -95,10 +95,11 @@ const readFile = (operationId: string, summary: string, at: string): Json => ({
 });
 
 const PATHS: Json = {
-  '/info': {
+  '/.well-known/ankh': {
+    servers: [{ url: 'https://example.com', description: 'The relay’s URL, whatever its `path`.' }],
     get: {
       operationId: 'getInfo',
-      summary: 'What the relay takes, asks and allows',
+      summary: 'Where the relay’s endpoints are, and what it takes, asks and allows',
       at: '10 §1',
       security: [{}],
       responses: { 200: { description: 'The relay’s information document.', content: json('info') }, ...SAME, ...errors() },
@@ -279,14 +280,14 @@ export const OPENAPI: Json = {
     description:
       'Draft 0. The specification is the authority: this says as much of it as OpenAPI can. Every endpoint allows cross-origin requests, takes request bodies compressed with `gzip` or `zstd`, and compresses its answers in JSON. A relay that stores no files has only the definitions of kinds at `/files/`, and what a relay leaves out answers `unsupported`. Resuming uploads isn’t here, as it’s by another specification.',
   },
-  servers: [{ url: 'https://relay.example.com', description: 'A relay, by its base URL, which may have a path.' }],
+  servers: [{ url: 'https://example.com/ankh', description: 'A relay’s base URL: its own, and the `path` that its information document gives.' }],
   paths: PATHS,
   components: {
     securitySchemes: {
       ankh: {
         type: 'http',
         scheme: 'Ankh',
-        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `relay-live`, `file-upload`, `file-list` or `file-delete`.',
+        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s, without the `path`. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `relay-live`, `file-upload`, `file-list` or `file-delete`.',
       },
     },
     schemas: SCHEMAS,

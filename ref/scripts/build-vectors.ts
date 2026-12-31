@@ -510,8 +510,8 @@ function encodingVectors() {
     link('a regular record, with none', formatRecordUri(r.identity, someId), formatRecordUri(r.identity, someId)),
     link('a person: their DID is their URI', `${base}?relay=${relay}`, r.identity, [relay]),
     link('an address, with a parameter of a kind\'s own', `${essay}?relay=${relay}&at=1m20s`, essay, [relay], { at: '1m20s' }),
-    link('a relay with a path, percent-encoded whole', `${essay}?relay=https%3A%2F%2Fexample.com%2Fankh`, essay, ['https://example.com/ankh']),
-    link('relays that aren\'t https base URLs, which are ignored, and one given twice', `${essay}?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=${relay}&relay=${relay}`, essay, [relay]),
+    link('a relay, percent-encoded whole', `${essay}?relay=https%3A%2F%2Frelay.example.com%3A8443`, essay, ['https://relay.example.com:8443']),
+    link('relays that aren\'t https origins, which are ignored, and one given twice', `${essay}?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=https://d.example/ankh&relay=${relay}&relay=${relay}`, essay, [relay]),
     link('five relays: the first four', `${essay}?${[1, 2, 3, 4, 5].map((n) => `relay=https://r${n}.example`).join('&')}`, essay, [1, 2, 3, 4].map((n) => `https://r${n}.example`)),
     link('four relays that are ignored, which don\'t count towards the four', `${essay}?${[1, 2, 3, 4].map((n) => `relay=http://r${n}.example`).join('&')}&relay=${relay}`, essay, [relay]),
     link('a parameter nobody knows, given twice: the first', `${essay}?later=a%2Bb&later=c`, essay, [], { later: 'a+b' }),
@@ -522,12 +522,12 @@ function encodingVectors() {
   ];
 
   // Relays that are on Nostr too (07 §5.2): the one URL from the other, and what each side's document says.
-  const toNostr = (name: string, base: string, info: object) => ({ name, base, info, url: nostrRelayOf(base, info) ?? null });
-  const toAnkh = (name: string, url: string, nip11: object) => ({ name, url, nip11, base: ankhRelayOf(url, nip11) ?? null });
+  const toNostr = (name: string, relay: string, info: object) => ({ name, relay, info: { path: '', ...info }, url: nostrRelayOf(relay, info) ?? null });
+  const toAnkh = (name: string, url: string, nip11: object) => ({ name, url, nip11, relay: ankhRelayOf(url, nip11) ?? null });
   const nostrRelays = {
     fromInfo: [
       toNostr('on Nostr', relay, { nostr: {} }),
-      toNostr('at a path, with settings that nobody knows', 'https://example.com/ankh', { nostr: { later: 1 } }),
+      toNostr('with a path, which is Ankh\'s alone, and settings that nobody knows', 'https://example.com', { path: '/ankh', nostr: { later: 1 } }),
       toNostr('on another port', 'https://relay.example.com:8443', { nostr: {} }),
       toNostr('not on Nostr', relay, {}),
       toNostr('a URL instead of an object', relay, { nostr: 'wss://other.example' }),
@@ -535,12 +535,13 @@ function encodingVectors() {
     fromNip11: [
       toAnkh('on Ankh', 'wss://relay.example.com', { name: 'Example Relay', supported_nips: [1, 11], ankh: {} }),
       toAnkh('with a slash at the end, as many are written', 'wss://relay.example.com/', { ankh: {} }),
-      toAnkh('at a path, with settings that nobody knows', 'wss://example.com/ankh/', { ankh: { later: 1 } }),
+      toAnkh('with settings that nobody knows', 'wss://example.com', { ankh: { later: 1 } }),
+      toAnkh('at a path, where no Ankh relay can be', 'wss://example.com/nostr', { ankh: {} }),
       toAnkh('in capitals, with the port that it has anyway', 'WSS://Relay.Example.com:443', { ankh: {} }),
       toAnkh('it doesn\'t say', 'wss://relay.example.com', { supported_nips: [1, 11] }),
       toAnkh('a URL instead of an object', 'wss://relay.example.com', { ankh: 'https://other.example' }),
       toAnkh('without TLS, and not on loopback', 'ws://relay.example.com', { ankh: {} }),
-      toAnkh('with a query, which no base URL has', 'wss://relay.example.com/?a=1', { ankh: {} }),
+      toAnkh('with a query, which no relay\'s URL has', 'wss://relay.example.com/?a=1', { ankh: {} }),
     ],
   };
 
@@ -1335,7 +1336,7 @@ function keyVectors() {
     { name: 'names a key the verifier has no key record for: unresolved', record: regular(3, { at: 420_000, body: { content: 'From a key nobody has seen.' } }) },
     { name: 'of a kind the verifier has no definition for: unresolved', record: regular(1, { at: 430_000, kind: kindOf(unknownKind), body: { question: 'Tea or coffee?' } }) },
     {
-      name: 'an auth record for a service\'s bare base URL, expiring ten minutes after it was made: valid',
+      name: 'an auth record for a service\'s URL, expiring ten minutes after it was made: valid',
       record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { url: 'https://relay.example.com' } }),
     },
     {
@@ -1862,7 +1863,7 @@ function keyVectors() {
 
   // Challenges (10 §2): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.
   const gatedNow = T0 + 20_000_000_000;
-  const gatedInfo = { auth: { work: { hashwx: 8 } }, publish: [{ where: { kind: K.post }, work: { hashwx: 16 }, maxBytes: 4_096 }, { where: { kind: { $in: [SIGNING_KEY_KIND, K.essay] } } }] };
+  const gatedInfo = { path: '', auth: { work: { hashwx: 8 } }, publish: [{ where: { kind: K.post }, work: { hashwx: 16 }, maxBytes: 4_096 }, { where: { kind: { $in: [SIGNING_KEY_KIND, K.essay] } } }] };
   const gated = new Store(() => gatedNow, { auth: gatedInfo.auth, rules: gatedInfo.publish });
   for (const e of [...keyRecords, judyKey]) gated.put(e);
   const judyPost = (o: { work?: Proofs }) =>
@@ -2321,7 +2322,7 @@ function signerVectors() {
 
 /** Tokens, and requests to a service with them (09). */
 function authVectors(keyRecords: AnkhRecord[]) {
-  const url = 'https://api.example.com/v1';
+  const url = 'https://api.example.com';
   const ivy = makeIdentity('vector/ivy');
   const heidi = makeIdentity('vector/heidi');
   // While Ivy's key is good, and after two of Heidi's weren't.
@@ -2330,7 +2331,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
   const transfer = '{"to":"heidi","amount":5}';
   const plain = auth();
   const list = auth({ request: bindRequest('GET', '/transfers?limit=5') });
-  const root = auth({ request: bindRequest('GET', '') });
+  const root = auth({ request: bindRequest('GET', '/') });
   const spend = auth({ request: bindRequest('POST', '/transfers', utf8(transfer)) });
   const upload = FILE_OPERATIONS.upload;
   const remove = FILE_OPERATIONS.delete;
@@ -2375,7 +2376,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
   ];
   return {
     description:
-      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 14 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
+      'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 14 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, its target, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
     operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'relay-live', 'file-upload', 'file-list', 'file-delete'].map((name) => ({ name, kind: operationKind(name) })),
@@ -2394,8 +2395,8 @@ function authVectors(keyRecords: AnkhRecord[]) {
       request('for one request: the same query, written another way', authHeader(list), 'GET', '/transfers?limit=%35'),
       request('for one request: another method', authHeader(list), 'HEAD', '/transfers?limit=5'),
       request('for one request without a body: with one', authHeader(list), 'GET', '/transfers?limit=5', '{}'),
-      request('for the service\'s base URL itself: that', authHeader(root), 'GET', ''),
-      request('for the service\'s base URL itself: with a slash after', authHeader(root), 'GET', '/'),
+      request('for the service\'s URL itself: that', authHeader(root), 'GET', '/'),
+      request('for the service\'s URL itself: with a query', authHeader(root), 'GET', '/?'),
       request('for one request with a body: that one', authHeader(spend), 'POST', '/transfers', transfer),
       request('for one request with a body: another body', authHeader(spend), 'POST', '/transfers', transfer.replace('5', '500')),
       request('for one request with a body: without it', authHeader(spend), 'POST', '/transfers'),
@@ -2407,8 +2408,9 @@ function authVectors(keyRecords: AnkhRecord[]) {
       request('for one operation and one request: both', authHeader(boundUpload), 'PUT', '/upload', 'a file', upload),
       request('for one operation and one request: another request for it', authHeader(boundUpload), 'PUT', '/upload', 'another', upload),
       request('for one operation and one request: that request, for another operation', authHeader(boundUpload), 'PUT', '/upload', 'a file', remove),
-      request('for another service', authHeader(auth({ url: 'https://api.example.org/v1' }))),
-      request('for a URL the service is under', authHeader(auth({ url: 'https://api.example.com' }))),
+      request('for another service', authHeader(auth({ url: 'https://api.example.org' }))),
+      request('for the domain that the service is under', authHeader(auth({ url: 'https://example.com' }))),
+      request('for the service\'s URL with a path', authHeader(auth({ url: 'https://api.example.com/v1' }))),
       request('expired', authHeader(auth({ now: now - 600_000 }))),
       request('dated more than ten minutes ahead', authHeader(auth({ now: now + 600_001 }))),
       request('lasting more than ten minutes', authHeader(auth({ lifetime: 600_001 }))),
@@ -2506,8 +2508,8 @@ function uploadVectors() {
   };
   return {
     description:
-      'Relays that store files (14). In files, where the relay at a base URL has a file (14 §1). In names, what a GET has after /files/: valid, or the error. In starts, the first bytes of files, in hexadecimal, with the media type each is read as (14 §2.1). In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).',
-    files: files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
+      'Relays that store files (14). In files, where the relay with a base URL (07 §1.2) has a file (14 §1). In names, what a GET has after /files/: valid, or the error. In starts, the first bytes of files, in hexadecimal, with the media type each is read as (14 §2.1). In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).',
+    files: files.map(({ cid }) => ({ base: 'https://files.example.com/ankh', cid, url: fileAt('https://files.example.com/ankh', cid) })),
     names: [
       name('a CID', files[1]!.cid),
       name('an extension after it', `${files[1]!.cid}.webp`),

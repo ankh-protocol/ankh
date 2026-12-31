@@ -4,7 +4,7 @@
 import { cidOf, fail, isObject } from './codec.ts';
 import type { Challenge } from './challenge.ts';
 import { queryTarget, type Failure, type PublishBody } from './http.ts';
-import { readInfo, ruleFor, type FullInfo } from './info.ts';
+import { INFO_PATH, readInfo, ruleFor, type FullInfo } from './info.ts';
 import type { KindLookup } from './kinds.ts';
 import { publishRequest } from './publish.ts';
 import type { AnkhRecord } from './record.ts';
@@ -55,9 +55,11 @@ export const MAX_WORK: Bits = { hashwx: 24 };
 /** The longest request target with a query in it (08 §1). */
 const MAX_TARGET = 8_000;
 
-/** A relay, by its base URL (07 §1.1). */
+/** A relay, by its URL (07 §1.1). What it says of itself is fetched before all else, as only that says where its endpoints are (07 §1.2). */
 export class RelayClient {
   readonly url: string;
+  /** Its base URL, being found or found, for all the requests that need it at once. */
+  private found: Promise<string> | undefined;
   private readonly fetch: typeof fetch;
 
   constructor(url: string, f: typeof fetch = (...a) => globalThis.fetch(...a)) {
@@ -65,22 +67,48 @@ export class RelayClient {
     this.fetch = f;
   }
 
-  private async request(target: string, init: RequestInit & { headers?: Record<string, string> }, { auth, signal }: RelayRequest): Promise<Response> {
+  private async request(target: string, init: RequestInit & { headers?: Record<string, string> }, o: RelayRequest): Promise<Response> {
+    return this.ask((await this.base(o)) + target, init, o);
+  }
+
+  private async ask(url: string, init: RequestInit & { headers?: Record<string, string> }, { auth, signal }: RelayRequest): Promise<Response> {
     let res: Response;
     try {
-      res = await this.fetch(this.url + target, { ...init, signal, headers: { ...init.headers, ...(auth === undefined ? {} : { Authorization: auth }) } });
+      res = await this.fetch(url, { ...init, signal, headers: { ...init.headers, ...(auth === undefined ? {} : { Authorization: auth }) } });
     } catch (e) {
       if (signal?.aborted) throw e;
       throw new RelayError(this.url, { code: 'unavailable', message: `${this.url} doesn't answer` });
     }
     if (res.ok) return res;
     const body: unknown = await res.json().catch(() => undefined);
+    // Not an answer of the relay's, so its endpoints may have moved.
+    if (res.status === 404 && !(isObject(body) && isObject(body.error))) this.found = undefined;
     throw RelayError.from(this.url, body, `${this.url} answered ${res.status}`);
   }
 
   /** What it says of itself (10 §1). */
   async info(o: RelayRequest = {}): Promise<FullInfo> {
-    return readInfo(await (await this.request('/info', { headers: { Accept: 'application/json' } }, o)).json());
+    // Another host can't speak for this one, so no redirect is followed.
+    const info = readInfo(await (await this.ask(this.url + INFO_PATH, { headers: { Accept: 'application/json' }, redirect: 'error' }, o)).json());
+    this.found = Promise.resolve(this.url + info.path);
+    return info;
+  }
+
+  /** Its base URL, which the paths of its endpoints come after (07 §1.2). */
+  async base({ signal }: RelayRequest = {}): Promise<string> {
+    signal?.throwIfAborted();
+    const found = (this.found ??= this.info().then(
+      ({ path }) => this.url + path,
+      (e) => {
+        this.found = undefined;
+        throw e;
+      },
+    ));
+    if (!signal) return found;
+    // Whoever stops waiting doesn't stop it for the others.
+    let stop = () => {};
+    const stopped = new Promise<never>((_, no) => signal.addEventListener('abort', (stop = () => no(signal.reason)), { once: true }));
+    return Promise.race([found, stopped]).finally(() => signal.removeEventListener('abort', stop));
   }
 
   /** Publishes a record with the definitions it takes (07 §2), in place of the version it `replaces`, if that's given (07 §2.1). */

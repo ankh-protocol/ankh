@@ -29,12 +29,12 @@ const freePort = () =>
 
 async function start(live: Partial<LiveConfig> | false = {}, path = '', clock = () => NOW) {
   const port = await freePort();
-  const url = `http://127.0.0.1:${port}${path}`;
-  const relay = createRelay({ port, url, database: ':memory:', publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, live }, clock);
+  const url = `http://127.0.0.1:${port}`;
+  const relay = createRelay({ port, url, path, database: ':memory:', publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, live }, clock);
   relays.push(relay);
   await relay.listen();
   for (const p of [ivy, sam]) assert.equal(relay.store.receive({ record: p.issue(0), definitions: [SIGNING_KEY_DEFINITION] }).ok, true);
-  return { relay, url, port };
+  return { relay, url, base: url + path, port };
 }
 
 const tokenOf = (who: TestIdentity, url: string, more = {}) => authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now: NOW, ...more }));
@@ -76,18 +76,18 @@ test('a relay has live channels only if it\'s told to, and says so', async () =>
 });
 
 test('opening takes a token, and joining only knowing where it is', async () => {
-  const { url, relay } = await start({ maxPeople: 2, maxChannels: 1 }, '/ankh');
+  const { url, base, relay } = await start({ maxPeople: 2, maxChannels: 1 }, '/ankh');
   const secret = createChannelSecret();
-  const a = await raw(url);
+  const a = await raw(base);
   assert.equal(await a.join(secret), 'auth-required');
   assert.equal(await a.join(secret, tokenOf(ivy, url, { kinds: [RELAY_OPERATIONS.query] })), 'restricted');
-  assert.equal(await a.join(secret, tokenOf(ivy, url, { kinds: [RELAY_OPERATIONS.live], request: bindRequest('GET', '/live') })), 1);
-  const [b, c] = [await raw(url), await raw(url)];
+  assert.equal(await a.join(secret, tokenOf(ivy, url, { kinds: [RELAY_OPERATIONS.live], request: bindRequest('GET', '/ankh/live') })), 1);
+  const [b, c] = [await raw(base), await raw(base)];
   assert.equal(await b.join(secret), 2);
   assert.deepEqual(a.got, [{ type: 'joined', who: 2 }]);
   assert.equal(await c.join(secret), 'rate-limited', 'it\'s full');
   assert.equal(await c.join(createChannelSecret(), tokenOf(sam, url)), 'rate-limited', 'there are as many channels as it takes');
-  assert.equal(await c.join(createChannelSecret(), tokenOf(sam, url, { request: bindRequest('GET', '/query') })), 'auth-required');
+  assert.equal(await c.join(createChannelSecret(), tokenOf(sam, url, { request: bindRequest('GET', '/ankh/query') })), 'auth-required');
   // It takes no more tries than that.
   await c.join(createChannelSecret());
   await until(() => c.closed() !== undefined);
@@ -96,7 +96,7 @@ test('opening takes a token, and joining only knowing where it is', async () => 
   a.carrier.close();
   await until(() => b.got.length > 0);
   assert.deepEqual(b.got, [{ type: 'left', who: 1 }]);
-  const d = await raw(url);
+  const d = await raw(base);
   assert.equal(await d.join(secret), 3, 'no number is given twice');
   b.carrier.close();
   d.carrier.close();

@@ -5922,6 +5922,7 @@
   ],
   "relay": "https://relay.example.com",
   "relayInfo": {
+    "path": "",
     "auth": {
       "work": {
         "hashwx": 8

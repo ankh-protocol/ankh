@@ -134,8 +134,8 @@ interface Fetch {
 
 /** The relay that files are part of. */
 export interface FilesHost {
-  /** Its base URL. */
-  url: string;
+  /** Its base URL (07 §1.2). */
+  base: string;
   now: () => number;
   /** Who a request is by, which needs a token for the operation (14 §8), and what the token is bound to, whose body is still to be checked. Throws if it has no good one. */
   authorOf(req: IncomingMessage, operation: string): { author: string; bound?: BoundRequest };
@@ -144,7 +144,7 @@ export interface FilesHost {
 }
 
 export interface Files {
-  /** What `/info` says of them (14 §7). */
+  /** What the relay says of them (14 §7). */
   readonly info: FilesInfo;
   readonly store: FileStore;
   /** Answer a request for `/files` or what's under it. `target` is what follows the base URL. Throws refusals. */
@@ -269,7 +269,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
       throw err;
     }
     const added = store.keep(author, cid, o.now());
-    o.send(req, res, added ? 201 : 200, store.kept(author, cid), { ...PRIVATE, ...(added ? { Location: fileAt(o.url, cid) } : {}) }, 'file');
+    o.send(req, res, added ? 201 : 200, store.kept(author, cid), { ...PRIVATE, ...(added ? { Location: fileAt(o.base, cid) } : {}) }, 'file');
   }
 
   /** `POST /files` (14 §4). */

@@ -221,9 +221,10 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
+| `/.well-known/ankh` | The information document: what the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
+| `path` | In that: where the endpoints are, which follow here | [07 §1.2](../spec/07-relays.md#12-endpoints) |
 | `/count` | How many records match | [08 §11](../spec/08-queries.md#11-counts) |
 | `/files/<kind>` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |
-| `/info` | What the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
 | `/push`, `/push/<id>` | Push notifications | [13 §1](../spec/13-push.md#1-registrations) |
 | `/query` | Records that match, as a page or a stream | [08 §1](../spec/08-queries.md#1-a-query), [08 §10](../spec/08-queries.md#10-subscriptions) |
 | `/records` | Publishing | [07 §2](../spec/07-relays.md#2-publishing-records) |
@@ -245,14 +246,14 @@ And of one that has live channels ([15](../spec/15-live.md)), an experimental dr
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `/live` | Where to connect for a channel, with a WebSocket | [15 §6.2](../spec/15-live.md#62-transports) |
-| `live` | In its `/info`: it has them, and how much they take | [15 §2](../spec/15-live.md#2-channels) |
+| `live` | In its information document: it has them, and how much they take | [15 §2](../spec/15-live.md#2-channels) |
 
 And of one that's on Nostr too ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `ankh` | In its NIP-11 document: there's an Ankh relay at the same URL | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
-| `nostr` | In its `/info`: there's a Nostr relay at the same URL | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
+| `ankh` | In its NIP-11 document: there's an Ankh relay at the same host | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
+| `nostr` | In its information document: there's a Nostr relay at the same host | [07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too) |
 
 ## Errors
 
@@ -281,7 +282,7 @@ A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [12 §
 
 ## A relay's limits
 
-In `/info` ([10 §1.2](../spec/10-policy.md#12-limits)), at least these.
+In its information document ([10 §1.2](../spec/10-policy.md#12-limits)), at least these.
 
 | Name | Is | Defined in |
 | --- | --- | --- |

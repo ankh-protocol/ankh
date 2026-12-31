@@ -1609,6 +1609,55 @@ stored once, which tells the server who has a file it knows.
 
 ## Relays
 
+### A relay is an origin, and says where its endpoints are
+
+**A relay's URL has no path, and its document at `/.well-known/ankh` gives the
+`path` of all else** ([07 §1.1](../spec/07-relays.md#11-relay-urls),
+[07 §1.2](../spec/07-relays.md#12-endpoints)).
+
+- **`https://alice.example` can be someone's website and their relay.** Whoever has one domain
+  needn't make another for the relay, nor know that one is wanted. The relay takes one path that
+  no website uses, and whatever other they give it.
+- **It's short enough to say.** People type relays, read them in settings and see them in links,
+  and an app can show the host alone. With paths, `https://example.com` and
+  `https://example.com/ankh` could both be relays, and someone who left out the path would
+  be told that there's none.
+- **It's the web's own unit.** An origin has one certificate, one operator and one set of
+  permissions, so nothing at one path is safe from another. A token is
+  for an origin too, so there's no asking whether a URL is under another, which is easily got wrong.
+- **RFC 8820 says to do it so.** A protocol
+  [mustn't fix paths on others' servers](https://www.rfc-editor.org/rfc/rfc8820#section-2.3), as
+  the URLs of a site are its owner's. It may have one under `/.well-known/`
+  ([RFC 8615](https://www.rfc-editor.org/rfc/rfc8615)), and a document that says where the rest
+  is.
+- **It costs no request.** A client needs the document anyway, to know what the relay takes and
+  asks. It's fetched once, and cached.
+
+**`path` is a path, and not a URL.** One operator, one host and one connection answer for all of a
+relay. A URL could name another's host, and every client would have to ask what that means for
+tokens, CORS and trust, for each endpoint. It's joined to the origin as a string, and has only
+characters that mean nothing in a URL, so it can't lead off the host.
+
+The document allows no redirect for the same reason. A host that only sends people on to another
+isn't a relay, and its owner can name the other instead.
+
+Rejected:
+
+- A URL with a path, as the relay's name. It needs no `path` in the document, but has all the
+  above against it.
+- A bare host as the name, `example.com`. It's shorter by eight characters, but isn't a URL, so
+  it couldn't be in a field of URLs, nor say `http` or a port on loopback without rules of its own.
+- Fixed paths at the root, such as `/records` and `/query`. They'd be in the way of a website's.
+- Everything under `/.well-known/ankh/`. RFC 8615 has that for what's looked up about a site, not
+  for the site's own API, and many servers treat it apart, as static files.
+- A URL for each service, such as one for files, on hosts of their own. Files can be anywhere
+  already, as records have their URLs, and someone may have a home for files alone.
+- `ankh-relay` or `ankh/relay` as the name. The document may yet say more of a host than its
+  relay, and nothing else is to be there.
+- An existing document, such as `host-meta.json`, `api-catalog` or `did.json`. Each is another's,
+  with links to follow before anything is known of the relay. So is a record in DNS, which web
+  pages can't read.
+
 ### JSON over HTTP, compressed
 
 **JSON, compressed by HTTP.**
@@ -1686,7 +1735,7 @@ relays should send it, but needn't** ([07 §1.7](../spec/07-relays.md#17-schemas
 - It isn't required. It's useful on each relay that has it, whatever others do,
   and no client may depend on it.
 
-Rejected: `$schema` in `/info`. In JSON Schema it names what a schema is written
+Rejected: `$schema` in the information document. In JSON Schema it names what a schema is written
 in, and only editors take it as a link from what isn't one. Records couldn't
 have it without signing it, so it would describe one answer out of many.
 
@@ -1974,7 +2023,7 @@ Rejected:
 - As a sort, it goes with every filter, search, join and include there is. So one
   field gives what's popular on a topic, among those someone follows, or for some
   words.
-- `/info` says which fields can be sorted by, as a relay needs an index for each.
+- A relay's document says which fields can be sorted by, as a relay needs an index for each.
   Others can still be filtered by, or sent.
 - **What favors the new needn't change with time.** A score that halves every day,
   `score × 2^(−age ÷ day)`, puts records in the same order as
@@ -2315,14 +2364,14 @@ Rejected:
   computed, or its work checked, before the key record is found.
 - A binary form: a second encoding of records.
 
-### `/info` says only what differs
+### A relay says only what differs
 
 **A relay's document has what it adds and what it asks. What every relay does
 isn't in it** ([10 §1](../spec/10-policy.md#1-relay-information)).
 
 - A list of what's supported invites leaving things out of it. NIP-11's
   `supported_nips` is the menu that made Nostr's extras optional.
-- With defaults for everything, `{}` is a whole document, and a client has one
+- With defaults for all but `path`, a client has one
   case, not one for "absent" too.
 - What comes after is a member of its own: later documents' by name, others' by
   URL, so two can't take one name. Its settings go with it.
@@ -2856,8 +2905,8 @@ record that changes with each emoji.
   does unless told not to.
 - **It isn't required.** Files take a thousand times the disk and bandwidth of records,
   and bring other law. Some relays will leave them out, and others will have nothing else.
-- A server for files needs all that a relay has but queries: a base URL, tokens, key
-  records, challenges, errors and `/info`. With a name and
+- A server for files needs all that a relay has but queries: a URL, tokens, key
+  records, challenges, errors and an information document. With a name and
   rules of its own, each of those would be defined twice, and clients would have to do
   both.
 
@@ -2875,26 +2924,27 @@ never posted.
 
 Rejected:
 
-- A type of relay in `/info`, or a member `records` beside `files`. Either could
+- A type of relay in its document, or a member `records` beside `files`. Either could
   disagree with `publish`.
 - Files on every relay. Many would then have none, and not say so.
 
-### A relay can be on Nostr too, at the same URL
+### A relay can be on Nostr too, at the same host
 
-**A relay's Nostr URL is its base URL, with `wss` for `https`**
+**A relay's Nostr URL is its URL, with `wss` for `https`**
 ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)).
 
 - A Nostr relay's URL is in people's relay lists, in links and in what they sign to log in
   to it. One that becomes an Ankh relay too keeps all of them.
 - Nothing else is there. Nostr has only WebSockets, NIP-11's document and NIP-86's requests at
-  a relay's URL, each told apart by its headers. Ankh has only paths under it, and Blossom's
-  are others.
+  a relay's URL, each told apart by its headers. Ankh has its document at a path that's its own,
+  and the rest where that says. Blossom's paths start with a hash, or are names that none of
+  Ankh's has.
 - Either URL gives the other, so neither document has one that could be wrong, or lead to
   someone else's relay.
 - A proxy can send each to its own program, so it takes no new software.
 
 **Each side's document names the other**, as clients have fetched one of them already. `nostr`
-in `/info` is required, as whoever runs the relay writes that. `ankh` in NIP-11 only should be
+in Ankh's is required, as whoever runs the relay writes that. `ankh` in NIP-11 only should be
 there, as Nostr software may have no way to add it. NIP-11 has clients ignore what they don't
 know, and its `supported_nips` has numbers of NIPs, which Ankh isn't.
 
@@ -2905,7 +2955,7 @@ Rejected:
 - A path of its own, `/nostr`. Every relay on Nostr would have to change its URL, or answer at
   two, which Nostr clients would take for two relays.
 - A URL in `nostr` or `ankh`, for the reason above.
-- What the Nostr side supports, in `/info`. NIP-11 says it, and the two could disagree.
+- What the Nostr side supports, in Ankh's document. NIP-11 says it, and the two could disagree.
 - Records made of events, and events of records, as part of it. That's a bridge, which
   anyone can run, and which has many more questions to answer than where a relay is.
 
@@ -3208,7 +3258,7 @@ strings** ([03 §5.10](../spec/03-definitions.md#510-url),
 - Queries, joins and slots made `from` a URI compare strings. If
   `https://example.com`, `https://example.com/` and `HTTPS://EXAMPLE.com` were
   all valid, a page would have three counts of reactions.
-- The URL Standard ends an origin alone in `/`. Base URLs don't, as paths are
+- The URL Standard ends an origin alone in `/`. Relays' URLs don't, as paths are
   appended to them ([07 §1.1](../spec/07-relays.md#11-relay-urls)), and one form
   has to do for both, since either may be in any `url`.
 - `pt-br` and `pt-BR` are one language, but a query for one doesn't find the
@@ -3523,7 +3573,7 @@ the relay can read it** ([Report](../kinds/report.md)).
   relay's operator, or an app's turnstile, who look and decide. What someone
   says of a record for all to use, such as friends' apps hiding it, is a
   [label](#a-label-is-one-authors-word-of-anything).
-- An operator is named in `/info` already, so it needs nothing new of relays:
+- An operator is named in a relay's information document already, so it needs nothing new of relays:
   `readers` does it all.
 - It isn't encrypted. Relays read what is reported and act on it, and encrypting
   would keep them from limiting or sorting reports.

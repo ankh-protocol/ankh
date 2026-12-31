@@ -2,8 +2,8 @@
 // `ankh-image`: container images on Ankh, from the command line (kinds/container-image.md).
 
 import { parseArgs } from 'node:util';
-import { CONTAINER_IMAGE_KIND, digestOf, parseImageTag, uriOf } from '../../ref/src/index.ts';
-import { isHttps, reasonOf } from './net.ts';
+import { CONTAINER_IMAGE_KIND, digestOf, isRelayUrl, parseImageTag, uriOf } from '../../ref/src/index.ts';
+import { reasonOf } from './net.ts';
 import { Wire, type Program } from './signer.ts';
 import { find, HERE, parsePlatform, pull, push } from './image.ts';
 import { Layout } from './layout.ts';
@@ -30,7 +30,7 @@ const say = (line: string) => process.stderr.write(`ankh-image: ${line}\n`);
 
 function urls(given: string[] | undefined, variable: string): string[] {
   const all = given ?? process.env[variable]?.split(/\s+/).filter((x) => x !== '') ?? [];
-  for (const url of all) if (!isHttps(url)) throw new Error(`${url} isn't an https URL without a / at its end`);
+  for (const url of all) if (!isRelayUrl(url)) throw new Error(`${url} isn't a relay's URL, which is like https://relay.example.com, with nothing after it`);
   return all;
 }
 

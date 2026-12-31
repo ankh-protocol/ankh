@@ -37,7 +37,7 @@ export function covers(kinds: readonly string[] | undefined, operation: string |
   return kinds === undefined || (operation !== undefined && kinds.includes(operation));
 }
 
-/** The one request an auth record is for (09 §4): `target` is what follows the service's URL, `cid` that of the body, if any. */
+/** The one request an auth record is for (09 §4): `target` is its path and query, `cid` that of the body, if any. */
 export interface BoundRequest {
   method: string;
   target: string;
@@ -92,7 +92,7 @@ export type TokenResult = { ok: true; author: string; record: AnkhRecord; reques
 
 export type AuthResult = TokenResult | { ok: false; code: 'challenge-required'; challenges: Challenge[]; message: string };
 
-/** A request's method, and what follows the service's URL in its own, as sent (09 §4). */
+/** A request's method, and its target, the path and query, as sent (09 §4). */
 export interface RequestLine {
   method: string;
   target: string;
@@ -100,7 +100,7 @@ export interface RequestLine {
 
 /**
  * Check the Authorization header of a request to the service at `url`, its
- * base URL (09 §3): undefined for a request without the header. `keyRecords`
+ * origin (09 §3): undefined for a request without the header. `keyRecords`
  * are those the service has for the key an author names, as `ServiceKeys` does.
  * `operation` is the kind of what the request does (09 §8), if the service
  * names its operations. If the result has a `request`, the caller must check
@@ -206,7 +206,7 @@ export function checkAuth(header: string | undefined, store: Store, url: string,
 /** What a service says in `WWW-Authenticate` when it refuses a request (09 §5). */
 export interface AuthChallenge {
   url: string;
-  /** Where to send key records (09 §3.1), a base URL. */
+  /** Where to send key records (09 §3.1): the URL that `/records` comes after. */
   keys: string;
   bind?: 'request';
   error?: 'key-missing' | 'key-revoked' | 'key-expired';
@@ -219,7 +219,7 @@ export function authenticateHeader(c: AuthChallenge): string {
   return `Ankh ${params.map((k) => `${k}="${c[k]}"`).join(', ')}`;
 }
 
-/** Is a URL under a service's base URL, so that a client may send it a token for that (09 §2)? */
-export function isUnder(requested: string, url: string): boolean {
-  return requested === url || requested.startsWith(`${url}/`) || requested.startsWith(`${url}?`);
+/** Is a URL one of the service's at `url`, so that a client may send it a token for that (09 §2)? */
+export function isOf(requested: string, url: string): boolean {
+  return URL.canParse(requested) && new URL(requested).origin === url;
 }

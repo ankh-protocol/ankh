@@ -8,7 +8,7 @@ import { SCHEMAS } from '../src/schemas.ts';
 import { schemaAt } from './openapi.ts';
 
 test('each schema can be linked to, in a file whose links lead somewhere', () => {
-  const d = descriptions('https://relay.example.com', { files: true, live: true });
+  const d = descriptions('https://relay.example.com', '', { files: true, live: true });
   const { type, body } = d.at('/ankh.schema.json')!;
   assert.equal(type, 'application/schema+json');
   for (const name of Object.keys(SCHEMAS)) {
@@ -27,7 +27,7 @@ test('each schema can be linked to, in a file whose links lead somewhere', () =>
 
 test('the OpenAPI document has the endpoints for files if the relay stores them', async () => {
   for (const files of [true, false]) {
-    const doc = descriptions('https://relay.example.com', { files, live: files }).at('/openapi.json')!.body as { paths: Record<string, object> };
+    const doc = descriptions('https://relay.example.com', '/ankh', { files, live: files }).at('/openapi.json')!.body as { paths: Record<string, object> };
     assert.deepEqual([doc.paths['/query'] !== undefined, '/files' in doc.paths, '/live' in doc.paths, 'put' in doc.paths['/files/{cid}']!, 'get' in doc.paths['/files/{cid}']!], [true, files, files, files, true]);
     const result = await new Validator().validate(structuredClone(doc));
     assert.ok(result.valid, JSON.stringify(result.errors));

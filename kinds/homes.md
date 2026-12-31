@@ -30,7 +30,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `relays` | `array` of URLs | yes | The homes, 1 to 3, by their base URLs ([07 §1.1](../spec/07-relays.md#11-relay-urls)), in the order to try them |
+| `relays` | `array` of URLs | yes | The homes, 1 to 3, by their URLs ([07 §1.1](../spec/07-relays.md#11-relay-urls)), in the order to try them |
 
 ## Writing
 

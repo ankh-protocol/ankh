@@ -3,6 +3,7 @@
 // for servers, as it reads schemas/ from the disk, so it isn't in index.ts.
 
 import { readFileSync } from 'node:fs';
+import { INFO_PATH } from './info.ts';
 
 type Json = Record<string, unknown>;
 
@@ -23,29 +24,30 @@ export interface Descriptions {
 }
 
 /** The OpenAPI document of a relay: every endpoint, but those for files if it stores none (14 §1), and for live channels if it has none (15 §2). Definitions are still read as files are (07 §4.1). */
-function openapi(url: string, files: boolean, live: boolean): Json {
+function openapi(url: string, path: string, { files, live }: { files: boolean; live: boolean }): Json {
   const doc = read('openapi.json') as { paths: Record<string, Json> };
   if (!files) {
     delete doc.paths['/files'];
     for (const method of ['put', 'delete']) delete doc.paths['/files/{cid}']![method];
   }
   if (!live) delete doc.paths['/live'];
-  return { ...doc, servers: [{ url }] };
+  // What it says of itself is at its URL, wherever the rest is (07 §1.2).
+  const about = { ...doc.paths[INFO_PATH], servers: [{ url }] };
+  return { ...doc, servers: [{ url: url + path }], paths: { ...doc.paths, [INFO_PATH]: about } };
 }
 
-/** What the relay at this base URL serves of itself. */
-export function descriptions(url: string, { files, live }: { files: boolean; live: boolean }): Descriptions {
-  const base = new URL(url).pathname.replace(/\/$/, '');
+/** What the relay at this URL, whose endpoints are at `path`, serves of itself. */
+export function descriptions(url: string, path: string, o: { files: boolean; live: boolean }): Descriptions {
   const schemas = read('ankh.schema.json');
   const served = new Map([
     ['/ankh.schema.json', { type: 'application/schema+json', body: schemas }],
-    ['/openapi.json', { type: 'application/json', body: openapi(url, files, live) }],
+    ['/openapi.json', { type: 'application/json', body: openapi(url, path, o) }],
   ]);
   return {
     link: (schema) => {
       if (!Object.hasOwn(schemas.$defs as Json, schema)) throw new Error(`no schema ${schema}`);
-      return { Link: `<${base}/ankh.schema.json#/$defs/${schema}>; rel="describedby"${schema === 'info' ? `, <${base}/openapi.json>; rel="service-desc"` : ''}` };
+      return { Link: `<${path}/ankh.schema.json#/$defs/${schema}>; rel="describedby"${schema === 'info' ? `, <${path}/openapi.json>; rel="service-desc"` : ''}` };
     },
-    at: (path) => served.get(path),
+    at: (asked) => served.get(asked),
   };
 }

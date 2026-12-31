@@ -1,6 +1,6 @@
 # 07 Relays
 
-A relay is an HTTPS base URL, which stores records, files or both. `POST` records to
+A relay is at an HTTPS origin, and stores records, files or both. `POST` records to
 it, with the definitions of their kinds, and `GET` queries ([08](08-queries.md)). JSON
 everywhere, but for files, which [14](14-files.md) is about. What
 a relay asks of clients is its own choice ([10](10-policy.md)); what it does isn't (§5).
@@ -13,10 +13,17 @@ app ── publishes a record ──▶ relay ── answers queries ──▶ o
 
 ### 1.1 Relay URLs
 
-A **base URL** is `https`, with no user info, query, fragment or trailing
-`/`. It may have a path (`https://example.com/ankh`). It's in the one form of a
-`url` ([03 §5.10](03-definitions.md#510-url)), so base URLs compare as strings.
+A **relay's URL** is an origin, and nothing after it: `https://`, a host, and `:` and a
+port if it isn't 443, as `https://example.com` or `https://example.com:8443`. No path, and
+no `/` at the end. It's in the one form of a `url`
+([03 §5.10](03-definitions.md#510-url)), so relays' URLs compare as strings.
 Relays MUST use HTTPS; clients MAY use `http` on loopback.
+
+- **It's what names the relay** wherever something does: homes ([11](11-homes.md)), links
+  ([02 §5.3](02-records.md#53-links)), tokens ([09 §1](09-authentication.md#1-the-auth-record))
+  and all else that has a relay's URL.
+- An origin has one relay at most, and may have a website or anything else beside it.
+- An app MAY show it as the host alone, and take that from whoever types one.
 
 **The key exchange is post-quantum:** relays MUST support TLS 1.3 with
 `X25519MLKEM768` ([RFC 10024](https://www.rfc-editor.org/rfc/rfc10024)), or a
@@ -25,15 +32,34 @@ could be recorded now and read later.
 
 ### 1.2 Endpoints
 
-Paths append to the base URL. Relays MUST serve all of these, but for what one for
+**What a relay says of itself is at one place on every relay:**
+`GET /.well-known/ankh`, at its URL. That's its information document
+([10 §1](10-policy.md#1-relay-information)), and its **`path`** says where
+everything else is:
+
+```json info
+{ "path": "/ankh" }
+```
+
+- `path` is `""`, or segments that each start with `/`, of `A`–`Z`, `a`–`z`, `0`–`9`,
+  `-`, `.`, `_` and `~`, none of them `.` or `..`. So it doesn't end in `/`.
+- The relay's **base URL** is its URL with `path` after it: `https://example.com/ankh`.
+  It's made by joining the strings, not by resolving a link. Endpoints are after that in turn:
+  `https://example.com/ankh/records`.
+- **Clients MUST fetch the document before they use an endpoint,** and SHOULD keep
+  it as HTTP caching allows (§1.5). They MUST NOT follow a redirect from it: only what's at an
+  origin speaks for it. If there's no valid document there, there's no relay.
+- When an endpoint answers `404` with no error of a relay's (§1.6), a client SHOULD fetch the
+  document again, as `path` may have changed. An operator SHOULD choose it once, as the URLs
+  of files in records have it ([14 §1](14-files.md#1-relays-that-store-files)).
+
+Relays MUST serve all of these after their base URL, but for what one for
 files alone leaves out (§5.1). Those that store files serve more under `/files`
-([14 §1](14-files.md#1-relays-that-store-files)), those that have live channels take WebSockets at `/live`
-([15 §6.2](15-live.md#62-transports)), and those that are on Nostr too speak
-it at the base URL itself (§5.2). Other paths are the operator's.
+([14 §1](14-files.md#1-relays-that-store-files)), and those that have live channels take
+WebSockets at `/live` ([15 §6.2](15-live.md#62-transports)). Other paths are the operator's.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/info` | Information document ([10 §1](10-policy.md#1-relay-information)) |
 | `POST` | `/records` | Publish (§2) |
 | `GET`, `POST` | `/query` | Query ([08 §1](08-queries.md#1-a-query)), or stream ([08 §10](08-queries.md#10-subscriptions)) |
 | `GET`, `POST` | `/count` | Count ([08 §11](08-queries.md#11-counts)) |
@@ -60,7 +86,7 @@ Bodies are JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)),
     in another encoding gets `415`, with an `Accept-Encoding` that lists what
     the relay takes
     ([RFC 9110 §12.5.3](https://www.rfc-editor.org/rfc/rfc9110#section-12.5.3)).
-- Relays MUST serve HTTP/2 or HTTP/3 at their base URL, or a proxy in front of
+- Relays MUST serve HTTP/2 or HTTP/3, or a proxy in front of
   them does. Over HTTP/1.1, browsers open about six connections to a host, so
   few subscriptions.
 - **Size:** relays MUST accept request targets up to 8,000 bytes and headers
@@ -70,7 +96,7 @@ Bodies are JSON ([05 §1](05-encoding.md#1-json-and-canonical-form)),
 
 ### 1.4 CORS
 
-Relays MUST allow cross-origin requests to every endpoint
+Relays MUST allow cross-origin requests to the information document and every endpoint
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)):
 
 - Every response, errors too: `Access-Control-Allow-Origin: *`,
@@ -135,7 +161,7 @@ at one and tools that don't know Ankh, in `Link` headers
 ([RFC 8288](https://www.rfc-editor.org/rfc/rfc8288)):
 
 ```http
-GET /info HTTP/2
+GET /.well-known/ankh HTTP/2
 Host: relay.example.com
 
 HTTP/2 200
@@ -146,7 +172,7 @@ Link: </ankh.schema.json#/$defs/info>; rel="describedby", </openapi.json>; rel="
 | `rel` | On | Links to |
 | --- | --- | --- |
 | `describedby` | Every answer whose body is JSON, errors too | The [JSON Schema](https://json-schema.org/) of that body, which may be a part of a file, named after a `#` |
-| `service-desc` ([RFC 8631](https://www.rfc-editor.org/rfc/rfc8631)) | `/info` | The [OpenAPI](https://spec.openapis.org/oas/v3.1.1.html) document of the relay's endpoints |
+| `service-desc` ([RFC 8631](https://www.rfc-editor.org/rfc/rfc8631)) | The information document | The [OpenAPI](https://spec.openapis.org/oas/v3.1.1.html) document of the relay's endpoints |
 
 - The relay SHOULD serve both itself, at paths it chooses, so that they're of
   the version it runs. They can also describe what it adds, such as its own
@@ -377,7 +403,7 @@ ETag: "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney"
   passing the record on takes them. Deleting the file
   ([14 §6](14-files.md#6-deleting)) doesn't change that.
 - A relay needn't have any other file. Whether it stores them is in its
-  `/info` ([14 §7](14-files.md#7-what-it-says-of-itself)).
+  information document ([14 §7](14-files.md#7-what-it-says-of-itself)).
 
 Anyone may fetch a definition from any relay or IPFS gateway that
 has it, and check its hash. Any host of static files can have them too, each as a
@@ -390,7 +416,7 @@ beforehand.
 Every relay but one for files alone (§5.1) MUST support all of this
 ([rationale](../docs/rationale.md#a-high-floor)):
 
-- **HTTP:** the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
+- **HTTP:** the information document and the endpoints, HTTPS, HTTP/2, compression, CORS and caching (§1).
 - **Records:** every member of one ([02 §2](02-records.md#2-the-envelope)), publishing (§2), kinds and their definitions (§4), key records
   (§3.1), records by nobody
   ([02 §6](02-records.md#6-records-by-nobody)), replacing a version (§2.1),
@@ -417,7 +443,7 @@ query ([08 §13](08-queries.md#13-what-relays-index)).
 Not refusals: short pages, `rate-limited`, requiring auth, challenges, and
 records its rules don't take
 ([10 §1.1](10-policy.md#11-which-records-it-takes)). Optional: own `meta`
-fields, more forms, whatever else `/info` names
+fields, more forms, whatever else its document names
 ([10 §1](10-policy.md#1-relay-information)), more encodings, higher limits,
 keeping old versions longer. Storing files
 ([14](14-files.md)) is optional too, and relays SHOULD. So are live channels
@@ -436,31 +462,32 @@ A relay that stores files, and whose rules take only key records
   rules say.
 - It keeps key records as any service that takes tokens does
   ([09 §3.1](09-authentication.md#31-key-records)).
-- The rest is as for every relay: `/info`, publishing, and all of §1.
+- The rest is as for every relay: its document, publishing, and all of §1.
 
 No other relay may leave out any of §5, whatever it takes.
 
 ### 5.2 Relays that are on Nostr too
 
 A relay MAY also be a [Nostr](https://github.com/nostr-protocol/nips) relay, at the same
-URL. So a Nostr relay can become an Ankh relay too, and everything that names it still
+host. So a Nostr relay can become an Ankh relay too, and everything that names it still
 leads to it.
 
-- **Its Nostr URL is its base URL with `wss` for `https`:** `https://relay.example.com` is
-  `wss://relay.example.com`, and `https://example.com/ankh` is `wss://example.com/ankh`. It
+- **Its Nostr URL is its URL with `wss` for `https`,** whatever its `path`:
+  `https://relay.example.com` is `wss://relay.example.com`. It
   MUST be there, with or without a `/` at the end. On loopback, `ws` stands for `http`.
-- **Its `/info` MUST have a member `nostr`** ([10 §1](10-policy.md#1-relay-information)), an
+- **Its information document MUST have a member `nostr`** ([10 §1](10-policy.md#1-relay-information)), an
   object, which may be `{}`. A relay without one isn't on Nostr. Clients MUST ignore members
   of it that they don't know. What its Nostr side does and asks is in its
   [NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md) document, at the same
   URL.
 - **Its NIP-11 document SHOULD have a member `ankh`,** an object, which may be `{}`. It tells
   Nostr clients that there's an Ankh relay at that URL, with `https` for `wss` and no `/` at
-  the end. It's only a hint: a client that finds it fetches `/info`, which counts. One
-  that doesn't find it MAY try `/info` anyway, as not all Nostr software can add it.
+  the end. It's only a hint: a client that finds it fetches Ankh's document, which counts. One
+  that doesn't find it MAY try that anyway, as not all Nostr software can add it. A Nostr
+  relay whose URL has a path can't be an Ankh relay there.
 - It MUST take WebSockets over HTTP/1.1 there, beside HTTP/2 or HTTP/3 (§1.3), as many
   Nostr clients open them only so.
-- A `GET` of the base URL may be for a page or for the NIP-11 document, so answers to it
+- A `GET` of `/` may be for a page or for the NIP-11 document, so answers to it
   carry `Vary: Accept`.
 - **The two are apart.** Ankh's rules, tokens, challenges and deletions say nothing of Nostr
   events, nor Nostr's of records. A relay MAY make records of events, or the other way

@@ -8,15 +8,21 @@
   },
   "servers": [
     {
-      "url": "https://relay.example.com",
-      "description": "A relay, by its base URL, which may have a path."
+      "url": "https://example.com/ankh",
+      "description": "A relay’s base URL: its own, and the `path` that its information document gives."
     }
   ],
   "paths": {
-    "/info": {
+    "/.well-known/ankh": {
+      "servers": [
+        {
+          "url": "https://example.com",
+          "description": "The relay’s URL, whatever its `path`."
+        }
+      ],
       "get": {
         "operationId": "getInfo",
-        "summary": "What the relay takes, asks and allows",
+        "summary": "Where the relay’s endpoints are, and what it takes, asks and allows",
         "externalDocs": {
           "description": "10 §1",
           "url": "../../spec/10-policy.md#1-relay-information"
@@ -2801,7 +2807,7 @@
       "ankh": {
         "type": "http",
         "scheme": "Ankh",
-        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `relay-live`, `file-upload`, `file-list` or `file-delete`."
+        "description": "A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s, without the `path`. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `relay-live`, `file-upload`, `file-list` or `file-delete`."
       }
     },
     "schemas": {
@@ -3263,7 +3269,7 @@
             "boolean",
             "array"
           ],
-          "description": "A field of the relay’s own, which its `/info` describes.",
+          "description": "A field of the relay’s own, which its information document describes.",
           "externalDocs": {
             "description": "10 §1",
             "url": "../../spec/10-policy.md#1-relay-information"
@@ -5390,6 +5396,15 @@
         "title": "Relay information",
         "type": "object",
         "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(/[A-Za-z0-9._~-]+)*$",
+            "description": "Where its endpoints are, after its URL: empty, or like `/ankh`.",
+            "externalDocs": {
+              "description": "07 §1.2",
+              "url": "../../spec/07-relays.md#12-endpoints"
+            }
+          },
           "name": {
             "type": "string",
             "description": "Its name, for people.",
@@ -5888,6 +5903,9 @@
             }
           }
         },
+        "required": [
+          "path"
+        ],
         "additionalProperties": {
           "type": "object",
           "description": "Something else the relay does, by its name, with settings of its own.",
@@ -8352,10 +8370,10 @@
         }
       },
       "relay-url": {
-        "title": "base URL",
+        "title": "relay URL",
         "type": "string",
-        "pattern": "^https?://",
-        "description": "A base URL: `https`, in one form, with no user info, query, fragment or `/` at the end.",
+        "pattern": "^https?://[^/?#@]+$",
+        "description": "A relay’s URL: an `https` origin in its one form, with nothing after it.",
         "externalDocs": {
           "description": "07 §1.1",
           "url": "../../spec/07-relays.md#11-relay-urls"

@@ -46,7 +46,7 @@ The fastest answer is the one that's there already.
 - **Connect to the app's relays as it starts**, before it knows what to ask. A new
   connection usually takes two round trips before it can ask anything, and
   everything after shares it ([07 §1.3](../spec/07-relays.md#13-requests-and-responses)).
-  Getting `/info` does that, and the app needs it anyway.
+  Getting its information document does that, and the app needs it anyway.
 - **Use few relays.** Each one more is less likely to have something new. Count how
   often a relay had a record that no other did, and stop asking one that never
   does.

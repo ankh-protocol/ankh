@@ -1,20 +1,20 @@
 {
-  "description": "Relays that store files (14). In files, where the relay at a base URL has a file (14 §1). In names, what a GET has after /files/: valid, or the error. In starts, the first bytes of files, in hexadecimal, with the media type each is read as (14 §2.1). In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).",
+  "description": "Relays that store files (14). In files, where the relay with a base URL (07 §1.2) has a file (14 §1). In names, what a GET has after /files/: valid, or the error. In starts, the first bytes of files, in hexadecimal, with the media type each is read as (14 §2.1). In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).",
   "files": [
     {
-      "base": "https://files.example.com/v1",
+      "base": "https://files.example.com/ankh",
       "cid": "bafkreie2r3x7duf4nonxvtyxbmiwrvwqp4mt3r3q2taymsyd4sgxoxundi",
-      "url": "https://files.example.com/v1/files/bafkreie2r3x7duf4nonxvtyxbmiwrvwqp4mt3r3q2taymsyd4sgxoxundi"
+      "url": "https://files.example.com/ankh/files/bafkreie2r3x7duf4nonxvtyxbmiwrvwqp4mt3r3q2taymsyd4sgxoxundi"
     },
     {
-      "base": "https://files.example.com/v1",
+      "base": "https://files.example.com/ankh",
       "cid": "bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm",
-      "url": "https://files.example.com/v1/files/bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm"
+      "url": "https://files.example.com/ankh/files/bafkreieswl5fqaujlayx4qel3bhm7jypl3rvweqzshn4emwetulggu3qrm"
     },
     {
-      "base": "https://files.example.com/v1",
+      "base": "https://files.example.com/ankh",
       "cid": "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku",
-      "url": "https://files.example.com/v1/files/bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
+      "url": "https://files.example.com/ankh/files/bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
     }
   ],
   "names": [

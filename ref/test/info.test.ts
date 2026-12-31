@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAddress } from '../src/address.ts';
-import { byteLength } from '../src/codec.ts';
+import { byteLength, isObject } from '../src/codec.ts';
 import { publishResponse } from '../src/http.ts';
 import { DEFAULT_RULES, isForFilesAlone, LIMIT_FLOORS, MAX_RECORD_BYTES, readInfo, ruleFor } from '../src/info.ts';
 import { DELETION_KIND, HOMES_KIND, SIGNING_KEY_KIND, kindOf, type Definition } from '../src/kinds.ts';
@@ -21,8 +21,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const code = (r: PutResult) => (r.ok ? 'ok' : r.code);
 const SPEC = readFileSync(new URL('../../spec/10-policy.md', import.meta.url), 'utf8');
 
-test('an empty document is a relay that takes everything, with the limits at their floors', () => {
-  const info = readInfo({});
+test('a document with only a path is a relay that takes everything, with the limits at their floors', () => {
+  const info = readInfo({ path: '' });
   assert.deepEqual(info.limits, LIMIT_FLOORS);
   assert.deepEqual(info.publish, DEFAULT_RULES);
   assert.deepEqual(info.auth, {});
@@ -30,7 +30,7 @@ test('an empty document is a relay that takes everything, with the limits at the
 });
 
 test('what a document doesn\'t define is ignored, at any depth; what it defines has its type, and limits their floors', () => {
-  assert.doesNotThrow(() => readInfo({ motd: 'hi', limits: { maxWishes: 3 }, auth: { mood: 1 }, publish: [{ where: {}, tea: true }], accept: { signing: ['x'], hue: 1 }, 'https://example.com/push': { maxTargets: 5 } }));
+  assert.doesNotThrow(() => readInfo({ path: '/ankh', motd: 'hi', limits: { maxWishes: 3 }, auth: { mood: 1 }, publish: [{ where: {}, tea: true }], accept: { signing: ['x'], hue: 1 }, 'https://example.com/push': { maxTargets: 5 } }));
   const bad: unknown[] = [
     null, [], { limits: [] }, { limits: { maxLimit: 99 } }, { limits: { maxQueryValues: 1e3 + 0.5 } },
     { auth: { read: 'yes' } }, { auth: { restricted: [ann.identity] } }, { auth: { work: { hashwx: -1 } } }, { auth: { work: 8 } }, { auth: { work: {} } }, { auth: { work: { 'no name': 8 } } },
@@ -38,7 +38,12 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
     { publish: [{ where: {}, restricted: 'yes' }] }, { publish: [{ where: {}, keep: 0 }] }, { publish: [{ where: {}, history: 'always' }] }, { accept: [] }, { accept: { signing: 'x' } }, { nostr: true }, { nostr: 'wss://relay.example.com' },
     { meta: [] }, { meta: { hot: 'integer' } }, { meta: { hot: { type: 'float' } } }, { meta: { hot: { type: 'integer', sort: -1 } } }, { meta: { pinned: { type: 'boolean', sort: true } } },
   ];
-  for (const x of bad) assert.throws(() => readInfo(x), { code: 'invalid' }, JSON.stringify(x));
+  for (const x of bad) assert.throws(() => readInfo(isObject(x) ? { path: '', ...x } : x), { code: 'invalid' }, JSON.stringify(x));
+});
+
+test('a path is empty, or of segments that no URL resolves, so what\'s after it stays at the relay\'s host (07 §1.2)', () => {
+  for (const path of ['', '/ankh', '/a/b-c_d.e~f', '/.x', '/...']) assert.equal(readInfo({ path }).path, path);
+  for (const path of [undefined, null, '/', '/ankh/', 'ankh', '//evil.example', '.evil.example', '@evil.example', ':8443', '/..', '/a/../b', '/.', '/a b', '/%2e', '/a?b', '/a#b', '/a\\b', 'https://evil.example', '/a\n']) assert.throws(() => readInfo({ path }), { code: 'invalid' }, String(path));
 });
 
 test('the spec\'s example is a document, and its table has these limits and floors (10 §1, §1.2)', () => {
@@ -95,10 +100,10 @@ test('deletions, and revocations, are taken whatever the rules say, from identit
 
 test('a relay for files alone stores them, and takes only key records (07 §5.1)', () => {
   const only = [{ where: { kind: SIGNING_KEY_KIND }, restricted: true }, { where: { kind: { $in: [SIGNING_KEY_KIND] } } }];
-  assert.ok(isForFilesAlone(readInfo({ files: {}, publish: only })));
-  assert.ok(!isForFilesAlone(readInfo({ publish: only })), 'it stores none');
+  assert.ok(isForFilesAlone(readInfo({ path: '', files: {}, publish: only })));
+  assert.ok(!isForFilesAlone(readInfo({ path: '', publish: only })), 'it stores none');
   for (const publish of [undefined, [], [...only, { where: {} }], [{ where: { kind: { $in: [SIGNING_KEY_KIND, HOMES_KIND] } } }], [{ where: { kind: { $in: [] } } }]]) {
-    assert.ok(!isForFilesAlone(readInfo({ files: {}, ...(publish ? { publish } : {}) })), JSON.stringify(publish));
+    assert.ok(!isForFilesAlone(readInfo({ path: '', files: {}, ...(publish ? { publish } : {}) })), JSON.stringify(publish));
   }
 });
 

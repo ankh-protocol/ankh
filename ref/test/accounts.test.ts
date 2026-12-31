@@ -50,6 +50,6 @@ test('an actor\'s URL has one form, and its document may write it another way (k
 test('a names file\'s relays are hints: those of https, at most 3 (kinds/linked-account.md#names)', () => {
   const identity = heidi;
   const relays = ['http://a.example', 'https://b.example/@me', 5, 'https://u:p@h.example', 'https://u@h.example', 'https://h.example/', 'https://H.example', 'https://h.example?q', 'https://h.example#f', 'https://c.example', 'https://d.example', 'https://e.example'];
-  assert.deepEqual(relaysOf({ names: {}, relays: { [identity]: relays } }, identity), ['https://b.example/@me', 'https://c.example', 'https://d.example']);
+  assert.deepEqual(relaysOf({ names: {}, relays: { [identity]: relays } }, identity), ['https://c.example', 'https://d.example', 'https://e.example']);
   for (const document of [null, {}, { relays: [] }, { relays: { [identity]: 'https://a.example' } }]) assert.deepEqual(relaysOf(document, identity), []);
 });

@@ -14,7 +14,8 @@ from, and whoever has its CID can check it.
 ## 1. Relays that store files
 
 A relay stores records, files or both. **It SHOULD store both**, so that people have
-one place for all that they publish. Which it does is in its `/info` (§7).
+one place for all that they publish. Which it does is in its
+information document (§7).
 
 A relay that stores files MUST serve all of these, beside what
 [07 §1.2](07-relays.md#12-endpoints) lists:
@@ -77,7 +78,8 @@ Cross-Origin-Resource-Policy: cross-origin
   ([Media and emoji](../kinds/media.md#reading)).
 - **A file is someone else's**, and may be a web page. Every answer with one
   MUST have the last three headers above, so that a browser that opens it runs
-  no script in the relay's origin.
+  no script in the relay's origin, where a website may be too. `nosniff` also keeps a page
+  there from loading one as a script or a style.
 - A file it doesn't have is `not-found`. That MUST NOT be cached for more than a
   minute, as it may be uploaded yet. A relay MUST NOT look for it elsewhere.
 
@@ -161,7 +163,7 @@ The body is the file, as it is: with `Content-Encoding` it's refused, with `415`
 
 **Resuming:** a relay MAY let an upload that broke off go on from where it was,
 by [Resumable Uploads for HTTP](https://datatracker.ietf.org/doc/draft-ietf-httpbis-resumable-upload/),
-of which this `PUT` is the start. `/info` then says `resumable`. The upload's URL
+of which this `PUT` is the start. Its document then says `resumable`. The upload's URL
 MUST be one nobody can guess, and is all it takes to go on: a token would expire
 first. The answer to the whole is as above.
 
@@ -280,11 +282,12 @@ the file until then, and SHOULD then drop it, unless someone keeps it.
 
 ## 7. What it says of itself
 
-A relay that stores files has a member `files` in its `/info`
+A relay that stores files has a member `files` in its information document
 ([10 §1](10-policy.md#1-relay-information)), which may be `{}`:
 
 ```json info
 {
+  "path": "",
   "name": "Example Relay",
   "files": { "maxBytes": 104857600, "types": ["image/*", "video/*"], "restricted": true, "keep": 365 }
 }
@@ -304,6 +307,7 @@ key records, by which it checks tokens:
 
 ```json info
 {
+  "path": "",
   "name": "Example Files",
   "publish": [{ "where": { "kind": "<signing-key>" } }],
   "files": {}
@@ -345,12 +349,13 @@ in the same way ([09 §7](09-authentication.md#7-relays)). Without one, it gets
 ## 9. What clients do
 
 **Files go to the user's homes** ([11 §1](11-homes.md#1-the-homes-record)): each file
-SHOULD be on every one that stores files, as its `/info` says, and takes this one. One is
+SHOULD be on every one that stores files, as its document says, and takes this one. One is
 enough to publish. To upload to them:
 
 1. Ask the first to keep the file (§4), and upload it if it's `missing`. If it's
    refused, go on to the next.
-2. Publish the record, with the file's URL there: `<base URL>/files/<cid>`.
+2. Publish the record, with the file's URL there: `<base URL>/files/<cid>`
+   ([07 §1.2](07-relays.md#12-endpoints)).
 3. Ask each of the others to keep it, `from` the first, and upload it to those
    that don't fetch it.
 
@@ -360,8 +365,7 @@ In that order, no reader finds a record whose file isn't there yet.
   client SHOULD offer to make that a home, if there's room for one.
 - **Finding a file whose URL is dead:** ask the homes of the author of the record that
   names it, in order, each at `/files/<cid>`. One that
-  hasn't got it, or stores no files, says so at once, so readers needn't ask for
-  `/info`. Not every home has every file: one may have been full, or not have taken
+  hasn't got it, or stores no files, says so at once. Not every home has every file: one may have been full, or not have taken
   its type.
 - **To move**, ask the new relay to keep all that the old one lists (§5), `from`
   the old one, then publish the new `homes` record. Records still name the old URL, and

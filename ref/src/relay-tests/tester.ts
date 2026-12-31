@@ -7,7 +7,7 @@ import { authHeader, createAuth } from '../auth.ts';
 import type { Challenge } from '../challenge.ts';
 import { b32, canonical, isObject, utf8 } from '../codec.ts';
 import { ERROR_STATUS, queryTarget } from '../http.ts';
-import { isForFilesAlone, ruleFor, type FullInfo } from '../info.ts';
+import { INFO_PATH, isForFilesAlone, ruleFor, type FullInfo } from '../info.ts';
 import { kindOf, kinds, type Definition } from '../kinds.ts';
 import { publishRequest } from '../publish.ts';
 import { timestamp } from '../codec.ts';
@@ -212,6 +212,10 @@ export class Tester {
   readonly url: string;
   /** What it says of itself, with what that leaves out (10 §1). Set by the first test. */
   info: FullInfo | undefined;
+  /** Its base URL, which the paths of its endpoints come after (07 §1.2). */
+  get base(): string {
+    return this.url + (this.info?.path ?? '');
+  }
   /** Every answer so far, but for what was in it. */
   readonly seen: Pick<Answer, 'line' | 'status' | 'headers' | 'json' | 'code'>[] = [];
   /** Queries whose answer would be right though the relay had ignored part of them: a mistake in the tests. */
@@ -331,7 +335,7 @@ export class Tester {
       let res: Response;
       let bytes: Uint8Array;
       try {
-        res = await this.fetch(this.url + path, { method, headers, ...(body === undefined ? {} : { body: body as BodyInit }), cache: 'no-store', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer', signal: late });
+        res = await this.fetch((path === INFO_PATH ? this.url : this.base) + path, { method, headers, ...(body === undefined ? {} : { body: body as BodyInit }), cache: 'no-store', credentials: 'omit', redirect: path === INFO_PATH ? 'error' : 'follow', referrerPolicy: 'no-referrer', signal: late });
         bytes = new Uint8Array(await res.arrayBuffer());
       } catch {
         throw new Fail(`${line} got no answer${late.aborted ? ` in ${TIMEOUT_MS / 1000} s` : ', or one that a web page may not read, for want of CORS headers (07 §1.4)'}.`);
@@ -453,7 +457,7 @@ export class Tester {
     const late = setTimeout(() => off.abort(), TIMEOUT_MS);
     let res: Response;
     try {
-      res = await this.fetch(this.url + target, { headers: { Accept: 'text/event-stream', ...(as ? { Authorization: this.token(as) } : {}) }, cache: 'no-store', credentials: 'omit', signal: off.signal });
+      res = await this.fetch(this.base + target, { headers: { Accept: 'text/event-stream', ...(as ? { Authorization: this.token(as) } : {}) }, cache: 'no-store', credentials: 'omit', signal: off.signal });
     } catch {
       throw new Fail(`${line} got no answer, or one that a web page may not read.`);
     } finally {

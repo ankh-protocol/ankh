@@ -71,7 +71,7 @@ What a record says of a file is only its author's claim.
 
 To those of the user's homes that store files
 ([14 §9](../spec/14-files.md#9-what-clients-do)). A file's `url` is then
-`<base URL>/files/<cid>`. Any other place will do that gives everyone the bytes
+`<base URL>/files/<cid>` ([07 §1.2](../spec/07-relays.md#12-endpoints)). Any other place will do that gives everyone the bytes
 at a URL, and allows requests from other origins
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)).
 

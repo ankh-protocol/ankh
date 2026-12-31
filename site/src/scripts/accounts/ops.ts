@@ -3,7 +3,8 @@
 // elsewhere. Pages ask for it by `ref` (scripts/ref.ts).
 
 import { createSigningKey, KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, signer } from '../../../../ref/src/algs.ts';
-import { CONNECTION_MESSAGE_MS, createEncryptionKeyRecord, isRelayUrl } from '../../../../ref/src/connections.ts';
+import { CONNECTION_MESSAGE_MS, createEncryptionKeyRecord } from '../../../../ref/src/connections.ts';
+import { isRelayUrl } from '../../../../ref/src/address.ts';
 import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
 import { RelayClient, RelayError, workFor } from '../../../../ref/src/client.ts';
 import { b64u, timestamp } from '../../../../ref/src/codec.ts';

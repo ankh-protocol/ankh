@@ -63,7 +63,7 @@ treat it as `other`, and show the word.
 
 | What is reported | `to` | Goes to |
 | --- | --- | --- |
-| Something seen on a relay | the `operator` in its `/info` ([10 §1](../spec/10-policy.md#1-relay-information)) | that relay |
+| Something seen on a relay | the `operator` in its information document ([10 §1](../spec/10-policy.md#1-relay-information)) | that relay |
 | Someone or something seen in an app that goes by a turnstile | the turnstile ([Standing](standing.md)) | the turnstile's homes ([11](../spec/11-homes.md)) |
 
 - **It goes nowhere else**, not even to its author's homes

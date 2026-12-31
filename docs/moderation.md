@@ -251,7 +251,7 @@ at least 10,000 for all of a query's subqueries together
 ([10 §1.2](../spec/10-policy.md#12-limits)). It never leaves some out. Before you
 get there:
 
-- Read from relays whose `/info` has a higher limit; or
+- Read from relays whose information document has a higher limit; or
 - Leave out the condition on `author`, keep the include for standings, and have
   the app hide the rest. That works for any number of members, but pages come with
   gaps, so ask for more of them.

@@ -6,7 +6,7 @@ import {
   CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, digestOf, isImageManifest, MAX_IMAGE_MANIFEST, parseAddress, parseImageManifest, parseImageName, parseLink, slotFrom, uriOf,
   type AnkhRecord, type Body, type ImageFile, type ImageManifest, type ImageRef,
 } from '../../ref/src/index.ts';
-import { bytes, document, FileRelay, findHomes, firstOf, forFiles, forRecords, fromMirrors, later, namesUrl, publishToHomes, read, reasonOf, Relay, whoIs, type Say } from './net.ts';
+import { bytes, document, FileRelay, findHomes, firstOf, forFiles, forRecords, fromMirrors, later, mirrorAt, namesUrl, publishToHomes, read, reasonOf, Relay, whoIs, type Say } from './net.ts';
 import { data, type Signs } from './signer.ts';
 import { filesOf, type Layout } from './layout.ts';
 
@@ -92,7 +92,7 @@ export async function push(layout: Layout, image: ImageRef, as: { name: string; 
   const [first] = await forRecords(homes);
   const old = await new Relay(first!).at(signer.identity, CONTAINER_IMAGE_KIND, slot);
   const body: Body = {
-    ...old?.body, ...as, manifest: { ...image }, mirrors: took.map((url) => `${url}/files/{cid}`),
+    ...old?.body, ...as, manifest: { ...image }, mirrors: await Promise.all(took.map(mirrorAt)),
     ...(o.summary === undefined ? {} : { summary: o.summary }), ...(o.source === undefined ? {} : { source: o.source }),
   };
   const now = later(old);
