@@ -82,7 +82,7 @@ what is said in threads they have muted, or of them:
 
 - **What notifies is the app's to ask for.** To hear of no reposts, say, it takes `<repost>` out of
   the last list, and leaves it in the first. A kind of which nobody should be told has no `mentions`, such
-  as a [Label](label.md).
+  as a [Report](report.md).
 - **Conditions on `ancestors` and `subject` go beside the kinds that have
   them.** These are all of those here that have `mentions`. An app that knows others that are about
   one thing SHOULD add them, as what isn't named comes through even if that thing is muted.

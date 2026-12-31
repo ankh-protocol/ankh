@@ -324,7 +324,7 @@ record. Any other is `invalid`:
 | `id`, `meta.uri` | | what a record refers to |
 | `author` | one `kind` and one `slot` | authors' profiles |
 | `slot` | one `kind` and one `author` | what someone has published about each of the page's authors, in a kind whose slot is an identity |
-| `body.<field>` | one `kind` and one `author`, and one of each other body field that the kind's slot is made `from` | someone's reactions to the page ([Reaction](../kinds/reaction.md)), whom of its authors they follow ([Follow](../kinds/follow.md)), or the standings they gave them in a place ([Standing](../kinds/standing.md)) |
+| `body.<field>` | one `kind` and one `author`, and one of each other body field that the kind's slot is made `from` | someone's reactions to the page ([Reaction](../kinds/reaction.md)), or whom of its authors they follow ([Follow](../kinds/follow.md)) |
 | `slot` | one `kind`, whose slot is made `from` its `author` ([03 §3.2](03-definitions.md#32-slot)) | key records |
 
 "One" is the value, a string, or `$eq` with it. The body fields hold one value each, not an array,

@@ -186,6 +186,20 @@ export const DEFINITIONS = {
     slot: { type: 'identity' },
     body: { type: 'object', fields: { name: { type: 'string', max: 64 } } },
   },
+  /** A kind whose slot is made from two fields: one of each subject in each place (03 §3.2). */
+  role: {
+    name: 'role',
+    slot: { type: 'cid', from: ['body.place', 'body.subject'] },
+    body: {
+      type: 'object',
+      fields: {
+        place: { type: 'url', max: 2048, index: ['exact'] },
+        subject: { type: 'url', max: 2048, index: ['exact'] },
+        role: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
+      },
+      required: ['place', 'subject', 'role'],
+    },
+  },
   /** A kind whose slot is an address. */
   bookmark: {
     name: 'bookmark',

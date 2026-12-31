@@ -309,7 +309,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `erasure` | A deletion of all an identity published | [Erasure](../kinds/erasure.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes | [Homes](../kinds/homes.md) |
-| `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
@@ -327,7 +326,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |
 | `signing-key` | A signing key | [Signing key](../kinds/signing-key.md) |
 | `site` | A website | [Site](../kinds/site.md) |
-| `standing` | What someone or something is in a place, such as a community | [Standing](../kinds/standing.md) |
 | `tip` | That its author paid someone | [Tip](../kinds/tip.md) |
 | `topic-follow` | A topic someone wants to read about, known to them and their relays | [Topic follow](../kinds/topic-follow.md) |
 | `wrap` | A record sealed to one reader | [Wrap](../kinds/wrap.md) |

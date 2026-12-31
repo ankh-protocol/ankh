@@ -44,7 +44,6 @@ invalid) is part of the design, and worth getting right now.
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/messages.md` | How to add direct messages to an app |
-| `docs/moderation.md` | How to build an app that shows only whom its community has let in |
 | `docs/several-relays.md` | How to read from several relays fast, and sync apps and relays |
 | `docs/secret-ankh.md` | How to draw and read the picture that an identity is kept as |
 | `docs/todo.md` | What's open, and only that |

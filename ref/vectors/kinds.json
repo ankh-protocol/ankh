@@ -3841,158 +3841,6 @@
       }
     },
     {
-      "name": "label (the spec's)",
-      "definition": {
-        "name": "label",
-        "slot": {
-          "type": "cid",
-          "from": [
-            "body.subject"
-          ]
-        },
-        "body": {
-          "type": "object",
-          "fields": {
-            "subject": {
-              "type": "url",
-              "max": 2048,
-              "index": [
-                "exact"
-              ]
-            },
-            "words": {
-              "type": "array",
-              "of": {
-                "type": "string",
-                "max": 64,
-                "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
-              },
-              "min": 1,
-              "max": 16,
-              "unique": true,
-              "index": [
-                "exact"
-              ]
-            },
-            "content": {
-              "type": "string",
-              "max": 10000,
-              "index": [
-                "text"
-              ]
-            },
-            "refs": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "uri": {
-                    "type": "url",
-                    "max": 2048
-                  },
-                  "id": {
-                    "type": "id"
-                  },
-                  "relays": {
-                    "type": "array",
-                    "of": {
-                      "type": "url",
-                      "max": 2048
-                    },
-                    "min": 1,
-                    "max": 4,
-                    "unique": true
-                  },
-                  "protocol": {
-                    "type": "string",
-                    "max": 64,
-                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
-                  }
-                },
-                "required": [
-                  "uri"
-                ]
-              },
-              "max": 64
-            }
-          },
-          "required": [
-            "subject",
-            "words"
-          ]
-        }
-      },
-      "id": "bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy",
-      "indexes": {
-        "body.subject": [
-          "exact"
-        ],
-        "body.words": [
-          "exact"
-        ],
-        "body.content": [
-          "text"
-        ]
-      }
-    },
-    {
-      "name": "standing (the spec's)",
-      "definition": {
-        "name": "standing",
-        "slot": {
-          "type": "cid",
-          "from": [
-            "body.place",
-            "body.subject"
-          ]
-        },
-        "body": {
-          "type": "object",
-          "fields": {
-            "place": {
-              "type": "url",
-              "max": 2048,
-              "index": [
-                "exact"
-              ]
-            },
-            "subject": {
-              "type": "url",
-              "max": 2048,
-              "index": [
-                "exact"
-              ]
-            },
-            "standing": {
-              "type": "string",
-              "max": 64,
-              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
-              "index": [
-                "exact"
-              ]
-            }
-          },
-          "required": [
-            "place",
-            "subject",
-            "standing"
-          ]
-        }
-      },
-      "id": "bafkreibzfnlf7bt74zzojzpalqo352jaixdtamyx37iikd7vegi7dlcwqa",
-      "indexes": {
-        "body.place": [
-          "exact"
-        ],
-        "body.subject": [
-          "exact"
-        ],
-        "body.standing": [
-          "exact"
-        ]
-      }
-    },
-    {
       "name": "payment-methods (the spec's)",
       "definition": {
         "name": "payment-methods",
@@ -7325,6 +7173,63 @@
       },
       "id": "bafkreib3rfjbupi6tcssuozhuyrk4envjmlnzjpti62vfmyppk6xs2aw4e",
       "indexes": {}
+    },
+    {
+      "name": "role (the vectors')",
+      "definition": {
+        "name": "role",
+        "slot": {
+          "type": "cid",
+          "from": [
+            "body.place",
+            "body.subject"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "place": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "role": {
+              "type": "string",
+              "max": 64,
+              "pattern": "[a-z0-9]+(-[a-z0-9]+)*",
+              "index": [
+                "exact"
+              ]
+            }
+          },
+          "required": [
+            "place",
+            "subject",
+            "role"
+          ]
+        }
+      },
+      "id": "bafkreih4brg6cbfbk6cppcfomkvqww7dt465ktlwdhdhosmvr4vfoioysq",
+      "indexes": {
+        "body.place": [
+          "exact"
+        ],
+        "body.subject": [
+          "exact"
+        ],
+        "body.role": [
+          "exact"
+        ]
+      }
     },
     {
       "name": "bookmark (the vectors')",

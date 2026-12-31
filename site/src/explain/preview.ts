@@ -57,7 +57,6 @@ const ICONS = {
   flag: '<path d="M5 21V4h13l-3 4.500 3 4.500H5"/>',
   bookmark: '<path d="M6 3h12v18l-6-5-6 5z"/>',
   pencil: '<path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/>',
-  tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><path d="M8 8h.01"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
 } as const;
 
@@ -372,21 +371,6 @@ const DRAWINGS: Record<string, Drawing> = {
       v.fetched('body/subject', 'Send me 1 coin, and I’ll send you 2 back!'),
       v.content(),
       div('pv-foot', h('span', { className: ['pv-tagged'] }, ['To ', ...v.each('body/to').map((p) => v.person(p, { note: 'They run the relay, and only they and the author are given this.' }))]), v.when('published')),
-    ],
-  },
-  standing: {
-    caption: 'As an app that goes by its author might show it',
-    draw: (v) => [
-      div('pv-head', v.person('body/subject', { note: 'Whose standing it is.' }), v.part('body/standing', v.text('body/standing'), { className: 'pv-badge' })),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['Let in by ', v.person('author', { note: 'The turnstile, whose word the app goes by.' })]), v.when('published', day)),
-    ],
-  },
-  label: {
-    caption: 'As an app might show it, to those who go by this labeler',
-    draw: (v) => [
-      v.fetched('body/subject', IVYS_POST),
-      line(icon('tag'), v.each('body/words').map((p) => v.part(p, v.text(p), { className: 'pv-badge', note: 'What an app does with it, such as hide the post or only say so, its user chooses.' })), v.part('body/content', `“${v.text('body/content')}”`)),
-      div('pv-foot', h('span', { className: ['pv-by'] }, ['Says ', v.person('author', { note: 'The labeler, whom the reader or the app chose.' })]), v.when('published', day)),
     ],
   },
   article: {

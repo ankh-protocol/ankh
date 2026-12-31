@@ -287,7 +287,7 @@ Porting them also tests the schema and its limits.
   place ([Work names its algorithm](rationale.md#work-names-its-algorithm)).
 - **Less work for those let in**: a relay's rules
   ([10 §1.1](../spec/10-policy.md#11-which-records-it-takes)) ask the same of everyone, as
-  they see only the record. One could ask less of whoever has a
-  [Standing](../kinds/standing.md), but clients would have to learn that before they do the work.
+  they see only the record. One could ask less of whoever a community has
+  let in, but clients would have to learn that before they do the work.
 - **What every relay supports** ([07 §5](../spec/07-relays.md#5-what-every-relay-supports)): its
   limits should be tuned on real feeds.

@@ -140,9 +140,7 @@ Named by their definition's hash: no registry
 | `7`, `17` | `reaction` ([Reaction](../kinds/reaction.md)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
 | `14` | `message` ([Message](../kinds/message.md)), in a [Room](../kinds/room.md) | random |
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
-| `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `unlabeled`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone, and what others say of something is a `label` | random |
-| `1985` (NIP-32) | `label` ([Label](../kinds/label.md)), one for each target, its `l` tags as `words`. Their namespace is dropped, as the labeler's identity says whose words they are | made from its subject |
-| `30000` (NIP-51), as a list of whom an app shows | `standing` ([Standing](../kinds/standing.md)), one for each person, which queries join ([Moderation](moderation.md)) | made from its place and subject |
+| `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `unlabeled`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone | random |
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags, one encrypted `muted-words` ([Muted words](../kinds/muted-words.md)). Its encrypted items become the same, so a relay then sees whom they mute: ask first | random; `""` |
 | `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
@@ -391,7 +389,7 @@ Relays keep no groups, as NIP-29's do
 | A NIP-29 group that is | Ankh |
 | --- | --- |
 | private | a [Room](../kinds/room.md), of up to 64 people, which relays can't read |
-| open to read, with members who write | a turnstile, whose [Standing](../kinds/standing.md)s say whom an app shows ([Moderation](moderation.md)) |
+| open to read, with members who write | none here. A kind that says who is let in, by whoever decides, does it: queries join it, so it needs nothing of relays |
 | large and private | not yet ([to do](todo.md#communities)) |
 
 ## Not there yet

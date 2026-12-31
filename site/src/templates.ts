@@ -47,8 +47,6 @@ const STARTS: Record<string, Start> = {
   mute: { body: { subject: IVY } },
   'muted-words': { body: { muted: { words: ['spider', 'season finale'], topics: ['football'] } } },
   report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
-  label: { body: { subject: POST, words: ['explainer'], content: 'A good place to start.' } },
-  standing: { body: { place: YOU, subject: IVY, standing: 'member' } },
   'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
   tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
   room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com/'] } },

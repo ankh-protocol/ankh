@@ -53,7 +53,7 @@ has none.
 - **On a relay that isn't a home**, name the topics in the query. The relay then learns
   them, but not from whom unless the request is authenticated.
 - Anyone can write on a topic, so clients SHOULD be stricter with what comes only by one
-  than with what those followed write ([Moderation](../docs/moderation.md)).
+  than with what those followed write.
 
 ## Definition
 

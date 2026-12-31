@@ -55,16 +55,15 @@ those of them.
 
 ## Moderation
 
-What one doesn't want to see, and what others say of someone or something, for those who go by
-them. [Moderation](../docs/moderation.md) says how an app uses these.
+What one doesn't want to see, and what someone should look at. Who is let in to an app or a
+community, and who decides that, is for whoever makes one: a kind that says so can be joined in any
+query.
 
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`mute`](mute.md) | A person or thread someone wants to see no more of | its author and their relays |
 | [`muted-words`](muted-words.md) | Words and topics someone wants to see no more of | its author |
 | [`report`](report.md) | A request to someone who can act on it to look at a person, a record or anything else | whom it's to, its author and the relay |
-| [`label`](label.md) | What someone says of a person, a record or anything else, in a word or a few | everyone |
-| [`standing`](standing.md) | What someone or something is in a place, such as a community or an app, in a word, as whoever decides there says | everyone |
 
 ## Money
 

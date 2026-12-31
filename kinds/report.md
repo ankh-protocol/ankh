@@ -1,8 +1,8 @@
 # Report
 
 Asks someone who can act on it to look at a person, a record or anything else
-with a URI: whoever runs a relay, or the turnstile of an app. Only they, its author and the relay can read it. To take it back, delete
-it.
+with a URI: whoever runs a relay, or decides what an app shows. Only they, its author and the
+relay can read it. To take it back, delete it.
 
 ```json record
 {
@@ -64,7 +64,7 @@ treat it as `other`, and show the word.
 | What is reported | `to` | Goes to |
 | --- | --- | --- |
 | Something seen on a relay | the `operator` in its information document ([10 §1](../spec/10-policy.md#1-relay-information)) | that relay |
-| Someone or something seen in an app that goes by a turnstile | the turnstile ([Standing](standing.md)) | the turnstile's homes ([11](../spec/11-homes.md)) |
+| Someone or something seen in an app that has moderators | whom the app names | their homes ([11](../spec/11-homes.md)) |
 
 - **It goes nowhere else**, not even to its author's homes
   ([11 §3](../spec/11-homes.md#3-publishing)): only those in `to` can do
@@ -93,8 +93,8 @@ treat it as `other`, and show the word.
 ## Acting on it
 
 - **What to do is for whoever reads it.** An operator can refuse or stop serving
-  a record on their relay, which doesn't reach other relays. A
-  turnstile can change someone's standing, in the apps that go by it.
+  a record on their relay, which doesn't reach other relays. An
+  app's moderators can leave it out of that app.
 - **Count people, not records,** with `distinct`
   ([08 §11](../spec/08-queries.md#11-counts)). One author may have several reports of
   one thing.
@@ -122,7 +122,7 @@ Each is authenticated as whoever asks, who has to be one of its readers
 
 | Finds | Query |
 | --- | --- |
-| Reports to an operator or a turnstile | `{"kind": <report>, "body.to": <me>}` |
+| Reports to an operator or a moderator | `{"kind": <report>, "body.to": <me>}` |
 | All those of one thing | the same with `"body.subject": <its URI>` |
 | Those of one sort | the same with `"body.reason": "scam"` |
 | One's own | `{"kind": <report>, "author": <me>}` |

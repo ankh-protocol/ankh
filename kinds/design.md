@@ -57,7 +57,7 @@ In short:
   `identity`. The people a body talks about are URIs, in
   `mentions`, so an account elsewhere is named as an Ankh identity is.
   They're told of the record ([Notifications](feeds.md#notifications)), so a kind of which
-  nobody should be told has no `mentions`: a [Label](label.md).
+  nobody should be told has no `mentions`, such as a [Report](report.md).
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
   - If the target can only be an identity, it can be the slot itself.
@@ -65,7 +65,8 @@ In short:
     `cid` made `from` `["body.subject"]`: reactions, reposts, follows. One kind
     is for people, records and the rest of the web alike. The URI itself may
     not fit a slot.
-  - If there's one for each target in each place, it's made `from` both: a [Standing](standing.md).
+  - If there's one for each target in each place, it's made `from` both: what
+    someone's role is in each community.
 
 - **Several things that belong together go in one record**, as the
   emoji of an [Emoji pack](emoji-pack.md) do: it comes whole, in its order, with one signature.
@@ -75,7 +76,7 @@ In short:
 | --- | --- | --- |
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, emoji packs, sites |
-| One per target | the target's identity; or made from `subject`, and what else there's one for each of | standings, reactions, reposts, follows, labels |
+| One per target | the target's identity; or made from `subject`, and what else there's one for each of | reactions, reposts, follows |
 | New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports, drafts |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32

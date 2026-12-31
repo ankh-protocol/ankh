@@ -740,8 +740,7 @@ and web links to one host, which would have to stay up for as long as the links 
 ([02 §7.1](../spec/02-records.md#71-hashwx)).
 
 - Work keeps a relay up under load, and makes a new identity cost something. It
-  isn't what holds back spam: whom people follow and
-  [standings](moderation.md) are.
+  isn't what holds back spam: whom people follow, and whom their apps let in, are.
 - NIP-13 counts the zeros of the id's SHA-256. A graphics card tries billions of
   those a second and a browser a few hundred thousand, so no number of bits
   both hinders a spammer and spares a phone.
@@ -2617,9 +2616,8 @@ Rejected:
 - What one person keeps to themselves needs none of that. The kind says that only its
   author reads it ([Readers](#readers-for-records-to-a-few)), and encrypts what relays
   have no use for.
-- A community that is public, but chooses whom it shows, is a matter of
-  [standings](#a-standing-is-one-authors-word-and-apps-choose-whose), and its
-  members' records stay theirs.
+- A community that is public, but chooses whom it shows, needs only a kind that says who is let
+  in, which queries join. Its members' records stay theirs.
 
 The costs: a room takes up to 64 people, and nobody can search one but its members' own
 apps. Larger communities are [to do](todo.md#communities), and so are private
@@ -3522,16 +3520,15 @@ the relay can read it** ([Report](../kinds/report.md)).
   a crowd can use them to shame someone; and anyone can ask a relay for a list of
   the worst that's on it.
 - **What it asks and what others think are two things.** A report goes to one
-  relay's operator, or an app's turnstile, who look and decide. What someone
-  says of a record for all to use, such as friends' apps hiding it, is a
-  [label](#a-label-is-one-authors-word-of-anything).
+  relay's operator, or whoever decides in an app, who look and decide. What someone
+  says of a record for all to use, such as friends' apps hiding it, is for another kind.
 - An operator is named in a relay's information document already, so it needs nothing new of relays:
   `readers` does it all.
 - It isn't encrypted. Relays read what is reported and act on it, and encrypting
   would keep them from limiting or sorting reports.
 - `reason` is a word from a list, so that the worst can be looked at first, in any
   language. As with labels, it's a pattern, so a new one needs no new kind.
-- No word is both a reason and a label with another meaning, as labelers use both. So porn without its label is
+- No word is both a reason and a label with another meaning. So porn without its label is
   `unlabeled`, and not `sexual`, which as a label says that it isn't explicit.
 
 **Its slot is random**, as a mute's is and for the same reason: deletions are
@@ -3546,76 +3543,6 @@ Rejected:
   be their own.
 - A member for whether it was dealt with. Only its author can edit it, and it's
   the operator's own business.
-
-### A standing is one author's word, and apps choose whose
-
-**Who is let in to a place, or kept out, is a record for each, by whoever decides there, and
-an app's queries join it** ([Standing](../kinds/standing.md),
-[Moderation](moderation.md)).
-
-- **What people write stays theirs.** It's on their homes, and any app can show it.
-  What is one app's own is only whom it shows, so two apps can disagree about
-  someone, and neither has to remove anything.
-- **It needs little of relays.** A subquery joins it on any relay that has the
-  standings, so a community needs no relay of its own, and can use several.
-- How people get in isn't said, as it's what communities differ in most. Whatever it
-  is, it ends in the same record.
-- **A record for each person, not a list.** One can change or expire without writing
-  thousands again, and an include finds those of the people on a page, however many
-  there are in all.
-- **It says in which place.** With one for each person and author, an owner who kept someone out of one app would
-  have ended their membership in another, and each community would need an identity. `place` is
-  required, as a query that forgot an optional one would let in those of every place.
-- **Its subject is a person or a record.** So an app can hide one post and not all that its author
-  says, and a community can approve or hide single posts, with nothing else to learn.
-- `standing` is a word of its author's, not one of a list. A list would have to fit
-  every community, and nothing but the apps that chose the author goes by it. `excluded` alone means the same to
-  all, as every client of an open place goes by its owner without having chosen
-  their words.
-- An include finds the standings of a page's authors by `body.subject`, given the place. It's still a lookup,
-  since the slot is made from those two.
-- **No reason in it.** It's public, and would be there for all to read of someone who
-  can't answer it.
-
-The costs: everyone can see who uses an app, and whom it suspended. Queries that
-join over 10,000 people need a relay with a higher limit, or an app that hides the
-rest itself. And relays without the standings, such as people's homes, can't go by
-them.
-
-Rejected:
-
-- A place that people write in. What they write would be there, not on their homes,
-  and gone from every other app.
-- A relay that takes only members' records. Someone has to run it, and what it
-  refuses is missing for every app that reads from it.
-- Approving each record as the only way, as in Nostr's communities. Everything waits for someone, and
-  relays hold a record for each. Whoever wants it can, with a standing for each record.
-- A kind for keeping someone out. It would be a standing with one word.
-- A [Label](../kinds/label.md) for that. It says what something is, to those who chose to go by its
-  author, and doesn't decide what's shown in a place.
-
-### A label is one author's word, of anything
-
-**A `label` is what someone says of a person, a record or a web page, in words, and
-apps go by the labelers they or their users choose**
-([Label](../kinds/label.md)).
-
-- It works as a standing does: one record for each author and subject, joined by
-  queries and includes, and nothing new for relays to do.
-- **It isn't a standing.** That says who's let in, one word for each person or
-  thing in a place. A label is of anything with a URI, in several words,
-  and says nothing of who gets in.
-- **It isn't `labels`**, which is what an author says of their own. The words are the
-  same, so one setting does for both. The field is called `words`, as a shared field means
-  one thing.
-- It's public, since it's for whoever wants to use it. What is meant for someone who can
-  act on it is a [report](#reports-are-to-someone-not-to-everyone).
-- It isn't sent to whom it's of. A label isn't said to them, and a crowd could use it to
-  bother someone.
-
-The cost: anyone can say anything of anyone, and it can be found by a query. So
-clients never show labels of someone nobody chose. Rejected: a namespace for each
-word, as Nostr's `L` tags have. Whose word it is already says how to take it.
 
 ### An article is Markdown
 
@@ -3665,7 +3592,7 @@ attributes and nesting with it, and a dialect of our own, which no editor writes
 
 **No kind is a list of anything.** What people keep in lists on Nostr is a kind of its own here if
 the protocol or most apps need it, each with the fields and readers that fit:
-[follows](../kinds/follow.md), [mutes](../kinds/mute.md), [standings](../kinds/standing.md),
+[follows](../kinds/follow.md), [mutes](../kinds/mute.md),
 [topics](../kinds/topic-follow.md), [bookmarks](../kinds/private-bookmark.md).
 
 - One kind for them all needs a word in each record that says what it's of. That's a second

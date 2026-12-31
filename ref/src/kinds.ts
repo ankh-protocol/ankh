@@ -375,21 +375,6 @@ export const LINKED_ACCOUNT_DEFINITION: Definition = {
   },
 };
 
-/** kinds/standing.md: what someone or something is in a place, in a word, as whoever decides there says. */
-export const STANDING_DEFINITION: Definition = {
-  name: 'standing',
-  slot: { type: 'cid', from: ['body.place', 'body.subject'] },
-  body: {
-    type: 'object',
-    fields: {
-      place: { type: 'url', max: 2048, index: ['exact'] },
-      subject: { type: 'url', max: 2048, index: ['exact'] },
-      standing: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
-    },
-    required: ['place', 'subject', 'standing'],
-  },
-};
-
 /** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
@@ -890,22 +875,6 @@ export const PRIVATE_FOLLOW_DEFINITION: Definition = {
   body: { type: 'object', fields: { subject: URI, refs: PLAIN_REFS }, required: ['subject'] },
 };
 
-/** kinds/label.md: what its author says, in public, of a person, a record or anything else with a URI. */
-export const LABEL_DEFINITION: Definition = {
-  name: 'label',
-  slot: { type: 'cid', from: ['body.subject'] },
-  body: {
-    type: 'object',
-    fields: {
-      subject: URI,
-      words: { type: 'array', of: WORD, min: 1, max: 16, unique: true, index: ['exact'] },
-      content: { type: 'string', max: 10000, index: ['text'] },
-      refs: PLAIN_REFS,
-    },
-    required: ['subject', 'words'],
-  },
-};
-
 /** kinds/private-bookmark.md: something its author wants to find again, encrypted for them alone. */
 export const PRIVATE_BOOKMARK_DEFINITION: Definition = {
   name: 'private-bookmark',
@@ -1195,8 +1164,6 @@ export const TOPIC_FOLLOW_KIND = kindOf(TOPIC_FOLLOW_DEFINITION);
 export const MUTE_KIND = kindOf(MUTE_DEFINITION);
 export const MUTED_WORDS_KIND = kindOf(MUTED_WORDS_DEFINITION);
 export const REPORT_KIND = kindOf(REPORT_DEFINITION);
-export const STANDING_KIND = kindOf(STANDING_DEFINITION);
-export const LABEL_KIND = kindOf(LABEL_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const ARTICLE_KIND = kindOf(ARTICLE_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
@@ -1248,8 +1215,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   mute: MUTE_DEFINITION,
   'muted-words': MUTED_WORDS_DEFINITION,
   report: REPORT_DEFINITION,
-  label: LABEL_DEFINITION,
-  standing: STANDING_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
   tip: TIP_DEFINITION,
   room: ROOM_DEFINITION,
