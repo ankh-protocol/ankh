@@ -138,7 +138,7 @@ needs**, in `definitions`, an array, in any order:
 | `connect` | every kind that is the `kind` of one of `permissions`, by its CID (§4) |
 | `sign` | the kinds that publishing the record takes ([07 §2](07-relays.md#2-publishing-records)): its own, and that of every address it deletes |
 | `decrypt` | the record's kind; and what each record the client is ready to find sealed in it takes, as for `sign` |
-| `issue` | every kind that `allow`'s filters name in `kind` |
+| `issue` | every kind that `allow` names in `kind`, also inside `$and` and `$or` |
 
 - If one is missing, the signer MUST refuse the request as `invalid`, without
   asking, even if it has that definition. So a request that lacks one fails with
@@ -535,7 +535,7 @@ the signer, such as on a server. Optional: it takes the root.
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
     "publicKey": "usCQ…",
-    "allow": [{ "kind": "<post>" }],
+    "allow": { "kind": "<post>" },
     "definitions": [<post's>],
     "until": "2027-03-07T01:13:20.000Z"
   }
@@ -551,7 +551,7 @@ the signer, such as on a server. Optional: it takes the root.
     "slot": "bafkreig3y…3ekm",
     "body": {
       "publicKey": "usCQ…",
-      "allow": [{ "kind": "<post>" }],
+      "allow": { "kind": "<post>" },
       "until": "2027-03-07T01:13:20.000Z"
     },
     …
@@ -591,7 +591,7 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
   "params": {
     "identity": "did:key:uoCQ1CJy…dKsw",
     "publicKey": "usCQ…",
-    "allow": [{ "kind": "<post>" }],
+    "allow": { "kind": "<post>" },
     "since": "2026-12-14T18:00:00.000Z"
   }
 }
@@ -606,7 +606,7 @@ Revokes a signing key that may have leaked. Optional: it takes the root.
     "slot": "bafkreig3y…3ekm",
     "body": {
       "publicKey": "usCQ…",
-      "allow": [{ "kind": "<post>" }],
+      "allow": { "kind": "<post>" },
       "revoked": "compromised",
       "since": "2026-12-14T18:00:00.000Z"
     },

@@ -273,8 +273,8 @@ Rejected:
 
 ### Keys can be limited
 
-**The root can limit a key with `allow`, a list of filters. Every record the
-key signs must match one of them**
+**The root can limit a key with `allow`, a filter. Every record the
+key signs must match it**
 ([01 §4.1](../spec/01-keys.md#41-limited-keys)).
 
 - A key that leaks, or whose holder oversteps, can do only so much. Relays
@@ -286,11 +286,17 @@ key signs must match one of them**
   language and the code already exists.
 - The key record's slot is the CID of its author, `allow` and key. Every version
   therefore has the same limits, and no relay can see looser ones.
-- `allow` is a list rather than one `$or`, so it fits within the 8-level
-  depth limit.
+- It's one filter, as in a query. `$or` says that a key may do several things, and
+  what they all need, such as a `client`, is said once beside it.
 
-Rejected: routing every record through a signer. Note that limits are
-public.
+The cost: limits are public.
+
+Rejected:
+
+- Routing every record through a signer.
+- A list of filters, any of which may match. It says what `$or` does in a second way, and
+  nothing else in Ankh has one. It saved a level of the 8 that a body may have
+  where there are several, and took one where there's a single one.
 
 ### A compromised key is frozen
 

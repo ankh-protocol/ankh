@@ -485,7 +485,7 @@ Every record has one URI:
 | Regular | `ankh:<identity>/<id>` |
 
 ```uri
-ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
+ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu/bafkreicplvttorrybghafjpip5cyt3cqn3b3ruduhpxkikmv2lpb4zgpl4
 ```
 
 - Identities and kinds verbatim; DIDs never contain `/`

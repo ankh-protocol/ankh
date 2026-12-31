@@ -13,7 +13,7 @@ export interface KeyState {
   /** The slot of its key records, which records signed with it name in `key` (01 §4). */
   id: string;
   /** What the key may sign, if its key record limits it (01 §4.1). The same in every version. */
-  allow?: Filter[];
+  allow?: Filter;
   revoked?: Revocation;
   /** If it's revoked, when it was compromised, if that is known: what relays received from it later is undone (01 §8.1). */
   since?: string;
@@ -53,9 +53,9 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   return state;
 }
 
-/** 01 §4.1: may this key sign record `e`? Always, unless its key record limits it: then if a filter in `allow` matches. `d` is the definition of the record's kind. */
+/** 01 §4.1: may this key sign record `e`? Always, unless its key record limits it: then if `allow` matches. `d` is the definition of the record's kind. */
 export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolean {
-  return state.allow === undefined || state.allow.some((f) => matchesRecord(e, f, d));
+  return state.allow === undefined || matchesRecord(e, state.allow, d);
 }
 
 /**

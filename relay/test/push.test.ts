@@ -347,7 +347,7 @@ test('a limited key sees only what it registered, and a registration ends with i
   try {
     for (const p of [ada, bea]) await r.publish(p.issue(0));
     const signer = ada.signing(1);
-    const allow = [{ kind: AUTH_KIND, 'body.url': r.url }];
+    const allow = { kind: AUTH_KIND, 'body.url': r.url };
     const issued = createKeyRecord({ root: ada.root, key: signer.key, updated: new Date(T0).toISOString(), allow });
     await r.publish(issued);
     const app = { identity: ada.identity, signer: limitedSigner(signer, allow) };

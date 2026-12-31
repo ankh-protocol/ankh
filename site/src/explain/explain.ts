@@ -313,7 +313,7 @@ export class Explainer {
   private value(v: Value | undefined, given: Type | undefined, within: In, path: string[], key: Tip | undefined): void {
     if (!v) return;
     let t = given && this.deref(given, within.definition);
-    if (v.type === 'array') return v.items.forEach((x) => (t?.type === 'filter' || t?.of?.type === 'filter' ? this.filter(x, {}, key) : this.value(x, t?.of, within, path, key)));
+    if (v.type === 'array') return v.items.forEach((x) => this.value(x, t?.of, within, path, key));
     if (t?.type === 'filter') return this.filter(v, {}, key);
     if (v.type === 'object') {
       if (t?.type === 'union') {

@@ -40,7 +40,7 @@ test('a record checks out against the key record that issued its key', () => {
 });
 
 test('a signing key goes to an app as text, with encryption keys or without, and is read as it was written (01 §11)', () => {
-  const allow = [{ kind: K.statement }];
+  const allow = { kind: K.statement };
   const signing = signingSecret('alice/key/0');
   const seeds = ['alice', 'alice-old'].map((n) => seed(`mlkem1024/${n}`, 64));
   const { id: name } = alice.signing(0);
@@ -181,7 +181,7 @@ test('a kind with key root is signed by the root alone, whoever\'s kind it is, a
   }
   assert.match(why(validate(record(alice, { body: text('x'), signer: alice.root }), [alice.issue(0)])), /signed by a signing key, not the root/);
   // Nor can a key whose allow takes in the kind sign one.
-  const allow = [{ kind: ENCRYPTION_KEY_KIND }];
+  const allow = { kind: ENCRYPTION_KEY_KIND };
   const limited = record(alice, { ...encryption, signer: { ...alice.signing(0), allow } });
   assert.match(why(validate(limited)), /are signed by the author's root/);
 });

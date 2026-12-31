@@ -7123,13 +7123,8 @@
                     }
                   },
                   "allow": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/filter"
-                    },
-                    "minItems": 1,
-                    "maxItems": 8,
-                    "description": "What the key may sign, as filters.",
+                    "$ref": "#/components/schemas/filter",
+                    "description": "What the key may sign: records that match this.",
                     "externalDocs": {
                       "description": "01 §4.1",
                       "url": "../../spec/01-keys.md#41-limited-keys"
@@ -7212,13 +7207,8 @@
                     }
                   },
                   "allow": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/filter"
-                    },
-                    "minItems": 1,
-                    "maxItems": 8,
-                    "description": "What the key may sign, as filters.",
+                    "$ref": "#/components/schemas/filter",
+                    "description": "What the key may sign: records that match this.",
                     "externalDocs": {
                       "description": "01 §4.1",
                       "url": "../../spec/01-keys.md#41-limited-keys"

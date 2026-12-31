@@ -1,4 +1,4 @@
-// 01 §4.1: keys limited by `allow`, filters one of which every record they sign must match.
+// 01 §4.1: keys limited by `allow`, a filter that every record they sign must match.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -19,11 +19,13 @@ const chessArticle = formatAddress(app.identity, K.essay, 'chess');
  * and deleting that essay. `note` indexes nothing, so this also checks that
  * a key's allow is decided from the record itself.
  */
-const allow: Filter[] = [
-  { kind: K.note, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } },
-  { kind: K.essay, slot: 'chess' },
-  { kind: DELETION_KIND, 'body.ids': { $exists: false }, 'body.addresses': { $not: { $elemMatch: { $nin: [chessArticle] } } } },
-];
+const allow: Filter = {
+  $or: [
+    { kind: K.note, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } },
+    { kind: K.essay, slot: 'chess' },
+    { kind: DELETION_KIND, 'body.ids': { $exists: false }, 'body.addresses': { $only: [chessArticle] } },
+  ],
+};
 const grant = app.issue(1, { allow });
 const chess = app.limited(1, allow);
 const note = (topics: string[], ms = 1) => record(app, { kind: K.note, at: ms, body: { content: 'e4', topics }, signer: chess });
@@ -49,7 +51,7 @@ test('a limited key\'s key record is at the CID of its author, allow and key, wh
   assert.deepEqual(resolveKey(app.identity, grant.slot, [grant])?.allow, allow);
 });
 
-test('a limited key signs only what a filter in its allow matches, indexed or not', () => {
+test('a limited key signs only what its allow matches, indexed or not', () => {
   assert.equal(code(note(['chess'])), 'valid');
   assert.equal(code(note(['go', 'chess'])), 'valid');
   assert.equal(code(note(['go'])), 'invalid', 'missing chess');
@@ -70,7 +72,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
 test('a key limited to signing in for queries can\'t add operations, or leave them out (01 §4.1, 09 §8)', () => {
   const url = 'https://relay.example.com/';
   const { query, publish } = RELAY_OPERATIONS;
-  const allow = [{ kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $only: [query] } }];
+  const allow = { kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $only: [query] } };
   const signer = app.limited(1, allow);
   const signIn = (kinds?: string[]) => code(createAuth({ author: app.identity, signer, url, kinds, now: T0 }), [app.issue(1, { allow })]);
   assert.equal(signIn([query]), 'valid');
@@ -90,7 +92,7 @@ test('the same key issued without allow is another grant, at the CID of its auth
 
 test('allow can\'t change between versions, since the slot covers it', () => {
   // The same slot with another allow, or none, breaks the slot rule.
-  const forged = { ...grant, body: { ...grant.body, allow: [{ kind: K.note }] } };
+  const forged = { ...grant, body: { ...grant.body, allow: { kind: K.note } } };
   forged.id = cidOf(forged, 'id', 'sig');
   assert.throws(() => checkRecord(forged, testKinds), /slot/);
   const dropped = { ...grant, body: { publicKey: grant.body.publicKey } };
@@ -105,28 +107,25 @@ test('allow can\'t change between versions, since the slot covers it', () => {
 
 test('a key can be limited to records that name one client (02 §2.9)', () => {
   const lantern = formatAddress(app.identity, K.essay, 'lantern');
-  const only: Filter[] = [{ client: lantern }];
+  const only: Filter = { client: lantern };
   const by = (client?: string) => validateRecord(record(app, { signer: limitedSigner(app.signing(1), only), client }), [app.issue(1, { allow: only })], testKinds).valid;
   assert.equal(by(lantern), true);
   assert.equal(by(), false);
   assert.equal(by(formatAddress(app.identity, K.essay, 'torch')), false);
 });
 
-test('allow is 1 to 8 filters on one record: no $text, $autocomplete or subqueries, each at most 1,024 bytes', () => {
-  assert.doesNotThrow(withAllow([{ kind: K.note, expires: { $exists: false } }]));
-  assert.throws(withAllow([{ $text: 'chess' }]), /no \$text/);
-  assert.throws(withAllow([{ 'body.topics': { $autocomplete: 'che' } }]), /no \$autocomplete/);
-  assert.throws(withAllow([{ author: { $in: { $from: { kind: K.follow }, $select: 'body.subject' } } }]), /no subqueries/);
-  assert.throws(withAllow([{ 'body.topics': { $regex: 'c' } }]), /unknown operator/);
-  assert.throws(withAllow([{ topics: 'chess' }]), /unknown field/);
-  assert.throws(withAllow([['chess']]), /must be a filter/);
-  assert.throws(withAllow({ kind: K.note }), /must be an array/);
-  assert.throws(withAllow([]), /at least 1/);
-  const big = { 'body.topics': { $in: Array.from({ length: 100 }, (_, i) => 'topic-' + i) } };
-  assert.ok(canonical(big).length > 1024);
-  assert.throws(withAllow([big]), /1024 bytes/);
-  assert.doesNotThrow(withAllow(Array.from({ length: 8 }, (_, i) => ({ kind: K.note, 'body.content': String(i) }))));
-  assert.throws(withAllow(Array.from({ length: 9 }, (_, i) => ({ kind: K.note, 'body.content': String(i) }))), /at most 8/);
+test('allow is a filter on one record: no $text, $autocomplete or subqueries, at most 8,192 bytes', () => {
+  assert.doesNotThrow(withAllow({ kind: K.note, expires: { $exists: false } }));
+  assert.throws(withAllow({ $text: 'chess' }), /no \$text/);
+  assert.throws(withAllow({ 'body.topics': { $autocomplete: 'che' } }), /no \$autocomplete/);
+  assert.throws(withAllow({ author: { $in: { $from: { kind: K.follow }, $select: 'body.subject' } } }), /no subqueries/);
+  assert.throws(withAllow({ 'body.topics': { $regex: 'c' } }), /unknown operator/);
+  assert.throws(withAllow({ topics: 'chess' }), /unknown field/);
+  assert.throws(withAllow('chess'), /must be a filter/);
+  assert.throws(withAllow([{ kind: K.note }]), /must be a filter/);
+  const big = { 'body.topics': { $in: Array.from({ length: 900 }, (_, i) => 'topic-' + i) } };
+  assert.ok(canonical(big).length > 8192);
+  assert.throws(withAllow(big), /8192 bytes/);
 });
 
 test('names in a filter are exempt from the rule on member names, and nowhere else', () => {
@@ -148,23 +147,23 @@ test('meta.deletes limits what a key deletes, whichever kind it deletes by (01 �
   const statement = record(app, { body: { content: 'e4' } });
   const other = record(app, { at: 1, body: { content: 'e5' } });
   /** The record's validity, signed by a key with this allow. */
-  const by = (a: Filter[], kind: string, body: Record<string, unknown>) =>
+  const by = (a: Filter, kind: string, body: Record<string, unknown>) =>
     code(record(app, { kind, at: 3, body: body as never, signer: app.limited(1, a) }), [app.issue(1, { allow: a })]);
 
-  const nothing: Filter[] = [{ 'meta.deletes': { $exists: false } }];
+  const nothing: Filter = { 'meta.deletes': { $exists: false } };
   assert.equal(by(nothing, K.statement, { content: 'hi' }), 'valid');
   assert.equal(by(nothing, K.correction, { content: 'hi' }), 'valid', 'a kind that can delete, not deleting');
   assert.equal(by(nothing, K.correction, { content: 'hi', replaces: statement.id }), 'invalid');
   assert.equal(by(nothing, DELETION_KIND, { ids: [statement.id] }), 'invalid');
 
-  const only: Filter[] = [{ 'meta.deletes': { $exists: true, $not: { $elemMatch: { $nin: [statement.id, chessArticle] } } } }];
+  const only: Filter = { 'meta.deletes': { $only: [statement.id, chessArticle] } };
   assert.equal(by(only, DELETION_KIND, { ids: [statement.id], addresses: [chessArticle] }), 'valid');
   assert.equal(by(only, K.correction, { content: 'hi', replaces: statement.id }), 'valid');
   assert.equal(by(only, DELETION_KIND, { ids: [statement.id, other.id] }), 'invalid', 'every one must be allowed');
   assert.equal(by(only, K.statement, { content: 'hi' }), 'invalid');
 
   // No other meta: what relays alone know, or may compute otherwise.
-  for (const m of ['meta.work.hashwx', 'meta.bytes', 'meta.uri', 'meta.received', 'meta.seq', 'meta.deletes.x']) assert.throws(withAllow([{ [m]: 1 }]), /no meta but meta.deletes/, m);
+  for (const m of ['meta.work.hashwx', 'meta.bytes', 'meta.uri', 'meta.received', 'meta.seq', 'meta.deletes.x']) assert.throws(withAllow({ [m]: 1 }), /no meta but meta.deletes/, m);
 });
 
 test('a relay refuses what a limited key\'s allow doesn\'t match with invalid', () => {

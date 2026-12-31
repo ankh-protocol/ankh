@@ -524,7 +524,7 @@ export class Tester {
   private strange: Person | undefined;
 
   /** Another version of someone's key record, or another key's. */
-  keyRecord(who: Person, key: Signer, o: { published?: string; updated?: string; until?: string; allow?: Filter[]; revoked?: Revocation; since?: string } = {}): AnkhRecord {
+  keyRecord(who: Person, key: Signer, o: { published?: string; updated?: string; until?: string; allow?: Filter; revoked?: Revocation; since?: string } = {}): AnkhRecord {
     return createKeyRecord({ root: who.root, key: key.key, updated: o.updated ?? this.tick(), ...o });
   }
 
@@ -543,7 +543,7 @@ export class Tester {
   }
 
   /** A signing key of theirs that may sign only what `allow` says (01 §4.1). */
-  limited(key: Signer, allow: Filter[]): Signer {
+  limited(key: Signer, allow: Filter): Signer {
     return limitedSigner(key, allow);
   }
 

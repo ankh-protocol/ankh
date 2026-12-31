@@ -173,7 +173,7 @@ export const SIGNING_KEY_DEFINITION: Definition = {
     type: 'object',
     fields: {
       publicKey: { type: 'key', role: ['signing'] },
-      allow: { type: 'array', of: { type: 'filter', max: 1024 }, min: 1, max: 8 },
+      allow: { type: 'filter', max: 8192 },
       until: { type: 'timestamp' },
       revoked: { type: 'string', values: ['compromised'], ratchet: true },
       since: { type: 'timestamp' },

@@ -9,7 +9,7 @@ build step.
 cd ../ref && npm ci && cd ../relay
 npm start -- --port 8787 --database relay.db
 curl http://127.0.0.1:8787/.well-known/ankh/relay.json
-curl http://127.0.0.1:8787/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney   # the signing-key kind
+curl http://127.0.0.1:8787/files/bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu   # the signing-key kind
 ```
 
 To query by hand, `POST` the query, in any form
@@ -86,7 +86,7 @@ then answers `unsupported` to queries, counts, scheduling and push
   "url": "https://files.example.com/",
   "database": "/var/lib/ankh/relay.db",
   "name": "Example Files",
-  "publish": [{ "where": { "kind": "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney" }, "work": { "hashwx": 8 } }],
+  "publish": [{ "where": { "kind": "bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu" }, "work": { "hashwx": 8 } }],
   "files": { "dir": "/var/lib/ankh/files", "quota": 1073741824 }
 }
 ```

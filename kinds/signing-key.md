@@ -34,7 +34,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `publicKey` | `key` | yes | The signing key, public half ([05 §5](../spec/05-encoding.md#5-keys)) |
-| `allow` | `array` of `filter` | no | What it may sign, by 1 to 8 filters: a record that matches any of them ([01 §4.1](../spec/01-keys.md#41-limited-keys)). Without it, anything that the root needn't sign |
+| `allow` | `filter` | no | What it may sign: a record that matches this ([01 §4.1](../spec/01-keys.md#41-limited-keys)). Without it, anything that the root needn't sign |
 | `until` | `timestamp` | no | When it stops signing ([01 §8](../spec/01-keys.md#8-what-relays-and-clients-do)) |
 | `revoked` | `string` | no | `compromised`: it may have leaked, and relays take nothing more from it. No later version takes that back |
 | `since` | `timestamp` | no | With `revoked`, when it leaked. Relays undo what they received from the key later, deletions too ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)). A later version may change it |
@@ -78,7 +78,7 @@ The exact definition, whose hash is the kind's id
     "type": "object",
     "fields": {
       "publicKey": { "type": "key", "role": ["signing"] },
-      "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
+      "allow": { "type": "filter", "max": 8192 },
       "until": { "type": "timestamp" },
       "revoked": { "type": "string", "values": ["compromised"], "ratchet": true },
       "since": { "type": "timestamp" }

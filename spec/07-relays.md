@@ -384,12 +384,12 @@ relay MUST serve that of every kind it has as it would any file
 ([14 §2](14-files.md#2-reading)):
 
 ```http definition
-GET /ankh/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney HTTP/2
+GET /ankh/files/bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu HTTP/2
 
 HTTP/2 200
 Content-Type: application/json
 Cache-Control: public, max-age=31536000, immutable
-ETag: "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney"
+ETag: "bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu"
 …
 
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"signing-key",…}

@@ -905,7 +905,7 @@ const FILES: Record<string, Schema> = {
 const IDENTITY = say(ref('identity'), 'Which of the identities the client holds to use.', '12 §1');
 const DEFS = say(list(ref('definition')), 'The definitions of the kinds the request takes.', '12 §2.3');
 const PUBLIC_KEY = say(ref('key'), 'The signing key.', '12 §3.6');
-const ALLOW = say(list(ref('filter'), { minItems: 1, maxItems: 8 }), 'What the key may sign, as filters.', '01 §4.1');
+const ALLOW = say(ref('filter'), 'What the key may sign: records that match this.', '01 §4.1');
 const NOSTR_KEY = say({ type: 'string', pattern: '^[0-9a-f]{64}$' }, 'The other side’s Nostr public key, in hex.', '12 §3.10');
 
 const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {

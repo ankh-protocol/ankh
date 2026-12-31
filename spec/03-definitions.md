@@ -488,7 +488,7 @@ holds `{ "variant": "poll", "options": ["tea", "coffee"] }`.
 ### 5.17 `filter`
 
 ```json type.fields
-"allow": { "type": "array", "of": { "type": "filter", "max": 1024 } }
+"allow": { "type": "filter", "max": 8192 }
 ```
 
 A query's `where` ([08 §2](08-queries.md#2-filters)) on one record by itself,

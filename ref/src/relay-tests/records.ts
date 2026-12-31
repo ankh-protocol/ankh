@@ -25,7 +25,7 @@ function remade(e: AnkhRecord, changes: Record<string, unknown>, by: Signer): An
 export const limitedKey = (t: Tester) =>
   t.once('publishing the record of a limited key', async () => {
     const { ann } = await t.people();
-    const allow = [{ kind: K.entry, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } }, { kind: AUTH_KIND, 'body.url': t.url }];
+    const allow = { $or: [{ kind: K.entry, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } }, { kind: AUTH_KIND, 'body.url': t.url }] };
     const key = t.limited(t.keys.key('limited'), allow);
     await t.taken(t.keyRecord(ann, key, { allow }), {}, 'a limited key');
     return key;

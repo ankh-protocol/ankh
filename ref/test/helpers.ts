@@ -431,7 +431,7 @@ export function makeIdentity(name: string) {
   /** The key record issuing signing key n, or a later version of it. `until` is in ms after T0. */
   const issue = (
     n: number,
-    o: { at?: number; edits?: AnkhRecord; revoked?: Revocation; since?: number; until?: number; allow?: Filter[] } = {},
+    o: { at?: number; edits?: AnkhRecord; revoked?: Revocation; since?: number; until?: number; allow?: Filter } = {},
   ) => {
     const cacheKey = JSON.stringify([name, n, o.at, o.edits?.id, o.revoked, o.until, o.allow, o.since]);
     if (!keyRecords.has(cacheKey)) {
@@ -452,7 +452,7 @@ export function makeIdentity(name: string) {
     return keyRecords.get(cacheKey)!;
   };
   /** Signing key n as a key limited by `allow` names itself in records (01 §4.1). */
-  const limited = (n: number, allow: Filter[]) => named(limitedSigner(signing(n), allow));
+  const limited = (n: number, allow: Filter) => named(limitedSigner(signing(n), allow));
   return { name, identity: r.identity, root: r, signing, limited, issue };
 }
 

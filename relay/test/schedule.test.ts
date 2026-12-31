@@ -238,7 +238,7 @@ test('tokens and limited keys: only for scheduling, and only what the key schedu
   const r = await start();
   try {
     await r.publish(ada.issue(0));
-    const allow = [{ kind: K.post }, { kind: AUTH_KIND, 'body.url': r.url }];
+    const allow = { $or: [{ kind: K.post }, { kind: AUTH_KIND, 'body.url': r.url }] };
     await r.publish(ada.issue(3, { allow }));
     const app = { identity: ada.identity, signer: ada.limited(3, allow) };
     const mine = later(ada, HOUR);

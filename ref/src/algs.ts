@@ -274,7 +274,7 @@ export function rootOf(identity: string): string | undefined {
  * allow, "publicKey": k}}). It is the slot of the key record that issues a
  * signing key, and of an encryption key's record (06 §1).
  */
-export function keySlot(author: string, k: string, allow?: unknown[]): string {
+export function keySlot(author: string, k: string, allow?: object): string {
   return cidOf({ author, body: allow === undefined ? { publicKey: k } : { allow, publicKey: k } });
 }
 
@@ -329,8 +329,8 @@ export function verifyRoot(root: string, sig: unknown, cid: string, context: Con
 export interface Signer {
   /** The public key, as `publicKey` fields hold it (05 §5). */
   readonly key: string;
-  /** The filters its key record limits it to, if any (01 §4.1). */
-  readonly allow?: unknown[];
+  /** The filter its key record limits it to, if any (01 §4.1). */
+  readonly allow?: object;
   sign(cid: string, context: Context): string;
 }
 

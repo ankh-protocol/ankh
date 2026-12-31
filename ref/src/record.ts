@@ -286,9 +286,9 @@ export function untilOf(e: Pick<AnkhRecord, 'body'>): string | undefined {
   return e.body.until as string | undefined;
 }
 
-/** The filters a key record's `allow` limits its key to (01 §4.1), if any. Assumes the record passed checkRecord. */
-export function allowOf(e: Pick<AnkhRecord, 'body'>): Filter[] | undefined {
-  return e.body.allow as Filter[] | undefined;
+/** The filter a key record's `allow` limits its key to (01 §4.1), if any. Assumes the record passed checkRecord. */
+export function allowOf(e: Pick<AnkhRecord, 'body'>): Filter | undefined {
+  return e.body.allow as Filter | undefined;
 }
 
 export { keySlot };
@@ -297,7 +297,7 @@ export { keySlot };
  * A signing key limited by `allow` (01 §4.1): the same key, named in records
  * by the slot of the key record that limits it.
  */
-export function limitedSigner(signer: Signer, allow: Filter[]): Signer {
+export function limitedSigner(signer: Signer, allow: Filter): Signer {
   return { key: signer.key, allow, sign: (cid, context) => signer.sign(cid, context) };
 }
 
@@ -482,12 +482,12 @@ export function createKeyRecord(o: {
   since?: string;
   until?: string;
   /** What the key may sign (01 §4.1); every version of its key record has the same. */
-  allow?: Filter[];
+  allow?: Filter;
   /** Work to do on it, as a relay may ask of a new identity's (10 §3). */
   bits?: Bits;
 }): AnkhRecord {
   const body: Body = { publicKey: o.key };
-  if (o.allow !== undefined) body.allow = o.allow as Body[];
+  if (o.allow !== undefined) body.allow = o.allow as Body;
   if (o.until !== undefined) body.until = o.until;
   if (o.revoked !== undefined) body.revoked = o.revoked;
   if (o.since !== undefined) body.since = o.since;

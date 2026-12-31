@@ -107,7 +107,7 @@ Body:
 | Field | Meaning |
 | --- | --- |
 | `publicKey` | Required. The issued signing key ([05 §5](05-encoding.md#5-keys); `role` `signing`). An unsupported type is still valid; its records stay unvalidated. |
-| `allow` | 1–8 filters limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), which no signing key signs. |
+| `allow` | A filter limiting the key (§4.1). Absent: anything but records of kinds with `key` `root` ([03 §3.11](03-definitions.md#311-key)), which no signing key signs. |
 | `until` | Timestamp after which the key signs nothing (§8). |
 | `revoked` | `compromised`: the key may have leaked (§7). A `ratchet`. |
 | `since` | Timestamp of when it leaked, with `revoked`: relays undo what they received from it later (§8.1). Without `revoked` it does nothing. |
@@ -123,7 +123,7 @@ Body:
     "type": "object",
     "fields": {
       "publicKey": { "type": "key", "role": ["signing"] },
-      "allow": { "type": "array", "of": { "type": "filter", "max": 1024 }, "min": 1, "max": 8 },
+      "allow": { "type": "filter", "max": 8192 },
       "until": { "type": "timestamp" },
       "revoked": { "type": "string", "values": ["compromised"], "ratchet": true },
       "since": { "type": "timestamp" }
@@ -162,27 +162,30 @@ record, and it can't be deleted, so that is for the owner's signer to remember.
 `allow` limits what a key can sign. Anything can hold such a key: a device, a
 signer ([12](12-signers.md)), an app, a bot or a server.
 
-- Each filter ≤ 1,024 bytes canonical, in `where` syntax
+- It's one filter, ≤ 8,192 bytes canonical, in `where` syntax
   ([08 §2](08-queries.md#2-filters)), decided from the record and its
   definition alone: no `$text`, `$autocomplete`, subqueries, or `meta` but
   `meta.deletes`.
-- A record signed with the key is **valid only if a filter matches it.**
+- A record signed with the key is **valid only if the filter matches it.**
+- For several things, each with conditions of its own, it has an `$or`.
 
 Example: chess posts (optionally also tagged `go`), auth to one relay, one
 settings record:
 
 ```json signing-key.body.allow
-[
-  {
-    "kind": "<post>",
-    "body.topics": { "$all": ["chess"], "$only": ["chess", "go"] }
-  },
-  { "kind": "<auth>", "body.url": "https://relay.example.com/" },
-  { "kind": "<settings>", "slot": "chess" }
-]
+{
+  "$or": [
+    {
+      "kind": "<post>",
+      "body.topics": { "$all": ["chess"], "$only": ["chess", "go"] }
+    },
+    { "kind": "<auth>", "body.url": "https://relay.example.com/" },
+    { "kind": "<settings>", "slot": "chess" }
+  ]
+}
 ```
 
-| Filter | Grants |
+| Filter, or one in its `$or` | Grants |
 | --- | --- |
 | No `kind` | Every kind. |
 | Regular kind | New records only. |
@@ -210,13 +213,11 @@ limits it to some of the service's operations
 ([09 §8](09-authentication.md#8-operations)), such as queries:
 
 ```json signing-key.body.allow
-[
-  {
-    "kind": "<auth>",
-    "body.url": "https://relay.example.com/",
-    "body.kinds": { "$only": ["<relay-query>"] }
-  }
-]
+{
+  "kind": "<auth>",
+  "body.url": "https://relay.example.com/",
+  "body.kinds": { "$only": ["<relay-query>"] }
+}
 ```
 
 It takes `$only`. The value by itself, as in `"body.kinds": "<relay-query>"`,
