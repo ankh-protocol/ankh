@@ -4925,7 +4925,7 @@
               "description": "Encrypts by NIP-44.",
               "externalDocs": {
                 "description": "14 §3.10",
-                "url": "../../spec/14-signers.md#310-nostr-nip44-encrypt"
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             },
             "params": {
@@ -4945,7 +4945,7 @@
                   "description": "The other side’s Nostr public key, in hex.",
                   "externalDocs": {
                     "description": "14 §3.10",
-                    "url": "../../spec/14-signers.md#310-nostr-nip44-encrypt"
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 },
                 "plaintext": {
@@ -4953,7 +4953,7 @@
                   "description": "What to encrypt.",
                   "externalDocs": {
                     "description": "14 §3.10",
-                    "url": "../../spec/14-signers.md#310-nostr-nip44-encrypt"
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 }
               },
@@ -4965,7 +4965,7 @@
               "description": "What the method takes.",
               "externalDocs": {
                 "description": "14 §3.10",
-                "url": "../../spec/14-signers.md#310-nostr-nip44-encrypt"
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             }
           },
@@ -4991,8 +4991,8 @@
               "const": "nostr-nip44-decrypt",
               "description": "Decrypts by NIP-44.",
               "externalDocs": {
-                "description": "14 §3.11",
-                "url": "../../spec/14-signers.md#311-nostr-nip44-decrypt"
+                "description": "14 §3.10",
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             },
             "params": {
@@ -5012,15 +5012,15 @@
                   "description": "The other side’s Nostr public key, in hex.",
                   "externalDocs": {
                     "description": "14 §3.10",
-                    "url": "../../spec/14-signers.md#310-nostr-nip44-encrypt"
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 },
                 "ciphertext": {
                   "type": "string",
                   "description": "What to decrypt.",
                   "externalDocs": {
-                    "description": "14 §3.11",
-                    "url": "../../spec/14-signers.md#311-nostr-nip44-decrypt"
+                    "description": "14 §3.10",
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 }
               },
@@ -5031,8 +5031,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "14 §3.11",
-                "url": "../../spec/14-signers.md#311-nostr-nip44-decrypt"
+                "description": "14 §3.10",
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             }
           },
@@ -5058,8 +5058,8 @@
               "const": "nostr-nip04-encrypt",
               "description": "Encrypts by NIP-04.",
               "externalDocs": {
-                "description": "14 §3.12",
-                "url": "../../spec/14-signers.md#312-nostr-nip04-encrypt"
+                "description": "14 §3.10",
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             },
             "params": {
@@ -5079,15 +5079,15 @@
                   "description": "The other side’s Nostr public key, in hex.",
                   "externalDocs": {
                     "description": "14 §3.10",
-                    "url": "../../spec/14-signers.md#310-nostr-nip44-encrypt"
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 },
                 "plaintext": {
                   "type": "string",
                   "description": "What to encrypt.",
                   "externalDocs": {
-                    "description": "14 §3.12",
-                    "url": "../../spec/14-signers.md#312-nostr-nip04-encrypt"
+                    "description": "14 §3.10",
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 }
               },
@@ -5098,8 +5098,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "14 §3.12",
-                "url": "../../spec/14-signers.md#312-nostr-nip04-encrypt"
+                "description": "14 §3.10",
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             }
           },
@@ -5125,8 +5125,8 @@
               "const": "nostr-nip04-decrypt",
               "description": "Decrypts by NIP-04.",
               "externalDocs": {
-                "description": "14 §3.13",
-                "url": "../../spec/14-signers.md#313-nostr-nip04-decrypt"
+                "description": "14 §3.10",
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             },
             "params": {
@@ -5146,15 +5146,15 @@
                   "description": "The other side’s Nostr public key, in hex.",
                   "externalDocs": {
                     "description": "14 §3.10",
-                    "url": "../../spec/14-signers.md#310-nostr-nip44-encrypt"
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 },
                 "ciphertext": {
                   "type": "string",
                   "description": "What to decrypt.",
                   "externalDocs": {
-                    "description": "14 §3.13",
-                    "url": "../../spec/14-signers.md#313-nostr-nip04-decrypt"
+                    "description": "14 §3.10",
+                    "url": "../../spec/14-signers.md#310-nostr-encryption"
                   }
                 }
               },
@@ -5165,8 +5165,8 @@
               ],
               "description": "What the method takes.",
               "externalDocs": {
-                "description": "14 §3.13",
-                "url": "../../spec/14-signers.md#313-nostr-nip04-decrypt"
+                "description": "14 §3.10",
+                "url": "../../spec/14-signers.md#310-nostr-encryption"
               }
             }
           },

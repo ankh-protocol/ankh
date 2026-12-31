@@ -991,9 +991,9 @@ const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
   'nostr-key': [{ identity: IDENTITY }, 'Gives the identity’s Nostr key.', '14 §3.8'],
   'nostr-sign': [{ identity: IDENTITY, event: say(ref('nostr-event'), 'The Nostr event to sign.', '14 §3.9') }, 'Signs a Nostr event.', '14 §3.9'],
   'nostr-nip44-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '14 §3.10') }, 'Encrypts by NIP-44.', '14 §3.10'],
-  'nostr-nip44-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '14 §3.11') }, 'Decrypts by NIP-44.', '14 §3.11'],
-  'nostr-nip04-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '14 §3.12') }, 'Encrypts by NIP-04.', '14 §3.12'],
-  'nostr-nip04-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '14 §3.13') }, 'Decrypts by NIP-04.', '14 §3.13'],
+  'nostr-nip44-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '14 §3.10') }, 'Decrypts by NIP-44.', '14 §3.10'],
+  'nostr-nip04-encrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, plaintext: say(str, 'What to encrypt.', '14 §3.10') }, 'Encrypts by NIP-04.', '14 §3.10'],
+  'nostr-nip04-decrypt': [{ identity: IDENTITY, publicKey: NOSTR_KEY, ciphertext: say(str, 'What to decrypt.', '14 §3.10') }, 'Decrypts by NIP-04.', '14 §3.10'],
 };
 
 /** The methods of signers (14 §3). */

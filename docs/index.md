@@ -328,10 +328,10 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `disconnect` | Lets go of an identity | [14 §3.2](../spec/14-signers.md#32-disconnect) |
 | `issue` | Makes a key | [14 §3.6](../spec/14-signers.md#36-issue) |
 | `nostr-key` | Gives the identity's Nostr key | [14 §3.8](../spec/14-signers.md#38-nostr-key) |
-| `nostr-nip04-decrypt` | Decrypts by NIP-04 | [14 §3.13](../spec/14-signers.md#313-nostr-nip04-decrypt) |
-| `nostr-nip04-encrypt` | Encrypts by NIP-04 | [14 §3.12](../spec/14-signers.md#312-nostr-nip04-encrypt) |
-| `nostr-nip44-decrypt` | Decrypts by NIP-44 | [14 §3.11](../spec/14-signers.md#311-nostr-nip44-decrypt) |
-| `nostr-nip44-encrypt` | Encrypts by NIP-44 | [14 §3.10](../spec/14-signers.md#310-nostr-nip44-encrypt) |
+| `nostr-nip04-decrypt` | Decrypts by NIP-04 | [14 §3.10](../spec/14-signers.md#310-nostr-encryption) |
+| `nostr-nip04-encrypt` | Encrypts by NIP-04 | [14 §3.10](../spec/14-signers.md#310-nostr-encryption) |
+| `nostr-nip44-decrypt` | Decrypts by NIP-44 | [14 §3.10](../spec/14-signers.md#310-nostr-encryption) |
+| `nostr-nip44-encrypt` | Encrypts by NIP-44 | [14 §3.10](../spec/14-signers.md#310-nostr-encryption) |
 | `nostr-sign` | Signs a Nostr event | [14 §3.9](../spec/14-signers.md#39-nostr-sign) |
 | `revoke` | Revokes a key | [14 §3.7](../spec/14-signers.md#37-revoke) |
 | `sign` | Signs a record | [14 §3.3](../spec/14-signers.md#33-sign) |
