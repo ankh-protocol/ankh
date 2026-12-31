@@ -1,4 +1,4 @@
-// Live channels, a prototype (live/README.md): the relay's side. It passes
+// Live channels (15): the relay's side. It passes
 // messages on among those in a channel, keeps nothing but their hellos while
 // they're connected, and can read none of what they say.
 
@@ -7,7 +7,8 @@ import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
 import { concat } from '../../ref/src/codec.ts';
 import { encodeLeft, from, readDirect, readHeader, readWant, TRACKS_TRACK, TYPE } from '../../ref/src/live/packet.ts';
-import { MAX_MESSAGE, type LiveInfo, type LiveTicket } from '../../ref/src/live/socket.ts';
+import type { LiveInfo } from '../../ref/src/info.ts';
+import { MAX_MESSAGE, type LiveTicket } from '../../ref/src/live/socket.ts';
 import { accept, CLOSE, refusal } from './websocket.ts';
 
 export interface LiveConfig {
@@ -97,7 +98,7 @@ export interface Live {
 export function createLive(c: LiveConfig, { url, now }: { url: string; now: () => number }): Live {
   const channels = new Map<string, Channel>();
   const tickets = new Map<string, { locator: string; number: number; expiry: NodeJS.Timeout }>();
-  const info: LiveInfo = { url: `${url}/live`, transports: ['websocket'], maxPeople: c.maxPeople, maxBitsPerSecond: c.maxBitsPerSecond, maxMinutes: c.maxMinutes };
+  const info: LiveInfo = { transports: ['websocket'], maxPeople: c.maxPeople, maxBitsPerSecond: c.maxBitsPerSecond, maxMinutes: c.maxMinutes };
   let webtransport: ((ticket: string) => NonNullable<LiveTicket['webtransport']>) | undefined;
   let passed = 0;
   let dropped = 0;

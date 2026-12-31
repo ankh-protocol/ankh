@@ -21,6 +21,8 @@ import { readInfo } from '../src/info.ts';
 import { ankhRelayOf, nostrRelayOf } from '../src/nostr-relays.ts';
 import type { Store, StoreRule } from '../src/store.ts';
 import { checkRegistration, checkVapid, decryptPush, encryptPush, registrationId } from '../src/push.ts';
+import { channelOf, NO_TAG, openHello, openKey, openPacket, pairKeys, trackKey } from '../src/live/keys.ts';
+import { readHeader } from '../src/live/packet.ts';
 import { buildVectors } from '../scripts/build-vectors.ts';
 import { newStore } from './helpers.ts';
 
@@ -296,4 +298,33 @@ test('signer vectors have the text and the signs of a seed (01 §10.1), make the
     const { secretKey, publicKey } = nostrKeyPair(dk);
     assert.deepEqual({ secretKeyHex: hex(secretKey), publicKey }, i.nostr, i.name);
   }
+});
+
+test('live vectors: each side opens what the other sent, and nothing that was changed (15)', () => {
+  const v = read('live.json');
+  const bytes = (h: string) => Uint8Array.from(Buffer.from(h, 'hex'));
+  const { locator, key } = channelOf(v.channel.secret);
+  assert.deepEqual({ locator, keyHex: hex(key) }, { locator: v.channel.locator, keyHex: v.channel.keyHex });
+  const { keyRecords } = read('keys.json');
+  for (const p of v.participants) {
+    assert.equal(new TextDecoder().decode(openHello(key, bytes(p.sealedHex))), canonical(p.hello), p.name);
+    assert.equal(validateRecord(p.hello, keyRecords.filter((e: { author: string; slot: string }) => e.author === p.hello.author && e.slot === p.hello.key), kinds()).valid, true, p.name);
+    assert.equal(kemKeyPair(bytes(p.encryptionSeedHex)).key, p.hello.body.encryptionKey, p.name);
+  }
+  // As Ivy, who made b's half, and opens a's.
+  const [heidi, ivy] = v.participants;
+  const ss = mlkem768.decapsulate(bytes(v.pair.a.ciphertextHex), kemKeyPair(bytes(ivy.encryptionSeedHex)).secretKey);
+  assert.equal(hex(ss), v.pair.a.secretHex);
+  const keys = pairKeys({ hello: ivy.hello.id, secret: bytes(v.pair.b.secretHex), ciphertext: bytes(v.pair.b.ciphertextHex) }, { hello: heidi.hello.id, secret: ss, ciphertext: bytes(v.pair.a.ciphertextHex) });
+  assert.deepEqual([hex(keys.receive.box), hex(keys.receive.tag), hex(keys.send.box), hex(keys.send.tag)], [v.pair.aToB.boxHex, v.pair.aToB.tagHex, v.pair.bToA.boxHex, v.pair.bToA.tagHex]);
+  const sender = openKey(keys, bytes(v.senderKey.sealedHex))!;
+  assert.deepEqual({ number: sender.number, position: sender.position, keyHex: hex(sender.key) }, { number: v.senderKey.number, position: v.senderKey.position, keyHex: v.senderKey.keyHex });
+  const open = (p: { track: number; position: number; packetHex: string }) => openPacket(trackKey(sender.key, heidi.hello.id, p.track), bytes(p.packetHex), p.position === NO_TAG ? undefined : { key: keys.receive.tag, position: p.position });
+  for (const p of v.packets) {
+    assert.equal(hex(trackKey(sender.key, heidi.hello.id, p.track)), p.trackKeyHex, p.name);
+    const { delivery, track, group, sequence } = readHeader(bytes(p.packetHex))!.header;
+    assert.deepEqual({ delivery, track, group, sequence }, { delivery: p.delivery, track: p.track, group: p.group, sequence: p.sequence }, p.name);
+    assert.equal(new TextDecoder().decode(open(p)), p.payload, p.name);
+  }
+  for (const p of v.refused) assert.equal(open(p), undefined, p.name);
 });

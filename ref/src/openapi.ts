@@ -248,6 +248,21 @@ const PATHS: Json = {
       responses: { 200: { description: 'Registered.', headers: OFFER, content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
     },
   },
+  '/live': {
+    post: {
+      operationId: 'joinLive',
+      summary: 'Open a live channel, or join it',
+      at: '15 §7',
+      security: ANYONE,
+      requestBody: { required: true, content: json('live-request') },
+      responses: {
+        200: { description: 'A ticket to a channel that was open.', headers: OFFER, content: json('live-ticket') },
+        201: { description: 'A ticket to one that this opened.', headers: OFFER, content: json('live-ticket') },
+        ...errors('invalid', 'too-large', 'unsupported', ...ACCESS),
+        ...ENCODING,
+      },
+    },
+  },
   '/push/{id}': {
     delete: {
       operationId: 'removeRegistration',

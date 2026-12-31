@@ -36,7 +36,7 @@ export interface Config {
   push: Push;
   /** What files it takes (14), over `filesOf`'s defaults. `false`: it stores none, and has only definitions. */
   files: Partial<FilesConfig> | false;
-  /** Live channels, a prototype (live/README.md), over `LIVE_DEFAULTS`. `false`: it has none. */
+  /** Live channels (15), over `LIVE_DEFAULTS`. `false`: it has none. */
   live: Partial<LiveConfig> | false;
   /** That a Nostr relay is at the same URL (07 §5.2), for `/info`. This isn't one: a proxy sends it what's for Nostr. */
   nostr?: Record<string, unknown>;

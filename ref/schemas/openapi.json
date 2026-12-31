@@ -2815,6 +2815,184 @@
         }
       }
     },
+    "/live": {
+      "post": {
+        "operationId": "joinLive",
+        "summary": "Open a live channel, or join it",
+        "externalDocs": {
+          "description": "15 §7",
+          "url": "../../spec/15-live.md#7-joining"
+        },
+        "security": [
+          {},
+          {
+            "ankh": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/live-request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A ticket to a channel that was open.",
+            "headers": {
+              "Ankh-Challenge": {
+                "description": "A challenge offered early, by the URL of its page.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/live-ticket"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A ticket to one that this opened.",
+            "headers": {
+              "Ankh-Challenge": {
+                "description": "A challenge offered early, by the URL of its page.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/live-ticket"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`auth-required`",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "`Ankh`",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`key-revoked`, `key-expired`, `blocked`, `restricted`, `challenge-required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`key-missing`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`too-large`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The relay doesn’t take bodies in this encoding.",
+            "headers": {
+              "Accept-Encoding": {
+                "description": "What it takes.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`unsupported`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate-limited`",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait, if waiting helps.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`failed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/push/{id}": {
       "delete": {
         "operationId": "removeRegistration",
@@ -6017,9 +6195,9 @@
               "url": "../../spec/14-files.md#7-what-it-says-of-itself"
             }
           },
-          "https://ankh.social/live": {
+          "live": {
             "$ref": "#/components/schemas/live-info",
-            "description": "It has live channels, as is proposed. Absent: it hasn’t.",
+            "description": "Its live channels, and how much they take. Absent: it has none.",
             "externalDocs": {
               "description": "15 §7",
               "url": "../../spec/15-live.md#7-joining"
@@ -6782,14 +6960,6 @@
         "title": "Live channels of a relay",
         "type": "object",
         "properties": {
-          "url": {
-            "type": "string",
-            "description": "Where to ask for tickets.",
-            "externalDocs": {
-              "description": "15 §7",
-              "url": "../../spec/15-live.md#7-joining"
-            }
-          },
           "transports": {
             "type": "array",
             "items": {
@@ -6833,13 +7003,12 @@
           }
         },
         "required": [
-          "url",
           "transports",
           "maxPeople",
           "maxBitsPerSecond",
           "maxMinutes"
         ],
-        "description": "How to have a live channel at a relay, and how much it takes.",
+        "description": "What a relay’s live channels go over, and how much they take.",
         "externalDocs": {
           "description": "15 §7",
           "url": "../../spec/15-live.md#7-joining"

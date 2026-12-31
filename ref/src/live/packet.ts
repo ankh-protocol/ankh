@@ -1,4 +1,4 @@
-// Live channels, a prototype (live/README.md): what goes over the wire, as
+// Live channels (15): what goes over the wire (15 §5, §8), as
 // bytes. Participants and the relay both read this much; nothing here is secret.
 
 import { concat, fail, readVarint, varint } from '../codec.ts';

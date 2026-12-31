@@ -41,6 +41,13 @@ Key records don't say which device or app a key is for, so only the signer that
 issued it knows. Another signer of the same identity needs that too, to revoke
 the right one: perhaps a kind with an `encrypted` list of the keys' labels.
 
+### Live channels
+
+- **The key exchange needs a cryptographer** ([15 §4](../spec/15-live.md#4-keys)), above all that a
+  hello shown by someone else leads nowhere, and that tags of 8 bytes are enough.
+- **Coming back** after a lost connection is joining anew, as someone new, which makes
+  everyone's keys new. Should one be able to go on?
+
 ### Stolen keys
 
 - **The derivation key** gives every app's secrets
@@ -263,6 +270,8 @@ Porting them also tests the schema and its limits.
   fetches a record, in the time iOS gives it; whether Google keeps delivering
   promptly; whether each browser takes a key that the app made; and what
   registrations with subqueries cost a relay with many users.
+- **Live channels** ([15](../spec/15-live.md)), between people far apart, over phones' networks and with
+  more than two: how voice does, and how a sender should go down to what gets through.
 - **Repositories** ([Repository state](../kinds/repository-state.md)), beyond what
   has been tried: whether a browser can clone one, and how a very large one fares; and a gateway that serves
   them as an ordinary Git server, for programs that know only those.

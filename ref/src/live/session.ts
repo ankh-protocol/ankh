@@ -1,14 +1,14 @@
-// Live channels, a prototype (live/README.md): one participant in a channel.
+// Live channels (15): one participant in a channel.
 // It says who they are, learns who the others are, exchanges keys with each,
 // and then sends and takes packets. How bytes get to the relay is a `Carrier`'s.
 
 import { randomBytes } from '@noble/hashes/utils.js';
 import { kemKeyPair, mlkem768, type KemKeyPair } from '../algs.ts';
 import { concat, isObject, parseJson, utf8 } from '../codec.ts';
-import { kinds, standardKinds, type KindLookup } from '../kinds.ts';
+import { LIVE_HELLO_KIND, standardKinds } from '../kinds.ts';
 import type { AnkhRecord } from '../record.ts';
 import { validateRecord } from '../validate.ts';
-import { channelOf, encapsulate, LIVE_HELLO_DEFINITION, LIVE_HELLO_KIND, NO_TAG, openHello, openKey, openPacket, pairKeys, sealHello, sealKey, sealPacket, trackKey, type PairKeys, type SenderKey, type Side } from './keys.ts';
+import { channelOf, encapsulate, NO_TAG, openHello, openKey, openPacket, pairKeys, sealHello, sealKey, sealPacket, trackKey, type PairKeys, type SenderKey, type Side } from './keys.ts';
 import { encodeDirect, encodeHello, encodeWant, readFrom, readHeader, TRACKS_TRACK, TYPE, type Delivery, type Header } from './packet.ts';
 
 /** What takes messages to a relay, and brings its own. */
@@ -78,8 +78,6 @@ const WINDOW = 64;
 const MAX_HELD = 64;
 /** How many groups of a track may be under way at once. */
 const GROUPS = 8;
-
-const lookup: KindLookup = ((own) => (kind) => own(kind) ?? standardKinds(kind))(kinds(LIVE_HELLO_DEFINITION));
 
 interface Order {
   /** The highest sequence taken, and which of those before it were. */
@@ -316,7 +314,7 @@ export class LiveSession {
     const hello = parseJson(bytes) as AnkhRecord;
     // It's shown their own by a relay that tries things.
     if (!isObject(hello) || hello.kind !== LIVE_HELLO_KIND || typeof hello.key !== 'string' || hello.id === this.hello!.id) return undefined;
-    const v = validateRecord(hello, await this.o.keyRecords(hello.author, hello.key), lookup);
+    const v = validateRecord(hello, await this.o.keyRecords(hello.author, hello.key), standardKinds);
     if (!v.valid || 'revoked' in v || hello.body.channel !== this.channel.locator) return undefined;
     return (this.o.admit?.(hello) ?? true) ? hello : undefined;
   }

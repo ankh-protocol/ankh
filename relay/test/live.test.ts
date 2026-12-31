@@ -1,4 +1,4 @@
-// Live channels, a prototype (live/README.md), at a relay: over HTTP and WebSockets.
+// Live channels (15) at a relay: over HTTP and WebSockets.
 
 import assert from 'node:assert/strict';
 import { createServer, connect as dial } from 'node:net';
@@ -7,7 +7,7 @@ import { authHeader, concat, createAuth, createRecord, DEFAULT_RULES, RelayClien
 import { channelOf, createChannelSecret } from '../../ref/src/live/keys.ts';
 import { encodeDirect, encodeHeader, encodeHello, encodeWant, readFrom, readHeader, TYPE } from '../../ref/src/live/packet.ts';
 import { LiveSession, type Carrier, type Peer } from '../../ref/src/live/session.ts';
-import { connect, joinChannel, LIVE_INFO, type LiveTicket } from '../../ref/src/live/socket.ts';
+import { connect, joinChannel, type LiveTicket } from '../../ref/src/live/socket.ts';
 import { makeIdentity, T0, type TestIdentity } from '../../ref/test/helpers.ts';
 import type { LiveConfig } from '../src/live.ts';
 import { createRelay, type Relay } from '../src/server.ts';
@@ -60,10 +60,9 @@ const packet = (h: Partial<Parameters<typeof encodeHeader>[0]>, size = 16) => co
 
 test('a relay has live channels only if it\'s told to, and says so', async () => {
   const [off, on] = [await start(false), await start({ maxPeople: 5 })];
-  assert.equal(LIVE_INFO in (await new RelayClient(off.url).info()), false);
-  assert.equal((await post(off.url, {})).status, 404);
-  const info = (await new RelayClient(on.url).info()) as unknown as Record<string, unknown>;
-  assert.deepEqual(info[LIVE_INFO], { url: `${on.url}/live`, transports: ['websocket'], maxPeople: 5, maxBitsPerSecond: 4_000_000, maxMinutes: 240 });
+  assert.equal('live' in (await new RelayClient(off.url).info()), false);
+  assert.equal((await post(off.url, {})).status, 422);
+  assert.deepEqual((await new RelayClient(on.url).info()).live, { transports: ['websocket'], maxPeople: 5, maxBitsPerSecond: 4_000_000, maxMinutes: 240 });
 });
 
 test('opening takes a token, and joining only knowing where it is', async () => {

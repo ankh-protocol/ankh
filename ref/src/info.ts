@@ -9,6 +9,15 @@ import { revocationOf, type AnkhRecord } from './record.ts';
 import { checkFilesInfo, type FilesInfo } from './uploads.ts';
 import { isWorkName, type Bits } from './work.ts';
 
+/** What a relay says of its live channels (15 §7). */
+export interface LiveInfo {
+  /** The ways to connect that it has: `websocket`, and maybe `webtransport`. */
+  transports: string[];
+  maxPeople: number;
+  maxBitsPerSecond: number;
+  maxMinutes: number;
+}
+
 /** How long a relay keeps something (10 §1.1). */
 export type Days = number | 'forever';
 
@@ -89,6 +98,8 @@ export interface RelayInfo {
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
   /** What files it takes, if it stores any (14 §7). */
   files?: FilesInfo;
+  /** It has live channels (15 §7). */
+  live?: LiveInfo;
   /** It's on Nostr too, at the same URL (07 §5.2). */
   nostr?: Record<string, unknown>;
 }
@@ -99,6 +110,13 @@ export type FullInfo = RelayInfo & { limits: RelayLimits; auth: AuthPolicy; publ
 const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
 const isDays = (x: unknown) => x === 'forever' || (isCount(x) && x > 0);
 const isStrings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === 'string');
+
+/** Check a relay's `live` (15 §7). Members it doesn't know are ignored. Throws `invalid:`. */
+function checkLiveInfo(x: unknown): void {
+  if (!isObject(x)) fail('invalid', 'live is an object');
+  if (!isStrings(x.transports) || !(x.transports as string[]).includes('websocket')) fail('invalid', 'live: transports is an array of strings, with websocket');
+  for (const m of ['maxPeople', 'maxBitsPerSecond', 'maxMinutes']) if (!isCount(x[m]) || x[m] === 0) fail('invalid', `live: ${m} is a number from 1`);
+}
 
 /** Check what `publish` and `auth` have in common. */
 function checkAsks(x: Record<string, unknown>, where: string): void {
@@ -152,6 +170,7 @@ export function readInfo(x: unknown): FullInfo {
   for (const m of ACCEPTS) if (m in accept && !isStrings(accept[m])) fail('invalid', `accept: ${m} is an array of strings`);
   if ('meta' in x) checkOwnMeta(x.meta);
   if ('files' in x) checkFilesInfo(x.files);
+  if ('live' in x) checkLiveInfo(x.live);
   if ('nostr' in x && !isObject(x.nostr)) fail('invalid', 'nostr is an object');
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }

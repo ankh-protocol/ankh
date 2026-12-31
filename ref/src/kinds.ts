@@ -233,6 +233,22 @@ export const AUTH_DEFINITION: Definition = {
   scope: ['body.url', 'body.kinds'],
 };
 
+/** Who someone in a live channel is, for one session (15 §3): the one thing they sign. */
+export const LIVE_HELLO_DEFINITION: Definition = {
+  name: 'live-hello',
+  publish: 'refuse',
+  expires: 'forbidden',
+  scope: ['body.channel'],
+  body: {
+    type: 'object',
+    fields: {
+      channel: { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' },
+      encryptionKey: { type: 'key', role: ['encryption'] },
+    },
+    required: ['channel', 'encryptionKey'],
+  },
+};
+
 /** kinds/media.md: the most bytes of a picture in a feed, and of one always shown small. */
 export const MAX_IMAGE_BYTES = 524_288;
 export const MAX_AVATAR_BYTES = 131_072;
@@ -1304,6 +1320,7 @@ export const DELETION_KIND = kindOf(DELETION_DEFINITION);
 export const ERASURE_KIND = kindOf(ERASURE_DEFINITION);
 export const AUTH_KIND = kindOf(AUTH_DEFINITION);
 export const HOMES_KIND = kindOf(HOMES_DEFINITION);
+export const LIVE_HELLO_KIND = kindOf(LIVE_HELLO_DEFINITION);
 
 /** The standard kinds, which nothing in the protocol depends on (kinds/README.md). */
 export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
@@ -1351,6 +1368,7 @@ export const PROTOCOL_DEFINITIONS: Readonly<Record<string, Definition>> = {
   erasure: ERASURE_DEFINITION,
   auth: AUTH_DEFINITION,
   homes: HOMES_DEFINITION,
+  'live-hello': LIVE_HELLO_DEFINITION,
 };
 
 /** The standard kinds by name, in the order of the groups that kinds/README.md has. */

@@ -859,7 +859,7 @@ else's kinds like guests.
 ### Kind definitions decide the rest
 
 **Definitions set slots and expiry. Clients decide pinning and merging.** The
-protocol defines only the means, plus six kinds of its own.
+protocol defines only the means, plus seven kinds of its own.
 
 ### Definitions state their kinds' own rules
 
@@ -1742,7 +1742,7 @@ Rejected:
 - `/blobs`, for all of it. It's the more exact word, as they have no names, but
   "file" is everyone's.
 
-### Relays ship with six kinds
+### Relays ship with seven kinds
 
 **A relay has only the protocol's own kinds until records teach it others**
 ([07 §4](../spec/07-relays.md#4-kinds)).
@@ -2990,6 +2990,69 @@ Rejected:
 - Hashing files as trees, as BLAKE3 or IPFS's own do, so that part of a video can
   be checked. No browser has it, and SHA-256 is what everything else here uses.
   Encrypted files can be checked in parts already.
+
+## Live channels
+
+### Packets aren't records
+
+**Each participant signs one record on joining, and what follows is bytes under symmetric keys**
+([15 §1](../spec/15-live.md#1-how-it-goes)).
+
+- A record has a signature of 666 bytes, JSON around it and a check by the relay. A voice is 50
+  packets a second, of some 80 bytes each, and a position in a game is 17.
+- Rejected: signing every so often, for what was said since. It would prove things to others
+  that they don't need, and what's said until the next signature is by nobody.
+- Those there know who sent what, but can't prove it to others, as in speech. What has
+  to be proved is a record: the result of a match, signed by who played.
+
+### The relay needn't be trusted
+
+**With up to 8 people, the relay can't fake who said what, even together with one of them**
+([15 §9](../spec/15-live.md#9-security-considerations)).
+
+- Everyone needs a sender's key to read, so could write with it too. A tag for each reader, under
+  a key that only the two have, tells the sender from the rest.
+- **8 bytes for each reader**, so it's 56 at 8 people, about as much as a packet of voice. Beyond
+  that, the relay says which connection a packet came by, and it would take the
+  relay and a participant together to fake one.
+- Rejected: a signature on each packet, which is larger than what it signs.
+
+**Each pair's keys take a secret from both sides** ([15 §4.1](../spec/15-live.md#41-of-each-two)). Anyone
+in the channel has the others' hellos, and could show one as if it were their own, then or
+later. Only its author can open what's encapsulated to its key.
+
+**The keys are new for each session**, so what a relay recorded can't be opened with an identity's
+keys, should they leak later.
+
+### Every two exchange keys
+
+**No tree of keys, as in MLS** ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). With n people it's n²
+exchanges of 1,088 bytes, which for 32 takes some 5 seconds of one processor doing the work of
+all of them, and for 8 half a second. MLS would need an order of changes that all agree on, and
+much more to implement. It's worth that for hundreds of people, which this isn't for.
+
+### Joining takes the secret alone
+
+**Whoever opens a channel signs in, and whoever joins needn't** ([15 §7](../spec/15-live.md#7-joining)). Someone
+has to answer for what the relay carries, and one is enough. If all signed in, the relay
+would have a list of who talks with whom.
+
+### WebTransport, and a WebSocket where it doesn't get through
+
+**Both carry the same messages** ([15 §8.2](../spec/15-live.md#82-transports)). Over TCP, one lost packet holds
+up all that follow. With 3% lost each way, two thirds of voice came late or never over a
+WebSocket, and 5% over WebTransport.
+
+- Every relay with live channels has the WebSocket, as some networks let no UDP through, and many
+  proxies pass nothing else on.
+- Rejected: WebRTC. Between two people it's shorter, but shows each one's address to the
+  other, and often needs a relay (TURN) anyway. Through a server it brings its own keys, formats and
+  negotiation, all to do again what's here.
+
+### Relays may leave them out
+
+They take bandwidth that records don't, and connections that a relay behind a CDN hasn't got. No app
+on Ankh needs them but those that are live, so they aren't in [the floor](#a-high-floor).
 
 ## The standard kinds
 

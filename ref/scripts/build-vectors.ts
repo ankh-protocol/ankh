@@ -23,6 +23,7 @@ import {
   DELETION_KIND,
   ERASURE_KIND,
   HOMES_KIND,
+  LIVE_HELLO_KIND,
   SIGNING_KEY_KIND,
   kindOf,
   kinds,
@@ -53,6 +54,8 @@ import { Connection, connectionRequestLocator, createConnectionRequest, formatPa
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator, roomMembers } from '../src/rooms.ts';
 import { FILE_OPERATIONS, FILE_EXTENSIONS, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
+import { channelOf, encapsulate, NO_TAG, openPacket, pairKeys, sealHello, sealKey, sealPacket, trackKey } from '../src/live/keys.ts';
+import type { Header } from '../src/live/packet.ts';
 import { p256 } from '@noble/curves/nist.js';
 import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, seed, signingSecret, membersSlot, subjectSlot, T0 } from '../test/helpers.ts';
 
@@ -1508,6 +1511,14 @@ function keyVectors() {
       record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { url: 'https://relay.example.com', kinds: [RELAY_OPERATIONS.query] } }),
     },
     {
+      name: 'a hello for a live channel: valid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: LIVE_HELLO_KIND, published: at(500_000), body: { channel: channelOf(b64u.encode(seed('vector/live/secret', 32))).locator, encryptionKey: kem('vector/live/heidi').key } }),
+    },
+    {
+      name: 'a hello for a live channel whose key is for signing: invalid',
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: LIVE_HELLO_KIND, published: at(500_000), body: { channel: channelOf(b64u.encode(seed('vector/live/secret', 32))).locator, encryptionKey: heidi.signing(1).key } }),
+    },
+    {
       name: 'an auth record with an empty list of operations: invalid, rather than for none or all',
       record: createRecord({ author: id, signer: heidi.signing(1), kind: AUTH_KIND, published: at(500_000), expires: at(1_100_000), body: { url: 'https://relay.example.com', kinds: [] } }),
     },
@@ -2534,7 +2545,7 @@ function authVectors(keyRecords: AnkhRecord[]) {
       'Authentication to any HTTP service (09). In operations, the kinds of the operations named in 09 §8.1 and 14 §8. In tokens, auth records and the token each makes (09 §2). In requests, requests to the service at url, at the time now, each with its method, what follows url in its URL, its body if it has one, the kind of its operation if the service names them (09 §8) and its Authorization header; and who it is from, or the error it is refused with, by the key records in keys.json (09 §3, §4). In steps, what is sent in order to a service at the same url that takes key records itself, and has none to begin with (09 §3.1): a record published to it, with the definition of its kind, and what it answers; or a request, as in requests.',
     url,
     now: timestamp(now),
-    operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'file-upload', 'file-list', 'file-delete'].map((name) => ({ name, kind: operationKind(name) })),
+    operations: ['relay-publish', 'relay-query', 'relay-count', 'relay-schedule', 'relay-push', 'relay-live', 'file-upload', 'file-list', 'file-delete'].map((name) => ({ name, kind: operationKind(name) })),
     tokens: [
       { name: 'for any request to the service', record: plain, token: authToken(plain) },
       { name: 'for one request without a body', record: list, token: authToken(list) },
@@ -2745,6 +2756,67 @@ function markdownVectors() {
   };
 }
 
+/** A live channel of two, then three (15): its keys, their hellos, what they send each other, and packets. */
+function liveVectors() {
+  const secret = b64u.encode(seed('vector/live/secret', 32));
+  const channel = channelOf(secret);
+  const salt = (name: string) => seed(`vector/live/salt/${name}`, 24);
+  const person = (name: string, n: number) => {
+    const who = makeIdentity(`vector/${name}`);
+    const pair = kem(`vector/live/${name}`);
+    const hello = createRecord({ author: who.identity, signer: who.signing(n), kind: LIVE_HELLO_KIND, published: at(720_000), body: { channel: channel.locator, encryptionKey: pair.key } });
+    return { name, pair, hello, sealed: sealHello(channel.key, hello, salt(`hello/${name}`)) };
+  };
+  const [heidi, ivy] = [person('heidi', 1), person('ivy', 0)];
+  /** The secret that one makes for the other's key. */
+  const side = (by: typeof heidi, to: typeof heidi) => ({ hello: by.hello.id, ...encapsulate(to.pair.key, seed(`vector/live/${by.name}/encapsulation`, 32)) });
+  const [a, b] = [side(heidi, ivy), side(ivy, heidi)];
+  const keys = pairKeys(a, b);
+  const senderKey = { number: 1, position: 0, key: seed('vector/live/sender', 32) };
+  const FORMAT = operationKind('vector-live-format');
+  const other = seed('vector/live/tag', 32);
+  const packet = (name: string, h: Omit<Header, 'tags' | 'key'>, payload: string, tagged: boolean) => {
+    const bytes = sealPacket(trackKey(senderKey.key, heidi.hello.id, h.track), { ...h, key: senderKey.number }, utf8(payload), tagged ? [keys.send.tag, other] : []);
+    return { name, ...h, position: tagged ? 0 : NO_TAG, payload, packetHex: hex(bytes) };
+  };
+  const ship = packet('a datagram to one other, so without a tag', { delivery: 'datagram', track: 1, group: 0, sequence: 300 }, 'x=12,y=7', false);
+  const shot = packet('a reliable packet to two others, with a tag for each', { delivery: 'reliable', track: 2, group: 0, sequence: 0 }, 'shot', true);
+  /** A packet with one byte changed, from its end if `at` is negative. */
+  const changed = (name: string, of: typeof ship, place: number) => {
+    const bytes = Uint8Array.from(Buffer.from(of.packetHex, 'hex'));
+    bytes[place < 0 ? bytes.length + place : place]! ^= 1;
+    const { track, position } = of;
+    if (openPacket(trackKey(senderKey.key, heidi.hello.id, track), bytes, position === NO_TAG ? undefined : { key: keys.send.tag, position })) throw new Error(`${name}: should be refused`);
+    return { name, track, position, packetHex: hex(bytes) };
+  };
+  return {
+    description:
+      "A live channel (15), from its secret to its packets. In channel, what comes from the secret (15 §2). In participants, each one's hello, by the key records in keys.json, as it is encrypted for the others, and the seed (d ‖ z) of its encryption key (15 §3). In pair, the ciphertext and secret that each made for the key in the other's hello, and the four keys that come of them (15 §4.1); a is the first participant. In senderKey, a key of Heidi's as she gives it to Ivy (15 §4.2). In packets, some that she sends under it, with the keys of their tracks (15 §5): one with position 255 has no tags. In refused, packets that Ivy must ignore.",
+    channel: { secret, locator: channel.locator, keyHex: hex(channel.key) },
+    participants: [heidi, ivy].map((p) => ({ name: p.name, encryptionSeedHex: hex(seed(`mlkem768/vector/live/${p.name}`, 64)), hello: p.hello, sealedHex: hex(p.sealed) })),
+    pair: {
+      a: { ciphertextHex: hex(a.ciphertext), secretHex: hex(a.secret) },
+      b: { ciphertextHex: hex(b.ciphertext), secretHex: hex(b.secret) },
+      aToB: { boxHex: hex(keys.send.box), tagHex: hex(keys.send.tag) },
+      bToA: { boxHex: hex(keys.receive.box), tagHex: hex(keys.receive.tag) },
+    },
+    senderKey: { number: senderKey.number, position: senderKey.position, keyHex: hex(senderKey.key), sealedHex: hex(sealKey(keys, senderKey, salt('key'))) },
+    tracks: { tracks: [{ track: 1, kind: FORMAT, delivery: 'datagram' }, { track: 2, kind: FORMAT, delivery: 'reliable' }, { track: 3, kind: FORMAT, delivery: 'group' }] },
+    packets: [
+      ship,
+      shot,
+      packet('the first of a group', { delivery: 'group', track: 3, group: 41, sequence: 0 }, 'key frame', false),
+      packet('one of no bytes', { delivery: 'datagram', track: 1, group: 0, sequence: 301 }, '', false),
+    ].map((p) => ({ ...p, trackKeyHex: hex(trackKey(senderKey.key, heidi.hello.id, p.track)) })),
+    refused: [
+      changed('its track is another', ship, 1),
+      changed('its sequence is another', ship, 5),
+      changed('what it carries was changed', ship, -17),
+      changed("the tag for Ivy was changed, as when another participant made the packet", shot, -16),
+    ],
+  };
+}
+
 export function buildVectors(): Record<string, unknown> {
   const { keysFile, recordsFile, queriesFile } = keyVectors();
   return {
@@ -2763,5 +2835,6 @@ export function buildVectors(): Record<string, unknown> {
     'signers.json': signerVectors(),
     'auth.json': authVectors(keysFile.keyRecords),
     'push.json': pushVectors(recordsFile.cases as never),
+    'live.json': liveVectors(),
   };
 }

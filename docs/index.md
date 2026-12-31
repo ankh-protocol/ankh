@@ -20,6 +20,7 @@ file in [Media and emoji](../kinds/media.md).
 | Identity | A DID with a root key in it | [01 §1](../spec/01-keys.md#1-the-identity) |
 | Key record | What issues, changes and revokes a signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | Limited key | One that may sign only some records | [01 §4.1](../spec/01-keys.md#41-limited-keys) |
+| Live channel | What a relay passes on among a few people, encrypted, and doesn't keep | [15](../spec/15-live.md) |
 | Locator | Where relays keep what is said in a room | [The secret](../kinds/room.md#the-secret) |
 | Name of a key | The CID by which records name it | [01 §4](../spec/01-keys.md#4-key-records) |
 | Markdown | What the text of articles, issues and some others is written in | [Markdown](../kinds/fields.md#markdown) |
@@ -37,6 +38,7 @@ file in [Media and emoji](../kinds/media.md).
 | Signer | What holds someone's keys and signs for apps | [12](../spec/12-signers.md) |
 | Subscription | A query that stays open | [08 §10](../spec/08-queries.md#10-subscriptions) |
 | Target | Where to push, and the keys for it | [13 §2](../spec/13-push.md#2-targets) |
+| Track | One flow of packets in a live channel, such as a voice | [15 §6](../spec/15-live.md#6-tracks) |
 | Undone | Of what a stolen key did: as if a relay had never taken it | [01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [02 §8](../spec/02-records.md#8-validation) |
 | Unlisted | Of a record: found only by who knows a value in it | [08 §12.1](../spec/08-queries.md#121-unlisted-records) |
@@ -239,6 +241,13 @@ And of one that stores files ([14 §1](../spec/14-files.md#1-relays-that-store-f
 | `/files/<cid>` | A file | [14 §2](../spec/14-files.md#2-reading), [14 §3](../spec/14-files.md#3-uploading), [14 §6](../spec/14-files.md#6-deleting) |
 | `/files/<cid>.<ext>` | A file, read as the type its extension says | [14 §2.1](../spec/14-files.md#21-extensions) |
 
+And of one that has live channels ([15 §7](../spec/15-live.md#7-joining)):
+
+| Name | Is | Defined in |
+| --- | --- | --- |
+| `/live` | Opening a channel, and joining it | [15 §7](../spec/15-live.md#7-joining) |
+| `live` | In its `/info`: it has them, and how much they take | [15 §7](../spec/15-live.md#7-joining) |
+
 And of one that's on Nostr too ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
 
 | Name | Is | Defined in |
@@ -318,6 +327,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
+| `live-hello` | Who someone in a live channel is | [Live hello](../kinds/live-hello.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `message-reaction` | Someone's reactions to one message | [Message reaction](../kinds/message-reaction.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |

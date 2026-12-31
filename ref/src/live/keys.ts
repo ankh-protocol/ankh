@@ -1,4 +1,4 @@
-// Live channels, a prototype (live/README.md): the keys. A channel has a secret,
+// Live channels (15): the keys (15 §4). A channel has a secret,
 // each two of its participants a pair of keys, and each participant a key for
 // what they send, which they give to the others under those.
 
@@ -9,30 +9,12 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { mlkem768, parseKey } from '../algs.ts';
 import { b64u, canonical, cidBytes, concat, H, readVarint, utf8, varint } from '../codec.ts';
-import { kindOf, type Definition } from '../kinds.ts';
 import type { AnkhRecord } from '../record.ts';
 import { box, unbox } from '../sealed.ts';
 import { encodeHeader, PACKET_TAG, PERSON_TAG, readHeader, type Header } from './packet.ts';
 
 const ZERO = Uint8Array.of(0);
 const derive = (ikm: Uint8Array, name: string, length = 32, ...info: Uint8Array[]) => hkdf(sha256, ikm, undefined, concat(utf8(`ankh/v1/live/${name}`), ZERO, ...info), length);
-
-/** Who someone is, for one session: the one thing they sign. */
-export const LIVE_HELLO_DEFINITION: Definition = {
-  name: 'live-hello',
-  publish: 'refuse',
-  expires: 'forbidden',
-  scope: ['body.channel'],
-  body: {
-    type: 'object',
-    fields: {
-      channel: { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' },
-      encryptionKey: { type: 'key', role: ['encryption'] },
-    },
-    required: ['channel', 'encryptionKey'],
-  },
-};
-export const LIVE_HELLO_KIND = kindOf(LIVE_HELLO_DEFINITION);
 
 /** A new channel's secret. Whoever has it can join. */
 export const createChannelSecret = (): string => b64u.encode(randomBytes(32));
@@ -53,13 +35,13 @@ function opened(key: Uint8Array, aad: Uint8Array, sealed: Uint8Array): Uint8Arra
 }
 
 const HELLO_AAD = utf8('ankh/v1/live/hello');
-export const sealHello = (channelKey: Uint8Array, hello: AnkhRecord): Uint8Array => box(channelKey, HELLO_AAD, utf8(canonical(hello)));
+export const sealHello = (channelKey: Uint8Array, hello: AnkhRecord, salt?: Uint8Array): Uint8Array => box(channelKey, HELLO_AAD, utf8(canonical(hello)), salt);
 /** The bytes of a hello, still to be parsed and checked, or undefined if it isn't of this channel. */
 export const openHello = (channelKey: Uint8Array, sealed: Uint8Array): Uint8Array | undefined => opened(channelKey, HELLO_AAD, sealed);
 
-/** A secret for the owner of an encryption key, and what tells it to them. */
-export function encapsulate(encryptionKey: string): { ciphertext: Uint8Array; secret: Uint8Array } {
-  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(encryptionKey, 'encryption').publicKey);
+/** A secret for the owner of an encryption key, and what tells it to them. `random` is only for test vectors. */
+export function encapsulate(encryptionKey: string, random?: Uint8Array): { ciphertext: Uint8Array; secret: Uint8Array } {
+  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(encryptionKey, 'encryption').publicKey, random);
   return { ciphertext: cipherText, secret: sharedSecret };
 }
 
@@ -101,7 +83,7 @@ export interface SenderKey {
 }
 
 const KEY_AAD = utf8('ankh/v1/live/key');
-export const sealKey = (pair: PairKeys, k: SenderKey): Uint8Array => box(pair.send.box, KEY_AAD, concat(varint(k.number), Uint8Array.of(k.position), k.key));
+export const sealKey = (pair: PairKeys, k: SenderKey, salt?: Uint8Array): Uint8Array => box(pair.send.box, KEY_AAD, concat(varint(k.number), Uint8Array.of(k.position), k.key), salt);
 
 export function openKey(pair: PairKeys, sealed: Uint8Array): SenderKey | undefined {
   const m = opened(pair.receive.box, KEY_AAD, sealed);

@@ -1,9 +1,12 @@
 // Who may do what: tokens (09), readers (08 §12), scheduled records (07 §7),
-// registrations for push notifications (13), and files (14).
+// registrations for push notifications (13), files (14), and live channels (15).
 
 import { bindRequest, operationKind, RELAY_OPERATIONS } from '../auth.ts';
-import { isObject, rawCid, timestamp, utf8 } from '../codec.ts';
+import { b64u, concat, isObject, rawCid, timestamp, utf8 } from '../codec.ts';
 import { SIGNING_KEY_KIND } from '../kinds.ts';
+import { channelOf, createChannelSecret } from '../live/keys.ts';
+import { encodeDirect, encodeHeader, encodeHello, encodeLeft, encodeWant, from } from '../live/packet.ts';
+import { connect } from '../live/socket.ts';
 import { publishRequest } from '../publish.ts';
 import { createPushTarget, registrationId } from '../push.ts';
 import type { AnkhRecord } from '../record.ts';
@@ -371,3 +374,92 @@ async function withFile(t: Tester, use: (a: Answer, file: Uint8Array) => Promise
     await t.call('DELETE', at, { as: ann });
   }
 }
+
+/** Skips at a relay that has none. */
+function hasLive(t: Tester): void {
+  if (!t.info!.live) throw new Skip('The relay has no live channels, which it needn’t.');
+}
+
+/** What comes by a connection, in order. */
+async function connected(url: unknown) {
+  const carrier = await connect(String(url));
+  const got: string[] = [];
+  let wake = () => {};
+  carrier.onmessage = (m) => {
+    got.push(b64u.encode(m));
+    wake();
+  };
+  carrier.onclose = () => wake();
+  /** The next message is this one. */
+  const next = async (message: Uint8Array, what: string) => {
+    if (got.length === 0) {
+      await new Promise<void>((resolve) => {
+        const late = setTimeout(resolve, 10_000);
+        wake = () => (clearTimeout(late), resolve());
+      });
+    }
+    must(got.length > 0, `Over the WebSocket, ${what} didn’t come.`);
+    equal(got.shift(), b64u.encode(message), `Over the WebSocket, in place of ${what}:`);
+  };
+  return { carrier, next };
+}
+
+export const live: Test[] = [
+  ['15 §7', 'Says unsupported at /live, if it has no live channels', async (t) => {
+    if (t.info!.live) throw new Skip('It has live channels.');
+    const { ann } = await t.people();
+    refused(await t.call('POST', '/live', { as: ann, json: { locator: channelOf(createChannelSecret()).locator } }), 'unsupported');
+  }],
+  ['15 §7', 'Opens a live channel for who signs in, and lets in whoever knows where it is', async (t) => {
+    hasLive(t);
+    const { ann } = await t.people();
+    const { locator } = channelOf(createChannelSecret());
+    refused(await t.call('POST', '/live', { json: { locator } }), 'auth-required');
+    refused(await t.call('POST', '/live', { as: ann, json: { locator: 'here' } }), 'invalid');
+    const a = status(await t.call('POST', '/live', { as: ann, json: { locator } }), 201);
+    noStore(a);
+    const b = status(await t.call('POST', '/live', { json: { locator } }), 200);
+    must(Number.isSafeInteger(a.json!.sender) && Number.isSafeInteger(b.json!.sender) && a.json!.sender !== b.json!.sender, `${b.line}: sender is ${JSON.stringify(b.json!.sender)}, after ${JSON.stringify(a.json!.sender)}.`);
+    must(a.json!.websocket !== b.json!.websocket, `${b.line}: it’s the ticket that someone else has.`);
+  }],
+  ['15 §8.1', 'Passes on a live channel’s messages, saying who each is from, and packets only to who asked', async (t) => {
+    hasLive(t);
+    const { ann } = await t.people();
+    const { locator } = channelOf(createChannelSecret());
+    const a = status(await t.call('POST', '/live', { as: ann, json: { locator } }), 201);
+    const b = status(await t.call('POST', '/live', { json: { locator } }), 200);
+    const [one, two] = [a.json!.sender as number, b.json!.sender as number];
+    const hello = encodeHello(utf8('sealed'));
+    const step = (to: number) => encodeDirect(to, utf8('a step'));
+    // What it's passed on as has its sender in place of whom it's to.
+    const passed = (sender: number) => encodeDirect(sender, utf8('a step'));
+    const packet = (track: number, sequence: number) => concat(encodeHeader({ delivery: 'reliable', track, key: 1, group: 0, sequence, tags: 0 }), new Uint8Array(16));
+    const first = await connected(a.json!.websocket);
+    first.carrier.send(hello);
+    const second = await connected(b.json!.websocket);
+    try {
+      await second.next(from(one, hello), 'the hello of who was there');
+      await connect(String(b.json!.websocket)).then(
+        (c) => {
+          c.close();
+          must(false, 'A ticket was good for a second connection.');
+        },
+        () => {},
+      );
+      // Nobody asked for track 1 yet, and track 0 is for all.
+      first.carrier.send(packet(1, 0));
+      first.carrier.send(packet(0, 0));
+      await second.next(from(one, packet(0, 0)), 'a packet of track 0');
+      second.carrier.send(encodeWant(one, 1, true));
+      second.carrier.send(step(one));
+      await first.next(passed(two), 'a message to one participant');
+      first.carrier.send(packet(1, 1));
+      await second.next(from(one, packet(1, 1)), 'a packet of a track that was asked for');
+      first.carrier.close();
+      await second.next(encodeLeft(one), 'word that the other left');
+    } finally {
+      first.carrier.close();
+      second.carrier.close();
+    }
+  }],
+];

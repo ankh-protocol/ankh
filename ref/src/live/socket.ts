@@ -1,4 +1,4 @@
-// Live channels, a prototype (live/README.md): joining one at a relay, and a
+// Live channels (15): joining one at a relay (15 §7), and a
 // `Carrier` over WebTransport or a WebSocket. It runs in browsers and Node.
 
 import { RelayError } from '../client.ts';
@@ -7,19 +7,7 @@ import { channelOf } from './keys.ts';
 import type { Carrier } from './session.ts';
 import { inbox, overSession, type BothWays, type TransportSession } from './streams.ts';
 
-/** The member of `/info` with which a relay says that it has live channels. */
-export const LIVE_INFO = 'https://ankh.social/live';
-
 export type Transport = 'webtransport' | 'websocket';
-
-/** What a relay says of its live channels. */
-export interface LiveInfo {
-  url: string;
-  transports: string[];
-  maxPeople: number;
-  maxBitsPerSecond: number;
-  maxMinutes: number;
-}
 
 /** What a relay answers whoever opens or joins a channel. It's good for one connection, by either. */
 export interface LiveTicket {

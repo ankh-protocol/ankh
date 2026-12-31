@@ -1,4 +1,4 @@
-// Live channels, a prototype (live/README.md): a `Carrier` over WebTransport.
+// Live channels (15): a `Carrier` over WebTransport (15 §8.2).
 // Both ends have the same API, so participants and relays both use this. What's
 // soon stale is a datagram, each group is a stream of its own, and all else is
 // on one stream, in order: so nothing waits for what was lost of something else.

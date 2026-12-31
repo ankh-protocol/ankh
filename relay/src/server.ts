@@ -47,7 +47,6 @@ import {
   wantsStream,
   withKnownWork,
 } from '../../ref/src/index.ts';
-import { LIVE_INFO } from '../../ref/src/live/socket.ts';
 import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, Refusal as FilesRefusal, SILENT_MS, type Files } from './files.ts';
 import { DEFAULTS, filesOf, type Challenges, type Config } from './config.ts';
@@ -69,7 +68,6 @@ const ROLLBACK_BATCH = 100;
 /** How long a key's `since` stays before it may be changed again: each change is a small request, and may be much to do. */
 const ROLLBACK_EVERY_MS = 60_000;
 /** What a token to open a live channel is for, if it says. */
-const LIVE_OPERATION = operationKind('relay-live');
 /** The longest a request may take to come, in milliseconds, unless it's for files. */
 const REQUEST_MS = 300_000;
 
@@ -222,7 +220,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
 
   const filesConfig = filesOf(c);
   /** What it says of its answers (07 §1.7). */
-  const described = descriptions(c.url, { files: filesConfig !== undefined });
+  const described = descriptions(c.url, { files: filesConfig !== undefined, live: c.live !== false });
   /** Is it for files alone (07 §5.1)? It then takes key records, and has nothing to be asked for. */
   const filesAlone = isForFilesAlone({ files: filesConfig && {}, publish: c.publish });
   const files = filesConfig && createFiles(filesConfig, { url: c.url, now, authorOf, send });
@@ -247,7 +245,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     })),
     ...(files ? { files: { ...files.info, ...(identities ? { restricted: true } : {}) } } : {}),
     ...(c.nostr ? { nostr: c.nostr } : {}),
-    ...(live ? { [LIVE_INFO]: live.info } : {}),
+    ...(live ? { live: live.info } : {}),
   };
 
   /** Check a request's token for an operation, as `checkAuth` does, unless it was before. Whether it's for the request's body is still to be checked. */
@@ -283,8 +281,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   /** Who a request for this operation (09 §8.1) is made by (09 §7): an identity, or undefined if anonymous. Throws a refusal for a bad auth record. */
   function viewerOf(req: IncomingMessage, operation: string): string | undefined {
     if (req.headers.authorization === undefined) {
-      // Key records are published without it, or no one could authenticate (07 §3.1).
-      if (operation !== RELAY_OPERATIONS.publish && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
+      // Key records are published without it, or no one could authenticate (07 §3.1), and joining a live channel isn't reading (15 §7).
+      if (operation !== RELAY_OPERATIONS.publish && operation !== RELAY_OPERATIONS.live && c.auth.read) throw refuseAuth('this relay needs requests authenticated');
       return undefined;
     }
     const { author, bound: request } = authorOf(req, operation);
@@ -588,9 +586,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     send(req, res, 200, request, headers, 'publish');
   }
 
-  /** `/live`: opens a channel, which takes authentication, or joins one, which takes knowing where it is. */
+  /** `/live` (15 §7): opens a channel, which takes authentication, or joins one, which takes knowing where it is. */
   async function openLive(req: IncomingMessage, res: ServerResponse, live: Live): Promise<void> {
-    const viewer = viewerOf(req, LIVE_OPERATION);
+    const viewer = viewerOf(req, RELAY_OPERATIONS.live);
     const body = await readBody(req, 1_024);
     const locator = isObject(body) ? body.locator : undefined;
     if (typeof locator !== 'string' || !LOCATOR.test(locator)) throw refuse('invalid', 'locator is 32 bytes in base64url');
@@ -598,7 +596,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (!there && viewer === undefined) throw refuseAuth('opening a channel takes a token');
     const ticket = live.ticket(locator);
     if (!ticket) throw new Refusal(errorResponse('rate-limited', 'the channel is full, or the relay has too many'), { 'Retry-After': '30' });
-    send(req, res, there ? 200 : 201, ticket, { 'Cache-Control': 'no-store', ...offer(viewer) });
+    send(req, res, there ? 200 : 201, ticket, { 'Cache-Control': 'no-store', ...offer(viewer) }, 'live-ticket');
   }
 
   /** `/push` (13 §1), and `/push/<id>` with an `id`: the registrations of whoever the request authenticates. */
@@ -691,7 +689,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       if (req.method !== 'DELETE') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/push/ takes DELETE' } } }, { Allow: 'DELETE' });
       return registrations(req, res, url, path.slice('/push/'.length));
     }
-    if (live && path === '/live') {
+    if (path === '/live') {
+      if (!live) throw refuse('unsupported', 'this relay has no live channels');
       if (req.method !== 'POST') throw new Refusal({ status: 405, body: { error: { code: 'invalid', message: '/live takes POST' } } }, { Allow: 'POST' });
       return openLive(req, res, live);
     }

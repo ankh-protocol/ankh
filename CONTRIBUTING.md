@@ -52,7 +52,7 @@ invalid) is part of the design, and worth getting right now.
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
-| `live/` | A game to try live channels with, which are only proposed ([15](spec/15-live.md)): voice and video through a relay. Its own code is in `ref/src/live/` and `relay/src/live.ts` |
+| `live/` | A game with voice and video over a live channel ([15](spec/15-live.md)), and WebTransport for a relay. What isn't the game's is in `ref/src/live/` and `relay/src/live.ts` |
 | `git/` | What Git runs for repositories on Ankh, and a command for issues and pull requests. `src/net.ts` and `src/signer.ts` are what `containers/` has too |
 | `containers/` | A command to push and pull container images on Ankh |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |

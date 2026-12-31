@@ -5,6 +5,7 @@
 export const SIGNS = {
   A2: ['𓀁', 'A man with his hand to his mouth'],
   A26: ['𓀞', 'A man calling out'],
+  A30: ['𓀢', 'A man with his arms raised, in praise'],
   A32: ['𓀤', 'A man dancing'],
   A53: ['𓀾', 'A mummy, wrapped'],
   C19: ['𓁰', 'Ptah, god of craftsmen'],

@@ -25,6 +25,13 @@ export const FACTS: Record<SignName, Facts> = {
       'In a tale of the Middle Kingdom, a peasant who has been robbed complains to an official so well that he’s kept waiting, through nine speeches, just so that they can be written down. He wins in the end.',
     ],
   },
+  A30: {
+    read: 'Often silent: put after words for praise and greeting.',
+    facts: [
+      'People on tomb walls stand like this before a god, with their palms to him.',
+      'Dua, “to praise”, has the consonants of the word for morning, when hymns were sung to the rising sun.',
+    ],
+  },
   A32: {
     read: 'Often silent: put after words for dancing and joy.',
     facts: [

@@ -72,7 +72,8 @@ stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
   describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
   has one, so clients never check for that. `files` is one,
   which says that the relay stores files, and which
-  ([14 §7](14-files.md#7-what-it-says-of-itself)). `nostr` is another, which says that it's a
+  ([14 §7](14-files.md#7-what-it-says-of-itself)). `live` says that it has live channels
+  ([15 §7](15-live.md#7-joining)), and `nostr` that it's a
   Nostr relay too, at the same URL
   ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)).
 - **What a relay is for is in `publish` and `files`**, and there's no other member for it:

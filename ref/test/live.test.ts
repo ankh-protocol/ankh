@@ -1,4 +1,4 @@
-// Live channels, a prototype (live/README.md): packets, keys and sessions, with
+// Live channels (15): packets, keys and sessions, with
 // a relay that passes messages on in memory, and may be dishonest.
 
 import assert from 'node:assert/strict';
@@ -7,8 +7,7 @@ import { randomBytes } from '@noble/hashes/utils.js';
 import { kemKeyPair, mlkem768 } from '../src/algs.ts';
 import { concat, utf8 } from '../src/codec.ts';
 import { createRecord, type AnkhRecord, type Body } from '../src/record.ts';
-import { checkDefinition } from '../src/kinds.ts';
-import { channelOf, createChannelSecret, encapsulate, LIVE_HELLO_DEFINITION, NO_TAG, openPacket, pairKeys, sealPacket, trackKey } from '../src/live/keys.ts';
+import { channelOf, createChannelSecret, encapsulate, NO_TAG, openPacket, pairKeys, sealPacket, trackKey } from '../src/live/keys.ts';
 import { encodeHeader, encodeLeft, encodeWant, from, PERSON_TAG, readDirect, readHeader, readWant, TYPE } from '../src/live/packet.ts';
 import { LiveSession, type Arrived, type Carrier, type Peer, type SessionOptions } from '../src/live/session.ts';
 import { at, makeIdentity, type TestIdentity } from './helpers.ts';
@@ -84,10 +83,6 @@ async function join(hub: Hub, secret: string, who: TestIdentity, o: Partial<Sess
 }
 const name = (p: Peer) => people.find((x) => x.identity === p.identity)!.name.slice(5);
 const names = (s: LiveSession) => s.peers.map(name).sort();
-
-test('the kind of hello is a valid definition', () => {
-  checkDefinition(LIVE_HELLO_DEFINITION);
-});
 
 test('a header is as short as its numbers, and read back', () => {
   const h = { delivery: 'group', track: 2, key: 300, group: 70_000, sequence: 5, tags: 0 } as const;

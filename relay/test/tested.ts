@@ -24,7 +24,7 @@ export async function run(config: Parameters<typeof createRelay>[0] = {}, o: Tes
   let ahead = 0;
   const now = () => Date.now() + ahead;
   const url = `http://127.0.0.1:${port}/ankh`;
-  const relay = createRelay({ port, url, database: join(dir, 'relay.db'), heartbeat: 1, ...config, auth: { work: { hashwx: 0 }, ...config.auth } }, now);
+  const relay = createRelay({ port, url, database: join(dir, 'relay.db'), heartbeat: 1, live: {}, ...config, auth: { work: { hashwx: 0 }, ...config.auth } }, now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
   let tester: Tester | undefined;

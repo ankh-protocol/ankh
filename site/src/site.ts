@@ -106,6 +106,7 @@ export const SECTIONS: Section[] = [
       kind('erasure', 'V29'),
       kind('auth', 'O31'),
       kind('homes', 'O49'),
+      kind('live-hello', 'A30'),
       { part: 'People' },
       kind('profile', 'D2'),
       kind('follow', 'D54'),

@@ -1,7 +1,7 @@
 {
   "name": "@ankh/live",
   "version": "0.0.0",
-  "description": "Live channels for the Ankh protocol (draft 0), a prototype: a game with voice and video, through a relay that can read none of it",
+  "description": "Star duel: a game with voice and video over a live channel of the Ankh protocol (draft 0), through a relay that can read none of it",
   "private": true,
   "license": "Unlicense",
   "type": "module",

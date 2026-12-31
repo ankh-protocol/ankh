@@ -3068,9 +3068,9 @@
             "url": "../../spec/14-files.md#7-what-it-says-of-itself"
           }
         },
-        "https://ankh.social/live": {
+        "live": {
           "$ref": "#/$defs/live-info",
-          "description": "It has live channels, as is proposed. Absent: it hasn’t.",
+          "description": "Its live channels, and how much they take. Absent: it has none.",
           "externalDocs": {
             "description": "15 §7",
             "url": "../../spec/15-live.md#7-joining"
@@ -3833,14 +3833,6 @@
       "title": "Live channels of a relay",
       "type": "object",
       "properties": {
-        "url": {
-          "type": "string",
-          "description": "Where to ask for tickets.",
-          "externalDocs": {
-            "description": "15 §7",
-            "url": "../../spec/15-live.md#7-joining"
-          }
-        },
         "transports": {
           "type": "array",
           "items": {
@@ -3884,13 +3876,12 @@
         }
       },
       "required": [
-        "url",
         "transports",
         "maxPeople",
         "maxBitsPerSecond",
         "maxMinutes"
       ],
-      "description": "How to have a live channel at a relay, and how much it takes.",
+      "description": "What a relay’s live channels go over, and how much they take.",
       "externalDocs": {
         "description": "15 §7",
         "url": "../../spec/15-live.md#7-joining"

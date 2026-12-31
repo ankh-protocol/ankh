@@ -4,8 +4,7 @@ A **live channel** carries what's worth something only now, among a few people: 
 game's moves, voice, video. A relay passes it on as it comes, keeps none of it, and
 can't read it.
 
-**This chapter is a proposal**, and no relay has to have it. It's been tried in a
-game with voice and video, but no cryptographer has looked at its key exchange (§4).
+Relays needn't have live channels. One that does says so in `/info` (§7).
 
 ## 1. How it goes
 
@@ -240,23 +239,30 @@ a picture in two sizes, and each of the others gets the one that they show.
 
 ## 7. Joining
 
-A relay that has live channels says so in `/info`, with a member named by a URL, as
-any that isn't in the protocol yet ([10 §1](10-policy.md#1-relay-information)):
+A relay that has live channels says so with `live` in `/info`
+([10 §1](10-policy.md#1-relay-information)):
 
 ```json info
-{ "https://ankh.social/live": { "url": "https://relay.example.com/live", "transports": ["webtransport", "websocket"],
-  "maxPeople": 32, "maxBitsPerSecond": 4000000, "maxMinutes": 240 } }
+{
+  "live": {
+    "transports": ["webtransport", "websocket"],
+    "maxPeople": 32,
+    "maxBitsPerSecond": 4000000,
+    "maxMinutes": 240
+  }
+}
 ```
 
 | Member | Meaning |
 | --- | --- |
-| `url` | Where to ask for tickets |
 | `transports` | The ways to connect that it has (§8.2). `websocket` MUST be one |
 | `maxPeople` | The most in a channel |
 | `maxBitsPerSecond` | The most that each may send |
 | `maxMinutes` | How long a channel may last |
 
-**To open or join a channel**, an app sends `POST` to `url`:
+All of them are required.
+
+**To open or join a channel**, an app sends `POST` to `/live`:
 
 ```http live-request
 POST /live HTTP/2
@@ -268,7 +274,8 @@ Content-Type: application/json
 ```
 
 - **Opening** one, when nobody is in it, takes authentication
-  ([09 §7](09-authentication.md#7-relays)), for the operation `relay-live`, or gets
+  ([09 §7](09-authentication.md#7-relays)), for the operation `relay-live`
+  ([09 §8.1](09-authentication.md#81-a-relays)), or gets
   `auth-required`.
 - **Joining** one takes only its locator, which nobody has without the secret. An
   app SHOULD leave out `Authorization`, so as not to tell the relay who joins, but
@@ -292,7 +299,8 @@ The relay answers `201` if that opened it, and else `200`:
 
 - A ticket is good for one connection, by any of the ways it has.
 - Over `maxPeople`, or if the relay has as many channels as it takes,
-  `rate-limited`. A `locator` that isn't 32 bytes in base64url is `invalid`.
+  `rate-limited`. A `locator` that isn't 32 bytes in base64url is `invalid`. A relay
+  that has no live channels answers `unsupported`.
 
 ## 8. On the wire
 

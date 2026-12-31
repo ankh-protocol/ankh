@@ -730,7 +730,7 @@ const RELAYS: Record<string, Schema> = {
           'What files it takes. Absent: it stores none.',
           '14 §7',
         ),
-        'https://ankh.social/live?': say(ref('live-info'), 'It has live channels, as is proposed. Absent: it hasn’t.', '15 §7'),
+        'live?': say(ref('live-info'), 'Its live channels, and how much they take. Absent: it has none.', '15 §7'),
         'nostr?': say(obj({}, { open: true }), 'It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.', '07 §5.2'),
       },
       { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },
@@ -900,14 +900,13 @@ const FILES: Record<string, Schema> = {
 };
 
 // ---------------------------------------------------------------------------
-// Live channels, which are only proposed
+// Live channels
 
 const LIVE: Record<string, Schema> = {
   'live-info': {
     title: 'Live channels of a relay',
     ...obj(
       {
-        url: say(str, 'Where to ask for tickets.', '15 §7'),
         transports: say(strings(), 'The ways to connect that it has: `websocket`, and maybe `webtransport`.', '15 §8.2'),
         maxPeople: say(int, 'The most in a channel.', '15 §7'),
         maxBitsPerSecond: say(int, 'The most that each may send.', '15 §7'),
@@ -915,7 +914,7 @@ const LIVE: Record<string, Schema> = {
       },
       { open: true },
     ),
-    description: 'How to have a live channel at a relay, and how much it takes.',
+    description: 'What a relay’s live channels go over, and how much they take.',
     at: '15 §7',
   },
   'live-request': {

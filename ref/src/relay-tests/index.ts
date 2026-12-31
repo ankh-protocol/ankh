@@ -4,7 +4,7 @@
 // They publish as people made for the tests, records of kinds made for them,
 // which expire within a day, and delete them at the end.
 
-import { files, push, scheduling, tokens } from './access.ts';
+import { files, live, push, scheduling, tokens } from './access.ts';
 import { about, always, definitions, http } from './basics.ts';
 import { counting, joining, querying, streaming, idle } from './queries.ts';
 import { clearUp, deleting, fleeting, leaving, publishing, versions } from './records.ts';
@@ -33,6 +33,7 @@ export const RELAY_TESTS: readonly TestGroup[] = [
   { title: 'Scheduled records', tests: scheduling },
   { title: 'Push notifications', tests: push },
   { title: 'Files', tests: files },
+  { title: 'Live channels', tests: live },
   { title: 'Deletion', tests: deleting },
   { title: 'Expiry and erasure', tests: leaving },
   { title: 'All its answers', tests: always },
