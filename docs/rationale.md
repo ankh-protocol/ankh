@@ -2518,16 +2518,9 @@ refuses, and refusals are free to cause. On the page it makes one once someone
 chooses to pay, in whatever way it takes, and the protocol needs no rules for
 budgets, late payments or paying twice.
 
-**A relay can offer a `url` challenge before it asks for one, in a header of an
-answer that went through.** Otherwise a person first hears of it when they're
-stopped, halfway through a post say.
-
-- A header, as it's the same for publishing, queries, counts and streams, and
-  leaves answers as they are. It has only the URL: a description in any
-  language doesn't fit in a header, and the URL answers with it.
-- Only `url` challenges, as clients do work by themselves when asked.
-- What is left isn't a number in the protocol, as relays may count time,
-  requests or anything else. The description says it, for people.
+Rejected: offering one before it's needed, in a header of an answer that went
+through. It saved some people from being stopped once, and every relay, client and
+cache had to know of it.
 
 Rejected: an unsigned work token for anonymous readers. It needs work of its
 own beside an `auth` record, and a second kind of credential everywhere.

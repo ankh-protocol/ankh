@@ -234,7 +234,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | NIP-77, Negentropy | `/count` with `split`: a fingerprint for each range of time, by plain requests ([07 §6](../spec/07-relays.md#6-syncing)) |
 | `AUTH` | `Authorization: Ankh` ([09 §7](../spec/09-authentication.md#7-relays)) |
 | NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([09 §4](../spec/09-authentication.md#4-one-request)). The service is sent the key record once ([09 §3.1](../spec/09-authentication.md#31-key-records)) |
-| `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish, which may ask for a payment, and may be offered before it's needed ([10 §2](../spec/10-policy.md#2-challenges)) |
+| `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish, which may ask for a payment ([10 §2](../spec/10-policy.md#2-challenges)) |
 | `auth-required:` | `401` `auth-required` |
 | NIP-11 | `GET /.well-known/ankh/relay.json` ([10 §1](../spec/10-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
 | relays or services that hold events until their `created_at` | `POST /scheduled`, on every relay ([07 §7](../spec/07-relays.md#7-scheduled-records)) |

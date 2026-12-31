@@ -102,14 +102,6 @@
         "responses": {
           "200": {
             "description": "The relay had it already.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -127,12 +119,6 @@
                   "type": "string",
                   "format": "uri"
                 }
-              },
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
               }
             },
             "content": {
@@ -145,14 +131,6 @@
           },
           "202": {
             "description": "Passed on to subscribers, and not stored, as its kind says.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -334,12 +312,6 @@
                 "schema": {
                   "type": "string"
                 }
-              },
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
               }
             },
             "content": {
@@ -497,12 +469,6 @@
             "headers": {
               "Vary": {
                 "description": "`Accept`",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
                 "schema": {
                   "type": "string"
                 }
@@ -670,14 +636,6 @@
         "responses": {
           "200": {
             "description": "How many match.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -813,14 +771,6 @@
         "responses": {
           "200": {
             "description": "How many match.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1751,14 +1701,6 @@
         "responses": {
           "200": {
             "description": "The records, the earliest first.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1883,14 +1825,6 @@
         "responses": {
           "200": {
             "description": "The relay holds it already, or it’s published.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1907,12 +1841,6 @@
                 "schema": {
                   "type": "string",
                   "format": "uri"
-                }
-              },
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
                 }
               }
             },
@@ -2078,14 +2006,6 @@
         "responses": {
           "200": {
             "description": "The record, its definitions, and what it replaces.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2337,14 +2257,6 @@
         "responses": {
           "200": {
             "description": "The registrations.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2469,14 +2381,6 @@
         "responses": {
           "200": {
             "description": "Registered.",
-            "headers": {
-              "Ankh-Challenge": {
-                "description": "A challenge offered early, by the URL of its page.",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
@@ -6033,14 +5937,6 @@
                 "externalDocs": {
                   "description": "11 §7",
                   "url": "../../spec/11-files.md#7-what-it-says-of-itself"
-                }
-              },
-              "resumable": {
-                "type": "boolean",
-                "description": "Whether an upload that broke off can go on.",
-                "externalDocs": {
-                  "description": "11 §3",
-                  "url": "../../spec/11-files.md#3-uploading"
                 }
               }
             },

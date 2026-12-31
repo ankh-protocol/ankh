@@ -60,7 +60,7 @@ test('a file\'s name is a CID that\'s supported (11 §1)', () => {
 
 test('a server says what it takes (11 §7)', () => {
   for (const t of v.types) assert.equal(takesType({ types: t.types }, t.type), t.taken, t.type);
-  for (const files of [{}, { maxBytes: 16_777_216, types: ['image/*', 'text/css'], restricted: true, keep: 30, later: 'x' }, { keep: 'forever', resumable: true }]) {
+  for (const files of [{}, { maxBytes: 16_777_216, types: ['image/*', 'text/css'], restricted: true, keep: 30, later: 'x' }, { keep: 'forever' }]) {
     assert.deepEqual(readInfo({ path: '', files }).files, files);
     assertSchema('info', { path: '', files });
   }

@@ -204,7 +204,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const gate = new Gatekeeper(now, {
     newIdentity: c.challenges.newIdentity,
     extra: (a) => (c.challenges.perAddress && !a.known && namesRoot(a.record) && a.address !== undefined ? madeFrom(a.address) : 0),
-    url: c.challenges.url ? { base: `${base}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000, early: c.challenges.early * 1000 } : undefined,
+    url: c.challenges.url ? { base: `${base}/challenges`, lifetime: c.challenges.urlLifetime * 1000, grant: c.challenges.grant * 1000 } : undefined,
     maxSurcharge: c.challenges.maxSurcharge,
   });
   /** Requests being handled now, and the most at once since load was last checked (10 §4). */
@@ -314,12 +314,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       else if (hasBody || request.cid !== undefined) throw refuseAuth('the auth record is for another body');
     }
     return author;
-  }
-
-  /** The header that offers whoever would be challenged another `url` challenge, if what lets them through is about to end (10 §2). */
-  function offer(identity: string | undefined): Record<string, string> {
-    const url = identity === undefined ? undefined : gate.offer(identity);
-    return url === undefined ? {} : { 'Ankh-Challenge': url };
   }
 
   async function readBody(req: IncomingMessage, max: number): Promise<unknown> {
@@ -476,7 +470,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
     const id = isObject(input) && typeof input.id === 'string' ? input.id : '';
     const r = publishResponse(id, result);
-    const headers: Record<string, string> = result.ok ? offer(author === NOBODY ? viewer : author) : {};
+    const headers: Record<string, string> = {};
     if (r.status === 201) headers.Location = base + queryTarget('/query', { versions: 'all', where: { id } });
     if (r.status === 401) headers['WWW-Authenticate'] = 'Ankh';
     if (!result.ok && result.code === 'rate-limited') headers['Retry-After'] = String(result.retryAfter);
@@ -496,14 +490,14 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       maxAge = expires === undefined ? LONG : Math.max(0, Math.min(LONG, Math.floor((Date.parse(expires) - now()) / 1000)));
     }
     // The same URL answers with a stream for Accept: text/event-stream, so caches keep the two apart (07 §1.5).
-    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding', ...offer(viewer) }, 'page');
+    send(req, res, 200, page, { 'Cache-Control': cacheControl(viewer, maxAge, maxAge === 2 ? 30 : 0), Vary: 'Accept, Accept-Encoding' }, 'page');
   }
 
   async function count(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     const viewer = viewerOf(req, RELAY_OPERATIONS.count);
     const { query, after } = await readQuery(req, url);
     if (after !== undefined) throw refuse('invalid', 'a count has no pages');
-    send(req, res, 200, await countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60), ...offer(viewer) }, 'count');
+    send(req, res, 200, await countOf(query, viewer), { 'Cache-Control': cacheControl(viewer, 60, 60) }, 'count');
   }
 
   /** What `/count` answers (08 §11): how many match, also in ranges of time if the query has `split`, or for each value if it has `by`. */
@@ -533,7 +527,6 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     const encoding = acceptedEncoding(req.headers['accept-encoding']);
     res.writeHead(200, {
       ...CORS,
-      ...offer(viewer),
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store',
       'X-Accel-Buffering': 'no',
@@ -601,7 +594,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (viewer === undefined) throw refuseAuth('scheduled records are for whoever the request authenticates');
     const { key } = auths.get(req.headers.authorization!)!;
     if (url.search !== '') throw refuse('invalid', '/scheduled takes nothing in its URL but an id');
-    const headers: Record<string, string> = { 'Cache-Control': 'no-store', ...offer(viewer) };
+    const headers: Record<string, string> = { 'Cache-Control': 'no-store' };
     if (id === undefined && req.method === 'POST') {
       const { body, input } = await readPublish(req);
       const r = publishResponse(isObject(input) ? String(input.id) : '', schedule.schedule(body, viewer, key, req.socket.remoteAddress));
@@ -626,7 +619,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     if (viewer === undefined) throw refuseAuth('registrations are for whoever the request authenticates');
     const { key } = auths.get(req.headers.authorization!)!;
     if (url.search !== '') throw refuse('invalid', '/push takes nothing in its URL but an id');
-    const headers = { 'Cache-Control': 'no-store', ...offer(viewer) };
+    const headers = { 'Cache-Control': 'no-store' };
     if (id !== undefined) {
       if (!push.remove(id, viewer, key)) throw refuse('not-found', 'no such registration');
       res.writeHead(204, { ...CORS, ...headers });

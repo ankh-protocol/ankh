@@ -69,8 +69,6 @@ export interface Challenges {
   urlLifetime: number;
   /** Seconds passing one lets its identity through without work. */
   grant: number;
-  /** Seconds before that ends, at most half of `grant`, from which answers offer another in `Ankh-Challenge`; 0 for never. */
-  early: number;
   /** Seconds an identity with nothing but key records here may go unused before they're dropped (10 §3); 0 for never. */
   idle: number;
   /**
@@ -107,7 +105,7 @@ export const DEFAULTS: Config = {
   auth: { work: WORK },
   publish: [{ where: {}, work: WORK }],
   maxRead: { page: 5_000, set: 50_000 },
-  challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
+  challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, idle: 0, busy: 0, maxSurcharge: 8 },
   push: { loopback: false },
   files: {},
   follows: false,

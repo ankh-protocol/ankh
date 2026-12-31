@@ -764,7 +764,6 @@ const RELAYS: Record<string, Schema> = {
               'types?': say(strings(), 'The media types it takes, each whole or with `*` after the `/`. Absent: all.', '11 §7'),
               'restricted?': say(bool, 'Whether only those it lets in may upload.', '11 §7'),
               'keep?': say(days, 'Days it keeps a file at least, or `"forever"`.', '11 §7'),
-              'resumable?': say(bool, 'Whether an upload that broke off can go on.', '11 §3'),
             },
             { open: true },
           ),

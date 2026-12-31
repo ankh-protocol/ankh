@@ -24,7 +24,6 @@ export interface FilesInfo {
   types?: string[];
   restricted?: boolean;
   keep?: number | 'forever';
-  resumable?: boolean;
 }
 
 /** A file as its relay lists it, and answers to an upload (11 §3, §5). */
@@ -137,7 +136,7 @@ export function checkFilesInfo(x: unknown): FilesInfo {
   if (!isObject(x)) fail('invalid', 'files is an object');
   if ('maxBytes' in x && !(isCount(x.maxBytes) && x.maxBytes >= MIN_FILE_LIMIT)) fail('invalid', `files: maxBytes is at least ${MIN_FILE_LIMIT}`);
   if ('types' in x && !(Array.isArray(x.types) && x.types.every((t) => typeof t === 'string' && TYPES.test(t)))) fail('invalid', 'files: types is an array of media types');
-  for (const m of ['restricted', 'resumable']) if (m in x && typeof x[m] !== 'boolean') fail('invalid', `files: ${m} is true or false`);
+  if ('restricted' in x && typeof x.restricted !== 'boolean') fail('invalid', 'files: restricted is true or false');
   if ('keep' in x && x.keep !== 'forever' && !(isCount(x.keep) && x.keep > 0)) fail('invalid', 'files: keep is a number of days, or "forever"');
   return x as FilesInfo;
 }

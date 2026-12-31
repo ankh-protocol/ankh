@@ -79,7 +79,6 @@ const NOTATION: [RegExp, Tip][] = [
 const HEADERS: Record<string, Tip> = {
   authorization: { name: 'Authorization', type: 'header', words: 'Who the request is from: a token, after its scheme’s name.', at: '09 §2' },
   'www-authenticate': { name: 'WWW-Authenticate', type: 'header', words: 'What the service asks for: its `url`, and where to send key records.', at: '09 §5' },
-  'ankh-challenge': { name: 'Ankh-Challenge', type: 'header', words: 'A challenge offered early, by the URL of its page.', at: '10 §2' },
   location: { name: 'Location', type: 'header', words: 'The query for the stored record, by its id.', at: '07 §2' },
   etag: { name: 'ETag', type: 'header', words: 'The version of the answer, for `If-None-Match`. A definition’s is its kind.', at: '07 §1.5' },
   'cache-control': { name: 'Cache-Control', type: 'header', words: 'How long caches may keep the answer.', at: '07 §1.5' },

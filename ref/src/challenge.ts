@@ -57,14 +57,12 @@ export interface GatekeeperOptions {
   /**
    * Offer a `url` challenge alongside work: at `base` and a token, open for
    * `lifetime` milliseconds, letting its identity through for `grant`
-   * milliseconds once done. In the last `early` milliseconds of that, at
-   * most half of it, the identity is offered another.
+   * milliseconds once done.
    */
   url?: {
     base: string;
     lifetime: number;
     grant: number;
-    early?: number;
     description?: string;
   };
   /** The most bits load may add (10 §4). 8 by default. */
@@ -176,18 +174,6 @@ export class Gatekeeper implements Gate {
     if (until > this.now()) return true;
     this.grants.delete(author);
     return false;
-  }
-
-  /**
-   * The URL of a challenge to offer an identity with an answer that went
-   * through, as `Ankh-Challenge`, if what lets it through is about to end
-   * (10 §2).
-   */
-  offer(author: string): string | undefined {
-    const u = this.options.url;
-    if (!u?.early || !this.granted(author)) return undefined;
-    if (this.grants.get(author)! - this.now() > Math.min(u.early, u.grant / 2)) return undefined;
-    return this.issue(author).url;
   }
 
   /** A `url` challenge for an identity: the one it has open, or a new one. */

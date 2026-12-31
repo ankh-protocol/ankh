@@ -119,8 +119,6 @@ way to look it up that no one runs, such as a hash table shared by relays?
 
 ### Files
 
-- **Resuming uploads** ([11 §3](../spec/11-files.md#3-uploading)) is by a draft of
-  the IETF's, which may still change. The reference relay doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
 - Who pays: a relay may ask for a challenge

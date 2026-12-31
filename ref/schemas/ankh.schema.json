@@ -3298,14 +3298,6 @@
                 "description": "11 §7",
                 "url": "../../spec/11-files.md#7-what-it-says-of-itself"
               }
-            },
-            "resumable": {
-              "type": "boolean",
-              "description": "Whether an upload that broke off can go on.",
-              "externalDocs": {
-                "description": "11 §3",
-                "url": "../../spec/11-files.md#3-uploading"
-              }
             }
           },
           "description": "What files it takes. Absent: it stores none.",

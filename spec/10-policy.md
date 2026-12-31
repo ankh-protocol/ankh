@@ -211,24 +211,6 @@ it challenges again.
   ([04 §5](04-versions.md#5-deletion)) may carry anything, so they are
   challenged as any record is.
 
-**Offered early:** a relay MAY offer an identity a `url` challenge before it
-would refuse it, as when what let it through is about to end. It puts the
-challenge's URL in a header of a successful answer:
-
-```http
-Ankh-Challenge: https://relay.example.com/challenges/9f3kq2…
-```
-
-- It's for the identity a challenge to that request would be asked of, and
-  only on answers to publishing and to requests with auth. It MUST NOT be on
-  one that shared caches may keep ([07 §1.5](07-relays.md#15-caching)).
-- The request went through, and clients MAY ignore the header. One that
-  doesn't gets the URL as JSON for what to tell the user, and opens the page
-  only if they choose to.
-- Meeting it early MUST NOT lose the identity any of what it has left.
-- If the relay refuses the identity while the challenge is open, it SHOULD
-  list that same one, so nobody does it twice.
-
 ## 3. Identities for one relay
 
 When a relay wants a request authenticated, and it needn't be as the user

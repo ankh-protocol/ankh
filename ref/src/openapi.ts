@@ -31,7 +31,6 @@ function errors(...codes: ErrorCode[]): Json {
 const ACCESS = ['auth-required', 'key-missing', 'key-revoked', 'key-expired', 'blocked', 'restricted', 'challenge-required'] as const;
 
 const ANYONE = [{}, { ankh: [] }];
-const OFFER = { 'Ankh-Challenge': header('A challenge offered early, by the URL of its page.') };
 
 const Q = {
   name: 'q',
@@ -45,7 +44,7 @@ const AFTER = { name: 'after', in: 'query', description: 'The `next` of the page
 const ANSWER = {
   200: {
     description: 'A page of records; or with `Accept: text/event-stream`, a stream of them, stored ones first and then new ones.',
-    headers: { Vary: header('`Accept`'), ...OFFER },
+    headers: { Vary: header('`Accept`') },
     content: {
       ...json('page'),
       'text/event-stream': {
@@ -59,7 +58,7 @@ const ANSWER = {
   },
   ...errors('invalid', 'too-large', 'unsupported', ...ACCESS),
 };
-const COUNTED = { 200: { description: 'How many match.', headers: OFFER, content: json('count') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS) };
+const COUNTED = { 200: { description: 'How many match.', content: json('count') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS) };
 
 /** The answer to a body compressed in a way the relay doesn't take (07 §1.4). */
 const ENCODING = { 415: { description: 'The relay doesn’t take bodies in this encoding.', headers: { 'Accept-Encoding': header('What it takes.') }, content: json('error') } };
@@ -113,9 +112,9 @@ const PATHS: Json = {
       security: ANYONE,
       requestBody: { required: true, content: json('publish') },
       responses: {
-        200: { description: 'The relay had it already.', headers: OFFER, content: json('published') },
-        201: { description: 'Stored.', headers: { Location: header('The query for the record by its id.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
-        202: { description: 'Passed on to subscribers, and not stored, as its kind says.', headers: OFFER, content: json('published') },
+        200: { description: 'The relay had it already.', content: json('published') },
+        201: { description: 'Stored.', headers: { Location: header('The query for the record by its id.', { type: 'string', format: 'uri' }) }, content: json('published') },
+        202: { description: 'Passed on to subscribers, and not stored, as its kind says.', content: json('published') },
         ...errors('invalid', 'future', 'refused', 'conflict', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
         ...ENCODING,
       },
@@ -194,7 +193,7 @@ const PATHS: Json = {
       summary: 'The identity’s scheduled records, and those that failed',
       at: '07 §7.3',
       security: [{ ankh: [] }],
-      responses: { 200: { description: 'The records, the earliest first.', headers: OFFER, content: json('scheduled') }, ...SAME, ...errors('invalid', 'unsupported', ...ACCESS) },
+      responses: { 200: { description: 'The records, the earliest first.', content: json('scheduled') }, ...SAME, ...errors('invalid', 'unsupported', ...ACCESS) },
     },
     post: {
       operationId: 'schedule',
@@ -203,8 +202,8 @@ const PATHS: Json = {
       security: [{ ankh: [] }],
       requestBody: { required: true, content: json('publish') },
       responses: {
-        200: { description: 'The relay holds it already, or it’s published.', headers: OFFER, content: json('published') },
-        201: { description: 'Scheduled.', headers: { Location: header('Where to get or cancel it.', { type: 'string', format: 'uri' }), ...OFFER }, content: json('published') },
+        200: { description: 'The relay holds it already, or it’s published.', content: json('published') },
+        201: { description: 'Scheduled.', headers: { Location: header('Where to get or cancel it.', { type: 'string', format: 'uri' }) }, content: json('published') },
         ...errors('invalid', 'future', 'refused', 'deleted', 'expired', 'too-large', 'unsupported', ...ACCESS),
         ...ENCODING,
       },
@@ -217,7 +216,7 @@ const PATHS: Json = {
       at: '07 §7.3',
       security: [{ ankh: [] }],
       parameters: [{ name: 'id', in: 'path', required: true, description: 'The record’s id.', schema: schema('cid') }],
-      responses: { 200: { description: 'The record, its definitions, and what it replaces.', headers: OFFER, content: json('publish') }, ...SAME, ...errors('invalid', 'not-found', 'unsupported', ...ACCESS) },
+      responses: { 200: { description: 'The record, its definitions, and what it replaces.', content: json('publish') }, ...SAME, ...errors('invalid', 'not-found', 'unsupported', ...ACCESS) },
     },
     delete: {
       operationId: 'cancelScheduled',
@@ -234,7 +233,7 @@ const PATHS: Json = {
       summary: 'The identity’s registrations for push notifications',
       at: '12 §1.2',
       security: [{ ankh: [] }],
-      responses: { 200: { description: 'The registrations.', headers: OFFER, content: json('registrations') }, ...SAME, ...errors('invalid', 'unsupported', ...ACCESS) },
+      responses: { 200: { description: 'The registrations.', content: json('registrations') }, ...SAME, ...errors('invalid', 'unsupported', ...ACCESS) },
     },
     post: {
       operationId: 'register',
@@ -242,7 +241,7 @@ const PATHS: Json = {
       at: '12 §1.1',
       security: [{ ankh: [] }],
       requestBody: { required: true, content: json('registration') },
-      responses: { 200: { description: 'Registered.', headers: OFFER, content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
+      responses: { 200: { description: 'Registered.', content: json('registered') }, ...errors('invalid', 'too-large', 'unsupported', ...ACCESS), ...ENCODING },
     },
   },
   '/push/{id}': {

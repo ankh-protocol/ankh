@@ -95,32 +95,15 @@ test('a url challenge is offered beside work; once its page is done, the identit
   assert.ok(!late.ok && late.code === 'challenge-required');
 });
 
-test('an identity let through is offered another url challenge before that ends, and meeting it adds to what it has left (10 §2)', () => {
+test('meeting another url challenge before what lets an identity through ends adds to what it has left', () => {
   let now = T0 + 1_000_000;
-  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, early: 15 * MINUTE } });
-  const tokenOf = (url: string) => url.split('/').at(-1)!;
-  assert.equal(gate.offer(ida.identity), undefined, 'it was never asked for one');
-  assert.ok(gate.complete(tokenOf(gate.issue(ida.identity).url)));
-  now += 44 * MINUTE;
-  assert.equal(gate.offer(ida.identity), undefined);
-  now += 12 * MINUTE;
-  const offered = gate.offer(ida.identity)!;
-  assert.equal(gate.offer(ida.identity), offered);
-  assert.equal(gate.offer(jon.identity), undefined);
-  // What let it through ends first: a refusal lists the one offered.
-  now += 4 * MINUTE;
-  assert.equal(gate.offer(ida.identity), undefined);
-  assert.equal(gate.issue(ida.identity).url, offered);
-  assert.ok(gate.complete(tokenOf(offered)));
-  // Met with 10 minutes left, it lasts 70.
+  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE } });
+  const meet = () => assert.ok(gate.complete(gate.issue(ida.identity).url.split('/').at(-1)!));
+  meet();
   now += 50 * MINUTE;
-  const next = gate.offer(ida.identity)!;
-  assert.notEqual(next, offered);
-  assert.ok(gate.complete(tokenOf(next)));
-  assert.equal(gate.offer(ida.identity), undefined);
+  meet();
   now += 70 * MINUTE - 1;
   assert.ok(gate.granted(ida.identity));
-  assert.deepEqual(gate.status(tokenOf(next)), { status: 'done' });
   now += 1;
   assert.ok(!gate.granted(ida.identity));
 });

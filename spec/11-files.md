@@ -161,12 +161,6 @@ The body is the file, as it is: with `Content-Encoding` it's refused, with `415`
 - `type` is what the file is read as (§2.1), so it may not be what was sent.
 - `uploaded` is when the file was first kept for the identity.
 
-**Resuming:** a relay MAY let an upload that broke off go on from where it was,
-by [Resumable Uploads for HTTP](https://datatracker.ietf.org/doc/draft-ietf-httpbis-resumable-upload/),
-of which this `PUT` is the start. Its document then says `resumable`. The upload's URL
-MUST be one nobody can guess, and is all it takes to go on: a token would expire
-first. The answer to the whole is as above.
-
 ## 4. Keeping files without sending them
 
 `POST /files` names files to keep, 1 to 1,000, and says which of them have to be
@@ -299,7 +293,6 @@ A relay that stores files has a member `files` in its information document
 | `types` | The media types it takes, by an upload's `Content-Type`, each whole or with `*` after the `/`. Those it fetches (§4) go by what they come with | all |
 | `restricted` | Whether only those it lets in may upload | `false` |
 | `keep` | Days it keeps a file after it's uploaded, at least, or `"forever"` | `"forever"` |
-| `resumable` | Whether uploads can be resumed (§3) | `false` |
 
 Which records it takes is in `publish`, as for any relay
 ([10 §1.1](10-policy.md#11-which-records-it-takes)). One for files alone takes only

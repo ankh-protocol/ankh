@@ -626,7 +626,6 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     assert.deepEqual((await poll()).body, { status: 'done' });
     const through = await r.call(q, { headers: lazy });
     assert.equal(through.status, 200, 'kim is let through now');
-    assert.equal(through.headers.get('ankh-challenge'), null);
     assert.equal((await r.call(q, { headers: auth(lev, 10) })).status, 200, 'lev did the work instead');
     assert.deepEqual((await r.call('/challenges/aaaa', { headers: { Accept: 'application/json' } })).body, { status: 'expired' });
     // Half an hour on, kim hasn't been back and has nothing but a key record here: dropped.
@@ -635,43 +634,6 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     now += 15 * 60_000;
     assert.deepEqual(relay.dropIdle(), [kim.identity]);
     assert.equal((await r.call(q, { headers: auth(kim, 10) })).body.error.code, 'key-missing');
-  } finally {
-    await r.close();
-  }
-});
-
-test('answers offer another url challenge before what let an identity through ends, to it alone (10 §2)', async () => {
-  let now = NOW;
-  const port = await freePort();
-  const url = `http://127.0.0.1:${port}/`;
-  const relay = createRelay({ port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, challenges: { url: true, grant: 3_600, early: 600 } }, () => now);
-  await relay.listen();
-  const r = client(relay, url);
-  const auth = (who: TestIdentity) => ({ Authorization: authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now })) });
-  const offered = (x: { headers: Headers }) => x.headers.get('ankh-challenge');
-  const where = { where: { kind: K.statement } };
-  try {
-    for (const who of [kim, lev]) assert.equal((await r.publish(who.issue(0))).status, 201);
-    relay.gate.complete(relay.gate.issue(kim.identity).url.split('/').at(-1)!);
-    assert.equal(offered(await r.call(queryTarget('/query', where), { headers: auth(kim) })), null);
-    now += 55 * 60_000;
-    const page = await r.call(queryTarget('/query', where), { headers: auth(kim) });
-    assert.equal(page.status, 200);
-    const offer = offered(page)!;
-    assert.ok(offer.startsWith(`${r.base}/challenges/`));
-    assert.match(page.headers.get('cache-control')!, /private/);
-    assert.equal(page.headers.get('access-control-expose-headers'), '*');
-    assert.equal(offered(await r.call(queryTarget('/count', where), { headers: auth(kim) })), offer);
-    const stream = await fetch(r.base + queryTarget('/query', where), { headers: { ...auth(kim), Accept: 'text/event-stream' } });
-    assert.equal(offered(stream), offer);
-    await stream.body!.cancel();
-    assert.equal(offered(await r.publish(kim.issue(0))), offer, 'published without auth, it is the author who is offered it');
-    assert.equal(offered(await r.call(queryTarget('/query', where))), null, 'nobody');
-    assert.equal(offered(await r.call(queryTarget('/query', where), { headers: auth(lev) })), null, 'someone else');
-    assert.equal(offered(await r.call('/query', { method: 'POST', headers: auth(kim), body: '{' })), null, 'refused');
-    assert.equal((await r.call(offer.slice(r.base.length), { headers: { Accept: 'application/json' } })).body.status, 'pending');
-    await r.call(offer.slice(r.base.length), { method: 'POST' });
-    assert.equal(offered(await r.call(queryTarget('/query', where), { headers: auth(kim) })), null);
   } finally {
     await r.close();
   }
