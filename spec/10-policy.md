@@ -14,7 +14,7 @@ record ──▶ relay’s rules ── taken ──▶ kept
 
 Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports), but for one that
 stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
-Its **information document**, at `/.well-known/ankh` ([07 §1.2](07-relays.md#12-endpoints)),
+Its **information document**, at `/.well-known/ankh/relay.json` ([07 §1.2](07-relays.md#12-endpoints)),
 says where its endpoints are, what else it does, and what it asks. All but `path` is optional:
 `{"path": ""}` is a relay that takes every record, from anyone, for free.
 

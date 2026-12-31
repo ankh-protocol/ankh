@@ -8,7 +8,7 @@ build step.
 ```sh
 cd ../ref && npm ci && cd ../relay
 npm start -- --port 8787 --database relay.db
-curl http://127.0.0.1:8787/.well-known/ankh
+curl http://127.0.0.1:8787/.well-known/ankh/relay.json
 curl http://127.0.0.1:8787/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney   # the signing-key kind
 ```
 
@@ -30,7 +30,7 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | Setting | Flag | Default | |
 | --- | --- | --- | --- |
 | `url` | `--url` | `http://<host>:<port>/` | The relay's URL, an origin and `/` ([07 §1.1](../spec/07-relays.md#11-relay-urls)); auth records must name it. Set it behind a proxy. |
-| `path` | `--path` | `""` | Where its endpoints are after that, such as `/ankh` ([07 §1.2](../spec/07-relays.md#12-endpoints)). Beside a website, a proxy sends it that path, and `/.well-known/ankh`. Choose it once, as the URLs of files have it. |
+| `path` | `--path` | `""` | Where its endpoints are after that, such as `/ankh` ([07 §1.2](../spec/07-relays.md#12-endpoints)). Beside a website, a proxy sends it that path, and `/.well-known/ankh/relay.json` alone of what's in its folder. Choose it once, as the URLs of files have it. |
 | `host`, `port` | `--host`, `--port` | `127.0.0.1`, `8787` | |
 | `database` | `--database` | `relay.db` | SQLite file or `:memory:`. Other schema versions are refused. |
 | `name`, `description`, `icon`, `operator`, `contact`, `terms` | | | As in its information document ([10 §1](../spec/10-policy.md#1-relay-information)). |

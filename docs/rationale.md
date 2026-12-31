@@ -1648,8 +1648,8 @@ stored once, which tells the server who has a file it knows.
 
 ### A relay is an origin, and says where its endpoints are
 
-**A relay's URL has no path, and its document at `/.well-known/ankh` gives the
-`path` of all else** ([07 §1.1](../spec/07-relays.md#11-relay-urls),
+**A relay's URL has no path, and its document at `/.well-known/ankh/relay.json` gives
+the `path` of all else** ([07 §1.1](../spec/07-relays.md#11-relay-urls),
 [07 §1.2](../spec/07-relays.md#12-endpoints)).
 
 - **`https://alice.example` can be someone's website and their relay.** Whoever has one domain
@@ -1678,6 +1678,12 @@ characters that mean nothing in a URL, so it can't lead off the host.
 The document allows no redirect for the same reason. A host that only sends people on to another
 isn't a relay, and its owner can name the other instead.
 
+**It's `relay.json`, in a folder of Ankh's own.** A host may have more to say than that it's a
+relay, such as whose a name on it is, and each such thing can be a document of its own there. A relay
+answers for one of them, and whoever runs the website for the rest, so neither has to write in the
+other's. Only `ankh` has to be registered, as RFC 8615 has what's after it be up to whoever registers
+the name. With `.json`, a host of static files knows its type.
+
 Rejected:
 
 - A URL with a path, as the relay's name. It needs no `path` in the document, but has all the
@@ -1685,12 +1691,14 @@ Rejected:
 - A bare host as the name, `example.com`. It's shorter by eight characters, but isn't a URL, so
   it couldn't be in a field of URLs, nor say `http` or a port without rules of its own.
 - Fixed paths at the root, such as `/records` and `/query`. They'd be in the way of a website's.
-- Everything under `/.well-known/ankh/`. RFC 8615 has that for what's looked up about a site, not
+- The endpoints under `/.well-known/ankh/` too. RFC 8615 has that for what's looked up about a site, not
   for the site's own API, and many servers treat it apart, as static files.
 - A URL for each service, such as one for files, on hosts of their own. Files can be anywhere
   already, as records have their URLs, and someone may have a home for files alone.
-- `ankh-relay` or `ankh/relay` as the name. The document may yet say more of a host than its
-  relay, and nothing else is to be there.
+- `/.well-known/ankh` as the document, for all there is to say of a host. The relay and the website
+  would both have to write in it. Nor could anything be put after it later, as a host of static
+  files can't have a file and a folder of one name.
+- `ankh-relay` as the name. Each document after it would be another name to register.
 - An existing document, such as `host-meta.json`, `api-catalog` or `did.json`. Each is another's,
   with links to follow before anything is known of the relay. So is a record in DNS, which web
   pages can't read.

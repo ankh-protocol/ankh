@@ -13,7 +13,7 @@
     }
   ],
   "paths": {
-    "/.well-known/ankh": {
+    "/.well-known/ankh/relay.json": {
       "servers": [
         {
           "url": "https://example.com",

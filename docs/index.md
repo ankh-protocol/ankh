@@ -220,7 +220,7 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `/.well-known/ankh` | The information document: what the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
+| `/.well-known/ankh/relay.json` | The information document: what the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
 | `path` | In that: where the endpoints are, which follow here | [07 §1.2](../spec/07-relays.md#12-endpoints) |
 | `/count` | How many records match | [08 §11](../spec/08-queries.md#11-counts) |
 | `/files/<kind>` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |

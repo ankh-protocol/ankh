@@ -236,7 +236,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | NIP-98, on any service | the same; its `u`, `method` and `payload` are `request`, which is optional ([09 §4](../spec/09-authentication.md#4-one-request)). The service is sent the key record once ([09 §3.1](../spec/09-authentication.md#31-key-records)) |
 | `pow:` in `OK`, NIP-11's `payments_url` and `fees` | `challenge-required`, with work, or a page to finish, which may ask for a payment, and may be offered before it's needed ([10 §2](../spec/10-policy.md#2-challenges)) |
 | `auth-required:` | `401` `auth-required` |
-| NIP-11 | `GET /.well-known/ankh` ([10 §1](../spec/10-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
+| NIP-11 | `GET /.well-known/ankh/relay.json` ([10 §1](../spec/10-policy.md#1-relay-information)): no list of supported features, as every relay has them all, and rules for which records it takes and how long it keeps them |
 | relays or services that hold events until their `created_at` | `POST /scheduled`, on every relay ([07 §7](../spec/07-relays.md#7-scheduled-records)) |
 | push servers, the draft NIP-9a | `POST /push` ([13](../spec/13-push.md)), on every relay: it sends Web Push itself, so only phone apps need a server, and that can't read what it passes on |
 | `since` on reconnect | `meta.seq`, the order of arrival ([08 §10](../spec/08-queries.md#10-subscriptions)) |

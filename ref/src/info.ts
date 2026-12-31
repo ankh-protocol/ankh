@@ -10,7 +10,7 @@ import { checkFilesInfo, type FilesInfo } from './uploads.ts';
 import { isWorkName, type Bits } from './work.ts';
 
 /** Where a relay's information document is, at its URL (07 §1.2). */
-export const INFO_PATH = '/.well-known/ankh';
+export const INFO_PATH = '/.well-known/ankh/relay.json';
 
 /** Is this a `path` (07 §1.2): empty, or segments of unreserved characters, each after a `/`, but none that URLs resolve? */
 export const isBasePath = (x: unknown): x is string => typeof x === 'string' && /^(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._~-]+)*$/.test(x);

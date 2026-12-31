@@ -14,7 +14,7 @@ import { equal, Fail, gzipOf, header, jsonBytes, must, random, refused, said, Sk
 const setsEncoding = () => new Request('https://example.com', { headers: { 'Accept-Encoding': 'gzip' } }).headers.has('accept-encoding');
 
 export const about: Test[] = [
-  ['07 §1.2', 'Says of itself what it is, and where its endpoints are, at /.well-known/ankh', async (t) => {
+  ['07 §1.2', 'Says of itself what it is, and where its endpoints are, at /.well-known/ankh/relay.json', async (t) => {
     const a = status(await t.call('GET', INFO_PATH), 200);
     must(a.json, `GET ${INFO_PATH} was answered with something that isn’t a JSON object.`);
     t.setClock(a.headers.get('date'));

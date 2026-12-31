@@ -30,7 +30,7 @@ and read later.
 ### 1.2 Endpoints
 
 **What a relay says of itself is at one place on every relay:**
-`GET /.well-known/ankh`, at its origin. That's its information document
+`GET /.well-known/ankh/relay.json`, at its origin. That's its information document
 ([10 §1](10-policy.md#1-relay-information)), and its **`path`** says where
 everything else is:
 
@@ -46,6 +46,9 @@ everything else is:
 - **Clients MUST fetch the document before they use an endpoint,** and SHOULD keep
   it as HTTP caching allows (§1.5). They MUST NOT follow a redirect from it: only what's at an
   origin speaks for it. If there's no valid document there, there's no relay.
+- **It's the only document there that is the relay's.** All else under `/.well-known/ankh/` is
+  kept for other documents of Ankh's. Where a website is at the same origin, its operator SHOULD
+  have the relay answer at that one path and after `path`, not for the whole folder.
 - When an endpoint answers `404` with no error of a relay's (§1.6), a client SHOULD fetch the
   document again, as `path` may have changed. An operator SHOULD choose it once, as the URLs
   of files in records have it ([14 §1](14-files.md#1-relays-that-store-files)).
@@ -157,7 +160,7 @@ at one and tools that don't know Ankh, in `Link` headers
 ([RFC 8288](https://www.rfc-editor.org/rfc/rfc8288)):
 
 ```http
-GET /.well-known/ankh HTTP/2
+GET /.well-known/ankh/relay.json HTTP/2
 Host: relay.example.com
 
 HTTP/2 200

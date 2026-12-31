@@ -95,7 +95,7 @@ const readFile = (operationId: string, summary: string, at: string): Json => ({
 });
 
 const PATHS: Json = {
-  '/.well-known/ankh': {
+  '/.well-known/ankh/relay.json': {
     servers: [{ url: 'https://example.com', description: 'The relay’s origin, whatever its `path`.' }],
     get: {
       operationId: 'getInfo',
