@@ -105,10 +105,10 @@ export const querying: Test[] = [
     await finds(t, { 'body.title': { $exists: true } }, { 'body.title': { $exists: false } }, { 'body.topics': { $exists: false } }, { 'body.topics': { $nin: [] } }, { expires: { $exists: true } });
     await findsNothing(t, 'as nothing is in an empty array', { 'body.topics': { $in: [] } }, { 'body.topics': { $all: [] } }, { 'body.topics': { $only: [] } });
   }],
-  ['08 §2.2', 'Finds words by how they start, with $prefix', async (t) => {
+  ['08 §2.2', 'Finds words by how they start, with $autocomplete', async (t) => {
     const n = await notes(t);
-    await finds(t, { 'body.title': { $prefix: 'haute rou' } }, { 'body.title': { $prefix: 'acme/to' } }, { 'body.title': { $prefix: 'ZEBRA' } });
-    equal(await t.ids({ ...n.all, 'body.title': { $prefix: 'haut route' } }), [], 'What the prefix “haut route” finds, of which only the last word may be cut short,');
+    await finds(t, { 'body.title': { $autocomplete: 'haute rou' } }, { 'body.title': { $autocomplete: 'acme/to' } }, { 'body.title': { $autocomplete: 'ZEBRA' } });
+    equal(await t.ids({ ...n.all, 'body.title': { $autocomplete: 'haut route' } }), [], 'What “haut route” finds, of which only the last word may be cut short,');
   }],
   ['08 §2.1', 'Leaves unknown what a kind doesn’t index, and says so if nothing could match', async (t) => {
     const n = await notes(t);

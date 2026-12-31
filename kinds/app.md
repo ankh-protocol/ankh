@@ -353,7 +353,7 @@ The exact definition, whose hash is the kind's id
   "body": {
     "type": "object",
     "fields": {
-      "name": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+      "name": { "type": "string", "min": 1, "max": 256, "index": ["autocomplete", "text"] },
       "summary": { "type": "string", "max": 1000, "index": ["text"] },
       "content": { "type": "string", "max": 100000, "index": ["text"] },
       "icon": { "type": "ref", "to": "avatar" },

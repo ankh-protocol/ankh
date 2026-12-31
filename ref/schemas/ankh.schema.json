@@ -1190,8 +1190,8 @@
                     "description": "Finds them by the words in it, with `$text`."
                   },
                   {
-                    "const": "prefix",
-                    "description": "Finds them by how its words start, with `$prefix`."
+                    "const": "autocomplete",
+                    "description": "Finds them by how its words start, with `$autocomplete`."
                   },
                   {
                     "const": "sort",
@@ -1665,7 +1665,7 @@
             "url": "../../spec/08-queries.md#2-filters"
           }
         },
-        "$prefix": {
+        "$autocomplete": {
           "type": "string",
           "description": "Has a word that starts with this.",
           "externalDocs": {

@@ -154,11 +154,11 @@ test('$elemMatch keeps conditions on the same element', () => {
   assert.equal(s.query({ where: { kind: { $in: [K.scores, K.tally] }, 'body.scores': { $not: { $elemMatch: { $gt: 3, $lt: 9 } } } } }).length, 1);
 });
 
-test('$prefix finds words in a row, the last of which may be only started (08 §2.2)', () => {
+test('$autocomplete finds words in a row, the last of which may be only started (08 §2.2)', () => {
   const s = world();
   const names = ['The Haute Route', 'post-quantum', 'acme/tools', 'Route haute', ''];
   put(s, ...names.map((title, i) => post(ana, { slot: `p${i}`, body: text('x', { title }) })));
-  const found = (p: string) => s.query({ where: { 'body.title': { $prefix: p } } }).map((e) => (e.body as { title: string }).title).sort();
+  const found = (p: string) => s.query({ where: { 'body.title': { $autocomplete: p } } }).map((e) => (e.body as { title: string }).title).sort();
   for (const [p, want] of [
     ['hau', ['Route haute', 'The Haute Route']], ['Haute rou', ['The Haute Route']], ['the haute', ['The Haute Route']], ['haut rou', []],
     ['the rou', []], ['post-quan', ['post-quantum']], ['quantum', ['post-quantum']], ['acme/to', ['acme/tools']], ['route the', []],
@@ -175,7 +175,7 @@ test('an empty array is as if it were absent (08 §2.2)', () => {
   assert.deepEqual([found(true), found(false)], [ids([some]), ids([empty, none])]);
 });
 
-test('$prefix on a path, and $text over every text path of a record\'s kind', () => {
+test('$autocomplete on a path, and $text over every text path of a record\'s kind', () => {
   const s = world();
   const art = post(ana, { slot: 'pq', body: text('Post-quantum signatures are big.', { title: 'Why Ankh' }) });
   const prof = post(ben, { kind: K.profile, slot: '', body: { name: 'Alexandra', content: '' } });
@@ -185,10 +185,10 @@ test('$prefix on a path, and $text over every text path of a record\'s kind', ()
   assert.deepEqual(ids(s.query({ where: { $text: 'quantum SIGNATURES' } })), ids([art]));
   assert.deepEqual(ids(s.query({ where: { $text: 'ankh signatures' } })), ids([art]), 'the title and the content are searched together');
   assert.deepEqual(s.query({ where: { $text: 'quantum lattices' } }), []);
-  assert.deepEqual(ids(s.query({ where: { kind: K.profile, 'body.name': { $prefix: 'ale' } } })), ids([prof]));
-  assert.deepEqual(ids(s.query({ where: { 'body.title': { $prefix: 'ank' } } })), ids([art]));
-  // content is indexed text, not prefix, so $prefix on it is never decided.
-  assert.deepEqual(s.query({ where: { 'body.content': { $prefix: 'sig' } } }), []);
+  assert.deepEqual(ids(s.query({ where: { kind: K.profile, 'body.name': { $autocomplete: 'ale' } } })), ids([prof]));
+  assert.deepEqual(ids(s.query({ where: { 'body.title': { $autocomplete: 'ank' } } })), ids([art]));
+  // content is indexed text, not autocomplete, so $autocomplete on it is never decided.
+  assert.deepEqual(s.query({ where: { 'body.content': { $autocomplete: 'sig' } } }), []);
 });
 
 test('$text: quoted phrases, and words and phrases excluded with -', () => {
@@ -249,7 +249,7 @@ test('a query is refused if what it asks of the kinds it names is what none of t
     for (const ask of [() => s.page(q), () => s.live(q), ...('sort' in q ? [] : [() => s.count(q)])]) assert.match(err(ask), new RegExp(`^invalid: no kind it names indexes ${path.replaceAll('.', '\\.')},`), JSON.stringify(q));
   };
   refused({ where: { kind: K.statement, 'body.topic': 'x' } }, 'body.topic exact');
-  refused({ where: { kind: { $in: [K.statement, K.note] }, 'body.topics': { $prefix: 'x' } } }, 'body.topics prefix');
+  refused({ where: { kind: { $in: [K.statement, K.note] }, 'body.topics': { $autocomplete: 'x' } } }, 'body.topics autocomplete');
   refused({ where: { kind: K.statement, $or: [{ $and: [{ 'body.topic': { $not: { $exists: true } } }] }, { author: ana.identity }] } }, 'body.topic exact');
   refused({ where: { kind: K.essay, 'body.image': { $elemMatch: { with: 5 } } } }, 'body.image.with exact');
   refused({ where: { kind: K.statement }, sort: { 'body.topics': 1 } }, 'body.topics sort');

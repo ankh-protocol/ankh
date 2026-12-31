@@ -3,7 +3,7 @@
 // Records are rows, with the members queries use most as columns. Every value
 // a query can look up is also a row of `terms`: the envelope's members, the
 // body paths each kind indexes `exact` (and the words of those it indexes
-// `prefix`), and an author with a kind together, since that is what most
+// `autocomplete`), and an author with a kind together, since that is what most
 // queries ask. `terms` is indexed by (field, value) and then by
 // time, so a query that names a value reads its records already in order and
 // stops after a page. `seq`, the row number, is the record's `meta.seq`, so
@@ -134,7 +134,7 @@ const DELETES = 'deletes';
 const DELETES_BY = 'deletes+author';
 /** Who may delete a record besides its author (03 §3.6). */
 const DELETER = 'deleter';
-const PREFIX = '^';
+const AUTOCOMPLETE = '^';
 /** After a body path, the terms of a path indexed `sort`, read in value order (03 §7.4). */
 const SORTED = '~';
 /** The most values one condition may look up as separate ordered runs, merged. */
@@ -181,7 +181,7 @@ type Cond =
   | { field: string; range: Bound[] }
   | { field: string; exists: true }
   /** Words in a row, the last perhaps only started. */
-  | { field: string; prefix: string[] };
+  | { field: string; autocomplete: string[] };
 
 /** The conditions every matching record meets: the filter's top-level members and its `$and`s. */
 function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {}): { conds: Cond[]; search?: string } {
@@ -218,8 +218,8 @@ function conditions(f: Filter, out: Cond[] = [], text: { search?: string } = {})
         range.push({ op, v: x });
       } else if (op === '$exists' && x === true) {
         out.push({ field: k, exists: true });
-      } else if (op === '$prefix' && typeof x === 'string') {
-        out.push({ field: k, prefix: words(x) });
+      } else if (op === '$autocomplete' && typeof x === 'string') {
+        out.push({ field: k, autocomplete: words(x) });
       }
     }
     if (range.length > 0) out.push({ field: k, range });
@@ -512,9 +512,9 @@ export class SqliteBackend implements Backend {
         if (modes.includes('exact')) {
           for (const v of new Set(values.map(termValue))) if (v !== undefined) terms.push([`body.${path}`, v]);
         }
-        if (modes.includes('prefix')) {
+        if (modes.includes('autocomplete')) {
           const ps = new Set(values.flatMap((v) => (typeof v === 'string' ? words(v) : [])));
-          for (const p of ps) terms.push([`body.${path}${PREFIX}`, p]);
+          for (const p of ps) terms.push([`body.${path}${AUTOCOMPLETE}`, p]);
         }
         if (modes.includes('text')) for (const v of values) if (typeof v === 'string') text.push(v);
         // One value, since a path indexed sort goes through no array.
@@ -916,11 +916,11 @@ export class SqliteBackend implements Backend {
         plans.push(this.termSet(field, cond, c.range.map((r) => r.v), w));
       }
       if ('exists' in c) plans.push(this.termSet(field, '1', [], w));
-      if ('prefix' in c && field !== DELETES) {
+      if ('autocomplete' in c && field !== DELETES) {
         // Read by any of its words, the last by how it starts. The Store checks that they're in a row.
-        const last = c.prefix.at(-1)!;
-        plans.push(this.termSet(`${field}${PREFIX}`, 't.value >= ? AND t.value < ?', [last, `${last}\u{10FFFF}`], w));
-        for (const x of c.prefix.slice(0, -1)) plans.push(this.termSet(`${field}${PREFIX}`, 't.value = ?', [x], w));
+        const last = c.autocomplete.at(-1)!;
+        plans.push(this.termSet(`${field}${AUTOCOMPLETE}`, 't.value >= ? AND t.value < ?', [last, `${last}\u{10FFFF}`], w));
+        for (const x of c.autocomplete.slice(0, -1)) plans.push(this.termSet(`${field}${AUTOCOMPLETE}`, 't.value = ?', [x], w));
       }
     }
     if (search !== undefined) {

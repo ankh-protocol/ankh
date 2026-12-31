@@ -72,7 +72,7 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(SIGNING_KEY_KIND, 'bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney');
   assert.equal(DELETION_KIND, 'bafkreifu42hxdoiuicxlqbmy4itqp66cr5sd3knryth5lumcslsf3fumkm');
   assert.equal(AUTH_KIND, 'bafkreid65lhbsidm3w4nbjdim4s4khzsy7oekdy7tw7mrbt4nkfj426mgy');
-  assert.equal(PROFILE_KIND, 'bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm');
+  assert.equal(PROFILE_KIND, 'bafkreidp3hzn7l7flii6hdspdtkxhbbu4yritvtajgcdmtxpr56zd6pvv4');
   assert.equal(FOLLOW_KIND, 'bafkreigfhsp72rgkyf2w2ewmrah7xsqtzmstpmrz5daogl5luw3yvvlbza');
   assert.equal(LINKED_ACCOUNT_KIND, 'bafkreiffepae64hpbti6x2kv77wbg4woay6j3v75zfijrtbzrq7vsqhu5u');
   assert.equal(PRIVATE_FOLLOW_KIND, 'bafkreid774wrqzd225io3zo5ytion5wws7o6py7mmzcglr77ekx33s7ope');
@@ -92,12 +92,12 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');
   assert.equal(REPOST_KIND, 'bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa');
   assert.equal(STANDING_KIND, 'bafkreibzfnlf7bt74zzojzpalqo352jaixdtamyx37iikd7vegi7dlcwqa');
-  assert.equal(SITE_KIND, 'bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq');
+  assert.equal(SITE_KIND, 'bafkreiaxforb7t4zmzlichdnv5ixkb2hl2ldfq76fdcxba47towfurocf4');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
-  assert.equal(ARTICLE_KIND, 'bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe');
+  assert.equal(ARTICLE_KIND, 'bafkreiazvd2zwkcfvugd3hudv5kmccncwnonsaf7hzatj63j4i4nbbxn3a');
   assert.equal(LABEL_KIND, 'bafkreiezgt47xbnrk6zgepkfojwnbjzyvakgbxofgwyzxg4i3s4atwrxhy');
   assert.equal(TOPIC_FOLLOW_KIND, 'bafkreidyqzh5kqymn53b6ww66u4yoldyckwijdofzoypyb42kshxuspm2y');
-  assert.equal(EMOJI_PACK_KIND, 'bafkreib5wn3aza5g3xdoswku26t7xlmpdjpmsnyrhhmyugab3ypvmlc5nu');
+  assert.equal(EMOJI_PACK_KIND, 'bafkreidthqy3wzkylfa33xgjb647z4shqlodvcijbgmzxttosr6qxpovti');
   assert.equal(TIP_KIND, 'bafkreieandgh7jikzvgoh5ls5tqvbekozr7smmj3n7dagwvw223vv2fdsm');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);
@@ -145,7 +145,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
     body: {
       type: 'object',
       fields: {
-        title: { type: 'string', max: 200, index: ['prefix', 'text'] },
+        title: { type: 'string', max: 200, index: ['autocomplete', 'text'] },
         region: { type: 'string', max: 64, index: ['exact'] },
         distanceM: { type: 'integer', index: ['exact'] },
         elevationM: { type: 'array', of: { type: 'integer' } },
@@ -154,7 +154,7 @@ test('the spec\'s example definitions are valid, and index what they say', () =>
       required: ['title'],
     },
   };
-  assert.deepEqual(Object.fromEntries(indexOf(route)), { title: ['prefix', 'text'], region: ['exact'], distanceM: ['exact'], content: ['text'] });
+  assert.deepEqual(Object.fromEntries(indexOf(route)), { title: ['autocomplete', 'text'], region: ['exact'], distanceM: ['exact'], content: ['text'] });
   assert.deepEqual(textPaths(route), ['title', 'content']);
   // A path goes through objects and arrays, into each element.
   const media = regular({ media: { type: 'array', of: { type: 'object', fields: { url: { type: 'url', index: ['exact'] }, meta: { type: 'object', fields: { w: { type: 'integer', index: ['exact'] } } } } } } });
@@ -314,8 +314,8 @@ test('index: only on a field\'s or an object member\'s type, on a path queries r
     assert.equal(idx({ type, index: ['exact'] }), 'no error', type);
     assert.equal(idx({ type: 'array', of: { type }, index: ['exact'] }), 'no error', `array of ${type}`);
   }
-  assert.equal(idx({ type: 'string', index: ['exact', 'text', 'prefix'] }), 'no error');
-  assert.equal(idx({ type: 'array', of: { type: 'string' }, index: ['prefix', 'text'] }), 'no error');
+  assert.equal(idx({ type: 'string', index: ['exact', 'text', 'autocomplete'] }), 'no error');
+  assert.equal(idx({ type: 'array', of: { type: 'string' }, index: ['autocomplete', 'text'] }), 'no error');
   assert.match(idx({ type: 'base64url', index: ['exact'] }), /exact indexes/);
   assert.match(idx({ type: 'object', fields: {}, index: ['exact'] }), /exact indexes/);
   assert.match(idx({ type: 'map', of: { type: 'string' }, index: ['exact'] }), /exact indexes/);
@@ -323,8 +323,8 @@ test('index: only on a field\'s or an object member\'s type, on a path queries r
   assert.match(idx({ type: 'array', of: { type: 'object', fields: {} }, index: ['exact'] }), /exact indexes/);
   assert.match(idx({ type: 'array', of: { type: 'base64url' }, index: ['exact'] }), /exact indexes/);
   assert.match(idx({ type: 'integer', index: ['text'] }), /text indexes strings/);
-  assert.match(idx({ type: 'url', index: ['prefix'] }), /prefix indexes strings/);
-  assert.match(idx({ type: 'array', of: { type: 'integer' }, index: ['prefix'] }), /prefix indexes strings/);
+  assert.match(idx({ type: 'url', index: ['autocomplete'] }), /autocomplete indexes strings/);
+  assert.match(idx({ type: 'array', of: { type: 'integer' }, index: ['autocomplete'] }), /autocomplete indexes strings/);
   // sort: one value of a type that orders, on a path through no array.
   for (const type of ['string', 'integer', 'timestamp', 'identity', 'id', 'address', 'cid', 'key', 'url']) {
     assert.equal(idx({ type, index: ['sort'] }), 'no error', type);
@@ -360,10 +360,10 @@ test('a definition indexes at most 32 paths', () => {
 });
 
 test('what a store that supports only some modes leaves out (08 §13)', () => {
-  const route = regular({ title: { type: 'string', index: ['prefix', 'text'] }, region: { type: 'string', index: ['exact'] } }) as Definition;
+  const route = regular({ title: { type: 'string', index: ['autocomplete', 'text'] }, region: { type: 'string', index: ['exact'] } }) as Definition;
   assert.equal(unindexedOf(route), undefined);
-  assert.deepEqual(unindexedOf(route, ['exact', 'text']), { 'body.title': ['prefix'] });
-  assert.deepEqual(unindexedOf(route, ['exact']), { 'body.title': ['prefix', 'text'] });
+  assert.deepEqual(unindexedOf(route, ['exact', 'text']), { 'body.title': ['autocomplete'] });
+  assert.deepEqual(unindexedOf(route, ['exact']), { 'body.title': ['autocomplete', 'text'] });
   // A mode the store doesn't know is left out like one it doesn't support.
   const place = regular({ at: { type: 'string', index: ['exact', 'geo'] } }) as Definition;
   assert.deepEqual(Object.fromEntries(indexOf(place)), { at: ['exact', 'geo'] });

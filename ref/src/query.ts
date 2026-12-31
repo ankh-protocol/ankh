@@ -243,7 +243,7 @@ interface Check {
   /** The subqueries so far, as canonical JSON: the same one again counts once (10 §1.2). */
   subqueries: Set<string>;
   conditions: { count: number };
-  /** A filter on one record by itself (03 §5.17): no `$text`, `$prefix`, subqueries or `meta` but `meta.deletes`. */
+  /** A filter on one record by itself (03 §5.17): no `$text`, `$autocomplete`, subqueries or `meta` but `meta.deletes`. */
   standalone?: boolean;
 }
 
@@ -305,9 +305,9 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         if (Object.keys(v).every((k) => k.startsWith('$') && !LOGIC.has(k))) checkOperators(field, v, c, true);
         else checkFilter(v, c, true);
         break;
-      case '$prefix':
-        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $prefix`);
-        if (typeof v !== 'string' || words(v).length === 0) fail('invalid', `${field}: $prefix takes text`);
+      case '$autocomplete':
+        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $autocomplete`);
+        if (typeof v !== 'string' || words(v).length === 0) fail('invalid', `${field}: $autocomplete takes text`);
         break;
       case '$text':
         fail('invalid', `${field}: $text searches the whole record, at the top level of where`);
@@ -520,7 +520,7 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
 
 /**
  * Validate a filter on one record by itself (03 §5.17), as a key record's
- * `allow` is (01 §4.1): a query's `where` without `$text`, `$prefix`,
+ * `allow` is (01 §4.1): a query's `where` without `$text`, `$autocomplete`,
  * subqueries or `meta` but `meta.deletes`, which a verifier decides from the
  * record and its kind's definition. Throws `invalid:`.
  */
@@ -616,7 +616,7 @@ function compare(a: unknown, b: Scalar): number | undefined {
   return undefined;
 }
 
-/** Words for $text and $prefix: lowercase runs of letters and digits. */
+/** Words for $text and $autocomplete: lowercase runs of letters and digits. */
 export function words(s: string): string[] {
   return s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
@@ -767,8 +767,8 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
             ),
           );
         }
-        case '$prefix': {
-          if (!known('prefix')) return undefined;
+        case '$autocomplete': {
+          if (!known('autocomplete')) return undefined;
           return ls.some((l) => typeof l === 'string' && startsWords(words(l), words(v as string)));
         }
       }
@@ -859,7 +859,7 @@ function* pathsAsked(f: Filter, under?: string): Generator<[path: string, mode: 
         if (keys.length === 0) yield [path, 'any'];
         else if (keys.every((k) => k.startsWith('$') && !LOGIC.has(k))) yield* ofOperators(path, x);
         else yield* pathsAsked(x, path);
-      } else yield [path, op === '$prefix' ? 'prefix' : 'exact'];
+      } else yield [path, op === '$autocomplete' ? 'autocomplete' : 'exact'];
     }
   };
   for (const [k, v] of Object.entries(f)) {

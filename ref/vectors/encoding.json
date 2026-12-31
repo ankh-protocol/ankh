@@ -102,17 +102,17 @@
       "name": "an essay, its slot a name",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha",
+      "kind": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
       "slot": "why-ankh",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh"
     },
     {
       "name": "a profile: the empty slot",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
+      "kind": "bafkreidp3hzn7l7flii6hdspdtkxhbbu4yritvtajgcdmtxpr56zd6pvv4",
       "slot": "",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm/"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidp3hzn7l7flii6hdspdtkxhbbu4yritvtajgcdmtxpr56zd6pvv4/"
     },
     {
       "name": "a key record: the slot is the CID that names its key",
@@ -135,34 +135,34 @@
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
       "kind": "bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y",
-      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha%2Fwhy-ankh"
+      "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y/ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa%2Fwhy-ankh"
     },
     {
       "name": "a slot with a space, a slash and non-ASCII",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha",
+      "kind": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
       "slot": "a b/é🦀",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/a%20b%2F%C3%A9%F0%9F%A6%80"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/a%20b%2F%C3%A9%F0%9F%A6%80"
     },
     {
       "name": "a slot of 512 bytes, in 256 characters",
       "valid": true,
       "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
-      "kind": "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha",
+      "kind": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
       "slot": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9"
     },
     {
       "name": "four segments: no address has more than three",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh/x"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh/x"
     },
     {
       "name": "an address in an address",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/x"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/x"
     },
     {
       "name": "no slot: a regular record's URI, not an address",
@@ -177,52 +177,52 @@
     {
       "name": "a kind in uppercase base32",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/BAFKREICQGXLWFVJ33XIVJZVYGK2I4HXDNZPY6WRYWZMBUF5DEYCEHZGBHA/why-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/BAFKREIGCJTGIWBZU3LTRBT5I3F24RUMB55LYA2CFXNJB7JE2ZI4XM5IPFA/why-ankh"
     },
     {
       "name": "lowercase hex in an escape",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/a%2fb"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/a%2fb"
     },
     {
       "name": "an unreserved character escaped",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/%61"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/%61"
     },
     {
       "name": "a character that must be escaped, unescaped",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/a b"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/a b"
     },
     {
       "name": "escapes that are not UTF-8",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/%C3"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/%C3"
     },
     {
       "name": "a slot of 513 bytes",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },
     {
       "name": "a slot of 514 bytes, in 257 characters",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9"
     },
     {
       "name": "a signing key as the author",
       "valid": false,
-      "uri": "ankh:usCQJHxXssQYtq4ruU-XI0rBLhrIAKsdNikJipzjbow4IJOsZzFO0TsSWT8t3p9Xr0EvMR6-iCKocRShFqG7QjO7BEkUJU6HuYTAqk7lBKm6irdOEFFKKS9E8kPaHa2QW0fM_JYuJ2nQXgwrnmFzk9pvplpqFEUfcAtARGIMxJMMYNhSuoLpDQ5q00jU2o0oPUWoVXy2xACinOFkoiBudMkMy5WuKTALalwwlnCjNS2mddRFRF4ByH9-MzM7CyBqelrSc5DaX8mXZt2dHJMxpPb_A9uApL7UUZ1wPv7F6focoIXKGBDnwlpJuBojlcmsbPaFKy-qeIqZIcDOYRRGRcJQF1dJtgENdgmm6FzWvQaaTSmgVPiAN2oCqsLKNtQH3ghSoVevI4SVPkdlvEQlt8IcdWKUnX59MCl0qX0k_WwFJg5cb-kauauD-rO8FueArVpR3vvF5V8POqiA52lkrbd5SUbu3GChVaeUGZwAYuqJwvbD9qPKOPBMhilCNshRnxFzp3lg9hLegUI8hlsaBJUoZeH2tccWhqbdmzulClm5mwAsK6kkxMMoyY0JkQip0VCaqXj6bWFs3xyZLHJ1-aBxnAIthv4WzZ6OdhBWQHFlMP7W_UXetqyWNd0NnnI8Nrr0TLaZnRt2JJtrvO7mKyygPquq_3Oy70VEPpNq1ILovtIAAeLY_gd2FFFIbBNPLN1x0gU5aGp24jXlI4uWJJK_CAES9iLh6y8ZLVmu6BaJ-j0e_Uj4H445SrOkV5o7C5brZ1AFao4QGkURX0lEqPSV050-PF5PgLnXD7uY5iN-Sy9CLBkB_5Uwf0Aku6hnyEkGY7hUwsS4Sbfkt53sYCTs-8mFBlmJj8GoBEclAFqllB18ji0AiJRiQERsFGPaAKUz4PJUv1XCi9ASyV3Pq0BwdFSjXW1lQvDwm9mUg0xDQqJOBorYT6NPgHSuEpWWURrcBYZEYIyhXYYsvNcHV0egdJlSLG4PhgyVtfNPHU4kgRNop_NiGlZU8GSCPIH2F_3K8Bl9Q7G-paVdLfYxQl8jOPDsi4CTzUkKGiCgzqpBRGURjJbyOdjgmfXfwZHe-hgBy1OszSkZ1emZTVXOWycu5QKBo2oK5OAewVHEhutOn4BlSCNHlbVUrrUgLXW1Cn_HsNv4bQ1RAvYcyx3U5Apo0OqIoM_3QdE3qMJdU_SsLUUw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/x"
+      "uri": "ankh:usCQJHxXssQYtq4ruU-XI0rBLhrIAKsdNikJipzjbow4IJOsZzFO0TsSWT8t3p9Xr0EvMR6-iCKocRShFqG7QjO7BEkUJU6HuYTAqk7lBKm6irdOEFFKKS9E8kPaHa2QW0fM_JYuJ2nQXgwrnmFzk9pvplpqFEUfcAtARGIMxJMMYNhSuoLpDQ5q00jU2o0oPUWoVXy2xACinOFkoiBudMkMy5WuKTALalwwlnCjNS2mddRFRF4ByH9-MzM7CyBqelrSc5DaX8mXZt2dHJMxpPb_A9uApL7UUZ1wPv7F6focoIXKGBDnwlpJuBojlcmsbPaFKy-qeIqZIcDOYRRGRcJQF1dJtgENdgmm6FzWvQaaTSmgVPiAN2oCqsLKNtQH3ghSoVevI4SVPkdlvEQlt8IcdWKUnX59MCl0qX0k_WwFJg5cb-kauauD-rO8FueArVpR3vvF5V8POqiA52lkrbd5SUbu3GChVaeUGZwAYuqJwvbD9qPKOPBMhilCNshRnxFzp3lg9hLegUI8hlsaBJUoZeH2tccWhqbdmzulClm5mwAsK6kkxMMoyY0JkQip0VCaqXj6bWFs3xyZLHJ1-aBxnAIthv4WzZ6OdhBWQHFlMP7W_UXetqyWNd0NnnI8Nrr0TLaZnRt2JJtrvO7mKyygPquq_3Oy70VEPpNq1ILovtIAAeLY_gd2FFFIbBNPLN1x0gU5aGp24jXlI4uWJJK_CAES9iLh6y8ZLVmu6BaJ-j0e_Uj4H445SrOkV5o7C5brZ1AFao4QGkURX0lEqPSV050-PF5PgLnXD7uY5iN-Sy9CLBkB_5Uwf0Aku6hnyEkGY7hUwsS4Sbfkt53sYCTs-8mFBlmJj8GoBEclAFqllB18ji0AiJRiQERsFGPaAKUz4PJUv1XCi9ASyV3Pq0BwdFSjXW1lQvDwm9mUg0xDQqJOBorYT6NPgHSuEpWWURrcBYZEYIyhXYYsvNcHV0egdJlSLG4PhgyVtfNPHU4kgRNop_NiGlZU8GSCPIH2F_3K8Bl9Q7G-paVdLfYxQl8jOPDsi4CTzUkKGiCgzqpBRGURjJbyOdjgmfXfwZHe-hgBy1OszSkZ1emZTVXOWycu5QKBo2oK5OAewVHEhutOn4BlSCNHlbVUrrUgLXW1Cn_HsNv4bQ1RAvYcyx3U5Apo0OqIoM_3QdE3qMJdU_SsLUUw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/x"
     },
     {
       "name": "the old <author>:<kind>:<slot> form",
       "valid": false,
-      "uri": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw:bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha:x"
+      "uri": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw:bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa:x"
     },
     {
       "name": "the old ankh:// form, with a //",
       "valid": false,
-      "uri": "ankh://did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/x"
+      "uri": "ankh://did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/x"
     },
     {
       "name": "a did:web identity with a port and a path, which DIDs write without a /",
@@ -272,7 +272,7 @@
     {
       "name": "an address: three segments",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh"
     },
     {
       "name": "a signing key as the author",
@@ -287,7 +287,7 @@
     {
       "name": "after an address",
       "valid": false,
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidazxvbv6bhcbwpbefxtsonbksxdoymvsyzdnf7sz7mcfqs5snvlq"
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh/did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreidazxvbv6bhcbwpbefxtsonbksxdoymvsyzdnf7sz7mcfqs5snvlq"
     },
     {
       "name": "the id alone",
@@ -299,8 +299,8 @@
     {
       "name": "an address, with two relays",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=https://relay.example.com&relay=https://ankh.example.org",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=https://relay.example.com&relay=https://ankh.example.org",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [
         "https://relay.example.com",
         "https://ankh.example.org"
@@ -328,8 +328,8 @@
     {
       "name": "an address, with a parameter of a kind's own",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=https://relay.example.com&at=1m20s",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=https://relay.example.com&at=1m20s",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [
         "https://relay.example.com"
       ],
@@ -340,8 +340,8 @@
     {
       "name": "a relay, percent-encoded whole",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=https%3A%2F%2Frelay.example.com%3A8443",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=https%3A%2F%2Frelay.example.com%3A8443",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [
         "https://relay.example.com:8443"
       ],
@@ -350,8 +350,8 @@
     {
       "name": "relays that aren't https origins, which are ignored, and one given twice",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=https://d.example/ankh&relay=https://relay.example.com&relay=https://relay.example.com",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=http://a.example&relay=wss://b.example&relay=https://c.example/&relay=https://d.example/ankh&relay=https://relay.example.com&relay=https://relay.example.com",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [
         "https://relay.example.com"
       ],
@@ -360,8 +360,8 @@
     {
       "name": "five relays: the first four",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=https://r1.example&relay=https://r2.example&relay=https://r3.example&relay=https://r4.example&relay=https://r5.example",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=https://r1.example&relay=https://r2.example&relay=https://r3.example&relay=https://r4.example&relay=https://r5.example",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [
         "https://r1.example",
         "https://r2.example",
@@ -373,8 +373,8 @@
     {
       "name": "four relays that are ignored, which don't count towards the four",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=http://r1.example&relay=http://r2.example&relay=http://r3.example&relay=http://r4.example&relay=https://relay.example.com",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=http://r1.example&relay=http://r2.example&relay=http://r3.example&relay=http://r4.example&relay=https://relay.example.com",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [
         "https://relay.example.com"
       ],
@@ -383,8 +383,8 @@
     {
       "name": "a parameter nobody knows, given twice: the first",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?later=a%2Bb&later=c",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?later=a%2Bb&later=c",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [],
       "parameters": {
         "later": "a+b"
@@ -393,8 +393,8 @@
     {
       "name": "a fragment, which is ignored",
       "valid": true,
-      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh?relay=https://relay.example.com#top",
-      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh",
+      "link": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh?relay=https://relay.example.com#top",
+      "uri": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh",
       "relays": [
         "https://relay.example.com"
       ],
@@ -822,10 +822,10 @@
         "where": {
           "author": "did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw",
           "kind": "bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y",
-          "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha/why-ankh"
+          "slot": "ankh:did:key:uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw/bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa/why-ankh"
         }
       },
-      "target": "/query?q=%7B%22where%22%3A%7B%22author%22%3A%22did%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%22%2C%22kind%22%3A%22bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y%22%2C%22slot%22%3A%22ankh%3Adid%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha%2Fwhy-ankh%22%7D%7D"
+      "target": "/query?q=%7B%22where%22%3A%7B%22author%22%3A%22did%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%22%2C%22kind%22%3A%22bafkreihlv7ojwzkxqydciuuouqs7ukkcescbp7y2qp5p4nnjdezeltp44y%22%2C%22slot%22%3A%22ankh%3Adid%3Akey%3AuoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw%2Fbafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa%2Fwhy-ankh%22%7D%7D"
     },
     {
       "name": "non-ASCII text and a space",

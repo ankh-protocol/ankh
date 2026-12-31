@@ -2,13 +2,13 @@
 
 import { kindOf, type Definition } from '../kinds.ts';
 
-const TITLE = { type: 'string', max: 200, index: ['exact', 'prefix'] } as const;
+const TITLE = { type: 'string', max: 200, index: ['exact', 'autocomplete'] } as const;
 
 const NOTE_BODY = {
   type: 'object',
   fields: {
     content: { type: 'string', max: 2000, index: ['text'] },
-    title: { type: 'string', max: 200, index: ['exact', 'prefix'] },
+    title: { type: 'string', max: 200, index: ['exact', 'autocomplete'] },
     topics: { type: 'array', of: { type: 'string', max: 64 }, max: 32, unique: true, index: ['exact'] },
     count: { type: 'integer', index: ['exact', 'sort'] },
     levels: { type: 'array', of: { type: 'integer' }, max: 32, index: ['exact'] },

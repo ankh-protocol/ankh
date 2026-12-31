@@ -118,7 +118,7 @@ The exact definition, whose hash is the kind's id
   "body": {
     "type": "object",
     "fields": {
-      "name": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+      "name": { "type": "string", "min": 1, "max": 256, "index": ["autocomplete", "text"] },
       "emojis": {
         "type": "array",
         "of": {

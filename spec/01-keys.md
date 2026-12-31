@@ -164,7 +164,7 @@ signer ([12](12-signers.md)), an app, a bot or a server.
 
 - Each filter ≤ 1,024 bytes canonical, in `where` syntax
   ([08 §2](08-queries.md#2-filters)), decided from the record and its
-  definition alone: no `$text`, `$prefix`, subqueries, or `meta` but
+  definition alone: no `$text`, `$autocomplete`, subqueries, or `meta` but
   `meta.deletes`.
 - A record signed with the key is **valid only if a filter matches it.**
 

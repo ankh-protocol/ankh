@@ -963,7 +963,7 @@ forgotten slot would overwrite the default address.
 
 ### Kind definitions say how records are indexed
 
-**Each field may declare `exact`, `text` or `prefix`, and kinds declare
+**Each field may declare `exact`, `text` or `autocomplete`, and kinds declare
 `sort`** ([03 §7](../spec/03-definitions.md#7-indexes)).
 
 - If relays chose, queries wouldn't work everywhere. Indexing everything
@@ -971,7 +971,14 @@ forgotten slot would overwrite the default address.
 - Relays never scan for unindexed paths.
 - A sort must be declared, because only a kept order can be paged.
 
-Rejected: an `index` member on each record, and naming conventions.
+- **`autocomplete` says what it's for**: names and titles, as someone types them. It
+  goes by words, so `rou` finds *Haute Route*. How a whole string begins
+  needs no mode, as `exact` values are compared in order, and those that begin alike
+  are side by side.
+
+Rejected: an `index` member on each record; naming conventions; and `prefix` for
+`autocomplete`. Developers would take it for how the string begins, and look for
+`nostr:` with it, which by words also finds `https://nostr.com`.
 
 ### Patterns, but only safe ones
 

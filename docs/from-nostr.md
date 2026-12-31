@@ -283,7 +283,7 @@ One canonical URL form, so CDNs cache shared answers
 | `distinct:author` in `search`, on some relays | `distinct`, on every relay, also in a count ([08 §5.1](../spec/08-queries.md#51-one-of-each-author)) |
 | several filters | `$or` |
 | `until` paging | `next` → `after` |
-| (none) | `$all`, `$only`, `$nin`, `$ne`, `$not`, `$gt`, `$lt`, `$exists`, `$elemMatch`, `$prefix` |
+| (none) | `$all`, `$only`, `$nin`, `$ne`, `$not`, `$gt`, `$lt`, `$exists`, `$elemMatch`, `$autocomplete` |
 
 Every relay supports every operator
 ([07 §5](../spec/07-relays.md#5-what-every-relay-supports)).

@@ -243,7 +243,7 @@ VALUE_WORDS.type = Object.fromEntries(Object.entries(TYPE_WORDS).map(([n, [d]]) 
 const INDEX_WORDS = {
   exact: 'Finds records by the whole value.',
   text: 'Finds them by the words in it, with `$text`.',
-  prefix: 'Finds them by how its words start, with `$prefix`.',
+  autocomplete: 'Finds them by how its words start, with `$autocomplete`.',
   sort: 'Puts them in order by it.',
 };
 
@@ -419,7 +419,7 @@ const QUERIES: Record<string, Schema> = {
       '$exists?': say(bool, 'Is there (`true`), or isn’t (`false`).', '08 §2'),
       '$elemMatch?': say({ anyOf: [ref('operators'), ref('filter')] }, 'Is an array with one element that matches this.', '08 §2'),
       '$not?': say(ref('operators'), 'Doesn’t match these operators.', '08 §2'),
-      '$prefix?': say(str, 'Has a word that starts with this.', '08 §2'),
+      '$autocomplete?': say(str, 'Has a word that starts with this.', '08 §2'),
     }),
     description: 'What a value must be. All of them apply.',
     at: '08 §2',

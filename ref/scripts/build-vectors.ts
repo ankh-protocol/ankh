@@ -678,7 +678,7 @@ function kindVectors() {
     body: {
       type: 'object',
       fields: {
-        title: { type: 'string', max: 200, index: ['prefix', 'text'] },
+        title: { type: 'string', max: 200, index: ['autocomplete', 'text'] },
         region: { type: 'string', max: 64, index: ['exact'] },
         distanceM: { type: 'integer', index: ['exact', 'sort'] },
         elevationM: { type: 'array', of: { type: 'integer' } },
@@ -691,7 +691,7 @@ function kindVectors() {
     name: 'place',
     body: {
       type: 'object',
-      fields: { title: { type: 'string', max: 200, index: ['prefix', 'text'] }, geohash: { type: 'string', max: 12, index: ['exact', 'geo'] } },
+      fields: { title: { type: 'string', max: 200, index: ['autocomplete', 'text'] }, geohash: { type: 'string', max: 12, index: ['exact', 'geo'] } },
       required: ['geohash'],
     },
   };
@@ -1505,7 +1505,7 @@ function keyVectors() {
     { name: 'statements in the order the store took them, that of the key records in keys.json and then the valid records in records.json: meta.seq', query: { where: { kind: K.statement }, sort: { 'meta.seq': 1 } } },
     { name: 'sorted by a body path its kind indexes sort, the cheapest first; an offer with no price is left out', query: { where: { kind: K.offer }, sort: { 'body.price': 1 } } },
     { name: 'published in a window', query: { where: { kind: { $nin: [SIGNING_KEY_KIND] }, published: { $gte: at(150_000), $lt: at(390_000) } } } },
-    { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $prefix: 'hei' } } } },
+    { name: 'autocomplete on a profile name', query: { where: { kind: K.profile, 'body.name': { $autocomplete: 'hei' } } } },
     { name: 'topics that are there: an empty array is as if it were absent', query: { where: { 'body.topics': { $exists: true } } } },
     { name: 'a home feed: posts by the identities Heidi follows', query: { where: { kind: K.post, author: { $in: follows } } } },
     { name: 'posts by anyone but those Heidi mutes, asked by her: a mute\'s subject joined with the author', query: { where: { kind: K.post, author: { $nin: mutes } } }, as: id },

@@ -120,7 +120,7 @@ The exact definition, whose hash is the kind's id
   "body": {
     "type": "object",
     "fields": {
-      "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+      "title": { "type": "string", "min": 1, "max": 256, "index": ["autocomplete", "text"] },
       "summary": { "type": "string", "max": 1000, "index": ["text"] },
       "content": { "type": "string", "max": 1000000, "index": ["text"] },
       "image": { "type": "ref", "to": "image" },

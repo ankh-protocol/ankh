@@ -67,7 +67,7 @@ operators. This section, not MongoDB, defines the semantics.
 | `$exists` | present (`true`) / absent (`false`) |
 | `$elemMatch` | array with one element matching the filter |
 | `$not` | doesn't match the operators |
-| `$prefix` | has a word that starts so, or several in a row (§2.2) |
+| `$autocomplete` | has a word that starts so, or several in a row (§2.2) |
 
 `$and` and `$or` take arrays of filters, at top level and in
 `$elemMatch`. A condition on an array matches if any element does, but range
@@ -86,7 +86,7 @@ Example, follows at any work and strangers with 20 bits:
 ### 2.1 Unindexed paths
 
 A body-path condition is decided only where the kind
-indexes the path (`prefix` for `$prefix`, `exact` otherwise,
+indexes the path (`autocomplete` for `$autocomplete`, `exact` otherwise,
 [03 §7](03-definitions.md#7-indexes)); elsewhere it's **unknown**, like SQL
 `NULL` (three-valued `$and`, `$or`, `$not`). A record matches only
 when the filter is true, so neither `{"body.topics": "x"}` nor its `$ne`
@@ -112,7 +112,7 @@ before strings. Those by a relay's own field include only records with a value.
   `did:null:null` ([02 §6](02-records.md#6-records-by-nobody)).
 - `$all` and `$only` on single-valued members (`id`, `author`, `kind`, `slot`…): `invalid`.
 - An array with nothing in it is absent: `{"$exists": false}`, `$ne` and `$nin` match it.
-- `$prefix` takes one word or more. A string matches if it has them in a row, the
+- `$autocomplete` takes one word or more. A string matches if it has them in a row, the
   last perhaps only started: `haute rou` finds *The Haute Route*, `haut route`
   doesn't. Case, and what's between words, don't matter, so `acme/to` finds
   `acme/tools`. As with `$text` (§3), what a word is, is the relay's.
@@ -634,12 +634,12 @@ at its top level:
 
 What each kind's definition says ([03 §7](03-definitions.md#7-indexes)), every
 envelope member but `sig` and `work`, `meta.uri` and `meta.deletes`. A
-relay MUST support every mode (`exact`, `text`, `prefix`, `sort`). If a
+relay MUST support every mode (`exact`, `text`, `autocomplete`, `sort`). If a
 record's definition has a mode it doesn't know, it takes the record, and its
 answer ([07 §2](07-relays.md#2-publishing-records)) lists what it skips, by path:
 
 ```json published
-{ "id": "bafkreiccc3…", "unindexed": { "body.title": ["prefix"] } }
+{ "id": "bafkreiccc3…", "unindexed": { "body.title": ["autocomplete"] } }
 ```
 
 A relay MAY refuse (`422 unsupported`, with a `message`) only queries beyond

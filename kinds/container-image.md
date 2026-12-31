@@ -192,7 +192,7 @@ The exact definition, whose hash is the kind's id
   "body": {
     "type": "object",
     "fields": {
-      "name": { "type": "string", "max": 128, "pattern": "[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*", "index": ["exact", "prefix"] },
+      "name": { "type": "string", "max": 128, "pattern": "[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*", "index": ["exact", "autocomplete"] },
       "tag": { "type": "string", "max": 128, "pattern": "[A-Za-z0-9_][A-Za-z0-9_.\\-]*", "index": ["exact"] },
       "manifest": {
         "type": "object",

@@ -498,7 +498,7 @@ holds `{ "variant": "poll", "options": ["tea", "coffee"] }`.
 ```
 
 A query's `where` ([08 §2](08-queries.md#2-filters)) on one record by itself,
-so without `$text`, `$prefix`, subqueries, or `meta` but `meta.deletes`. It's
+so without `$text`, `$autocomplete`, subqueries, or `meta` but `meta.deletes`. It's
 decided from the record and its definition alone, indexed or not. `max` is its
 canonical size in bytes. Key records use it to limit keys
 ([01 §4.1](01-keys.md#41-limited-keys)), and relays to say what they take
@@ -649,7 +649,7 @@ only what `index` marks. A query on anything else in the body finds nothing
 | --- | --- | --- |
 | `exact` (§7.1) | `string`, `integer`, `boolean`, `timestamp`, `identity`, `id`, `address`, `cid`, `key`, `url`, and arrays of them | `$eq`, `$ne`, `$in`, `$nin`, `$all`, `$only`, ranges, `$exists`, joins ([08 §2](08-queries.md#2-filters)) |
 | `text` (§7.2) | strings, and arrays of them | `$text` |
-| `prefix` (§7.3) | strings, and arrays of them | `$prefix` |
+| `autocomplete` (§7.3) | strings, and arrays of them | `$autocomplete` |
 | `sort` (§7.4) | one `exact` type but `boolean`, on a path through no array | `sort` |
 
 A kind with all four:
@@ -661,7 +661,7 @@ A kind with all four:
   "body": {
     "type": "object",
     "fields": {
-      "title": { "type": "string", "max": 200, "index": ["prefix", "text"] },
+      "title": { "type": "string", "max": 200, "index": ["autocomplete", "text"] },
       "region": { "type": "string", "max": 64, "index": ["exact"] },
       "distanceM": { "type": "integer", "index": ["exact", "sort"] },
       "elevationM": { "type": "array", "of": { "type": "integer" } },
@@ -687,11 +687,12 @@ array matches if any of its elements does ([08 §2](08-queries.md#2-filters)).
 `{ "$text": "ridge -glacier" }` searches all of a record's `text` fields at once
 ([08 §3](08-queries.md#3-full-text)).
 
-### 7.3 `prefix`
+### 7.3 `autocomplete`
 
-`{ "body.title": { "$prefix": "hau" } }` finds *Haute Route*, and so
-does `haute rou` ([08 §2.2](08-queries.md#22-values)). For finding things as someone
-types.
+`{ "body.title": { "$autocomplete": "hau" } }` finds *Haute Route*, and so
+do `rou` and `haute rou` ([08 §2.2](08-queries.md#22-values)). For finding things as
+someone types. It goes by words, in any case, so it isn't for how a whole string
+begins, such as a URI: that's a range on an `exact` path.
 
 ### 7.4 `sort`
 
@@ -708,7 +709,7 @@ back ([08 §2.1](08-queries.md#21-unindexed-paths)).
 
 ### 7.6 Limits
 
-≤ 32 indexed paths in a definition, or it's invalid. ≤ 256 `exact` or `prefix`
+≤ 32 indexed paths in a definition, or it's invalid. ≤ 256 `exact` or `autocomplete`
 values in a record, or it's invalid: each path's distinct values, added up over
 all paths.
 

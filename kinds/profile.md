@@ -148,7 +148,7 @@ The exact definition, whose hash is the kind's id
   "body": {
     "type": "object",
     "fields": {
-      "name": { "type": "string", "min": 1, "max": 64, "index": ["prefix", "text"] },
+      "name": { "type": "string", "min": 1, "max": 64, "index": ["autocomplete", "text"] },
       "avatar": { "type": "ref", "to": "avatar" },
       "banner": { "type": "ref", "to": "image" },
       "content": { "type": "string", "max": 10000, "index": ["text"] },

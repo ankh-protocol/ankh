@@ -144,7 +144,7 @@ export const DEFINITIONS = {
     body: {
       type: 'object',
       fields: {
-        title: { type: 'string', max: 200, index: ['prefix', 'text'] },
+        title: { type: 'string', max: 200, index: ['autocomplete', 'text'] },
         image: {
           type: 'object',
           fields: {

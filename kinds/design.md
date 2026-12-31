@@ -89,7 +89,7 @@ Reusing one overwrites a record
 
 - `exact`: `mentions`, `topics`, `labels`, and every URI queries follow (`parent`,
   `ancestors`, `quote`, `subject`…). Never `refs`.
-- `prefix` + `text`: names, titles. `text`: `content`, `summary`.
+- `autocomplete` + `text`: names, titles. `text`: `content`, `summary`.
 - `exact` what people filter by (`topics`, `amount`); add `sort` for
   what they sort by. Nothing else: indexes cost every relay and can't change
   without a new kind.

@@ -316,7 +316,7 @@ The exact definition, whose hash is the kind's id
         "required": ["cid", "size"]
       },
       "mirrors": { "type": "array", "of": { "type": "string", "max": 2048, "pattern": "https://[a-z0-9.\\-]+(:[0-9]+)?/[!$-z|~]*\\{(cid|sha256)\\}[!$-z|~]*" }, "min": 1, "max": 8, "unique": true },
-      "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+      "title": { "type": "string", "min": 1, "max": 256, "index": ["autocomplete", "text"] },
       "summary": { "type": "string", "max": 1000, "index": ["text"] },
       "icon": { "type": "ref", "to": "avatar" },
       "source": { "type": "url", "max": 2048 },

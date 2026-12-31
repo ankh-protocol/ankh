@@ -23,7 +23,7 @@ const TAGS: Definition = {
     type: 'object',
     fields: {
       tags: { type: 'array', of: { type: 'string' }, index: ['exact'] },
-      names: { type: 'array', of: { type: 'string' }, index: ['prefix'] },
+      names: { type: 'array', of: { type: 'string' }, index: ['autocomplete'] },
       content: { type: 'string', index: ['text'] },
     },
   },
@@ -336,13 +336,13 @@ test('strings and slots match their patterns, whole', () => {
   assert.match(reason(ticket('ANKH-42', { title: 'x', labels: ['ok', 'Not-ok'] })), /body.labels\[1\]: must match/);
 });
 
-test('a record indexes at most 256 values exact or prefix, each distinct value at a path once', () => {
+test('a record indexes at most 256 values exact or autocomplete, each distinct value at a path once', () => {
   const ok = (body: Body) => check(record(dave, { kind: kindOf(TAGS), body }));
   const values = (n: number, p = 't') => Array.from({ length: n }, (_, i) => `${p}${i}`);
   assert.equal(ok({ tags: values(256), content: 'x '.repeat(5_000) }).valid, true, 'text doesn\'t count toward the limit');
   assert.match(reason(ok({ tags: values(257) })), /more than 256 values/);
   assert.equal(ok({ tags: [...values(256), 't0', 't1'] }).valid, true, 'a repeated value counts once');
-  assert.match(reason(ok({ tags: values(200), names: values(57, 'n') })), /more than 256/, 'prefix counts too');
+  assert.match(reason(ok({ tags: values(200), names: values(57, 'n') })), /more than 256/, 'autocomplete counts too');
   assert.match(reason(ok({ tags: values(200), names: values(57) })), /more than 256/, 'the same value at two paths counts twice');
 });
 

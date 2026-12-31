@@ -94,11 +94,11 @@ export interface Definition {
 }
 
 /** The modes 03 §7 defines. Definitions may name others, which stores leave out (08 §13). */
-export const INDEX_MODES = ['exact', 'text', 'prefix', 'sort'] as const;
+export const INDEX_MODES = ['exact', 'text', 'autocomplete', 'sort'] as const;
 export type IndexMode = (typeof INDEX_MODES)[number];
 /** 03 §7.6: the most paths a definition indexes. */
 export const MAX_INDEX_PATHS = 32;
-/** 03 §7.6: the most values a record indexes `exact` or `prefix`. */
+/** 03 §7.6: the most values a record indexes `exact` or `autocomplete`. */
 export const MAX_INDEXED_VALUES = 256;
 /** 02 §3: member names in a body. */
 export const FIELD_NAME = /^[a-z][a-zA-Z0-9]{0,63}$/;
@@ -453,7 +453,7 @@ export const SITE_DEFINITION: Definition = {
         required: ['cid', 'size'],
       },
       mirrors: { type: 'array', of: { type: 'string', max: 2048, pattern: MIRROR_PATTERN }, min: 1, max: 8, unique: true },
-      title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      title: { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] },
       summary: { type: 'string', max: 1000, index: ['text'] },
       icon: { type: 'ref', to: 'avatar' },
       source: { type: 'url', max: 2048 },
@@ -606,7 +606,7 @@ export const PROFILE_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      name: { type: 'string', min: 1, max: 64, index: ['prefix', 'text'] },
+      name: { type: 'string', min: 1, max: 64, index: ['autocomplete', 'text'] },
       avatar: { type: 'ref', to: 'avatar' },
       banner: { type: 'ref', to: 'image' },
       content: { type: 'string', max: 10000, index: ['text'] },
@@ -637,7 +637,7 @@ export const APP_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      name: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      name: { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] },
       summary: { type: 'string', max: 1000, index: ['text'] },
       content: { type: 'string', max: 100000, index: ['text'] },
       icon: { type: 'ref', to: 'avatar' },
@@ -875,7 +875,7 @@ export const ARTICLE_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
+      title: { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] },
       summary: { type: 'string', max: 1000, index: ['text'] },
       content: { type: 'string', max: 1000000, index: ['text'] },
       image: { type: 'ref', to: 'image' },
@@ -978,7 +978,7 @@ export const DRAFT_DEFINITION: Definition = {
 };
 
 /** kinds/fields.md: the title of a work, and a sentence or two about it. */
-const TITLE: Type = { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] };
+const TITLE: Type = { type: 'string', min: 1, max: 256, index: ['autocomplete', 'text'] };
 const SUMMARY: Type = { type: 'string', max: 1000, index: ['text'] };
 /** kinds/topic-follow.md: a topic its author wants to read about, known to them and their relays. Its slot is random, as deletions show it. */
 export const TOPIC_FOLLOW_DEFINITION: Definition = {
@@ -1171,7 +1171,7 @@ export const CONTAINER_IMAGE_DEFINITION: Definition = {
   body: {
     type: 'object',
     fields: {
-      name: { type: 'string', max: MAX_IMAGE_NAME, pattern: IMAGE_NAME_PATTERN, index: ['exact', 'prefix'] },
+      name: { type: 'string', max: MAX_IMAGE_NAME, pattern: IMAGE_NAME_PATTERN, index: ['exact', 'autocomplete'] },
       tag: { type: 'string', max: MAX_IMAGE_TAG, pattern: IMAGE_TAG_PATTERN, index: ['exact'] },
       manifest: {
         type: 'object',
@@ -1623,7 +1623,7 @@ function modeProblem(t: Type, mode: string, single: boolean): string | undefined
   const elem = t.type === 'array' ? t.of!.type : t.type;
   const scalar = SCALARS.has(elem) && (t.type !== 'array' || SCALARS.has(t.of!.type));
   if (mode === 'exact') return scalar ? undefined : `exact indexes ${[...SCALARS].join(', ')} and arrays of them`;
-  if (mode === 'text' || mode === 'prefix') return elem === 'string' ? undefined : `${mode} indexes strings and arrays of strings`;
+  if (mode === 'text' || mode === 'autocomplete') return elem === 'string' ? undefined : `${mode} indexes strings and arrays of strings`;
   if (mode === 'sort') {
     if (!SORTABLE.has(t.type)) return `sort indexes one value of ${[...SORTABLE].join(', ')}, not ${a(t.type)}`;
     return single ? undefined : 'sort indexes a path with one value, not one through an array';

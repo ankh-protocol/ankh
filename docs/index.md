@@ -133,7 +133,7 @@ What a type takes besides `type` ([03 §5](../spec/03-definitions.md#5-types)).
 | `deletes` | Publishing the record deletes what this names | [03 §6.2](../spec/03-definitions.md#62-deletes) |
 | `fields` | An object's members | [03 §5.13](../spec/03-definitions.md#513-object) |
 | `from` | What a slot is made from | [03 §3.2](../spec/03-definitions.md#32-slot) |
-| `index` | How relays index it: `exact`, `text`, `prefix`, `sort` | [03 §7](../spec/03-definitions.md#7-indexes) |
+| `index` | How relays index it: `exact`, `text`, `autocomplete`, `sort` | [03 §7](../spec/03-definitions.md#7-indexes) |
 | `key` | Where the name of the key that opens it is | [03 §5.19](../spec/03-definitions.md#519-encrypted) |
 | `kind` | Where the kind of the sealed record is | [03 §5.20](../spec/03-definitions.md#520-sealed) |
 | `max` | The most, or the longest | [03 §5](../spec/03-definitions.md#5-types) |
@@ -172,6 +172,7 @@ In filters ([08 §2](../spec/08-queries.md#2-filters)).
 | --- | --- | --- |
 | `$all` | Has every value | [08 §2](../spec/08-queries.md#2-filters) |
 | `$and` | Matches every filter | [08 §2](../spec/08-queries.md#2-filters) |
+| `$autocomplete` | Has a word that starts so | [08 §2](../spec/08-queries.md#2-filters) |
 | `$elemMatch` | One element matches the filter | [08 §2](../spec/08-queries.md#2-filters) |
 | `$eq` | Equals | [08 §2](../spec/08-queries.md#2-filters) |
 | `$exists` | Is there, or isn't | [08 §2](../spec/08-queries.md#2-filters) |
@@ -186,7 +187,6 @@ In filters ([08 §2](../spec/08-queries.md#2-filters)).
 | `$not` | Doesn't match the operators | [08 §2](../spec/08-queries.md#2-filters) |
 | `$only` | Has values, all among several | [08 §2](../spec/08-queries.md#2-filters) |
 | `$or` | Matches one of the filters | [08 §2](../spec/08-queries.md#2-filters) |
-| `$prefix` | Has a word that starts so | [08 §2](../spec/08-queries.md#2-filters) |
 | `$select` | Which values a subquery or include takes | [08 §8](../spec/08-queries.md#8-joins), [08 §9](../spec/08-queries.md#9-includes) |
 | `$text` | Full text search | [08 §3](../spec/08-queries.md#3-full-text) |
 

@@ -10,8 +10,8 @@ Use these names, types and indexes for these meanings, and not for others:
 | Field | Type | Index | Meaning |
 | --- | --- | --- | --- |
 | `content` | `string` | `text` | Main text. Plain, unless its kind says [Markdown](#markdown). |
-| `title` | `string` | `prefix`, `text` | Title of a work. Always plain. |
-| `name` | `string` | `prefix`, `text` | Name of a person, group or thing; a file's, with its extension ([Media and emoji](media.md)). |
+| `title` | `string` | `autocomplete`, `text` | Title of a work. Always plain. |
+| `name` | `string` | `autocomplete`, `text` | Name of a person, group or thing; a file's, with its extension ([Media and emoji](media.md)). |
 | `summary` | `string` | `text` | A sentence or two about it. Always plain. |
 | `mentions` | `array` of URI, `unique` | `exact` | People named, by URI ([Mentions](#mentions)); clients notify them. |
 | `facets` | `array` of facets ([Facets](#facets)) | | Mentions, links, topics, custom emoji and styles in `content`, by code points. |
@@ -35,7 +35,7 @@ Typical constraints, `image` being the type in [Media and emoji](media.md):
 ```json type.fields
 {
   "content": { "type": "string", "max": 100000, "index": ["text"] },
-  "title": { "type": "string", "min": 1, "max": 256, "index": ["prefix", "text"] },
+  "title": { "type": "string", "min": 1, "max": 256, "index": ["autocomplete", "text"] },
   "mentions": { "type": "array", "of": { "type": "url", "max": 2048 }, "max": 128, "unique": true, "index": ["exact"] },
   "topics": { "type": "array", "of": { "type": "string", "max": 64, "pattern": "[\\p{Ll}\\p{Lm}\\p{Lo}\\p{M}\\p{N}_\u00b7\u05be\u05f3\u05f4\u0f0b\u0f0c\u200c\u200d\u3003\u301c\u309b\u309c\u30a0\u30fb\ua67e\uff5e]+" }, "max": 32, "unique": true, "index": ["exact"] },
   "parent": { "type": "url", "max": 2048, "index": ["exact"] },

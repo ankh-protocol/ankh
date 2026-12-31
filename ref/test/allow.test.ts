@@ -112,10 +112,10 @@ test('a key can be limited to records that name one client (02 §2.9)', () => {
   assert.equal(by(formatAddress(app.identity, K.essay, 'torch')), false);
 });
 
-test('allow is 1 to 8 filters on one record: no $text, $prefix or subqueries, each at most 1,024 bytes', () => {
+test('allow is 1 to 8 filters on one record: no $text, $autocomplete or subqueries, each at most 1,024 bytes', () => {
   assert.doesNotThrow(withAllow([{ kind: K.note, expires: { $exists: false } }]));
   assert.throws(withAllow([{ $text: 'chess' }]), /no \$text/);
-  assert.throws(withAllow([{ 'body.topics': { $prefix: 'che' } }]), /no \$prefix/);
+  assert.throws(withAllow([{ 'body.topics': { $autocomplete: 'che' } }]), /no \$autocomplete/);
   assert.throws(withAllow([{ author: { $in: { $from: { kind: K.follow }, $select: 'body.subject' } } }]), /no subqueries/);
   assert.throws(withAllow([{ 'body.topics': { $regex: 'c' } }]), /unknown operator/);
   assert.throws(withAllow([{ topics: 'chess' }]), /unknown field/);

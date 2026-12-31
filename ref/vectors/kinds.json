@@ -568,7 +568,7 @@
               "min": 1,
               "max": 64,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -673,10 +673,10 @@
           }
         }
       },
-      "id": "bafkreiar3kwfmicuhiezfx4dprzzu7c6wfaginbvw22jewtxog3kdbgmdm",
+      "id": "bafkreidp3hzn7l7flii6hdspdtkxhbbu4yritvtajgcdmtxpr56zd6pvv4",
       "indexes": {
         "body.name": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.content": [
@@ -1760,7 +1760,7 @@
               "min": 1,
               "max": 256,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -2149,10 +2149,10 @@
           ]
         }
       },
-      "id": "bafkreibc6qwivcfl25jqic3ry6jg2knkm3ryrwln3feorej3qmsacupjpe",
+      "id": "bafkreiazvd2zwkcfvugd3hudv5kmccncwnonsaf7hzatj63j4i4nbbxn3a",
       "indexes": {
         "body.title": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.summary": [
@@ -3520,7 +3520,7 @@
               "min": 1,
               "max": 256,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -3653,10 +3653,10 @@
           ]
         }
       },
-      "id": "bafkreib5wn3aza5g3xdoswku26t7xlmpdjpmsnyrhhmyugab3ypvmlc5nu",
+      "id": "bafkreidthqy3wzkylfa33xgjb647z4shqlodvcijbgmzxttosr6qxpovti",
       "indexes": {
         "body.name": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.emojis.cid": [
@@ -5596,7 +5596,7 @@
               "min": 1,
               "max": 256,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -5748,10 +5748,10 @@
           ]
         }
       },
-      "id": "bafkreidaoviidnocj4hecpodmleedtx6himf7lfxdfhontmlzx2jebboly",
+      "id": "bafkreiaahep4i52xgbrebnbvvdunkufigi7fx7e6baz5c75csdgiz5vt6u",
       "indexes": {
         "body.name": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.summary": [
@@ -6083,7 +6083,7 @@
               "min": 1,
               "max": 256,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -6116,13 +6116,13 @@
           ]
         }
       },
-      "id": "bafkreigmqg3m5564vu7lftcobbdflow2dwul3qgygl2rszctt7vocbx5bq",
+      "id": "bafkreiaxforb7t4zmzlichdnv5ixkb2hl2ldfq76fdcxba47towfurocf4",
       "indexes": {
         "body.manifest.cid": [
           "exact"
         ],
         "body.title": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.summary": [
@@ -6153,7 +6153,7 @@
               "pattern": "[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*",
               "index": [
                 "exact",
-                "prefix"
+                "autocomplete"
               ]
             },
             "tag": {
@@ -6223,11 +6223,11 @@
           ]
         }
       },
-      "id": "bafkreifbolvqgbmhunyjxart27hgndlw5dhosbhhbnzarys5qziwcqb4n4",
+      "id": "bafkreicskx3e7ayyi65ytw6yfdhfgdlq5f4pkquq4iqayfmwfy2rwfiz6y",
       "indexes": {
         "body.name": [
           "exact",
-          "prefix"
+          "autocomplete"
         ],
         "body.tag": [
           "exact"
@@ -6331,7 +6331,7 @@
               "type": "string",
               "max": 200,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -6367,10 +6367,10 @@
           ]
         }
       },
-      "id": "bafkreifx2zzqexbecyyo4eokrp5ifyh3cspqgdoexexflfej3s6uq23fdi",
+      "id": "bafkreievk2xzehe5547bhydz5sbkyvrr7xwdkj6yyoy6igfpclliotpz3a",
       "indexes": {
         "body.title": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.region": [
@@ -6396,7 +6396,7 @@
               "type": "string",
               "max": 200,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -6414,10 +6414,10 @@
           ]
         }
       },
-      "id": "bafkreie7jqsvvjhsn5r5ln6fvr6vth66sm67j3epcwsvrymtof734uethu",
+      "id": "bafkreidvkzhzieb6c5gf2iybemdtazbkwlckq4dfeqpojniomjkjg5ao3q",
       "indexes": {
         "body.title": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.geohash": [
@@ -7237,7 +7237,7 @@
               "type": "string",
               "max": 200,
               "index": [
-                "prefix",
+                "autocomplete",
                 "text"
               ]
             },
@@ -7312,10 +7312,10 @@
           }
         }
       },
-      "id": "bafkreicqgxlwfvj33xivjzvygk2i4hxdnzpy6wrywzmbuf5deycehzgbha",
+      "id": "bafkreigcjtgiwbzu3ltrbt5i3f24rumb55lya2cfxnjb7je2zi4xm5ipfa",
       "indexes": {
         "body.title": [
-          "prefix",
+          "autocomplete",
           "text"
         ],
         "body.image.url": [

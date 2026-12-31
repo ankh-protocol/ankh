@@ -171,18 +171,18 @@ test('modes the store doesn\'t support are left out of a kind\'s indexes, and th
   const s = storeWith(T0 + 1_000_000, [erin], { indexModes: ['exact', 'text'] });
   const place: Definition = {
     name: 'place',
-    body: { type: 'object', fields: { title: { type: 'string', index: ['prefix', 'text'] }, region: { type: 'string', index: ['exact', 'geo'] } } },
+    body: { type: 'object', fields: { title: { type: 'string', index: ['autocomplete', 'text'] }, region: { type: 'string', index: ['exact', 'geo'] } } },
   };
   // geo is a mode no document defines yet: the definition is valid, and the store leaves it out too.
-  const unindexed = { 'body.title': ['prefix'], 'body.region': ['geo'] };
+  const unindexed = { 'body.title': ['autocomplete'], 'body.region': ['geo'] };
   const cafe = ev({ kind: kindOf(place), body: { title: 'Café on the corner', region: 'u4pruy' } });
   const answer = () => publishResponse(cafe.id, s.receive({ record: cafe, definitions: [place] }));
   assert.deepEqual(answer(), { status: 201, body: { id: cafe.id, unindexed } });
   assert.deepEqual(answer(), { status: 200, body: { id: cafe.id, duplicate: true, unindexed } });
-  // What it does support is indexed; a $prefix is never decided.
+  // What it does support is indexed; a $autocomplete is never decided.
   assert.deepEqual(s.query({ where: { 'body.region': 'u4pruy' } }).map((x) => x.id), [cafe.id]);
   assert.deepEqual(s.query({ where: { $text: 'corner' } }).map((x) => x.id), [cafe.id]);
-  assert.deepEqual(s.query({ where: { 'body.title': { $prefix: 'caf' } } }), []);
+  assert.deepEqual(s.query({ where: { 'body.title': { $autocomplete: 'caf' } } }), []);
 });
 
 test('regular records are named by their ids, with no versions', () => {
