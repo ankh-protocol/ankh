@@ -229,7 +229,7 @@ export const DEFINITIONS = {
       required: ['app', 'version', 'files'],
     },
   },
-  /** Whom someone follows, known to them and their relays alone: a random slot, and one reader (kinds/design.md#private-data). */
+  /** Whom someone follows, known to them and their relays alone: a random slot, and one reader (docs/design.md#private-data). */
   watch: {
     name: 'watch',
     slot: { type: 'string', min: 1, max: 128 },

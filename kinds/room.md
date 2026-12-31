@@ -146,7 +146,7 @@ without someone, start one with those who should be in it.
   where it is. Whoever is new can't read it.
 - If there was one of the same people before, it goes on there.
 - **To leave**, the user's client stops reading, and remembers that
-  ([Private data](design.md#private-data)). Others aren't told, unless the user
+  ([Private data](../docs/design.md#private-data)). Others aren't told, unless the user
   tells them. They can go on writing where the user has the secret, or start one
   without them.
 - Whoever won't stop renaming a group, or fills it with junk, is left out the same

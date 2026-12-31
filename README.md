@@ -133,7 +133,7 @@ What social apps are made of, each defined on a page of its own in
 [room](kinds/room.md) ·
 [message](kinds/message.md) ·
 [and more](kinds/README.md).
-[Designing a kind](kinds/design.md) says how to make your own.
+[Designing a kind](docs/design.md) says how to make your own.
 
 ### Guides
 
@@ -141,8 +141,10 @@ What social apps are made of, each defined on a page of its own in
 | --- | --- |
 | [A post, end to end](docs/walkthrough.md) | One post from its definition to its deletion |
 | [Coming from Nostr](docs/from-nostr.md) | Ankh in the words of Nostr |
+| [Feeds and notifications](docs/feeds.md) | Showing what people post, from one relay or several, and telling someone of it |
 | [Direct messages](docs/messages.md) | Private conversations in an app, from finding them to sending |
-| [Several relays](docs/several-relays.md) | Reading from several relays as fast as from one, syncing, and using less data |
+| [Syncing](docs/syncing.md) | Keeping a copy in step, on a device or another relay |
+| [Designing a kind](docs/design.md) | How to make a kind of your own that works with others |
 | [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |
 | [Index](docs/index.md) | Where each member of a record or definition, operator, error and limit is defined |
 | [To do](docs/todo.md) | What's still open |
@@ -152,7 +154,7 @@ What social apps are made of, each defined on a page of its own in
 | | |
 | --- | --- |
 | [`spec/`](spec/) | The specification |
-| [`kinds/`](kinds/) | The first kinds, and how to make others |
+| [`kinds/`](kinds/) | The first kinds |
 | [`docs/`](docs/) | The guides |
 | [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
 | [`relay/`](relay/) | A relay, for records, files or both: `ref/`'s rules over HTTP, in SQLite |

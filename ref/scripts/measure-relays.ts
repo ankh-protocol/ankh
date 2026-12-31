@@ -1,4 +1,4 @@
-// Simulates ways of reading a feed from several relays (docs/several-relays.md):
+// Simulates ways of reading a feed from several relays (docs/feeds.md):
 // how soon posts are on the screen, their signatures checked, and what it takes
 // to download.
 //

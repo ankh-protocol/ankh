@@ -209,7 +209,7 @@ test('subqueries follow what is published: those followed meanwhile are heard of
   }
 });
 
-test('who and what is muted isn\'t pushed, until the mute expires (kinds/feeds.md#notifications)', async () => {
+test('who and what is muted isn\'t pushed, until the mute expires (docs/feeds.md#notifications)', async () => {
   const r = await start();
   const service = await pushService();
   try {

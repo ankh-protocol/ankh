@@ -1,5 +1,5 @@
 // Measures what a page of a feed costs a client, by how much of it it asks for,
-// and what asking a second relay for ids alone does (docs/several-relays.md).
+// and what asking a second relay for ids alone does (docs/feeds.md).
 //
 //   node scripts/measure-reading.ts
 

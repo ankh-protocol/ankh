@@ -38,13 +38,15 @@ invalid) is part of the design, and worth getting right now.
 | Path | |
 | --- | --- |
 | `spec/` | The specification, 01 to 14: the protocol alone. It's the authority: where code disagrees with it, one of them is a bug. `README.md` is its overview, and lists the chapters. |
-| `kinds/` | The kinds, a page each, the protocol's own too, and how to design others. `README.md` lists them all. |
+| `kinds/` | The kinds, a page each, the protocol's own too, and what many have in common. `README.md` lists them all. |
 | `docs/walkthrough.md` | One post from definition to deletion, for those new to it |
 | `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
 | `docs/messages.md` | How to add direct messages to an app |
-| `docs/several-relays.md` | How to read from several relays fast, and sync apps and relays |
+| `docs/feeds.md` | How to show a feed, from one relay or several, and what to notify someone of |
+| `docs/syncing.md` | How to keep a copy in step, on a device or another relay |
+| `docs/design.md` | How to design a kind |
 | `docs/todo.md` | What's open, and only that |
 | `scripts/` | What runs the checks |
 | `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
@@ -133,8 +135,8 @@ Numbers in the text come from these. Run them again if what they measure changed
 
 | | Measures |
 | --- | --- |
-| `npm run measure:reading` in `ref/` | What a page of a feed costs ([Several relays](docs/several-relays.md)) |
-| `npm run measure:relays` in `ref/` | Ways of reading from several relays, simulated ([Several relays](docs/several-relays.md#what-it-costs)) |
+| `npm run measure:reading` in `ref/` | What a page of a feed costs ([Feeds and notifications](docs/feeds.md)) |
+| `npm run measure:relays` in `ref/` | Ways of reading from several relays, simulated ([Feeds and notifications](docs/feeds.md#a-few-whole-and-the-ids-of-the-page)) |
 | `npm run measure:sync` in `ref/` | Following and comparing ([Relays compare by ranges of time](docs/rationale.md#relays-compare-by-ranges-of-time)) |
 | `npm run measure:federation` in `relay/` | What following many authors costs a relay |
 | `npm run measure:federation` in `ref/` | Homes that follow for their users, simulated, from those costs ([Homes follow for their users](docs/rationale.md#homes-follow-for-their-users)) |

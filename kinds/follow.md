@@ -50,14 +50,14 @@ Someone on the fediverse, whose URI looks like any web page's:
   ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)). When those change, the
   follow needn't: the old homes say where they went.
 - **It's public.** A topic, which has no URI, or someone followed in private is for another
-  kind ([Private data](design.md#private-data)).
+  kind ([Private data](../docs/design.md#private-data)).
 - What else an app keeps of someone followed, such as a name of one's own for
   them, or whether to show their reposts, is
-  [Private data](design.md#private-data).
+  [Private data](../docs/design.md#private-data).
 
 ## Reading
 
-- A relay's feed has only what is on Ankh ([A home feed](feeds.md#a-home-feed)).
+- A relay's feed has only what is on Ankh ([A home feed](../docs/feeds.md#a-home-feed)).
   The rest, a client gets by each one's protocol, and MAY show in the same feed.
 - A client SHOULD list follows by a protocol it doesn't know, or that don't say
   which, as links, and MUST NOT delete them for that.
@@ -85,7 +85,7 @@ the one after `:`. So a range from one to the other has all that begins so:
 | On Nostr | `{"$gte": "nostr:", "$lt": "nostr;"}` |
 | On the fediverse, blogs and web pages | `{"$gte": "https:", "$lt": "https;"}`, which `refs` tells apart |
 
-A feed's subquery SHOULD have the first ([A home feed](feeds.md#a-home-feed)).
+A feed's subquery SHOULD have the first ([A home feed](../docs/feeds.md#a-home-feed)).
 
 ## Definition
 

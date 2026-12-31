@@ -54,7 +54,7 @@ export const TOOLS: Tool[] = [
     title: 'Name a kind',
     sign: 'V10',
     about: 'Write a definition, see whether it’s valid, and get the hash that is its name for ever.',
-    rules: [['Kind definitions', '/spec/03-definitions/'], ['Designing a kind', '/kinds/design/']],
+    rules: [['Kind definitions', '/spec/03-definitions/'], ['Designing a kind', '/guides/design/']],
   },
   {
     slug: 'relay',

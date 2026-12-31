@@ -7,17 +7,17 @@ of it; the kinds defined here follow it. How definitions are written is in
 
 In short:
 
-1. Look for a kind that does it already, [here](README.md) or [by others](README.md#kinds-by-others). Two kinds for one thing
+1. Look for a kind that does it already, [here](../kinds/README.md) or [by others](../kinds/README.md#kinds-by-others). Two kinds for one thing
    split its readers.
 2. Decide what each author can have only one of. That's the slot
    ([below](#storage-and-slots)).
-3. Use the [Shared fields](fields.md) for what they mean, and
-   [Media and emoji](media.md) for files.
+3. Use the [Shared fields](../kinds/fields.md) for what they mean, and
+   [Media and emoji](../kinds/media.md) for files.
 4. Say what it's of by the kind, not by a field in it. A kind for anything, with a `type` in each
    record, leaves relays nothing to check, and signers nothing to ask about.
 5. Index what people will ask for, and nothing else ([below](#indexes)).
 6. Say what it's for and what its fields mean, on a page with its definition,
-   as [Post](post.md) is.
+   as [Post](../kinds/post.md) is.
 
 ## Names
 
@@ -51,13 +51,13 @@ In short:
   ([02 §5.2](../spec/02-records.md#52-referring-to-things)): a record's `ankh:`
   URI, or a web page's, a Nostr event's, a book's. What else the record knows
   of a URI (the version seen, relay hints, a preview) goes in `refs`
-  ([References](fields.md#references)).
+  ([References](../kinds/fields.md#references)).
 
   A record's own people (its author, whom it's to) are
   `identity`. The people a body talks about are URIs, in
   `mentions`, so an account elsewhere is named as an Ankh identity is.
   They're told of the record ([Notifications](feeds.md#notifications)), so a kind of which
-  nobody should be told has no `mentions`, such as a [Report](report.md).
+  nobody should be told has no `mentions`, such as a [Report](../kinds/report.md).
 - **A kind about one target** has one record per author and target, and
   deleting it undoes it ([03 §3.2](../spec/03-definitions.md#32-slot)):
   - If the target can only be an identity, it can be the slot itself.
@@ -70,7 +70,7 @@ In short:
 
 - **Several things that belong together go in one record**, as the
   tracks of an album would: it comes whole, in its order, with one signature.
-  Each has a record of its own only if they're many without end, or change all the time from several devices, as with a [Follow](follow.md).
+  Each has a record of its own only if they're many without end, or change all the time from several devices, as with a [Follow](../kinds/follow.md).
 
 | Pattern | Slot | Examples |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ kind of its own, in an `encrypted` field
 - **Its slot MUST NOT tell what's private.** Deletions are public, and show the
   slot of what they delete ([04 §5](../spec/04-versions.md#5-deletion)). So one that
   is about a person or a thing has a random slot, not one made from its target,
-  which anyone could guess and check. A [Mute](mute.md#writing) has one.
+  which anyone could guess and check. A [Mute](../kinds/mute.md#writing) has one.
 - What a relay is to use for its user, such as whom to leave out, it has to read.
   That goes in an indexed field, not an `encrypted` one, still with `readers`
   `["author"]`: only the author's own queries can join it.

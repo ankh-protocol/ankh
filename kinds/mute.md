@@ -30,7 +30,7 @@ they and their relays know. To unmute, delete it.
 ## Writing
 
 - **The slot MUST be random**
-  ([Storage and slots](design.md#storage-and-slots)), and tell nothing of the
+  ([Storage and slots](../docs/design.md#storage-and-slots)), and tell nothing of the
   subject. Deletions are public, and show the slots of what they delete
   ([04 §5](../spec/04-versions.md#5-deletion)), so a slot made from the subject
   would tell everyone who was muted, once they no longer are.
@@ -60,7 +60,7 @@ answer and mention whom they like.
 The user's homes have the mutes, so a query there, authenticated as the user,
 can leave out who and what is muted
 ([08 §8](../spec/08-queries.md#8-joins)). Notifications SHOULD be asked for so
-([Notifications](feeds.md#notifications)), as a phone shows what is pushed to
+([Notifications](../docs/feeds.md#notifications)), as a phone shows what is pushed to
 it. What comes from other relays, the client leaves out by itself.
 
 | Finds | Query |

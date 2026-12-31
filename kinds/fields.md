@@ -17,11 +17,11 @@ Use these names, types and indexes for these meanings, and not for others:
 | `facets` | `array` of facets ([Facets](#facets)) | | Mentions, links, topics, custom emoji and styles in `content`, by code points. |
 | `emojis` | `array` of `emoji` ([Custom emoji](media.md#custom-emoji)) | | Custom emoji that `facets` or `reactions` name. |
 | `topics` | `array` of `string`, `unique` | `exact` | Hashtags: lowercase, no `#`; letters, digits, `_`, and the signs some scripts write words with, such as `・` and the zero-width joiners. |
-| `parent` | URI ([Storage and slots](design.md#storage-and-slots)) | `exact` | What this directly answers. |
+| `parent` | URI ([Storage and slots](../docs/design.md#storage-and-slots)) | `exact` | What this directly answers. |
 | `ancestors` | `array` of URI, `unique` | `exact` | Everything above it in its thread, first first, `parent` last. |
 | `depth` | `integer`, `min` 1 | `exact`, `sort` | How far below the first of its thread: 1 for a reply to it. |
 | `quote` | URI | `exact` | What it quotes. |
-| `subject` | URI | `exact` | The one thing this is about. The slot of a kind about one target is made from it, unless that would tell what is private ([Storage and slots](design.md#storage-and-slots)). |
+| `subject` | URI | `exact` | The one thing this is about. The slot of a kind about one target is made from it, unless that would tell what is private ([Storage and slots](../docs/design.md#storage-and-slots)). |
 | `refs` | `array` of refs ([References](#references)) | | What else is known of the URIs it names: the versions seen, where to find them, previews. |
 | `languages` | `array` of `string`, `unique` | `exact` | BCP 47 tags ([RFC 5646](https://www.rfc-editor.org/rfc/rfc5646)) of `content`, the main one first: `en`, `pt-BR` ([Languages](#languages)). |
 | `labels` | `array` of `string`, `unique` | `exact` | What its author says it is, to hide or mark it by ([Labels](#labels)). |
@@ -152,7 +152,7 @@ identity is. Each account has one form, so equal people are equal strings:
   own.
 - **Clients also publish a record to the homes** of the Ankh identities it
   mentions ([13 §3](../spec/13-homes.md#3-publishing)), so it's found where they're read.
-- Mentions are their author's claim. See [Notifications](feeds.md#notifications).
+- Mentions are their author's claim. See [Notifications](../docs/feeds.md#notifications).
 
 ## Languages
 

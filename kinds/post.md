@@ -59,7 +59,7 @@ text.
 | Posts with a video | `{"kind": <post>, "body.media.variant": "video"}` |
 | Posts with these words | `{"kind": <post>, "$text": "falcon signatures"}` |
 
-A home feed is in [Feeds and notifications](feeds.md).
+A home feed is in [Feeds and notifications](../docs/feeds.md).
 
 ## Definition
 

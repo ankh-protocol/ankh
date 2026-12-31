@@ -82,7 +82,7 @@ Where a record goes depends on what it is:
 | Any but those below | Each of its author's homes, and if anyone may read it, any relays the app uses |
 | One meant for others too, as its kind says: those it names in `mentions` ([Mentions](../kinds/fields.md#mentions)), or whom it follows ([Follow](../kinds/follow.md)) | Also each of those people's homes |
 | Sealed or by nobody, for a reader ([Wrap](../kinds/wrap.md)) | Each of the reader's homes, instead of its author's |
-| Of a kind that names its relays, such as a connection's messages ([Connection message](../kinds/connection-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md) or a log ([Storage and slots](../kinds/design.md#storage-and-slots)) | Those relays |
+| Of a kind that names its relays, such as a connection's messages ([Connection message](../kinds/connection-message.md)), or that belongs to something which does, such as a [Room](../kinds/room.md) or a log ([Storage and slots](../docs/design.md#storage-and-slots)) | Those relays |
 | One only for those it's to, as its kind says ([Report](../kinds/report.md)) | Where its kind says, and nowhere else |
 
 New versions and deletions go wherever the record went. No record goes to a home for files
@@ -104,8 +104,8 @@ and MAY limit how many people it does so for.
 ## 4. Reading
 
 **Someone's records:** ask one home. If it fails, is slow, or answers `unsupported`, ask the
-next. [Several relays](../docs/several-relays.md) says how to ask more than one without getting
-everything twice.
+next. [Feeds and notifications](../docs/feeds.md#from-several-relays) says how to ask more
+than one without getting everything twice.
 
 **A feed** comes from the user's own homes, if one of them says that it gets what those the user
 follows publish (§4.1), and from any other relays the app uses. Clients SHOULD NOT connect to

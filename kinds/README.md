@@ -6,7 +6,7 @@ the protocol itself needs, and what two social apps need to understand each othe
 
 **They're a beginning, and not a list of what's allowed.** But for the protocol's own six, relays and signers treat
 them as they do anyone's. Articles, events, music, payments, websites, moderation and all the rest are left
-to whoever makes an app for them. [Make a kind](design.md), and it works on every relay at once, with
+to whoever makes an app for them. [Make a kind](../docs/design.md), and it works on every relay at once, with
 nothing changed here and nobody to ask.
 
 An app that does what one of these is for SHOULD use it, so that apps can read what
@@ -39,7 +39,7 @@ Who someone is, and whom they follow.
 
 ## Posts
 
-What a social app is made of. [Feeds and notifications](feeds.md) has the queries that make
+What a social app is made of. [Feeds and notifications](../docs/feeds.md) has the queries that make
 those of them.
 
 | Kind | Is | Read by |
@@ -85,7 +85,7 @@ An encrypted connection, such as that of an app and a signer. People don't see t
 
 ## Making your own
 
-[Designing a kind](design.md) says how, [Shared fields](fields.md) which names
+[Designing a kind](../docs/design.md) says how, [Shared fields](fields.md) which names
 and types to use so that queries and clients work across kinds, and
 [Media and emoji](media.md) how to name files.
 

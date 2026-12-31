@@ -17,17 +17,11 @@ share:
 The wraps are sent once. After that, a message is one record, and the signer
 only signs: the app encrypts and decrypts by itself.
 
+The same goes for a group of up to 64, and for notes to oneself. To send someone one sealed record,
+and no more, a [Wrap](../kinds/wrap.md) alone will do.
+
 In this guide, `<me>` stands for the user's identity. Heidi is
 `did:key:uoCQVf6g…tppw`, and Ivy is `did:key:uoCQ1CJy…dKsw`.
-
-## Is it what you need?
-
-| To | Use |
-| --- | --- |
-| Let two people talk in private | A room: this guide |
-| Let up to 64 talk in private | A room too, with [a name and a picture](#8-groups) |
-| Keep notes to oneself on every device | A room with only its author in it |
-| Send someone one sealed record, and no more | A [Wrap](../kinds/wrap.md) |
 
 ## 1. Ask for what you need
 
@@ -50,16 +44,11 @@ question each time ([14 §4](../spec/14-signers.md#4-permissions)):
 ```
 
 - **Decrypting is for `room`, not `wrap`**: a permission is for what's inside.
-- To read their wraps, the user also has to sign in to their homes
-  (§2). The signer asks about that for each home, unless it's in `permissions`
-  too, which takes knowing the homes beforehand.
-
-Ask only when the user first opens their messages, if the app does more than
-that. Whoever allows it lets the app read all their conversations.
-
-**The user needs an encryption key**, or nobody can write to them. Their signer
-makes it, not the app ([06 §1](../spec/06-encryption.md#1-encryption-keys)). If
-they have none, say so.
+- Ask only when the user first opens their messages, if the app does more than that. Whoever
+  allows it lets the app read all their conversations.
+- **The user needs an encryption key**, or nobody can write to them. Their signer
+  makes it, not the app ([06 §1](../spec/06-encryption.md#1-encryption-keys)). If
+  they have none, say so.
 
 ## 2. Find the conversations
 
@@ -96,27 +85,17 @@ For each wrap:
 **Never delete a wrap once it's read.** The user's next device finds the
 conversation by it.
 
-### One conversation, several rooms
-
-Heidi and Ivy may have started a room with each other at the same time, or one
-of them replaced a secret that leaked. So gather the rooms with the same `slot`,
-whoever made each, and show them as one conversation. Read from all, and write to
+**Rooms with the same `slot` are one conversation**, whoever made each: Heidi and Ivy may have
+started one at the same time, or replaced a secret that leaked. Read from all, and write to
 the [current one](../kinds/room.md#the-current-room).
 
-### From someone new
-
-**Anyone can start a room with the user.** Show one by someone they don't know
-as a request, apart from the others, and leave out those by people they have
-muted ([Mute](../kinds/mute.md)).
-
-**Connect to none of a stranger's relays until the user accepts.** The stranger
-chose them, and could learn the user's network address. So a request shows who
-it's from, but not what they said. Their key record and profile, to check the room
-and show whose it is, come from the relays the app already uses, not from their
-homes.
-
-What was accepted is the app's to remember. For the user's other devices, keep it
-in an `encrypted` field ([Private data](../kinds/design.md#private-data)).
+**Anyone can start a room with the user.** Leave out those by people they have muted
+([Mute](../kinds/mute.md)). Show one by someone they don't know as a request, and
+**connect to none of its relays until the user accepts**: the stranger chose them, and could learn
+the user's network address. So a request shows who it's from, but not what they said. Get the
+stranger's key record and profile from the relays the app already uses.
+Keep what was accepted in an `encrypted` field, for the user's other devices
+([Private data](design.md#private-data)).
 
 ## 3. Read the messages
 
@@ -133,11 +112,9 @@ Make the locator and the key from each room's `secret` and `slot`
   Reading takes no token, and if a relay asks for one, use an identity made for
   that relay ([10 §3](../spec/10-policy.md#3-identities-for-one-relay)).
 - Send it as a `POST`, so that locators aren't in URLs, which servers log.
-- The last `meta.seq` is each relay's own, as with wraps. It's no use to a room
-  the app has only now found: read that one from the start.
+- For a room the app has only now found, read from the start.
 
-To show a long conversation quickly, get its latest first, and more as the user
-scrolls back ([08 §5](../spec/08-queries.md#5-paging)):
+To show a long conversation quickly, get its latest first:
 
 ```json query
 { "where": { "kind": "<room-record>", "body.locator": "Zk1x…" }, "limit": 50 }
@@ -148,17 +125,12 @@ scrolls back ([08 §5](../spec/08-queries.md#5-paging)):
 optional: they keep one member from passing off a message as another's, or
 moving it here from another room.
 
-**Then show the current version of each message.** An edit or a deletion is
-another version at the same address
-([04 §1](../spec/04-versions.md#1-addresses-and-versions)), and may arrive
-before what it replaces. So keep messages by address, and place them by
-`published`, which edits don't change.
-
-- A message whose `state` is `deleted` is gone: drop its text and files, and
-  every earlier version ([Message](../kinds/message.md#editing-and-deleting)).
-- Leave out kinds the app doesn't know.
-- The same message comes from each of the room's relays. Show it once, by its
-  `id`.
+**Then show the current version of each message**
+([04 §1](../spec/04-versions.md#1-addresses-and-versions)). An edit or a deletion is another
+version at the same address, and may arrive before what it replaces. So keep messages by address,
+and place them by `published`, which edits don't change. One whose `state` is `deleted` is gone,
+with its files and every earlier version
+([Message](../kinds/message.md#editing-and-deleting)).
 
 ## 4. Start a conversation
 
@@ -174,45 +146,21 @@ write there. If not:
 If there is none, or it's `revoked`, they can't be written to. Tell the user, and
 never fall back on an older key. Get the user's own in the same way.
 
-**Make the room**, and have the signer sign it. Its slot is made from its
-`members` ([Fields](../kinds/room.md#fields)):
+**Make the [room](../kinds/room.md#fields)**, with a `secret` of 32 new random bytes, and have the
+signer sign it. Its `relays` can be the user's homes. Since they know the user, they can guess
+from the network address who writes there. Others know less.
 
-```json record
-{
-  "author": "did:key:uoCQVf6g…tppw",
-  "kind": "<room>",
-  "slot": "bafkreif4…",
-  "published": "2026-12-27T10:00:00.000Z",
-  "updated": "2026-12-27T10:00:00.000Z",
-  "body": {
-    "secret": "n3Vb…",
-    "members": ["did:key:uoCQ1CJy…dKsw", "did:key:uoCQVf6g…tppw"],
-    "relays": ["https://relay.example.com/"]
-  },
-  …
-}
-```
+**Then, in this order**, so that there's a message in the room by the time Ivy hears of it:
 
-- `secret` is 32 new random bytes.
-- `members` is in order, which makes the slot the same for both of them.
-- `relays` can be the user's homes. Since they know the user, they can guess from
-  the network address who writes there. Others know less.
-
-**Then, in this order:**
-
-1. **Open the room on its relays**: publish its first message to each (§5), signed
-   in as an identity made for that relay. From then on, the relay takes what
+1. **Open the room on its relays**: publish its first message to each ([below](#5-send-a-message)),
+   signed in as an identity made for that relay. From then on, the relay takes what
    comes to that locator from anyone.
 2. **Send the wraps**: one to the other person, on their homes, and one to the
    user, on their own ([Sending](../kinds/wrap.md#sending)). These too are sent
    as an identity made for the relay, never as the user.
 
-In that order, there's a message in the room by the time Ivy hears of it.
-
-- **The wrap to the user matters as much.** Without it, their other devices never
-  learn of the conversation.
-- One home that takes a wrap is enough to reach someone, but keep trying the
-  others. If none does, tell the user that it wasn't delivered.
+The wrap to the user matters as much: without it, their other devices never
+learn of the conversation.
 
 ## 5. Send a message
 
@@ -233,23 +181,8 @@ Have the signer sign it:
 }
 ```
 
-Encrypt it under the room's key, and publish what comes out to each of the room's
-relays, without signing in:
-
-```json record
-{
-  "id": "bafkreih4…",
-  "author": "did:null:null",
-  "key": null,
-  "kind": "<room-record>",
-  "published": "2026-12-27T10:00:05.000Z",
-  "body": {
-    "locator": "Zk1x…",
-    "ciphertext": "gMAC…"
-  },
-  "sig": null
-}
-```
+Encrypt it under the room's key, and publish the [room record](../kinds/room-record.md) that comes
+out to each of the room's relays, without signing in.
 
 - **Send only the definition of `room-record` with it**, not that of `message`,
   which would say what's inside.
@@ -275,9 +208,7 @@ Each goes in a room record of its own, at the current room's locator, even if th
 message it's about was in an older one.
 
 **Never publish a [deletion](../spec/04-versions.md#5-deletion) of a message.**
-Deletions are public, and it would show that the user wrote one. Relays keep the encrypted
-record of a deleted message, unless the app
-[planned for that](../kinds/room-record.md#deleting).
+Deletions are public, and it would show that the user wrote one.
 
 ## 6. Notify
 
@@ -301,9 +232,8 @@ relay, and with a push target of its own:
 - With the same target in both, the relay would know whose rooms they are.
 - Register again whenever the rooms change, leaving out requests that the user
   hasn't accepted.
-- The push has only the record's `id`. The app gets the record, opens it, and
-  only then knows whether it's a message, an edit, or something the user wrote on
-  another device ([Push notifications](../kinds/room.md#push-notifications)).
+- The push has only the record's `id`. The app gets the record and opens it to know what it is
+  ([Push notifications](../kinds/room.md#push-notifications)).
 
 ## 7. When something goes wrong
 
@@ -312,35 +242,24 @@ relay, and with a push target of its own:
 | The secret leaked, or a relay is gone | Make the user's own room with those people, or a new version of it, with a new secret or other relays, and send the wraps ([Changing it](../kinds/room.md#changing-it)) |
 | The user wants no more of someone | Mute them, and stop reading the room. The other person isn't told |
 | The signer can't open a wrap | It lacks the key: say that there's a conversation this device can't open |
-| A signing key was `compromised` | Show what it signed as unverified, unless the app had it before ([Reading](../kinds/wrap.md#reading)) |
 | The user's decapsulation key leaked | Have their signer change it ([06 §1](../spec/06-encryption.md#1-encryption-keys)), then give every conversation a new secret |
 
 A new secret protects only what's said after it.
 
 ## 8. Groups
 
-A group is the same room, of more people. Everything above holds: rooms with the
-same `slot` are one conversation, and the latest is where to write. Besides:
+A group is the same room, of more people, with a wrap for each. It may have a `name` and an
+`avatar`, which any member may change ([Changing it](../kinds/room.md#changing-it)).
 
-- It may have a `name` and an `avatar`, which **any member may change**, by a room
-  of their own with the same people ([Changing it](../kinds/room.md#changing-it)).
-- Each member gets a wrap.
-- **Nobody is added or removed.** To do either, start another conversation, of those
-  who should be in it ([Other people](../kinds/room.md#other-people)). Offer it
-  where users look for "Add someone", and say that it starts afresh.
-- To leave is to stop reading, and nobody is told.
+**Nobody is added or removed.** To do either, start another conversation, of those
+who should be in it ([Other people](../kinds/room.md#other-people)). Offer it
+where users look for "Add someone", and say that it starts afresh.
 
 ## What it doesn't do
 
-- **It doesn't hide that someone was written to.** The homes see that a wrap of a
-  room arrived, and when. The room's relays see how much is said, when, and from
-  which network addresses.
-- **It isn't deniable.** Messages are signed, so whoever has one can show others
-  who wrote it.
-- **It has no forward secrecy.** Whoever gets a room's secret can read all that
-  was said under it
-  ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)). What should be
-  gone by then needs `expires`.
-- **It has no read receipts or typing** that all apps share yet
-  ([to do](todo.md#messages)). An app can make
-  [kinds of its own](../kinds/room.md#kinds-for-rooms) for them.
+A room hides what is said, and from its relays who is in it. It
+[doesn't hide everything](../kinds/room.md#what-a-room-doesnt-protect): homes see that someone was
+sent a room, whoever has a message can prove who wrote it, and whoever gets a room's secret reads
+all that was said under it ([rationale](rationale.md#a-room-has-one-secret-not-a-ratchet)).
+
+There are no read receipts or typing that all apps share yet ([to do](todo.md#messages)).

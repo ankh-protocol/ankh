@@ -36,7 +36,7 @@ decide. To see no more of someone, [mute](mute.md) them.
 | `refs` | `array` of refs | no | Which version was seen, as its author may edit it later ([References](fields.md#references)). It has no previews |
 
 There is no `mentions`. That would tell the person reported
-([Notifications](feeds.md#notifications)), and clients MUST NOT add one.
+([Notifications](../docs/feeds.md#notifications)), and clients MUST NOT add one.
 
 ## Reasons
 
@@ -79,7 +79,7 @@ treat it as `other`, and show the word.
 ## Writing
 
 - **The slot MUST be random**
-  ([Storage and slots](design.md#storage-and-slots)), and tell nothing of the
+  ([Storage and slots](../docs/design.md#storage-and-slots)), and tell nothing of the
   subject. Deletions are public ([04 §5](../spec/04-versions.md#5-deletion)), so
   a slot made from the subject would tell everyone who was reported, once the
   report is taken back.

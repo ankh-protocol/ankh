@@ -329,7 +329,7 @@ replace it.
   isn't lost when another app edits.
 
 The cost: a field that catches on needs a new version of the kind ([Kinds over
-time](../kinds/design.md#kinds-over-time)).
+time](design.md#kinds-over-time)).
 
 ### The schema of definitions is final
 

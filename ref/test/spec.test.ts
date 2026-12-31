@@ -77,8 +77,8 @@ test('the schema of definitions 03 §8.2 gives is this implementation\'s', () =>
 
 test('every pattern in the spec is an I-Regexp within the limits', () => {
   const patterns = files.flatMap((f) => blocks(f).flatMap((b) => patternsIn(b.json)));
-  // And the patterns 03 §5.1 and kinds/design.md#storage-and-slots give in their text, as examples of patterns and of errors.
-  const text = read('spec/03-definitions.md') + read('kinds/design.md');
+  // And the patterns 03 §5.1 and docs/design.md#storage-and-slots give in their text, as examples of patterns and of errors.
+  const text = read('spec/03-definitions.md') + read('docs/design.md');
   const inText = ['[a-z0-9-]+', '[0-9a-f]{40}', '[a-z]{1,64}', '[0-9a-f]{128}', '[a-z0-9]+(-[a-z0-9]+)*'];
   for (const p of [...inText, '[z-a]', '{3,2}']) assert.ok(text.includes(`\`${p}\``), `the spec no longer says ${p}`);
   patterns.push(...inText);

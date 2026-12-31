@@ -112,7 +112,7 @@ The kind `deletion` is for only deleting:
   nothing. A relay that gets the deletion first keeps it, and checks when the record arrives.
 - **Deletions are public**, even of records with `readers`: anyone sees who deleted which id or
   address. So a kind that few may read SHOULD have slots that tell nothing ([Storage and
-  slots](../kinds/design.md#storage-and-slots)).
+  slots](../docs/design.md#storage-and-slots)).
 - **Stores remove** named ids and every version at each address with `published` ≤ the
   deletion's, and refuse them again with `deleted`. A later `published` starts the address over.
 - If one of several deletions of one thing is undone, what the others delete stays deleted.

@@ -371,8 +371,8 @@ ways to miss nothing:
 | Comparing (§6.2) | Whatever is missing, however old | Little, if little is missing |
 
 Either is of what one query matches: a kind, some authors, or with `{"where": {}}` all that's
-public. Each side asks only for what it lacks itself. [Several
-relays](../docs/several-relays.md) says when to do which.
+public. Each side asks only for what it lacks itself. [Syncing](../docs/syncing.md)
+says when to do which.
 
 ### 6.1 Following
 

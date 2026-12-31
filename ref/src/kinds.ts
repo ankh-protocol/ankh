@@ -262,7 +262,7 @@ const ALT: Type = { type: 'string', max: 4000 };
 /** kinds/fields.md: a BCP 47 tag (RFC 5646) in its usual case, so that equal ones are equal strings: a language, and perhaps a script, a region and variants. */
 const LANGUAGE: Type = { type: 'string', max: 35, pattern: '[a-z]{2,8}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?(-([a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*' };
 
-/** kinds/design.md#storage-and-slots: a slot that is new each time, chosen at random. Its characters are those a URI takes as they are, so other records can name it. */
+/** docs/design.md#storage-and-slots: a slot that is new each time, chosen at random. Its characters are those a URI takes as they are, so other records can name it. */
 const RANDOM_SLOT: Type = { type: 'string', max: 128, pattern: '[A-Za-z0-9._~\\-]+' };
 
 /** kinds/media.md: the words of a video or a sound, timed, a file for each language. */

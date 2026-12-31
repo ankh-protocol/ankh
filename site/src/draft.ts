@@ -14,7 +14,7 @@ export function slotIs(d: Definition): SlotIs {
   if (!d.slot) return 'none';
   if (d.slot.from) return 'derived';
   if (d.slot.max === 0) return 'empty';
-  // What posts and others at random slots take (kinds/design.md#storage-and-slots).
+  // What posts and others at random slots take (docs/design.md#storage-and-slots).
   return d.slot.type === 'string' && d.slot.max === 128 ? 'random' : 'given';
 }
 

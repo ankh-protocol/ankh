@@ -1,4 +1,4 @@
-// What someone keeps to themselves (kinds/design.md#private-data): in a kind that only its author reads,
+// What someone keeps to themselves (docs/design.md#private-data): in a kind that only its author reads,
 // and encrypted.
 
 import assert from 'node:assert/strict';

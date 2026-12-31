@@ -100,7 +100,7 @@ Members ([02 §2](../spec/02-records.md#2-the-envelope)):
 | `t` | `topics`, lowercase |
 | `e` root / reply, `q` | `ancestors` / `parent`, `quote`: URIs ([02 §5.2](../spec/02-records.md#52-referring-to-things)) |
 | `E` / `e`, `A` / `a`, `I` / `i` (NIP-22) | `ancestors` / `parent`: an `ankh:` URI, or another, `nostr:` among them ([Comment](../kinds/comment.md)) |
-| `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made, but for a report's ([Storage and slots](../kinds/design.md#storage-and-slots)) |
+| `e`, `a`, `p` or `r` in kinds about one thing (`6`, `7`, `16`, `17`, `1984`) | `subject`, a URI, from which the slot is made, but for a report's ([Storage and slots](design.md#storage-and-slots)) |
 | `emoji` (NIP-30) | `emojis`, each placed by a facet, or named in `reactions`, by its file's `cid` ([Custom emoji](../kinds/media.md#custom-emoji)). Size and dimensions are required, so a bridge fetches the file. A profile has them in its bio, not its name |
 | `content-warning` | `labels`: `sensitive`, and any other that fits ([Labels](../kinds/fields.md#labels)); its reason is dropped |
 | `title`, `summary` | same |
@@ -133,7 +133,7 @@ Named by their definition's hash: no registry
 | `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…` for those not on Ankh, with its relay hint in `refs`. Petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
 | `62` | `erasure`, signed by the root ([04 §5.1](../spec/04-versions.md#51-deleting-everything)) | regular |
-| `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([Private data](../kinds/design.md#private-data)) | the app's choice |
+| `30078` (NIP-78) | a kind per app and purpose, its data in an `encrypted` field ([Private data](design.md#private-data)) | the app's choice |
 | `6`, `16` | `repost` ([Repost](../kinds/repost.md)); the event isn't copied into it | made from its subject |
 | `7`, `17` | `reaction` ([Reaction](../kinds/reaction.md)): all of someone's to one thing in one record; `+` as `❤️`, `-` as `👎` | made from its subject |
 | `14` | `message` ([Message](../kinds/message.md)), in a [Room](../kinds/room.md) | random |
@@ -145,7 +145,7 @@ Named by their definition's hash: no registry
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([11 §8](../spec/11-files.md#8-who-may-upload)) | regular |
 | `24133`, `23194`, `23195` | `connection-message` ([Connection message](../kinds/connection-message.md)) | regular |
 | `10063` (Blossom) | `homes`, with the relays: there's one list for both, as relays store files too, and one of the three may be for files alone ([11 §9](../spec/11-files.md#9-what-clients-do)) | `""` |
-| Articles (`30023`); drafts (NIP-37); emoji packs; accounts elsewhere (NIP-39); zaps (NIP-57, NIP-61) and ways to pay someone (`lud16`, NIP-A3); NIP-51's other lists, such as bookmarks, topics, pinned notes, sets of people and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
+| Articles (`30023`); drafts (NIP-37); emoji packs; accounts elsewhere (NIP-39); zaps (NIP-57, NIP-61) and ways to pay someone (`lud16`, NIP-A3); NIP-51's other lists, such as bookmarks, topics, pinned notes, sets of people and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](design.md) for it | |
 
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works

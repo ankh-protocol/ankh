@@ -49,7 +49,7 @@ second ago:
 { "where": { "kind": "<rating>", "body.subject": "https://cafe.example/", "body.stars": { "$gte": 4 } } }
 ```
 
-[Designing a kind](../kinds/design.md) has how to write a good one, and [All
+[Designing a kind](../docs/design.md) has how to write a good one, and [All
 kinds](../kinds/README.md) those that already exist.
 
 ## 2. Kind ids
@@ -113,7 +113,7 @@ of the kind for each slot:
 | Per person | `{ "type": "identity" }` | what one keeps about each of the people one knows |
 | Per thing | `{ "type": "cid", "from": ["body.subject"] }` | reactions, follows |
 | Per thing in each place | `{ "type": "cid", "from": ["body.place", "body.subject"] }` | what someone's role is in each community |
-| Each time | `{ "type": "string" }`, chosen at random ([Storage and slots](../kinds/design.md#storage-and-slots)) | posts |
+| Each time | `{ "type": "string" }`, chosen at random ([Storage and slots](../docs/design.md#storage-and-slots)) | posts |
 
 **`from`** makes the slot out of the record. It goes on a `cid` slot, and has 1–16 paths (§4).
 The slot MUST be `D` of the record with nothing but what it holds at them. A path with nothing
