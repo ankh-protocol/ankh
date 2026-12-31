@@ -113,10 +113,10 @@ export interface Backend {
   involving(who: string, until: string): Iterable<AnkhRecord>;
   /**
    * The `published` of the latest deletion held that names this address or
-   * identity, or this id: for an id, only of those by `by`, as anyone may name
-   * it (04 §5). The deletions are all it goes by, so one that is undone deletes nothing.
+   * identity, or this id, of those by `by`, as anyone may name
+   * any (04 §5). The deletions are all it goes by, so one that is undone deletes nothing.
    */
-  deletion(name: string, by?: string): string | undefined;
+  deletion(name: string, by: string): string | undefined;
   /** Hide a record it holds from everything but what's below. `rolled`: for it was received from a key after that was stolen, and not only deleted. `deleters` as `insert` has them. */
   bin(id: string, now: number, rolled: boolean, deleters: readonly string[]): void;
   binned(id: string): Binned | undefined;
@@ -320,11 +320,11 @@ export class MemoryBackend implements Backend {
     }
   }
 
-  deletion(name: string, by?: string): string | undefined {
+  deletion(name: string, by: string): string | undefined {
     let last: string | undefined;
     for (const id of this.deletions.get(name) ?? []) {
       const d = this.records.get(id)!.record;
-      if ((by === undefined || d.author === by) && (last === undefined || d.published > last)) last = d.published;
+      if (d.author === by && (last === undefined || d.published > last)) last = d.published;
     }
     return last;
   }

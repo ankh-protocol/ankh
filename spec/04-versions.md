@@ -107,9 +107,9 @@ The kind `deletion` is for only deleting:
 }
 ```
 
-- Naming an address its author may not delete makes a deletion `invalid`.
-- An id of an addressable version, or of a record the deletion's author may not delete, deletes
-  nothing. A relay that gets the deletion first keeps it, and checks when the record arrives.
+- **What its author may not delete, it doesn't**: another's record or address, one of a kind with
+  `deleters` `[]`, or an id of an addressable version. The deletion is valid all the same. A
+  relay that gets it before what it names keeps it, and checks when that arrives.
 - **Deletions are public**, even of records with `readers`: anyone sees who deleted which id or
   address. So a kind that few may read SHOULD have slots that tell nothing ([Storage and
   slots](../docs/design.md#storage-and-slots)).

@@ -120,7 +120,7 @@ export class RelayClient {
     return Promise.race([found, stopped]).finally(() => signal.removeEventListener('abort', stop));
   }
 
-  /** Publishes a record with the definitions it takes (07 §2), in place of the version it `replaces`, if that's given (07 §2.1). */
+  /** Publishes a record with its kind's definition (07 §2), in place of the version it `replaces`, if that's given (07 §2.1). */
   async publish(record: AnkhRecord, lookup: KindLookup, { replaces, ...o }: RelayRequest & { replaces?: string | null } = {}): Promise<PublishBody> {
     const res = await this.request('/records', { method: 'POST', body: JSON.stringify(publishRequest(record, lookup, replaces)), headers: { 'Content-Type': 'application/json' } }, o);
     return (await res.json()) as PublishBody;

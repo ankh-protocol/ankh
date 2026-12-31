@@ -56,7 +56,7 @@ function made(): Pick<ConnectionOptions, 'createSeeds' | 'createRecord'> {
 const params = { client: { name: 'Example' } };
 const signs = (content: string) => {
   const now = new Date().toISOString();
-  return { method: 'sign', params: { identity: heidi.identity, record: { kind: POST_KIND, slot: 'p6yqcueapkm3x', published: now, updated: now, body: { content } }, definitions: [POST] } };
+  return { method: 'sign', params: { identity: heidi.identity, record: { kind: POST_KIND, slot: 'p6yqcueapkm3x', published: now, updated: now, body: { content } }, definition: POST } };
 };
 const isPost = (e: unknown, content: string) => {
   assert.equal((e as { body: { content: string } }).body.content, content);

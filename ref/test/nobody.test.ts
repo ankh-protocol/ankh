@@ -362,7 +362,7 @@ test('the encryption key to use is the one published last, whatever is done to o
   assert.equal(latest().id, off.id);
   // Nor does deleting it, which nobody can, or its expiring.
   const del = s.publish(record(ivy, { kind: DELETION_KIND, at: 5, body: { addresses: [formatAddress(ivy.identity, ENCRYPTION_KEY_KIND, keyOf('now'))] } }));
-  assert.ok(!del.ok && del.code === 'invalid', JSON.stringify(del));
+  assert.deepEqual(del, { ok: true });
   assert.equal(latest().id, off.id);
   assert.match(err(() => checkRecord(record(ivy, { signer: ivy.root, kind: ENCRYPTION_KEY_KIND, slot: keyOf('x'), at: 5, expires: 9, body: { publicKey: kem('x').key } }))), /cannot expire/);
   // A wrap's key is the slot of the record of the key it's sealed to.

@@ -38,7 +38,7 @@ export interface DraftOf {
 export interface Draft {
   template: Omit<AnkhRecord, 'id' | 'sig' | 'author' | 'key'>;
   /** What a signer needs with it (14 §2.3), and a relay (07 §2). */
-  definitions: Definition[];
+  definition: Definition;
   /** How many records and addresses publishing it deletes. */
   deletes: number;
   bytes: number;
@@ -73,13 +73,7 @@ export function draft({ author, kind, slot, body, now, encryptionKey }: DraftOf)
   };
   // As a signer checks it before it signs: any key's name will do.
   const whole = { ...fields, author, key: cidOf({}) };
-  const used = new Map<string, Definition>();
-  const lookup = kinds();
-  const record = checkRecord({ ...whole, id: cidOf(whole), sig: '' }, (k) => {
-    const found = lookup(k);
-    if (found) used.set(k, found);
-    return found;
-  });
+  const record = checkRecord({ ...whole, id: cidOf(whole), sig: '' }, () => d);
   const deleted = deletedTargets(record, d);
-  return { template: fields, definitions: [...used.values()], deletes: deleted.ids.length + deleted.addresses.length + deleted.identities.length, bytes: byteLength(record) + 888 };
+  return { template: fields, definition: d, deletes: deleted.ids.length + deleted.addresses.length + deleted.identities.length, bytes: byteLength(record) + 888 };
 }

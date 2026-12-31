@@ -448,8 +448,8 @@ export class Store {
 
   /**
    * Take a request to publish, the body of `POST /records` (07 §2): a
-   * record with exactly the definitions checking it takes, whether or not the
-   * store has them, and then as `publish` does. The store learns their kinds
+   * record with its kind's definition, whether or not the
+   * store has it, and then as `publish` does. The store learns the kind
    * if it takes the record, and only then. `copy` says that the relay got it
    * for its users, so it's taken from authors who aren't let in, with whatever
    * work it has, and `dropCopies` drops it (13 §4.1).
@@ -462,7 +462,7 @@ export class Store {
    * Check a request to schedule a record, the body of `POST /scheduled` (07
    * §7.1), for the identity that asks. `ok` says that it may be held, or with
    * `duplicate` that it's published by now. The store keeps nothing of it, nor
-   * learns its kinds: whoever holds it calls `release` once its time comes.
+   * learns its kind: whoever holds it calls `release` once its time comes.
    */
   hold(body: unknown, viewer: string, o: { address?: string; days?: number } = {}): PutResult {
     return this.request(body, viewer, { address: o.address, hold: o.days ?? LIMIT_FLOORS.maxScheduleDays });
@@ -478,29 +478,27 @@ export class Store {
    * scheduled (07 §7.3)? If it names them, and would delete the record were it
    * published; or if the record is by nobody.
    */
-  cancels(d: AnkhRecord, who: string, { record: e, definitions }: Pick<PublishRequest, 'record' | 'definitions'>): boolean {
+  cancels(d: AnkhRecord, who: string, { record: e, definition }: Pick<PublishRequest, 'record' | 'definition'>): boolean {
     if (!this.deletedBy(d).identities.includes(who)) return false;
     if (!isSigned(e)) return true;
-    const learned = this.learn(new Map(definitions.map((x) => [kindOf(x), x])));
+    const learned = this.learn(e.kind, definition);
     try {
       return this.reachedBy(e, (x) => x === who);
     } finally {
-      this.forget(learned);
+      if (learned) this.forget(e.kind);
     }
   }
 
-  /** Know these kinds until `forget` is called with what this returns, those the store didn't know. */
-  private learn(definitions: Map<string, Definition>): [string, Definition][] {
-    const learned = [...definitions].filter(([kind]) => this.definition(kind) === undefined);
-    for (const [kind, d] of learned) this.definitions.set(kind, d);
-    return learned;
+  /** Know this kind until `forget` is called. Says whether the store didn't. */
+  private learn(kind: string, d: Definition): boolean {
+    if (this.definition(kind) !== undefined) return false;
+    this.definitions.set(kind, d);
+    return true;
   }
 
-  private forget(learned: [string, Definition][]): void {
-    for (const [kind] of learned) {
-      this.definitions.delete(kind);
-      this.indexMaps.delete(kind);
-    }
+  private forget(kind: string): void {
+    this.definitions.delete(kind);
+    this.indexMaps.delete(kind);
   }
 
   /** `receive`, `hold` and `release`. */
@@ -511,22 +509,21 @@ export class Store {
     } catch (err) {
       return refusalOf(err);
     }
-    const { record, definitions, replaces } = request;
-    const d = definitions.get(record.kind)!;
+    const { record, definition, replaces } = request;
     // Storing the record takes its kind, so the store knows them from here, and forgets them if it refuses it.
-    const learned = this.learn(definitions);
+    const learned = this.learn(record.kind, definition);
     let taken = false;
     try {
       const result = this.transaction(() => {
         const r = this.take(record, viewer, { ...o, replaces });
-        if (r.ok && o.hold === undefined) for (const [kind, x] of learned) this.backend.addDefinition(kind, x);
+        if (r.ok && o.hold === undefined && learned) this.backend.addDefinition(record.kind, definition);
         return r;
       });
       taken = result.ok && o.hold === undefined;
-      const unindexed = unindexedOf(d, this.indexModes);
+      const unindexed = unindexedOf(definition, this.indexModes);
       return result.ok && unindexed ? { ...result, unindexed } : result;
     } finally {
-      if (!taken) this.forget(learned);
+      if (learned && !taken) this.forget(record.kind);
     }
   }
 
@@ -767,6 +764,12 @@ export class Store {
     return d === undefined ? [e.author] : identitiesAt(deletersOf(d), e);
   }
 
+  /** Who may delete a record's address: those `deleters` names by what every version there has, its author and slot. */
+  private addressDeletersOf({ kind, author, slot }: AnkhRecord): string[] {
+    const d = this.definition(kind);
+    return d === undefined ? [author] : identitiesAt(deletersOf(d), { author, slot, body: {} });
+  }
+
   /**
    * Does deleting an identity's records, all that it may, reach this one
    * (04 §5.1)? `named` says whose were deleted.
@@ -806,7 +809,7 @@ export class Store {
   /** Whether the deletions held delete a record, whether or not the store has it (04 §5): how, if they do. */
   private whyDeleted(e: AnkhRecord): string | undefined {
     const gone = this.reachedBy(e, (who) => {
-      const at = this.backend.deletion(who);
+      const at = this.backend.deletion(who, who);
       return at !== undefined && e.published <= at;
     });
     if (gone) return 'its author\'s records, or those of someone who may delete it, were deleted after it was published';
@@ -815,8 +818,11 @@ export class Store {
       return this.deletersOf(e).some((who) => this.backend.deletion(e.id, who) !== undefined) ? 'the record was deleted' : undefined;
     }
     // A deletion of an address goes by when it was first published, which its edits keep (04 §5).
-    const deletedAt = this.backend.deletion(addressOf(e));
-    return deletedAt !== undefined && e.published <= deletedAt ? 'the address was deleted after it was first published' : undefined;
+    const deleted = this.addressDeletersOf(e).some((who) => {
+      const at = this.backend.deletion(addressOf(e), who);
+      return at !== undefined && e.published <= at;
+    });
+    return deleted ? 'the address was deleted after it was first published' : undefined;
   }
 
   /** Store a record that is already known to be valid (04 §2, §4, 04 §5), in place of the version `replaces` says (07 §2.1). */
@@ -914,7 +920,7 @@ export class Store {
       // An id names a regular record, which the deletion's author may delete.
       if (e && !isAddressable(e) && this.deletersOf(e).includes(d.author)) this.depart(e, true, { rolled: false });
     }
-    this.removeAddresses(addresses, d.published);
+    this.removeAddresses(addresses, d);
     for (const who of identities) this.removeAll(d, who);
   }
 
@@ -1148,11 +1154,13 @@ export class Store {
     this.joins.touch(e);
   }
 
-  /** Hide the versions at each address first published no later than `time` (04 §5). */
-  private removeAddresses(addresses: string[], time: string): void {
+  /** Hide the versions at each address that deletion `d` names, if its author may delete them, first published no later than it (04 §5). */
+  private removeAddresses(addresses: string[], d: AnkhRecord): void {
     for (const address of addresses) {
+      const versions = this.versions(address);
+      if (versions.length === 0 || !this.addressDeletersOf(versions[0]!).includes(d.author)) continue;
       const was = this.current(address)?.id;
-      for (const v of this.versions(address)) if (v.published <= time) this.depart(v, v.id === was, { rolled: false });
+      for (const v of versions) if (v.published <= d.published) this.depart(v, v.id === was, { rolled: false });
     }
   }
 

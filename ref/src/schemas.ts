@@ -559,7 +559,7 @@ const ERROR_WORDS: Record<keyof typeof ERROR_STATUS, [string, string]> = {
 };
 
 const LIMIT_WORDS: Record<keyof typeof LIMIT_FLOORS, [string, string]> = {
-  maxDefinitionBytes: ['Bytes of a request’s definitions together.', '07 §2'],
+  maxDefinitionBytes: ['Bytes of a request’s definition.', '07 §2'],
   maxLimit: ['Records sent, whatever `limit`.', '08 §1'],
   maxSubscriptions: ['Open subscriptions of one client.', '08 §10'],
   maxQueryBytes: ['Bytes of a query’s body.', '10 §1.2'],
@@ -592,10 +592,10 @@ const RELAYS: Record<string, Schema> = {
     title: 'Request to publish',
     ...obj({
       record: say(ref('record'), 'The record to publish.', '07 §2'),
-      definitions: say(list(ref('definition'), { minItems: 1 }), 'The definition of its kind, and of each kind it deletes from.', '07 §2'),
+      definition: say(ref('definition'), 'The definition of its kind.', '07 §2'),
       'replaces?': say({ anyOf: [ref('cid'), { type: 'null' }] }, 'The version it replaces, by id, or `null` for none. The relay refuses the record if another is current.', '07 §2.1'),
     }),
-    description: 'A record, with the definitions it’s checked against.',
+    description: 'A record, with the definition of its kind.',
     at: '07 §2',
   },
   published: {
@@ -975,7 +975,7 @@ const PARAMS: Record<string, [Record<string, Schema>, string, string]> = {
     '14 §3.1',
   ],
   disconnect: [{ identity: IDENTITY }, 'Lets go of an identity.', '14 §3.2'],
-  sign: [{ identity: IDENTITY, record: say(ref('template'), 'The record to sign.', '14 §3.3'), definitions: DEFS }, 'Signs a record.', '14 §3.3'],
+  sign: [{ identity: IDENTITY, record: say(ref('template'), 'The record to sign.', '14 §3.3'), definition: say(ref('definition'), 'The definition of its kind.', '14 §3.3') }, 'Signs a record.', '14 §3.3'],
   derive: [{ identity: IDENTITY, info: say({ type: 'string', minLength: 1, maxLength: 256 }, 'Which of the app’s secrets.', '14 §3.5') }, 'Gives a secret of the app’s own.', '14 §3.5'],
   decrypt: [
     { identity: IDENTITY, record: say(obj({ ...optional(RECORD), author: RECORD.author, kind: RECORD.kind, body: RECORD.body, 'meta?': ref('meta') }, { open: true }), 'A record to open, or any object with its `author`, `kind` and `body`.', '14 §3.4'), definitions: DEFS },

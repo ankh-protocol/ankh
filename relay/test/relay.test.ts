@@ -74,7 +74,7 @@ function client(relay: Relay, url: string) {
     url,
     base,
     call,
-    /** Publish a record of a kind the tests use, with the definitions it needs (07 §2). */
+    /** Publish a record of a kind the tests use, with its definition (07 §2). */
     publish: (e: AnkhRecord, as?: TestIdentity) => send(publishRequest(e, testKinds), as),
     /** Send any request to publish. */
     send,
@@ -212,7 +212,7 @@ test('of two edits of one version sent at once, one is taken, and the other told
   }
 });
 
-test('definitions come with every record, and are served at /files/, cached for good', async () => {
+test('a definition comes with every record, and they are served at /files/, cached for good', async () => {
   const r = await start({ people: [kim] });
   try {
     const poll: Definition = { name: 'poll', body: { type: 'object', fields: { question: { type: 'string', max: 280, index: ['text'] } } } };
@@ -223,17 +223,17 @@ test('definitions come with every record, and are served at /files/, cached for 
       assert.deepEqual([res.status, res.body.error.code], [400, 'invalid']);
       return String(res.body.error.message);
     };
-    assert.match(await refused({ record: ask, definitions: [] }), new RegExp(`definitions lacks that of ${kind}`));
-    assert.match(await refused(ask), /record, definitions and replaces/);
-    for (const body of [null, 'hi', [], {}, { record: null, definitions: [null] }, { record: ask, definitions: [1.5] }]) await refused(body);
+    assert.match(await refused({ record: ask, definition: null }), /definition must be an object/);
+    assert.match(await refused(ask), /record, definition and replaces/);
+    for (const body of [null, 'hi', [], {}, { record: null, definition: null }, { record: ask, definition: 1.5 }]) await refused(body);
     // A record refused leaves no definition behind.
     const forged = { ...ask, sig: record(kim, { body: text('another') }).sig };
-    assert.match(await refused({ record: forged, definitions: [poll] }), /bad signature/);
+    assert.match(await refused({ record: forged, definition: poll }), /bad signature/);
     assert.equal((await r.call(`/files/${kind}`)).status, 404);
 
-    assert.equal((await r.send({ record: ask, definitions: [poll] })).status, 201);
-    assert.equal((await r.send({ record: ask, definitions: [poll] })).status, 200);
-    assert.match(await refused({ record: ask, definitions: [] }), /definitions lacks/, 'though the relay has it now');
+    assert.equal((await r.send({ record: ask, definition: poll })).status, 201);
+    assert.equal((await r.send({ record: ask, definition: poll })).status, 200);
+    assert.match(await refused({ record: ask, definition: null }), /definition must be an object/, 'though the relay has it now');
 
     // GET answers the exact bytes the CID names, cached for good.
     const res = await fetch(`${r.base}/files/${kind}`);
@@ -253,7 +253,7 @@ test('definitions come with every record, and are served at /files/, cached for 
     assert.equal((await r.call(`/files/${kind}`, { headers: { Range: `bytes=${bytes.length}-` } })).status, 416);
     const wide: Definition = { name: 'wide', body: { type: 'object', fields: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`field${i}`, { type: 'string', max: 280 }])) } };
     const biggest = kindOf(wide);
-    assert.equal((await r.send({ record: record(kim, { kind: biggest, at: (clock += 1_000), body: {} }), definitions: [wide] })).status, 201);
+    assert.equal((await r.send({ record: record(kim, { kind: biggest, at: (clock += 1_000), body: {} }), definition: wide })).status, 201);
     const small = await fetch(`${r.base}/files/${biggest}`, { headers: { 'Accept-Encoding': 'gzip' } });
     assert.deepEqual([small.headers.get('content-encoding'), small.headers.get('etag')], ['gzip', `W/"${biggest}"`]);
     assert.equal(cidOf(await small.json()), biggest);
@@ -270,9 +270,9 @@ test('definitions come with every record, and are served at /files/, cached for 
     assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
     assert.equal((await r.call(`/files/${kind}`, { method: 'POST' })).status, 405);
 
-    // Together, a request's definitions have a limit of their own.
+    // A request's definition has a limit of its own.
     const long: Definition = { name: 'long', body: { type: 'object', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } } };
-    const large = await r.send({ record: record(kim, { kind: kindOf(long), body: { word: 'word-1' } }), definitions: [long] });
+    const large = await r.send({ record: record(kim, { kind: kindOf(long), body: { word: 'word-1' } }), definition: long });
     assert.deepEqual([large.status, large.body.error.code], [413, 'too-large']);
   } finally {
     await r.close();
@@ -296,12 +296,12 @@ test('bodies that aren\'t the JSON 05 §1 allows are refused, whatever they\'re 
     for (const path of ['/query', '/count']) await refused(path, '{"where":{"author":"x"},"where":{}}', /twice/);
     await refused('/push', '{"url":"x","url":"y"}', /twice/);
     for (const path of ['/query', '/count']) await refused(path, '{"where":{},"accept":{"\\ud800":["x"]}}', /surrogate/);
-    await refused('/records', '{"record":null,"definitions":[{"\\ud800":1}]}', /surrogate/);
+    await refused('/records', '{"record":null,"definition":{"\\ud800":1}}', /surrogate/);
     await refused('/query', Buffer.from('{"where":{"$text":"\xff"}}', 'latin1'), /not JSON/);
     for (const depth of [1_000, 2_000, 5_000, 8_000, 12_000, 30_000]) {
       const nested = '['.repeat(depth) + ']'.repeat(depth);
       await refused('/query', `{"where":${nested}}`, /./);
-      await refused('/records', `{"record":{"body":${nested}},"definitions":[]}`, /./);
+      await refused('/records', `{"record":{"body":${nested}},"definition":{}}`, /./);
     }
     assert.equal((await r.call('/records', { method: 'POST', body: sent, headers })).status, 201);
   } finally {

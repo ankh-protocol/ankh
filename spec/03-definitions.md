@@ -2,7 +2,7 @@
 
 A record's **kind** is the hash of a **definition**: a JSON document saying what the kind's
 records hold, how they're stored, who may read and delete them, and what relays index. Anyone
-can write one. Definitions travel with the records that need them, so relays check and index
+can write one. A definition travels with every record, so relays check and index
 kinds they've never seen before.
 
 ```diagram kinds
@@ -660,8 +660,8 @@ A definition has at most 32 indexed paths. A record has at most 256 values index
 ### 8.1 A record against its kind
 
 It matches the kind's `slot` and `from`, `key`, `expires` and `maxLifetime`, `body` and every
-type in it, all the way down, and §7.6's limits. An address in a field with `deletes` is one its
-author may delete ([04 §5](04-versions.md#5-deletion)), and an identity in one is the author.
+type in it, all the way down, and §7.6's limits. An identity in a field with `deletes` is the
+author.
 
 ### 8.2 A definition
 

@@ -192,10 +192,10 @@ export const definitions: Test[] = [
     const kind = kindOf(d);
     const e = t.record(ann, kind, { title: 'of a new kind' });
     const bad = { ...e, sig: ann.record.sig };
-    const no = await t.publish(bad, { definitions: [d] });
+    const no = await t.publish(bad, { definition: d });
     refused(no, 'invalid');
     refused(await t.call('GET', path(kind)), 'not-found');
-    await t.taken(e, { definitions: [d] });
+    await t.taken(e, { definition: d });
     const a = status(await t.call('GET', path(kind)), 200);
     must(sameBytes(a.bytes, definitionBytes(d)), `${a.line}: these aren’t the bytes of the definition it was sent.`);
   }],

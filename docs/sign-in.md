@@ -41,7 +41,7 @@ const record = await signer({
       expires: new Date(now + 600_000).toISOString(),
       body: { url },
     },
-    definitions: [authDefinition],
+    definition: authDefinition,
   },
 })
 
@@ -57,7 +57,7 @@ if (answer.headers.get('WWW-Authenticate')?.includes('error="key-missing"')) {
   await fetch(url + 'ankh/records', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ record: keyRecord, definitions: [signingKeyDefinition] }),
+    body: JSON.stringify({ record: keyRecord, definition: signingKeyDefinition }),
   })
   answer = await signIn()
 }

@@ -4,7 +4,7 @@ import { formatAddress } from '../src/address.ts';
 import { b32, canonical, rawCid, cidFromHash, cidOf, H, utf8 } from '../src/codec.ts';
 import { addressOf, createRecord, type Body, type AnkhRecord } from '../src/record.ts';
 import { ERROR_STATUS, publishResponse, type ErrorBody, type ErrorCode } from '../src/http.ts';
-import { definitionBytes, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
+import { definitionBytes, DELETION_DEFINITION, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, kindOf, PROTOCOL_DEFINITIONS, STANDARD_DEFINITIONS, type Definition } from '../src/kinds.ts';
 import { publishRequest } from '../src/publish.ts';
 import { currentOf, type DefinitionResult, type PutResult } from '../src/store.ts';
 import { at, DEFINITIONS, record, K, makeIdentity, newStore, on, storeWith, T0, teach, testKinds, text, following, reacting } from './helpers.ts';
@@ -39,57 +39,57 @@ test('a request to publish carries the definition of its record\'s kind, always,
   const s = newStore(() => T0 + 1_000_000);
   const post = ev({ body: text('hi') });
   const request = publishRequest(post, testKinds);
-  assert.deepEqual(request, { record: post, definitions: [DEFINITIONS.statement] });
+  assert.deepEqual(request, { record: post, definition: DEFINITIONS.statement });
   // Refused for want of the key record, it teaches the store nothing.
   refused(s.receive(request), 'key-missing');
   assert.equal(s.definition(K.statement), undefined);
   assert.equal(s.kindBytes(K.statement), undefined);
   // The protocol's own kinds are no exception, though every store has them.
-  refused(s.receive({ record: erin.issue(0), definitions: [] }), 'invalid', /definitions lacks that of/);
+  refused(s.receive({ record: erin.issue(0), definition: null }), 'invalid', /definition must be an object/);
   assert.deepEqual(s.receive(publishRequest(erin.issue(0), testKinds)), { ok: true });
-  refused(s.receive({ record: post, definitions: [] }), 'invalid', new RegExp(`definitions lacks that of ${K.statement}, which must be sent whether or not`));
+  refused(s.receive({ record: post, definition: null }), 'invalid', /definition must be an object: .* sent whether or not/);
   assert.deepEqual(s.receive(request), { ok: true });
   assert.equal(new TextDecoder().decode(s.kindBytes(K.statement)), canonical(DEFINITIONS.statement));
   assert.deepEqual(s.receive(request), { ok: true, duplicate: true });
   // It has the kind, and the very record, and still the definition must come.
-  for (const record of [post, ev({ at: 1, body: text('again') })]) refused(s.receive({ record, definitions: [] }), 'invalid', /definitions lacks/);
+  for (const record of [post, ev({ at: 1, body: text('again') })]) refused(s.receive({ record, definition: null }), 'invalid', /definition must be an object/);
 });
 
-test('a request to publish has exactly the definitions its record needs, in any form and order, and nothing else', () => {
+test('a request to publish has the definition of its record\'s kind, its members in any order, and nothing else', () => {
   const s = store();
   const post = ev({ body: text('hi') });
   const no = (body: unknown, message: RegExp) => refused(s.receive(body), 'invalid', message);
-  no(post, /has record, definitions and replaces, not id/);
+  no(post, /has record, definition and replaces, not id/);
   no([post], /is an object/);
-  no({ definitions: [DEFINITIONS.statement] }, /record is missing/);
-  no({ record: post }, /definitions must be an array/);
-  no({ record: post, definitions: DEFINITIONS.statement }, /definitions must be an array/);
-  no({ record: post, definitions: [DEFINITIONS.statement], relay: 'x' }, /not relay/);
-  no({ record: post, definitions: [K.statement] }, /each must be an object/);
-  no({ record: post, definitions: [DEFINITIONS.statement, DEFINITIONS.note] }, new RegExp(`doesn't need that of ${K.note}`));
-  no({ record: post, definitions: [DEFINITIONS.statement, DEFINITIONS.statement] }, /is there twice/);
-  no({ record: post, definitions: [{ ...DEFINITIONS.statement, name: 'remark' }] }, /definitions lacks/);
+  no({ definition: DEFINITIONS.statement }, /record is missing/);
+  no({ record: post }, /definition must be an object/);
+  no({ record: post, definition: [DEFINITIONS.statement] }, /definition must be an object/);
+  no({ record: post, definition: DEFINITIONS.statement, relay: 'x' }, /not relay/);
+  no({ record: post, definition: K.statement }, /definition must be an object/);
+  no({ record: post, definition: { ...DEFINITIONS.statement, name: 'remark' } }, /definition: not that of/);
   // An invalid definition is refused, though the kind is its CID.
   const bad = { name: 'bad', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
-  no({ record: ev({ kind: kindOf(bad), body: { n: 1 } }), definitions: [bad] }, /text indexes strings/);
+  no({ record: ev({ kind: kindOf(bad), body: { n: 1 } }), definition: bad }, /text indexes strings/);
   // A definition with its members in another order is the same definition.
   const reordered = Object.fromEntries(Object.entries(DEFINITIONS.statement).reverse());
-  assert.deepEqual(s.receive({ record: post, definitions: [reordered] }), { ok: true });
+  assert.deepEqual(s.receive({ record: post, definition: reordered }), { ok: true });
 });
 
-test('a deletion comes with the definitions of the kinds of the addresses it deletes, which the store keeps too', () => {
+test('a deletion comes with its own definition alone, whatever it deletes', () => {
   const s = store();
   const diary: Definition = { name: 'diary', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
-  const deletion = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, kindOf(diary), 'x'), formatAddress(me, K.essay, 'y')] } });
-  const known = (kind: string) => (kind === kindOf(diary) ? diary : testKinds(kind));
-  const request = publishRequest(deletion, known);
-  assert.deepEqual(request.definitions.map((d) => d.name).sort(), ['deletion', 'diary', 'essay']);
-  // Whichever is missing, whether the store has it or not.
-  for (const d of request.definitions) refused(s.receive({ ...request, definitions: request.definitions.filter((x) => x !== d) }), 'invalid', new RegExp(`definitions lacks that of ${kindOf(d)}`));
-  assert.equal(s.definition(kindOf(diary)), undefined);
+  const kind = kindOf(diary);
+  const entry = (at: number, slot = 'x') => ev({ kind, slot, at, body: {} });
+  const known = (k: string) => (k === kind ? diary : testKinds(k));
+  const deletion = ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, kind, 'x'), formatAddress(me, K.essay, 'y')] } });
+  const request = publishRequest(deletion, testKinds);
+  assert.deepEqual(request, { record: deletion, definition: DELETION_DEFINITION });
   assert.deepEqual(s.receive(request), { ok: true });
-  assert.equal(s.definition(kindOf(diary))?.name, 'diary', 'to pass the deletion on takes it');
-  assert.throws(() => publishRequest(deletion, testKinds), /need the definition of/);
+  assert.equal(s.definition(kind), undefined, 'the store needn\'t know what it names');
+  // It counts once a record of that kind comes.
+  refused(s.receive(publishRequest(entry(9), known)), 'deleted');
+  assert.deepEqual(s.receive(publishRequest(entry(9, 'z'), known)), { ok: true });
+  assert.deepEqual(s.receive(publishRequest(entry(11), known)), { ok: true });
 });
 
 test('a refused record leaves no trace of its kind, even refused as it is stored', () => {
@@ -176,7 +176,7 @@ test('modes the store doesn\'t support are left out of a kind\'s indexes, and th
   // geo is a mode no document defines yet: the definition is valid, and the store leaves it out too.
   const unindexed = { 'body.title': ['autocomplete'], 'body.region': ['geo'] };
   const cafe = ev({ kind: kindOf(place), body: { title: 'Café on the corner', region: 'u4pruy' } });
-  const answer = () => publishResponse(cafe.id, s.receive({ record: cafe, definitions: [place] }));
+  const answer = () => publishResponse(cafe.id, s.receive({ record: cafe, definition: place }));
   assert.deepEqual(answer(), { status: 201, body: { id: cafe.id, unindexed } });
   assert.deepEqual(answer(), { status: 200, body: { id: cafe.id, duplicate: true, unindexed } });
   // What it does support is indexed; a $autocomplete is never decided.
@@ -385,7 +385,8 @@ test('a deletion by id never removes another author\'s record or a deletion, and
   assert.equal(code(s.publish(fredsLater)), 'ok');
   for (const id of [erin.issue(0).id, first.id]) assert.equal(s.get(id)?.id, id);
   // Key records can't be deleted by address either.
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [formatAddress(me, SIGNING_KEY_KIND, erin.signing(0).id)] } })), 'invalid', /records of kind signing-key can't be deleted/);
+  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { addresses: [addressOf(erin.issue(0))] } }))), 'ok');
+  assert.ok(s.get(erin.issue(0).id));
 });
 
 /** Kinds whose definitions set deleters or publish (03 §3.6). */
@@ -401,15 +402,15 @@ function flagged() {
   return s;
 }
 
-test('a kind that isn\'t deletable: deletions can\'t name its addresses, and its ids delete nothing', () => {
+test('a kind that isn\'t deletable: naming its addresses or ids deletes nothing', () => {
   const s = flagged();
   const badge = ev({ kind: BADGE_KIND, slot: 'early-adopter', body: { content: '🏅' } });
   const receipt = ev({ kind: RECEIPT_KIND, body: { content: 'paid' } });
   const later = ev({ kind: RECEIPT_KIND, at: 1, body: { content: 'paid again' } });
   for (const e of [badge, receipt]) assert.deepEqual(s.publish(e), { ok: true });
-  refused(s.publish(ev({ kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(me, BADGE_KIND, 'early-adopter')] } })), 'invalid', /records of kind badge can't be deleted/);
-  // By id, the deletion is valid, since the verifier may not have the record, but it removes nothing, now or when it arrives.
-  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { ids: [receipt.id, later.id] } }))), 'ok');
+  // The deletion is valid, since the verifier may not have the record, but it removes nothing, now or when it arrives.
+  assert.equal(code(s.publish(ev({ kind: DELETION_KIND, at: 11, body: { ids: [receipt.id, later.id], addresses: [addressOf(badge)] } }))), 'ok');
+  assert.equal(s.get(badge.id)?.id, badge.id);
   assert.equal(s.get(receipt.id)?.id, receipt.id);
   assert.equal(code(s.publish(later)), 'ok');
   // Deletions themselves aren't deletable.
@@ -503,7 +504,8 @@ test('key records: needed before the records they sign, and revocation stops rec
   // Nor can key records be deleted.
   assert.equal(s.keyState(me, k1.slot!)?.revoked, 'compromised');
   const del = ev({ kind: DELETION_KIND, at: 95, body: { addresses: [formatAddress(me, SIGNING_KEY_KIND, k1.slot!)] } });
-  assert.equal(code(s.publish(del)), 'invalid');
+  assert.equal(code(s.publish(del)), 'ok');
+  assert.equal(s.current(formatAddress(me, SIGNING_KEY_KIND, k1.slot!))?.id, revoked);
 
   // A key past its until time is refused too.
   const k2 = erin.issue(2, { at: 100, until: 2_000 });

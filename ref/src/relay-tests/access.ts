@@ -159,7 +159,7 @@ export const scheduling: Test[] = [
     must(Array.isArray(list.json!.scheduled), `${list.line}: no array of what’s scheduled.`);
     equal(list.json!.scheduled.find((x) => x.id === e.id), { id: e.id, kind: e.kind, time: e.published }, 'What the list has of it');
     const one = status(await t.call('GET', at, { as: ann }), 200);
-    equal(one.json!.definitions, publishRequest(e, t.kinds).definitions, `${one.line}: definitions`);
+    equal(one.json!.definition, t.kinds(e.kind), `${one.line}: definition`);
     equal((one.json!.record as AnkhRecord | undefined)?.sig, e.sig, `${one.line}: the record’s signature`);
     // Nobody else can tell that it's there.
     refused(await t.call('GET', at, { as: ben }), 'not-found');
@@ -174,7 +174,7 @@ export const scheduling: Test[] = [
     refused(await schedule(t, ben, later(t, ann, DAY)), 'restricted');
     refused(await schedule(t, ann, t.entry(ann, 'an hour ago')), 'invalid');
     refused(await schedule(t, ann, later(t, ann, (t.info!.limits.maxScheduleDays + 2) * DAY)), 'future');
-    refused(await schedule(t, ann, later(t, ann, DAY), { definitions: [] }), 'invalid');
+    refused(await schedule(t, ann, later(t, ann, DAY), { definition: null }), 'invalid');
   }],
   ['07 §7.2', 'Publishes a scheduled record when its time comes, and not before', async (t) => {
     queries(t);

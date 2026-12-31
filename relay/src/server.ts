@@ -445,9 +445,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   async function readPublish(req: IncomingMessage): Promise<{ body: unknown; input: unknown }> {
     const body = await readBody(req, (maxRecordBytes + c.limits.maxDefinitionBytes) * 2 + 4_096);
     // What else is wrong with the request is the store's to say.
-    const { record: input, definitions } = isObject(body) ? body : {};
-    if (Array.isArray(definitions) && definitions.reduce((n: number, d) => n + byteLength(d), 0) > c.limits.maxDefinitionBytes) {
-      throw refuse('too-large', `a request's definitions are at most ${c.limits.maxDefinitionBytes} bytes together in canonical form`);
+    const { record: input, definition } = isObject(body) ? body : {};
+    if (isObject(definition) && byteLength(definition) > c.limits.maxDefinitionBytes) {
+      throw refuse('too-large', `a request's definition is at most ${c.limits.maxDefinitionBytes} bytes in canonical form`);
     }
     return { body, input };
   }

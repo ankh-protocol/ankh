@@ -4,7 +4,7 @@ import { formatAddress } from '../address.ts';
 import { CONTEXT, type Signer } from '../algs.ts';
 import { canonical, timestamp } from '../codec.ts';
 import { queryTarget } from '../http.ts';
-import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_KIND, type Definition } from '../kinds.ts';
+import { AUTH_KIND, DELETION_KIND, ERASURE_KIND, SIGNING_KEY_KIND, type Definition } from '../kinds.ts';
 import { createAuth } from '../auth.ts';
 import { createNobodyRecord, createRecord, idOf, keySlot, sizeOf, type AnkhRecord, type Body } from '../record.ts';
 import { MAX_RECORD_BYTES, ruleFor } from '../info.ts';
@@ -77,12 +77,12 @@ export const publishing: Test[] = [
     const a = status(await t.publish(e), 200);
     equal(a.json, { id: e.id, duplicate: true }, `${a.line}: the answer`);
   }],
-  ['07 §2', 'Refuses a request without the definition of the record’s kind, though it has it; or with one it doesn’t need, one twice, or anything else', async (t) => {
+  ['07 §2', 'Refuses a request without the definition of the record’s kind, though it has it; or with another, or anything else', async (t) => {
     const { ann } = await t.people();
     await t.taken(t.entry(ann, 'so that the relay knows the kind'));
     const e = t.entry(ann, 'without its definition');
-    for (const definitions of [[], [PAGE], [ENTRY, PAGE], [ENTRY, ENTRY], [ENTRY, 'x']]) refused(await t.publish(e, { definitions }), 'invalid');
-    for (const json of [e, { record: e, definitions: [ENTRY], extra: 1 }, { record: e }, { definitions: [ENTRY] }, [], null]) refused(await t.call('POST', '/records', { json }), 'invalid');
+    for (const definition of [null, PAGE, [ENTRY], K.entry]) refused(await t.publish(e, { definition }), 'invalid');
+    for (const json of [e, { record: e, definition: ENTRY, extra: 1 }, { record: e }, { definition: ENTRY }, [], null]) refused(await t.call('POST', '/records', { json }), 'invalid');
   }],
   ['03 §8.2', 'Refuses a definition that isn’t valid', async (t) => {
     const { ann } = await t.people();
@@ -93,7 +93,7 @@ export const publishing: Test[] = [
       { name: 'relay-test-bad', body: { type: 'string' } },
       { name: 'relay-test-bad', body: { type: 'object', fields: { content: { type: 'words' } } } },
     ];
-    for (const d of bad) refused(await t.publish(t.record(ann, kindOfAny(d), { content: 'of a bad kind' }), { definitions: [d] }), 'invalid');
+    for (const d of bad) refused(await t.publish(t.record(ann, kindOfAny(d), { content: 'of a bad kind' }), { definition: d }), 'invalid');
   }],
   ['02 §8', 'Refuses a record whose id or signature is wrong, or that was changed', async (t) => {
     const { ann, ben } = await t.people();
@@ -121,14 +121,14 @@ export const publishing: Test[] = [
       { slot: 'x', updated: e.published },
       { expires: e.published },
       { published: '2026-01-01T00:00:00Z' },
-    ]) refused(await t.publish(remade(e, changes, ann.key), { definitions: [ENTRY] }), 'invalid');
+    ]) refused(await t.publish(remade(e, changes, ann.key), { definition: ENTRY }), 'invalid');
   }],
   ['02 §2.13', 'Says unsupported of what a later version may have added: a member, a DID method; and invalid of meta', async (t) => {
     const { ann } = await t.people();
     const e = t.entry(ann, 'from later');
-    refused(await t.publish(remade(e, { novelty: 'x' }, ann.key), { definitions: [ENTRY] }), 'unsupported');
-    refused(await t.publish(remade(e, { author: 'did:web:example.com' }, ann.key), { definitions: [ENTRY] }), 'unsupported');
-    refused(await t.publish({ ...e, meta: { seq: 1 } } as AnkhRecord, { definitions: [ENTRY] }), 'invalid');
+    refused(await t.publish(remade(e, { novelty: 'x' }, ann.key), { definition: ENTRY }), 'unsupported');
+    refused(await t.publish(remade(e, { author: 'did:web:example.com' }, ann.key), { definition: ENTRY }), 'unsupported');
+    refused(await t.publish({ ...e, meta: { seq: 1 } } as AnkhRecord, { definition: ENTRY }), 'invalid');
   }],
   ['07 §2', 'Refuses a record dated over 10 minutes ahead as future', async (t) => {
     const { ann } = await t.people();
@@ -199,7 +199,7 @@ export const publishing: Test[] = [
   ['08 §13', 'Takes a kind with an index mode it doesn’t know, and says that it skips it', async (t) => {
     const { ann } = await t.people();
     if (t.info!.accept?.indexModes?.includes('zigzag')) throw new Skip('It knows the mode that was made up for this.');
-    const a = await t.taken(t.record(ann, K.odd, { title: 'oddly indexed' }), { definitions: [ODD] });
+    const a = await t.taken(t.record(ann, K.odd, { title: 'oddly indexed' }), { definition: ODD });
     equal(a.json!.unindexed, { 'body.title': ['zigzag'] }, `${a.line}: unindexed`);
   }],
   ['10 §1.1', 'Takes records as large as its rule says, and refuses a larger one as too-large', async (t) => {
@@ -212,14 +212,14 @@ export const publishing: Test[] = [
     refused(await t.publish(sized(most - rest + 1)), 'too-large');
     await t.taken(sized(most - rest), {}, 'the largest record');
   }],
-  ['10 §1.2', 'Refuses definitions over maxDefinitionBytes as too-large', async (t) => {
+  ['10 §1.2', 'Refuses a definition over maxDefinitionBytes as too-large', async (t) => {
     const { ann } = await t.people();
     const most = t.info!.limits.maxDefinitionBytes;
     if (most > 1_000_000) throw new Skip(`It takes definitions of ${most} bytes, which is much to send for a test.`);
     const values = Array.from({ length: 64 }, (_, i) => String(i).padEnd(256, 'x'));
     const fields = Object.fromEntries(Array.from({ length: Math.ceil(most / 16_000) }, (_, i) => [`field${i}`, { type: 'string' as const, values }]));
     const d: Definition = { name: 'relay-test-long', body: { type: 'object', fields } };
-    refused(await t.publish(t.record(ann, kindOfAny(d as never), {}), { definitions: [d] }), 'too-large');
+    refused(await t.publish(t.record(ann, kindOfAny(d as never), {}), { definition: d }), 'too-large');
   }],
   ['02 §7', 'Keeps the most work that a record comes with, and says of it how much', async (t) => {
     const { ann } = await t.people();
@@ -374,21 +374,23 @@ export const deleting: Test[] = [
     const page = t.record(ann, K.page, { title: 'Ann’s page' }, { slot: 'own' });
     await t.taken(e);
     await t.taken(page);
-    // An address says whose it is, so that's refused. An id doesn't, so it deletes nothing.
-    refused(await t.publish(deletion(t, ben, { addresses: [addressOf(ann, 'own')] }), { definitions: [DELETION_DEFINITION, PAGE] }), 'invalid');
-    await t.taken(deletion(t, ben, { ids: [e.id] }));
+    await t.taken(deletion(t, ben, { ids: [e.id], addresses: [addressOf(ann, 'own')] }));
     equal(await t.ids({ id: { $in: [e.id, page.id].sort() } }), [page.id, e.id], 'What’s left of what someone else tried to delete');
+    // Nor before it's there.
+    const next = t.record(ann, K.page, { title: 'Ann’s next page' }, { slot: 'next' });
+    await t.taken(deletion(t, ben, { addresses: [addressOf(ann, 'next')] }));
+    await t.taken(next, {}, 'a page whose address someone else’s deletion names');
   }],
   ['04 §5', 'Keeps a deletion that comes before what it deletes', async (t) => {
     const { ann } = await t.people();
     const e = t.entry(ann, 'deleted before it came');
-    await t.taken(deletion(t, ann, { ids: [e.id] }));
-    refused(await t.publish(e), 'deleted');
+    const page = t.record(ann, K.page, { title: 'deleted before it came' }, { slot: 'early' });
+    await t.taken(deletion(t, ann, { ids: [e.id], addresses: [addressOf(ann, 'early')] }));
+    for (const x of [e, page]) refused(await t.publish(x), 'deleted');
   }, 'should'],
   ['07 §3.1', 'Doesn’t delete key records', async (t) => {
     const { ann } = await t.people();
-    refused(await t.publish(deletion(t, ann, { addresses: [formatAddress(ann.identity, SIGNING_KEY_KIND, ann.record.slot!)] })), 'invalid');
-    await t.publish(deletion(t, ann, { ids: [ann.record.id] }));
+    await t.taken(deletion(t, ann, { ids: [ann.record.id], addresses: [formatAddress(ann.identity, SIGNING_KEY_KIND, ann.record.slot!)] }));
     equal(await t.ids({ id: ann.record.id }), [ann.record.id], 'What the id of a key record finds, after a deletion that names it,');
   }],
   ['01 §8.1', 'Undoes what it received from a stolen key after since: what it deleted and edited is back, and what it wrote is gone', async (t) => {

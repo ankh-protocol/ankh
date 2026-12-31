@@ -207,7 +207,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 ```
 → POST /records
       {"record": {"id": "bafkreibbb2…e4", …},
-       "definitions": [{"name": "comment", …}]}
+       "definition": {"name": "comment", …}}
 ← 201 Created   {"id": "bafkreibbb2…e4"}
 
 → GET /query?q={"where":

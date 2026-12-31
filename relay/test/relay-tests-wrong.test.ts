@@ -43,7 +43,7 @@ test('a relay that does wrong fails', async () => {
     'What it says there is in the form it should be, and no limit is under the least',
     'Says that it has a record already: 200, and duplicate',
     'With replaces null, takes a record only if nothing is at its address',
-    'Refuses definitions over maxDefinitionBytes as too-large',
+    'Refuses a definition over maxDefinitionBytes as too-large',
     'Sorts by any time or sortable field, those that tie by published and id',
     'Counts what a query matches, and the authors of it with distinct',
     'Every answer had the headers that let web pages read it, errors too',

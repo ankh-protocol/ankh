@@ -9,7 +9,7 @@ import { canDelete, checkDefinition, definitionBytes, DELETION_DEFINITION, DELET
 import { publishResponse } from '../src/http.ts';
 import { publishRequest } from '../src/publish.ts';
 import { checkQuery, matchesRecord, type Filter } from '../src/query.ts';
-import { checkRecord, createNobodyRecord, type AnkhRecord, type Body } from '../src/record.ts';
+import { addressOf, checkRecord, createNobodyRecord, type AnkhRecord, type Body } from '../src/record.ts';
 import type { PutResult } from '../src/store.ts';
 import { at, DEFINITIONS, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 
@@ -90,11 +90,20 @@ test('a record of any kind deletes what its field with deletes names, if its aut
 test('addresses named by a field with deletes follow a deletion\'s rules', () => {
   const s = store();
   const takedown = (addresses: string[]) => record(gina, { kind: K.takedown, at: 10, body: { records: addresses, reason: 'spam' } });
+  const essay = (who: typeof gina, slot: string) => record(who, { slot, at: 1, body: { title: slot } });
+  const [mine, hugos, key] = [essay(gina, 'a'), essay(hugo, 'a'), gina.issue(0)];
+  for (const e of [mine, hugos]) assert.equal(code(s.publish(e)), 'ok');
   // Not another's, nor a key record, whatever the kind.
-  const r = s.publish(takedown([formatAddress(hugo.identity, K.essay, 'a')]));
-  assert.ok(!r.ok && r.code === 'invalid' && /one its author may delete/.test(r.message));
-  const own = record(gina, { kind: DELETION_KIND, at: 10, body: { addresses: [formatAddress(gina.identity, SIGNING_KEY_KIND, gina.signing(0).id)] } });
-  assert.equal(code(s.publish(own)), 'invalid');
+  assert.equal(code(s.publish(takedown([mine, hugos, key].map(addressOf)))), 'ok');
+  assert.deepEqual([mine, hugos, key].map((e) => s.get(e.id)?.id), [undefined, hugos.id, key.id]);
+  // Nor when it comes first.
+  assert.equal(code(s.publish(takedown([essay(gina, 'b'), essay(hugo, 'b')].map(addressOf)))), 'ok');
+  assert.equal(code(s.publish(essay(gina, 'b'))), 'deleted');
+  assert.equal(code(s.publish(essay(hugo, 'b'))), 'ok');
+  // Someone else's later deletion doesn't hide that the author's is earlier.
+  const theirs = record(hugo, { kind: DELETION_KIND, at: 50, body: { addresses: [addressOf(mine)] } });
+  assert.equal(code(s.publish(theirs)), 'ok');
+  assert.equal(code(s.publish(record(gina, { slot: 'a', at: 20, body: { title: 'anew' } }))), 'ok');
 });
 
 test('meta.deletes is what a record deletes, by whichever kind, and finds it (08 §1)', () => {
@@ -220,7 +229,8 @@ test('whom an address\'s slot names may delete it, if its kind\'s deleters say s
   const remove = (who: typeof gina, ms: number) => record(who, { kind: DELETION_KIND, at: ms, body: { addresses: [formatAddress(gina.identity, kind, hugo.identity)] } });
 
   assert.equal(send(invite(1)), 201);
-  assert.throws(() => send(remove(eve, 2)), /must be one its author may delete/, 'neither its author nor whom it names');
+  assert.equal(send(remove(eve, 2)), 201);
+  assert.ok(s.get(invite(1).id), 'neither its author nor whom it names');
   assert.equal(send(remove(hugo, 3)), 201);
   assert.equal(s.get(invite(1).id), undefined);
   assert.notEqual(send(invite(1)), 201, 'it stays deleted');

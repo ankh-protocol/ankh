@@ -256,7 +256,7 @@ test('the index has every member, type, operator, error, limit and kind (docs/in
   same('Errors', Object.keys(ERROR_STATUS));
   const { count, 'count-range': range } = SCHEMAS;
   same('In a count', new Set(['split', ...Object.keys(count!.properties!), ...Object.keys(range!.properties!)]));
-  same('In a request to publish', ['definitions', 'record', 'replaces']);
+  same('In a request to publish', ['definition', 'record', 'replaces']);
   same("A relay's limits", Object.keys(LIMIT_FLOORS));
   same('Kinds', Object.keys(ALL_DEFINITIONS));
   // Operators and a query's members are in 08's tables.

@@ -414,8 +414,15 @@ whether the record is valid.
 
 - If relays knew one kind for it by its id, a better one would do nothing on older relays.
 - It gives nobody new power, as the kind of what's deleted says who may.
+- What the author may not delete stays, and the deletion is valid. So nobody needs the
+  definition of another kind to check one, and whether it's valid never depends on what else
+  a relay has.
 
-The cost: signers must look in the definition to warn.
+The cost: signers must look in the definition to warn, and whoever names another's record gets
+no error.
+
+Rejected: refusing a deletion that names an address its author may not delete. It would take
+the definition of each address's kind, in every request that deletes.
 
 ### Deleting everything takes the root
 
@@ -568,14 +575,14 @@ own API.
 Rejected: WebSockets, which can't be cached, and need framing and authentication of their own.
 And an endpoint for streams, whose gap every client would have to close.
 
-### Definitions travel with every request
+### A definition travels with every request
 
-**A request to publish or to sign carries every definition it needs, and is refused without
-them, even by a relay or signer that has them**
+**A request to publish or to sign carries the definition of the record's kind, and is refused
+without it, even by a relay or signer that has it**
 ([07 §2](../spec/07-relays.md#2-publishing-records),
 [14 §2.3](../spec/14-signers.md#23-definitions)).
 
-- Leaving one out fails at once, on the first relay a developer tries. If relays took records of
+- Leaving it out fails at once, on the first relay a developer tries. If relays took records of
   kinds they knew, a client that forgot would work on its author's relay and fail on someone
   else's.
 - A signer needs no network, and doesn't tell a relay what its user is about to sign.

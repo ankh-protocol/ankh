@@ -216,7 +216,7 @@ const PATHS: Json = {
       at: '07 §7.3',
       security: [{ ankh: [] }],
       parameters: [{ name: 'id', in: 'path', required: true, description: 'The record’s id.', schema: schema('cid') }],
-      responses: { 200: { description: 'The record, its definitions, and what it replaces.', content: json('publish') }, ...SAME, ...errors('invalid', 'not-found', 'unsupported', ...ACCESS) },
+      responses: { 200: { description: 'The record, its kind’s definition, and what it replaces.', content: json('publish') }, ...SAME, ...errors('invalid', 'not-found', 'unsupported', ...ACCESS) },
     },
     delete: {
       operationId: 'cancelScheduled',

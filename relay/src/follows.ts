@@ -644,7 +644,6 @@ export class Follower {
   private async put(home: Home, e: AnkhRecord, news: boolean, signal: AbortSignal): Promise<PutResult | undefined> {
     const lookup = (kind: string) => this.store.definition(kind) ?? home.definitions.get(kind);
     let request: ReturnType<typeof publishRequest> | undefined;
-    // Its own kind's, and those of what it deletes.
     while (request === undefined) {
       try {
         request = publishRequest(e, lookup);

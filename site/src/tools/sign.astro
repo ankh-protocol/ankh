@@ -99,7 +99,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
     const account = () => list.find((a) => a.identity === who.value);
     /** Whose identity is in the fields where the template has the author's. */
     let written = YOU;
-    let signed: { text: string; record: AnkhRecord; by: Account; definitions: unknown[] } | undefined;
+    let signed: { text: string; record: AnkhRecord; by: Account; definition: unknown } | undefined;
     /** One for the draft, so that signing it again replaces it, and doesn't add another. */
     let random = randomSlot();
 
@@ -182,7 +182,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
       const text = record.value;
       if (!signed) return;
       try {
-        const v = await ref('check', parse(text, 'record'), signed.by.keyRecord, signed.definitions);
+        const v = await ref('check', parse(text, 'record'), signed.by.keyRecord, signed.definition);
         if (text !== record.value) return;
         if (v.state === 'valid') tell(verdict, 'valid', 'The seal holds.', `${v.why} The record is ${v.bytes!.toLocaleString('en')} bytes, 888 of them its signature.`);
         else tell(verdict, 'invalid', 'The seal is broken.', `A relay would refuse this: ${v.why}.`);
@@ -190,8 +190,8 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
         if (text === record.value) tell(verdict, 'invalid', 'The seal is broken.', (e as Error).message);
       }
     };
-    const have = async (r: AnkhRecord, by: Account, definitions: unknown[], published: boolean) => {
-      signed = { text: JSON.stringify(r, null, 2), record: r, by, definitions };
+    const have = async (r: AnkhRecord, by: Account, definition: unknown, published: boolean) => {
+      signed = { text: JSON.stringify(r, null, 2), record: r, by, definition };
       record.value = signed.text;
       $('signed').hidden = $('publishing').hidden = false;
       publish.hidden = !published;
@@ -205,9 +205,9 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
       const published = template().published;
       if (by)
         void during(sign, by.keys ? 'Signing…' : 'Asking your signer…', async () => {
-          const { template: made, definitions } = await ref('prepare', drafted(by.identity), relays());
-          const record = await signAs(by, made, definitions);
-          await have(published ? await ref('readied', record, relays()) : record, by, definitions, published);
+          const { template: made, definition } = await ref('prepare', drafted(by.identity), relays());
+          const record = await signAs(by, made, definition);
+          await have(published ? await ref('readied', record, relays()) : record, by, definition, published);
           $('signed').scrollIntoView({ block: 'start' });
         });
     });
@@ -225,7 +225,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
           const answer = await ref('publish', it.record, relay);
           if (!answer.signIn) return answer;
           const auth = await ref('signIn', it.by.identity, relay);
-          return ref('publish', it.record, relay, await ref('worked', await signAs(it.by, auth.template, auth.definitions), auth.work));
+          return ref('publish', it.record, relay, await ref('worked', await signAs(it.by, auth.template, auth.definition), auth.work));
         }),
       );
       if (it !== signed) return;
@@ -254,7 +254,7 @@ const groups = [...new Set(TEMPLATES.map((t) => t.group))];
             work.textContent = `Do ${Object.values(a.work)[0]} bits of work, and publish again`;
             work.addEventListener('click', () =>
               during(work, 'Working…', async () => {
-                await have(await ref('worked', it.record, a.work!), it.by, it.definitions, true);
+                await have(await ref('worked', it.record, a.work!), it.by, it.definition, true);
                 await send();
               }),
             );

@@ -10,7 +10,6 @@ import { ERROR_STATUS, queryTarget } from '../http.ts';
 import { atRelay } from '../address.ts';
 import { INFO_PATH, isForFilesAlone, ruleFor, type FullInfo } from '../info.ts';
 import { kindOf, kinds, type Definition } from '../kinds.ts';
-import { publishRequest } from '../publish.ts';
 import { timestamp } from '../codec.ts';
 import { createKeyRecord, createRecord, limitedSigner, type AnkhRecord, type Body, type Revocation } from '../record.ts';
 import type { Filter } from '../query.ts';
@@ -547,23 +546,13 @@ export class Tester {
     return limitedSigner(key, allow);
   }
 
-  /** The definitions that a record is sent with (07 §2). */
-  definitionsOf(e: AnkhRecord): Definition[] {
-    try {
-      return publishRequest(e, this.kinds).definitions;
-    } catch {
-      const d = this.kinds(e.kind);
-      return d ? [d] : [];
-    }
-  }
-
-  /** Sends a record, right or wrong, with the work that's asked for it. */
-  async publish(e: AnkhRecord, o: { as?: Person; replaces?: string | null; definitions?: unknown[]; path?: string; auth?: string } = {}): Promise<Answer> {
-    const { definitions = this.definitionsOf(e), path = '/records' } = o;
+  /** Sends a record, right or wrong, with its kind's definition or what's given instead, and the work that's asked for it. */
+  async publish(e: AnkhRecord, o: { as?: Person; replaces?: string | null; definition?: unknown; path?: string; auth?: string } = {}): Promise<Answer> {
+    const { definition = this.kinds(e.kind), path = '/records' } = o;
     let rule: { work?: Bits; restricted?: boolean } | undefined;
     let known = true;
     try {
-      rule = ruleFor(this.info?.publish ?? [], e, (definitions as Definition[]).find((d) => kindOf(d) === e.kind) ?? this.kinds(e.kind)!);
+      rule = ruleFor(this.info?.publish ?? [], e, (definition ?? this.kinds(e.kind)) as Definition);
     } catch {
       known = false;
     }
@@ -574,7 +563,7 @@ export class Tester {
     };
     work(rule?.work && leastWork(rule.work, MAX_WORK));
     for (let tries = 0; ; tries++) {
-      const a = await this.call('POST', path, { as: o.as, auth: o.auth, json: { record: e, definitions, ...(o.replaces === undefined ? {} : { replaces: o.replaces }) } });
+      const a = await this.call('POST', path, { as: o.as, auth: o.auth, json: { record: e, definition, ...(o.replaces === undefined ? {} : { replaces: o.replaces }) } });
       a.line = `POST ${path} (${this.name([e.id])})`;
       const bits = a.code === 'challenge-required' && tries < 3 ? this.workAsked(a, (id) => id === e.id) : undefined;
       if (bits) {
@@ -583,7 +572,7 @@ export class Tester {
       }
       if (known && a.code === 'refused' && !rule) a.excuse = 'The relay’s rules don’t take the records this is tested with.';
       if (a.code === 'restricted' && rule?.restricted) a.excuse = 'The relay takes the records this is tested with only from those it lets in.';
-      if ((a.status === 201 || a.status === 202) && path === '/records') this.learn({ record: e, definitions }, o.as);
+      if ((a.status === 201 || a.status === 202) && path === '/records') this.learn({ record: e, definition }, o.as);
       return a;
     }
   }

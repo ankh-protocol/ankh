@@ -110,7 +110,7 @@ A relay's limits MUST be at least these, and are these if `limits` leaves them o
 
 | Limit | Of | At least |
 | --- | --- | --- |
-| `maxDefinitionBytes` | A request's definitions together ([07 §2](07-relays.md#2-publishing-records)) | 65,536 |
+| `maxDefinitionBytes` | A request's definition ([07 §2](07-relays.md#2-publishing-records)) | 65,536 |
 | `maxLimit` | Records sent, whatever `limit` | 100 |
 | `maxSubscriptions` | Open subscriptions per client | 20 |
 | `maxQueryBytes` | A query's body, before any `Content-Encoding`; over it, `too-large` | 4,194,304 |

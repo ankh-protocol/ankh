@@ -806,9 +806,9 @@ function keyVectors() {
     { name: 'a deletion signed by the root, which its kind doesn\'t say: invalid', record: regular('root', { at: 361_300, kind: DELETION_KIND, body: { ids: [fromTablet.id] } }) },
     { name: 'a deletion naming an address among its ids: invalid', record: regular(1, { at: 361_500, kind: DELETION_KIND, body: { ids: [formatAddress(id, K.essay, slot)] } }) },
     { name: 'a deletion naming nothing: invalid', record: regular(1, { at: 361_600, kind: DELETION_KIND, body: { content: 'Nothing.' } }) },
-    { name: 'a deletion naming Ivy\'s post: invalid, since it isn\'t its author\'s', record: regular(1, { at: 361_700, kind: DELETION_KIND, body: { addresses: [ivyPostAddress] } }) },
+    { name: 'a deletion naming Ivy\'s post: valid, though it deletes nothing, as it isn\'t its author\'s', record: regular(1, { at: 361_700, kind: DELETION_KIND, body: { addresses: [ivyPostAddress] } }) },
     {
-      name: 'a deletion of a key record\'s address: invalid',
+      name: 'a deletion of a key record\'s address: valid, though it deletes nothing',
       record: regular(1, { at: 362_000, kind: DELETION_KIND, body: { addresses: [formatAddress(id, SIGNING_KEY_KIND, phone.slot!)] } }),
     },
     {
@@ -1011,7 +1011,7 @@ function keyVectors() {
     { name: 'a note tagged go by the same key, which that operator would decide: unsupported', record: laterNote(445_000, ['go']) },
     { name: 'a statement by the same key, which neither can allow: invalid', record: laterNote(446_000, ['chess'], K.statement) },
     { name: 'another identity: valid', record: ivyPost },
-    { name: 'a deletion naming someone else\'s address: invalid', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
+    { name: 'a deletion naming someone else\'s address: valid, though it deletes nothing', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'an offer priced 1200: valid', record: addressable(1, { at: 610_000, kind: K.offer, slot: 'bike', body: { title: 'A bike', price: 1200 } }) },
     { name: 'an offer priced 300: valid', record: addressable(1, { at: 611_000, kind: K.offer, slot: 'lamp', body: { title: 'A lamp', price: 300 } }) },
     { name: 'an offer with no price: valid', record: addressable(1, { at: 612_000, kind: K.offer, slot: 'free', body: { title: 'Free to a good home' } }) },
@@ -1411,7 +1411,7 @@ function keyVectors() {
   const mute1 = byIvy(601_000, K.mute, 'gc5mzyuas22nx', { subject: judy.identity });
   const mute2 = byIvy(601_100, K.mute, mute1.slot!, { subject: 'https://example.com/why-ankh' }, mute1);
   const judyNote = createRecord({ author: judy.identity, signer: judy.signing(0), kind: K.note, published: at(601_200), body: { content: 'Never mind.' } });
-  const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_300), body: { ids: [judyNote.id, v1.id] } });
+  const judyDeletes = createRecord({ author: judy.identity, signer: judy.signing(0), kind: DELETION_KIND, published: at(601_300), body: { ids: [judyNote.id, v1.id], addresses: [uriOf(v1)] } });
   const ivyDeletes = createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: DELETION_KIND, published: at(601_400), body: { addresses: [uriOf(v1)] } });
   const publisher = new Store(() => T0 + 20_000_000_000);
   for (const e of [...keyRecords, judyKey]) publisher.put(e);
@@ -1438,7 +1438,7 @@ function keyVectors() {
     step('the same, sent by Judy, who may not read it: restricted', mute2, judy.identity, mute1.id),
     step('the same, sent by Ivy: taken', mute2, ivy.identity, mute1.id),
     step('the first version of it again, sent by Judy: duplicate, without the current version', mute1, judy.identity),
-    step('a deletion by Judy of a note of Judy\'s that the relay never had, and of a version of Ivy\'s post: taken', judyDeletes),
+    step('a deletion by Judy of a note of Judy\'s that the relay never had, and of Ivy\'s post, by the id of a version and by its address: taken', judyDeletes),
     step('that note: deleted', judyNote, judy.identity),
     step('Ivy\'s post again: duplicate, as nobody else\'s deletion reaches it', v2c),
     step('a deletion of the post by Ivy', ivyDeletes),
@@ -1498,7 +1498,7 @@ function keyVectors() {
   const indexesText = { name: 'example', body: { type: 'object', fields: { n: { type: 'integer', index: ['text'] } } } } as Definition;
   const ofInvalid = byJudy(602_200, kindOf(indexesText), { n: 1 });
   const diary: Definition = { name: 'diary', slot: { type: 'string' }, body: { type: 'object', fields: {} } };
-  const deletesDiary = byJudy(602_300, DELETION_KIND, { addresses: [formatAddress(judy.identity, kindOf(diary), 'monday')] });
+  const deletesDiary = byJudy(602_300, DELETION_KIND, { addresses: [formatAddress(ivy.identity, kindOf(diary), 'monday')] });
   const deletion = ALL_DEFINITIONS.deletion!;
   const monday = createRecord({ author: judy.identity, signer: judy.signing(0), kind: kindOf(diary), updated: at(602_400), slot: 'monday', body: {} });
   const sent = (name: string, body: Record<string, unknown>) => ({
@@ -1507,27 +1507,23 @@ function keyVectors() {
     expected: publishResponse((body.record as AnkhRecord | undefined)?.id ?? '', requester.receive(body)),
   });
   const requests = [
-    sent('a note without its definition, which the relay doesn\'t have: refused', { record: noted, definitions: [] }),
-    sent('a note with it: taken', { record: noted, definitions: [note] }),
-    sent('the same again: duplicate', { record: noted, definitions: [note] }),
-    sent('the same without it: refused, though the relay has the definition, and the record', { record: noted, definitions: [] }),
-    sent('another note without it: refused, though the relay has it', { record: byJudy(602_001, K.note, { content: 'Without it.' }), definitions: [] }),
-    sent('a note with its definition\'s members in another order, which is the same definition: taken', { record: byJudy(602_002, K.note, { content: 'Backwards.' }), definitions: [reordered] }),
-    sent('a note with another definition in its place: refused', { record: byJudy(602_003, K.note, { content: 'Mistaken.' }), definitions: [{ ...note, name: 'remark' }] }),
-    sent('a note with its definition and one it doesn\'t need: refused', { record: byJudy(602_004, K.note, { content: 'Too many.' }), definitions: [note, place] }),
-    sent('a note with its definition twice: refused', { record: byJudy(602_005, K.note, { content: 'Twice.' }), definitions: [note, note] }),
-    sent('a key record without the definition of key, one of the protocol\'s own kinds: refused, though every relay has it and the record', { record: judyKey, definitions: [] }),
-    sent('a place, whose definition has a mode no document defines: taken, with what is left out of its indexes', { record: cafe, definitions: [place] }),
-    sent('a record of an invalid definition: refused', { record: ofInvalid, definitions: [indexesText] }),
-    sent('a deletion of an address, without the definition of the address\'s kind: refused', { record: deletesDiary, definitions: [deletion] }),
-    sent('the deletion with that one alone: refused', { record: deletesDiary, definitions: [diary] }),
-    sent('the deletion with both: taken', { record: deletesDiary, definitions: [deletion, diary] }),
-    sent('a regular record that says what it replaces: refused', { record: byJudy(602_006, K.note, { content: 'Instead.' }), definitions: [note], replaces: noted.id }),
-    sent('an addressable record that replaces something other than a version\'s id: refused', { record: monday, definitions: [diary], replaces: 'monday' }),
-    sent('the same, saying there is nothing there: taken', { record: monday, definitions: [diary], replaces: null }),
+    sent('a note without its definition, which the relay doesn\'t have: refused', { record: noted, definition: null }),
+    sent('a note with it: taken', { record: noted, definition: note }),
+    sent('the same again: duplicate', { record: noted, definition: note }),
+    sent('the same without it: refused, though the relay has the definition, and the record', { record: noted, definition: null }),
+    sent('another note without it: refused, though the relay has it', { record: byJudy(602_001, K.note, { content: 'Without it.' }), definition: null }),
+    sent('a note with its definition\'s members in another order, which is the same definition: taken', { record: byJudy(602_002, K.note, { content: 'Backwards.' }), definition: reordered }),
+    sent('a note with another definition in its place: refused', { record: byJudy(602_003, K.note, { content: 'Mistaken.' }), definition: { ...note, name: 'remark' } }),
+    sent('a key record without the definition of key, one of the protocol\'s own kinds: refused, though every relay has it and the record', { record: judyKey, definition: null }),
+    sent('a place, whose definition has a mode no document defines: taken, with what is left out of its indexes', { record: cafe, definition: place }),
+    sent('a deletion of another\'s diary, of a kind the relay doesn\'t know: taken, though it deletes nothing', { record: deletesDiary, definition: deletion }),
+    sent('a record of an invalid definition: refused', { record: ofInvalid, definition: indexesText }),
+    sent('a regular record that says what it replaces: refused', { record: byJudy(602_006, K.note, { content: 'Instead.' }), definition: note, replaces: noted.id }),
+    sent('an addressable record that replaces something other than a version\'s id: refused', { record: monday, definition: diary, replaces: 'monday' }),
+    sent('the same, saying there is nothing there: taken', { record: monday, definition: diary, replaces: null }),
     sent('a record alone, not in a request: refused', noted as unknown as Record<string, unknown>),
-    sent('a request with no definitions member: refused', { record: noted }),
-    sent('a request with a member no document defines: refused', { record: noted, definitions: [note], relays: [] }),
+    sent('a request with no definition member: refused', { record: noted }),
+    sent('a request with a member no document defines: refused', { record: noted, definition: note, relays: [] }),
   ];
 
   // Challenges (10 §2): a relay asking 16 bits of posts, and 8 of requests, as auth records' work.

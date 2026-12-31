@@ -127,7 +127,7 @@ Host: relay.example.com
 Content-Type: application/json
 
 { "record": { "id": "bafkreiaaab7…q4", "author": "did:key:uoCQVf6g…tppw", … },
-  "definitions": [{ "name": "post", … }] }
+  "definition": { "name": "post", … } }
 ```
 
 The definition goes with it, so a relay that never saw a post before can take

@@ -80,13 +80,13 @@ UTF-8 JSON:
 ### 2.3 Definitions
 
 **Every request carries the definitions of kinds** ([03](03-definitions.md)) that the signer
-needs, in `definitions`, an array, in any order:
+needs. `sign` takes one, in `definition`: that of the record's kind. The others take an array,
+`definitions`, in any order:
 
 | Method | `definitions` MUST hold those of |
 | --- | --- |
 | `connect` | every kind that is the `kind` of one of `permissions`, by its CID (§4) |
-| `sign` | the kinds that publishing the record takes ([07 §2](07-relays.md#2-publishing-records)): its own, and that of every address it deletes |
-| `decrypt` | the record's kind; and what each record the client is ready to find sealed in it takes, as for `sign` |
+| `decrypt` | the record's kind; and those of the records the client is ready to find sealed in it |
 | `issue` | every kind that `allow` names in `kind`, also inside `$and` and `$or` |
 
 - If one is missing, the signer MUST refuse the request as `invalid`, without asking, even if it
@@ -208,7 +208,7 @@ Signs a record. The client writes it, and publishes it once it's signed.
       "updated": "2026-12-14T18:09:58.412Z",
       "body": { "content": "Hello" }
     },
-    "definitions": [<post's>]
+    "definition": <post's>
   }
 }
 
@@ -231,7 +231,7 @@ Signs a record. The client writes it, and publishes it once it's signed.
 | Param | |
 | --- | --- |
 | `record` | The record as a **template**, below |
-| `definitions` | Those that publishing the record takes (§2.3) |
+| `definition` | That of its kind (§2.3) |
 
 | Member | In the template |
 | --- | --- |
@@ -724,7 +724,7 @@ const record = await signer({
       updated: now,
       body: { content: 'Hello' },
     },
-    definitions: [postDefinition],
+    definition: postDefinition,
   },
 })
 
@@ -732,7 +732,7 @@ const record = await signer({
 await fetch('https://relay.example.com/records', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ record, definitions: [postDefinition] }),
+  body: JSON.stringify({ record, definition: postDefinition }),
 })
 ```
 
@@ -759,7 +759,7 @@ The signer greets first; the client MAY send one hello before its first request:
 Then each line is a request or a response (§2.1):
 
 ```json signer-request signer-response
-{"id":"3","method":"sign","params":{"identity":"did:key:uoCQ1CJy…dKsw","record":{…},"definitions":[…]}}
+{"id":"3","method":"sign","params":{"identity":"did:key:uoCQ1CJy…dKsw","record":{…},"definition":{…}}}
 {"id":"3","result":{"id":"bafkreibbb2…e4","author":"did:key:uoCQ1CJy…dKsw",…}}
 ```
 

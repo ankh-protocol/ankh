@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { formatAddress, parseAddress } from '../src/address.ts';
 import { CONTEXT, formatKey, keySlot, type Context } from '../src/algs.ts';
 import { b32, b64u, cidOf, isTimestamp, timestamp } from '../src/codec.ts';
-import { checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
+import { checkRecord, checkEnvelope, createKeyRecord, createRecord, deletedTargets, timeOf, type Body } from '../src/record.ts';
 import { operationKind, RELAY_OPERATIONS } from '../src/auth.ts';
 import { AUTH_KIND, DELETION_DEFINITION, DELETION_KIND, FIELD_NAME, SIGNING_KEY_KIND, MAX_AVATAR_BYTES, MAX_CAPTIONS_BYTES, MAX_IMAGE_BYTES, kindOf, kinds, COMMENT_KIND, POST_KIND, type Definition } from '../src/kinds.ts';
 import { validateRecord } from '../src/validate.ts';
@@ -396,7 +396,7 @@ test('signatures: tampering, the wrong context and the wrong key are refused', (
   assert.match(reason(check({ ...ev, sig: dave.signing(1).sign(ev.id, CONTEXT.record) })), /bad signature/);
 });
 
-test('deletions are regular, and name their author\'s records by id and address, never others\', or key records', () => {
+test('deletions are regular, and name records by id and address, whoever\'s they are', () => {
   const post = record(dave, { body: text('oops') });
   const addr = (kind: string, slot: string, who = dave.identity) => formatAddress(who, kind, slot);
   const del = (body: Record<string, unknown>) => record(dave, { kind: DELETION_KIND, at: 10, body: body as Body });
@@ -414,15 +414,15 @@ test('deletions are regular, and name their author\'s records by id and address,
   assert.match(reason(check(del({ ids: Array.from({ length: 257 }, (_, i) => cidOf({ i })) }))), /at most 256 elements/);
   const many = (n: number) => Array.from({ length: n }, (_, i) => addr(K.essay, `a${i}`));
   assert.equal(check(del({ ids: Array.from({ length: 256 }, (_, i) => cidOf({ i })), addresses: many(256) })).valid, true, 'none is indexed in the body, so 256 of each fit: meta.deletes finds them');
-  assert.match(reason(check(del({ addresses: [addr(K.essay, 'x', makeIdentity('dave-impostor').identity)] }))), /its author/);
   // Each field holds one kind of thing.
   for (const t of [dave.identity, addr(K.essay, 'x')]) assert.match(reason(check(del({ ids: [t] }))), /body.ids\[0\]: must be a record id/, t);
   for (const t of [dave.identity, post.id]) assert.match(reason(check(del({ addresses: [t] }))), /body.addresses\[0\]: must be an address/, t);
   assert.match(reason(check(del({ delete: [post.id] }))), /unknown member delete/);
-  assert.match(reason(check(del({ addresses: [addr(SIGNING_KEY_KIND, dave.signing(0).id)] }))), /records of kind signing-key can't be deleted/);
   assert.match(reason(check(record(dave, { kind: DELETION_KIND, slot: 'd', body: { ids: [post.id] } }))), /kind deletion is regular/);
-  // An id names a record the verifier may not have, so another author's record, or a key record, by id is still a valid deletion.
+  // What its author may not delete, it doesn't, but it's valid: that takes no definition but its own.
   assert.equal(check(del({ ids: [dave.issue(0).id] })).valid, true);
+  const others = del({ addresses: [addr(K.essay, 'x', makeIdentity('dave-impostor').identity), addr(SIGNING_KEY_KIND, dave.signing(0).id), addr(cidOf({}), 'x')] });
+  assert.ok(checkRecord(others, (kind) => (kind === DELETION_KIND ? DELETION_DEFINITION : undefined)));
 });
 
 test('key records are signed by the root and checked for their shape', () => {

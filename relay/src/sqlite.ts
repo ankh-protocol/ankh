@@ -161,7 +161,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 28;
+const SCHEMA_VERSION = 29;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -506,9 +506,7 @@ export class SqliteBackend implements Backend {
         for (const x of Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]) terms.push([m, x as string]);
       }
       for (const x of deletes) {
-        terms.push([DELETES, x]);
-        // An id has no colon, as addresses and identities do.
-        if (!x.includes(':')) terms.push([DELETES_BY, `${x} ${e.author}`]);
+        terms.push([DELETES, x], [DELETES_BY, `${x} ${e.author}`]);
       }
       for (const x of new Set(deleters)) terms.push([DELETER, x]);
       const text: string[] = [];
@@ -649,9 +647,8 @@ export class SqliteBackend implements Backend {
     }
   }
 
-  deletion(name: string, by?: string): string | undefined {
-    const [field, value] = by === undefined ? [DELETES, name] : [DELETES_BY, `${name} ${by}`];
-    return (this.st('SELECT published FROM terms WHERE field = ? AND value = ? ORDER BY published DESC LIMIT 1').get(field, value) as { published: string } | undefined)?.published;
+  deletion(name: string, by: string): string | undefined {
+    return (this.st('SELECT published FROM terms WHERE field = ? AND value = ? ORDER BY published DESC LIMIT 1').get(DELETES_BY, `${name} ${by}`) as { published: string } | undefined)?.published;
   }
 
   bin(id: string, now: number, rolled: boolean, deleters: readonly string[]): void {

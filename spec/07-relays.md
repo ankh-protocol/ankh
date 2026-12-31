@@ -1,7 +1,7 @@
 # 07 Relays
 
-A relay is at an origin, and stores records, files or both. `POST` records to it, with the
-definitions of their kinds, and `GET` queries ([08](08-queries.md)). What a relay asks of
+A relay is at an origin, and stores records, files or both. `POST` records to it, each with
+the definition of its kind, and `GET` queries ([08](08-queries.md)). What a relay asks of
 clients is its own choice ([10](10-policy.md)). What it does isn't (§5). Files are in
 [11](11-files.md).
 
@@ -149,30 +149,27 @@ The relay SHOULD serve both itself, at paths it chooses, so that they're of the 
 
 ## 2. Publishing records
 
-`POST /records`, body the record, the definitions it's checked against
+`POST /records`, body the record, the definition of its kind
 ([03](03-definitions.md)), and optionally what it `replaces` (§2.1):
 
 ```json publish
 { "record": { "id": "bafkreiccc3…", "kind": "bafkreicdfpvr74wghkuzxbkmme6odihlxiqqyy3jhgm657exz3wliy645q", … },
-  "definitions": [{ "name": "riddle", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } }] }
+  "definition": { "name": "riddle", "body": { "type": "object", "fields": { "question": { "type": "string", "max": 280 } } } } }
 ```
 
-`definitions` MUST hold, each once and in any order, the definitions of the record's kind, and
-of the kind of every address the record names in a field with `deletes`. **Every request carries
-all of them**, those of the protocol's own kinds included. If one is missing, a relay MUST
-refuse the request as `invalid`, even if it has that definition, or the record.
+**Every request carries `definition`**, also for the protocol's own kinds. Without it, a relay
+MUST refuse the request as `invalid`, even if it has that definition, or the record.
 
-- Also `invalid`: a definition the record doesn't need, one given twice, an invalid one
+- Also `invalid`: another kind's definition, an invalid one
   ([03 §8.2](03-definitions.md#82-a-definition)), or any other member.
-- They needn't be sent in canonical form. In it, they are together at most `maxDefinitionBytes`
+- It needn't be sent in canonical form. In it, it's at most `maxDefinitionBytes`
   ([10 §1.2](10-policy.md#12-limits)), or `too-large`.
-- A relay learns the kinds with the record. If it refuses the record, it MUST NOT learn them
-  from it.
+- A relay learns the kind with the record. If it refuses the record, it MUST NOT learn it.
 
 A relay MUST validate the record ([02 §8](02-records.md#8-validation)) before storing or
 relaying it, copies from other relays included.
 
-It answers as §1.6 says, and checks first that `definitions` is right. Where it's not plain
+It answers as §1.6 says, and checks first that `definition` is right. Where it's not plain
 which error it is:
 
 | Situation | Answer |
@@ -213,7 +210,7 @@ that was made without seeing it:
 
 ```json publish
 { "record": { "id": "bafkreieee5…ce", "slot": "", "updated": "2026-12-15T08:30:12.007Z", … },
-  "definitions": [{ "name": "profile", … }],
+  "definition": { "name": "profile", … },
   "replaces": "bafkreiddd4…b4" }
 ```
 
@@ -310,7 +307,7 @@ ETag: "bafkreico4g46vb6ztzacsfy62ayizioz2ehsza367bqdo2newyfsjdwjvu"
 ```
 
 - Its type is always `application/json`, also if it was uploaded as a file.
-- MUST keep the definitions a record came with while it holds the record, even if the file is
+- MUST keep the definition a record came with while it holds the record, even if the file is
   deleted.
 
 Relays don't learn the kinds of records that are only sealed in others, so apps need those
@@ -459,7 +456,7 @@ only from it isn't served.
 
 ```json publish
 { "record": { "id": "bafkreiccc3…", "kind": "<post>", "published": "2026-12-31T23:59:59.000Z", "updated": "2026-12-31T23:59:59.000Z", … },
-  "definitions": [{ "name": "post", … }] }
+  "definition": { "name": "post", … } }
 ```
 
 The relay checks it as if it were published at its time, and refuses it as §2 says, but:
@@ -520,7 +517,7 @@ A record that's published, by the relay or by another request, is scheduled no l
 | `time` | When it's to be published: the record's time |
 | `error` | Why it failed (§1.6). Absent: it waits |
 
-- `GET /scheduled/<id>` gives one as it was sent: its `record`, `definitions` and any
+- `GET /scheduled/<id>` gives one as it was sent: its `record`, `definition` and any
   `replaces`.
 - `DELETE /scheduled/<id>` cancels it, or clears one that failed. It answers `204`, without a
   body.

@@ -198,7 +198,7 @@ The body of `POST /records` ([07 §2](../spec/07-relays.md#2-publishing-records)
 
 | Name | Is | Defined in |
 | --- | --- | --- |
-| `definitions` | Those the record is checked against | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `definition` | That of the record's kind | [07 §2](../spec/07-relays.md#2-publishing-records) |
 | `record` | The record | [07 §2](../spec/07-relays.md#2-publishing-records) |
 | `replaces` | The version it takes the place of | [07 §2.1](../spec/07-relays.md#21-replacing-a-version) |
 
@@ -274,7 +274,7 @@ In its information document ([10 §1.2](../spec/10-policy.md#12-limits)), at lea
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `maxConditions` | 100 conditions in a query | [10 §1.2](../spec/10-policy.md#12-limits) |
-| `maxDefinitionBytes` | 65,536 bytes of definitions in a request | [07 §2](../spec/07-relays.md#2-publishing-records) |
+| `maxDefinitionBytes` | 65,536 bytes of definition in a request | [07 §2](../spec/07-relays.md#2-publishing-records) |
 | `maxIncluded` | 1,000 records included with a page | [08 §9](../spec/08-queries.md#9-includes) |
 | `maxIncludes` | 8 includes in a query | [08 §9](../spec/08-queries.md#9-includes) |
 | `maxLimit` | 100 records sent | [08 §1](../spec/08-queries.md#1-a-query) |

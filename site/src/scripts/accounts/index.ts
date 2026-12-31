@@ -37,11 +37,11 @@ export async function ask(account: Account, request: SignerRequest): Promise<unk
   return answer.result;
 }
 
-/** Has an account sign a record, given with what its definitions are. */
-export async function sign(account: Account, record: object, definitions: unknown[]): Promise<AnkhRecord> {
-  const signed = (await ask(account, { method: 'sign', params: { identity: account.identity, record, definitions } })) as AnkhRecord;
+/** Has an account sign a record, given with its kind's definition. */
+export async function sign(account: Account, record: object, definition: unknown): Promise<AnkhRecord> {
+  const signed = (await ask(account, { method: 'sign', params: { identity: account.identity, record, definition } })) as AnkhRecord;
   if (signed.key !== account.keyRecord.slot) throw new Error('The signer has another key now. Log out of this account and in again.');
-  const v = await ref('check', signed, account.keyRecord, definitions);
+  const v = await ref('check', signed, account.keyRecord, definition);
   if (v.state !== 'valid') throw new Error(`The signer gave a record that isn’t valid: ${v.why}.`);
   return signed;
 }

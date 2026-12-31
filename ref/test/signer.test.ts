@@ -107,7 +107,7 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
   test(`${name}, an app connects, signs, and lets go`, async () => {
     const user = someone();
     const signer = await open(user);
-    const sign = () => signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
+    const sign = () => signer({ method: 'sign', params: { identity, record: post(), definition: POST_DEFINITION } });
     assert.deepEqual(await failure(sign()), { code: 'not-found' });
     assert.deepEqual(await signer({ method: 'connect', params: { client: claims } }), { identity, keyRecord: heidi.issue(0), methods: [] });
     const record = (await sign()) as Record<string, unknown>;
@@ -122,18 +122,18 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     const user = someone();
     const signer = await open(user);
     await signer({ method: 'connect', params: {} });
-    const sign = (record: object, definitions: unknown = [POST_DEFINITION], more = {}) => failure(signer({ method: 'sign', params: { identity, record, definitions, ...more } }));
+    const sign = (record: object, definition: unknown = POST_DEFINITION) => failure(signer({ method: 'sign', params: { identity, record, definition } }));
     const invalid = { code: 'invalid' };
-    assert.deepEqual(await sign(post(), []), invalid, 'without its definition');
-    assert.deepEqual(await sign(post(), [POST_DEFINITION, NOTES]), invalid, 'with another');
-    assert.deepEqual(await sign(post(), [POST_DEFINITION, POST_DEFINITION]), invalid, 'with it twice');
+    assert.deepEqual(await sign(post(), null), invalid, 'without its definition');
+    assert.deepEqual(await sign(post(), NOTES), invalid, 'with another');
+    assert.deepEqual(await sign(post(), [POST_DEFINITION]), invalid, 'in an array');
     assert.deepEqual(await sign({ ...post(), id: KEY }), invalid);
     assert.deepEqual(await sign({ ...post(), sig: '' }), invalid);
     assert.deepEqual(await sign({ ...post(), meta: {} }), invalid);
     assert.deepEqual(await sign({ ...post(), later: 1 }), { code: 'unsupported' }, 'a member of a later version');
     assert.deepEqual(await sign({ ...post(), author: makeIdentity('ivy').identity }), invalid);
     assert.deepEqual(await sign({ ...post(), body: {} }), invalid, 'a post without content');
-    assert.deepEqual(await sign({ kind: SIGNING_KEY_KIND, slot: KEY, published: at(1), updated: at(1), body: { publicKey: signerOf.key } }, [SIGNING_KEY_DEFINITION]), invalid, 'what the root signs');
+    assert.deepEqual(await sign({ kind: SIGNING_KEY_KIND, slot: KEY, published: at(1), updated: at(1), body: { publicKey: signerOf.key } }, SIGNING_KEY_DEFINITION), invalid, 'what the root signs');
     assert.deepEqual(await sign({ ...post(), key: REVOKED.slot }), { code: 'key-changed', key: KEY });
     assert.deepEqual(await failure(signer({ method: 'issue', params: { identity, publicKey: signerOf.key } })), { code: 'unsupported' });
     assert.deepEqual(await failure(signer({ method: 'toString', params: { identity } })), { code: 'unsupported' });
@@ -171,11 +171,11 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     });
     const auth = (to: string) => {
       const { id: _, sig: __, ...template } = createAuth({ author: identity, signer: signerOf, url: to, now: T0 });
-      return signer({ method: 'sign', params: { identity, record: template, definitions: [AUTH_DEFINITION] } });
+      return signer({ method: 'sign', params: { identity, record: template, definition: AUTH_DEFINITION } });
     };
     await auth(url);
-    await signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
-    await signer({ method: 'sign', params: { identity, record: { kind: DELETION_KIND, published: at(1), body: { addresses: [formatAddress(identity, POST_KIND, 'x')] } }, definitions: [DELETION_DEFINITION, POST_DEFINITION] } });
+    await signer({ method: 'sign', params: { identity, record: post(), definition: POST_DEFINITION } });
+    await signer({ method: 'sign', params: { identity, record: { kind: DELETION_KIND, published: at(1), body: { addresses: [formatAddress(identity, POST_KIND, 'x')] } }, definition: DELETION_DEFINITION } });
     assert.equal(user.asked.length, 0);
     await auth('https://other.example/');
     assert.deepEqual(user.asked.at(-1)!.scope, { 'body.url': 'https://other.example/' });
@@ -212,7 +212,7 @@ test('each origin is a client of its own', async () => {
 test('on a Unix socket, a client is known by its secret, and only as the user it was given to (14 §5.3)', async () => {
   const signer = signerFor(someone());
   const { client } = await onSocket(signer, ['heidi', 'heidi', 'ivy', 'heidi']);
-  const sign = (c: { signer: CallSigner }) => c.signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
+  const sign = (c: { signer: CallSigner }) => c.signer({ method: 'sign', params: { identity, record: post(), definition: POST_DEFINITION } });
   const first = await client();
   assert.equal(first.secret, undefined);
   // Two at once, on a connection that has no secret yet: one client.

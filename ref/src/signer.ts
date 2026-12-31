@@ -7,8 +7,8 @@ import { deriveSecret } from './derive.ts';
 import { decryptRecord, type DecapsulationKeys } from './encrypted.ts';
 import { AUTH_KIND, checkValue, isRootSigned, isSealable, valueAt, type Definition } from './kinds.ts';
 import { keyAllows, resolveKey } from './keys.ts';
-import { readDefinitions } from './publish.ts';
-import { checkMembers, checkRecord, deletedTargets, KindMissing, type AnkhRecord } from './record.ts';
+import { readDefinition, readDefinitions } from './publish.ts';
+import { checkEnvelope, checkMembers, checkRecord, deletedTargets, KindMissing, type AnkhRecord } from './record.ts';
 import { validateRecord } from './validate.ts';
 
 /** 14 §2.1: the longest message every signer and client takes, in bytes. */
@@ -240,14 +240,11 @@ export class AnkhSigner {
     const key = keySlot(held.identity, held.signer.key, held.signer.allow);
     const fields = { ...template, author: held.identity, key: template.key ?? key };
     // As it will be, but for the signature.
-    const definitions = definitionsOf(params.definitions);
-    const record = checkRecord({ ...fields, id: cidOf(fields), sig: '' }, (kind) => {
-      const d = definitions.lookup(kind);
-      if (kind === template.kind && isRootSigned(d)) fail('invalid', `records of kind ${d!.name} are signed by the root, which a client can't ask for`);
-      return d;
-    });
-    definitions.exact();
-    const d = definitions.lookup(record.kind)!;
+    const record = checkEnvelope({ ...fields, id: cidOf(fields), sig: '' });
+    if (isObject(params.definition) && byteLength(params.definition) > MAX_DEFINITIONS_BYTES) fail('invalid', `definition: more than ${MAX_DEFINITIONS_BYTES} bytes`);
+    const d = readDefinition(params.definition, record.kind);
+    if (isRootSigned(d)) fail('invalid', `records of kind ${d.name} are signed by the root, which a client can't ask for`);
+    checkRecord(record, () => d);
     const state = resolveKey(held.identity, key, held.keyRecords);
     if (!state || state.revoked || (state.until !== undefined && state.until < timestamp(this.now())) || !keyAllows(state, record, d)) return fail('unavailable', 'no key can sign this record');
     if (record.key !== key) throw new KeyChanged(key);
@@ -258,7 +255,7 @@ export class AnkhSigner {
       await this.ask({ client: client.name, method: 'sign', identity: held.identity, kinds: [d.name], scope, deletes: deleted.ids.length + deleted.addresses.length, record });
     }
     const signed = { ...record, sig: held.signer.sign(record.id, CONTEXT.record) };
-    const valid = validateRecord(signed, held.keyRecords, definitions.lookup);
+    const valid = validateRecord(signed, held.keyRecords, () => d);
     return valid.valid ? signed : fail('invalid', valid.reason);
   }
 

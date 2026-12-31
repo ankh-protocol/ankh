@@ -833,11 +833,6 @@ export function kinds(...definitions: Definition[]): KindLookup {
   return (kind) => map.get(kind);
 }
 
-/** Can deletions remove records of this kind (03 §3.6, 04 §5)? */
-export function isDeletable(d: Definition): boolean {
-  return deletersOf(d).length > 0;
-}
-
 /** Can records of this kind delete others, by a field with `deletes` (03 §6.2, 04 §5)? */
 export function canDelete(d: Definition): boolean {
   return Object.values(d.body.fields).some((t) => (t.type === 'array' ? t.of! : t).deletes === true);

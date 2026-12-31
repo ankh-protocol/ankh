@@ -1,7 +1,7 @@
 // 02 Records: the envelope and its body, checking a record against its kind,
 // the rules of the kinds relays act on, and building records and key records.
 
-import { formatAddress, formatRecordUri, MAX_SLOT_BYTES, parseAddress } from './address.ts';
+import { formatAddress, formatRecordUri, MAX_SLOT_BYTES } from './address.ts';
 import { CONTEXT, isIdentity, isWellFormedIdentity, isWellFormedKey, keySlot, NOBODY, rootOf, type RootSigner, type Signer } from './algs.ts';
 import { AnkhError, byteLength, cidOf, describeCid, expectTimestamp, fail, isCid, isObject, isTimestamp, isWellFormedCid, utf8 } from './codec.ts';
 import {
@@ -9,11 +9,8 @@ import {
   FIELD_NAME,
   standardKinds,
   DELETION_KIND,
-  deletersOf,
-  identitiesAt,
   indexedBody,
   indexOf,
-  isDeletable,
   isRootSigned,
   isUrl,
   SIGNING_KEY_KIND,
@@ -220,39 +217,13 @@ export function deletedTargets(e: Pick<AnkhRecord, 'body'>, d: Definition): Dele
 }
 
 /**
- * 03 §6.2: a record deletes only addresses that its author may delete, and no
- * identity's records but its author's. Whether it may delete what an id names
- * is checked once that record is known, by whoever acts on it. What an
- * address's kind allows takes its definition, so naming an address of a kind
- * the verifier doesn't know is unresolved (`kind-missing`).
+ * 03 §6.2: a record deletes no identity's records but its author's. Whether it may delete what else it
+ * names goes by the definition of what is there, so whoever acts on it checks that (04 §5).
  */
-function checkDeletes(x: AnkhRecord, d: Definition, lookup: KindLookup): void {
+function checkDeletes(x: AnkhRecord, d: Definition): void {
   for (const { value, type } of namedToDelete(d, x.body)) {
     if (type === 'identity' && value !== x.author) fail('invalid', `${value}: a record deletes no identity's records but its author's`);
-    if (type !== 'address') continue;
-    const a = parseAddress(value)!;
-    const t = lookupAddressed(a.kind, lookup);
-    if (!isDeletable(t)) fail('invalid', `${value}: records of kind ${t.name} can't be deleted`);
-    if (!mayDeleteAddress(x.author, a, t)) fail('invalid', `${value}: must be one its author may delete`);
   }
-}
-
-/** 04 §5: may `who` delete an address, by the `deleters` of its kind, which name only what every version of it has, its author and slot? */
-function mayDeleteAddress(who: string, a: { author: string; slot: string }, d: Definition): boolean {
-  return identitiesAt(deletersOf(d), { author: a.author, slot: a.slot, body: {} }).includes(who);
-}
-
-/**
- * The definition of the kind of an address a deletion names, which
- * says whether it is deletable (04 §5): `kind-missing` if the verifier lacks
- * it, and `unsupported` for a kind of a CID this version doesn't support
- * (02 §8), whose definition it couldn't check.
- */
-function lookupAddressed(kind: string, lookup: KindLookup): Definition {
-  if (!isCid(kind)) fail('unsupported', 'an address of a kind whose CID this version doesn\'t support: ' + kind);
-  const d = lookup(kind);
-  if (!d) throw new KindMissing(kind);
-  return d;
 }
 
 /** A record's id (02 §2.1): the CID of all of it but `id`, `work` and `sig`. */
@@ -396,7 +367,7 @@ export function checkRecord(x: unknown, lookup: KindLookup = standardKinds): Ank
   const d = lookup(e.kind);
   if (!d) throw new KindMissing(e.kind);
   checkAgainstKind(e, d);
-  checkDeletes(e, d, lookup);
+  checkDeletes(e, d);
   return e;
 }
 
