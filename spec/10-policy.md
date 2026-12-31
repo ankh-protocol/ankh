@@ -1,9 +1,8 @@
 # 10 Relay policy
 
-What a relay may choose: whom it lets in, which records it takes,
-what it asks for them, how long it keeps them, and its limits. Its information document says
-it beforehand, in filters on a record. **Challenges** ask for work, or
-whatever a page can ask for, from identities rather than addresses.
+What a relay may choose: whom it lets in, which records it takes, what it asks for them, how
+long it keeps them, and its limits. Its information document says it beforehand. **Challenges**
+ask for work, or whatever a page can ask for.
 
 ```diagram policy
 record ──▶ relay’s rules ── taken ──▶ kept
@@ -12,11 +11,9 @@ record ──▶ relay’s rules ── taken ──▶ kept
 
 ## 1. Relay information
 
-Every relay does all of [07 §5](07-relays.md#5-what-every-relay-supports), but for one that
-stores files alone ([07 §5.1](07-relays.md#51-relays-for-files-alone)).
-Its **information document**, at `/.well-known/ankh/relay.json` ([07 §1.2](07-relays.md#12-endpoints)),
-says where its endpoints are, what else it does, and what it asks. All but `path` is optional:
-`{"path": ""}` is a relay that takes every record, from anyone, for free.
+A relay's **information document** is at `/.well-known/ankh/relay.json`
+([07 §1.2](07-relays.md#12-endpoints)). All but `path` is optional: `{"path": ""}` is a relay
+that takes every record, from anyone, for free.
 
 ```json info
 {
@@ -63,37 +60,24 @@ says where its endpoints are, what else it does, and what it asks. All but `path
 | `restricted` | Whether only those it lets in may authenticate; others get `restricted` | `false` |
 | `work` | The least work an `auth` record needs, as for a record (§1.1, §4) | none |
 
-- **A relay that anyone may read SHOULD NOT set `read`.** It has readers sign
-  for what's public, ties all they read there to one identity, rooms too
-  ([08 §12.1](08-queries.md#121-unlisted-records)), and keeps answers from
-  shared caches ([07 §1.5](07-relays.md#15-caching)). Under load, it can ask
-  only those who ask too much of it.
+- **A relay that anyone may read SHOULD NOT set `read`**, as it ties all that people read there
+  to one identity.
 - Clients MUST ignore members they don't know, at any depth.
-- **Anything else a relay does is a member of its own**, an object of its
-  settings, which may be `{}`. A later document gives it a name like a body
-  field's ([02 §3](02-records.md#3-the-body)); anyone else, a URL that
-  describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
-  has one, so clients never check for that. `files` is one,
-  which says that the relay stores files, and which
-  ([11 §7](11-files.md#7-what-it-says-of-itself)). `follows` says that it gets what those
-  whom its users follow publish ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)). `nostr` says that it's a
-  Nostr relay too, at the same host
-  ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)).
-- **What a relay is for is in `publish` and `files`**, and there's no other member for it:
-  one with neither stores records alone, one with `files` stores files as well, and one for files alone has
-  a `publish` that takes only key records.
-- It's the same for everyone who asks, and MUST NOT give away what a relay
-  hides, such as records with readers ([08 §12](08-queries.md#12-readers)).
-- It's for clients to know beforehand. The answer to a request is what
-  counts: a relay may ask more or less of some (§4). A client that gets a
-  refusal it didn't expect SHOULD fetch the document again.
+- **Anything else a relay does is a member of its own**, an object of its settings, which may be
+  `{}`: `files` ([11 §7](11-files.md#7-what-it-says-of-itself)), `follows`
+  ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)) and `nostr`
+  ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)). A later document gives it a name
+  like a body field's ([02 §3](02-records.md#3-the-body)); anyone else, a URL that describes it.
+- It's the same for everyone who asks, and MUST NOT give away what a relay hides, such as
+  records with readers.
+- The answer to a request is what counts: a relay may ask more or less of some (§4). A client
+  that gets a refusal it didn't expect SHOULD fetch the document again.
 
 ### 1.1 Which records it takes
 
-`publish` is an array of **rules**. A record goes by the first whose `where`
-matches it, and by no other. If none does, the relay refuses it, as `refused`. A client that
-can't tell whether one matches ([03 §5.17](03-definitions.md#517-filter)) can't know the rule
-beforehand, and goes by the relay's answer.
+`publish` is an array of **rules**. A record goes by the first whose `where` matches it, and by
+no other. If none does, the relay refuses it, as `refused`. A client that can't tell whether one
+matches ([03 §5.17](03-definitions.md#517-filter)) goes by the relay's answer.
 
 | Member | Meaning | Absent |
 | --- | --- | --- |
@@ -104,39 +88,25 @@ beforehand, and goes by the relay's answer.
 | `keep` | Days it keeps them after they arrive, at least, or `"forever"` | `"forever"` |
 | `history` | Days it keeps old versions after they're replaced, at least 30, or `"forever"`: as long as their address. Those that were current for less than an hour it MAY drop sooner ([04 §2](04-versions.md#2-storing-versions)) | 30 |
 
-- **Where `work` names several algorithms, enough by any one is enough.** Each has bits of its own,
-  as those of two don't compare. A client does whichever it can do fastest, and
-  ignores those it doesn't know.
-- A relay SHOULD name more than one only while clients move to a new one, as it's as cheap to
-  flood as the cheapest it takes.
-- **Whatever its rules say**, a relay takes these from an identity whose key
-  records it holds: records of kinds `deletion`, `erasure` and `homes`
-  ([13 §2](13-homes.md#2-finding-them)), and key records that revoke a key, each
-  of up to 65,536 bytes.
+- **Where `work` names several algorithms, enough by any one is enough.** Clients ignore those
+  they don't know. A relay SHOULD name more than one only while clients move to a new one, as
+  it's as cheap to flood as the cheapest it takes.
+- **Whatever its rules say**, a relay takes these from an identity whose key records it holds:
+  records of kinds `deletion`, `erasure` and `homes`, and key records that revoke a key, each of
+  up to 65,536 bytes.
 - A relay that takes an author's records MUST take their key records.
-- **A place it keeps, it keeps for all who know it.** Once a relay holds a
-  record by nobody of an unlisted kind
-  ([03 §3.8](03-definitions.md#38-unlisted)), it SHOULD take others of that kind
-  with the same value without authentication, challenge or `restricted`. So people
-  in one conversation needn't say who they are, or all be let in. The rule's
-  other members still apply. To bound it, a relay counts them against whoever
-  published the first, or limits how much it takes at one value, by refusing
-  with `rate-limited`.
-- What a relay got by itself, for its users, it takes and keeps by other terms
-  ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)).
-- After `keep`, the relay may drop a record. That deletes nothing: it's taken
-  again if someone publishes it. An address goes with all its versions, by the
-  rule of its current one, counting from when the last of them arrived, and with
-  them how far along its `ratchet` it was
-  ([03 §6.1](03-definitions.md#61-ratchet)).
-- `keep` never drops records that delete others, key records or `homes`
-  ([07 §3.1](07-relays.md#31-what-relays-do-with-key-records)).
-- Without `keep`, a relay drops no record for its age.
+- **A place it keeps, it keeps for all who know it.** Once a relay holds a record by nobody of
+  an unlisted kind ([03 §3.8](03-definitions.md#38-unlisted)), it SHOULD take others of that
+  kind with the same value without authentication, challenge or `restricted`, so that people in
+  one conversation needn't say who they are. The rule's other members still apply. A relay MAY
+  limit how much it takes at one value (`rate-limited`).
+- After `keep`, the relay may drop a record, but never ones that delete others, key records or
+  `homes`. That deletes nothing: it's taken again if someone publishes it. An address goes with
+  all its versions, by the rule of its current one, counting from when the last of them arrived.
 
 ### 1.2 Limits
 
-A relay's limits MUST be at least these, and are these if `limits` leaves them
-out:
+A relay's limits MUST be at least these, and are these if `limits` leaves them out:
 
 | Limit | Of | At least |
 | --- | --- | --- |
@@ -160,9 +130,8 @@ out:
 
 ## 2. Challenges
 
-A relay MAY refuse any request until an identity meets a **challenge**: the
-record's `author` when publishing, otherwise, and for a record by
-`did:null:null`, the auth record's. A request
+A relay MAY refuse any request until an identity meets a **challenge**: the record's `author`
+when publishing, otherwise, and for a record by `did:null:null`, the auth record's. A request
 without auth that would be challenged gets `auth-required` first.
 
 ```json error
@@ -178,8 +147,7 @@ without auth that would be challenged gets `auth-required` first.
 }
 ```
 
-Meeting any one will do. Clients MUST ignore types, and members, that they don't
-know.
+Meeting any one will do. Clients MUST ignore types, and members, that they don't know.
 
 | Type | Members | Met by |
 | --- | --- | --- |
@@ -188,65 +156,45 @@ know.
 
 A `url` challenge:
 
-- Is made for one identity; its URL is unguessable. Whoever finishes the
-  page does so for that identity.
-- Is a page for `Accept: text/html`. For `application/json` it answers
-  `{"status": "pending"}`, `"done"` or `"expired"`, with no auth,
-  `Cache-Control: no-store`, `Vary: Accept` and CORS
-  ([07 §1.4](07-relays.md#14-cors)). While `pending` it has the challenge's
-  `expires`, and its `description` if it has one.
-- Is polled by the client while the page is open: every 2 s, or as
-  `Retry-After` says. On `done`, send again; on `expired` or after
-  `expires`, send again for a new challenge.
+- Is made for one identity; its URL is unguessable. Whoever finishes the page does so for that
+  identity.
+- Is a page for `Accept: text/html`. For `application/json` it answers `{"status": "pending"}`,
+  `"done"` or `"expired"`, with no auth, `Cache-Control: no-store`, `Vary: Accept` and CORS
+  ([07 §1.4](07-relays.md#14-cors)). While `pending` it has the challenge's `expires`, and its
+  `description` if it has one.
+- Is polled by the client while the page is open: every 2 s, or as `Retry-After` says. On
+  `done`, send again; on `expired` or after `expires`, send again for a new challenge.
 
-What passing lets through, and for how long, is the relay's. When that ends
-it challenges again.
+What passing lets through, and for how long, is the relay's.
 
-- Subscriptions are challenged at opening. A relay MAY end one with `closed`
-  and `challenge-required` when what let it through ends.
-- Relays MUST NOT challenge these from an identity whose key records they
-  hold: a key record that revokes a key
-  ([01 §7](01-keys.md#7-changing-and-revoking-keys)), and records of kinds
-  `deletion`, `erasure` and `homes`. Other kinds that delete
-  ([04 §5](04-versions.md#5-deletion)) may carry anything, so they are
-  challenged as any record is.
+- Subscriptions are challenged at opening. A relay MAY end one with `closed` and
+  `challenge-required` when what let it through ends.
+- Relays MUST NOT challenge these from an identity whose key records they hold: a key record
+  that revokes a key, and records of kinds `deletion`, `erasure` and `homes`.
 
 ## 3. Identities for one relay
 
 When a relay wants a request authenticated, and it needn't be as the user
-([09 §7.1](09-authentication.md#71-as-whom)), a client makes an identity for the
-relay ([01 §1](01-keys.md#1-the-identity)) with one signing key, publishes
-its key record and authenticates with it. It does so by itself, without asking
-the user, whether or not they have an identity.
+([09 §7.1](09-authentication.md#71-as-whom)), a client makes an identity for the relay with one
+signing key, publishes its key record and authenticates with it, without asking the user. It
+uses the same one again with that relay, and with no other.
 
-- Reuse it with that relay. One per relay keeps relays from linking them;
-  each costs a root and a signed key record.
-- A key record of an identity the relay doesn't know, or anything else its root
-  signed, is where it SHOULD challenge hardest, and where it may limit by
-  network address.
-- A relay MAY drop the key records of an identity that has no other records
-  there but `homes`, nothing scheduled
-  ([07 §7](07-relays.md#7-scheduled-records)), no files ([11 §1](11-files.md#1-relays-that-store-files)),
-  no user there who follows it
-  and no registration for push
-  notifications ([12 §1](12-push.md#1-registrations)), once unused, unless one
-  revokes a key: whoever has the key could then publish an older version. The identity gets `key-missing` and publishes it
-  again.
+- A key record of an identity the relay doesn't know, or anything else its root signed, is where
+  it SHOULD challenge hardest, and where it may limit by network address.
+- A relay MAY drop the key records of an identity once unused, unless one revokes a key, or the
+  identity has anything else there: records but `homes`, scheduled records, files, registrations
+  for push notifications, or a user who follows it. The identity gets `key-missing` and
+  publishes it again.
 
 ## 4. Work under load
 
-`work` (§1, §1.1) is the least a relay asks. A `work` challenge may ask more: of an
-identity, from an address, or under load. Clients learn it from the refusal.
+`work` (§1, §1.1) is the least a relay asks. A `work` challenge may ask more: of an identity,
+from an address, or under load.
 
 - A relay MUST take work that meets any `bits` it asked of that identity, by that `alg`, for
-  that kind in the last 10 minutes, so work done while the price rose isn't
-  lost.
+  that kind in the last 10 minutes.
 - It SHOULD change what it asks by at most 1 bit a minute, by each algorithm.
-- Where it asks more than 10 bits by `hashwx`, it SHOULD offer a `url` challenge too. Some browsers,
-  set to be safer, have no WebAssembly, and do work some 100 times slower.
+- Where it asks more than 10 bits by `hashwx`, it SHOULD offer a `url` challenge too, as
+  browsers without WebAssembly do work some 100 times slower.
 
-Work refused costs little: each bit doubles the work, so 16 bits refused is
-a sixteenth of the 20 then done.
-
-The work of a request and of the record it publishes are apart: neither counts for
-the other.
+The work of a request and of the record it publishes are apart: neither counts for the other.
