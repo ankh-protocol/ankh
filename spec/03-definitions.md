@@ -543,8 +543,20 @@ empty array or `null` has no values.
 - `$all` and `$only` go only on paths in the body and `meta.deletes`, as the others
   have one value.
 
-**Anything else is invalid**, any other operator too, such as a query's `$not`,
-`$elemMatch`, `$text` and `$autocomplete`, and a subquery.
+**What's here never changes, but a later version of this specification may add to it:**
+
+- **Another operator**, `$` and then a name like a field's ([02 §3](02-records.md#3-the-body)), beside a path's
+  operators or beside the paths. A query's `$not`, `$elemMatch`, `$text` and `$autocomplete` are such here.
+- **Another path**, names like a field's joined by dots, that doesn't start with a member of the record:
+  another member, or more of `meta`.
+
+A filter with one that software doesn't know is still well-formed, whatever its value is. Whether the
+condition holds is **unknown**, and what isn't is decided as always: a filter doesn't match if anything in it
+fails, and an `$or` matches if any of its filters does. If the answer still depends on
+what's unknown, whether the filter matches is unknown too. It MUST NOT be taken for either.
+
+Whoever makes a filter MUST NOT put in it what they don't know, as it may be a mistake, such as `topics` for
+`body.topics`. **Anything else is invalid**, a subquery too.
 
 ### 5.18 `ciphertext`
 

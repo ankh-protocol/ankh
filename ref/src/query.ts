@@ -223,10 +223,7 @@ function checkPath(path: string, inElement: boolean, c: Pick<Check, 'meta' | 'st
   }
   if (HEADER.includes(path) && !UNINDEXED.has(path)) return;
   if (path.startsWith(META)) {
-    if (c.standalone) {
-      if (path !== DELETES) fail('invalid', `${path}: a filter on one record has no meta but ${DELETES}, as the rest is the relay's`);
-      return;
-    }
+    if (c.standalone && path === DELETES) return;
     if (path === SCORE) fail('invalid', `${path} is only sorted on and sent, with $text`);
     checkMeta(path, c.meta);
     return;
@@ -243,8 +240,29 @@ interface Check {
   /** The subqueries so far, as canonical JSON: the same one again counts once (10 §1.2). */
   subqueries: Set<string>;
   conditions: { count: number };
-  /** A field of type `filter` (03 §5.17): no `$not`, `$elemMatch`, `$text`, `$autocomplete`, subqueries or `meta` but `meta.deletes`. */
-  standalone?: boolean;
+  /** A field of type `filter` (03 §5.17), which has fewer names than a query. `later`: others that a later version may define are left alone; `known`: they're `unsupported`. */
+  standalone?: 'later' | 'known';
+}
+
+/** The operators of a field of type `filter` (03 §5.17): what they mean never changes. */
+const RECORD_OPERATORS = new Set(['$eq', '$ne', '$in', '$nin', '$all', '$only', '$gt', '$gte', '$lt', '$lte', '$exists']);
+
+/**
+ * Is this name in a field of type `filter` one that a later version may
+ * define (03 §5.17): an operator, or a path from something other than the
+ * members a record has? What depends on it is unknown.
+ */
+function isLater(name: string): boolean {
+  if (name.startsWith('$')) return !RECORD_OPERATORS.has(name) && !LOGIC.has(name) && FIELD_NAME.test(name.slice(1));
+  const names = name.split('.');
+  return name !== DELETES && !MEMBERS.includes(names[0]!) && names.every((s) => FIELD_NAME.test(s));
+}
+
+/** Pass over a name that a later version may define, or refuse it where only what is known will do. */
+function skipsLater(name: string, c: Check): boolean {
+  if (!c.standalone || !isLater(name)) return false;
+  if (c.standalone === 'known') fail('unsupported', `a filter on one record has no ${name} that this version knows`);
+  return true;
 }
 
 function checkValue(field: string, op: string, v: unknown): void {
@@ -260,6 +278,7 @@ function countCondition(c: Check): void {
 function checkOperators(field: string, ops: Record<string, unknown>, c: Check, inElement: boolean): void {
   for (const [op, v] of Object.entries(ops)) {
     countCondition(c);
+    if (skipsLater(op, c)) continue;
     switch (op) {
       case '$eq':
       case '$ne':
@@ -295,20 +314,17 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
         if (typeof v !== 'boolean') fail('invalid', `${field}: $exists takes true or false`);
         break;
       case '$not':
-        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $not`);
         if (!isObject(v) || Object.keys(v).length === 0 || !Object.keys(v).every((k) => k.startsWith('$'))) {
           fail('invalid', `${field}: $not takes an object of operators`);
         }
         checkOperators(field, v, c, inElement);
         break;
       case '$elemMatch':
-        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $elemMatch`);
         if (!isObject(v)) fail('invalid', `${field}: $elemMatch takes a filter`);
         if (Object.keys(v).every((k) => k.startsWith('$') && !LOGIC.has(k))) checkOperators(field, v, c, true);
         else checkFilter(v, c, true);
         break;
       case '$autocomplete':
-        if (c.standalone) fail('invalid', `${field}: a filter on one record has no $autocomplete`);
         if (typeof v !== 'string' || words(v).length === 0) fail('invalid', `${field}: $autocomplete takes text`);
         break;
       case '$text':
@@ -322,6 +338,7 @@ function checkOperators(field: string, ops: Record<string, unknown>, c: Check, i
 function checkFilter(f: unknown, c: Check, inElement = false, top = false): void {
   if (!isObject(f)) fail('invalid', 'a filter is an object');
   for (const [k, v] of Object.entries(f)) {
+    if (skipsLater(k, c)) continue;
     if (LOGIC.has(k)) {
       countCondition(c);
       if (!Array.isArray(v) || v.length === 0) fail('invalid', `${k} takes a non-empty array of filters`);
@@ -330,7 +347,6 @@ function checkFilter(f: unknown, c: Check, inElement = false, top = false): void
     }
     if (k === '$text') {
       countCondition(c);
-      if (c.standalone) fail('invalid', 'a filter on one record has no $text');
       if (!top) fail('invalid', '$text goes at the top level of where, not in a subquery or $and, $or or $elemMatch');
       if (typeof v !== 'string') fail('invalid', '$text takes text');
       parseSearch(v);
@@ -523,11 +539,13 @@ export function checkQuery(q: unknown, limits: QueryLimits = DEFAULT_LIMITS, met
 /**
  * Validate a field of type `filter` (03 §5.17), as a key record's `allow` is
  * (01 §4.1): conditions on one record, which a verifier decides from it and
- * its kind's definition. What it may have is final, and only what 03 §5.17
- * lists, whatever a query's `where` may have. Throws `invalid:`.
+ * its kind's definition. It has only what 03 §5.17 lists, whatever a query's
+ * `where` may have. Names that a later version may define are well-formed, and
+ * whatever depends on them is unknown (`matchesRecord`); with `known`, as for
+ * whoever makes one, they throw `unsupported:`. Throws `invalid:`.
  */
-export function checkRecordFilter(f: unknown): Filter {
-  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, subqueries: new Set(), conditions: { count: 0 }, standalone: true }, false, true);
+export function checkRecordFilter(f: unknown, known = false): Filter {
+  checkFilter(f, { limits: DEFAULT_LIMITS, meta: {}, subqueries: new Set(), conditions: { count: 0 }, standalone: known ? 'known' : 'later' }, false, true);
   return f as Filter;
 }
 
@@ -755,6 +773,7 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
   if (bounds.length > 0) entries.push(['$range', undefined]);
   return and(
     entries.map(([op, v]): Tri => {
+      if (c.whole && isLater(op)) return undefined;
       switch (op) {
         case '$not':
           return not(applyOperators(values, v as Record<string, unknown>, c));
@@ -808,6 +827,7 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
 function matchDoc(doc: AnkhRecord | Doc, f: Filter, c: Context, inElement: boolean): Tri {
   return and(
     Object.entries(f).map(([k, v]): Tri => {
+      if (c.whole && isLater(k)) return undefined;
       if (k === '$and') return and((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$or') return or((v as Filter[]).map((x) => matchDoc(doc, x, c, inElement)));
       if (k === '$text') return matchesText(c.record, c.index, v as string);
@@ -926,10 +946,11 @@ export function matches(e: AnkhRecord, f: Filter, index: IndexMap, meta: MetaOf 
 /**
  * Does a record match a filter on one record by itself (`checkRecordFilter`)?
  * Every condition is decided from the record, indexed or not, and what it
- * deletes from `d`, its kind's definition (03 §6.2).
+ * deletes from `d`, its kind's definition (03 §6.2). Undefined if that depends
+ * on something that a later version defines.
  */
-export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean {
-  return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: (x, name) => recordMeta(x, name, d) }, false) === true;
+export function matchesRecord(e: AnkhRecord, f: Filter, d: Definition): boolean | undefined {
+  return matchDoc(e, f, { record: e, index: new Map(), whole: true, meta: (x, name) => recordMeta(x, name, d) }, false);
 }
 
 /** What a query's subqueries found so far, by their canonical JSON, and how many values, each subquery counted once however often it's there (10 §1.2). */

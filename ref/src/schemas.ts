@@ -360,6 +360,8 @@ const COMPARISONS = (at: string): Record<string, Schema> => ({
   '$lte?': say({ type: ['string', 'integer'] }, 'Is this or less.', at),
   '$exists?': say(bool, 'Is there (`true`), or isn’t (`false`).', at),
 });
+/** Operators of a field of type `filter` that a later version may define (03 §5.17). */
+const LATER = '^\\$(?!(?:eq|ne|in|nin|all|only|gt|gte|lt|lte|exists|and|or)$)[a-z][a-zA-Z0-9]{0,63}$';
 const QUERIES: Record<string, Schema> = {
   query: {
     title: 'Query',
@@ -435,7 +437,7 @@ const QUERIES: Record<string, Schema> = {
       $and: say(list(ref('record-filter'), { minItems: 1 }), 'Matches every one of these filters.', '03 §5.17'),
       $or: say(list(ref('record-filter'), { minItems: 1 }), 'Matches at least one of these filters.', '03 §5.17'),
     },
-    patternProperties: { '^[^$]': ref('record-condition') },
+    patternProperties: { '^[^$]': ref('record-condition'), [LATER]: { description: 'Something that a later version defines.', at: '03 §5.17' } },
     additionalProperties: false,
     description: 'Conditions on one record, by path, decided from it alone. It matches if all of them do.',
     at: '03 §5.17',
@@ -457,7 +459,7 @@ const QUERIES: Record<string, Schema> = {
         '$in?': say(list(scalar), 'Equals one of these.', '03 §5.17'),
         '$nin?': say(list(scalar), 'Equals none of these, or is absent.', '03 §5.17'),
       },
-      { minProperties: 1 },
+      { minProperties: 1, patternProperties: { [LATER]: { description: 'An operator that a later version defines.', at: '03 §5.17' } } },
     ),
     description: 'What a value must be. All of them apply.',
     at: '03 §5.17',

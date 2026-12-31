@@ -27,6 +27,11 @@ test('a document with only a path is a relay that takes everything, with the lim
   assert.deepEqual(info.publish, DEFAULT_RULES);
   assert.deepEqual(info.auth, {});
   for (const e of [record(ann, { body: text('hi') }), ann.issue(0)]) assert.ok(ruleFor(info.publish, e, testKinds(e.kind)!), e.kind);
+  // A rule with something this version doesn't know may be the one a record goes by, so no later one is taken for it (10 §1.1).
+  const e = ann.issue(0);
+  const rules = [{ where: { kind: 'x', $unheardOf: 1 } }, { where: { $unheardOf: 1 } }, { where: {} }];
+  assert.equal(ruleFor(rules, e, testKinds(e.kind)!), undefined);
+  assert.equal(ruleFor([rules[0]!, rules[2]!], e, testKinds(e.kind)!), rules[2]);
 });
 
 test('what a document doesn\'t define is ignored, at any depth; what it defines has its type, and limits their floors', () => {
@@ -34,7 +39,7 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
   const bad: unknown[] = [
     null, [], { limits: [] }, { limits: { maxLimit: 99 } }, { limits: { maxQueryValues: 1e3 + 0.5 } },
     { auth: { read: 'yes' } }, { auth: { restricted: [ann.identity] } }, { auth: { work: { hashwx: -1 } } }, { auth: { work: 8 } }, { auth: { work: {} } }, { auth: { work: { 'no name': 8 } } },
-    { publish: {} }, { publish: [{}] }, { publish: [{ where: { 'meta.bytes': 1 } }] }, { publish: [{ where: { $text: 'x' } }] },
+    { publish: {} }, { publish: [{}] }, { publish: [{ where: { 'author.x': 1 } }] }, { publish: [{ where: { $eq: 'x' } }] },
     { publish: [{ where: {}, restricted: 'yes' }] }, { publish: [{ where: {}, keep: 0 }] }, { publish: [{ where: {}, history: 'always' }] }, { accept: [] }, { accept: { signing: 'x' } }, { nostr: true }, { nostr: 'wss://relay.example.com' },
     { meta: [] }, { meta: { hot: 'integer' } }, { meta: { hot: { type: 'float' } } }, { meta: { hot: { type: 'integer', sort: -1 } } }, { meta: { pinned: { type: 'boolean', sort: true } } },
   ];

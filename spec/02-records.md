@@ -657,7 +657,7 @@ A record is **valid** when:
 | State | When | Handling |
 | --- | --- | --- |
 | **unresolved** | key record missing, or the definition of its kind or of an address it deletes | fetch it ([07 §3](07-relays.md#3-keys), [07 §4](07-relays.md#4-kinds)) |
-| **unsupported** | it has a member that this version doesn't, named as one may be (§2.13); `id`, `kind` or `key` is a CID of an unsupported type; `author` an unsupported identity; or `key` an unsupported key type | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
+| **unsupported** | it has a member that this version doesn't, named as one may be (§2.13); `id`, `kind` or `key` is a CID of an unsupported type; `author` an unsupported identity; `key` an unsupported key type; or whether the key's `allow` matches it is unknown ([03 §5.17](03-definitions.md#517-filter)) | relays refuse with `unsupported` ([07 §2](07-relays.md#2-publishing-records)) |
 | **invalid** | malformed | refuse |
 
 Body values, `client` and `source` never make a record unsupported, though relays refuse encryption keys

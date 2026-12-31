@@ -126,13 +126,13 @@ export function checkOwnMeta(meta: unknown): void {
   }
 }
 
-/** Validate a relay's rules (10 §1.1). Members it doesn't know are ignored. Throws `invalid:`. */
-export function checkRules(rules: unknown): PublishRule[] {
+/** Validate a relay's rules (10 §1.1). Members it doesn't know are ignored. With `known`, as for a relay's own, filters with anything this version doesn't know are `unsupported:`. Throws `invalid:`. */
+export function checkRules(rules: unknown, known = false): PublishRule[] {
   if (!Array.isArray(rules)) fail('invalid', 'publish is an array of rules');
   for (const [i, r] of rules.entries()) {
     const at = `publish[${i}]`;
     if (!isObject(r) || !('where' in r)) fail('invalid', `${at}: a rule has a where`);
-    checkRecordFilter(r.where);
+    checkRecordFilter(r.where, known);
     checkAsks(r, at);
     if ('maxBytes' in r && !isCount(r.maxBytes)) fail('invalid', `${at}: maxBytes is a number of bytes`);
     for (const m of ['keep', 'history']) if (m in r && !isDays(r[m])) fail('invalid', `${at}: ${m} is a number of days, or "forever"`);
@@ -171,9 +171,13 @@ export function isForFilesAlone({ files, publish = DEFAULT_RULES }: Pick<RelayIn
   return files !== undefined && publish.length > 0 && publish.every((r) => onlyKeys((r.where as Record<string, unknown>).kind));
 }
 
-/** The rule a record goes by (10 §1.1): the first whose `where` matches it, or undefined if the relay doesn't take it. `d` defines its kind. */
+/** The rule a record goes by (10 §1.1): the first whose `where` matches it, or undefined if the relay doesn't take it, or that depends on something this version doesn't know (03 §5.17). `d` defines its kind. */
 export function ruleFor<R extends { where: Filter }>(rules: readonly R[], e: AnkhRecord, d: Definition): R | undefined {
-  return rules.find((r) => matchesRecord(e, r.where, d));
+  for (const r of rules) {
+    const matches = matchesRecord(e, r.where, d);
+    if (matches !== false) return matches ? r : undefined;
+  }
+  return undefined;
 }
 
 /**

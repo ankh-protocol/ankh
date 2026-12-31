@@ -22,7 +22,8 @@ export type Validity =
    * kind (`kind-missing`) or the key record of its key (`key-missing`), or
    * unsupported (`unsupported`): written in forms a later version adds, an
    * author of another DID method, a CID of another hash function, a key of
-   * another type, which this version can't check.
+   * another type, or one whose `allow` depends on what a later version
+   * defines, which this version can't check.
    */
   | { valid: false; unresolved?: boolean; code: string; reason: string; kind?: string };
 
@@ -56,7 +57,9 @@ export function validateRecord(input: unknown, keyRecords: unknown[] = [], looku
   // A key record may issue a key of a type this version doesn't support (01 §4); what it signs can't be checked here.
   if (!isSupportedKey(state.key)) return no('unsupported', `unsupported: the key is of a type this version doesn't support`);
   if (!verify(state.key, ev.sig, ev.id, CONTEXT.record)) return no('invalid', 'bad signature');
-  if (!keyAllows(state, ev, lookup(ev.kind)!)) return no('invalid', 'the key\'s allow doesn\'t match the record');
+  const allowed = keyAllows(state, ev, lookup(ev.kind)!);
+  if (allowed === undefined) return no('unsupported', 'unsupported: whether the key\'s allow matches the record depends on something this version doesn\'t know');
+  if (!allowed) return no('invalid', 'the key\'s allow doesn\'t match the record');
   const result: Validity = { valid: true, signer: state.id };
   if (state.revoked) result.revoked = state.revoked;
   return result;

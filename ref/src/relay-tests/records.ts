@@ -152,6 +152,15 @@ export const publishing: Test[] = [
     await t.taken(t.entry(ann, 'on chess', { topics: ['chess', 'go'] }, { signer: key }));
     for (const topics of [['go'], ['chess', 'checkers']]) refused(await t.publish(t.entry(ann, 'on something else', { topics }, { signer: key })), 'invalid');
   }],
+  ['03 §5.17', 'Says unsupported of what a key limited by an operator it doesn’t know signs, if that decides it', async (t) => {
+    const { ann } = await t.people();
+    const allow = { $or: [{ kind: K.entry, 'body.topics': 'chess' }, { kind: K.entry, 'body.topics': { $unheardOf: 'go' } }] };
+    const key = t.limited(t.keys.key('limited by what is to come'), allow);
+    await t.taken(t.keyRecord(ann, key, { allow }), {}, 'a key limited by an operator that nobody knows');
+    await t.taken(t.entry(ann, 'on chess', { topics: ['chess'] }, { signer: key }));
+    refused(await t.publish(t.entry(ann, 'on go', { topics: ['go'] }, { signer: key })), 'unsupported');
+    refused(await t.publish(t.record(ann, K.follow, {}, { slot: ann.identity, signer: key })), 'invalid');
+  }],
   ['01 §8', 'Takes nothing made after a key’s until, and what was made before it', async (t) => {
     await outOfTime(t);
   }],

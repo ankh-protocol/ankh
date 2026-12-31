@@ -225,6 +225,7 @@ storing or relaying it, copies from other relays included.
 | No key record (records signed by a root, or by `did:null:null`, need none) | `key-missing` |
 | Its kind says `publish` `refuse` ([04 §4](04-versions.md#4-expiration)) | `invalid` |
 | Key's `allow` doesn't match ([01 §4.1](01-keys.md#41-limited-keys)) | `invalid` |
+| Whether it does depends on something the relay doesn't know ([03 §5.17](03-definitions.md#517-filter)) | `unsupported` |
 | Key compromised / record made after the key's `until` | `key-revoked` / `key-expired` |
 | Time >10 min in the future | `future`: it's taken once its time comes, or can be scheduled (§7) |
 | None of the relay's rules takes it / the author isn't let in / it's too large | `refused` / `restricted` / `too-large` ([10 §1.1](10-policy.md#11-which-records-it-takes)) |

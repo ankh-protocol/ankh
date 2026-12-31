@@ -8,7 +8,7 @@ import { formatAddress } from '../src/address.ts';
 import { checkRecord, createRecord, keySlot, limitedSigner } from '../src/record.ts';
 import { AUTH_KIND, checkDefinition, DELETION_KIND } from '../src/kinds.ts';
 import { resolveKey } from '../src/keys.ts';
-import type { Filter } from '../src/query.ts';
+import { checkRecordFilter, type Filter } from '../src/query.ts';
 import { validateRecord } from '../src/validate.ts';
 import { at, record, K, makeIdentity, storeWith, T0, testKinds } from './helpers.ts';
 
@@ -114,21 +114,63 @@ test('a key can be limited to records that name one client (02 §2.9)', () => {
   assert.equal(by(formatAddress(app.identity, K.essay, 'torch')), false);
 });
 
-test('allow is a filter on one record: no $not, $elemMatch, $text, $autocomplete or subqueries, at most 8,192 bytes', () => {
+test('allow is a filter on one record, of at most 8,192 bytes, whose operators take what they take', () => {
   assert.doesNotThrow(withAllow({ kind: K.note, expires: { $exists: false } }));
-  assert.throws(withAllow({ 'body.topics': { $not: { $eq: 'news' } } }), /no \$not/);
-  assert.throws(withAllow({ 'body.topics': { $elemMatch: { $eq: 'chess' } } }), /no \$elemMatch/);
-  assert.throws(withAllow({ $or: [{ kind: K.note }, { 'body.topics': { $not: { $only: ['chess'] } } }] }), /no \$not/);
-  assert.throws(withAllow({ $text: 'chess' }), /no \$text/);
-  assert.throws(withAllow({ 'body.topics': { $autocomplete: 'che' } }), /no \$autocomplete/);
   assert.throws(withAllow({ author: { $in: { $from: { kind: K.follow }, $select: 'body.subject' } } }), /no subqueries/);
-  assert.throws(withAllow({ 'body.topics': { $regex: 'c' } }), /unknown operator/);
-  assert.throws(withAllow({ topics: 'chess' }), /unknown field/);
+  for (const bad of [
+    { 'body.topics': { $in: 'chess' } },
+    { 'body.topics': {} },
+    { 'body.topics': { $not: 1, chess: 2 } },
+    { 'body.topics': { $and: [] } },
+    { 'body.topics': { $Not: 1 } },
+    { 'body.topics': { '$a.b': 1 } },
+    { $eq: 1 },
+    { $or: [] },
+    { sig: 'x' },
+    { work: { $exists: true } },
+    { body: 'x' },
+    { 'author.x': 1 },
+    { 'body.$x': 1 },
+    { 'Topics': 1 },
+  ]) assert.throws(withAllow(bad), { code: 'invalid' }, JSON.stringify(bad));
   assert.throws(withAllow('chess'), /must be a filter/);
   assert.throws(withAllow([{ kind: K.note }]), /must be a filter/);
   const big = { 'body.topics': { $in: Array.from({ length: 900 }, (_, i) => 'topic-' + i) } };
   assert.ok(canonical(big).length > 8192);
   assert.throws(withAllow(big), /8192 bytes/);
+});
+
+test('what a later version may define in allow is well-formed, and what depends on it is unsupported (03 §5.17)', () => {
+  /** What a note on go, or a record of another kind, is by a key with this allow. */
+  const by = (a: Filter, kind = K.note) => code(record(app, { kind, at: 1, body: { content: 'e4', topics: ['go'] }, signer: app.limited(1, a) }), [app.issue(1, { allow: a })]);
+  const later: Filter[] = [
+    { 'body.topics': { $not: { $eq: 'chess' } } },
+    { 'body.topics': { $elemMatch: { $eq: 'go' } } },
+    { 'body.topics': { $autocomplete: 'g' } },
+    { 'body.topics': { $unheardOf: { any: ['thing'] } } },
+    { $text: 'e4' },
+    { $unheardOf: 1 },
+    { license: { $exists: false } },
+    { 'meta.bytes': { $lt: 1000 } },
+  ];
+  for (const x of later) {
+    const what = JSON.stringify(x);
+    assert.throws(() => checkRecordFilter(x, true), { code: 'unsupported' }, what);
+    assert.equal(by(x), 'unsupported', what);
+    // What is known decides, where that's enough, in whatever order.
+    assert.equal(by({ kind: K.note, ...x }), 'unsupported', what);
+    assert.equal(by({ kind: K.note, ...x }, K.statement), 'invalid', what);
+    assert.equal(by({ $and: [x, { kind: K.statement }] }), 'invalid', what);
+    assert.equal(by({ $or: [x, { kind: K.note }] }), 'valid', what);
+    assert.equal(by({ $or: [x, { kind: K.statement }] }), 'unsupported', what);
+  }
+  assert.equal(by({ 'body.topics': { $eq: 'chess', $unheardOf: 1 } }), 'invalid');
+
+  const s = storeWith(T0 + 10_000, [app]);
+  const a: Filter = { kind: K.note, 'body.topics': { $unheardOf: 'go' } };
+  assert.ok(s.publish(app.issue(1, { allow: a })).ok, 'a relay keeps the key');
+  const refused = s.publish(record(app, { kind: K.note, at: 1, body: { content: 'e4', topics: ['go'] }, signer: app.limited(1, a) }));
+  assert.ok(!refused.ok && refused.code === 'unsupported', JSON.stringify(refused));
 });
 
 test('names in a filter are exempt from the rule on member names, and nowhere else', () => {
@@ -165,8 +207,6 @@ test('meta.deletes limits what a key deletes, whichever kind it deletes by (01 �
   assert.equal(by(only, DELETION_KIND, { ids: [statement.id, other.id] }), 'invalid', 'every one must be allowed');
   assert.equal(by(only, K.statement, { content: 'hi' }), 'invalid');
 
-  // No other meta: what relays alone know, or may compute otherwise.
-  for (const m of ['meta.work.hashwx', 'meta.bytes', 'meta.uri', 'meta.received', 'meta.seq', 'meta.deletes.x']) assert.throws(withAllow({ [m]: 1 }), /no meta but meta.deletes/, m);
 });
 
 test('a relay refuses what a limited key\'s allow doesn\'t match with invalid', () => {

@@ -835,8 +835,8 @@ Rejected:
 
 - Otherwise every new form would make later records malformed to older
   software.
-- Only the forms that must be checked count: which members the record has, and its
-  own id, kind, key and author. Anywhere else a value need only be well-formed.
+- Only the forms that must be checked count: which members the record has, its
+  own id, kind, key and author, and what limits its key. Anywhere else a value need only be well-formed.
 - Well-formed values are bounded in size, so unknown ones stay cheap.
 
 ## Kind definitions
@@ -1141,12 +1141,17 @@ operators** ([03 §5.17](../spec/03-definitions.md#517-filter)).
   does the job. `$ne`, `$nin` and `$exists` say what a key may not do. `$not` around
   `$elemMatch` also matches a record with no values, and so gives away more than it seems to,
   which is why there's [`$only`](#queries-modeled-on-mongodbs).
-- An operator that isn't there is invalid, as in all of a definition's types. So a mistake
-  in a key's limits is found when it's made.
+- **It can be added to, as an unknown name makes a record
+  [unsupported, not invalid](#unsupported-not-invalid).** Otherwise older software would take a
+  good key with a new operator, and all it signs, for broken. It never lets a record through that it
+  can't decide, so nobody gets around a limit by it. What `$not` and `$elemMatch` do can be added
+  if it's missed, but nothing could be taken out.
+- Only what depends on the unknown is unsupported. So a key that may do two things
+  still does the one that older software knows.
 
 The costs: a key can't be limited by several fields of one object in an array. Some rules are
-written twice, here and for queries. And the operators are final, as older software
-would take a key with a new one for invalid.
+written twice, here and for queries. And relays take a key whose limits have a misspelt operator,
+which then signs nothing they accept, so whoever makes a key has to check.
 
 ## Versions and deletion
 

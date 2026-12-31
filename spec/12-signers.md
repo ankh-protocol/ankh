@@ -576,7 +576,8 @@ the root, for the client to publish.
 - The client checks the `allow` it gets.
 
 **The signer** MUST ask every time, and shows `allow` in words. No permission
-covers this. One that has `issue` MUST support `allow`. It SHOULD remember which
+covers this. One that has `issue` MUST support `allow`, and answers `unsupported` if there's anything
+in it that it doesn't know ([03 §5.17](03-definitions.md#517-filter)). It SHOULD remember which
 client each key is for, by the client name (§5.1), so that the user knows which
 to revoke: the key's record doesn't say.
 

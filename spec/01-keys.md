@@ -165,6 +165,9 @@ signer ([12](12-signers.md)), an app, a bot or a server.
 - It's one `filter` ([03 §5.17](03-definitions.md#517-filter)), ≤ 8,192 bytes
   canonical, decided from the record and its definition alone.
 - A record signed with the key is **valid only if the filter matches it.**
+- With something in it that a relay or client doesn't know, the key record is still valid.
+  Records for which that decides whether the filter matches are unsupported
+  ([02 §8](02-records.md#8-validation)).
 - For several things, each with conditions of its own, it has an `$or`.
 
 Example: chess posts (optionally also tagged `go`), auth to one relay, one

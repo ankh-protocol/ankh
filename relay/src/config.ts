@@ -166,7 +166,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     const given = c.limits[name as keyof typeof LIMIT_FLOORS];
     if (!Number.isSafeInteger(given) || given < least) throw new Error(`limits: ${name} is at least ${least} (10 §1.2)`);
   }
-  checkRules(c.publish.map(({ authors: _, ...r }) => r));
+  checkRules(c.publish.map(({ authors: _, ...r }) => r), true);
   readInfo({ path: c.path, auth: c.auth, ...(c.nostr === undefined ? {} : { nostr: c.nostr }) });
   for (const r of [c.auth, ...c.publish]) for (const alg of Object.keys(r.work ?? {})) if (!knowsWork(alg)) throw new Error(`work: this relay has no algorithm ${alg}: it has ${Object.keys(WORK_ALGORITHMS).join(', ')}`);
   return c;

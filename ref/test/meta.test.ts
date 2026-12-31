@@ -191,7 +191,8 @@ test('meta paths: relays refuse those they don\'t give, and filters on one recor
   assert.match(err(() => checkQuery({ where: { meta: 1 } })), /^invalid: unknown field meta/);
   assert.match(err(() => checkQuery({ where: { $text: 'x', 'meta.score': { $gt: 1 } } })), /only sorted on and sent/);
   assert.match(err(() => checkQuery({ where: { 'meta.uri': { $all: ['a', 'b'] } } })), /has one value/);
-  assert.match(err(() => checkRecordFilter({ 'meta.bytes': { $lt: 10 } })), /a filter on one record has no meta/);
+  assert.equal(err(() => checkRecordFilter({ 'meta.bytes': { $lt: 10 } })), 'no error', 'a later version may define it in a filter on one record');
+  assert.match(err(() => checkRecordFilter({ 'meta.bytes': { $lt: 10 } }, true)), /^unsupported: a filter on one record has no meta.bytes/);
 });
 
 test('fields: the record without them; its id and only the paths given 1; all but those given 0', () => {

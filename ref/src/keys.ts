@@ -53,8 +53,8 @@ export function resolveKey(author: string, id: string, records: unknown[]): KeyS
   return state;
 }
 
-/** 01 §4.1: may this key sign record `e`? Always, unless its key record limits it: then if `allow` matches. `d` is the definition of the record's kind. */
-export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolean {
+/** 01 §4.1: may this key sign record `e`? Always, unless its key record limits it: then if `allow` matches. Undefined if that depends on something in `allow` that a later version defines (03 §5.17). `d` is the definition of the record's kind. */
+export function keyAllows(state: KeyState, e: AnkhRecord, d: Definition): boolean | undefined {
   return state.allow === undefined || matchesRecord(e, state.allow, d);
 }
 

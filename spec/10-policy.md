@@ -90,7 +90,9 @@ says where its endpoints are, what else it does, and what it asks. All but `path
 ### 1.1 Which records it takes
 
 `publish` is an array of **rules**. A record goes by the first whose `where`
-matches it, and by no other. If none does, the relay refuses it, as `refused`.
+matches it, and by no other. If none does, the relay refuses it, as `refused`. A client that
+can't tell whether one matches ([03 §5.17](03-definitions.md#517-filter)) can't know the rule
+beforehand, and goes by the relay's answer.
 
 | Member | Meaning | Absent |
 | --- | --- | --- |

@@ -646,6 +646,11 @@ function keyVectors() {
   const chessAllow = { kind: K.note, 'body.topics': { $all: ['chess'], $only: ['chess', 'go'] } };
   const chessKey = heidi.issue(4, { at: 3_000, allow: chessAllow });
   const chess = heidi.limited(4, chessAllow);
+  // The same key pair, limited also by an operator that no version has (03 §5.17).
+  const laterAllow = { kind: K.note, $or: [{ 'body.topics': 'chess' }, { 'body.topics': { $unheardOf: 'go' } }] };
+  const laterKey = heidi.issue(4, { at: 3_100, allow: laterAllow });
+  const later = heidi.limited(4, laterAllow);
+  const laterNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: later, kind, published: at(ms), body: { content: '1. e4', topics } });
   const chessNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (01 §4): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500) });
@@ -655,7 +660,7 @@ function keyVectors() {
   const appKey = app.issue(0, { at: 700_000 });
   const signer = makeIdentity('vector/signer');
   const signerKey = signer.issue(0, { at: 700_000 });
-  const keyRecords = [phone, laptop, tablet, phoneLost, phoneRenewed, laptopRenewed, tabletRetired, ivyKey, chessKey, mldsaKeyRecord, appKey, signerKey];
+  const keyRecords = [phone, laptop, tablet, phoneLost, phoneRenewed, laptopRenewed, tabletRetired, ivyKey, chessKey, laterKey, mldsaKeyRecord, appKey, signerKey];
 
   /** A regular record, by Heidi with signing key n, or her root. */
   const regular = (n: number | 'root', o: { at: number; body: Body; kind?: string }): AnkhRecord =>
@@ -1001,8 +1006,12 @@ function keyVectors() {
     { name: 'a statement by the chess key, a kind its allow doesn\'t name: invalid', record: chessNote(443_000, ['chess'], K.statement) },
     { name: 'a key record: valid, signed by the root', record: laptopRenewed },
     { name: 'the chess key\'s key record, its slot the CID of its allow and key: valid', record: chessKey },
-    { name: 'a key record whose allow has $not, which a query has and a filter in a record doesn\'t (03 §5.17): invalid', record: heidi.issue(4, { at: 3_000, allow: { kind: K.note, 'body.topics': { $not: { $eq: 'news' } } } }) },
-    { name: 'a key record whose allow has $elemMatch, the same: invalid', record: heidi.issue(4, { at: 3_000, allow: { kind: K.note, 'body.topics': { $elemMatch: { $eq: 'chess' } } } }) },
+    { name: 'a key record whose allow has $not, which a query has and a filter in a record doesn\'t (03 §5.17): valid, as a later version may define it', record: heidi.issue(4, { at: 3_000, allow: { kind: K.note, 'body.topics': { $not: { $eq: 'news' } } } }) },
+    { name: 'a key record whose allow has a known operator with what it doesn\'t take: invalid', record: heidi.issue(4, { at: 3_000, allow: { kind: K.note, 'body.topics': { $in: 'chess' } } }) },
+    { name: 'a key record whose allow is by a member that no record has: valid, as a later version may add it', record: heidi.issue(4, { at: 3_000, allow: { license: 'x' } }) },
+    { name: 'a note tagged chess, by a key that may sign those, or what an operator nobody knows decides: valid', record: laterNote(444_000, ['chess']) },
+    { name: 'a note tagged go by the same key, which that operator would decide: unsupported', record: laterNote(445_000, ['go']) },
+    { name: 'a statement by the same key, which neither can allow: invalid', record: laterNote(446_000, ['chess'], K.statement) },
     { name: 'another identity: valid', record: ivyPost },
     { name: 'a deletion naming someone else\'s address: invalid', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'an offer priced 1200: valid', record: addressable(1, { at: 610_000, kind: K.offer, slot: 'bike', body: { title: 'A bike', price: 1200 } }) },
@@ -1593,7 +1602,7 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities). In ankhKeys, signing keys as text (01 §11): whose each is, by the key records here, the CID of the current one, the public keys of what it has, with the names of the encryption keys, and its relays; and ones that are refused.',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), issued again with limits that have an operator no version has (03 §5.17), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities). In ankhKeys, signing keys as text (01 §11): whose each is, by the key records here, the CID of the current one, the public keys of what it has, with the names of the encryption keys, and its relays; and ones that are refused.',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,
