@@ -145,9 +145,15 @@ export interface ConnectionKeys {
 }
 
 export function connectionKeys(c: ConnectionSeeds): ConnectionKeys {
+  const known = keysOf.get(c);
+  if (known) return known;
   const root = signer('slh128s', b64u.decode(c.root));
-  return { identity: root.identity, root, signer: signer('falcon512', b64u.decode(c.signing)), kem: kemKeyPair(b64u.decode(c.encryption)) };
+  const keys = { identity: root.identity, root, signer: signer('falcon512', b64u.decode(c.signing)), kem: kemKeyPair(b64u.decode(c.encryption)) };
+  keysOf.set(c, keys);
+  return keys;
 }
+/** The keys of seeds that are still in use, as a root's take a while to make. */
+const keysOf = new WeakMap<ConnectionSeeds, ConnectionKeys>();
 
 /** A record of an encryption key (06 §1), signed by the root. */
 export function createEncryptionKeyRecord(root: RootSigner, key: string, updated: string): AnkhRecord {
@@ -176,7 +182,7 @@ export function createConnectionRecord({ seeds, which, updated }: ConnectionReco
 export function createConnectionIdentity(now: number): ConnectionIdentity {
   const seeds = createConnectionSeeds();
   const updated = timestamp(now);
-  return { ...seeds, keyRecord: createConnectionRecord({ seeds, which: 'keyRecord', updated }), encryptionKeyRecord: createConnectionRecord({ seeds, which: 'encryptionKeyRecord', updated }) };
+  return Object.assign(seeds, { keyRecord: createConnectionRecord({ seeds, which: 'keyRecord', updated }), encryptionKeyRecord: createConnectionRecord({ seeds, which: 'encryptionKeyRecord', updated }) });
 }
 
 // ---------------------------------------------------------------------------

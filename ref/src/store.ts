@@ -1217,15 +1217,16 @@ export class Store {
    * kind to check.
    */
   accepts(e: AnkhRecord, accept: Accept): boolean {
-    const has = (m: keyof Accept, v: string | number | boolean | undefined) => typeof v === 'string' && accept[m].has(v);
-    if (!isSigned(e)) return [e.id, e.kind].every((cid) => has('cid', cidType(cid)));
-    const root = rootOf(e.author);
-    if (!has('did', didMethod(e.author)) || !has('root', root === undefined ? undefined : keyTypeName(root))) return false;
-    if (!isRootSigned(this.definition(e.kind)) && !has('signing', this.signingType(e))) return false;
-    if (e.kind === ENCRYPTION_KEY_KIND && !has('encryption', keyTypeName(e.body.publicKey as string))) return false;
-    const cids = [e.id, e.kind, e.key];
-    return cids.every((cid) => has('cid', cidType(cid)));
+    const has = ([m, v]: Named) => v !== undefined && accept[m].has(v);
+    let types = this.types.get(e.id);
+    if (!types) {
+      if (this.types.size > 10_000) this.types.clear();
+      this.types.set(e.id, (types = namedTypes(e)));
+    }
+    return types.every(has) && (!isSigned(e) || isRootSigned(this.definition(e.kind)) || has(['signing', this.signingType(e)]));
   }
+  /** What `namedTypes` found, by the records' ids: every query asks it of all that it reads. */
+  private readonly types = new Map<string, Named[]>();
 
   /** Every record a filter matches, for a subquery or a count, which can't be cut short (08 §8, §11). */
   private readAll(where: Filter, versions: 'current' | 'all', viewer: string | undefined, accept: Accept, meta: MetaOf = this.metaOf): AnkhRecord[] {
@@ -1709,4 +1710,16 @@ function namesWork(where: Filter): boolean {
 function kindNamed(where: Filter): string | undefined {
   const k = where.kind as string | { $eq?: string } | undefined;
   return typeof k === 'string' ? k : k?.$eq;
+}
+
+/** A type that a record names, by the member of `accept` that it must be in (08 §7). Undefined if it has no name here. */
+type Named = [keyof Accept, string | undefined];
+
+/** The types that a record names in itself: all but its signing key's, which its key record has. */
+function namedTypes(e: AnkhRecord): Named[] {
+  const cids = (isSigned(e) ? [e.id, e.kind, e.key] : [e.id, e.kind]).map((cid): Named => ['cid', cidType(cid)]);
+  if (!isSigned(e)) return cids;
+  const root = rootOf(e.author);
+  const encryption: Named[] = e.kind === ENCRYPTION_KEY_KIND ? [['encryption', keyTypeName(e.body.publicKey as string)]] : [];
+  return [['did', didMethod(e.author)], ['root', root === undefined ? undefined : keyTypeName(root)], ...encryption, ...cids];
 }

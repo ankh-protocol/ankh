@@ -269,15 +269,24 @@ export function verify(key: string, sig: unknown, cid: string, context: Context)
   return verifyBytes(alg, publicKey, sig, cid, context);
 }
 
+/** The last root signatures that were good, by what they sign: a key record is checked with every record its key signed, and takes most of that time. */
+const good = new Map<string, string>();
+const MOST_GOOD = 1_000;
+
 /** Verify a signature by a root key, as `rootOf` gives it (01 §1). */
 export function verifyRoot(root: string, sig: unknown, cid: string, context: Context): boolean {
+  const signed = `${root} ${context} ${cid}`;
+  if (typeof sig === 'string' && good.get(signed) === sig) return true;
   let publicKey: Uint8Array;
   try {
     publicKey = parseKey(root, 'root').publicKey;
   } catch {
     return false;
   }
-  return verifyBytes('slh128s', publicKey, sig, cid, context);
+  if (!verifyBytes('slh128s', publicKey, sig, cid, context)) return false;
+  if (good.size >= MOST_GOOD) good.delete(good.keys().next().value!);
+  good.set(signed, sig as string);
+  return true;
 }
 
 /** A key that can sign. `deterministic` is for test vectors only; real signers use fresh randomness. */
