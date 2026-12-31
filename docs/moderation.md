@@ -36,12 +36,15 @@ Give it one of its own ([01 §1](../spec/01-keys.md#1-the-identity)), for this a
 alone, and build that identity into the app. It's what your community trusts, and
 it can't be replaced, so keep its root offline.
 
-The program gets a signing key that can do nothing but its work
+The program gets a signing key that can do little but its work
 ([01 §4.1](../spec/01-keys.md#41-limited-keys)):
 
 ```json signing-key.body.allow
-[{ "kind": "<standing>" }]
+[{ "kind": "<standing>" }, { "kind": "<deletion>" }]
 ```
+
+The second is to forget someone who asks ([§5](#5-moderate)). It also lets the program delete
+anything else that the turnstile publishes, so leave it out if the root is to do that.
 
 If the server is broken into, the root revokes that key and issues another
 ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did) says how it
@@ -279,7 +282,7 @@ read them, or to schedule anything, the turnstile signs in to the relay, so its
 key's `allow` needs that too:
 
 ```json signing-key.body.allow
-[{ "kind": "<standing>" }, { "kind": "<auth>", "body.url": "https://relay.example.com" }]
+[{ "kind": "<standing>" }, { "kind": "<deletion>" }, { "kind": "<auth>", "body.url": "https://relay.example.com" }]
 ```
 
 **Moderators** needn't hold a key of the turnstile's. Let them sign in to it as

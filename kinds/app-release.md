@@ -150,16 +150,19 @@ latest in its channel that it can install. This one is for Flatpaks:
 
 ## Publishing
 
-1. Upload the files.
+1. Upload the files ([14 §3](../spec/14-files.md#3-uploading)).
 2. Publish the release.
 3. Edit the app, if its `builds` changed.
 
 **A key can be limited to one app's releases**
-([01 §4.1](../spec/01-keys.md#41-limited-keys)), so whatever builds them can do
-nothing else in its author's name. So can the key of someone who helps:
+([01 §4.1](../spec/01-keys.md#41-limited-keys)), so whatever builds them can upload
+them, and do nothing else in its author's name. So can the key of someone who helps:
 
 ```json signing-key.body.allow
-[{ "kind": "<app-release>", "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern" }]
+[
+  { "kind": "<app-release>", "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern" },
+  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }
+]
 ```
 
 **Editing one** is for its notes, and for files that come later:

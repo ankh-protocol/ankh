@@ -34,6 +34,8 @@ const GUIDE = readFileSync(new URL('../../docs/moderation.md', import.meta.url),
 const PAGE = readFileSync(new URL('../../kinds/standing.md', import.meta.url), 'utf8');
 /** The page's open place is an app of ana's. */
 const PLACE = 'ankh:' + ana.identity + '/' + APP_KIND + '/lantern';
+/** The protocol's own kinds that they name. */
+const OWN: Record<string, string> = { auth: AUTH_KIND, deletion: DELETION_KIND };
 /** The guide's blocks of a sort under a heading, with the identities and kinds they stand for. */
 function guide<T>(sort: string, heading: string, page = GUIDE): T[] {
   const from = page.indexOf(heading + '\n');
@@ -45,7 +47,7 @@ function guide<T>(sort: string, heading: string, page = GUIDE): T[] {
     const json = m[2]!
       .replace(/did:key:uoCQVf6g…tppw/g, ana.identity)
       .replace(/did:key:uoCQ1CJy…dKsw/g, ben.identity)
-      .replace(/<([a-z-]+)>/g, (_, n: string) => people[n] ?? (n === 'auth' ? AUTH_KIND : kindOf(STANDARD_DEFINITIONS[n]!)));
+      .replace(/<([a-z-]+)>/g, (_, n: string) => people[n] ?? OWN[n] ?? kindOf(STANDARD_DEFINITIONS[n]!));
     return JSON.parse(json) as T;
   });
 }
@@ -137,7 +139,7 @@ test('the guide\'s look-ups and its queries by several turnstiles find what they
   assert.deepEqual(ids(s, butFor!), [as.id]);
 });
 
-test('the guide\'s key signs standings, and signs in to its homes once allowed, and nothing else', () => {
+test('the guide\'s key signs standings, takes them away, and signs in to its homes once allowed, and nothing else', () => {
   const [alone] = guide<Filter[]>('signing-key.body.allow', '## 1. Make the turnstile an identity');
   const [withReports] = guide<Filter[]>('signing-key.body.allow', '## 5. Moderate');
   const signs = (allow: Filter[], o: Parameters<typeof record>[1]) => validateRecord(record(turnstile, { ...o, signer: turnstile.limited(1, allow) }), [turnstile.issue(1, { allow })], testKinds).valid;
@@ -145,6 +147,7 @@ test('the guide\'s key signs standings, and signs in to its homes once allowed, 
   const signIn = (url: string) => ({ kind: AUTH_KIND, expires: 60_000, body: { url } });
   for (const allow of [alone!, withReports!]) {
     assert.equal(signs(allow, letIn), true);
+    assert.equal(signs(allow, { kind: DELETION_KIND, body: { addresses: [formatAddress(turnstile.identity, letIn.kind, letIn.slot)] } }), true);
     assert.equal(signs(allow, { kind: K.post, slot: 'x', body: text('x') }), false);
     assert.equal(signs(allow, signIn('https://relay.example.org')), false);
   }

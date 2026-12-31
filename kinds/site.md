@@ -53,8 +53,14 @@ Its slot says which of its author's sites it is:
 | Lowercase words joined by hyphens, at most 64 characters: `blog`, `my-game` | Another of their sites, by name |
 
 - **A key can be limited to one site** ([01 §4.1](../spec/01-keys.md#41-limited-keys)),
-  so what publishes it can do nothing else:
-  `{"kind": <site>, "slot": "blog"}`.
+  so what publishes it can do nothing else but upload its files:
+
+```json signing-key.body.allow
+[
+  { "kind": "<site>", "slot": "blog" },
+  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }
+]
+```
 
 ## Queries
 
