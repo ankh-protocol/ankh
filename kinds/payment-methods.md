@@ -12,7 +12,7 @@ How to pay someone.
   "body": {
     "methods": [
       "lightning:heidi@getalby.com",
-      "bitcoin:sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
+      "bitcoin:?sp=sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
       "monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge"
     ]
   },
@@ -28,15 +28,15 @@ How to pay someone.
 
 Each is a URI of its scheme's own: `lightning:` with a Lightning address or an
 LNURL, `bitcoin:`
-([BIP 21](https://github.com/bitcoin/bips/blob/master/bip-0021.mediawiki)),
+([BIP 321](https://github.com/bitcoin/bips/blob/master/bip-0321.mediawiki)),
 `monero:`, `ethereum:` ([EIP-681](https://eips.ethereum.org/EIPS/eip-681)).
 
 - A client offers the first it can pay, and ignores the rest. To say that one paid,
   in public, is a [Tip](tip.md).
 - Methods are public and stay put, so an on-chain one SHOULD be an address
-  that can be paid many times unlinked: a silent-payment address (`sp1…`,
-  [BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
-  not an address every payment would reuse. An ordinary address does let anyone find what a
+  that can be paid many times unlinked: a silent-payment address
+  ([BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
+  not an address every payment would reuse. It goes in `sp`: `bitcoin:?sp=sp1…`. An ordinary address does let anyone find what a
   [Tip](tip.md#checking-the-payment) says was paid, with no proof, and shows all else that
   came to it.
 - A wallet's key can be limited to this kind

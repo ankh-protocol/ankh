@@ -1288,7 +1288,7 @@ function keyVectors() {
       name: 'payment methods, a Lightning address first, then a silent-payment address and a Monero one: valid',
       record: addressable(1, { at: 401_700, kind: K['payment-methods'], slot: '', body: { methods: [
         'lightning:heidi@getalby.com',
-        'bitcoin:sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv',
+        'bitcoin:?sp=sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv',
         'monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge',
       ] } }),
     },

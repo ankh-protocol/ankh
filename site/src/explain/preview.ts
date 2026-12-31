@@ -485,7 +485,8 @@ const DRAWINGS: Record<string, Drawing> = {
       div(
         'pv-rows',
         v.each('body/methods').map((p, i) => {
-          const [, scheme, to] = /^([a-z]+):(.*)$/.exec(v.text(p))!;
+          // A silent-payment address is in the URI's `sp`.
+          const [, scheme, to] = /^([a-z]+):(?:\?sp=)?(.*)$/.exec(v.text(p))!;
           return v.part(p, [h('strong', scheme![0]!.toUpperCase() + scheme!.slice(1)), mono(middle(to!))], { as: 'div', className: 'pv-row', note: i ? undefined : 'This one is first, so it’s the one to use if the payer can.' });
         }),
       ),

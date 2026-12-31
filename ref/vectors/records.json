@@ -701,7 +701,7 @@
     {
       "name": "payment methods, a Lightning address first, then a silent-payment address and a Monero one: valid",
       "record": {
-        "id": "bafkreig7gatepltnbldwsetdfx76xrhagnnayq4d6mffqfqinp2ay76v3i",
+        "id": "bafkreidzq6j2peltl6azzkjxy4hsvxelkwk2felkru6kfehmdfiidz5cbm",
         "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
         "key": "bafkreichg4wq6gu7u6373dmyze47h3nqxyt2q4hysgnv7hhlifhk6ftnnu",
         "kind": "bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae",
@@ -711,11 +711,11 @@
         "body": {
           "methods": [
             "lightning:heidi@getalby.com",
-            "bitcoin:sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
+            "bitcoin:?sp=sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
             "monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge"
           ]
         },
-        "sig": "OX0VtiO2JdjPXM8sM9xQ6KNXexAk6vbp-un2-Jmm3j2IO_CMBUbkC55NyqadJCZAZNhonooi9eHhhOrdwXcb6Q-xz3NTET1spM0Ls7ijd_kT5PFod_LSfNsrqppq7Q2eV_mtHLK37NVncJD-peJmIhdYJk6Q2af-ytt-ZCCjqt4azSfCBKDUcOjKfbhM0lwTL6nKZ2I5vxZV1EL7UgwjB9ZA323OPu2cy2b_rqyZM1KNy0R6Ml2dYam6QeqoPOdPxk5euWauJtJsLNbMY5PR9yr6lVtnv0KE7ShxFB3Kyw9n2vRyY4rOwk-FEmd54sLFluKGNzDZUdaIyn3NHG8YtyF1dbcLnOSnXL5E0nXFvmYw58-3C88yGWM9BCkLdkp3n9ZJHsM4bTDTOiuQVROf4nzUL9ksqlGSxiozbTtdSops6hDeLw9KpuIMabnbOgQmJugxKEKctSZIHuKTLJKo-F8N_-omyXaTZvdC02TXfOsypl8taGMTfh2Y-JDZm-arEdltqbcW_t4rDkFic376VSFB2Bq_CdKvb3T241rlkTSXXiLsimjS-jgIWsM1O8ldtcub3S2Ewwilw6k0DIKSYzDSdfZKdiT2pzm5jmqycEIQw7HJGqb82xn2IeN-eVvGFVN4IG3k5cGlT-qtY-d_QnSosNqtH5m2xNZiI_w_a1cP-ugwJaCgZsjK5CJbVcZVIeBretwYSzS8cNuioMzNOIgaQyvPIOemNUesjG5-zpQuiZFyXmavylpWN8lfZ4epSiKt5Z9dt9HvYhC5GkuU1udhjj_idcfxogaQgW44ZL8zMBwv_RG2j5g3znfLakpSCdGnQKO6NBkNmP3OL89XKmHhrdk0q6NwQWvF_NCiAAAAAAAAAAAAAAAA"
+        "sig": "OYtsF3NtHHX9fPmsMpglZ-NX9kUow2X-BDp14rwbXkTAD3O7MMo7xVmMQhWGIcak1U9qFURqWIXKA9A98OJl8vxjJFi1RotT8T1powfL5p4d1C6RqufP0oQx5PbjpA4_6kCnOVf9S5CW7Vf0Ih9F2aJu9LCc1NXIbwVgbuF9L_TU1td8zR3zkkcciiQlDOx7NrwoxMoXp95DYCtkOhl0rh_4BHlI_ugyFzsv87PJOLJ8AUxK8Y1LFLOvGl3Ol7hJ9wQiCWks6rmw_lyjjxFe2W24XA06x-eJtiq-DIw00LoeSceJxe3WRleByDMP3BNsuuDLif2IPNQFM-dNjJiL-x9tLu01Kc1ynpPROBgkPVVAI9iCM6JM5KgZpIondwPv3lGS5psTpITXCHLpMk0UjmZPan_YAxK3_9hEpWxxYQ_LzYpF8gotEkGWj0c_584FK21PFjI9y0WYAipGTSGYf7YUZsoafFwUIZZmOFSM36ZHg5ZVrJ0bG5naYR_NTiX8Q1Vm0YLhoh6UmPzAWq_kpzxu3h2lFI7WmXx6a2toTp9r3dKcwjtcNEdvCzNviUZYba_TICHuSlrf57LKBiZkRCjWJP5BGDMZ9N_W6eVMayfhIDAcIdTmzlQrAYZC5U2pEegoOVjO932TG76keY5kEHzzHxH-Wv3bEaZy8Zqmc0zkq0ufzyDQdLUaKd9qs5cxxHJcphSOYSuSRxIsyl1bSl3Uz0yaWTW16ZZXf8tJmGHTmJO-_rHj0BETV2_krRYdS9eirO_ulIWMpeqgq2V10P62ULQdnF9bZPEzVa5yRc1_5FyiZUDojyrLleJ1MCnLImlZX7POT0oWrftvv9pGTz0AYPLpvRDOyggIlcZcxLkAAAAAAAAAAAAA"
       },
       "expected": {
         "valid": true,
