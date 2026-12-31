@@ -243,9 +243,9 @@ export const LIVE_HELLO_DEFINITION: Definition = {
     type: 'object',
     fields: {
       channel: { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' },
-      encryptionKey: { type: 'key', role: ['encryption'] },
+      publicKey: { type: 'key', role: ['encryption'] },
     },
-    required: ['channel', 'encryptionKey'],
+    required: ['channel', 'publicKey'],
   },
 };
 

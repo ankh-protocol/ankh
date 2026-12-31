@@ -86,7 +86,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
    The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
    `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
-4. **`relay/`**, **`push/`**, **`git/`** and **`containers/`**: whatever the change touches.
+4. **`relay/`**, **`push/`**, **`live/`**, **`git/`** and **`containers/`**: whatever the change touches.
    If it's of what a relay does that can be seen from outside, `ref/src/relay-tests/` gets a
    test of it too: that's what the site's Test a relay runs.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
@@ -99,7 +99,7 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `git/` and
+Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `live/`, `git/` and
 `containers/` runs with no build step.
 
 ```sh

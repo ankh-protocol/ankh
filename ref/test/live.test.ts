@@ -160,7 +160,7 @@ test('three people talk, each known by who they are', async () => {
 
   // The relay sees none of it, nor who they are.
   const all = text(concat(...hub.seen));
-  for (const secretly of ['one', 'two', 'three', ivy.identity.slice(8), 'encryptionKey']) assert.equal(all.includes(secretly), false, secretly);
+  for (const secretly of ['one', 'two', 'three', ivy.identity.slice(8), 'publicKey']) assert.equal(all.includes(secretly), false, secretly);
   over([i, s, h]);
 });
 

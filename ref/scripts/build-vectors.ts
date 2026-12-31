@@ -1511,11 +1511,11 @@ function keyVectors() {
     },
     {
       name: 'a hello for a live channel: valid',
-      record: createRecord({ author: id, signer: heidi.signing(1), kind: LIVE_HELLO_KIND, published: at(500_000), body: { channel: channelOf(b64u.encode(seed('vector/live/secret', 32))).locator, encryptionKey: kem('vector/live/heidi').key } }),
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: LIVE_HELLO_KIND, published: at(500_000), body: { channel: channelOf(b64u.encode(seed('vector/live/secret', 32))).locator, publicKey: kem('vector/live/heidi').key } }),
     },
     {
       name: 'a hello for a live channel whose key is for signing: invalid',
-      record: createRecord({ author: id, signer: heidi.signing(1), kind: LIVE_HELLO_KIND, published: at(500_000), body: { channel: channelOf(b64u.encode(seed('vector/live/secret', 32))).locator, encryptionKey: heidi.signing(1).key } }),
+      record: createRecord({ author: id, signer: heidi.signing(1), kind: LIVE_HELLO_KIND, published: at(500_000), body: { channel: channelOf(b64u.encode(seed('vector/live/secret', 32))).locator, publicKey: heidi.signing(1).key } }),
     },
     {
       name: 'an auth record with an empty list of operations: invalid, rather than for none or all',
@@ -2762,7 +2762,7 @@ function liveVectors() {
   const person = (name: string, n: number) => {
     const who = makeIdentity(`vector/${name}`);
     const pair = kem(`vector/live/${name}`);
-    const hello = createRecord({ author: who.identity, signer: who.signing(n), kind: LIVE_HELLO_KIND, published: at(720_000), body: { channel: channel.locator, encryptionKey: pair.key } });
+    const hello = createRecord({ author: who.identity, signer: who.signing(n), kind: LIVE_HELLO_KIND, published: at(720_000), body: { channel: channel.locator, publicKey: pair.key } });
     return { name, pair, hello, sealed: sealHello(channel.key, hello, seed(`vector/live/salt/hello/${name}`, 24)) };
   };
   const [heidi, ivy] = [person('heidi', 1), person('ivy', 0)];

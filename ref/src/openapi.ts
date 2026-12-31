@@ -290,7 +290,7 @@ export const OPENAPI: Json = {
       ankh: {
         type: 'http',
         scheme: 'Ankh',
-        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `file-upload`, `file-list` or `file-delete`.',
+        description: 'A signed `auth` record, whole, in base64url: `Authorization: Ankh <token>`. Its `url` is the relay’s base URL. If it has `kinds`, they list the operation: `relay-publish`, `relay-query`, `relay-count`, `relay-schedule`, `relay-push`, `relay-live`, `file-upload`, `file-list` or `file-delete`.',
       },
     },
     schemas: SCHEMAS,

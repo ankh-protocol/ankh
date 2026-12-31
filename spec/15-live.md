@@ -9,6 +9,10 @@ A **live channel** carries what's worth something only now, among a few people: 
 game's moves, voice, video. A relay passes it on as it comes, keeps none of it, and
 can't read it.
 
+```diagram live
+Heidi’s app ── a move, encrypted ──▶ relay ── at once ──▶ Ivy’s app
+```
+
 ## 1. How it goes
 
 Records are signed one by one, and stored. That's too slow and too large for what
@@ -85,7 +89,9 @@ others who are there. It tells them who has come, and later who has gone.
   `Authorization` header would. If it's bound to a request, that's `GET /live`.
 - **Joining** one takes only its locator, which nobody has without the secret. An app
   SHOULD first try without authentication, so as not to tell the relay who joins. If
-  it opens the channel, it's refused with `auth-required`, and tries again with it.
+  it opens the channel, it's refused with `auth-required`, and tries again with it: as an
+  identity made for the relay, not as the user, unless the relay lets in only those it
+  knows ([09 §7.1](09-authentication.md#71-as-whom)).
 - **A refusal** has the body of an error
   ([07 §1.6](07-relays.md#16-errors)). `rate-limited` says that the channel is full,
   or that the relay has as many as it takes. The app MAY try again over the same
@@ -122,15 +128,15 @@ session alone:
     "type": "object",
     "fields": {
       "channel": { "type": "string", "pattern": "[A-Za-z0-9_\\-]{43}" },
-      "encryptionKey": { "type": "key", "role": ["encryption"] }
+      "publicKey": { "type": "key", "role": ["encryption"] }
     },
-    "required": ["channel", "encryptionKey"]
+    "required": ["channel", "publicKey"]
   }
 }
 ```
 
 - `channel`: the channel's `locator` (§2), in base64url.
-- `encryptionKey`: a new ML-KEM-768 key ([05 §5](05-encoding.md#5-keys)). Its other
+- `publicKey`: a new ML-KEM-768 key ([05 §5](05-encoding.md#5-keys)). Its other
   half MUST NOT leave the app, and MUST be forgotten when the session ends. It isn't
   the identity's own encryption key ([06 §1](06-encryption.md#1-encryption-keys)).
 
@@ -157,7 +163,7 @@ hellos don't expire. Who sent it is known only once they have used its key.
 Whoever has another's hello makes a secret for the key in it, and sends them `c`:
 
 ```notation
-(ss, c) = ML-KEM-768.Encaps(encryptionKey)
+(ss, c) = ML-KEM-768.Encaps(publicKey)
 ```
 
 With both secrets, both derive the same two keys. `a` is the one whose hello has
@@ -345,7 +351,7 @@ in one channel can each be on another.
   who may do what, goes to each person alone, or is a record.
 - **The relay learns** each participant's network address, when they come and go, whom
   each message is to, how large it is and how it's sent. From that it can tell a
-  voice from a camera, and when someone speaks. It learns who opened the channel,
+  voice from a camera, and when someone speaks. It learns which identity opened the channel,
   and who the others are if they look up each other's keys at that relay, so apps
   SHOULD ask the authors' homes ([11](11-homes.md)).
 - **Whoever has the secret can join**, and see who's there. Nobody can be thrown

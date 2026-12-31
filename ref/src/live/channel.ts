@@ -212,7 +212,7 @@ export class LiveChannel {
 
   /** Signs the hello, and joins. It's done once the relay has let them in. */
   async join(): Promise<void> {
-    this.hello = await this.o.sign({ kind: LIVE_HELLO_KIND, body: { channel: this.channel.locator, encryptionKey: this.kem.key } });
+    this.hello = await this.o.sign({ kind: LIVE_HELLO_KIND, body: { channel: this.channel.locator, publicKey: this.kem.key } });
     if (this.closed) return;
     const carrier = await this.o.connect();
     if (this.closed) return carrier.close();
@@ -346,7 +346,7 @@ export class LiveChannel {
       other.refused = true;
       return void other.kept();
     }
-    const { ciphertext, secret } = encapsulate(hello.body.encryptionKey as string);
+    const { ciphertext, secret } = encapsulate(hello.body.publicKey as string);
     other.hello = hello;
     other.mine = { hello: this.hello!.id, secret, ciphertext };
     this.step(STEP.secret, [number], ciphertext);

@@ -38,8 +38,8 @@ export function openHello(channelKey: Uint8Array, sealed: Uint8Array): Uint8Arra
 }
 
 /** A secret for the owner of an encryption key, and what tells it to them. `random` is only for test vectors. */
-export function encapsulate(encryptionKey: string, random?: Uint8Array): { ciphertext: Uint8Array; secret: Uint8Array } {
-  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(encryptionKey, 'encryption').publicKey, random);
+export function encapsulate(publicKey: string, random?: Uint8Array): { ciphertext: Uint8Array; secret: Uint8Array } {
+  const { cipherText, sharedSecret } = mlkem768.encapsulate(parseKey(publicKey, 'encryption').publicKey, random);
   return { ciphertext: cipherText, secret: sharedSecret };
 }
 

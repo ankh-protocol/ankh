@@ -15,7 +15,7 @@ kind may still change or go even once the others are final.
   "published": "2026-12-14T18:09:58.412Z",
   "body": {
     "channel": "W9jhNdggC2xoXpzc6cPqSb0ApR3bGvXo1eWDdLwQm7E",
-    "encryptionKey": "u7AEw…hQ"
+    "publicKey": "ujCQ…"
   },
   …
 }
@@ -31,11 +31,11 @@ kind may still change or go even once the others are final.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `channel` | `string` | yes | The channel it's for, by its locator ([15 §2](../spec/15-live.md#2-channels)) |
-| `encryptionKey` | `key` | yes | A new encryption key, for this session alone. Its other half never leaves the app |
+| `publicKey` | `key` | yes | A new encryption key, for this session alone. Its other half never leaves the app |
 
 ## Writing
 
-- **Make a new `encryptionKey` for each session**, and forget its other half at the end, so that
+- **Make a new `publicKey` for each session**, and forget its other half at the end, so that
   what was said can't be read later. Never use that of an
   [Encryption key](encryption-key.md).
 - **A signer asks about `body.channel`**, as it does of any kind's `scope`. An app that opens
@@ -58,9 +58,9 @@ The exact definition, whose hash is the kind's id
     "type": "object",
     "fields": {
       "channel": { "type": "string", "pattern": "[A-Za-z0-9_\\-]{43}" },
-      "encryptionKey": { "type": "key", "role": ["encryption"] }
+      "publicKey": { "type": "key", "role": ["encryption"] }
     },
-    "required": ["channel", "encryptionKey"]
+    "required": ["channel", "publicKey"]
   }
 }
 ```

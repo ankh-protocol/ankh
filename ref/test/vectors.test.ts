@@ -308,7 +308,7 @@ test('live vectors: each side opens what the other sent, and nothing that was ch
   for (const p of v.participants) {
     assert.equal(new TextDecoder().decode(openHello(key, bytes(p.sealedHex))), canonical(p.hello), p.name);
     assert.equal(validateRecord(p.hello, keyRecords.filter((e: { author: string; slot: string }) => e.author === p.hello.author && e.slot === p.hello.key), kinds()).valid, true, p.name);
-    assert.equal(kemKeyPair(bytes(p.encryptionSeedHex)).key, p.hello.body.encryptionKey, p.name);
+    assert.equal(kemKeyPair(bytes(p.encryptionSeedHex)).key, p.hello.body.publicKey, p.name);
   }
   // As Ivy, who made b's half, and opens a's.
   const [heidi, ivy] = v.participants;

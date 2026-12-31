@@ -108,21 +108,21 @@ is in the table.
 | --- | --- | --- |
 | `invalid` | `400` | Malformed or invalid |
 | `auth-required` | `401` | Authenticate, or auth refused ([09 §7](09-authentication.md#7-relays)); sends `WWW-Authenticate: Ankh` |
-| `blocked` | `403` | Author or client blocked |
+| `blocked` | `403` | Author, client or file blocked ([14 §3](14-files.md#3-uploading)) |
 | `restricted` | `403` | Identity or author not allowed, or the token is for other operations ([09 §8](09-authentication.md#8-operations)) |
 | `key-revoked` | `403` | Key compromised, so nothing more is taken from it ([01 §8](01-keys.md#8-what-relays-and-clients-do)) |
 | `key-expired` | `403` | Made after the key's `until` |
 | `future` | `403` | Time >10 min ahead of the relay's clock (§2), or too far ahead to schedule (§7.1) |
 | `challenge-required` | `403` | Meet one of `challenges` first ([10 §2](10-policy.md#2-challenges)) |
-| `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)) |
+| `refused` | `403` | None of the relay's rules takes the record ([10 §1.1](10-policy.md#11-which-records-it-takes)), or it doesn't take files of the type ([14 §3](14-files.md#3-uploading)) |
 | `key-missing` | `409` | No key record (§3); `key`: the record's `key` |
 | `not-found` | `404` | No such definition (§4.1), file ([14 §2](14-files.md#2-reading)), scheduled record (§7.3) or registration ([13 §1.3](13-push.md#13-removing)) |
 | `conflict` | `409` | The version it replaces isn't the current one (§2.1); `current`: the one that is |
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
-| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [14 §1](14-files.md#1-relays-that-store-files)) |
-| `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations, or changes to a key's `since` ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)); see `Retry-After` |
+| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [14 §1](14-files.md#1-relays-that-store-files)), or live channels that it hasn't ([15 §2](15-live.md#2-channels)) |
+| `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations, or changes to a key's `since` ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)); a live channel that's full, or one too many ([15 §3](15-live.md#3-joining)); see `Retry-After` |
 | `failed` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
 HTTP's own errors (`405`, `415`…) use `invalid`. Treat unknown codes by

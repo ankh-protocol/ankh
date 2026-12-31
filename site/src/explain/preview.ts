@@ -722,7 +722,7 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As a game might show it, to those in the channel',
     draw: (v) => [
       div('pv-event', v.person('author'), 'joined', v.when('published')),
-      div('pv-facts', fact('Channel', v.plain('body/channel')), fact('Key for this session', v.plain('body/encryptionKey'))),
+      div('pv-facts', fact('Channel', v.plain('body/channel')), fact('Key for this session', v.plain('body/publicKey'))),
     ],
   },
 };
