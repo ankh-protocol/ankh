@@ -6,32 +6,6 @@ repository follows it. Proposals, questions and fixes are all welcome, as
 issues or pull requests. The [rationale](docs/rationale.md) says why each choice
 was made.
 
-## Nothing is released: change anything
-
-Ankh is under active development and unreleased. It has never been deployed,
-and no outside implementation exists. Everything there is of it is in this
-repository.
-
-**So backwards compatibility and breaking changes are of no concern
-whatsoever.** The specification can and should still undergo major changes
-while it can, to be the best protocol possible for future generations. Once
-it's released, its mistakes are permanent.
-
-- Judge a design by whether it's right, never by how much it changes. Don't
-  settle for a worse one because it's already written, and propose a major
-  change where you see a better one.
-- Replace things outright: no aliases, deprecated forms, fallbacks, version
-  switches, migrations or "formerly" notes. Delete what's superseded.
-- Kind ids, record ids, wire formats and test vectors may all change. A
-  changed definition gets a new kind id; the old one is simply gone.
-- The relay's database has no migrations. When its schema changes, raise its
-  version in `relay/src/sqlite.ts`; it refuses databases of other versions.
-- Don't call anything a breaking change, or weigh it as a cost.
-
-This is about Ankh's own past, not its future. How the protocol evolves
-*after* release (new algorithms, new kinds, `unsupported` rather than
-invalid) is part of the design, and worth getting right now.
-
 ## What's where
 
 | Path | |
