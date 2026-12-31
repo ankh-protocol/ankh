@@ -2,7 +2,7 @@
 // checked against its id, and a valid record of it from the record vectors:
 // what the All kinds page ends with (kindExamples), the ids that stand with the
 // definitions in the text (kindOf), and the canonical bytes served at
-// /files/<kind>.json (pages/files/[id].ts). Each is given the repository's root, as
+// /files/<kind> (pages/files/[id].ts). Each is given the repository's root, as
 // astro.config.mjs imports this before there's a REPO (paths.ts).
 
 import { createHash } from 'node:crypto';
@@ -87,7 +87,7 @@ export function kindExamples(root: string): string {
   const each = officialKinds(root).map(
     (k) => `### \`${k.name}\`
 
-<a href="/files/${k.id}.json"><code>${k.id}</code></a>
+<a href="/files/${k.id}" download="${k.name}.json"><code>${k.id}</code></a>
 
 <details>
 <summary>A signed one</summary>

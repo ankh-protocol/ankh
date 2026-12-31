@@ -37,7 +37,7 @@ it at the base URL itself (§5.2). Other paths are the operator's.
 | `POST` | `/records` | Publish (§2) |
 | `GET`, `POST` | `/query` | Query ([08 §1](08-queries.md#1-a-query)), or stream ([08 §10](08-queries.md#10-subscriptions)) |
 | `GET`, `POST` | `/count` | Count ([08 §11](08-queries.md#11-counts)) |
-| `GET` | `/files/<kind>.json` | Kind definitions (§4.1) |
+| `GET` | `/files/<kind>` | Kind definitions (§4.1) |
 | `GET`, `POST` | `/scheduled` | List and schedule records to be published later (§7) |
 | `GET`, `DELETE` | `/scheduled/<id>` | Get one, or cancel it (§7.3) |
 | `GET`, `POST` | `/push` | List and register for push notifications ([13 §1](13-push.md#1-registrations)) |
@@ -359,7 +359,7 @@ relay MUST serve that of every kind it has as it would any file
 ([14 §2](14-files.md#2-reading)):
 
 ```http definition
-GET /ankh/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney.json HTTP/2
+GET /ankh/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney HTTP/2
 
 HTTP/2 200
 Content-Type: application/json
@@ -370,10 +370,7 @@ ETag: "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney"
 {"body":{…},"deleters":[],"expires":"forbidden","key":"root","name":"signing-key",…}
 ```
 
-- **Clients SHOULD ask for it with `.json`** ([14 §2.1](14-files.md#21-extensions)),
-  as a host of static files knows its type only by that.
-- Its type is always `application/json`, whatever the extension, with none too,
-  and if it was uploaded as a file too.
+- Its type is always `application/json`, also if it was uploaded as a file.
 - **Uploading one teaches a relay nothing.** It learns kinds only from records
   (§2).
 - MUST keep the definitions a record came with while it holds the record:
@@ -384,7 +381,7 @@ ETag: "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney"
 
 Anyone may fetch a definition from any relay or IPFS gateway that
 has it, and check its hash. Any host of static files can have them too, each as a
-file named `<kind>.json` in `/files/`. Relays don't learn the kinds of records
+file named `<kind>` in `/files/`, with whatever type it gives them. Relays don't learn the kinds of records
 that are only sealed in others, so apps need the definitions of those
 beforehand.
 

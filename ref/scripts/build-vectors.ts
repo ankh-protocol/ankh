@@ -52,7 +52,7 @@ import { decryptFile, encryptedFileSize, encryptFile, FILE_CHUNK } from '../src/
 import { box, createWrap, padded, sealRecord } from '../src/sealed.ts';
 import { Connection, connectionRequestLocator, createConnectionRequest, formatPairing, openConnectionRequest, type ConnectionState } from '../src/connections.ts';
 import { createRoomRecord, openRoomRecord, roomKey, roomLocator, roomMembers } from '../src/rooms.ts';
-import { FILE_OPERATIONS, FILE_EXTENSIONS, fileAt, readFileName, readKeepRequest, takesType } from '../src/uploads.ts';
+import { checkFileCid, FILE_OPERATIONS, fileAt, readKeepRequest, takesType, typeOfBytes } from '../src/uploads.ts';
 import { checkRegistration, encryptPush, PUSH_BODY_BYTES, pushMessage, registrationId, vapidHeader, vapidPublicKey, type PushTarget } from '../src/push.ts';
 import { channelOf, encapsulate, encodeSenderKey, open, PAIR, pairKeys, readSealed, seal as sealLive, sealHello, senderKeyOf, type Place } from '../src/live/keys.ts';
 import { p256 } from '@noble/curves/nist.js';
@@ -2665,31 +2665,34 @@ function uploadVectors() {
   };
   const name = (what: string, text: string) => {
     try {
-      return { name: what, text, valid: true, ...readFileName(text) };
+      checkFileCid(text);
+      return { name: what, text, valid: true };
     } catch (err) {
       return { name: what, text, valid: false, error: (err as AnkhError).code };
     }
   };
   return {
     description:
-      'Relays that store files (14). In files, where the relay at a base URL has a file, with the extension of its type, if one is given that has any (14 §2.1). In names, what a GET has after /files/: valid, with the CID, and the media type if the extension says it, or the error. In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).',
-    files: [
-      ...files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
-      ...['image/webp', 'image/jpeg', 'text/html'].map((type) => ({ base: 'https://files.example.com/v1', cid: files[1]!.cid, type, url: fileAt('https://files.example.com/v1', files[1]!.cid, type) })),
-    ],
+      'Relays that store files (14). In files, where the relay at a base URL has a file (14 §1). In names, what a GET has after /files/: valid, or the error. In starts, the first bytes of files, in hexadecimal, with the media type each is read as (14 §2.1). In requests, bodies of POST /files, valid or refused as a whole with the error (14 §4). In types, whether a relay whose types in /info are these takes an upload of a media type (14 §7).',
+    files: files.map(({ cid }) => ({ base: 'https://files.example.com/v1', cid, url: fileAt('https://files.example.com/v1', cid) })),
     names: [
-      name('no extension', files[1]!.cid),
-      ...Object.keys(FILE_EXTENSIONS).map((x) => name('an extension that\'s listed', `${files[1]!.cid}.${x}`)),
-      ...['html', 'svg', 'later123'].map((x) => name('an extension that isn\'t listed, which says nothing', `${files[1]!.cid}.${x}`)),
-      name('an extension in capitals', `${files[1]!.cid}.WEBP`),
-      name('a dot with nothing after it', `${files[1]!.cid}.`),
-      name('an extension of nine characters', `${files[1]!.cid}.extension`),
-      name('two extensions', `${files[1]!.cid}.tar.zip`),
-      name('an extension that\'s percent-encoded', `${files[1]!.cid}.%77ebp`),
+      name('a CID', files[1]!.cid),
+      name('an extension after it', `${files[1]!.cid}.webp`),
+      name('a dot after it', `${files[1]!.cid}.`),
       name('a path under the CID', `${files[1]!.cid}/picture.webp`),
-      name('an extension alone', '.webp'),
-      name('a CID of a type that isn\'t supported', `${unsupported}.webp`),
+      name('nothing', ''),
+      name('a CID of a type that isn\'t supported', unsupported),
     ],
+    starts: [
+      ...[
+        '\0\0\0\x20ftypavif', '\0\0\0\x20ftypavis', 'GIF87a', 'GIF89a', '\xff\xd8\xff\xe0', '\0\0\0\x0cJXL \r\n\x87\n', '\x89PNG\r\n\x1a\n', 'RIFF\n\0\0\0WEBPVP8 ',
+        '\0\0\0\x20ftypisom', '\0\0\0\x20ftypiso6', '\0\0\0\x18ftypmp42', '\0\0\0\x20ftypavc1', '\0\0\0\x20ftypdash', '\0\0\0\x20ftypM4V ', '\0\0\0\x14ftypqt  ',
+        '\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm', 'fLaC\0', '\0\0\0\x20ftypM4A ', '\0\0\0\x20ftypM4B ', 'ID3\x04', '\xff\xfb\x50', '\xff\xfa\x50', '\xff\xf3\x50', '\xff\xf2\x50', '\xff\xe3\x50', '\xff\xe2\x50',
+        `${'OggS'.padEnd(28, '\0')}OpusHead`, `${'OggS'.padEnd(28, '\0')}\x01vorbis`, 'RIFF\n\0\0\0WAVEfmt ', '%PDF-1.7', 'PK\x03\x04', 'WEBVTT\n', '\xef\xbb\xbfWEBVTT\n',
+      ],
+      // Those that show nothing, nearly show something, or show what isn't in the table.
+      ...['', 'hello', '{}', '<!doctype html>', '<svg xmlns="http://www.w3.org/2000/svg">', ' GIF89a', '\x89PNG', '\xff\xd8', '\xff\xf1\x50', '\0\0\0\x20ftypheic', '\x1a\x45\xdf\xa3\x42\x82\x88matroska', `${'OggS'.padEnd(57, '\0')}OpusHead`],
+    ].map((s) => Uint8Array.from(s, (c) => c.charCodeAt(0))).map((bytes) => ({ bytes: hex(bytes), type: typeOfBytes(bytes) })),
     requests: [
       request('files, one of them empty', { files }),
       request('files, and where to get them', { files, from }),

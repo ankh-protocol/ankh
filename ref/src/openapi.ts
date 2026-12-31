@@ -68,7 +68,6 @@ const ENCODING = { 415: { description: 'The relay doesn’t take bodies in this 
 const SAME = { 304: { description: 'The client has it, by its `If-None-Match`.' } };
 
 const FILE_CID = [{ name: 'cid', in: 'path', required: true, description: 'The file’s CID.', schema: schema('cid') }];
-const FILE_EXTENSION = { name: 'ext', in: 'path', required: true, description: 'An extension. One that’s listed says the `Content-Type`, and any other changes nothing.', schema: { type: 'string', pattern: '^[a-z0-9]{1,8}$' } };
 const BYTES = { '*/*': { schema: { type: 'string', format: 'binary' } } };
 const FILE_HEADERS = {
   ETag: header('The CID, in quotes.'),
@@ -80,12 +79,12 @@ const FILE_HEADERS = {
 };
 
 /** Reading a file (14 §2), or a definition, which every relay has as one (07 §4.1). */
-const readFile = (operationId: string, summary: string, at: string, more: Json[] = []): Json => ({
+const readFile = (operationId: string, summary: string, at: string): Json => ({
   operationId,
   summary,
   at,
   security: [{}],
-  parameters: [...FILE_CID, ...more],
+  parameters: FILE_CID,
   responses: {
     200: { description: 'All of it. It never changes.', headers: FILE_HEADERS, content: BYTES },
     206: { description: 'The range that `Range` asks for.', headers: { ...FILE_HEADERS, 'Content-Range': header('Which bytes these are, and of how many.') }, content: BYTES },
@@ -187,9 +186,6 @@ const PATHS: Json = {
       parameters: FILE_CID,
       responses: { 204: { description: 'It isn’t kept for the identity any more.' }, ...errors('invalid', 'not-found', 'unsupported', ...ACCESS) },
     },
-  },
-  '/files/{cid}.{ext}': {
-    get: readFile('getFileByName', 'The same file, as the media type its extension stands for', '14 §2.1', [FILE_EXTENSION]),
   },
   '/scheduled': {
     get: {

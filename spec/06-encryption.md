@@ -332,8 +332,6 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
   outlives the record it was for.
 - SHOULD upload it as `application/octet-stream`, and not tell the server its
   name, type or secret.
-- MUST NOT give its URL an extension ([14 §2.1](14-files.md#21-extensions)) that
-  says what's in it. `.bin` says nothing.
 - MUST go by the record's `type`, not the server's, and MUST NOT open a
   decrypted file as a page of their own origin, where a web client's
   `blob:` URLs are: it could act as the client.

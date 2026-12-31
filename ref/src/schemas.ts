@@ -844,7 +844,7 @@ const FILES: Record<string, Schema> = {
     ...obj({
       cid: say(ref('cid'), 'The CID of its bytes, which is its name.', '14 §1'),
       size: say(int, 'How many bytes it has.', '14 §3'),
-      type: say(str, 'The media type it’s read as without an extension.', '14 §3'),
+      type: say(str, 'The media type it’s read as, by its first bytes.', '14 §3'),
       uploaded: say(ref('timestamp'), 'When it was first kept for the identity.', '14 §3'),
     }),
     description: 'A file that a relay keeps for an identity.',

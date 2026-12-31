@@ -15,7 +15,7 @@
 
 import { relative, sep } from 'node:path';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
-import type {} from './explain/blocks';
+import type { Head } from './explain/blocks';
 import { fromHtml } from 'hast-util-from-html';
 import { toString } from 'hast-util-to-string';
 import { h } from 'hastscript';
@@ -100,13 +100,13 @@ export function rehypeSections() {
 
 const LANG_LABELS: Record<string, string> = { sh: 'Shell', bash: 'Shell', shell: 'Shell' };
 
-/** A kind's id, to copy, and its definition's file. */
-const kindId = (id: string): Element =>
+/** A kind's id, to copy, and its definition's file, which its URL doesn't name. */
+const kindId = ({ id, name }: NonNullable<Head['kind']>): Element =>
   h('div', { className: ['kind-id'] }, [
     h('code', id),
     ' ',
     h('button', { type: 'button', className: ['copy'] }, 'Copy id'),
-    h('a', { href: `/files/${id}.json` }, 'JSON file'),
+    h('a', { href: `/files/${id}`, download: `${name}.json` }, 'JSON file'),
   ]);
 
 /** How many characters of an example and its label fit on a line. */
@@ -246,7 +246,7 @@ function title(tree: Root, page: Page) {
   const end = rest.findIndex((n) => n.type === 'element' && n.tagName !== 'p');
   const lede = rest.slice(0, end < 0 ? rest.length : end).filter((n): n is Element => n.type === 'element');
   // A kind's page has its id there, from the definition on it.
-  let kind: string | undefined;
+  let kind: Head['kind'];
   if (page.src.startsWith('kinds/')) visit(tree, 'element', (n) => void (kind ??= n.data?.head?.kind));
   // One that introduces what's after it stays with that.
   const about = Math.min(LEDE, lede.at(-1) && toString(lede.at(-1)!).trim().endsWith(':') ? lede.length - 1 : lede.length);

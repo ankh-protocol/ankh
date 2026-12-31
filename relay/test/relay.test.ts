@@ -128,7 +128,7 @@ test('every answer links to its schema, which the relay serves, and /info to its
       [queryTarget('/query', { where: {} }), 200, 'page'],
       [queryTarget('/count', { where: {} }), 200, 'count'],
       [queryTarget('/count', { where: { kind: { $in: [K.statement, K.essay] } }, by: 'kind' }), 200, 'count'],
-      [`/files/${SIGNING_KEY_KIND}.json`, 200, 'definition'],
+      [`/files/${SIGNING_KEY_KIND}`, 200, 'definition'],
       ['/query?q=x', 400, 'error'],
       ['/push', 401, 'error'],
       ['/nothing', 404, 'error'],
@@ -154,7 +154,7 @@ test('every answer links to its schema, which the relay serves, and /info to its
     assert.equal((await get('/schema.json')).status, 404);
     assert.equal((await get('/ankh.schema.json', { method: 'POST' })).status, 405);
     // What isn't one whole JSON body has no link.
-    assert.equal((await fetch(`${url}/files/${SIGNING_KEY_KIND}.json`, { headers: { Range: 'bytes=0-9' } })).headers.get('link'), null);
+    assert.equal((await fetch(`${url}/files/${SIGNING_KEY_KIND}`, { headers: { Range: 'bytes=0-9' } })).headers.get('link'), null);
     const stream = await fetch(url + queryTarget('/query', { where: {} }), { headers: { Accept: 'text/event-stream' } });
     assert.equal(stream.headers.get('link'), null);
     await stream.body!.cancel();
@@ -228,7 +228,7 @@ test('definitions come with every record, and are served at /files/, cached for 
     assert.match(await refused({ record: ask, definitions: [] }), /definitions lacks/, 'though the relay has it now');
 
     // GET answers the exact bytes the CID names, cached for good.
-    const res = await fetch(`${r.url}/files/${kind}.json`);
+    const res = await fetch(`${r.url}/files/${kind}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/json');
@@ -249,16 +249,11 @@ test('definitions come with every record, and are served at /files/, cached for 
     const small = await fetch(`${r.url}/files/${biggest}`, { headers: { 'Accept-Encoding': 'gzip' } });
     assert.deepEqual([small.headers.get('content-encoding'), small.headers.get('etag')], ['gzip', `W/"${biggest}"`]);
     assert.equal(cidOf(await small.json()), biggest);
-    // It's JSON with any other extension, or none.
-    for (const extension of ['', '.webp', '.else']) {
-      const named = await fetch(`${r.url}/files/${kind}${extension}`);
-      assert.deepEqual([named.status, named.headers.get('content-type'), new Uint8Array(await named.arrayBuffer())], [200, 'application/json', bytes]);
-    }
-    assert.equal((await r.call(`/files/${kind}.tar.zip`)).status, 400);
     // The protocol's own kinds are served too.
     for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/files/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
-    // Nothing in the query string, and nothing under it.
+    // Nothing in the query string, and nothing after it.
+    assert.equal((await r.call(`/files/${kind}.json`)).status, 400);
     assert.deepEqual([(await r.call(`/files/${kind}?format=raw`)).status, (await r.call(`/files/${kind}?format=raw`)).body.error.code], [400, 'invalid']);
     assert.deepEqual([(await r.call('/files/nope')).status, (await r.call('/files/nope')).body.error.code], [400, 'invalid']);
     assert.deepEqual([(await r.call(`/files/${kind}/fields`)).status, (await r.call(`/files/${kind}/fields`)).body.error.code], [400, 'invalid']);

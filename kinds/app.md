@@ -15,7 +15,7 @@ opens. Its versions, and their files, are [App release](app-release.md)s.
     "summary": "Read and write posts, by a warm light.",
     "content": "## What it does\n\nLantern shows the people you follow, and **nothing else**.",
     "icon": {
-      "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 10244, "width": 256, "height": 256,
+      "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 10244, "width": 256, "height": 256,
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A lit lantern"
     },
     "topics": ["social"],

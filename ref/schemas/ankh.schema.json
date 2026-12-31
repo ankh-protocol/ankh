@@ -3603,7 +3603,7 @@
         },
         "type": {
           "type": "string",
-          "description": "The media type it’s read as without an extension.",
+          "description": "The media type it’s read as, by its first bytes.",
           "externalDocs": {
             "description": "14 §3",
             "url": "../../spec/14-files.md#3-uploading"

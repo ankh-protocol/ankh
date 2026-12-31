@@ -19,13 +19,13 @@ signature covers the whole of it, and one query finds the latest.
     "files": [
       {
         "name": "lantern-1.4.0.apk",
-        "url": "https://files.example.com/files/bafkrei….apk", "type": "application/vnd.android.package-archive", "cid": "bafkrei…", "size": 18350080,
+        "url": "https://files.example.com/files/bafkrei…", "type": "application/vnd.android.package-archive", "cid": "bafkrei…", "size": 18350080,
         "os": "android", "arches": ["aarch64"], "minOs": "26",
         "appId": "example.lantern", "versionCode": 10400, "certificates": ["bafkrei…"]
       },
       {
         "name": "lantern-1.4.0-x86_64.flatpak",
-        "url": "https://files.example.com/files/bafkrei….flatpak", "type": "application/vnd.flatpak", "cid": "bafkrei…", "size": 24117248,
+        "url": "https://files.example.com/files/bafkrei…", "type": "application/vnd.flatpak", "cid": "bafkrei…", "size": 24117248,
         "os": "linux", "arches": ["x86_64"]
       }
     ]

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { timestamp, type KeptFile } from '../../ref/src/index.ts';
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 const SCHEMA = `
 CREATE TABLE files (cid TEXT PRIMARY KEY, size INTEGER NOT NULL, type TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE keeps (

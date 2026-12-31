@@ -115,7 +115,7 @@ page's server doesn't learn who reads about it:
 ```json post.body
 "refs": [
   { "uri": "https://ankh.dev/why", "title": "Why Ankh uses Falcon", "summary": "Signatures, compared.",
-    "image": { "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 48120, "width": 1200, "height": 630, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" } }
+    "image": { "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 48120, "width": 1200, "height": 630, "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI" } }
 ]
 ```
 

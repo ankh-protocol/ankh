@@ -15,7 +15,7 @@ is short and has no title is a [Post](post.md).
     "summary": "Signatures that last, and what they cost.",
     "content": "A signature has to outlive the machine that made it.\n\n## The sizes\n\nThanks to [Heidi](did:key:uoCQVf6g…tppw), who measured them.",
     "image": {
-      "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 900,
+      "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 900,
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "The ankh on a whiteboard"
     },
     "mentions": ["did:key:uoCQVf6g…tppw"],

@@ -1726,7 +1726,7 @@ Rejected:
 
 ### Definitions are files, not records
 
-**Relays serve a definition at `GET /files/<kind>.json`**
+**Relays serve a definition at `GET /files/<kind>`**
 ([07 §4.1](../spec/07-relays.md#41-serving-definitions)).
 
 - Signing a definition did nothing, since its hash proves it. Signed `def`
@@ -1735,10 +1735,9 @@ Rejected:
   file, like any other: public, checked by its hash, and never
   changing. One path and one set of rules does for both, and whoever defines a
   kind can put it on any relay that stores files.
-- Clients ask with `.json`, so a folder of static files on any host answers them,
-  with the right type. The host of a kind's documentation can have its definition,
-  as this site does. Without it, relays answer the same, as a kind is all that a
-  reader may have.
+- A folder of static files on any host answers for them too, so the host of a kind's
+  documentation can have its definition, as this site does. It may not know that they're
+  JSON, which is no matter to a client that checks the hash.
 - Relays never see records sealed in others, so they don't learn their kinds.
   An app that opens one needs code for it anyway, and has its definition there.
 
@@ -2946,29 +2945,35 @@ from an upload that was cut off.
 any server, in any cache and in any backup. With tokens, a picture couldn't be an
 `<img>`, and no CDN could be in front.
 
-**An extension in the URL says the type** ([14 §2.1](../spec/14-files.md#21-extensions)).
-With `.webp`, the type is in the URL that your record signs, and every relay says the
-same. A file that's saved has a name that opens, too.
-
-- The table is in the specification, so every relay answers alike.
-- One that isn't in it is ignored, not refused. Otherwise each new one would fail
-  on every relay that is older.
-- `html`, `svg`, `js` and `css` aren't in it. A relay that takes only pictures
-  would else show a web page at its own address to whoever adds `.html` to a file
-  that is both. `sandbox` stops its scripts, but not what it says.
-- Only reading takes one, so a file still has one name to upload, keep and delete.
-
-The cost: caches have a file once for each extension it's asked for by, and
-strangers can make up more.
-
-**Without one, the bytes say it, and never an uploader** ([14 §2](../spec/14-files.md#2-reading)).
+**A file has one URL, and its bytes say its type** ([14 §2.1](../spec/14-files.md#21-types)).
 Most pictures, videos and sounds start with bytes that say what they are, which are the
-same for everyone. Text doesn't, so it's `application/octet-stream`, which claims
-nothing. How a relay tells is its own choice, as whoever needs a type to be sure has the
-extension.
+same for everyone. So nobody can have a relay call your picture a web page, or anything
+that it isn't, and caches have it once.
+
+- The table is in the specification, and has to be followed, so every relay answers alike.
+- It's there for browsers. Apps go by the `type` in the record, which is signed. But
+  Safari plays no FLAC, Ogg or M4A that it's told is `application/octet-stream`, nor an MP3
+  without a tag.
+- An MP3 without a tag shows only two bytes. One in some 11,000 files of random
+  bytes, as encrypted ones are, has those by chance. That harms nothing, as whoever reads it
+  knows better.
+- Web pages, SVG, scripts and styles aren't in it. A relay that takes only pictures
+  would else show a web page at its own address. `sandbox` stops its scripts, but not what
+  it says.
+
+The cost: what the bytes don't show isn't said. Text and JSON are
+`application/octet-stream`, and an Android package is a ZIP, which is what it is inside. An app
+that has the record knows better, and saves the file by its `name`. A browser that's given
+only the URL doesn't.
 
 Rejected:
 
+- An extension in the URL, such as `.webp`. It would say the type of any file, and make a link
+  look like what it's to. But each file would have as many URLs as there are extensions,
+  for strangers to fill caches with, and whoever writes a link could have a relay call a file
+  what it isn't. Whoever looks for a file at another relay, by its CID, would have to put it back,
+  and with an encrypted file it would tell the relay what's in it.
+- An extension that relays ignore. It would still make many URLs of one file.
 - The type that the first uploader said. A relay has a file once, so that would be its
   type for all who keep it. Someone could call your picture a web page before you
   upload it, and browsers would be told so.

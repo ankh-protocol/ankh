@@ -25,7 +25,7 @@ mirrors ([below](#mirrors)).
     "title": "Notes on signatures",
     "summary": "What it takes to sign things for good.",
     "icon": {
-      "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 9120, "width": 192, "height": 192,
+      "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 9120, "width": 192, "height": 192,
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A fountain pen"
     },
     "source": "https://git.example/notes"

@@ -71,8 +71,7 @@ What a record says of a file is only its author's claim.
 
 To those of the user's homes that store files
 ([14 §9](../spec/14-files.md#9-what-clients-do)). A file's `url` is then
-`<base URL>/files/<cid>`, with an extension for its `type`, such as `.webp`, so
-that browsers are told that type, unless it's encrypted. Any other place will do that gives everyone the bytes
+`<base URL>/files/<cid>`. Any other place will do that gives everyone the bytes
 at a URL, and allows requests from other origins
 ([CORS](https://fetch.spec.whatwg.org/#http-cors-protocol)).
 
@@ -263,20 +262,20 @@ A record's `media`, with one of each but audio:
 "media": [
   {
     "variant": "image",
-    "url": "https://files.example.com/files/bafkrei….webp", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 1200,
+    "url": "https://files.example.com/files/bafkrei…", "type": "image/webp", "cid": "bafkrei…", "size": 183412, "width": 1600, "height": 1200,
     "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI",
     "alt": "The ankh on a whiteboard",
-    "full": { "url": "https://files.example.com/files/bafkrei….jpg", "type": "image/jpeg", "cid": "bafkrei…", "size": 4120338, "width": 4032, "height": 3024 }
+    "full": { "url": "https://files.example.com/files/bafkrei…", "type": "image/jpeg", "cid": "bafkrei…", "size": 4120338, "width": 4032, "height": 3024 }
   },
   {
     "variant": "video",
-    "url": "https://files.example.com/files/bafkrei….mp4", "type": "video/mp4", "cid": "bafkrei…", "size": 31457280, "width": 1920, "height": 1080, "durationMs": 42000,
-    "poster": { "url": "https://files.example.com/files/bafkrei….jpg", "type": "image/jpeg", "cid": "bafkrei…", "size": 96120, "width": 1280, "height": 720, "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" },
+    "url": "https://files.example.com/files/bafkrei…", "type": "video/mp4", "cid": "bafkrei…", "size": 31457280, "width": 1920, "height": 1080, "durationMs": 42000,
+    "poster": { "url": "https://files.example.com/files/bafkrei…", "type": "image/jpeg", "cid": "bafkrei…", "size": 96120, "width": 1280, "height": 720, "thumbhash": "3OcRJYB4d3h_iIeHeEh3eIhw-j3A" },
     "renditions": [
-      { "url": "https://files.example.com/files/bafkrei….mp4", "type": "video/mp4", "cid": "bafkrei…", "size": 5242880, "width": 854, "height": 480 }
+      { "url": "https://files.example.com/files/bafkrei…", "type": "video/mp4", "cid": "bafkrei…", "size": 5242880, "width": 854, "height": 480 }
     ]
   },
-  { "variant": "file", "url": "https://files.example.com/files/bafkrei….pdf", "type": "application/pdf", "cid": "bafkrei…", "size": 183204, "name": "minutes.pdf" }
+  { "variant": "file", "url": "https://files.example.com/files/bafkrei…", "type": "application/pdf", "cid": "bafkrei…", "size": 183204, "name": "minutes.pdf" }
 ]
 ```
 

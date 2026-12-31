@@ -50,87 +50,51 @@ const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as nu
 /** A media type, or all of one top-level type. */
 const TYPES = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/(\*|[a-z0-9][a-z0-9!#$&^_.+-]*)$/;
 
-/** The media types that extensions in a file's URL stand for (14 §2.1). For a type with several, the first is the one to use. */
-export const FILE_EXTENSIONS: Readonly<Record<string, string>> = {
-  avif: 'image/avif',
-  gif: 'image/gif',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  jxl: 'image/jxl',
-  png: 'image/png',
-  webp: 'image/webp',
-  mov: 'video/quicktime',
-  mp4: 'video/mp4',
-  webm: 'video/webm',
-  flac: 'audio/flac',
-  m4a: 'audio/mp4',
-  mp3: 'audio/mpeg',
-  ogg: 'audio/ogg',
-  opus: 'audio/ogg',
-  wav: 'audio/wav',
-  apk: 'application/vnd.android.package-archive',
-  bin: 'application/octet-stream',
-  flatpak: 'application/vnd.flatpak',
-  json: 'application/json',
-  pdf: 'application/pdf',
-  txt: 'text/plain',
-  vtt: 'text/vtt',
-  zip: 'application/zip',
+/**
+ * What files of each type start with (14 §2.1): bytes in hexadecimal, ASCII in quotes, `..` for any byte, and `…` for
+ * any number of them. The first type that fits is the one.
+ */
+export const FILE_TYPES: Readonly<Record<string, readonly string[]>> = {
+  'image/avif': ['.. .. .. .. "ftypavif"', '.. .. .. .. "ftypavis"'],
+  'image/gif': ['"GIF87a"', '"GIF89a"'],
+  'image/jpeg': ['FF D8 FF'],
+  'image/jxl': ['00 00 00 0C "JXL " 0D 0A 87 0A'],
+  'image/png': ['89 "PNG" 0D 0A 1A 0A'],
+  'image/webp': ['"RIFF" .. .. .. .. "WEBP"'],
+  'video/mp4': ['.. .. .. .. "ftypiso"', '.. .. .. .. "ftypmp4"', '.. .. .. .. "ftypavc1"', '.. .. .. .. "ftypdash"', '.. .. .. .. "ftypM4V "'],
+  'video/quicktime': ['.. .. .. .. "ftypqt" 20 20'],
+  'video/webm': ['1A 45 DF A3 … 42 82 .. "webm"'],
+  'audio/flac': ['"fLaC"'],
+  'audio/mp4': ['.. .. .. .. "ftypM4A "', '.. .. .. .. "ftypM4B "'],
+  'audio/mpeg': ['"ID3"', 'FF FB', 'FF FA', 'FF F3', 'FF F2', 'FF E3', 'FF E2'],
+  'audio/ogg': ['"OggS" … "OpusHead"', '"OggS" … 01 "vorbis"'],
+  'audio/wav': ['"RIFF" .. .. .. .. "WAVE"'],
+  'application/pdf': ['"%PDF-"'],
+  'application/zip': ['"PK" 03 04'],
+  'text/vtt': ['"WEBVTT"', 'EF BB BF "WEBVTT"'],
 };
 
 /** How many of a file's first bytes `typeOfBytes` looks at. */
 export const TYPE_BYTES = 64;
 
-/** What files of a type start with, a `.` being any byte. Each is long enough that no other file does by chance. */
-const STARTS: readonly (readonly [RegExp, string])[] = [
-  [/^....ftyp(avif|avis)/s, 'image/avif'],
-  [/^GIF8[79]a/, 'image/gif'],
-  [/^\xff\xd8\xff/, 'image/jpeg'],
-  [/^\0\0\0\x0cJXL \r\n\x87\n/, 'image/jxl'],
-  [/^\x89PNG\r\n\x1a\n/, 'image/png'],
-  [/^RIFF....WEBP/s, 'image/webp'],
-  [/^....ftypqt {2}/s, 'video/quicktime'],
-  [/^....ftyp(iso[m2-9]|mp4[12]|avc1|dash|M4V )/s, 'video/mp4'],
-  [/^\x1a\x45\xdf\xa3.*\x42\x82.webm/s, 'video/webm'],
-  [/^fLaC/, 'audio/flac'],
-  [/^....ftypM4A /s, 'audio/mp4'],
-  [/^ID3/, 'audio/mpeg'],
-  [/^OggS.{24}(OpusHead|\x01vorbis)/s, 'audio/ogg'],
-  [/^RIFF....WAVE/s, 'audio/wav'],
-  [/^%PDF-/, 'application/pdf'],
-  [/^(\xef\xbb\xbf)?WEBVTT[ \t\r\n]/, 'text/vtt'],
-  [/^PK\x03\x04/, 'application/zip'],
-];
+/** A pattern for what a file starts with, each byte a character. */
+const startOf = (start: string) =>
+  new RegExp(`^${start.replace(/"([^"]*)"|([0-9A-F]{2})|(\.\.)|(…)| /g, (_, text?: string, byte?: string, any?: string, many?: string) => text ?? (byte ? `\\x${byte}` : any ? '.' : many ? '.*' : ''))}`, 's');
+const STARTS = Object.entries(FILE_TYPES).flatMap(([type, starts]) => starts.map((s) => [startOf(s), type] as const));
 
-/** The media type that a file is read as without an extension (14 §2), by its first `TYPE_BYTES` bytes. */
+/** The media type that a file is read as (14 §2.1), by its first `TYPE_BYTES` bytes. */
 export function typeOfBytes(start: Uint8Array): string {
   const text = String.fromCharCode(...start.subarray(0, TYPE_BYTES));
   return STARTS.find(([pattern]) => pattern.test(text))?.[1] ?? 'application/octet-stream';
 }
 
-/**
- * Where the relay at a base URL has a file (14 §1), with the extension of its media type, if that's given and has one
- * (14 §2.1). Leave out the type of what's in an encrypted file: its relay isn't to know (06 §3).
- */
-export function fileAt(base: string, cid: string, type?: string): string {
-  const extension = Object.keys(FILE_EXTENSIONS).find((x) => FILE_EXTENSIONS[x] === type);
-  return `${base}/files/${cid}${extension === undefined ? '' : `.${extension}`}`;
-}
+/** Where the relay at a base URL has a file (14 §1). */
+export const fileAt = (base: string, cid: string): string => `${base}/files/${cid}`;
 
-/** Check the CID that names a file: `unsupported` if it's only well-formed (14 §1). */
+/** Check the CID that names a file, all that its URL has after `/files/`: `unsupported` if it's only well-formed (14 §1). */
 export function checkFileCid(cid: unknown): asserts cid is string {
-  if (!isWellFormedCid(cid)) fail('invalid', 'not a CID in the form 05 §2 allows');
+  if (!isWellFormedCid(cid)) fail('invalid', 'a file\'s name is its CID, in the form 05 §2 allows, with nothing after it');
   if (!isCid(cid)) fail('unsupported', 'a file is named by a CID of raw and sha2-256');
-}
-
-/**
- * Read what a `GET` has after `/files/`: a CID, and maybe an extension (14 §2.1), with the media type that stands for
- * if it's one of those listed. Throws `invalid:` or `unsupported:`.
- */
-export function readFileName(name: string): { cid: string; type?: string } {
-  const [, cid, extension] = /^([^.]*)(?:\.([a-z0-9]{1,8}))?$/.exec(name) ?? fail('invalid', 'a file\'s URL ends with its CID, or with an extension after it, of 1 to 8 of a-z and 0-9');
-  checkFileCid(cid);
-  return extension !== undefined && Object.hasOwn(FILE_EXTENSIONS, extension) ? { cid, type: FILE_EXTENSIONS[extension]! } : { cid };
 }
 
 /** Read the body of `POST /files` (14 §4). A CID of another type is left in it, for its own answer. Throws `invalid:`. */

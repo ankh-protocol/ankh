@@ -1,13 +1,13 @@
-// In dev, answers /files/<kind>.json as relays do (07 §4.1), headers, errors and all, so
+// In dev, answers /files/<kind> as relays do (07 §4.1), headers, errors and all, so
 // clients can be tried against it. It sits in front of Astro, which would
 // hide query strings and request headers from the static route. The built
 // site is static files; whatever headers its host sends, the bytes at
-// /files/<kind>.json hash to the kind.
+// /files/<kind> hash to the kind.
 
 import { Readable } from 'node:stream';
 import type { AstroIntegration } from 'astro';
 import { AnkhError } from '../../ref/src/codec.ts';
-import { DEFINITION_TYPE, fileAnswer, readFileName } from '../../ref/src/uploads.ts';
+import { checkFileCid, DEFINITION_TYPE, fileAnswer } from '../../ref/src/uploads.ts';
 import type { Kind } from './kinds';
 import { importNow } from './live.ts';
 
@@ -39,9 +39,9 @@ function definition(request: Request, url: URL, kinds: Kind[]): Response {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return fail(405, 'invalid', '/files/ takes GET, HEAD', { Allow: 'GET, HEAD' });
   }
-  let cid: string;
+  const cid = url.pathname.slice('/files/'.length);
   try {
-    ({ cid } = readFileName(url.pathname.slice('/files/'.length)));
+    checkFileCid(cid);
   } catch (err) {
     if (!(err instanceof AnkhError)) throw err;
     return fail(400, err.code, err.message);

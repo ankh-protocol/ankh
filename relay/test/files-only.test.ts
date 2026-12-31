@@ -120,35 +120,23 @@ test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async 
   assert.equal(pre.headers.get('access-control-allow-methods'), '*');
 });
 
-test('an extension says the type, whatever the uploader did (14 §2.1)', async (t) => {
-  const s = await start(t, { types: ['text/*'] });
+test('nothing follows the CID in a file\'s URL (14 §1)', async (t) => {
+  const s = await start(t);
   const cid = cidOf('a picture');
-  assert.equal((await s.put('a picture', { headers: { 'Content-Type': 'text/html' } })).status, 201);
-  for (const [name, type] of [['.webp', 'image/webp'], ['.jpeg', 'image/jpeg'], ['.bin', 'application/octet-stream'], ['.svg', 'application/octet-stream'], ['', 'application/octet-stream']]) {
-    for (const method of ['GET', 'HEAD']) {
-      const r = await s.call(method, `/files/${cid}${name}`);
-      assert.deepEqual([r.status, r.headers.get('content-type'), r.headers.get('etag'), r.headers.get('content-security-policy')], [200, type, `"${cid}"`, 'sandbox'], name);
-      assert.equal(r.text, method === 'GET' ? 'a picture' : '');
-    }
-  }
-  const part = await s.call('GET', `/files/${cid}.webp`, { headers: { Range: 'bytes=0-0' } });
-  assert.deepEqual([part.status, part.text, part.headers.get('content-type')], [206, 'a', 'image/webp']);
-  assert.equal((await s.call('GET', `/files/${cid}.webp`, { headers: { 'If-None-Match': `"${cid}"` } })).status, 304);
-  assert.deepEqual(error(await s.call('GET', `/files/${cidOf('none')}.webp`)), [404, 'not-found']);
-  for (const bad of ['.', '.WEBP', '.tar.zip', '.webp?x=1', '/a.webp']) assert.deepEqual(error(await s.call('GET', `/files/${cid}${bad}`)), [400, 'invalid'], bad);
-  // Only reading takes one.
+  assert.equal((await s.put('a picture')).status, 201);
+  for (const bad of ['.', '.webp', '.json', '?x=1', '/a.webp']) assert.deepEqual(error(await s.call('GET', `/files/${cid}${bad}`)), [400, 'invalid'], bad);
   assert.deepEqual(error(await s.call('PUT', `/files/${cid}.webp`, { as: gus, body: utf8('a picture') })), [400, 'invalid']);
   assert.deepEqual(error(await s.call('DELETE', `/files/${cid}.webp`, { as: gus })), [400, 'invalid']);
 });
 
-test('without an extension, the type is what the bytes show, and never what an uploader said (14 §2)', async (t) => {
+test('the type is what the bytes show, and never what an uploader said (14 §2.1)', async (t) => {
   const s = await start(t, { types: ['text/*', 'image/*'] });
   const pdf = '%PDF-1.7 and the rest';
   for (const [who, type] of [[gus, 'text/html'], [hal, 'image/png']] as const) {
     const made = await s.put(pdf, { as: who, headers: { 'Content-Type': type } });
     assert.deepEqual([made.status, made.json.type], [201, 'application/pdf']);
   }
-  for (const [name, type] of [['', 'application/pdf'], ['.svg', 'application/pdf'], ['.txt', 'text/plain']]) assert.equal((await s.call('GET', `/files/${cidOf(pdf)}${name}`)).headers.get('content-type'), type, name);
+  for (const method of ['GET', 'HEAD']) assert.equal((await s.call(method, `/files/${cidOf(pdf)}`)).headers.get('content-type'), 'application/pdf');
   const part = await s.call('GET', `/files/${cidOf(pdf)}`, { headers: { Range: 'bytes=9-11' } });
   assert.deepEqual([part.text, part.headers.get('content-type')], ['and', 'application/pdf'], 'part of it is of the same type');
 });

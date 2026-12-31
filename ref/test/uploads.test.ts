@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readInfo } from '../src/info.ts';
 import { fileUrl } from '../src/sites.ts';
-import { checkFileCid, FILE_EXTENSIONS, fileAnswer, fileAt, readFileName, readKeepRequest, takesType, typeOfBytes } from '../src/uploads.ts';
+import { checkFileCid, FILE_TYPES, fileAnswer, fileAt, readKeepRequest, takesType, typeOfBytes } from '../src/uploads.ts';
 import { rawCid, utf8 } from '../src/codec.ts';
 import { assertSchema, schemaOf } from './openapi.ts';
 
@@ -13,47 +13,29 @@ const v = JSON.parse(readFileSync(new URL('../vectors/files.json', import.meta.u
 
 test('a file is at its CID under the server, as a site\'s mirror has it (14 §1)', () => {
   for (const f of v.files) {
-    assert.equal(fileAt(f.base, f.cid, f.type), f.url);
-    if (!f.type) assert.equal(fileUrl(`${f.base}/files/{cid}`, f.cid), f.url);
+    assert.equal(fileAt(f.base, f.cid), f.url);
+    assert.equal(fileUrl(`${f.base}/files/{cid}`, f.cid), f.url);
   }
 });
 
-test('an extension says a file\'s type, if it\'s listed (14 §2.1)', () => {
-  for (const { name, text, valid, error, ...read } of v.names) {
-    if (valid) assert.deepEqual(readFileName(text), read, name);
-    else assert.throws(() => readFileName(text), { code: error }, name);
+test('nothing follows a file\'s CID in its URL (14 §1)', () => {
+  for (const { name, text, valid, error } of v.names) {
+    if (valid) assert.doesNotThrow(() => checkFileCid(text), name);
+    else assert.throws(() => checkFileCid(text), { code: error }, name);
   }
+});
+
+test('a file is of the type that its first bytes show (14 §2.1)', () => {
+  const shown = new Set<string>();
+  for (const { bytes, type } of v.starts) {
+    assert.equal(typeOfBytes(Buffer.from(bytes, 'hex')), type, bytes);
+    shown.add(type);
+  }
+  assert.deepEqual([...shown].sort(), [...Object.keys(FILE_TYPES), 'application/octet-stream'].sort());
   // The specification's table is this one, in its order.
   const section = readFileSync(new URL('../../spec/14-files.md', import.meta.url), 'utf8').split('### 2.1')[1]!.split('\n## ')[0]!;
-  const listed = [...section.matchAll(/^\| (`[^|]+`) \| `([^`]+)` \|$/gm)].flatMap(([, names, type]) => [...names!.matchAll(/`([^`]+)`/g)].map(([, x]) => [x, type]));
-  assert.deepEqual(listed, Object.entries(FILE_EXTENSIONS));
-});
-
-test('without an extension, a file is what its bytes show (14 §2)', () => {
-  const shown = (start: string) => typeOfBytes(Uint8Array.from(start, (c) => c.charCodeAt(0)));
-  for (const [start, type] of [
-    ['\0\0\0\x20ftypavif', 'image/avif'],
-    ['GIF89a', 'image/gif'],
-    ['\xff\xd8\xff\xe0', 'image/jpeg'],
-    ['\0\0\0\x0cJXL \r\n\x87\n', 'image/jxl'],
-    ['\x89PNG\r\n\x1a\n', 'image/png'],
-    ['RIFF\n\0\0\0WEBPVP8 ', 'image/webp'],
-    ['\0\0\0\x14ftypqt  ', 'video/quicktime'],
-    ['\0\0\0\x20ftypisom', 'video/mp4'],
-    ['\x1a\x45\xdf\xa3\x9f\x42\x86\x81\x01\x42\x82\x84webm', 'video/webm'],
-    ['fLaC\0', 'audio/flac'],
-    ['\0\0\0\x20ftypM4A ', 'audio/mp4'],
-    ['ID3\x04', 'audio/mpeg'],
-    ['OggS'.padEnd(28, '\0') + 'OpusHead', 'audio/ogg'],
-    ['RIFF\n\0\0\0WAVEfmt ', 'audio/wav'],
-    ['%PDF-1.7', 'application/pdf'],
-    ['WEBVTT\n', 'text/vtt'],
-    ['PK\x03\x04', 'application/zip'],
-  ] as const) {
-    assert.equal(shown(start), type);
-    assert.ok(Object.values(FILE_EXTENSIONS).includes(type), type);
-  }
-  for (const start of ['', 'hello', '{}', '<!doctype html>', '<svg xmlns="http://www.w3.org/2000/svg">', ' GIF89a', '\x89PNG', '\0\0\0\x20ftypheic', '\x1a\x45\xdf\xa3\x42\x82\x88matroska']) assert.equal(shown(start), 'application/octet-stream', start);
+  const listed = [...section.matchAll(/^\| `([^`]+\/[^`]+)` \| (.+) \|$/gm)].map(([, type, starts]) => [type, [...starts!.matchAll(/`([^`]+)`/g)].map(([, s]) => s)]);
+  assert.deepEqual(listed, Object.entries(FILE_TYPES));
 });
 
 test('requests to keep files are read, or refused as a whole (14 §4)', () => {

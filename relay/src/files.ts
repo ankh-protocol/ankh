@@ -21,7 +21,6 @@ import {
   isIdentity,
   MAX_KEEP,
   parseJson,
-  readFileName,
   readKeepRequest,
   takesType,
   TYPE_BYTES,
@@ -173,7 +172,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
     return r;
   }
 
-  /** Write bytes to a new file, of at most `max`, and give where it is, its size, its hash in hex and the type they show (14 §2). */
+  /** Write bytes to a new file, of at most `max`, and give where it is, its size, its hash in hex and the type they show (14 §2.1). */
   async function receive(from: Readable, max: number, signal?: AbortSignal): Promise<{ path: string; size: number; hash: string; type: string }> {
     const path = store.temporary();
     const hash = createHash('sha256');
@@ -224,13 +223,12 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   // -------------------------------------------------------------------------
   // Endpoints
 
-  /** `GET /files/<cid>` (14 §2), as the type its extension stands for, or else what its bytes show. */
-  async function read(req: IncomingMessage, res: ServerResponse, name: string): Promise<void> {
-    const { cid, type } = readFileName(name);
+  /** `GET /files/<cid>` (14 §2). */
+  async function read(req: IncomingMessage, res: ServerResponse, cid: string): Promise<void> {
     const file = store.get(cid);
     if (!file) throw new Refusal('not-found', 'this relay doesn\'t have the file', { headers: { 'Cache-Control': 'public, max-age=5' } });
     const { headers: asked } = req;
-    const { status, headers, start, end } = fileAnswer(cid, { size: file.size, type: type ?? file.type }, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
+    const { status, headers, start, end } = fileAnswer(cid, file, { ...(req.method === 'GET' ? { range: asked.range, ifRange: asked['if-range']?.toString() } : {}), ifNoneMatch: asked['if-none-match'] });
     if (status === 416) throw new Refusal('invalid', 'the file has no such range', { status, headers });
     if (req.method === 'HEAD' || start === end) {
       res.writeHead(status, { ...CORS, ...headers });
@@ -353,14 +351,13 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
 
   async function handle(req: IncomingMessage, res: ServerResponse, target: string): Promise<void> {
     const [path, query] = target.split('?') as [string, string?];
-    const name = path === '/files' ? undefined : path.slice('/files/'.length);
-    const allowed = name === undefined ? ['GET', 'HEAD', 'POST'] : ['GET', 'HEAD', 'PUT', 'DELETE'];
+    const cid = path === '/files' ? undefined : path.slice('/files/'.length);
+    const allowed = cid === undefined ? ['GET', 'HEAD', 'POST'] : ['GET', 'HEAD', 'PUT', 'DELETE'];
     if (!allowed.includes(req.method ?? '')) throw new Refusal('invalid', `this takes ${allowed.join(', ')}`, { status: 405, headers: { Allow: allowed.join(', ') } });
-    if (name !== undefined) {
+    if (cid !== undefined) {
       if (query !== undefined) throw new Refusal('invalid', 'a file\'s URL has no query string');
-      if (req.method === 'GET' || req.method === 'HEAD') return read(req, res, name);
-      const cid = name;
       checkFileCid(cid);
+      if (req.method === 'GET' || req.method === 'HEAD') return read(req, res, cid);
       if (req.method === 'PUT') return upload(req, res, cid);
       const { author, bound } = whose(req, FILE_OPERATIONS.delete);
       if (bound?.cid !== undefined) throw otherBody();

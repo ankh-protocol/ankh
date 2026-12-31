@@ -61,7 +61,7 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'application/octet-stream', r.url + pathOf('a picture')]);
   assert.ok(existsSync(join(r.dir, 'relay.db-files', 'files.db')));
 
-  const read = await r.call('GET', `${pathOf('a picture')}.webp`, { headers: { Range: 'bytes=2-' } });
+  const read = await r.call('GET', pathOf('a picture'), { headers: { Range: 'bytes=2-' } });
   assert.deepEqual([read.status, read.text, read.headers.get('content-security-policy')], [206, 'picture', 'sandbox']);
   assert.equal((await r.call('HEAD', pathOf('a picture'))).headers.get('content-length'), '9');
   assert.equal(read.headers.get('link'), null);
@@ -178,7 +178,7 @@ test('a relay that stores no files has definitions alone', async (t) => {
   const r = await start(t, { files: false });
   assert.equal((await r.call('GET', '/info')).json.files, undefined);
   for (const refused of [await r.put('x'), await r.call('DELETE', pathOf('x'), { as: ann }), await r.call('GET', '/files', { as: ann })]) assert.deepEqual([refused.status, refused.error], [422, 'unsupported']);
-  assert.equal((await r.call('GET', `/files/${SIGNING_KEY_KIND}.json`)).status, 200);
+  assert.equal((await r.call('GET', `/files/${SIGNING_KEY_KIND}`)).status, 200);
   assert.ok(!('/files' in (await r.call('GET', '/openapi.json')).json.paths));
   assert.ok(!existsSync(join(r.dir, 'relay.db-files')));
   assert.equal(filesOf({ files: {}, database: ':memory:', publish: DEFAULT_RULES }), undefined);

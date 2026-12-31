@@ -296,11 +296,9 @@ export const files: Test[] = [
       equal(a.headers.get('location'), t.url + at, `${a.line}: Location`);
       equal({ cid: a.json!.cid, size: a.json!.size }, { cid, size: file.length }, `${a.line}: the answer`);
       status(await put(), 200);
-      for (const [extension, type] of [['', String(a.json!.type)], ['.webp', 'image/webp'], ['.mp3', 'audio/mpeg']] as const) {
-        const got = status(await t.call('GET', at + extension), 200);
-        must(rawCid(got.bytes) === cid, `${got.line}: these aren’t the bytes that were uploaded.`);
-        fileHeaders(got, cid, type);
-      }
+      const got = status(await t.call('GET', at), 200);
+      must(rawCid(got.bytes) === cid, `${got.line}: these aren’t the bytes that were uploaded.`);
+      fileHeaders(got, cid, String(a.json!.type));
       const part = status(await t.call('GET', at, { headers: { Range: 'bytes=1-3' } }), 206);
       equal(new TextDecoder().decode(part.bytes), 'PNG', `${part.line}, bytes 1 to 3:`);
       const list = status(await t.call('GET', '/files', { as: ann }), 200);
@@ -315,10 +313,10 @@ export const files: Test[] = [
     }
     refused(await t.call('DELETE', at, { as: ann }), 'not-found');
   }],
-  ['14 §2', 'Tells what type a file is by its bytes', async (t) => {
+  ['14 §2.1', 'Tells what type a file is by its bytes, not by what it’s sent as', async (t) => {
     storesFiles(t);
     await withFile(t, async (a) => equal(a.json!.type, 'image/png', `${a.line}: type`));
-  }, 'should'],
+  }],
   ['14 §3', 'Refuses a file that isn’t the one it’s sent as, and one without a token', async (t) => {
     storesFiles(t);
     const { ann } = await t.people();

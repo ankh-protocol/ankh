@@ -222,7 +222,7 @@ Of a relay ([07 §1.2](../spec/07-relays.md#12-endpoints)).
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `/count` | How many records match | [08 §11](../spec/08-queries.md#11-counts) |
-| `/files/<kind>.json` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |
+| `/files/<kind>` | A definition | [07 §4.1](../spec/07-relays.md#41-serving-definitions) |
 | `/info` | What the relay takes, asks and allows | [10 §1](../spec/10-policy.md#1-relay-information) |
 | `/push`, `/push/<id>` | Push notifications | [13 §1](../spec/13-push.md#1-registrations) |
 | `/query` | Records that match, as a page or a stream | [08 §1](../spec/08-queries.md#1-a-query), [08 §10](../spec/08-queries.md#10-subscriptions) |
@@ -239,7 +239,6 @@ And of one that stores files ([14 §1](../spec/14-files.md#1-relays-that-store-f
 | --- | --- | --- |
 | `/files` | The files it keeps for someone | [14 §4](../spec/14-files.md#4-keeping-files-without-sending-them), [14 §5](../spec/14-files.md#5-listing) |
 | `/files/<cid>` | A file | [14 §2](../spec/14-files.md#2-reading), [14 §3](../spec/14-files.md#3-uploading), [14 §6](../spec/14-files.md#6-deleting) |
-| `/files/<cid>.<ext>` | A file, read as the type its extension says | [14 §2.1](../spec/14-files.md#21-extensions) |
 
 And of one that has live channels ([15](../spec/15-live.md)), an experimental draft:
 

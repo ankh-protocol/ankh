@@ -9,7 +9,7 @@ build step.
 cd ../ref && npm ci && cd ../relay
 npm start -- --port 8787 --database relay.db
 curl http://127.0.0.1:8787/info
-curl http://127.0.0.1:8787/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney.json   # the signing-key kind
+curl http://127.0.0.1:8787/files/bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney   # the signing-key kind
 ```
 
 To query by hand, `POST` the query, in any form
@@ -199,8 +199,8 @@ proxy answer with a file of your own, before `handle @nostr`:
 - **Files** ([`src/files.ts`](src/files.ts)) are in a folder, with a database of their own
   for who keeps what. An upload is hashed as it's written to `new/` there, and moves to its
   place, named by its CID, only once that's right. Its media type is
-  what its URL's extension says, or else what its first bytes show
-  ([14 §2](../spec/14-files.md#2-reading)), which is told once, as it arrives. It gets 8 from elsewhere at once, and 2
+  what its first bytes show
+  ([14 §2.1](../spec/14-files.md#21-types)), which is told once, as it arrives. It gets 8 from elsewhere at once, and 2
   for one identity. What waits is in memory, so a restart forgets it. A kind's definition
   is read from the relay's records, even if it's uploaded too. Whoever has files here isn't
   idle, and transfers don't count as `busy`. It keeps files until they're deleted, and for 30 days after, which count toward the `quota`, and can't

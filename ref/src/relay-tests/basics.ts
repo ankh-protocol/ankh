@@ -62,7 +62,7 @@ function linked(t: Tester, a: Answer, rel: string): string {
 
 export const http: Test[] = [
   ['07 §1.4', 'Answers preflights, so that any web page can use it', async (t) => {
-    const paths = ['/info', '/records', '/query', '/count', `/files/${SIGNING_KEY_KIND}.json`, '/scheduled', '/push'];
+    const paths = ['/info', '/records', '/query', '/count', `/files/${SIGNING_KEY_KIND}`, '/scheduled', '/push'];
     for (const a of await Promise.all(paths.map((p) => t.call('OPTIONS', p)))) preflight(a);
   }],
   ['07 §1.6', 'Refuses a method that an endpoint doesn’t take as invalid', async (t) => {
@@ -142,7 +142,7 @@ export function queries(t: Tester): void {
   if (t.filesAlone) throw new Skip('The relay is for files alone.');
 }
 
-const path = (kind: string, extension = '.json') => `/files/${kind}${extension}`;
+const path = (kind: string) => `/files/${kind}`;
 const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** The CID of a file that nobody has. */
@@ -167,8 +167,8 @@ export const definitions: Test[] = [
       }),
     );
   }],
-  ['07 §4.1', 'Gives a definition as JSON, whatever its extension, with the headers of a file', async (t) => {
-    for (const extension of ['.json', '', '.webp', '.else']) fileHeaders(status(await t.call('GET', path(SIGNING_KEY_KIND, extension)), 200), SIGNING_KEY_KIND, 'application/json');
+  ['07 §4.1', 'Gives a definition as JSON, with the headers of a file', async (t) => {
+    fileHeaders(status(await t.call('GET', path(SIGNING_KEY_KIND)), 200), SIGNING_KEY_KIND, 'application/json');
   }],
   ['14 §2', 'Answers HEAD, one range, and If-None-Match', async (t) => {
     const bytes = definitionBytes(PROTOCOL_DEFINITIONS['signing-key']!);
@@ -184,7 +184,7 @@ export const definitions: Test[] = [
     refused(await t.call('GET', path(unheardOf())), 'not-found');
     const sha3 = `b${b32.encode(concat(Uint8Array.of(0x01, 0x55, 0x16, 0x20), new Uint8Array(32)))}`;
     refused(await t.call('GET', path(sha3)), 'unsupported');
-    for (const p of ['/files/nonsense', `${path(SIGNING_KEY_KIND)}?x=1`, path(SIGNING_KEY_KIND, '.tar.zip')]) refused(await t.call('GET', p), 'invalid');
+    for (const p of ['/files/nonsense', `${path(SIGNING_KEY_KIND)}?x=1`, `${path(SIGNING_KEY_KIND)}.json`]) refused(await t.call('GET', p), 'invalid');
   }],
   ['07 §2', 'Learns a kind from a record it takes, and from none that it refuses', async (t) => {
     queries(t);
@@ -197,7 +197,7 @@ export const definitions: Test[] = [
     refused(no, 'invalid');
     refused(await t.call('GET', path(kind)), 'not-found');
     await t.taken(e, { definitions: [d] });
-    const a = status(await t.call('GET', path(kind, '')), 200);
+    const a = status(await t.call('GET', path(kind)), 200);
     must(sameBytes(a.bytes, definitionBytes(d)), `${a.line}: these aren’t the bytes of the definition it was sent.`);
   }],
 ];

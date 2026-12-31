@@ -29,7 +29,7 @@ A relay that stores files MUST serve all of these, beside what
 
 All of [07 §1](07-relays.md#1-http) holds for them, but a file's own bytes link to no
 schema, and are compressed only as §2 says. A relay that stores no files
-still gives the definitions of kinds at `/files/<cid>.json`, as each is a file whose
+still gives the definitions of kinds at `/files/<cid>`, as each is a file whose
 CID is the kind ([07 §4.1](07-relays.md#41-serving-definitions)). It answers
 `unsupported` to the rest.
 
@@ -38,8 +38,8 @@ may others, each for themselves. The relay has the bytes once.
 
 - **Its name is its CID**, which MUST be supported
   ([05 §2](05-encoding.md#2-hashing)): `unsupported` if it's only well-formed,
-  `invalid` if it isn't that. Nothing may follow it in the URL but, to read it, an
-  extension (§2.1), nor a query string: that's `invalid` too.
+  `invalid` if it isn't that. Nothing may follow it in the URL, such as an extension
+  or a query string: that's `invalid` too.
 
 ## 2. Reading
 
@@ -71,12 +71,8 @@ Cross-Origin-Resource-Policy: cross-origin
   from those bytes, and ranges themselves are never compressed.
 - **The bytes never change**, so answers can be cached for good, as above. A
   relay MUST NOT resize, convert or strip a file.
-- **`Content-Type` is what the extension says** (§2.1). Without one that's listed
-  there, it's what the file's own bytes show, if the relay can tell, or else
-  `application/octet-stream`:
-  - A relay SHOULD tell the types of that table that start with bytes of their own,
-    such as `image/png`. It MUST NOT give any type that isn't in the table.
-  - It MUST NOT be what an uploader said.
+- **`Content-Type` is what the file's first bytes show** (§2.1), and never what an
+  uploader said.
 - Only the CID is sure. Clients go by the type in the record, and by its `size`
   ([Media and emoji](../kinds/media.md#reading)).
 - **A file is someone else's**, and may be a web page. Every answer with one
@@ -85,45 +81,37 @@ Cross-Origin-Resource-Policy: cross-origin
 - A file it doesn't have is `not-found`. That MUST NOT be cached for more than a
   minute, as it may be uploaded yet. A relay MUST NOT look for it elsewhere.
 
-### 2.1 Extensions
+### 2.1 Types
 
-`GET` and `HEAD` also take a file's CID with an extension: a `.`, and 1 to 8 of
-`a`–`z` and `0`–`9`. One in this table says what `Content-Type` the answer MUST
-have, whatever the bytes show:
+A file that starts as this table says MUST have that `Content-Type`, and any other
+MUST have `application/octet-stream`:
 
-| Extension | `Content-Type` |
+| `Content-Type` | Starts with |
 | --- | --- |
-| `avif` | `image/avif` |
-| `gif` | `image/gif` |
-| `jpg`, `jpeg` | `image/jpeg` |
-| `jxl` | `image/jxl` |
-| `png` | `image/png` |
-| `webp` | `image/webp` |
-| `mov` | `video/quicktime` |
-| `mp4` | `video/mp4` |
-| `webm` | `video/webm` |
-| `flac` | `audio/flac` |
-| `m4a` | `audio/mp4` |
-| `mp3` | `audio/mpeg` |
-| `ogg`, `opus` | `audio/ogg` |
-| `wav` | `audio/wav` |
-| `apk` | `application/vnd.android.package-archive` |
-| `bin` | `application/octet-stream` |
-| `flatpak` | `application/vnd.flatpak` |
-| `json` | `application/json` |
-| `pdf` | `application/pdf` |
-| `txt` | `text/plain` |
-| `vtt` | `text/vtt` |
-| `zip` | `application/zip` |
+| `image/avif` | `.. .. .. .. "ftypavif"`, `.. .. .. .. "ftypavis"` |
+| `image/gif` | `"GIF87a"`, `"GIF89a"` |
+| `image/jpeg` | `FF D8 FF` |
+| `image/jxl` | `00 00 00 0C "JXL " 0D 0A 87 0A` |
+| `image/png` | `89 "PNG" 0D 0A 1A 0A` |
+| `image/webp` | `"RIFF" .. .. .. .. "WEBP"` |
+| `video/mp4` | `.. .. .. .. "ftypiso"`, `.. .. .. .. "ftypmp4"`, `.. .. .. .. "ftypavc1"`, `.. .. .. .. "ftypdash"`, `.. .. .. .. "ftypM4V "` |
+| `video/quicktime` | `.. .. .. .. "ftypqt" 20 20` |
+| `video/webm` | `1A 45 DF A3 … 42 82 .. "webm"` |
+| `audio/flac` | `"fLaC"` |
+| `audio/mp4` | `.. .. .. .. "ftypM4A "`, `.. .. .. .. "ftypM4B "` |
+| `audio/mpeg` | `"ID3"`, `FF FB`, `FF FA`, `FF F3`, `FF F2`, `FF E3`, `FF E2` |
+| `audio/ogg` | `"OggS" … "OpusHead"`, `"OggS" … 01 "vorbis"` |
+| `audio/wav` | `"RIFF" .. .. .. .. "WAVE"` |
+| `application/pdf` | `"%PDF-"` |
+| `application/zip` | `"PK" 03 04` |
+| `text/vtt` | `"WEBVTT"`, `EF BB BF "WEBVTT"` |
 
-- **Any other changes nothing**: the answer is as without it. A relay MUST NOT
-  give it a meaning of its own.
-- The rest of the answer is the same with any extension, `ETag` too. The relay
-  doesn't check that the file is what the extension says.
-- A kind's definition is `application/json` with any
+- Two digits are a byte in hexadecimal, and what's in quotes is ASCII. `..` is any one
+  byte, and `…` any number of them, or none. All of it MUST be in the file's first 64 bytes.
+- The first row that fits is the one.
+- A range of a file has the type of the whole.
+- **A kind's definition is `application/json`**, though its bytes don't show it
   ([07 §4.1](07-relays.md#41-serving-definitions)).
-- Everything else goes by the CID alone: uploading, deleting, `Location`, and
-  requests to keep files.
 
 ## 3. Uploading
 
@@ -168,8 +156,7 @@ The body is the file, as it is: with `Content-Encoding` it's refused, with `415`
   before it's done is still good for it.
 - **The upload's `Content-Type` says only whether the relay takes it** (§7). The
   relay keeps it for nothing else.
-- `type` is what the file is read as without an extension (§2), so it may not be
-  what was sent.
+- `type` is what the file is read as (§2.1), so it may not be what was sent.
 - `uploaded` is when the file was first kept for the identity.
 
 **Resuming:** a relay MAY let an upload that broke off go on from where it was,
@@ -363,9 +350,7 @@ enough to publish. To upload to them:
 
 1. Ask the first to keep the file (§4), and upload it if it's `missing`. If it's
    refused, go on to the next.
-2. Publish the record, with the file's URL there: `<base URL>/files/<cid>`, and
-   SHOULD add the extension of its `type`, the first if §2.1 has two. Not if it's
-   encrypted ([06 §3](06-encryption.md#3-encrypted-files)).
+2. Publish the record, with the file's URL there: `<base URL>/files/<cid>`.
 3. Ask each of the others to keep it, `from` the first, and upload it to those
    that don't fetch it.
 
@@ -374,7 +359,7 @@ In that order, no reader finds a record whose file isn't there yet.
 - If none of a user's homes stores files, they upload where the app suggests, and the
   client SHOULD offer to make that a home, if there's room for one.
 - **Finding a file whose URL is dead:** ask the homes of the author of the record that
-  names it, in order, each at `/files/<cid>`, with an extension as in 2. One that
+  names it, in order, each at `/files/<cid>`. One that
   hasn't got it, or stores no files, says so at once, so readers needn't ask for
   `/info`. Not every home has every file: one may have been full, or not have taken
   its type.

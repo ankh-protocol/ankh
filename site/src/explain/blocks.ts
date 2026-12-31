@@ -25,8 +25,8 @@ import { renderTip, type Tip } from './tip';
 export interface Head {
   tone: string;
   children: ElementContent[];
-  /** The id of the kind it defines, if it's the whole definition of one that the site serves. */
-  kind?: string;
+  /** The kind it defines, if it's the whole definition of one that the site serves. */
+  kind?: { id: string; name: string };
 }
 
 declare module 'hast' {
@@ -252,7 +252,7 @@ export function rehypeExamples({ root }: { root: string }) {
       const types = type.split(' ').filter(Boolean);
       try {
         let label: Label;
-        let kind: string | undefined;
+        let kind: Head['kind'];
         if (language === 'http') {
           node.children = page.http(source, types);
           label = httpLabel(source);
@@ -264,7 +264,11 @@ export function rehypeExamples({ root }: { root: string }) {
           node.children = children;
           if (drawing) drawings.set(node, drawing);
           label = jsonLabel(page.docs, types, values);
-          if (type === 'definition') kind = kindOf(toJson(values[0]!), root);
+          if (type === 'definition') {
+            const definition = toJson(values[0]!) as { name: string };
+            const id = kindOf(definition, root);
+            kind = id === undefined ? undefined : { id, name: definition.name };
+          }
         }
         // `no-highlight` is for the highlighter, and the head for rehypeCode, which puts it above the block.
         node.properties = { className: ['hljs', 'no-highlight', `language-${language}`] };
