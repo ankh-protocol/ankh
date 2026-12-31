@@ -26,8 +26,14 @@ to "now".**
   elliptic curve. [Another](https://hexagonmath.org/2612.03048) claimed a
   better bound a day later. Both are mostly AI-generated and await human
   review.
+- **December 30:** [five US agencies](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography)
+  named what to replace first. Every curve over a prime field but P-384 and P-521 is to be
+  "quickly transitioned": P-256 and Ed25519 by name, and so secp256k1 too. NIST
+  [deprecated curves under 384 bits](https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition)
+  the same day. It disallows them after 2027, but for old signatures and what's already
+  encrypted, and deprecates the larger ones after 2028. Nobody has said how much an attack costs.
 
-None of this is a practical attack on a 256-bit curve. But an identity has to
+Nothing published is a practical attack on a 256-bit curve. But an identity has to
 last decades, and one that is a curve key can't be upgraded.
 
 ## The lesson from Nostr
@@ -2755,15 +2761,21 @@ looks like a browser's push service**
 - It's encrypted to the app, so the push may carry the record itself, and
   most need no request to show.
 
-**It's as safe from quantum computers as it has to be**, though its algorithms
-are P-256.
+**What's recorded stays safe if P-256 is broken**, though that's what Web Push uses.
 
 - The key comes from the P-256 secret and `auth` together, `auth` keying an
   HMAC over the other. Whoever breaks P-256 still lacks 128 random bits, which
   only the app and its relays have.
-- That goes as far as how `auth` reaches the relay: over TLS, whose key
-  exchange is post-quantum ([07 §1.1](../spec/07-relays.md#11-relay-urls)).
+- `auth` reaches the relay over TLS, whose key exchange is post-quantum
+  ([07 §1.1](../spec/07-relays.md#11-relay-urls)), so a recording of that doesn't
+  give it away later.
 - Forging `vapid`'s signatures lets someone send pushes that don't open.
+
+The cost: TLS certificates aren't post-quantum yet. Whoever can forge one, and is between
+an app and its relay while it registers, can pass as the relay and get `auth`. With P-256
+broken too, they can read the pushes to that subscription, but for what's encrypted
+in the records themselves. It has to be done at the time, not from a recording, and it
+ends when browsers and relays have post-quantum certificates.
 
 Rejected: sealing the message with ML-KEM inside as well. It adds 1,568 bytes
 to a message of at most 2,697, so few records would fit, to protect against
