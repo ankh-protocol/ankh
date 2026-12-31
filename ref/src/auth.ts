@@ -221,5 +221,5 @@ export function authenticateHeader(c: AuthChallenge): string {
 
 /** Is a URL one of the service's at `url`, so that a client may send it a token for that (09 §2)? */
 export function isOf(requested: string, url: string): boolean {
-  return URL.canParse(requested) && new URL(requested).origin === url;
+  return URL.canParse(requested) && `${new URL(requested).origin}/` === url;
 }

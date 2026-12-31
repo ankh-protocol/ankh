@@ -5,14 +5,14 @@ import { test } from 'node:test';
 import { RelayClient } from '../src/client.ts';
 import { INFO_PATH } from '../src/info.ts';
 
-const RELAY = 'https://example.com';
+const RELAY = 'https://example.com/';
 
 /** A client of a relay that answers as `answers` says, by path, and what it asked. */
 function clientOf(answers: Record<string, () => Response>) {
   const asked: string[] = [];
   const client = new RelayClient(RELAY, async (url, init) => {
     const { origin, pathname } = new URL(String(url));
-    assert.equal(origin, RELAY);
+    assert.equal(`${origin}/`, RELAY);
     assert.equal(init?.redirect, pathname === INFO_PATH ? 'error' : undefined);
     asked.push(pathname);
     return answers[pathname]?.() ?? new Response('<h1>Not found</h1>', { status: 404 });
@@ -28,7 +28,7 @@ test('the document is fetched first, and once, and all else is after its path', 
   await Promise.all([client.query(query), client.query(query)]);
   await client.query(query);
   assert.deepEqual(asked, [INFO_PATH, '/ankh/query', '/ankh/query', '/ankh/query']);
-  assert.equal(await client.base(), `${RELAY}/ankh`);
+  assert.equal(await client.base(), `${RELAY}ankh`);
 });
 
 test('where there is no valid document, nothing else is asked, and it is asked for again', async () => {

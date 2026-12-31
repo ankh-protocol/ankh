@@ -19,7 +19,7 @@ opens. Its versions, and their files, are [App release](app-release.md)s.
       "thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI", "alt": "A lit lantern"
     },
     "topics": ["social"],
-    "url": "https://lantern.example",
+    "url": "https://lantern.example/",
     "source": "https://git.example/lantern",
     "license": "AGPL-3.0-or-later",
     "builds": [

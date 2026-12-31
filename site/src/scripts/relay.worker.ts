@@ -1,6 +1,7 @@
 // Tests a relay (ref/src/relay-tests/), in a worker of its own: it signs a lot, and goes on to clear up when its page is left.
 
-import { relayUrlFrom, testRelay, type TestResult } from '../../../ref/src/relay-tests/index.ts';
+import { relayUrlFrom } from '../../../ref/src/address.ts';
+import { testRelay, type TestResult } from '../../../ref/src/relay-tests/index.ts';
 
 /** What it's told: a URL to test the relay at, and later perhaps to stop. */
 export type Asked = { test: string } | { stop: true };

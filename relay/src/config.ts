@@ -90,7 +90,7 @@ export interface Challenges {
 const WORK: Bits = { hashwx: 8 };
 
 export const DEFAULTS: Config = {
-  url: 'http://127.0.0.1:8787',
+  url: 'http://127.0.0.1:8787/',
   path: '',
   host: '127.0.0.1',
   port: 8787,
@@ -127,11 +127,11 @@ export function filesOf(c: Pick<Config, 'files' | 'database' | 'publish'>): File
   return { ...FILES_DEFAULTS, ...(lists.length > 0 ? { identities: [...new Set(lists.flat())] } : {}), ...c.files, dir };
 }
 
-/** A relay's URL in its one form (07 §1.1): an origin alone. */
-function relayUrl(s: string): string {
+/** A relay's URL in its one form (07 §1.1). */
+export function relayUrl(s: string): string {
   const { origin, href } = new URL(s);
   if (href !== `${origin}/`) throw new Error(`a relay's URL ends with its host, and where its endpoints are is its path: ${s}`);
-  return origin;
+  return href;
 }
 
 /**

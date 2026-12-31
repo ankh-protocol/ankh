@@ -33,7 +33,7 @@ which Podman, Buildah and Skopeo read and write:
 podman save --format oci-dir -o lantern localhost/lantern
 ankh-image push lantern lantern:1.4.0 --source https://git.example/lantern
 
-ankh-image pull 'ankh:did:key:uoCQVf6g…/bafkrei…/bafkrei…?relay=https://relay.example.com' lantern
+ankh-image pull 'ankh:did:key:uoCQVf6g…/bafkrei…/bafkrei…?relay=https://relay.example.com/' lantern
 podman pull oci:lantern:localhost/lantern:1.4.0
 podman run localhost/lantern:1.4.0
 ```

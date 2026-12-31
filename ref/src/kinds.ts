@@ -1370,15 +1370,12 @@ export const standardKinds: KindLookup = kinds();
 // Values against types (03 §5, §8.1).
 
 /**
- * 03 §5.10: a URL in its one form, or undefined if it isn't an absolute one: as
- * the WHATWG URL Standard serializes it, but with no `/` after an origin alone,
- * as relays' URLs are written (07 §1.1).
+ * 03 §5.10: a URL in its one form, as the WHATWG URL Standard serializes it, or
+ * undefined if it isn't an absolute one.
  */
 export function urlForm(x: string): string | undefined {
   // Without a base, the URL Standard parses only absolute URLs, which have a scheme.
-  if (!URL.canParse(x)) return undefined;
-  const { href, origin } = new URL(x);
-  return href === `${origin}/` ? origin : href;
+  return URL.canParse(x) ? new URL(x).href : undefined;
 }
 
 /** 03 §5.10: an absolute URL, in its one form. */
@@ -1435,7 +1432,7 @@ export function checkValue(t: Type, v: unknown, path: string, types: Record<stri
       if (t.role !== undefined && !t.role.some((role) => isWellFormedKey(v, role))) no(`${keyTypeName(v as string)} is not allowed for ${t.role.join(' or ')} keys`);
       return;
     case 'url':
-      if (!isUrl(v)) no('must be an absolute URL, as the URL Standard serializes it, without the / of an origin alone');
+      if (!isUrl(v)) no('must be an absolute URL, as the URL Standard serializes it');
       if (t.max !== undefined && chars(v as string) > t.max) no(`must be at most ${t.max} characters`);
       return;
     case 'base64url':

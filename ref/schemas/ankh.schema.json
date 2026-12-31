@@ -5525,8 +5525,8 @@
     "relay-url": {
       "title": "relay URL",
       "type": "string",
-      "pattern": "^https?://[^/?#@]+$",
-      "description": "A relay’s URL: an `https` origin in its one form, with nothing after it.",
+      "pattern": "^https?://[^/?#@]+/$",
+      "description": "A relay’s URL: an `https` origin and `/`, with nothing after it.",
       "externalDocs": {
         "description": "07 §1.1",
         "url": "../../spec/07-relays.md#11-relay-urls"

@@ -193,7 +193,7 @@ Asks for an identity to use. The user picks it.
     "definitions": [<post's>],
     "client": {
       "name": "Example",
-      "url": "https://app.example.com"
+      "url": "https://app.example.com/"
     }
   }
 }
@@ -834,14 +834,14 @@ What a client may do without the user being asked. It asks for them in
 `connect`:
 
 ```json permission
-{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }
+{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com/" } }
 ```
 
 | Permission | Allows, without asking |
 | --- | --- |
 | `{ "method": "sign", "kind": "<post>" }` | `sign`, that kind |
-| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com" } }` | `sign`, that kind, these scope values |
-| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://files.example.com", "kinds": ["<file-upload>"] } }` | the same, for uploads alone |
+| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://relay.example.com/" } }` | `sign`, that kind, these scope values |
+| `{ "method": "sign", "kind": "<auth>", "body": { "url": "https://files.example.com/", "kinds": ["<file-upload>"] } }` | the same, for uploads alone |
 | `{ "method": "sign", "kind": "<settings>", "slot": "chess" }` | `sign`, that kind, only at this slot, if in its scope |
 | `{ "method": "decrypt", "kind": "<example-notes>" }` | `decrypt`, that kind, sealed or not |
 | `{ "method": "derive", "info": "settings" }` | `derive`, that `info` |

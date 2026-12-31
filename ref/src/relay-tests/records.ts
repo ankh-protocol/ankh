@@ -137,7 +137,7 @@ export const publishing: Test[] = [
   }],
   ['03 §3.9', 'Refuses a kind that’s only for use elsewhere, such as auth', async (t) => {
     const { ann } = await t.people();
-    refused(await t.publish(createAuth({ author: ann.identity, signer: ann.key, url: 'https://example.com', now: t.now() })), 'invalid');
+    refused(await t.publish(createAuth({ author: ann.identity, signer: ann.key, url: 'https://example.com/', now: t.now() })), 'invalid');
   }],
   ['01 §5', 'Refuses a key record that its author’s root didn’t sign', async (t) => {
     const { ann, ben } = await t.people();

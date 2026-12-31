@@ -14,7 +14,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
   "published": "2026-12-14T18:09:58.412Z",
   "expires": "2026-12-14T18:19:58.412Z",
   "body": {
-    "url": "https://api.example.com"
+    "url": "https://api.example.com/"
   },
   …
 }
@@ -42,7 +42,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
   ([09 §7.1](../spec/09-authentication.md#71-as-whom)). Reading public records doesn't.
 - A key can be limited to signing in to one service
   ([01 §4.1](../spec/01-keys.md#41-limited-keys)):
-  `{"kind": <auth>, "body.url": "https://api.example.com"}`.
+  `{"kind": <auth>, "body.url": "https://api.example.com/"}`.
 
 No relay has any, so there's nothing to query.
 [09 §3](../spec/09-authentication.md#3-what-a-service-checks) says what a service checks.

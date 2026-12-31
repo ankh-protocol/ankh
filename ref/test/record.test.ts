@@ -100,10 +100,10 @@ test('regular records have no slot or updated; addressable records have slot and
 test('a post is addressable, at a random slot, and answers nothing; a comment names what it answers and what is above it by URI (kinds/post.md, kinds/comment.md)', () => {
   const post = record(dave, { kind: POST_KIND, slot: 'nhtbebcwhozq4', body: text('hi') });
   assert.equal(check(post).valid, true);
-  const comment = record(dave, { kind: COMMENT_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { ...on(post), refs: [ref(post, ['https://relay.example.com'])] }) });
+  const comment = record(dave, { kind: COMMENT_KIND, slot: 'p6yqcueapkm3x', body: text('yes', { ...on(post), refs: [ref(post, ['https://relay.example.com/'])] }) });
   assert.equal(comment.body.parent, formatAddress(dave.identity, POST_KIND, post.slot!));
   assert.deepEqual(comment.body.ancestors, [comment.body.parent]);
-  assert.deepEqual(comment.body.refs, [{ uri: comment.body.parent, id: post.id, relays: ['https://relay.example.com'] }], 'refs pin the version seen, with relays as hints');
+  assert.deepEqual(comment.body.refs, [{ uri: comment.body.parent, id: post.id, relays: ['https://relay.example.com/'] }], 'refs pin the version seen, with relays as hints');
   assert.equal(check(comment).valid, true);
   const commentOn = (b: Body) => check(record(dave, { kind: COMMENT_KIND, slot: 'jjspjlyblwqvr', body: text('yes', b) }));
   assert.match(reason(commentOn({ parent: uri(post) })), /body: missing ancestors/, 'a comment names its thread');
@@ -140,7 +140,7 @@ test('slot is covered by the id, and holds what the kind says; expires is option
   assert.match(reason(check(record(dave, { kind: K.bookmark, slot: ev.id }))), /slot: must be an address/, 'a bare id');
   assert.match(reason(check(record(dave, { kind: K.bookmark, slot: dave.identity }))), /slot: must be an address/, 'an identity');
   assert.equal(check(record(dave, { kind: K.bookmark, slot: formatAddress(dave.identity, K.essay, 'a') })).valid, true);
-  assert.match(reason(check(record(dave, { kind: K.bookmark, slot: 'https://example.com' }))), /slot: must be an address/);
+  assert.match(reason(check(record(dave, { kind: K.bookmark, slot: 'https://example.com/' }))), /slot: must be an address/);
 });
 
 test('expires: later than the record\'s time, and as the kind allows', () => {
@@ -163,7 +163,7 @@ test('client: any well-formed address, and the claim of each version for itself 
   assert.equal(check(record(dave, { slot: 'c', at: 1, edits: ev })).valid, true, 'an edit by an app that gives none');
   // Of an identity and a kind this version doesn't support: only its form is checked.
   assert.equal(check(record(dave, { client: 'ankh:did:web:example.com/' + K.essay + '/lantern' })).valid, true);
-  for (const client of ['', 'Lantern', 'https://lantern.example', dave.identity, ev.id, uri(record(dave))]) {
+  for (const client of ['', 'Lantern', 'https://lantern.example/', dave.identity, ev.id, uri(record(dave))]) {
     assert.match(reason(check(record(dave, { client }))), /client must be the address/, client);
   }
   for (const client of [null, { name: 'Lantern' }, [app]]) assert.match(reason(check(reid({ ...ev, client }))), /client must be the address/);
@@ -175,10 +175,10 @@ test('source: any URI in its one form, and the claim of each version for itself 
   assert.equal(check(ev).valid, true);
   assert.match(reason(check({ ...ev, source: 'https://example.com/1' })), /wrong id/, 'the id covers it');
   assert.equal(check(record(dave, { slot: 's', at: 1, edits: ev })).valid, true, 'an edit without it');
-  for (const source of [dave.identity, uri(ev), 'https://example.com', 'urn:isbn:9780131103627']) assert.equal(check(record(dave, { source })).valid, true, source);
+  for (const source of [dave.identity, uri(ev), 'https://example.com/', 'urn:isbn:9780131103627']) assert.equal(check(record(dave, { source })).valid, true, source);
   const long = (n: number) => 'https://example.com/'.padEnd(n, 'x');
   assert.equal(check(record(dave, { source: long(2_048) })).valid, true);
-  for (const source of ['', 'example.com/1', 'HTTPS://example.com/1', 'https://example.com/', long(2_049)]) assert.match(reason(check(record(dave, { source }))), /source must be a URI/, source);
+  for (const source of ['', 'example.com/1', 'HTTPS://example.com/1', 'https://example.com', long(2_049)]) assert.match(reason(check(record(dave, { source }))), /source must be a URI/, source);
   for (const source of [null, 7, [note], { uri: note }]) assert.match(reason(check(reid({ ...ev, source }))), /source must be a URI/);
 });
 
@@ -319,7 +319,7 @@ test('the body follows its kind: required fields, no others, each of its type al
   for (const t of ['Quantum', '#quantum', '$btc', 'post-quantum', '🦀']) assert.match(reason(post(text('hi', { topics: [t] }))), /body.topics\[0\]: must match the pattern/, t);
   for (const l of ['Spoiler', 'graphic media', '']) assert.match(reason(post(text('hi', { labels: [l] }))), /body.labels\[0\]: must match the pattern/, l);
   // A web page's preview is in its ref: what it's called, and a picture small enough to load unasked (kinds/fields.md#previews).
-  const page = (o: object) => post(text('hi', { quote: 'https://example.com', refs: [{ uri: 'https://example.com', ...o }] }));
+  const page = (o: object) => post(text('hi', { quote: 'https://example.com/', refs: [{ uri: 'https://example.com/', ...o }] }));
   const { variant: _v, ...picture } = photo;
   assert.equal(page({ title: 'Example', summary: 'A page.', image: picture }).valid, true);
   assert.match(reason(page({ title: '' })), /body.refs\[0\].title: must be at least 1/);
@@ -458,12 +458,12 @@ test('key records are signed by the root and checked for their shape', () => {
 
 test('auth records: a service\'s URL, and an expires at most ten minutes after published', () => {
   const auth = (body: Body, expires?: number) => record(dave, { kind: AUTH_KIND, body, expires });
-  for (const url of ['https://relay.example.com', 'https://relay.example.com:8443']) assert.equal(check(auth({ url }, 600_000)).valid, true, url);
-  assert.match(reason(check(auth({ url: 'https://relay.example.com' }, 600_001))), /more than 600 seconds/);
-  assert.match(reason(check(auth({ url: 'https://relay.example.com' }))), /must have expires/);
+  for (const url of ['https://relay.example.com/', 'https://relay.example.com:8443/']) assert.equal(check(auth({ url }, 600_000)).valid, true, url);
+  assert.match(reason(check(auth({ url: 'https://relay.example.com/' }, 600_001))), /more than 600 seconds/);
+  assert.match(reason(check(auth({ url: 'https://relay.example.com/' }))), /must have expires/);
   assert.match(reason(check(auth({ url: 'relay.example.com' }, 60_000))), /body.url: must be an absolute URL/);
   assert.match(reason(check(auth({}, 60_000))), /missing url/);
-  const url = 'https://relay.example.com';
+  const url = 'https://relay.example.com/';
   const query = RELAY_OPERATIONS.query;
   assert.equal(check(auth({ url, kinds: [query] }, 60_000)).valid, true);
   for (const kinds of [[], [query, query], ['relay-query'], Array.from({ length: 33 }, (_, i) => operationKind(`op-${i}`))]) assert.match(reason(check(auth({ url, kinds }, 60_000))), /body\.kinds/);

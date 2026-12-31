@@ -76,11 +76,29 @@ export interface Link {
   parameters: Record<string, string>;
 }
 
-/** 07 §1.1: a relay's URL, an origin alone: of `https`, or `http` on loopback. */
+/** 07 §1.1: a relay's URL, an origin and `/`: of `https`, or `http` on loopback. */
 export function isRelayUrl(x: unknown): x is string {
   if (typeof x !== 'string' || !URL.canParse(x)) return false;
   const { origin, protocol, hostname } = new URL(x);
-  return x === origin && (protocol === 'https:' || (protocol === 'http:' && /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/.test(hostname)));
+  return x === `${origin}/` && (protocol === 'https:' || (protocol === 'http:' && /^(127\.\d+\.\d+\.\d+|localhost|\[::1\])$/.test(hostname)));
+}
+
+/** 07 §1.2: what's at a path after a relay's origin. After the `path` in its information document, that's its base URL. */
+export const atRelay = (relay: string, path: string): string => new URL(relay).origin + path;
+
+/** A relay's URL in its one form (07 §1.1), from what someone typed, which may be a host alone. Throws if it can't be one. */
+export function relayUrlFrom(typed: string): string {
+  const s = typed.trim();
+  const local = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(?=[:/]|$)/i;
+  let u: URL;
+  try {
+    u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `${local.test(s) ? 'http' : 'https'}://${s}`);
+  } catch {
+    throw new Error('That isn’t a URL. A relay’s is like https://relay.example.com.');
+  }
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local.test(u.host))) throw new Error('A relay is at an https URL.');
+  if (u.href !== `${u.origin}/`) throw new Error(`A relay’s URL ends with its host: ${u.origin}.`);
+  return u.href;
 }
 
 /** What a parameter's value may have as it is: what a query may (RFC 3986 §3.4), but for what separates parameters, and `+`, which some read as a space. */

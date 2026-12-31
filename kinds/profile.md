@@ -22,7 +22,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
     "content": "Mountains, mostly. Works on #ankh.",
     "topics": ["ankh"],
     "facets": [{ "start": 28, "end": 33, "feature": { "variant": "topic", "topic": "ankh" } }],
-    "links": [{ "url": "https://heidi.example" }],
+    "links": [{ "url": "https://heidi.example/" }],
     "account": "https://social.example/users/heidi",
     "location": "Chur"
   },

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import {
+  atRelay,
   CIPHERTEXT_TYPE,
   concat,
   authHeader,
@@ -75,13 +76,13 @@ async function start(o: { config?: Parameters<typeof createRelay>[0]; clock?: { 
   const probe = createServer();
   const port = await listen(probe);
   await new Promise((r) => probe.close(r));
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const relay = createRelay({ port, url, database: o.database ?? join(dir, `${databases++}.db`), push: { loopback: true }, publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, ...o.config }, () => clock.now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
   const call = async (method: string, path: string, as?: { identity: string; signer: Signer }, body?: unknown) => {
     const headers: Record<string, string> = as ? { Authorization: authHeader(createAuth({ author: as.identity, signer: as.signer, url, now: clock.now })) } : {};
-    const res = await fetch(url + path, { method, headers, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) });
+    const res = await fetch(atRelay(url, path), { method, headers, ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) });
     const s = await res.text();
     const answer = s === '' ? undefined : JSON.parse(s);
     assertAnswer(method, path, res.status, res.headers.get('content-type'), answer);
@@ -124,7 +125,7 @@ test('a query with anything nested in accept, which ignores what it doesn\'t kno
     for (const depth of depths) {
       assert.equal((await register(depth)).status, 200, String(depth));
       registered++;
-      const stream = await fetch(`${r.url}/query`, { method: 'POST', body: query(depth), headers: { Accept: 'text/event-stream' } });
+      const stream = await fetch(atRelay(r.url, '/query'), { method: 'POST', body: query(depth), headers: { Accept: 'text/event-stream' } });
       const reader = stream.body!.getReader();
       assert.match(new TextDecoder().decode((await reader.read()).value), /event: live/);
       await reader.cancel();

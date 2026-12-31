@@ -38,7 +38,7 @@ function guide<T>(sort: string, heading: string, me: TestIdentity, locators: str
 
 const room = (by: TestIdentity, other: TestIdentity, ms = 1) => {
   const members = roomMembers([by.identity, other.identity]);
-  return record(by, { kind: ROOM_KIND, slot: membersSlot(members), at: ms, body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'] } });
+  return record(by, { kind: ROOM_KIND, slot: membersSlot(members), at: ms, body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com/'] } });
 };
 const say = (by: TestIdentity, r: AnkhRecord, content: string, ms: number) =>
   createRoomRecord(record(by, { kind: MESSAGE_KIND, slot: `s${ms}`, at: ms, body: { locator: roomLocator(r), content } }), r);

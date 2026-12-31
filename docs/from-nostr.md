@@ -61,7 +61,7 @@ A reply with a hashtag and a mention:
       "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7"
     ],
     "depth": 2,
-    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7", "relays": ["https://relay.example.com"] }],
+    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<comment>/yhyykxfpcx3d7", "relays": ["https://relay.example.com/"] }],
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
     "topics": ["quantum"]
   },
@@ -261,7 +261,7 @@ HTTP only ([rationale](rationale.md#http-instead-of-websockets)):
 | | `409` `conflict`, to a request with `replaces` ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)) |
 
 **A relay can be on both, at one host** ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
-`wss://relay.example.com` on Nostr is `https://relay.example.com` on Ankh. Its document there has
+`wss://relay.example.com/` on Nostr is `https://relay.example.com/` on Ankh. Its document there has
 `nostr`, and its NIP-11 document `ankh`, each an object. So a relay's Nostr URL needn't change
 for it to be an Ankh relay too, and an app can suggest homes from the relays that someone
 uses on Nostr already.

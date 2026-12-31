@@ -13,9 +13,8 @@ app ── publishes a record ──▶ relay ── answers queries ──▶ o
 
 ### 1.1 Relay URLs
 
-A **relay's URL** is an origin, and nothing after it: `https://`, a host, and `:` and a
-port if it isn't 443, as `https://example.com` or `https://example.com:8443`. No path, and
-no `/` at the end. It's in the one form of a `url`
+A **relay's URL** is an origin and a `/`, with nothing after it: `https://example.com/`, or
+`https://example.com:8443/` if its port isn't 443. It's in the one form of a `url`
 ([03 §5.10](03-definitions.md#510-url)), so relays' URLs compare as strings.
 Relays MUST use HTTPS; clients MAY use `http` on loopback.
 
@@ -33,7 +32,7 @@ could be recorded now and read later.
 ### 1.2 Endpoints
 
 **What a relay says of itself is at one place on every relay:**
-`GET /.well-known/ankh`, at its URL. That's its information document
+`GET /.well-known/ankh`, at its origin. That's its information document
 ([10 §1](10-policy.md#1-relay-information)), and its **`path`** says where
 everything else is:
 
@@ -43,7 +42,7 @@ everything else is:
 
 - `path` is `""`, or segments that each start with `/`, of `A`–`Z`, `a`–`z`, `0`–`9`,
   `-`, `.`, `_` and `~`, none of them `.` or `..`. So it doesn't end in `/`.
-- The relay's **base URL** is its URL with `path` after it: `https://example.com/ankh`.
+- The relay's **base URL** is its origin with `path` after it: `https://example.com/ankh`.
   It's made by joining the strings, not by resolving a link. Endpoints are after that in turn:
   `https://example.com/ankh/records`.
 - **Clients MUST fetch the document before they use an endpoint,** and SHOULD keep
@@ -473,8 +472,8 @@ host. So a Nostr relay can become an Ankh relay too, and everything that names i
 leads to it.
 
 - **Its Nostr URL is its URL with `wss` for `https`,** whatever its `path`:
-  `https://relay.example.com` is `wss://relay.example.com`. It
-  MUST be there, with or without a `/` at the end. On loopback, `ws` stands for `http`.
+  `https://relay.example.com/` is `wss://relay.example.com/`. It
+  MUST be there. On loopback, `ws` stands for `http`.
 - **Its information document MUST have a member `nostr`** ([10 §1](10-policy.md#1-relay-information)), an
   object, which may be `{}`. A relay without one isn't on Nostr. Clients MUST ignore members
   of it that they don't know. What its Nostr side does and asks is in its

@@ -164,7 +164,7 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
   test(`${name}, permissions are narrowed by scope`, async () => {
     const user = someone();
     const signer = await open(user);
-    const url = 'https://relay.example.com';
+    const url = 'https://relay.example.com/';
     await signer({
       method: 'connect',
       params: { permissions: [{ method: 'sign', kind: POST_KIND }, { method: 'sign', kind: AUTH_KIND, body: { url } }, { method: 'sign', kind: DELETION_KIND }], definitions: [POST_DEFINITION, AUTH_DEFINITION, DELETION_DEFINITION] },
@@ -177,8 +177,8 @@ for (const [name, open] of Object.entries(TRANSPORTS)) {
     await signer({ method: 'sign', params: { identity, record: post(), definitions: [POST_DEFINITION] } });
     await signer({ method: 'sign', params: { identity, record: { kind: DELETION_KIND, published: at(1), body: { addresses: [formatAddress(identity, POST_KIND, 'x')] } }, definitions: [DELETION_DEFINITION, POST_DEFINITION] } });
     assert.equal(user.asked.length, 0);
-    await auth('https://other.example');
-    assert.deepEqual(user.asked.at(-1)!.scope, { 'body.url': 'https://other.example' });
+    await auth('https://other.example/');
+    assert.deepEqual(user.asked.at(-1)!.scope, { 'body.url': 'https://other.example/' });
   });
 }
 

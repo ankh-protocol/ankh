@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { RELAY_TESTS, relayUrlFrom, testRelay } from '../../ref/src/relay-tests/index.ts';
+import { relayUrlFrom } from '../../ref/src/address.ts';
+import { RELAY_TESTS, testRelay } from '../../ref/src/relay-tests/index.ts';
 import { run, told } from './tested.ts';
 
 test('this relay passes them all, and nothing is left of what they published', async () => {
@@ -17,11 +18,11 @@ test('this relay passes them all, and nothing is left of what they published', a
 });
 
 test('what isn’t a relay is told at once', async () => {
-  await assert.rejects(testRelay('http://127.0.0.1:9'), /got no answer/);
+  await assert.rejects(testRelay('http://127.0.0.1:9/'), /got no answer/);
 });
 
 test('a relay’s URL, from what someone types', () => {
-  for (const [typed, url] of [['relay.example.com', 'https://relay.example.com'], [' https://Relay.example.com/ ', 'https://relay.example.com'], ['localhost:8080', 'http://localhost:8080'], ['http://127.0.0.1:1', 'http://127.0.0.1:1']]) assert.equal(relayUrlFrom(typed!), url);
+  for (const [typed, url] of [['relay.example.com', 'https://relay.example.com/'], [' https://Relay.example.com/ ', 'https://relay.example.com/'], ['localhost:8080', 'http://localhost:8080/'], ['http://127.0.0.1:1', 'http://127.0.0.1:1/']]) assert.equal(relayUrlFrom(typed!), url);
   for (const bad of ['', 'http://relay.example.com', 'wss://relay.example.com', 'https://relay.example.com/?x', 'https://relay.example.com/ankh', 'https://a@relay.example.com', 'http://localhost.example.com']) assert.throws(() => relayUrlFrom(bad), bad);
 });
 

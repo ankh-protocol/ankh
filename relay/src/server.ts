@@ -19,6 +19,7 @@ import {
   errorResponse,
   Gatekeeper,
   INFO_PATH,
+  atRelay,
   isBoundTo,
   isForFilesAlone,
   isIdentity,
@@ -50,7 +51,7 @@ import {
 } from '../../ref/src/index.ts';
 import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, Refusal as FilesRefusal, SILENT_MS, type Files } from './files.ts';
-import { DEFAULTS, filesOf, type Challenges, type Config } from './config.ts';
+import { DEFAULTS, filesOf, relayUrl, type Challenges, type Config } from './config.ts';
 import { createLive, LIVE_DEFAULTS, type Live } from './live.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
@@ -184,9 +185,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     maxRead: { ...DEFAULTS.maxRead, ...config.maxRead },
     challenges: { ...DEFAULTS.challenges, ...config.challenges },
     push: { ...DEFAULTS.push, ...config.push },
+    url: relayUrl(config.url ?? DEFAULTS.url),
   };
   /** Its base URL, which the paths of its endpoints come after (07 §1.2). */
-  const base = c.url + c.path;
+  const base = atRelay(c.url, c.path);
   const backend = new SqliteBackend(c.database);
   /** When identities were made from each address, in the last hour (10 §3). */
   const made = new Map<string, number[]>();
@@ -728,7 +730,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       case '/count':
         return count(req, res, url);
       default: {
-        const text = `${c.name}\n\n${c.description}\n\nAn Ankh relay. Its information document is at ${c.url}${INFO_PATH}.\n`;
+        const text = `${c.name}\n\n${c.description}\n\nAn Ankh relay. Its information document is at ${atRelay(c.url, INFO_PATH)}.\n`;
         res.writeHead(200, { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300', ...(c.nostr && c.path === '' ? { Vary: 'Accept' } : {}) });
         res.end(req.method === 'HEAD' ? undefined : text);
       }

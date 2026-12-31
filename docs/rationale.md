@@ -1661,7 +1661,7 @@ stored once, which tells the server who has a file it knows.
   needn't make another for the relay, nor know that one is wanted. The relay takes one path that
   no website uses, and whatever other they give it.
 - **It's short enough to say.** People type relays, read them in settings and see them in links,
-  and an app can show the host alone. With paths, `https://example.com` and
+  and an app can show the host alone. With paths, `https://example.com/` and
   `https://example.com/ankh` could both be relays, and someone who left out the path would
   be told that there's none.
 - **It's the web's own unit.** An origin has one certificate, one operator and one set of
@@ -3300,9 +3300,12 @@ strings** ([03 §5.10](../spec/03-definitions.md#510-url),
 - Queries, joins and slots made `from` a URI compare strings. If
   `https://example.com`, `https://example.com/` and `HTTPS://EXAMPLE.com` were
   all valid, a page would have three counts of reactions.
-- The URL Standard ends an origin alone in `/`. Relays' URLs don't, as paths are
-  appended to them ([07 §1.1](../spec/07-relays.md#11-relay-urls)), and one form
-  has to do for both, since either may be in any `url`.
+- A URL's form is the URL Standard's own, as libraries give it, with no exceptions. So
+  `https://example.com/` has its `/`, and relays' URLs do too
+  ([07 §1.1](../spec/07-relays.md#11-relay-urls)). Rejected: an origin alone without it, which
+  reads better. Whoever used a library as it is would make records that are refused, whenever
+  someone links to a website. Also rejected: a type for origins alone. It couldn't say that
+  there's a relay at one, which only asking tells.
 - `pt-br` and `pt-BR` are one language, but a query for one doesn't find the
   other.
 - Hashtags have what Twitter's do besides letters and digits, such as the

@@ -7,7 +7,7 @@ import { K, makeIdentity, record, T0, text } from './helpers.ts';
 
 const una = makeIdentity('push/una');
 const URL_ = 'https://push.example.com/push/abc';
-const RELAY = 'https://relay.example.com';
+const RELAY = 'https://relay.example.com/';
 
 test('encryption is RFC 8291\'s: its example, both ways', () => {
   const target = { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' };

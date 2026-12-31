@@ -31,7 +31,7 @@ interface Start {
 
 /** By kind, in the order of the groups on All kinds, but for the protocol’s own, which come last: few sign those by hand. */
 const STARTS: Record<string, Start> = {
-  profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example', title: 'Notes' }] } },
+  profile: { body: { name: 'Heidi', content: 'Reads on trains.', links: [{ url: 'https://heidi.example/', title: 'Notes' }] } },
   follow: { body: { subject: IVY } },
   'private-follow': { body: { subject: IVY } },
   'topic-follow': { body: { topic: 'quantum' } },
@@ -51,16 +51,16 @@ const STARTS: Record<string, Start> = {
   standing: { body: { place: YOU, subject: IVY, standing: 'member' } },
   'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
   tip: { body: { subject: formatAddress(IVY, ARTICLE_KIND, 'why-ankh'), recipient: IVY, paid: { amount: 21_000_000, currency: 'msat' }, method: 'lightning', content: 'I finally get lattices.', mentions: [IVY] } },
-  room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com'] } },
+  room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com/'] } },
   message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
   'message-reaction': { body: { locator: LOCATOR, subject: formatAddress(IVY, MESSAGE_KIND, 'p6yqcueapkm3x'), reactions: ['❤️'] } },
-  app: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', url: 'https://lantern.example', license: 'AGPL-3.0-or-later', builds: [{ type: 'text/html' }], opens: [{ kinds: [POST_KIND], url: 'https://lantern.example/open?uri=' }] } },
+  app: { slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', url: 'https://lantern.example/', license: 'AGPL-3.0-or-later', builds: [{ type: 'text/html' }], opens: [{ kinds: [POST_KIND], url: 'https://lantern.example/open?uri=' }] } },
   'app-release': { body: { app: `ankh:${YOU}/${APP_KIND}/lantern`, version: '1.4.0', channel: 'stable', content: 'Starts twice as fast.', files: [{ name: 'lantern-1.4.0.zip', url: 'https://lantern.example/lantern-1.4.0.zip', type: 'application/zip', cid: FILE, size: 18_350_080 }] } },
   site: { slot: 'my-notes', body: { manifest: { cid: FILE, size: 693 }, mirrors: ['https://files.example.com/files/{cid}'], title: 'Notes', summary: 'What I learn' } },
   'container-image': { body: { name: 'lantern', tag: '1.4.0', manifest: { cid: FILE, size: 856, type: 'application/vnd.oci.image.index.v1+json' }, mirrors: ['https://files.example.com/files/{cid}'], summary: 'Read and write posts, by a warm light.' } },
-  homes: { body: { relays: ['https://relay.example.com', 'https://ankh.example.org'] } },
+  homes: { body: { relays: ['https://relay.example.com/', 'https://ankh.example.org/'] } },
   deletion: { body: { addresses: [`ankh:${YOU}/${POST_KIND}/p6yqcueapkm3x`] } },
-  auth: { body: { url: 'https://relay.example.com' } },
+  auth: { body: { url: 'https://relay.example.com/' } },
 };
 
 export interface Template extends Start {

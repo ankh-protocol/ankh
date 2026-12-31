@@ -161,7 +161,7 @@ them, and do nothing else in its author's name. So can the key of someone who he
 ```json signing-key.body.allow
 [
   { "kind": "<app-release>", "body.app": "ankh:did:key:uoCQVf6g…tppw/<app>/lantern" },
-  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }
+  { "kind": "<auth>", "body.url": "https://files.example.com/", "body.kinds": { "$only": ["<file-upload>"] } }
 ]
 ```
 

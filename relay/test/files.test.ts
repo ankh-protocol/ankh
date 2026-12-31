@@ -6,7 +6,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { authHeader, bindRequest, createAuth, DEFAULT_RULES, ERASURE_KIND, FILE_OPERATIONS, INFO_PATH, SIGNING_KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
+import { atRelay, authHeader, bindRequest, createAuth, DEFAULT_RULES, ERASURE_KIND, FILE_OPERATIONS, INFO_PATH, SIGNING_KEY_KIND, publishRequest, rawCid, readInfo, RELAY_OPERATIONS, utf8 } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text, type TestIdentity } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed } from '../../ref/test/openapi.ts';
 import { filesOf } from '../src/config.ts';
@@ -24,8 +24,8 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
     });
   });
   const clock = { now: T0 + 100_000_000 };
-  const url = `http://127.0.0.1:${port}`;
-  const base = `${url}/ankh`;
+  const url = `http://127.0.0.1:${port}/`;
+  const base = `${url}ankh`;
   const relay = createRelay({ port, url, path: '/ankh', database: join(dir, 'relay.db'), publish: DEFAULT_RULES, ...config, auth: { work: { hashwx: 0 }, ...config.auth } }, () => clock.now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
@@ -36,7 +36,7 @@ async function start(t: TestContext, config: Parameters<typeof createRelay>[0] =
   const token = (who: TestIdentity, more: Partial<Parameters<typeof createAuth>[0]> = {}) => authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now: clock.now, ...more }));
   const call = async (method: string, path: string, x: { as?: TestIdentity; auth?: string; body?: string; headers?: Record<string, string> } = {}) => {
     const authorization = x.auth ?? (x.as && token(x.as));
-    const res = await fetch((path === INFO_PATH ? url : base) + path, { method, body: x.body, headers: { ...(authorization ? { Authorization: authorization } : {}), ...x.headers } });
+    const res = await fetch((path === INFO_PATH ? atRelay(url, path) : base + path), { method, body: x.body, headers: { ...(authorization ? { Authorization: authorization } : {}), ...x.headers } });
     const body = await res.text();
     const type = res.headers.get('content-type');
     const read = path.startsWith('/files/') && method === 'GET' && res.ok;
@@ -59,7 +59,7 @@ test('a relay keeps files, for those whose key records it has', async (t) => {
   const { paths } = (await r.call('GET', '/openapi.json')).json;
   assert.ok(paths['/query'] && paths['/files/{cid}'].put);
   const made = await r.put('a picture', { headers: { 'Content-Type': 'image/webp' } });
-  assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'application/octet-stream', `${r.url}/ankh${pathOf('a picture')}`]);
+  assert.deepEqual([made.status, made.json.type, made.headers.get('location')], [201, 'application/octet-stream', `${r.url}ankh${pathOf('a picture')}`]);
   assert.ok(existsSync(join(r.dir, 'relay.db-files', 'files.db')));
 
   const read = await r.call('GET', pathOf('a picture'), { headers: { Range: 'bytes=2-' } });

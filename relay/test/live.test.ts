@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createServer, connect as dial } from 'node:net';
 import { after, test } from 'node:test';
-import { authHeader, bindRequest, createAuth, createRecord, DEFAULT_RULES, RelayClient, RELAY_OPERATIONS, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, utf8, type Body } from '../../ref/src/index.ts';
+import { atRelay, authHeader, bindRequest, createAuth, createRecord, DEFAULT_RULES, RelayClient, RELAY_OPERATIONS, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, utf8, type Body } from '../../ref/src/index.ts';
 import { LiveChannel, type Carrier } from '../../ref/src/live/channel.ts';
 import { channelOf, createChannelSecret } from '../../ref/src/live/keys.ts';
 import { encodeJoin, encodeSend, readFromRelay, TYPE, type FromRelay, type Sent } from '../../ref/src/live/messages.ts';
@@ -29,12 +29,12 @@ const freePort = () =>
 
 async function start(live: Partial<LiveConfig> | false = {}, path = '', clock = () => NOW) {
   const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const relay = createRelay({ port, url, path, database: ':memory:', publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, live }, clock);
   relays.push(relay);
   await relay.listen();
   for (const p of [ivy, sam]) assert.equal(relay.store.receive({ record: p.issue(0), definitions: [SIGNING_KEY_DEFINITION] }).ok, true);
-  return { relay, url, base: url + path, port };
+  return { relay, url, base: atRelay(url, path), port };
 }
 
 const tokenOf = (who: TestIdentity, url: string, more = {}) => authHeader(createAuth({ author: who.identity, signer: who.signing(0), url, now: NOW, ...more }));
@@ -67,11 +67,11 @@ const reliable = (sealed: Uint8Array, lane = 1, to: number[] = []): Sent => ({ r
 test('a relay has live channels only if it\'s told to, and says so', async () => {
   const [off, on] = [await start(false), await start({ maxPeople: 5 })];
   assert.equal('live' in (await new RelayClient(off.url).info()), false);
-  assert.equal((await fetch(`${off.url}/live`)).status, 422);
-  await assert.rejects(connect(off.url));
-  const plain = await fetch(`${on.url}/live`);
+  assert.equal((await fetch(`${off.base}/live`)).status, 422);
+  await assert.rejects(connect(off.base));
+  const plain = await fetch(`${on.base}/live`);
   assert.deepEqual([plain.status, plain.headers.get('upgrade')], [426, 'websocket']);
-  assert.equal((await fetch(`${on.url}/live`, { method: 'POST' })).status, 405);
+  assert.equal((await fetch(`${on.base}/live`, { method: 'POST' })).status, 405);
   assert.deepEqual((await new RelayClient(on.url).info()).live, { maxPeople: 5, maxBitsPerSecond: 4_000_000, maxMinutes: 240 });
 });
 
@@ -105,14 +105,14 @@ test('opening takes a token, and joining only knowing where it is', async () => 
 });
 
 test('people meet at a relay, and what they say goes only to those it\'s for', async () => {
-  const { url, relay } = await start();
+  const { url, base, relay } = await start();
   const client = new RelayClient(url);
   const secret = createChannelSecret();
   const enter = async (who: TestIdentity) => {
     const got: string[] = [];
     const channel = new LiveChannel({
       secret,
-      connect: () => connect(url),
+      connect: () => connect(base),
       token: () => tokenOf(who, url),
       sign: (o) => createRecord({ author: who.identity, signer: who.signing(0), kind: o.kind, published: new Date(NOW).toISOString(), body: o.body as Body }),
       keyRecords: (author, key) => client.query({ where: { author, slot: key, kind: SIGNING_KEY_KIND } }),
@@ -136,9 +136,9 @@ test('people meet at a relay, and what they say goes only to those it\'s for', a
 
 test('nobody sends more than they may, nor anything else', async () => {
   let clock = NOW;
-  const { url, relay } = await start({ maxBitsPerSecond: 800_000 }, '', () => clock);
+  const { url, base, relay } = await start({ maxBitsPerSecond: 800_000 }, '', () => clock);
   const secret = createChannelSecret();
-  const [a, b] = [await raw(url), await raw(url)];
+  const [a, b] = [await raw(base), await raw(base)];
   await a.join(secret, tokenOf(ivy, url));
   await b.join(secret);
   // One of the largest at once is allowed, whatever the rate.
@@ -154,13 +154,13 @@ test('nobody sends more than they may, nor anything else', async () => {
   await until(() => a.closed() !== undefined);
   assert.equal(a.closed(), 'too much at once');
   for (const wrong of [new Uint8Array(), Uint8Array.of(99), Uint8Array.of(TYPE.reliable, 65, 0), Uint8Array.of(TYPE.lossy, 1), encodeSend(reliable(new Uint8Array(20_000), 0)), encodeJoin(channelOf(secret).locator)]) {
-    const c = await raw(url);
+    const c = await raw(base);
     await c.join(secret);
     c.carrier.send(wrong);
     await until(() => c.closed() !== undefined);
     assert.equal(c.closed(), 'not a message of a live channel');
   }
-  const early = await raw(url);
+  const early = await raw(base);
   early.send(lossy(1));
   await until(() => early.closed() !== undefined);
   assert.equal(early.closed(), 'not a message of a live channel', 'it hasn\'t joined');
@@ -168,9 +168,9 @@ test('nobody sends more than they may, nor anything else', async () => {
 });
 
 test('who falls behind misses what may be lost, the least important first, and nothing reliable', async () => {
-  const { url, port, relay } = await start({ maxBitsPerSecond: 8_000_000_000, dropAt: 400_000, maxWaiting: 500_000_000 });
+  const { url, base, port, relay } = await start({ maxBitsPerSecond: 8_000_000_000, dropAt: 400_000, maxWaiting: 500_000_000 });
   const secret = createChannelSecret();
-  const a = await raw(url);
+  const a = await raw(base);
   await a.join(secret, tokenOf(ivy, url));
   // One who reads nothing for a while: a plain socket that is paused.
   const slow = dial(port, '127.0.0.1');
@@ -223,9 +223,9 @@ test('who falls behind misses what may be lost, the least important first, and n
 });
 
 test('messages in pieces are put together, and frames that break the rules end it', async () => {
-  const { url, port } = await start();
+  const { url, base, port } = await start();
   const secret = createChannelSecret();
-  const a = await raw(url);
+  const a = await raw(base);
   await a.join(secret, tokenOf(ivy, url));
   const open = async () => {
     const s = dial(port, '127.0.0.1');

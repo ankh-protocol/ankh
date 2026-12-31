@@ -72,7 +72,7 @@ const [a, b] = [createConnectionIdentity(T0), createConnectionIdentity(T0)];
 
 /** Two sides of a connection that know each other's identities and keys, as they do once paired. */
 function pair() {
-  const side = (role: 'client' | 'service', me: typeof a, other: typeof a): ConnectionState => ({ role, me, relays: ['https://relay.example.com'], them: other.keyRecord.author, theirKey: other.encryptionKeyRecord.body.publicKey as string });
+  const side = (role: 'client' | 'service', me: typeof a, other: typeof a): ConnectionState => ({ role, me, relays: ['https://relay.example.com/'], them: other.keyRecord.author, theirKey: other.encryptionKeyRecord.body.publicKey as string });
   return { client: new Connection(side('client', a, b), connectionKeys(a)), service: new Connection(side('service', b, a), connectionKeys(b)) };
 }
 const isSealed = (e: { body: Record<string, unknown> }) => 'key' in e.body;
@@ -157,13 +157,13 @@ test('a message that isn\'t JSON as 05 §1 allows it is ignored, sealed or in a 
 });
 
 test('a pairing URI, and what isn\'t one', () => {
-  const pairing: Pairing = { protocol: 'signer', identity: app.identity, relays: ['https://relay.example.com', 'http://127.0.0.1:8787'], secret };
+  const pairing: Pairing = { protocol: 'signer', identity: app.identity, relays: ['https://relay.example.com/', 'http://127.0.0.1:8787/'], secret };
   const uri = formatPairing(pairing);
-  assert.ok(uri.startsWith(`ankh+signer:${app.identity}?relay=https:%2F%2Frelay.example.com&`));
+  assert.ok(uri.startsWith(`ankh+signer:${app.identity}?relay=https:%2F%2Frelay.example.com%2F&`));
   assert.deepEqual(parsePairing(uri), pairing);
   assert.deepEqual(parsePairing(`${uri}&other=1`), pairing);
   assert.deepEqual(parsePairing(uri.replaceAll('relay=https:', 'relay=https%3A')), pairing);
   assert.equal(parsePairing(uri.replace('ankh+signer:', 'ankh+wallet:')).protocol, 'wallet');
-  for (const bad of ['', 'https://example.com', uri.replace('ankh+signer:', 'ankh+:'), uri.replace('ankh+signer:', 'ankh+signer:x'), uri.replace(secret, 'AAAA'), uri.replace(/relay=[^&]+&/g, ''), uri.replace('https:%2F%2Frelay', 'http:%2F%2Frelay')])
+  for (const bad of ['', 'https://example.com/', uri.replace('ankh+signer:', 'ankh+:'), uri.replace('ankh+signer:', 'ankh+signer:x'), uri.replace(secret, 'AAAA'), uri.replace(/relay=[^&]+&/g, ''), uri.replace('https:%2F%2Frelay', 'http:%2F%2Frelay')])
     assert.throws(() => parsePairing(bad), /invalid:/, bad);
 });

@@ -140,7 +140,7 @@ test('with two algorithms, enough by any one is enough, and the most by each is 
     assert.deepEqual(refused.challenges, [{ type: 'work', alg: 'hashwx', id: plain.id, bits: 60 }, { type: 'work', alg: 'tally', id: plain.id, bits: 5 }], '4 and 4 aren\'t 8 of anything');
     assert.equal(refused.message, 'this relay asks for 60 bits of work by hashwx, or 5 bits of work by tally');
     // A client does the one it can.
-    const work = new RelayError('https://relay.example', { code: refused.code, challenges: refused.challenges }).work({ hashwx: 24, tally: 10 });
+    const work = new RelayError('https://relay.example/', { code: refused.code, challenges: refused.challenges }).work({ hashwx: 24, tally: 10 });
     assert.deepEqual(work, { tally: 5 });
     const done = withWork(plain, work!);
     assert.deepEqual(s.publish(done), { ok: true });

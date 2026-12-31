@@ -5,6 +5,7 @@
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { createSigningKey, signer } from '../../ref/src/algs.ts';
+import { atRelay } from '../../ref/src/address.ts';
 import { authHeader, createAuth } from '../../ref/src/auth.ts';
 import { RelayClient } from '../../ref/src/client.ts';
 import { timestamp } from '../../ref/src/codec.ts';
@@ -16,7 +17,7 @@ import { connect } from '../../ref/src/live/socket.ts';
 import { createRelay } from '../../relay/src/server.ts';
 
 const PORT = 8799;
-const url = `http://127.0.0.1:${PORT}`;
+const url = `http://127.0.0.1:${PORT}/`;
 const SECONDS = 5;
 const EVERY = 20;
 /** What a message of voice holds. */
@@ -51,7 +52,7 @@ if (process.argv[2] === 'relay') {
       Array.from({ length: n }, async () => {
         const c = new LiveChannel({
           secret,
-          connect: () => connect(url),
+          connect: () => connect(atRelay(url, '')),
           token: () => auth,
           sign: (o) => createRecord({ author: root.identity, signer: own, kind: o.kind, published: timestamp(Date.now()), body: o.body as Body }),
           keyRecords: (author, key) => relay.query({ where: { kind: SIGNING_KEY_KIND, author, slot: key } }),

@@ -120,7 +120,7 @@ test('what is pushed is what is pulled, byte for byte', async () => {
   const record = await stored('1.0');
   const { cid, size, type } = record.body.manifest as ImageRef;
   assert.deepEqual([digestOf(cid), size, type], [amd64.digest, amd64.size, amd64.mediaType]);
-  assert.deepEqual({ ...record.body, manifest: 0 }, { name: 'lantern', tag: '1.0', manifest: 0, mirrors: files.map((f) => `${f}/files/{cid}`), summary: 'A light', source: 'https://git.example/lantern' });
+  assert.deepEqual({ ...record.body, manifest: 0 }, { name: 'lantern', tag: '1.0', manifest: 0, mirrors: files.map((f) => `${f}files/{cid}`), summary: 'A light', source: 'https://git.example/lantern' });
 
   const pulled = await run('pull', address, 'pulled');
   assert.equal(pulled.out, amd64.digest);
@@ -160,12 +160,12 @@ test('a tag moves to another image, of which only what is new is sent and fetche
 test('a link with a digest finds what the tag no longer names', async () => {
   // In this process, which doesn't trust the certificate.
   const real = globalThis.fetch;
-  globalThis.fetch = (url, init) => real(String(url).replace(relay, `http://127.0.0.1:${relayPort}`), init);
+  globalThis.fetch = (url, init) => real(String(url).replace(relay, `http://127.0.0.1:${relayPort}/`), init);
   const at = (address: string, digest?: string) => find(formatLink(address, [relay], digest === undefined ? {} : { digest }), []);
   const gone = formatAddress(heidi.identity, CONTAINER_IMAGE_KIND, slotFrom(CONTAINER_IMAGE_DEFINITION, { author: heidi.identity, body: { name: 'lantern', tag: '0.9' } })!);
   try {
     const old = await at(address, amd64.digest);
-    assert.deepEqual([old.name, old.tag, digestOf(old.manifest.cid), old.manifest.type, old.mirrors], ['lantern', '1.0', amd64.digest, undefined, files.map((f) => `${f}/files/{cid}`)]);
+    assert.deepEqual([old.name, old.tag, digestOf(old.manifest.cid), old.manifest.type, old.mirrors], ['lantern', '1.0', amd64.digest, undefined, files.map((f) => `${f}files/{cid}`)]);
     assert.equal((await at(address, list.digest)).manifest.type, IMAGE_INDEX_TYPES[0]);
     // A tag that was deleted, of a manifest that others have.
     assert.equal((await at(gone, list.digest)).manifest.type, IMAGE_INDEX_TYPES[0]);
@@ -254,7 +254,7 @@ test('a home may store records and files both', async () => {
   await send(relayPort, homes);
   // It has no key of hers yet, and asks for work, of tokens too.
   await run('push', 'one', 'lantern:both');
-  assert.deepEqual((await stored('both')).body.mirrors, [`${url}/files/{cid}`]);
+  assert.deepEqual((await stored('both')).body.mirrors, [`${url}files/{cid}`]);
   await run('pull', formatLink(formatAddress(heidi.identity, CONTAINER_IMAGE_KIND, (await stored('both')).slot!), [relay]), 'from-both');
   same('one', 'from-both');
 });

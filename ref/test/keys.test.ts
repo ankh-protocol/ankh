@@ -44,9 +44,9 @@ test('a signing key goes to an app as text, with encryption keys or without, and
   const signing = signingSecret('alice/key/0');
   const seeds = ['alice', 'alice-old'].map((n) => seed(`mlkem1024/${n}`, 64));
   const { id: name } = alice.signing(0);
-  const relays = ['https://relay.example.com', 'https://ankh.example.org'];
+  const relays = ['https://relay.example.com/', 'https://ankh.example.org/'];
   const text = formatAnkhKey({ name, signing, encryption: seeds, relays });
-  assert.match(text, /^ankh-key:bafkrei[a-z2-7]{52}\?secret=uriZ[\w-]{1708}&secret=urS[\w-]{86}&secret=urS[\w-]{86}&relay=https:\/\/relay\.example\.com&relay=https:\/\/ankh\.example\.org$/);
+  assert.match(text, /^ankh-key:bafkrei[a-z2-7]{52}\?secret=uriZ[\w-]{1708}&secret=urS[\w-]{86}&secret=urS[\w-]{86}&relay=https:\/\/relay\.example\.com\/&relay=https:\/\/ankh\.example\.org\/$/);
   const read = parseAnkhKey(text);
   assert.deepEqual(read, { name, signing, encryption: seeds, relays });
   assert.deepEqual(parseAnkhKey(` ${text.replace(/.{64}/g, '$&\n')} `), read, 'wrapped as mail wraps lines');

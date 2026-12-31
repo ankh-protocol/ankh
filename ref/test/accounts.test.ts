@@ -39,8 +39,8 @@ test('where an account says whose it is follows from its URI and proof (kinds/li
 });
 
 test('an actor\'s URL has one form, and its document may write it another way (kinds/linked-account.md#fields-on-a-profile)', () => {
-  assert.equal(parseAccount('https://social.example/'), undefined, 'an origin has no / (03 §5.10)');
-  const account = parseAccount('https://social.example')!;
+  assert.equal(parseAccount('https://social.example'), undefined, 'a host alone ends with / (03 §5.10)');
+  const account = parseAccount('https://social.example/')!;
   const attachment = [{ type: 'PropertyValue', name: 'Ankh', value: heidi }];
   for (const id of ['https://social.example', 'https://social.example/']) assert.deepEqual(identitiesOf(account, { id, type: 'Person', attachment }), [heidi]);
   for (const id of ['https://other.example', undefined, 'no URL']) assert.equal(identitiesOf(account, { id, type: 'Person', attachment }), undefined);

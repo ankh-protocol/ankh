@@ -19,7 +19,7 @@ const IVY = kem('sealed/ivy');
 const key = keySlot(ivy.identity, IVY.key);
 const JON = kem('sealed/jon');
 const secrets = (k: string) => (k === key ? IVY.secretKey : k === keySlot(jon.identity, JON.key) ? JON.secretKey : undefined);
-const roomOf = (members: string[], name = 'Lunch') => createRecord({ author: jon.identity, signer: jon.signing(0), kind: ROOM_KIND, slot: membersSlot(members), updated: at(5), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com'], name } });
+const roomOf = (members: string[], name = 'Lunch') => createRecord({ author: jon.identity, signer: jon.signing(0), kind: ROOM_KIND, slot: membersSlot(members), updated: at(5), body: { secret: createRoomSecret(), members, relays: ['https://relay.example.com/'], name } });
 const room = roomOf([jon.identity, ivy.identity]);
 
 test('what is sealed opens with the key it was sealed to, for the same use and associated data, and unchanged', () => {

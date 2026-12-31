@@ -16,7 +16,7 @@ that secret, and kept once on the room's relays, which can't tell who is in it.
   "body": {
     "secret": "n3Vb…",
     "members": ["did:key:uoCQ1CJy…dKsw", "did:key:uoCQVf6g…tppw"],
-    "relays": ["https://relay.example.com"]
+    "relays": ["https://relay.example.com/"]
   },
   …
 }

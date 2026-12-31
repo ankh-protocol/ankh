@@ -115,19 +115,4 @@ export async function testRelay(url: string, o: TestRelayOptions = {}): Promise<
   return results;
 }
 
-/** A relay's URL in its one form (07 §1.1), from what someone typed, which may be a host alone. Throws if it can't be one. */
-export function relayUrlFrom(typed: string): string {
-  const s = typed.trim();
-  const local = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(?=[:/]|$)/i;
-  let u: URL;
-  try {
-    u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `${local.test(s) ? 'http' : 'https'}://${s}`);
-  } catch {
-    throw new Error('That isn’t a URL. A relay’s is like https://relay.example.com.');
-  }
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local.test(u.host))) throw new Error('A relay is at an https URL.');
-  if (u.href !== `${u.origin}/`) throw new Error(`A relay’s URL ends with its host: ${u.origin}.`);
-  return u.origin;
-}
-
 export { Fail as RelayTestError } from './tester.ts';

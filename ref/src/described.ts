@@ -3,6 +3,7 @@
 // for servers, as it reads schemas/ from the disk, so it isn't in index.ts.
 
 import { readFileSync } from 'node:fs';
+import { atRelay } from './address.ts';
 import { INFO_PATH } from './info.ts';
 
 type Json = Record<string, unknown>;
@@ -31,9 +32,9 @@ function openapi(url: string, path: string, { files, live }: { files: boolean; l
     for (const method of ['put', 'delete']) delete doc.paths['/files/{cid}']![method];
   }
   if (!live) delete doc.paths['/live'];
-  // What it says of itself is at its URL, wherever the rest is (07 §1.2).
-  const about = { ...doc.paths[INFO_PATH], servers: [{ url }] };
-  return { ...doc, servers: [{ url: url + path }], paths: { ...doc.paths, [INFO_PATH]: about } };
+  // What it says of itself is at its origin, wherever the rest is (07 §1.2).
+  const about = { ...doc.paths[INFO_PATH], servers: [{ url: atRelay(url, '') }] };
+  return { ...doc, servers: [{ url: atRelay(url, path) }], paths: { ...doc.paths, [INFO_PATH]: about } };
 }
 
 /** What the relay at this URL, whose endpoints are at `path`, serves of itself. */

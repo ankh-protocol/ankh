@@ -13,7 +13,7 @@ import { at, K, makeIdentity, record, storeWith, T0, text } from './helpers.ts';
 const ida = makeIdentity('challenge/ida');
 const jon = makeIdentity('challenge/jon');
 const LINE = { method: 'GET', target: '/query' };
-const RELAY = 'https://relay.example.com';
+const RELAY = 'https://relay.example.com/';
 const MINUTE = 60_000;
 
 /** A record by `who` with less than `bits` of work. */
@@ -59,7 +59,7 @@ test('a new identity\'s key record is asked more than one the store knows, and m
 
 test('a url challenge is offered beside work; once its page is done, the identity gets through without work until the grant ends', () => {
   let now = T0 + 1_000_000;
-  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, description: 'An hour' } });
+  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, description: 'An hour' } });
   const s = storeWith(() => now, [], { gate, rules: [{ where: {}, work: { hashwx: 12 } }] });
   // Ida's key record is asked for work too.
   const key = createKeyRecord({ root: ida.root, key: ida.signing(0).key, updated: at(1), bits: { hashwx: 12 } });
@@ -97,7 +97,7 @@ test('a url challenge is offered beside work; once its page is done, the identit
 
 test('an identity let through is offered another url challenge before that ends, and meeting it adds to what it has left (10 §2)', () => {
   let now = T0 + 1_000_000;
-  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}/challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, early: 15 * MINUTE } });
+  const gate = new Gatekeeper(() => now, { url: { base: `${RELAY}challenges`, lifetime: 10 * MINUTE, grant: 60 * MINUTE, early: 15 * MINUTE } });
   const tokenOf = (url: string) => url.split('/').at(-1)!;
   assert.equal(gate.offer(ida.identity), undefined, 'it was never asked for one');
   assert.ok(gate.complete(tokenOf(gate.issue(ida.identity).url)));

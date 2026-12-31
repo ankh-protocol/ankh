@@ -16,6 +16,6 @@ export function nostrRelayOf(relay: string, info: unknown): string | undefined {
 export function ankhRelayOf(url: string, nip11: unknown): string | undefined {
   if (!isObject(nip11) || !isObject(nip11.ankh) || !/^wss?:\/\//i.test(url) || !URL.canParse(url)) return undefined;
   // People and apps write Nostr URLs in many forms, and a relay's here has one.
-  const relay = new URL(url.replace(/^ws/i, 'http')).href.replace(/\/$/, '');
+  const relay = new URL(url.replace(/^ws/i, 'http')).href;
   return isRelayUrl(relay) ? relay : undefined;
 }

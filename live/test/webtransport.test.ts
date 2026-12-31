@@ -18,7 +18,7 @@ import { selfSigned, serveTransport } from '../src/webtransport.ts';
 
 const Client = WebTransport as unknown as TransportConstructor;
 const PORT = 18_000 + (process.pid % 10_000);
-const url = `http://127.0.0.1:${PORT}`;
+const url = `http://127.0.0.1:${PORT}/`;
 const root = signer('slh128s');
 const own = signer('falcon512', createSigningKey());
 let relay: Relay;

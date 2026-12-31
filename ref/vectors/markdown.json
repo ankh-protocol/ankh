@@ -313,7 +313,7 @@
             },
             {
               "type": "link",
-              "url": "http://www.example.com",
+              "url": "http://www.example.com/",
               "children": [
                 {
                   "type": "text",
@@ -682,7 +682,7 @@
           "children": [
             {
               "type": "link",
-              "url": "https://ankh.dev",
+              "url": "https://ankh.dev/",
               "children": [
                 {
                   "type": "text",
@@ -696,7 +696,7 @@
             },
             {
               "type": "link",
-              "url": "http://ankh.dev",
+              "url": "http://ankh.dev/",
               "children": [
                 {
                   "type": "text",
@@ -882,7 +882,7 @@
         "mentions": [
           "did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw"
         ],
-        "content": "[Ivy](ankh:did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw?relay=https://relay.example.com)"
+        "content": "[Ivy](ankh:did:key:uoCRrZD34I0-5cCKMW0A40naGpTQpeVoEeilbPZnnzMmLzw?relay=https://relay.example.com/)"
       },
       "expected": [
         {

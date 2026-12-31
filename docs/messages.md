@@ -82,7 +82,7 @@ whom they're for ([08 §12](../spec/08-queries.md#12-readers)). The token can be
 good for reading alone ([09 §8.1](../spec/09-authentication.md#81-a-relays)):
 
 ```json auth.body
-{ "url": "https://relay.example.com", "kinds": ["<relay-query>"] }
+{ "url": "https://relay.example.com/", "kinds": ["<relay-query>"] }
 ```
 
 For each wrap:
@@ -188,7 +188,7 @@ never fall back on an older key. Get the user's own in the same way.
   "body": {
     "secret": "n3Vb…",
     "members": ["did:key:uoCQ1CJy…dKsw", "did:key:uoCQVf6g…tppw"],
-    "relays": ["https://relay.example.com"]
+    "relays": ["https://relay.example.com/"]
   },
   …
 }

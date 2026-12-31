@@ -93,7 +93,7 @@ which also says where to find it. In a link, `digest` is the digest of the manif
 has to be:
 
 ```uri
-ankh:did:key:uoCQVf6g…tppw/<container-image>/bafkreid2n…er4q?relay=https://relay.example.com&digest=sha256:7c02…
+ankh:did:key:uoCQVf6g…tppw/<container-image>/bafkreid2n…er4q?relay=https://relay.example.com/&digest=sha256:7c02…
 ```
 
 **A tag moves, and a digest doesn't.** What runs for others SHOULD name the
@@ -147,7 +147,7 @@ In that order, nobody finds an image whose files aren't there yet.
 ```json signing-key.body.allow
 [
   { "kind": "<container-image>", "body.name": "lantern" },
-  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }
+  { "kind": "<auth>", "body.url": "https://files.example.com/", "body.kinds": { "$only": ["<file-upload>"] } }
 ]
 ```
 

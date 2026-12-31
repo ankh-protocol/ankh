@@ -4,7 +4,7 @@
 
 import { createSigningKey, KEM_SEED_LENGTH, kemKeyPair, keySlot, type RootSigner, signer } from '../../../../ref/src/algs.ts';
 import { CONNECTION_MESSAGE_MS, createEncryptionKeyRecord } from '../../../../ref/src/connections.ts';
-import { isRelayUrl, MAX_LINK_RELAYS } from '../../../../ref/src/address.ts';
+import { MAX_LINK_RELAYS, relayUrlFrom } from '../../../../ref/src/address.ts';
 import { type AnkhKey, formatAnkhKey, openAnkhKey, type OpenedKey, parseAnkhKey } from '../../../../ref/src/ankh-key.ts';
 import { authHeader, RELAY_OPERATIONS } from '../../../../ref/src/auth.ts';
 import { RelayClient, RelayError, workFor } from '../../../../ref/src/client.ts';
@@ -694,9 +694,7 @@ export const accountOps = {
   },
   /** The relays in what the user typed, one to a line. */
   relayList(typed: string): string[] {
-    const urls = [...new Set(typed.split(/\s+/).filter(Boolean).map((u) => (/^[a-z]+:/.test(u) ? u : `https://${u}`).replace(/\/+$/, '')))];
-    for (const u of urls) if (!isRelayUrl(u)) throw new Error(`${u} isn’t the address of a relay. One is like https://relay.example.com.`);
-    return urls;
+    return [...new Set(typed.split(/\s+/).filter(Boolean).map(relayUrlFrom))];
   },
 };
 

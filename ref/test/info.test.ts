@@ -112,9 +112,9 @@ test('homes are taken whatever the rules say, from identities the relay knows, a
   const homes = (who: typeof ann, ms: number, ...relays: string[]) => record(who, { kind: HOMES_KIND, slot: '', at: ms, body: { relays } });
   const s = storeWith(() => now, [], { rules: [{ where: { kind: SIGNING_KEY_KIND, author: ann.identity } }, { where: { kind: K.statement }, keep: 1 }, { where: {}, authors: [], keep: 1 }] });
   assert.equal(code(s.publish(ann.issue(0))), 'ok');
-  const mine = homes(ann, 1, 'https://relay.example.com', 'https://ankh.example.org');
+  const mine = homes(ann, 1, 'https://relay.example.com/', 'https://ankh.example.org/');
   assert.equal(code(s.publish(mine)), 'ok');
-  assert.equal(code(s.publish(homes(ben, 1, 'https://relay.example.com'))), 'restricted');
+  assert.equal(code(s.publish(homes(ben, 1, 'https://relay.example.com/'))), 'restricted');
   now += 30 * DAY;
   assert.deepEqual(s.dropOld(), []);
   assert.deepEqual(s.query({ where: { author: ann.identity, kind: HOMES_KIND, slot: '' } }).map((e) => e.id), [mine.id]);

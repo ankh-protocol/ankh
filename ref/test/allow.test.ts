@@ -68,7 +68,7 @@ test('a limited key signs only what a filter in its allow matches, indexed or no
 });
 
 test('a key limited to signing in for queries can\'t add operations, or leave them out (01 §4.1, 09 §8)', () => {
-  const url = 'https://relay.example.com';
+  const url = 'https://relay.example.com/';
   const { query, publish } = RELAY_OPERATIONS;
   const allow = [{ kind: AUTH_KIND, 'body.url': url, 'body.kinds': { $only: [query] } }];
   const signer = app.limited(1, allow);

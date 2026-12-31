@@ -96,7 +96,7 @@ const readFile = (operationId: string, summary: string, at: string): Json => ({
 
 const PATHS: Json = {
   '/.well-known/ankh': {
-    servers: [{ url: 'https://example.com', description: 'The relay’s URL, whatever its `path`.' }],
+    servers: [{ url: 'https://example.com', description: 'The relay’s origin, whatever its `path`.' }],
     get: {
       operationId: 'getInfo',
       summary: 'Where the relay’s endpoints are, and what it takes, asks and allows',
@@ -280,7 +280,7 @@ export const OPENAPI: Json = {
     description:
       'Draft 0. The specification is the authority: this says as much of it as OpenAPI can. Every endpoint allows cross-origin requests, takes request bodies compressed with `gzip` or `zstd`, and compresses its answers in JSON. A relay that stores no files has only the definitions of kinds at `/files/`, and what a relay leaves out answers `unsupported`. Resuming uploads isn’t here, as it’s by another specification.',
   },
-  servers: [{ url: 'https://example.com/ankh', description: 'A relay’s base URL: its own, and the `path` that its information document gives.' }],
+  servers: [{ url: 'https://example.com/ankh', description: 'A relay’s base URL: its origin, and the `path` that its information document gives.' }],
   paths: PATHS,
   components: {
     securitySchemes: {

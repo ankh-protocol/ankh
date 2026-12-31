@@ -37,7 +37,7 @@ Hash it, and that's the kind. A record of it names the hash:
   "author": "did:key:uoCQVf6g…tppw",
   "kind": "<rating>",
   "slot": "bafkreie7q…2xja",
-  "body": { "subject": "https://cafe.example", "stars": 4, "content": "Good light, slow Wi-Fi." },
+  "body": { "subject": "https://cafe.example/", "stars": 4, "content": "Good light, slow Wi-Fi." },
   …
 }
 ```
@@ -52,7 +52,7 @@ What each line of the definition does:
 | `subject` and `stars` indexed `exact`, `content` `text` | Relays can answer what follows, on a kind they first saw a second ago. |
 
 ```json query
-{ "where": { "kind": "<rating>", "body.subject": "https://cafe.example", "body.stars": { "$gte": 4 } } }
+{ "where": { "kind": "<rating>", "body.subject": "https://cafe.example/", "body.stars": { "$gte": 4 } } }
 ```
 
 It says nothing of deleting or reading, so the defaults hold: the author may
@@ -412,15 +412,9 @@ key of an unsupported type passes.
 
 An absolute [WHATWG](https://url.spec.whatwg.org/) URL of any scheme, also
 `ankh:`, `did:` and `nostr:` URIs
-([02 §5.2](02-records.md#52-referring-to-things)), in its one form, so equal
-URLs are equal strings:
-
-- as that standard serializes it: `https://example.com/a`, not
-  `HTTPS://Example.com:443/a`; but
-- one that would then be only its [origin](https://url.spec.whatwg.org/#origin)
-  and `/` is without the `/`: `https://example.com`, `wss://relay.example.com`.
-
-Any other is invalid. `max` is its length, in code points.
+([02 §5.2](02-records.md#52-referring-to-things)), as that standard serializes it,
+so equal URLs are equal strings: `https://example.com/`, not `https://example.com` or
+`HTTPS://Example.com:443/`. Any other form is invalid. `max` is its length, in code points.
 
 ### 5.11 `base64url`
 

@@ -22,7 +22,7 @@ async function relay(config: Parameters<typeof createRelay>[0] = {}) {
       s.close(() => done(p));
     });
   });
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const r = createRelay({ port, url, database: ':memory:', ...config });
   // As in relay.test.ts: a test signs for longer than idle connections are kept.
   r.server.keepAliveTimeout = 0;
@@ -122,7 +122,7 @@ test('an app gets what its user allows, until it lets go, or nothing if they dec
 test('it does the work a relay asks, and one relay of two is enough', { timeout: 60_000 }, async () => {
   const url = await relay({ challenges: { newIdentity: 6 } });
   const { signer } = signerFor();
-  const { uri, remote, connected } = await RemoteSigner.invite(['http://127.0.0.1:9', url], params, made());
+  const { uri, remote, connected } = await RemoteSigner.invite(['http://127.0.0.1:9/', url], params, made());
   const host = await SignerHost.accept(uri, signer, made());
   closing.push(() => host!.stop());
   await connected;

@@ -177,7 +177,7 @@ settings record:
     "kind": "<post>",
     "body.topics": { "$all": ["chess"], "$only": ["chess", "go"] }
   },
-  { "kind": "<auth>", "body.url": "https://relay.example.com" },
+  { "kind": "<auth>", "body.url": "https://relay.example.com/" },
   { "kind": "<settings>", "slot": "chess" }
 ]
 ```
@@ -213,7 +213,7 @@ limits it to some of the service's operations
 [
   {
     "kind": "<auth>",
-    "body.url": "https://relay.example.com",
+    "body.url": "https://relay.example.com/",
     "body.kinds": { "$only": ["<relay-query>"] }
   }
 ]
@@ -446,7 +446,7 @@ An app is best given no key at all, but a [signer](12-signers.md) to ask. Where 
 won't do, someone can give it a signing key of its own, as text to paste:
 
 ```
-ankh-key:bafkreig3y…3ekm?secret=uriZ…&secret=urS…&relay=https://relay.example.com
+ankh-key:bafkreig3y…3ekm?secret=uriZ…&secret=urS…&relay=https://relay.example.com/
 ```
 
 | Part | |

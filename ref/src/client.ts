@@ -1,6 +1,7 @@
 // A client's side of 07 §2, 08 and 09 §7: publishing to a relay, asking it,
 // and following a query, with `fetch` alone, so it runs in browsers and Node.
 
+import { atRelay } from './address.ts';
 import { cidOf, fail, isObject } from './codec.ts';
 import type { Challenge } from './challenge.ts';
 import { queryTarget, type Failure, type PublishBody } from './http.ts';
@@ -89,8 +90,8 @@ export class RelayClient {
   /** What it says of itself (10 §1). */
   async info(o: RelayRequest = {}): Promise<FullInfo> {
     // Another host can't speak for this one, so no redirect is followed.
-    const info = readInfo(await (await this.ask(this.url + INFO_PATH, { headers: { Accept: 'application/json' }, redirect: 'error' }, o)).json());
-    this.found = Promise.resolve(this.url + info.path);
+    const info = readInfo(await (await this.ask(atRelay(this.url, INFO_PATH), { headers: { Accept: 'application/json' }, redirect: 'error' }, o)).json());
+    this.found = Promise.resolve(atRelay(this.url, info.path));
     return info;
   }
 
@@ -98,7 +99,7 @@ export class RelayClient {
   async base({ signal }: RelayRequest = {}): Promise<string> {
     signal?.throwIfAborted();
     const found = (this.found ??= this.info().then(
-      ({ path }) => this.url + path,
+      ({ path }) => atRelay(this.url, path),
       (e) => {
         this.found = undefined;
         throw e;

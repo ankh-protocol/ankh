@@ -73,7 +73,7 @@ indexed:
 { "quote": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
   "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<article>/why-ankh",
              "id": "bafkreiaaa3…a4",
-             "relays": ["https://relay.example.com"] }] }
+             "relays": ["https://relay.example.com/"] }] }
 ```
 
 | Member | Type | Required | Meaning |

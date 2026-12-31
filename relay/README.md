@@ -29,7 +29,7 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 
 | Setting | Flag | Default | |
 | --- | --- | --- | --- |
-| `url` | `--url` | `http://<host>:<port>` | The relay's URL, an origin alone ([07 §1.1](../spec/07-relays.md#11-relay-urls)); auth records must name it. Set it behind a proxy. |
+| `url` | `--url` | `http://<host>:<port>/` | The relay's URL, an origin and `/` ([07 §1.1](../spec/07-relays.md#11-relay-urls)); auth records must name it. Set it behind a proxy. |
 | `path` | `--path` | `""` | Where its endpoints are after that, such as `/ankh` ([07 §1.2](../spec/07-relays.md#12-endpoints)). Beside a website, a proxy sends it that path, and `/.well-known/ankh`. Choose it once, as the URLs of files have it. |
 | `host`, `port` | `--host`, `--port` | `127.0.0.1`, `8787` | |
 | `database` | `--database` | `relay.db` | SQLite file or `:memory:`. Other schema versions are refused. |
@@ -84,7 +84,7 @@ then answers `unsupported` to queries, counts, scheduling and push
 
 ```json
 {
-  "url": "https://files.example.com",
+  "url": "https://files.example.com/",
   "database": "/var/lib/ankh/relay.db",
   "name": "Example Files",
   "publish": [{ "where": { "kind": "bafkreic6n44bdyrchxr5jbcxpucik3wb4tff2g7pm3ptwg4amaxerntney" }, "work": { "hashwx": 8 } }],
@@ -104,7 +104,7 @@ Nostr, so run it beside one that does, and have the proxy tell them apart. Give 
 one its `https` URL, and `nostr`:
 
 ```json
-{ "url": "https://relay.example.com", "nostr": {} }
+{ "url": "https://relay.example.com/", "nostr": {} }
 ```
 
 With [Caddy](https://caddyserver.com), a Nostr relay at port 7777, and this at 8787:

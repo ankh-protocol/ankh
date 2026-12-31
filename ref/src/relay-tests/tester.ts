@@ -7,6 +7,7 @@ import { authHeader, createAuth } from '../auth.ts';
 import type { Challenge } from '../challenge.ts';
 import { b32, canonical, isObject, utf8 } from '../codec.ts';
 import { ERROR_STATUS, queryTarget } from '../http.ts';
+import { atRelay } from '../address.ts';
 import { INFO_PATH, isForFilesAlone, ruleFor, type FullInfo } from '../info.ts';
 import { kindOf, kinds, type Definition } from '../kinds.ts';
 import { publishRequest } from '../publish.ts';
@@ -214,7 +215,7 @@ export class Tester {
   info: FullInfo | undefined;
   /** Its base URL, which the paths of its endpoints come after (07 §1.2). */
   get base(): string {
-    return this.url + (this.info?.path ?? '');
+    return atRelay(this.url, this.info?.path ?? '');
   }
   /** Every answer so far, but for what was in it. */
   readonly seen: Pick<Answer, 'line' | 'status' | 'headers' | 'json' | 'code'>[] = [];
@@ -335,7 +336,7 @@ export class Tester {
       let res: Response;
       let bytes: Uint8Array;
       try {
-        res = await this.fetch((path === INFO_PATH ? this.url : this.base) + path, { method, headers, ...(body === undefined ? {} : { body: body as BodyInit }), cache: 'no-store', credentials: 'omit', redirect: path === INFO_PATH ? 'error' : 'follow', referrerPolicy: 'no-referrer', signal: late });
+        res = await this.fetch(path === INFO_PATH ? atRelay(this.url, path) : this.base + path, { method, headers, ...(body === undefined ? {} : { body: body as BodyInit }), cache: 'no-store', credentials: 'omit', redirect: path === INFO_PATH ? 'error' : 'follow', referrerPolicy: 'no-referrer', signal: late });
         bytes = new Uint8Array(await res.arrayBuffer());
       } catch {
         throw new Fail(`${line} got no answer${late.aborted ? ` in ${TIMEOUT_MS / 1000} s` : ', or one that a web page may not read, for want of CORS headers (07 §1.4)'}.`);

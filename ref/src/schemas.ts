@@ -126,8 +126,8 @@ const VALUES: Record<string, Schema> = {
   'relay-url': {
     title: 'relay URL',
     type: 'string',
-    pattern: '^https?://[^/?#@]+$',
-    description: 'A relay’s URL: an `https` origin in its one form, with nothing after it.',
+    pattern: '^https?://[^/?#@]+/$',
+    description: 'A relay’s URL: an `https` origin and `/`, with nothing after it.',
     at: '07 §1.1',
   },
   path: {

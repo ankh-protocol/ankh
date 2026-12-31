@@ -16,7 +16,7 @@ const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const pem = (k: { export(o: { type: 'pkcs8'; format: 'pem' }): string | Buffer }) => String(k.export({ type: 'pkcs8', format: 'pem' }));
 const claims = (jwt: string) => JSON.parse(Buffer.from(jwt.split('.')[1]!, 'base64url').toString());
-const MESSAGE = { relay: 'https://relay.example.com', identity: 'did:key:uoCQ', queries: ['mentions'] };
+const MESSAGE = { relay: 'https://relay.example.com/', identity: 'did:key:uoCQ', queries: ['mentions'] };
 
 async function start() {
   const apple = { got: [] as { headers: IncomingHttpHeaders; body: string }[], answer: { status: 200, body: '' } };

@@ -530,11 +530,11 @@ chat, a web page, a QR code. It's the URI, or `ankh:` and the DID, with relays t
 find it on:
 
 ```uri
-ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4?relay=https://relay.example.com&relay=https://ankh.example.org
+ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4?relay=https://relay.example.com/&relay=https://ankh.example.org/
 ```
 
 ```uri
-ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com
+ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com/
 ```
 
 - **A link isn't a URI of the record's.** Records MUST hold the URI alone

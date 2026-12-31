@@ -37,7 +37,7 @@ export class Servers {
     });
     await new Promise<void>((done) => s.listen(0, '127.0.0.1', done));
     this.closing.push(() => { s.closeAllConnections(); s.close(); });
-    return `https://localhost:${(s.address() as AddressInfo).port}`;
+    return `https://localhost:${(s.address() as AddressInfo).port}/`;
   }
 
   /** A relay, whose URL leads to the port that `to` says. */

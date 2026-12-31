@@ -9,6 +9,7 @@ import { createServer as createProbe } from 'node:net';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { extname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { relayUrlFrom } from '../../ref/src/address.ts';
 import { createRelay } from '../../relay/src/server.ts';
 import { serveTransport } from '../src/webtransport.ts';
 
@@ -59,7 +60,7 @@ async function startRelay({ relayPort, host, relayUrl, transportUrl }: { relayPo
 
 /** `useRelay` is the URL of a relay to use, in place of one of its own. */
 export async function startDemo({ port = 8790, relayPort = 8791, host = '127.0.0.1', relayUrl = undefined as string | undefined, transportUrl = undefined as string | undefined, useRelay = undefined as string | undefined } = {}) {
-  const relay = useRelay === undefined ? await startRelay({ relayPort, host, relayUrl, transportUrl }) : { url: useRelay, close: async () => {} };
+  const relay = useRelay === undefined ? await startRelay({ relayPort, host, relayUrl, transportUrl }) : { url: relayUrlFrom(useRelay), close: async () => {} };
 
   const server = createServer((req, res) => {
     void (async () => {

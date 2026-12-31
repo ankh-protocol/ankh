@@ -149,9 +149,9 @@ test('the guide\'s key signs standings, takes them away, and signs in to its hom
     assert.equal(signs(allow, letIn), true);
     assert.equal(signs(allow, { kind: DELETION_KIND, body: { addresses: [formatAddress(turnstile.identity, letIn.kind, letIn.slot)] } }), true);
     assert.equal(signs(allow, { kind: K.post, slot: 'x', body: text('x') }), false);
-    assert.equal(signs(allow, signIn('https://relay.example.org')), false);
+    assert.equal(signs(allow, signIn('https://relay.example.org/')), false);
   }
-  assert.deepEqual([alone!, withReports!].map((a) => signs(a, signIn('https://relay.example.com'))), [false, true]);
+  assert.deepEqual([alone!, withReports!].map((a) => signs(a, signIn('https://relay.example.com/'))), [false, true]);
 });
 
 test('a standing in one place says nothing of another, and changes nothing there', () => {

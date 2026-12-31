@@ -18,7 +18,7 @@ const jon = makeIdentity('nobody/jon');
 const eve = makeIdentity('nobody/eve');
 type Who = typeof ivy;
 const NOW = T0 + 1_000_000;
-const RELAYS = ['https://relay.example.com'];
+const RELAYS = ['https://relay.example.com/'];
 const lookup = kinds();
 
 const room = (by: Who, people: Who[], ms = 1, o: { secret?: string; edits?: AnkhRecord; name?: string } = {}) => {

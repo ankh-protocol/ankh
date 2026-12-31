@@ -204,7 +204,7 @@ Urgency: high
 JSON, in UTF-8:
 
 ```json push-message
-{ "relay": "https://relay.example.com", "identity": "did:key:uoCQ1CJy…dKsw",
+{ "relay": "https://relay.example.com/", "identity": "did:key:uoCQ1CJy…dKsw",
   "queries": ["mentions"], "record": { "id": "bafkreiccc3…", … } }
 ```
 

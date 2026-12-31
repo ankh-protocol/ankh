@@ -17,7 +17,7 @@ app ── signed token ──▶ service ── checks it ──▶ the user, l
 
 ## 1. The `auth` record
 
-A whole one, good for any request to `https://api.example.com` for 10
+A whole one, good for any request to `https://api.example.com/` for 10
 minutes:
 
 ```json record
@@ -29,7 +29,7 @@ minutes:
   "published": "2026-12-14T18:09:58.412Z",
   "expires": "2026-12-14T18:19:58.412Z",
   "body": {
-    "url": "https://api.example.com"
+    "url": "https://api.example.com/"
   },
   "sig": "…666 bytes…"
 }
@@ -91,8 +91,8 @@ Authorization: Ankh <token>
 - A token is about 1.7 KB. Services MUST accept headers up to 8 KB.
 
 **It's a bearer token.** Whoever has it can use it until it expires, so a
-client MUST send it only over HTTPS (or to loopback), and only to URLs whose
-origin is its `url`. That goes for redirects too.
+client MUST send it only over HTTPS (or to loopback), and only to URLs of
+the origin in its `url`. That goes for redirects too.
 
 **It's also lasting evidence.** `expires` ends its use, not its signature.
 Whoever keeps a token can show anyone that the identity's key signed in to
@@ -182,7 +182,7 @@ With `request`, a token is good for one request and no other:
 
 ```json auth.body
 {
-  "url": "https://api.example.com",
+  "url": "https://api.example.com/",
   "request": {
     "method": "POST",
     "target": "/transfers?notify=1",
@@ -208,7 +208,7 @@ With `request`, a token is good for one request and no other:
 A service that needs a token, or refuses the one it got, answers `401` with
 
 ```http
-WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.com/ankh"
+WWW-Authenticate: Ankh url="https://api.example.com/", keys="https://api.example.com/ankh"
 ```
 
 | Parameter | Sent | Meaning |
@@ -219,7 +219,7 @@ WWW-Authenticate: Ankh url="https://api.example.com", keys="https://api.example.
 | `error` | when it applies | `key-missing`, `key-revoked` or `key-expired`, as in [07 §1.6](07-relays.md#16-errors) |
 | `key` | with `key-missing` | The record's `key` |
 
-- **A client MUST check that `url` is the origin it sent the request to**
+- **A client MUST check that `url` has the origin it sent the request to**
   before signing. Otherwise a service could get a token for another.
 - On `key-missing`, the client sends the key record to `keys` (§3.1), and the
   request again. On `key-expired`, it does so if it has a later version of the
@@ -314,7 +314,7 @@ else. An app that uploads files can hold one that doesn't delete them:
 
 ```json auth.body
 {
-  "url": "https://files.example.com",
+  "url": "https://files.example.com/",
   "kinds": ["<file-upload>"]
 }
 ```

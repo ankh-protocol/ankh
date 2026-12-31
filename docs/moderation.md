@@ -282,7 +282,7 @@ read them, or to schedule anything, the turnstile signs in to the relay, so its
 key's `allow` needs that too:
 
 ```json signing-key.body.allow
-[{ "kind": "<standing>" }, { "kind": "<deletion>" }, { "kind": "<auth>", "body.url": "https://relay.example.com" }]
+[{ "kind": "<standing>" }, { "kind": "<deletion>" }, { "kind": "<auth>", "body.url": "https://relay.example.com/" }]
 ```
 
 **Moderators** needn't hold a key of the turnstile's. Let them sign in to it as

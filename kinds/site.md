@@ -58,7 +58,7 @@ Its slot says which of its author's sites it is:
 ```json signing-key.body.allow
 [
   { "kind": "<site>", "slot": "blog" },
-  { "kind": "<auth>", "body.url": "https://files.example.com", "body.kinds": { "$only": ["<file-upload>"] } }
+  { "kind": "<auth>", "body.url": "https://files.example.com/", "body.kinds": { "$only": ["<file-upload>"] } }
 ]
 ```
 
@@ -251,7 +251,7 @@ A [link](../spec/02-records.md#53-links) to a site leads to its front page. One 
 another page has it in `path`, with its query and fragment if it has them:
 
 ```uri
-ankh:did:key:uoCQVf6g…tppw/<site>/blog?relay=https://relay.example.com&path=/about
+ankh:did:key:uoCQVf6g…tppw/<site>/blog?relay=https://relay.example.com/&path=/about
 ```
 
 - `path` starts with `/`, and is percent-encoded as any parameter is. A client ignores

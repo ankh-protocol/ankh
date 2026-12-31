@@ -13,7 +13,7 @@ anything else with a URI. Each author reposts a thing once.
   "body": {
     "subject": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4",
     "mentions": ["did:key:uoCQ1CJy…dKsw"],
-    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4", "relays": ["https://relay.example.com"] }]
+    "refs": [{ "uri": "ankh:did:key:uoCQ1CJy…dKsw/<post>/nhtbebcwhozq4", "relays": ["https://relay.example.com/"] }]
   },
   …
 }

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import {
+  atRelay,
   CIPHERTEXT_TYPE,
   concat,
   AUTH_KIND,
@@ -50,14 +51,14 @@ async function start(o: { clock?: { now: number }; database?: string; config?: P
       s.close(() => resolve(port));
     });
   });
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const database = o.database ?? join(dir, `${databases++}.db`);
   const relay = createRelay({ port, url, database, publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, ...o.config }, () => clock.now);
   relay.server.keepAliveTimeout = 0;
   await relay.listen();
   const call = async (method: string, path: string, as?: { identity: string; signer: Signer; kinds?: string[] }, body?: unknown) => {
     const headers: Record<string, string> = as ? { Authorization: authHeader(createAuth({ author: as.identity, signer: as.signer, url, now: clock.now, kinds: as.kinds })) } : {};
-    const res = await fetch(url + path, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const res = await fetch(atRelay(url, path), { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const s = await res.text();
     const answer = s === '' ? undefined : JSON.parse(s);
     assertAnswer(method, path, res.status, res.headers.get('content-type'), answer);
@@ -98,7 +99,7 @@ test('a scheduled record is hidden until its time, then published like any other
     const made = await r.schedule(e, ada);
     assert.equal(made.status, 201);
     assert.deepEqual(made.body, { id: e.id });
-    assert.equal(made.headers.get('location'), `${r.url}/scheduled/${e.id}`);
+    assert.equal(made.headers.get('location'), `${r.url}scheduled/${e.id}`);
     assert.equal(made.headers.get('cache-control'), 'no-store');
     const again = await r.schedule(e, ada);
     assert.equal(again.status, 200);
@@ -116,7 +117,7 @@ test('a scheduled record is hidden until its time, then published like any other
     assert.deepEqual(await r.list(ada), [{ id: e.id, kind: K.post, time: at(START + HOUR) }]);
     assert.deepEqual((await r.call('GET', `/scheduled/${e.id}`, r.as(ada))).body, request);
 
-    const stream = await fetch(r.url + queryTarget('/query', { where: { kind: K.post } }), { headers: { Accept: 'text/event-stream' } });
+    const stream = await fetch(atRelay(r.url, queryTarget('/query', { where: { kind: K.post } })), { headers: { Accept: 'text/event-stream' } });
     const events = stream.body!.pipeThrough(new TextDecoderStream()).getReader();
     assert.match((await events.read()).value!, /event: live/);
 

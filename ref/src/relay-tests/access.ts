@@ -52,7 +52,7 @@ export const tokens: Test[] = [
   ['09 §3', 'Refuses a token for another service, one that’s over, one dated ahead, and what isn’t one', async (t) => {
     queries(t);
     const { ann, ben } = await t.people();
-    const more = [{ url: 'https://example.com' }, { url: `${t.url}/` }, { now: t.now() - 1_200_000 }, { now: t.now() + 1_200_000 }];
+    const more = [{ url: 'https://example.com/' }, { url: `${t.url}x` }, { now: t.now() - 1_200_000 }, { now: t.now() + 1_200_000 }];
     for (const m of more) refused(await mine(t, t.token(ann, m)), 'auth-required');
     // Another kind of record, and one that someone else signed.
     const other = t.entry(ann, 'no token');

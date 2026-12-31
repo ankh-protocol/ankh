@@ -15,7 +15,7 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
   "published": "2026-12-01T09:00:00.000Z",
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
-    "relays": ["https://relay.example.com", "https://ankh.example.org"]
+    "relays": ["https://relay.example.com/", "https://ankh.example.org/"]
   },
   …
 }

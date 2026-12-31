@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import * as zlib from 'node:zlib';
-import { type ErrorBody, CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, INFO_PATH, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, SIGNING_KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
+import { atRelay, type ErrorBody, CIPHERTEXT_TYPE, DEFAULT_RULES, concat, authHeader, INFO_PATH, readInfo, bindRequest, b32, b64u, createNobodyRecord, WRAP_KIND, canonical, createAuth, createKeyRecord, workOf, type Bits, type Challenge, definitionBytes, DELETION_KIND, rawCid, cidFromHash, cidOf, formatAddress, H, SIGNING_KEY_KIND, kindOf, ROOM_KIND, parseAuthToken, percentEncode, PROFILE_KIND, publishRequest, queryTarget, RELAY_OPERATIONS, PROTOCOL_DEFINITIONS, utf8, findMissing, type AnkhRecord, type Definition, type Source, type SplitCount } from '../../ref/src/index.ts';
 import { at, following, K, makeIdentity, record, T0, testKinds, text, type TestIdentity, reacting } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import { loadConfig } from '../src/config.ts';
@@ -35,7 +35,7 @@ async function freePort(): Promise<number> {
 /** A relay on a free port, with a database of its own unless given one, holding the people's keys. It asks no work, unlike one by default. */
 async function start(o: { database?: string; people?: TestIdentity[]; config?: Parameters<typeof createRelay>[0] } = {}) {
   const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const relay = createRelay({ port, url, database: o.database ?? join(dir, `${port}.db`), publish: DEFAULT_RULES, ...o.config, auth: { work: { hashwx: 0 }, ...o.config?.auth } }, () => NOW);
   await relay.listen();
   const r = client(relay, url);
@@ -50,6 +50,7 @@ async function start(o: { database?: string; people?: TestIdentity[]; config?: P
 }
 
 function client(relay: Relay, url: string) {
+  const base = atRelay(url, '');
   // The tests sign in the relay's own process, which can hold its event loop up
   // for longer than it keeps idle connections. It would then close one just as
   // fetch uses it again, so it keeps them until it's closed.
@@ -57,7 +58,7 @@ function client(relay: Relay, url: string) {
   const call = async (path: string, init: RequestInit & { as?: TestIdentity; unchecked?: boolean } = {}) => {
     const headers = new Headers(init.headers);
     if (init.as) headers.set('Authorization', authHeader(createAuth({ author: init.as.identity, signer: init.as.signing(0), url, now: NOW })));
-    const res = await fetch(url + path, { ...init, headers });
+    const res = await fetch(base + path, { ...init, headers });
     const type = res.headers.get('content-type');
     const body = res.status !== 304 && type && /^application\/([\w-]+\+)?json/.test(type) ? await res.json() : await res.text();
     // Against the OpenAPI document, unless the test's relay isn't as the specification says.
@@ -71,6 +72,7 @@ function client(relay: Relay, url: string) {
   return {
     relay,
     url,
+    base,
     call,
     /** Publish a record of a kind the tests use, with the definitions it needs (07 §2). */
     publish: (e: AnkhRecord, as?: TestIdentity) => send(publishRequest(e, testKinds), as),
@@ -115,13 +117,13 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
 test('every answer links to its schema, which the relay serves, and its information document to its OpenAPI one (07 §1.7)', async () => {
   const port = await freePort();
   // Its endpoints are at a path, which the links have too.
-  const url = `http://127.0.0.1:${port}`;
-  const base = `${url}/ankh`;
+  const url = `http://127.0.0.1:${port}/`;
+  const base = `${url}ankh`;
   const relay = createRelay({ port, url, path: '/ankh', database: ':memory:' }, () => NOW);
   await relay.listen();
   try {
     const get = async (path: string, init?: RequestInit) => {
-      const res = await fetch((path === INFO_PATH ? url : base) + path, init);
+      const res = await fetch((path === INFO_PATH ? atRelay(url, path) : base + path), init);
       return { status: res.status, headers: res.headers, body: JSON.parse((await res.text()) || 'null') };
     };
     for (const [path, status, schema] of [
@@ -150,9 +152,9 @@ test('every answer links to its schema, which the relay serves, and its informat
     assert.equal((await get(INFO_PATH, { method: 'HEAD' })).headers.get('link'), info.headers.get('link'));
     const api = await get('/openapi.json');
     assert.deepEqual(api.body.servers, [{ url: base }]);
-    assert.deepEqual(api.body.paths[INFO_PATH].servers, [{ url }]);
+    assert.deepEqual(api.body.paths[INFO_PATH].servers, [{ url: atRelay(url, '') }]);
     // Nothing else of it is outside that path, nor that inside it.
-    for (const at of ['/', '/ankhx', '/query', '/ankh.schema.json', `/ankh${INFO_PATH}`]) assert.equal((await fetch(url + at)).status, 404, at);
+    for (const at of ['/', '/ankhx', '/query', '/ankh.schema.json', `/ankh${INFO_PATH}`]) assert.equal((await fetch(atRelay(url, at))).status, 404, at);
     assert.equal((await fetch(base)).status, 200);
     assert.equal((await get(INFO_PATH, { method: 'POST' })).status, 405);
     assert.ok(api.body.paths['/query']);
@@ -177,12 +179,12 @@ test('publishing: 201 with the record\'s query in Location, 200 for a duplicate,
     assert.equal(created.status, 201);
     assert.deepEqual(created.body, { id: e.id });
     const location = created.headers.get('location')!;
-    assert.equal(location, r.url + queryTarget('/query', { versions: 'all', where: { id: e.id } }));
+    assert.equal(location, r.base + queryTarget('/query', { versions: 'all', where: { id: e.id } }));
     assert.equal((await r.publish(e)).body.duplicate, true);
-    const byId = await r.call(location.slice(r.url.length));
+    const byId = await r.call(location.slice(r.base.length));
     assert.deepEqual(ids(byId.body.records), [e.id]);
     assert.match(byId.headers.get('cache-control')!, /public, max-age=31536000/);
-    const again = await r.call(location.slice(r.url.length), { headers: { 'If-None-Match': byId.headers.get('etag')! } });
+    const again = await r.call(location.slice(r.base.length), { headers: { 'If-None-Match': byId.headers.get('etag')! } });
     assert.equal(again.status, 304);
     const unknown = await r.publish(record(lev, { body: text('who?') }));
     assert.equal(unknown.status, 409);
@@ -234,7 +236,7 @@ test('definitions come with every record, and are served at /files/, cached for 
     assert.match(await refused({ record: ask, definitions: [] }), /definitions lacks/, 'though the relay has it now');
 
     // GET answers the exact bytes the CID names, cached for good.
-    const res = await fetch(`${r.url}/files/${kind}`);
+    const res = await fetch(`${r.base}/files/${kind}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/json');
@@ -246,17 +248,17 @@ test('definitions come with every record, and are served at /files/, cached for 
     assert.equal(cidOf(JSON.parse(new TextDecoder().decode(bytes))), kind);
     assert.equal((await r.call(`/files/${kind}`, { headers: { 'If-None-Match': `"${kind}"` } })).status, 304);
     // As any file: in ranges too, and with a weak ETag if compressed.
-    const part = await fetch(`${r.url}/files/${kind}`, { headers: { Range: 'bytes=2-5', 'Accept-Encoding': 'gzip' } });
+    const part = await fetch(`${r.base}/files/${kind}`, { headers: { Range: 'bytes=2-5', 'Accept-Encoding': 'gzip' } });
     assert.deepEqual([part.status, part.headers.get('content-range'), new Uint8Array(await part.arrayBuffer())], [206, `bytes 2-5/${bytes.length}`, bytes.slice(2, 6)]);
     assert.equal((await r.call(`/files/${kind}`, { headers: { Range: `bytes=${bytes.length}-` } })).status, 416);
     const wide: Definition = { name: 'wide', body: { type: 'object', fields: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`field${i}`, { type: 'string', max: 280 }])) } };
     const biggest = kindOf(wide);
     assert.equal((await r.send({ record: record(kim, { kind: biggest, at: (clock += 1_000), body: {} }), definitions: [wide] })).status, 201);
-    const small = await fetch(`${r.url}/files/${biggest}`, { headers: { 'Accept-Encoding': 'gzip' } });
+    const small = await fetch(`${r.base}/files/${biggest}`, { headers: { 'Accept-Encoding': 'gzip' } });
     assert.deepEqual([small.headers.get('content-encoding'), small.headers.get('etag')], ['gzip', `W/"${biggest}"`]);
     assert.equal(cidOf(await small.json()), biggest);
     // The protocol's own kinds are served too.
-    for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.url}/files/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
+    for (const d of Object.values(PROTOCOL_DEFINITIONS)) assert.deepEqual(new Uint8Array(await (await fetch(`${r.base}/files/${kindOf(d)}`)).arrayBuffer()), definitionBytes(d));
 
     // Nothing in the query string, and nothing after it.
     assert.equal((await r.call(`/files/${kind}.json`)).status, 400);
@@ -418,7 +420,7 @@ test('compressed responses and request bodies', async () => {
     assert.equal(odd.status, 415);
     assert.equal(odd.headers.get('accept-encoding'), 'zstd, br, gzip');
     // fetch asks for compressed responses and decodes them.
-    const raw = await fetch(r.url + queryTarget('/query', { where: { kind: { $exists: true } } }), { headers: { 'Accept-Encoding': 'br' } });
+    const raw = await fetch(r.base + queryTarget('/query', { where: { kind: { $exists: true } } }), { headers: { 'Accept-Encoding': 'br' } });
     assert.equal(raw.headers.get('content-encoding'), 'br');
     assert.ok(((await raw.json()) as { records: unknown[] }).records.length > 0);
   } finally {
@@ -441,7 +443,7 @@ test('authentication: records read only by their readers, answers to authenticat
     const bad = await r.call('/query?' + queryTarget('', q).slice(1), { headers: { Authorization: 'Ankh nope' } });
     assert.equal(bad.status, 401);
     assert.equal(bad.headers.get('www-authenticate'), 'Ankh');
-    const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), url: 'https://elsewhere.example.com', now: NOW }));
+    const elsewhere = authHeader(createAuth({ author: lev.identity, signer: lev.signing(0), url: 'https://elsewhere.example.com/', now: NOW }));
     assert.equal((await r.call(queryTarget('/query', q), { headers: { Authorization: elsewhere } })).status, 401);
   } finally {
     await r.close();
@@ -538,7 +540,7 @@ test('an auth record that lists operations is for those endpoints alone, from th
       await refused();
       assert.ok((await calls[allowed](headers)).status < 300, allowed);
       await refused();
-      const stream = await fetch(r.url + queryTarget('/query', { where }), { headers: { ...headers, Accept: 'text/event-stream' } });
+      const stream = await fetch(r.base + queryTarget('/query', { where }), { headers: { ...headers, Accept: 'text/event-stream' } });
       assert.equal(stream.status, allowed === 'query' ? 200 : 403, `a stream with a token for ${allowed}`);
       await stream.body!.cancel();
     }
@@ -557,7 +559,7 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
     assert.equal(anonymous.headers.get('www-authenticate'), 'Ankh');
     const q = { where: { kind: WRAP_KIND, 'body.to': lev.identity } };
     // The relay doesn't know wraps yet, so it can't tell that they have readers. Once it learns, streams of them that aren't authenticated end (08 §12).
-    const early = events(await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } }), (all) => all.some((e) => e.event === 'closed'));
+    const early = events(await fetch(r.base + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } }), (all) => all.some((e) => e.event === 'closed'));
     assert.equal((await r.publish(wrap, max)).status, 201);
     const seen = await early;
     assert.deepEqual(seen.map((e) => e.event), ['live', 'closed']);
@@ -582,7 +584,7 @@ test('wraps: by nobody, taken only authenticated, read only by whom they\'re for
 test('challenges: work on auth records, a url challenge polled as JSON and finished on its page, more work of each identity made from one address, and idle identities dropped (10 §2, §3)', async () => {
   let now = NOW;
   const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const relay = createRelay(
     { port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: { hashwx: 10 } }, challenges: { perAddress: true, url: true, grant: 3_600, idle: 1_800 } },
     () => now,
@@ -609,8 +611,8 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
     assert.equal(work.type, 'work');
     assert.equal(work.bits, 10);
     assert.equal(page.type, 'url');
-    assert.ok(page.url.startsWith(`${url}/challenges/`));
-    const path = page.url.slice(url.length);
+    assert.ok(page.url.startsWith(`${r.base}/challenges/`));
+    const path = page.url.slice(r.base.length);
     const poll = () => r.call(path, { headers: { Accept: 'application/json' } });
     const pending = await poll();
     assert.deepEqual(pending.body, { status: 'pending', expires: page.expires });
@@ -641,7 +643,7 @@ test('challenges: work on auth records, a url challenge polled as JSON and finis
 test('answers offer another url challenge before what let an identity through ends, to it alone (10 §2)', async () => {
   let now = NOW;
   const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const relay = createRelay({ port, url, database: join(dir, `${port}.db`), publish: DEFAULT_RULES, auth: { work: { hashwx: 0 } }, challenges: { url: true, grant: 3_600, early: 600 } }, () => now);
   await relay.listen();
   const r = client(relay, url);
@@ -656,19 +658,19 @@ test('answers offer another url challenge before what let an identity through en
     const page = await r.call(queryTarget('/query', where), { headers: auth(kim) });
     assert.equal(page.status, 200);
     const offer = offered(page)!;
-    assert.ok(offer.startsWith(`${url}/challenges/`));
+    assert.ok(offer.startsWith(`${r.base}/challenges/`));
     assert.match(page.headers.get('cache-control')!, /private/);
     assert.equal(page.headers.get('access-control-expose-headers'), '*');
     assert.equal(offered(await r.call(queryTarget('/count', where), { headers: auth(kim) })), offer);
-    const stream = await fetch(url + queryTarget('/query', where), { headers: { ...auth(kim), Accept: 'text/event-stream' } });
+    const stream = await fetch(r.base + queryTarget('/query', where), { headers: { ...auth(kim), Accept: 'text/event-stream' } });
     assert.equal(offered(stream), offer);
     await stream.body!.cancel();
     assert.equal(offered(await r.publish(kim.issue(0))), offer, 'published without auth, it is the author who is offered it');
     assert.equal(offered(await r.call(queryTarget('/query', where))), null, 'nobody');
     assert.equal(offered(await r.call(queryTarget('/query', where), { headers: auth(lev) })), null, 'someone else');
     assert.equal(offered(await r.call('/query', { method: 'POST', headers: auth(kim), body: '{' })), null, 'refused');
-    assert.equal((await r.call(offer.slice(url.length), { headers: { Accept: 'application/json' } })).body.status, 'pending');
-    await r.call(offer.slice(url.length), { method: 'POST' });
+    assert.equal((await r.call(offer.slice(r.base.length), { headers: { Accept: 'application/json' } })).body.status, 'pending');
+    await r.call(offer.slice(r.base.length), { method: 'POST' });
     assert.equal(offered(await r.call(queryTarget('/query', where), { headers: auth(kim) })), null);
   } finally {
     await r.close();
@@ -727,12 +729,12 @@ test('subscriptions: a query asked for as a stream, with stored records, live, n
     const qLev = { where: { kind: K.statement, author: lev.identity } };
     const ac = new AbortController();
     const stream = { Accept: 'text/event-stream' };
-    const res = await fetch(r.url + queryTarget('/query', q), { signal: ac.signal, headers: { ...stream, 'Accept-Encoding': 'gzip' } });
+    const res = await fetch(r.base + queryTarget('/query', q), { signal: ac.signal, headers: { ...stream, 'Accept-Encoding': 'gzip' } });
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'text/event-stream');
     assert.equal(res.headers.get('cache-control'), 'no-store');
     assert.match(res.headers.get('vary')!, /\bAccept\b/);
-    const resLev = await fetch(r.url + queryTarget('/query', qLev), { headers: stream });
+    const resLev = await fetch(r.base + queryTarget('/query', qLev), { headers: stream });
     const fromMax = post(max, 'after the follow');
     const flowing = events(res, (all) => all.some((e) => e.event === 'record' && (e.data as AnkhRecord).id === fromMax.id));
     const levFlowing = events(resLev, (all) => all.filter((e) => e.event === 'record').length >= 2);
@@ -760,7 +762,7 @@ test('a stream says what was deleted, and sends each stored record at once thoug
   try {
     const [one, two] = [post(lev, 'one'), post(lev, 'two')];
     for (const e of [one, two]) await r.publish(e);
-    const target = r.url + queryTarget('/query', { where: { kind: K.statement, author: lev.identity } });
+    const target = r.base + queryTarget('/query', { where: { kind: K.statement, author: lev.identity } });
     const flowing = events(await fetch(target, { headers: { Accept: 'text/event-stream' } }), (all) => all.some((e) => e.event === 'gone'));
     await r.publish(record(lev, { kind: DELETION_KIND, body: { ids: [one.id] }, at: (clock += 1_000) }));
     const got = await flowing;
@@ -797,7 +799,7 @@ test('a log is followed in the order it arrived, however its records are dated, 
     const follow = (since: number | undefined) => {
       const where = { kind: K.statement, author: kim.identity, 'meta.bytes': { $gt: 1 }, 'body.topics': { $ne: 'skip' }, ...(since ? { 'meta.seq': { $gt: since } } : {}) };
       const q = { where, sort: { 'meta.seq': 1 }, limit: 3, fields: { id: 1, 'meta.seq': 1 } };
-      return fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
+      return fetch(r.base + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
     };
     // Dated backwards, and stored while the clock stands still.
     const early = [900, 800, 700, 600, 500].map((at, i) => said(kim, at, `early ${i}`));
@@ -831,7 +833,7 @@ test('a subscription to the slots of keys brings their new versions, revocations
   const r = await start();
   try {
     const q = { where: { kind: SIGNING_KEY_KIND, slot: { $in: [kim.issue(0).slot, lev.issue(0).slot].sort() } } };
-    const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
+    const res = await fetch(r.base + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
     const revoked = lev.issue(0, { at: 500, edits: lev.issue(0), revoked: 'compromised' });
     const flowing = events(res, (all) => all.some((e) => (e.data as AnkhRecord).id === revoked.id));
     await new Promise((ok) => setTimeout(ok, 50));
@@ -865,7 +867,7 @@ test('include: a page and a stream with the profiles and keys of their authors (
     const byId = await r.query({ where: { id: first.id }, versions: 'all', include });
     assert.match(byId.headers.get('cache-control')!, /max-age=2,/);
 
-    const res = await fetch(r.url + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
+    const res = await fetch(r.base + queryTarget('/query', q), { headers: { Accept: 'text/event-stream' } });
     const revoked = lev.issue(0, { at: 500, edits: lev.issue(0), revoked: 'compromised' });
     const [fromKim, fromMax, kims] = [post(kim, 'live'), post(max, 'more than it remembers'), profile(kim, 'Kim')];
     // It ends by itself once it has too much to remember, without closed.
@@ -903,7 +905,7 @@ test('a rollback goes on after its answer, and after a restart, and streams hear
   for (const e of deletions) assert.equal(r.relay.store.publish(e).ok, true);
   assert.equal((await r.count({ where: { kind: K.statement } })).body.count, 1);
 
-  const res = await fetch(r.url + queryTarget('/query', { where: { kind: K.statement }, limit: 0 }), { headers: { Accept: 'text/event-stream' } });
+  const res = await fetch(r.base + queryTarget('/query', { where: { kind: K.statement }, limit: 0 }), { headers: { Accept: 'text/event-stream' } });
   const flowing = events(res, (all) => all.filter((e) => e.event === 'record').length === said.length);
   await new Promise((ok) => setTimeout(ok, 50));
   const revoked = (since: number, at: number) => lev.issue(0, { at, edits: lev.issue(0), revoked: 'compromised', since });
@@ -963,11 +965,11 @@ test('a relay beside a Nostr relay says so, and that what is at its URL goes by 
     writeFileSync(file, JSON.stringify({ nostr }));
     return loadConfig(['--config', file], {});
   };
-  for (const wrong of [true, null, 'wss://relay.example.com']) assert.throws(() => load(wrong), /nostr is an object/);
+  for (const wrong of [true, null, 'wss://relay.example.com/']) assert.throws(() => load(wrong), /nostr is an object/);
   const r = await start({ people: [], config: { nostr: load({}).nostr! } });
   try {
     assert.deepEqual(readInfo((await r.call(INFO_PATH)).body).nostr, {});
-    const page = await fetch(r.url);
+    const page = await fetch(r.base);
     assert.equal(page.status, 200);
     assert.equal(page.headers.get('vary'), 'Accept');
   } finally {
@@ -993,7 +995,7 @@ test('a proof of work that the relay can\'t check is sent to nobody (02 §7)', a
   const r = await start();
   try {
     const where = { kind: K.statement };
-    const stream = await fetch(r.url + queryTarget('/query', { where }), { headers: { Accept: 'text/event-stream' } });
+    const stream = await fetch(r.base + queryTarget('/query', { where }), { headers: { Accept: 'text/event-stream' } });
     const seen = events(stream, (all) => all.some((e) => e.event === 'record'));
     const e = post(kim, 'worked on', { work: { hashwx: 7 } });
     assert.equal((await r.publish({ ...e, work: { later: 'proof', hashwx: 7 } })).status, 201);
@@ -1006,7 +1008,7 @@ test('a proof of work that the relay can\'t check is sent to nobody (02 §7)', a
 
 test('by default it asks 8 bits of work, of records and of requests, whatever else auth has; and says so (10 §1)', async () => {
   const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}/`;
   const relay = createRelay({ port, url, database: ':memory:', auth: { read: true } }, () => NOW);
   await relay.listen();
   const r = client(relay, url);

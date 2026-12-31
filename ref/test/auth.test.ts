@@ -12,7 +12,7 @@ const gus = makeIdentity('auth/gus');
 const hal = makeIdentity('auth/hal');
 const LINE = { method: 'GET', target: '/query' };
 const { publish: PUBLISH, query: QUERY } = RELAY_OPERATIONS;
-const RELAY = 'https://relay.example.com';
+const RELAY = 'https://relay.example.com/';
 
 test('an auth record authenticates a request to the relay it names, for its lifetime', () => {
   let now = T0 + 1_000_000;
@@ -22,7 +22,7 @@ test('an auth record authenticates a request to the relay it names, for its life
   assert.equal(checkAuth(undefined, s, RELAY, LINE, QUERY), undefined, 'no header: anonymous');
   assert.deepEqual(checkAuth(header, s, RELAY, LINE, QUERY), { ok: true, author: gus.identity, record: auth });
   assert.ok(checkAuth(header, s, RELAY, { method: 'POST', target: '/records' }, PUBLISH)!.ok, 'any request');
-  const other = checkAuth(header, s, 'https://other.example.com', LINE, QUERY);
+  const other = checkAuth(header, s, 'https://other.example.com/', LINE, QUERY);
   assert.ok(!other!.ok && other!.code === 'auth-required' && /not https:\/\/other/.test(other!.message));
   now += 10 * 60 * 1000;
   const expired = checkAuth(header, s, RELAY, LINE, QUERY);
@@ -82,7 +82,7 @@ test('a token is the whole record, and only of the kind auth (09 §2, §3)', () 
 
 test('any service checks a token with the key records it finds, and one bound to a request for that alone (09 §3, §4)', () => {
   const now = T0 + 1_000_000;
-  const url = 'https://api.example.com';
+  const url = 'https://api.example.com/';
   const body = new TextEncoder().encode('{"amount":5}');
   const auth = createAuth({ author: gus.identity, signer: gus.signing(0), url, now, request: bindRequest('POST', '/transfers', body) });
   const check = (method: string, target: string, keys: unknown[] = [gus.issue(0)]) => checkToken(authHeader(auth), { url, now, request: { method, target }, keyRecords: () => keys })!;
@@ -99,7 +99,7 @@ test('any service checks a token with the key records it finds, and one bound to
 
 test('a token that lists operations is for those alone, and for none a service doesn\'t name (09 §8)', () => {
   const now = T0 + 1_000_000;
-  const url = 'https://files.example.com';
+  const url = 'https://files.example.com/';
   const upload = FILE_OPERATIONS.upload;
   const remove = FILE_OPERATIONS.delete;
   const check = (operation: string | undefined, kinds?: string[], at = now) => {
@@ -119,7 +119,7 @@ test('a token that lists operations is for those alone, and for none a service d
 
 test('a service takes key records itself, revocations among them, and goes by the current version (09 §3.1, §3.2)', () => {
   const now = T0 + 1_000_000;
-  const url = 'https://api.example.com';
+  const url = 'https://api.example.com/';
   const keys = new ServiceKeys(() => now);
   const send = (e: AnkhRecord) => keys.receive(publishRequest(e, (k) => Object.values(ALL_DEFINITIONS).find((d) => kindOf(d) === k))).result;
   const signIn = (n: number) => {
@@ -152,8 +152,8 @@ test('a service takes key records itself, revocations among them, and goes by th
 });
 
 test('what a refusal says, and which URLs a client may send a token to (09 §2, §5)', () => {
-  assert.equal(authenticateHeader({ url: 'https://api.example.com', keys: 'https://api.example.com/ankh', bind: 'request' }), 'Ankh url="https://api.example.com", keys="https://api.example.com/ankh", bind="request"');
-  const url = 'https://example.com';
+  assert.equal(authenticateHeader({ url: 'https://api.example.com/', keys: 'https://api.example.com/ankh', bind: 'request' }), 'Ankh url="https://api.example.com/", keys="https://api.example.com/ankh", bind="request"');
+  const url = 'https://example.com/';
   for (const u of [url, `${url}/x`, `${url}?x`, `${url}:443/`]) assert.ok(isOf(u, url), u);
-  for (const u of ['https://example.com.evil.example/x', 'https://example.com@evil.example', 'https://example.com:8443', 'http://example.com/x', '/x']) assert.ok(!isOf(u, url), u);
+  for (const u of ['https://example.com.evil.example/x', 'https://example.com@evil.example', 'https://example.com:8443/', 'http://example.com/x', '/x']) assert.ok(!isOf(u, url), u);
 });

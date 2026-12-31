@@ -21,7 +21,7 @@ import { Frames } from '../src/frames.ts';
 import { serveTransport } from '../src/webtransport.ts';
 
 const PORT = 8799;
-const url = `http://127.0.0.1:${PORT}`;
+const url = `http://127.0.0.1:${PORT}/`;
 /** Each way, to the relay and from it. */
 const DELAY_MS = 25;
 const SECONDS = 30;

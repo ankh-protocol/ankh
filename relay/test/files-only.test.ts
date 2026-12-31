@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { authHeader, bindRequest, createAuth, FILE_OPERATIONS, HOMES_KIND, INFO_PATH, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, PROFILE_KIND, publishRequest, rawCid, readInfo, standardKinds, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
+import { atRelay, authHeader, bindRequest, createAuth, FILE_OPERATIONS, HOMES_KIND, INFO_PATH, SIGNING_KEY_DEFINITION, SIGNING_KEY_KIND, PROFILE_KIND, publishRequest, rawCid, readInfo, standardKinds, utf8, type AnkhRecord, type KeepState } from '../../ref/src/index.ts';
 import { makeIdentity, record, T0, testKinds, text } from '../../ref/test/helpers.ts';
 import { assertAnswer, assertDescribed, schemaAt } from '../../ref/test/openapi.ts';
 import type { Config } from '../src/config.ts';
@@ -31,8 +31,8 @@ async function freePort(): Promise<number> {
 async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { keys?: boolean; path?: string; publish?: Config['publish'] } = {}) {
   const dir = config.dir ?? mkdtempSync(join(tmpdir(), 'ankh-files-'));
   const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
-  const base = url + (o.path ?? '');
+  const url = `http://127.0.0.1:${port}/`;
+  const base = atRelay(url, o.path ?? '');
   const relay = createRelay({ url, path: o.path ?? '', port, database: join(dir, 'relay.db'), publish: o.publish ?? [{ where: { kind: SIGNING_KEY_KIND } }], auth: { work: { hashwx: 0 } }, files: { ...config, dir } }, () => NOW);
   // As in relay.test.ts: a test signs for longer than idle connections are kept.
   relay.server.keepAliveTimeout = 0;
@@ -50,7 +50,7 @@ async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { key
   /** A request, whose answer must be one the OpenAPI document has. */
   const call = async (method: string, path: string, x: { as?: typeof gus; auth?: string; body?: string | Uint8Array; headers?: Record<string, string> } = {}) => {
     const authorization = x.auth ?? (x.as ? token(x.as) : undefined);
-    const res = await fetch((path === INFO_PATH ? url : base) + path, { method, body: x.body as BodyInit, headers: { ...(authorization ? { Authorization: authorization } : {}), ...x.headers } });
+    const res = await fetch((path === INFO_PATH ? atRelay(url, path) : base + path), { method, body: x.body as BodyInit, headers: { ...(authorization ? { Authorization: authorization } : {}), ...x.headers } });
     const bytes = Buffer.from(await res.arrayBuffer());
     const type = res.headers.get('content-type');
     const json = type === 'application/json' && !(method === 'GET' && path.startsWith('/files/') && res.ok) ? JSON.parse(bytes.toString()) : undefined;
@@ -67,7 +67,7 @@ async function start(t: TestContext, config: Partial<FilesConfig> = {}, o: { key
   };
   const sendKey = (e: AnkhRecord) => call('POST', '/records', { body: JSON.stringify(publishRequest(e, () => SIGNING_KEY_DEFINITION)) });
   if (o.keys !== false) for (const who of [gus, hal]) assert.equal((await sendKey(who.issue(0))).status, 201);
-  return { relay, url, dir, close, token, call, put, keep, sendKey };
+  return { relay, url, base, dir, close, token, call, put, keep, sendKey };
 }
 
 const cidOf = (text: string) => rawCid(utf8(text));
@@ -90,7 +90,7 @@ test('a file is uploaded, and anyone reads it, by its CID (14 §2, §3)', async 
   const text = '<script>alert(1)</script>';
   const made = await s.put(text, { headers: { 'Content-Type': 'Text/HTML; charset=utf-8' } });
   const file = { ...named(text), type: 'application/octet-stream', uploaded: '2025-12-07T00:16:40.000Z' };
-  assert.deepEqual([made.status, made.json, made.headers.get('location')], [201, file, `${s.url}/v1/files/${file.cid}`]);
+  assert.deepEqual([made.status, made.json, made.headers.get('location')], [201, file, `${s.base}/files/${file.cid}`]);
   const again = await s.put(text);
   assert.deepEqual([again.status, again.json, again.headers.get('location')], [200, file, null]);
 
@@ -206,7 +206,7 @@ function pour(url: string, authorization: string, size: number, o: { length: boo
 
 test('files over the limits are refused, before or as they come (14 §3, §7)', async (t) => {
   const s = await start(t, { maxBytes: 16_777_216, quota: 1_000 });
-  const at = `${s.url}/files/${cidOf('big')}`;
+  const at = `${s.base}/files/${cidOf('big')}`;
   for (const length of [true, false]) {
     const r = await pour(at, s.token(), 17_000_000, { length });
     assert.deepEqual([r.status, JSON.parse(r.body).error.code], [413, 'too-large'], `length ${length}`);
@@ -241,7 +241,7 @@ test('tokens: whose, for which operation, and for which request (14 §8)', async
   assert.equal((await s.put('another', { auth: upload })).status, 201);
   assert.deepEqual(error(await s.call('DELETE', path, { auth: upload })), [403, 'restricted']);
   assert.deepEqual(error(await s.call('GET', '/files', { auth: upload })), [403, 'restricted']);
-  assert.deepEqual(error(await s.put(text, { auth: s.token(gus, { url: 'https://files.example.com' }) })), [401, 'auth-required']);
+  assert.deepEqual(error(await s.put(text, { auth: s.token(gus, { url: 'https://files.example.com/' }) })), [401, 'auth-required']);
 
   const bound = (method: string, target: string, body?: string) => s.token(gus, { request: bindRequest(method, target, body === undefined ? undefined : utf8(body)) });
   assert.equal((await s.put('third', { auth: bound('PUT', `/files/${cidOf('third')}`, 'third') })).status, 201);
@@ -352,7 +352,7 @@ test('its answers link to their schemas, which it serves, but the files it gives
   assert.equal(schema.headers.get('content-type'), 'application/schema+json');
   assert.ok(schemaAt(JSON.parse(schema.text), '#/$defs/info')(info.json));
   const api = await s.call('GET', '/openapi.json');
-  assert.deepEqual(api.json.servers, [{ url: `${s.url}/ankh` }]);
+  assert.deepEqual(api.json.servers, [{ url: s.base }]);
   assert.ok(api.json.paths['/files']);
   assert.match((await s.put('{}', { headers: { 'Content-Type': 'application/json' } })).headers.get('link')!, /#\/\$defs\/file>/);
   assert.match((await s.call('GET', '/files', { as: gus })).headers.get('link')!, /#\/\$defs\/file-list>/);

@@ -420,15 +420,15 @@ test('values of each type (03 §5)', () => {
   ok({ type: 'address' }, formatAddress(ann.identity, sha3, 'a b'));
   ok({ type: 'address' }, formatAddress(ann.identity, json, 'a b'));
   ok({ type: 'key' }, `u${b64u.encode(new Uint8Array([0x90, 0x24, ...new Array(1312).fill(1)]))}`);
-  // An absolute URL in its one form: as the URL Standard serializes it, but with no `/` after an origin alone (03 §5.10).
-  for (const v of ['https://relay.example.com', 'https://relay.example.com:8443', 'http://localhost:8080', 'https://example.com/ankh', 'https://example.com/ankh/', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'https://example.com/?b', 'https://a@example.com/', 'wss://example.com', 'web+x://example.com/', 'nostr:npub1xyz', 'acct:heidi@heidi.example', 'urn:isbn:9780141036144', ann.identity]) {
+  // An absolute URL in its one form: as the URL Standard serializes it (03 §5.10).
+  for (const v of ['https://relay.example.com/', 'https://relay.example.com:8443/', 'http://localhost:8080/', 'https://example.com/ankh', 'https://example.com/ankh/', 'mailto:a@example.com', 'https://example.com/a?b=c#d', 'https://example.com/?b', 'https://a@example.com/', 'wss://example.com/', 'web+x://example.com/', 'nostr:npub1xyz', 'acct:heidi@heidi.example', 'urn:isbn:9780141036144', ann.identity]) {
     ok({ type: 'url' }, v);
   }
-  for (const v of ['https://example.com/', 'HTTPS://EXAMPLE.com', 'https://example.com:443/a', 'https://example.com/a/../b', 'https://example.com/a b', 'https://example.com?b', 'https://bücher.example', 'wss://example.com/', ' https://example.com/a']) {
+  for (const v of ['https://example.com', 'HTTPS://EXAMPLE.com/', 'https://example.com:443/a', 'https://example.com/a/../b', 'https://example.com/a b', 'https://example.com?b', 'https://bücher.example/', 'wss://example.com', ' https://example.com/a']) {
     bad({ type: 'url' }, v, /absolute URL, as the URL Standard serializes it/);
   }
   for (const v of ['/relative', 'example.com', 'relay.example.com/ankh', 'https://', 'https://exa mple.com/', '']) bad({ type: 'url' }, v, /absolute URL/);
-  bad({ type: 'url', max: 10 }, 'https://example.com', /at most 10/);
+  bad({ type: 'url', max: 10 }, 'https://example.com/', /at most 10/);
   ok({ type: 'base64url', max: 4 }, 'AQID');
   bad({ type: 'base64url' }, 'AQID==', /base64url/);
   bad({ type: 'base64url' }, 'AQIE+', /base64url/);
@@ -475,11 +475,11 @@ test('unions: objects whose variant says which they are (03 §5.16)', () => {
   const check = (v: unknown, t = u) => err(() => checkValue(t, v, 'v', types));
   assert.equal(check({ variant: 'image', url: 'https://example.com/a.png', alt: 'A' }), 'no error');
   assert.equal(check({ variant: 'poll', options: ['yes', 'no'] }), 'no error');
-  assert.equal(check({ variant: 'link', url: 'https://example.com' }), 'no error');
+  assert.equal(check({ variant: 'link', url: 'https://example.com/' }), 'no error');
   assert.match(check({ variant: 'poll', options: ['yes'] }), /v\.options: must have at least 2 elements/);
-  assert.match(check({ variant: 'poll', options: ['a', 'b'], url: 'https://example.com' }), /unknown member url/);
+  assert.match(check({ variant: 'poll', options: ['a', 'b'], url: 'https://example.com/' }), /unknown member url/);
   assert.match(check({ variant: 'image' }), /missing url/);
-  assert.match(check({ url: 'https://example.com' }), /missing variant, which names what it is/);
+  assert.match(check({ url: 'https://example.com/' }), /missing variant, which names what it is/);
   assert.match(check({ variant: 1 }), /missing variant/);
   assert.match(check({ variant: 'audio', url: 'https://example.com/a.mp3' }), /variant must be one of "image", "poll", "link"/);
   assert.match(check('image'), /must be an object/);
