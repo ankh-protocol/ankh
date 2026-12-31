@@ -23,6 +23,9 @@ This is one of [the protocol's own kinds](README.md#core). The rules are in
 
 - **The slot is `""`**, so each identity has one.
 - **Each home holds everything**, so readers need only one of them.
+- **They get what those the user follows publish**, if they say so in `follows`
+  ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)), so a feed can come from
+  one of them.
 - **It isn't a list of the relays an app reads from.** Those are the app's own setting, and
   aren't published.
 

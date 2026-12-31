@@ -75,7 +75,8 @@ says where its endpoints are, what else it does, and what it asks. All but `path
   describes it. Nothing in [07 §5](07-relays.md#5-what-every-relay-supports)
   has one, so clients never check for that. `files` is one,
   which says that the relay stores files, and which
-  ([14 §7](14-files.md#7-what-it-says-of-itself)). `nostr` says that it's a
+  ([14 §7](14-files.md#7-what-it-says-of-itself)). `follows` says that it gets what those
+  whom its users follow publish ([11 §4.1](11-homes.md#41-what-a-home-gets-for-its-users)). `nostr` says that it's a
   Nostr relay too, at the same host
   ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)).
 - **What a relay is for is in `publish` and `files`**, and there's no other member for it:
@@ -121,6 +122,8 @@ beforehand, and goes by the relay's answer.
   other members still apply. To bound it, a relay counts them against whoever
   published the first, or limits how much it takes at one value, by refusing
   with `rate-limited`.
+- What a relay got by itself, for its users, it takes and keeps by other terms
+  ([11 §4.1](11-homes.md#41-what-a-home-gets-for-its-users)).
 - After `keep`, the relay may drop a record. That deletes nothing: it's taken
   again if someone publishes it. An address goes with all its versions, by the
   rule of its current one, counting from when the last of them arrived, and with
@@ -241,7 +244,8 @@ the user, whether or not they have an identity.
   network address.
 - A relay MAY drop the key records of an identity that has no other records
   there but `homes`, nothing scheduled
-  ([07 §7](07-relays.md#7-scheduled-records)), no files ([14 §1](14-files.md#1-relays-that-store-files))
+  ([07 §7](07-relays.md#7-scheduled-records)), no files ([14 §1](14-files.md#1-relays-that-store-files)),
+  no user there who follows it
   and no registration for push
   notifications ([13 §1](13-push.md#1-registrations)), once unused, unless one
   revokes a key: whoever has the key could then publish an older version. The identity gets `key-missing` and publishes it

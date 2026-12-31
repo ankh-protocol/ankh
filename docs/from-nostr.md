@@ -140,7 +140,7 @@ Named by their definition's hash: no registry
 | `1111` | `comment` ([Comment](../kinds/comment.md)) | random |
 | `1984` | `report` ([Report](../kinds/report.md)), which only its author, those it's to and their relay see. Its type is the `reason`: `nudity` as `unlabeled`, `profanity` as `hate` or `harassment`, and the rest the same. Public ones aren't carried over: they were to everyone | random |
 | `10000` | its `p` and `e` tags, each a `mute` ([Mute](../kinds/mute.md)), which only its author and their relays see; its `word` and `t` tags go nowhere. Its encrypted items become the same, so a relay then sees whom they mute: ask first | random |
-| `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses | `""` |
+| `10002`, `10050` | `homes` ([11](../spec/11-homes.md)): at most three relays, each with everything, for both reading and reaching someone. A long list can't be carried over: its owner chooses. No app connects to the relays of all whom someone follows, as with the outbox model: one's homes do that ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)) | `""` |
 | `22242`, `27235` | `auth` ([09](../spec/09-authentication.md)) | regular |
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([14 §8](../spec/14-files.md#8-who-may-upload)) | regular |
 | `24133`, `23194`, `23195` | `connection-message` ([Connection message](../kinds/connection-message.md)) | regular |

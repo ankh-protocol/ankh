@@ -31,11 +31,12 @@ In this guide, `<me>` stands for the user's identity.
 
 | To | Do |
 | --- | --- |
-| Show a feed from the relays the app uses | §1 to §4 |
+| Show a feed from one of the user's homes, which gets it for them ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)) | One query, and what §4 says of streams |
+| Show a feed from several relays | §1 to §4 |
 | Show one person's records | Ask one of their homes, and the next if it's slow: each has everything ([11 §4](../spec/11-homes.md#4-reading)) |
 | Show how many reactions something has | Show the largest count ([08 §11](../spec/08-queries.md#11-counts)) |
 | Keep a copy on a device, or of a device on a relay | §5 |
-| Run a relay that has what others have | §6 |
+| Run a relay that has what others have, or what its users follow | §6 |
 | Use less data, with a relay you trust | §7 |
 
 ## 1. Be ready before the user is
@@ -422,6 +423,34 @@ what's recent more often. For example:
   A relay's first split of everything reads the id of every record it has.
 - **Never connect to private addresses**, if the other relay's URL came from a record
   ([11 §6](../spec/11-homes.md#6-security-considerations)).
+
+### For a relay's users
+
+A home gets what those its users follow publish
+([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). It's following as above, of
+authors, at many relays:
+
+```json query
+{ "where": { "author": { "$in": ["did:key:uoCQ1CJy…dKsw", "did:key:uoCQVf6g…tppw"] }, "meta.seq": { "$gt": 1797271800000000 } },
+  "sort": { "meta.seq": 1 }, "limit": 500, "fields": { "meta.seq": 1 } }
+```
+
+- **One stream for all who are followed at a relay**, up to 1,000 authors. Ask for whole
+  records, as each author is followed at one relay, so nearly all are new.
+- **Put new authors in a second, small stream.** It has to be opened again for each, and naming
+  1,000 authors again is some 100 KB.
+- **For someone new, compare** what they have from the last 30 days, and what has an empty slot,
+  while the stream is open already. It's one comparison for up to 1,000 of them.
+- **Come back soon after a relay does.** It stored nothing while it was down, so whoever resumes
+  at once has missed nothing, and it has little to look through. Those who wait have
+  missed what came meanwhile.
+- **Over 1,000 authors for each subscription the relay allows**, follow everything there, and
+  leave out what isn't wanted before checking it.
+
+**A relay that many follow** keeps its streams by the authors they name. A record is then
+checked only against those it's for, and not against thousands. To resume a stream of many authors,
+pass over all that arrived since, if that isn't much, rather than look up what each author
+published.
 
 ## 7. When you trust a relay
 

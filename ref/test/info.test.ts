@@ -46,6 +46,19 @@ test('what a document doesn\'t define is ignored, at any depth; what it defines 
   for (const x of bad) assert.throws(() => readInfo(isObject(x) ? { path: '', ...x } : x), { code: 'invalid' }, JSON.stringify(x));
 });
 
+test('whom a relay follows for its users is found by subqueries, whose author is each of them (11 §4.1)', () => {
+  const by = [{ $from: { kind: K.follow }, $select: 'body.subject' }];
+  const follows = (x: unknown) => () => readInfo({ path: '', follows: x });
+  for (const good of [{ by }, { by, max: 1, keep: 30, restricted: true }, { by: [...by, ...by], keep: 'forever', soon: 1 }]) assert.deepEqual(follows(good)().follows, good);
+  const $from = { kind: K.follow };
+  for (const bad of [
+    true, {}, { by: [] }, { by: by[0] }, { by: [{ $from }] }, { by: [{ $select: 'body.subject' }] }, { by: [{ ...by[0], more: 1 }] },
+    { by: [{ $from: { ...$from, author: ann.identity }, $select: 'body.subject' }] }, { by: [{ $from: { kind: {} }, $select: 'body.subject' }] },
+    { by, max: 0 }, { by, keep: 0 }, { by, keep: 'always' }, { by, restricted: 1 },
+  ])
+    assert.throws(follows(bad), /invalid:/, JSON.stringify(bad));
+});
+
 test('a path is empty, or of segments that no URL resolves, so what\'s after it stays at the relay\'s host (07 §1.2)', () => {
   for (const path of ['', '/ankh', '/a/b-c_d.e~f', '/.x', '/...']) assert.equal(readInfo({ path }).path, path);
   for (const path of [undefined, null, '/', '/ankh/', 'ankh', '//evil.example', '.evil.example', '@evil.example', ':8443', '/..', '/a/../b', '/.', '/a b', '/%2e', '/a?b', '/a#b', '/a\\b', 'https://evil.example', '/a\n']) assert.throws(() => readInfo({ path }), { code: 'invalid' }, String(path));

@@ -201,7 +201,12 @@ class Line {
       await this.keep();
       for (const m of messages) take(m, e);
     };
-    for (const r of this.relays) void this.follow(r, (e) => (before = before.then(() => hear(e)).catch(() => {})), signal);
+    for (const r of this.relays) {
+      const take = (e: AnkhRecord): void => {
+        before = before.then(() => hear(e)).catch(() => {});
+      };
+      void this.follow(r, take, signal);
+    }
   }
 
   private async follow(relay: RelayClient, take: (e: AnkhRecord) => void, signal: AbortSignal): Promise<void> {

@@ -41,6 +41,7 @@ Flags, env (`ANKH_RELAY_PORT`, …) or `--config <file.json>`, over
 | `challenges` | | all off | What it asks beyond the `work` in `auth` and `publish` ([10 §2](../spec/10-policy.md#2-challenges), [10 §3](../spec/10-policy.md#3-identities-for-one-relay)): `newIdentity`, bits more than its rule of a key record of an identity it doesn't know; `perAddress`, a bit more for each identity made from one address in the last hour; `url`, a page at `/challenges/` to finish instead of the work, asking only that a button be pressed (a stand-in for a captcha or a payment), open `urlLifetime` seconds and letting its identity through for `grant`, in the last `early` seconds of which, at most half, answers offer another in `Ankh-Challenge` (`0`: never); `idle`, seconds after which an identity with nothing but key records here, unused, is dropped (`0`: never); `busy`, requests at once that make it busy, so each minute it was, every work challenge asks a bit more, up to `maxSurcharge`, and each minute it wasn't, a bit less ([10 §4](../spec/10-policy.md#4-work-under-load); `0`: never). Behind a proxy, every request comes from the proxy's address. |
 | `push` | | `{ "loopback": false }` | With `loopback`, it pushes ([13](../spec/13-push.md)) to private addresses, and over `http`, for trying it out. |
 | `files` | | on, for whoever may publish | What files it takes ([Files](#files)). `false`: none, and it has only definitions. |
+| `follows` | | `false` | Whether it gets what those whom its users follow publish, from their homes ([Follows](#follows)). |
 | `nostr` | | none | `{}` if there's a Nostr relay at the same host ([Beside a Nostr relay](#beside-a-nostr-relay)), for its information document. |
 | `purgeInterval` | | `60` | Seconds between purges of expired records. |
 | `heartbeat` | | `30` | Seconds a stream is idle before a comment ([08 §10](../spec/08-queries.md#10-subscriptions)). |
@@ -94,6 +95,28 @@ then answers `unsupported` to queries, counts, scheduling and push
 To drop a file for good, whoever keeps it, and take it from nobody again, run it
 with the same configuration and `--block <cid>`. The relay may be running
 meanwhile. Caches in front of it have to be cleared too.
+
+### Follows
+
+With `"follows": {}`, it gets what those whom its users follow publish, from their homes, so
+that a user's feed is all here ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)).
+Its settings:
+
+| Setting | Meaning | If absent |
+| --- | --- | --- |
+| `by` | Whom a user follows, as in its information document | those of `follow` records |
+| `max` | The most people followed for one user | 2,000 |
+| `keep` | Days copies are kept, or `"forever"` | 30 |
+| `identities` | The users it does so for | those in the `authors` of any rule of `publish`, or whoever names it as a home if none has them |
+| `loopback` | Follows relays on this machine and private networks too, and over `http`. Only for trying it out | `false` |
+| `retry` | Milliseconds before a home that failed is asked again, twice as many each time after | 1,000 |
+
+**It's off by default**, as anyone may publish by default, and so name it as a home and
+have it get what thousands of people publish. On a relay for people you know, turn it on:
+someone who follows a hundred people or so has it take in a few megabytes a day, and
+whoever else follows the same people adds nothing.
+
+It asks other relays without signing in, so it can't follow those at a home that has `auth.read`.
 
 ### Beside a Nostr relay
 
@@ -182,6 +205,15 @@ proxy answer with a file of your own, before `handle @nostr`:
   it, by its author, kind and slot.
 - **Subscriptions:** SSE, each checked for every record as it's stored. Its
   subqueries are resolved again only if what they found may have changed.
+- **Streams by author:** one whose filter names authors, and has no subqueries or includes, is
+  looked at only for their records, so thousands of other relays' cost little.
+- **In order of arrival,** a query for many authors passes over all that arrived since, until that
+  is a hundred times as many as they are. Then it reads what each published.
+- **Follows** ([`src/follows.ts`](src/follows.ts)): each author at one of their homes, at random, in
+  streams of up to 1,000. Records are taken one at a time, with requests answered in
+  between, and a stream isn't read on before its last record is taken. How far each got is
+  saved every ten minutes and as the relay stops. After five failures in a row, a home's authors are
+  followed at another. Copies are in a table that says so, and swept hourly.
 - **Scheduled records** ([07 §7](../spec/07-relays.md#7-scheduled-records),
   [`src/schedule.ts`](src/schedule.ts)) are in a table of their own, which
   queries never read. A timer is set for the next one due, and what came due

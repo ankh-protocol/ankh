@@ -206,7 +206,7 @@ test('a big log is read in order of arrival from any point, past what a small se
     assert.deepEqual(sql.put(e), { ok: true });
     took.push(e.id);
   }
-  for (const where of [{ kind: K.statement, 'body.topics': 'log' }, {}]) {
+  for (const where of [{ kind: K.statement, 'body.topics': 'log' }, { author: { $in: people.map((p) => p.identity) } }, {}]) {
     for (const [dir, from] of [[1, '$gt'], [-1, '$lt']] as const) {
       const q = { where: { ...where, 'meta.seq': { [from]: NOW * 1_000 + 1_200 } }, sort: { 'meta.seq': dir }, limit: 60 };
       const seen: string[] = [];

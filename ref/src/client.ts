@@ -6,9 +6,10 @@ import { cidOf, fail, isObject } from './codec.ts';
 import type { Challenge } from './challenge.ts';
 import { queryTarget, type Failure, type PublishBody } from './http.ts';
 import { INFO_PATH, readInfo, ruleFor, type FullInfo } from './info.ts';
-import type { KindLookup } from './kinds.ts';
+import { definitionFromBytes, type Definition, type KindLookup } from './kinds.ts';
 import { publishRequest } from './publish.ts';
 import type { AnkhRecord } from './record.ts';
+import type { Scope, SplitCount } from './sync.ts';
 import { leastWork, mostWork, type Bits } from './work.ts';
 
 /** What a relay refused a request with (07 §1.6), or `unavailable` if it gave no answer. */
@@ -18,6 +19,8 @@ export class RelayError extends Error {
   readonly challenges: Challenge[];
   /** With `conflict`: the version that is current (07 §2.1). */
   readonly current?: string;
+  /** In how many seconds to ask again, if it said so. */
+  retryAfter?: number;
   constructor(relay: string, error: Omit<Failure, 'code'> & { code: string }) {
     super(error.message ?? error.code);
     this.relay = relay;
@@ -55,6 +58,8 @@ export const MAX_WORK: Bits = { hashwx: 24 };
 
 /** The longest request target with a query in it (08 §1). */
 const MAX_TARGET = 8_000;
+/** The longest message of a stream that a client waits for the end of. */
+const MAX_MESSAGE = 16_777_216;
 
 /** A relay, by its URL (07 §1.1). What it says of itself is fetched before all else, as only that says where its endpoints are (07 §1.2). */
 export class RelayClient {
@@ -84,7 +89,10 @@ export class RelayClient {
     const body: unknown = await res.json().catch(() => undefined);
     // Not an answer of the relay's, so its endpoints may have moved.
     if (res.status === 404 && !(isObject(body) && isObject(body.error))) this.found = undefined;
-    throw RelayError.from(this.url, body, `${this.url} answered ${res.status}`);
+    const error = RelayError.from(this.url, body, `${this.url} answered ${res.status}`);
+    const wait = Number(res.headers.get('Retry-After') ?? NaN);
+    if (wait >= 0) error.retryAfter = wait;
+    throw error;
   }
 
   /** What it says of itself (10 §1). */
@@ -118,30 +126,51 @@ export class RelayClient {
     return (await res.json()) as PublishBody;
   }
 
+  /** Asks for a query's answer, or a stream of it, with it in the URL if it fits there (08 §1). */
+  private async send(path: string, query: unknown, accept: string, o: RelayRequest): Promise<Response> {
+    const target = queryTarget(path, query);
+    const headers = { Accept: accept };
+    if (target.length <= MAX_TARGET) return this.request(target, { headers, cache: 'no-store' }, o);
+    return this.request(path, { method: 'POST', body: JSON.stringify(query), headers: { ...headers, 'Content-Type': 'application/json' }, cache: 'no-store' }, o);
+  }
+
   /** The first page of what a query finds (08). Whoever uses the records validates them (02 §8). */
   async query(query: unknown, o: RelayRequest = {}): Promise<AnkhRecord[]> {
     return (await this.page(query, o)).records;
   }
 
   /** The same, with what its `include` finds (08 §9). */
-  async page(query: unknown, o: RelayRequest = {}): Promise<{ records: AnkhRecord[]; included: AnkhRecord[] }> {
-    const target = queryTarget('/query', query);
-    const headers = { Accept: 'application/json' };
-    const res = await (target.length <= MAX_TARGET
-      ? this.request(target, { headers, cache: 'no-store' }, o)
-      : this.request('/query', { method: 'POST', body: JSON.stringify(query), headers: { ...headers, 'Content-Type': 'application/json' }, cache: 'no-store' }, o));
+  async page(query: unknown, o: RelayRequest & { after?: string } = {}): Promise<{ records: AnkhRecord[]; included: AnkhRecord[]; next?: string }> {
+    const path = '/query';
+    const res = await (o.after === undefined
+      ? this.send(path, query, 'application/json', o)
+      : this.request(`${path}?after=${o.after}`, { method: 'POST', body: JSON.stringify(query), headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, cache: 'no-store' }, o));
     const body: unknown = await res.json();
     if (!isObject(body) || !Array.isArray(body.records)) return fail('failed', `${this.url} answered with no records`);
-    return { records: body.records as AnkhRecord[], included: Array.isArray(body.included) ? (body.included as AnkhRecord[]) : [] };
+    return { records: body.records as AnkhRecord[], included: Array.isArray(body.included) ? (body.included as AnkhRecord[]) : [], ...(typeof body.next === 'string' ? { next: body.next } : {}) };
+  }
+
+  /** What a query matches in ranges of time, each with a fingerprint (08 §11.1): with `page`, what `findMissing` asks. */
+  async split(query: Scope & { split: number }, o: RelayRequest = {}): Promise<SplitCount> {
+    const body: unknown = await (await this.send('/count', query, 'application/json', o)).json();
+    if (!isObject(body) || !Array.isArray(body.ranges)) return fail('failed', `${this.url} answered with no ranges`);
+    return body as unknown as SplitCount;
+  }
+
+  /** The definition of a kind (07 §4.1), checked against the kind. */
+  async definition(kind: string, o: RelayRequest = {}): Promise<Definition> {
+    const res = await this.request(`/files/${kind}`, { headers: { Accept: 'application/json' } }, o);
+    return definitionFromBytes(kind, new Uint8Array(await res.arrayBuffer()));
   }
 
   /**
-   * Follows a query (08 §10): `take` gets each record, stored and new. It
+   * Follows a query (08 §10): `take` gets each record, stored and new, and the
+   * next once it's done with that, so a relay sends no faster than it can. It
    * resolves when the stream ends, which is no reason not to open it again,
    * and throws what the relay ended it with.
    */
-  async follow(query: unknown, take: (record: AnkhRecord) => void, o: RelayRequest & { live?: () => void } = {}): Promise<void> {
-    const res = await this.request(queryTarget('/query', query), { headers: { Accept: 'text/event-stream' }, cache: 'no-store' }, o);
+  async follow(query: unknown, take: (record: AnkhRecord) => void | Promise<void>, o: RelayRequest & { live?: () => void } = {}): Promise<void> {
+    const res = await this.send('/query', query, 'text/event-stream', o);
     const reader = res.body!.pipeThrough(new TextDecoderStream() as unknown as ReadableWritablePair<string, Uint8Array>).getReader();
     let text = '';
     for (;;) {
@@ -160,9 +189,13 @@ export class RelayClient {
         text = text.slice(end + 2);
         const field = (name: string) => lines.filter((l) => l.startsWith(`${name}:`)).map((l) => l.slice(name.length + 1).replace(/^ /, '')).join('\n');
         const event = field('event');
-        if (event === 'record') take(JSON.parse(field('data')) as AnkhRecord);
+        if (event === 'record') await take(JSON.parse(field('data')) as AnkhRecord);
         else if (event === 'live') o.live?.();
         else if (event === 'closed') throw RelayError.from(this.url, JSON.parse(field('data')), `${this.url} ended the subscription`);
+      }
+      if (text.length > MAX_MESSAGE) {
+        await reader.cancel();
+        fail('failed', `${this.url} sent a message without an end`);
       }
     }
   }

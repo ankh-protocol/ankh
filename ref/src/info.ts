@@ -4,7 +4,7 @@
 
 import { fail, isObject } from './codec.ts';
 import { DELETION_KIND, ERASURE_KIND, HOMES_KIND, SIGNING_KEY_KIND, type Definition } from './kinds.ts';
-import { checkRecordFilter, matchesRecord, type Filter, type OwnMeta, type QueryLimits } from './query.ts';
+import { checkRecordFilter, matchesRecord, type Filter, type OwnMeta, type QueryLimits, type Subquery } from './query.ts';
 import { revocationOf, type AnkhRecord } from './record.ts';
 import { checkFilesInfo, type FilesInfo } from './uploads.ts';
 import { isWorkName, type Bits } from './work.ts';
@@ -55,6 +55,18 @@ export interface RelayLimits extends QueryLimits {
   maxPushBytes: number;
 }
 
+/** Whose records a home gets for its users, and how long it keeps them (11 §4.1). */
+export interface FollowsInfo {
+  /** Whom a user follows: what these find with the user as `author` in their `$from`. */
+  by: Subquery[];
+  /** The most people it follows for one user: no limit if absent. */
+  max?: number;
+  /** Days it keeps copies: `"forever"` if absent. */
+  keep?: Days;
+  /** Only for users it lets in. */
+  restricted?: boolean;
+}
+
 /** The least a relay's limits may be, and what they are if it doesn't say (10 §1.2). */
 export const LIMIT_FLOORS: Readonly<RelayLimits> = {
   maxDefinitionBytes: 65_536,
@@ -97,6 +109,8 @@ export interface RelayInfo {
   accept?: Partial<Record<(typeof ACCEPTS)[number], string[]>>;
   /** What files it takes, if it stores any (14 §7). */
   files?: FilesInfo;
+  /** Whose records it gets from their homes for its users, if it does (11 §4.1). */
+  follows?: FollowsInfo;
   /** It's on Nostr too, at the same host (07 §5.2). */
   nostr?: Record<string, unknown>;
 }
@@ -124,6 +138,21 @@ export function checkOwnMeta(meta: unknown): void {
     if ('sort' in f && typeof f.sort !== 'boolean') fail('invalid', `meta: ${name}: sort is true or false`);
     if (f.sort === true && f.type === 'boolean') fail('invalid', `meta: ${name}: nothing is sorted true or false`);
   }
+}
+
+/** Validate what a relay says of whom it follows (11 §4.1). Members it doesn't know are ignored. `known` is as in `checkRules`. Throws `invalid:`. */
+export function checkFollowsInfo(x: unknown, known = false): FollowsInfo {
+  if (!isObject(x)) fail('invalid', 'follows is an object');
+  if (!Array.isArray(x.by) || x.by.length === 0) fail('invalid', 'follows: by is an array of at least one subquery');
+  for (const s of x.by) {
+    if (!isObject(s) || typeof s.$select !== 'string' || Object.keys(s).some((k) => k !== '$from' && k !== '$select')) fail('invalid', 'follows: by has subqueries, of $from and $select');
+    if (isObject(s.$from) && 'author' in s.$from) fail('invalid', 'follows: the author in $from is the user');
+    checkRecordFilter(s.$from, known);
+  }
+  if ('max' in x && !(isCount(x.max) && x.max > 0)) fail('invalid', 'follows: max is a number of people');
+  if ('keep' in x && !isDays(x.keep)) fail('invalid', 'follows: keep is a number of days, or "forever"');
+  if ('restricted' in x && typeof x.restricted !== 'boolean') fail('invalid', 'follows: restricted is true or false');
+  return x as unknown as FollowsInfo;
 }
 
 /** Validate a relay's rules (10 §1.1). Members it doesn't know are ignored. With `known`, as for a relay's own, filters with anything this version doesn't know are `unsupported:`. Throws `invalid:`. */
@@ -161,6 +190,7 @@ export function readInfo(x: unknown): FullInfo {
   for (const m of ACCEPTS) if (m in accept && !isStrings(accept[m])) fail('invalid', `accept: ${m} is an array of strings`);
   if ('meta' in x) checkOwnMeta(x.meta);
   if ('files' in x) checkFilesInfo(x.files);
+  if ('follows' in x) checkFollowsInfo(x.follows);
   if ('nostr' in x && !isObject(x.nostr)) fail('invalid', 'nostr is an object');
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }

@@ -23,7 +23,8 @@ identity ── issues ──▶ signing key ── signs ──▶ record ─�
 - **A relay** stores records, files or both. It takes them and answers queries over HTTP. It follows each
   kind's definition, even of kinds it has never seen before
   ([07](07-relays.md), [08](08-queries.md)). Everyone names a few relays as
-  their homes, where all they publish is found ([11](11-homes.md)). Records name
+  their homes, where all they publish is found, and what those they follow
+  publish too ([11](11-homes.md)). Records name
   pictures and other files by their hashes, so those can be on any relay
   ([14](14-files.md)).
 - **An app** shows records and makes new ones. It checks them itself, so it

@@ -1,8 +1,10 @@
 // What a relay is told: where it listens, where it keeps records and files, its limits (10 §1.2), which records it takes (10 §1.1) and what it challenges (10 §2).
 
 import { readFileSync } from 'node:fs';
-import { checkRules, DEFAULT_LIMITS, knowsWork, LIMIT_FLOORS, readInfo, WORK_ALGORITHMS, type Bits, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
+import { checkFollowsInfo, checkRules, DEFAULT_LIMITS, knowsWork, LIMIT_FLOORS, readInfo, WORK_ALGORITHMS, type Bits, type RelayLimits, type StoreAuth, type StoreRule } from '../../ref/src/index.ts';
+import { relayUrl } from './addresses.ts';
 import { FILES_DEFAULTS, type FilesConfig } from './files.ts';
+import { FOLLOWS_DEFAULTS, followsInfo, type FollowsConfig } from './follows.ts';
 
 /** What it asks of requests (10 §1): with `read`, reads need authentication. */
 export interface Auth extends StoreAuth {
@@ -37,6 +39,8 @@ export interface Config {
   push: Push;
   /** What files it takes (14), over `filesOf`'s defaults. `false`: it stores none, and has only definitions. */
   files: Partial<FilesConfig> | false;
+  /** That it gets what those whom its users follow publish, from their homes (11 §4.1), over `followsOf`'s defaults. `false`: it doesn't. */
+  follows: Partial<FollowsConfig> | false;
   /** That a Nostr relay is at the same host (07 §5.2), for its information document. This isn't one: a proxy sends it what's for Nostr. */
   nostr?: Record<string, unknown>;
   /** Seconds between purges of expired records, and between looks at what waits to be pushed again (13 §3). */
@@ -106,6 +110,7 @@ export const DEFAULTS: Config = {
   challenges: { newIdentity: 0, perAddress: false, url: false, urlLifetime: 600, grant: 86_400, early: 3_600, idle: 0, busy: 0, maxSurcharge: 8 },
   push: { loopback: false },
   files: {},
+  follows: false,
   purgeInterval: 60,
   heartbeat: 30,
 };
@@ -119,15 +124,18 @@ export function filesOf(c: Pick<Config, 'files' | 'database' | 'publish'>): File
   if (c.files === false) return undefined;
   const dir = c.files.dir ?? (c.database === ':memory:' ? undefined : `${c.database}-files`);
   if (dir === undefined) return undefined;
-  const lists = c.publish.flatMap((r) => (r.authors ? [r.authors] : []));
-  return { ...FILES_DEFAULTS, ...(lists.length > 0 ? { identities: [...new Set(lists.flat())] } : {}), ...c.files, dir };
+  return { ...FILES_DEFAULTS, ...letIn(c), ...c.files, dir };
 }
 
-/** A relay's URL in its one form (07 §1.1). */
-export function relayUrl(s: string): string {
-  const { origin, href } = new URL(s);
-  if (href !== `${origin}/`) throw new Error(`a relay's URL ends with its host, and where its endpoints are is its path: ${s}`);
-  return href;
+/** Those let in, if any of its rules has `authors`: whoever is in one. */
+function letIn(c: Pick<Config, 'publish'>): { identities?: string[] } {
+  const lists = c.publish.flatMap((r) => (r.authors ? [r.authors] : []));
+  return lists.length > 0 ? { identities: [...new Set(lists.flat())] } : {};
+}
+
+/** Whose follows a relay follows, or undefined if nobody's: unless told whose, those of whoever may publish. */
+export function followsOf(c: Pick<Config, 'follows' | 'publish'>): FollowsConfig | undefined {
+  return c.follows === false ? undefined : { ...FOLLOWS_DEFAULTS, ...letIn(c), ...c.follows };
 }
 
 /**
@@ -167,7 +175,9 @@ export function loadConfig(argv: string[] = process.argv.slice(2), env: NodeJS.P
     if (!Number.isSafeInteger(given) || given < least) throw new Error(`limits: ${name} is at least ${least} (10 §1.2)`);
   }
   checkRules(c.publish.map(({ authors: _, ...r }) => r), true);
-  readInfo({ path: c.path, auth: c.auth, ...(c.nostr === undefined ? {} : { nostr: c.nostr }) });
+  const follows = followsOf(c);
+  if (follows) checkFollowsInfo(followsInfo(follows), true);
+  readInfo({ path: c.path, auth: c.auth, ...(follows ? { follows: followsInfo(follows) } : {}), ...(c.nostr === undefined ? {} : { nostr: c.nostr }) });
   for (const r of [c.auth, ...c.publish]) for (const alg of Object.keys(r.work ?? {})) if (!knowsWork(alg)) throw new Error(`work: this relay has no algorithm ${alg}: it has ${Object.keys(WORK_ALGORITHMS).join(', ')}`);
   return c;
 }

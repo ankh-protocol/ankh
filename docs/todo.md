@@ -230,9 +230,13 @@ What the [first kinds](../kinds/README.md) lack:
 
 ## Try
 
-- **Homes** ([11](../spec/11-homes.md)), with several relays and apps: how
-  often a feed lacks what only its author's homes have, what delivering to the
+- **Homes** ([11](../spec/11-homes.md)), with several relays and apps: what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
+- **Homes that follow for their users**
+  ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)), with real people: what's
+  known of the load is [simulated](rationale.md#homes-follow-for-their-users), from guesses of whom
+  people follow and how much they publish. How often does a feed lack what only its
+  author's homes have? And do relays want to sign in to each other, for higher limits?
 - **Ranking by a relay's own field** ([02 §4.8](../spec/02-records.md#48-a-relays-own)):
   a relay that has one, over many records. How often does a record come twice, or go
   missing, as scores change between pages? And do relays come to use the same names, so that an

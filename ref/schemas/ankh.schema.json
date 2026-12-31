@@ -3314,6 +3314,82 @@
             "url": "../../spec/14-files.md#7-what-it-says-of-itself"
           }
         },
+        "follows": {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "$from": {
+                    "$ref": "#/$defs/record-filter"
+                  },
+                  "$select": {
+                    "type": "string",
+                    "description": "The path that whoever is followed is at.",
+                    "externalDocs": {
+                      "description": "08 §8",
+                      "url": "../../spec/08-queries.md#8-joins"
+                    }
+                  }
+                },
+                "required": [
+                  "$from",
+                  "$select"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "description": "Whom a user follows: what these find, with the user as `author` in `$from`.",
+              "externalDocs": {
+                "description": "11 §4.1",
+                "url": "../../spec/11-homes.md#41-what-a-home-gets-for-its-users"
+              }
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The most people it follows for one user. Absent: no limit.",
+              "externalDocs": {
+                "description": "11 §4.1",
+                "url": "../../spec/11-homes.md#41-what-a-home-gets-for-its-users"
+              }
+            },
+            "keep": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "const": "forever"
+                }
+              ],
+              "description": "Days it keeps their records after they arrive, at least, or `\"forever\"`, which it is if absent.",
+              "externalDocs": {
+                "description": "11 §4.1",
+                "url": "../../spec/11-homes.md#41-what-a-home-gets-for-its-users"
+              }
+            },
+            "restricted": {
+              "type": "boolean",
+              "description": "Whether it does so only for those it lets in.",
+              "externalDocs": {
+                "description": "11 §4.1",
+                "url": "../../spec/11-homes.md#41-what-a-home-gets-for-its-users"
+              }
+            }
+          },
+          "required": [
+            "by"
+          ],
+          "description": "It gets what those whom its users follow publish, from their homes. Absent: it doesn’t.",
+          "externalDocs": {
+            "description": "11 §4.1",
+            "url": "../../spec/11-homes.md#41-what-a-home-gets-for-its-users"
+          }
+        },
         "nostr": {
           "type": "object",
           "properties": {},

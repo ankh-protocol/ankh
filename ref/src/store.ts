@@ -102,6 +102,8 @@ interface Sent {
   hold?: number;
   /** Scheduled before, and its time has come (07 §7.2): no challenge is asked. */
   due?: boolean;
+  /** Got from a home of its author's for those here who follow them (11 §4.1). */
+  copy?: boolean;
 }
 
 /** The body paths and modes a store leaves out of a kind's indexes (08 §13). */
@@ -448,9 +450,11 @@ export class Store {
    * Take a request to publish, the body of `POST /records` (07 §2): a
    * record with exactly the definitions checking it takes, whether or not the
    * store has them, and then as `publish` does. The store learns their kinds
-   * if it takes the record, and only then.
+   * if it takes the record, and only then. `copy` says that the relay got it
+   * for its users, so it's taken from authors who aren't let in, with whatever
+   * work it has, and `dropCopies` drops it (11 §4.1).
    */
-  receive(body: unknown, viewer?: string, o: { address?: string } = {}): PutResult {
+  receive(body: unknown, viewer?: string, o: { address?: string; copy?: boolean } = {}): PutResult {
     return this.request(body, viewer, o);
   }
 
@@ -545,13 +549,17 @@ export class Store {
   }
 
   /** `publish`, for a record whose envelope has been checked. */
-  private take(sent: AnkhRecord, viewer: string | undefined, { address, replaces, hold, due }: Sent): PutResult {
+  private take(sent: AnkhRecord, viewer: string | undefined, { address, replaces, hold, due, copy }: Sent): PutResult {
     // It keeps no proof that it can't check (02 §7).
     const e = withKnownWork(sent);
     if (hold !== undefined && isSigned(e) && e.author !== viewer) return { ok: false, code: 'restricted', message: 'a record is scheduled by its author' };
     const had = this.had(e);
-    if (had) return had;
-    const against = this.againstRules(e, viewer);
+    if (had) {
+      // Published here as any record is, it's a copy no more (11 §4.1).
+      if (had.ok && !copy && hold === undefined && this.backend.isCopy(e.id) && !this.againstRules(e, viewer) && !this.challenge(e, 'publish', address)) this.backend.setCopy(e.id, e.author, false);
+      return had;
+    }
+    const against = this.againstRules(e, viewer, copy);
     if (against) return against;
     const keyRecords = isRootSigned(this.definition(e.kind)) || !isSigned(e) ? [] : this.versions(formatAddress(e.author, SIGNING_KEY_KIND, e.key));
     const v = validateRecord(e, keyRecords, (k) => this.definition(k));
@@ -584,7 +592,7 @@ export class Store {
     } else if (timeOf(e) > timestamp(this.now() + MAX_FUTURE_MS)) {
       return { ok: false, code: 'future', message: 'the record is dated more than ten minutes from now' };
     }
-    const refused = open || due ? undefined : this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
+    const refused = open || due || copy ? undefined : this.challenge(e, 'publish', address, isSigned(e) ? undefined : viewer);
     if (refused) return refused;
     return this.transaction(() => {
       // Which other versions an address of a kind with readers has is for those who may read it (08 §12).
@@ -594,13 +602,14 @@ export class Store {
       }
       if (hold !== undefined) return this.untaken(e) ?? { ok: true };
       const result = this.put(e, replaces);
+      if (copy && result.ok && !('duplicate' in result) && !('stored' in result)) this.backend.setCopy(e.id, e.author, true);
       if (!reads && result.ok && !('stored' in result)) delete result.current;
       return result;
     });
   }
 
   /** Why the store's rules don't take a record (10 §1.1), or undefined if they do. */
-  private againstRules(e: AnkhRecord, viewer: string | undefined): PutResult | undefined {
+  private againstRules(e: AnkhRecord, viewer: string | undefined, copy = false): PutResult | undefined {
     const d = this.definition(e.kind);
     // Without its definition it can't be checked, so it's refused for that.
     if (d === undefined) return undefined;
@@ -610,7 +619,7 @@ export class Store {
     if (rule === undefined) return { ok: false, code: 'refused', message: 'none of this relay\'s rules takes this record' };
     // A record by nobody goes by who sends it, once that is known (07 §2).
     const who = isSigned(e) ? e.author : viewer;
-    if (rule.authors && who !== undefined && !rule.authors.includes(who) && !this.isOpen(e)) return { ok: false, code: 'restricted', message: 'this relay takes such records only from some authors' };
+    if (rule.authors && !copy && who !== undefined && !rule.authors.includes(who) && !this.isOpen(e)) return { ok: false, code: 'restricted', message: 'this relay takes such records only from some authors' };
     return tooLarge(rule.maxBytes ?? MAX_RECORD_BYTES);
   }
 
@@ -644,6 +653,8 @@ export class Store {
     for (const { record: e } of this.backend.arrivedBy(now - Math.min(...keeps) * DAY_MS)) {
       // Another version of its address may have taken it along.
       if (this.backend.get(e.id) === undefined || [SIGNING_KEY_KIND, HOMES_KIND].includes(e.kind) || this.isDeletion(e)) continue;
+      // Copies are kept as long as `follows` says (11 §4.1).
+      if (this.backend.isCopy(e.id)) continue;
       const d = this.definition(e.kind)!;
       const versions = isAddressable(e) ? this.versions(addressOf(e)) : [e];
       const keep = ruleFor(this.rules, currentOf(versions, d)!, d)?.keep;
@@ -654,6 +665,33 @@ export class Store {
       dropped.push(...versions.map((v) => v.id));
     }
     return dropped;
+  }
+
+  /**
+   * 11 §4.1: drop copies whose authors nobody here follows any more, and those
+   * that arrived over `keep` days ago, unless they have an empty slot. What
+   * `dropOld` never drops stays. It looks at `limit` of them after an id, and
+   * returns the last one's, to go on from, or undefined if that was all.
+   */
+  dropCopies(followed: (author: string) => boolean, keep: Days, after = '', limit = 1_000): string | undefined {
+    const copies = this.backend.copies(after, limit);
+    const old = keep === 'forever' ? '' : timestamp(this.now() - keep * DAY_MS);
+    this.transaction(() => {
+      for (const { id, author } of copies) {
+        const row = this.backend.get(id);
+        if (!row) {
+          // What's hidden may come back, and is a copy still.
+          if (!this.backend.binned(id)) this.backend.setCopy(id, author, false);
+          continue;
+        }
+        const e = row.record;
+        if (followed(author) && (e.slot === '' || this.backend.arrival(id)!.received >= old)) continue;
+        if ([SIGNING_KEY_KIND, HOMES_KIND].includes(e.kind) || this.isDeletion(e)) continue;
+        this.remove(e);
+        this.backend.setCopy(id, author, false);
+      }
+    });
+    return copies.length < limit ? undefined : copies.at(-1)!.id;
   }
 
   /**
@@ -1044,6 +1082,11 @@ export class Store {
       const now = r.versions === 'current' && isAddressable(e) ? this.current(addressOf(e)) : undefined;
       return now === undefined || !this.admits(now, r);
     }).map(({ record }) => record.id);
+  }
+
+  /** Who wrote what the last record stored deleted or replaced: only streams of theirs, or that name no authors, need `departedFrom`. */
+  departedAuthors(): string[] {
+    return [...new Set(this.departed.map(({ record }) => record.author))];
   }
 
   private remove(e: AnkhRecord, bin?: { rolled: boolean }): void {
@@ -1644,6 +1687,19 @@ export class LiveQuery {
     this.includes = [];
     this.joined = [];
     ({ read: this.read, includes: this.includes } = this.prepare(this.joined));
+  }
+
+  /**
+   * The authors whose records alone it could have anything to send of, if its
+   * filter names them, and nothing else decides what it finds. A relay with
+   * many streams looks up those that a record is for.
+   */
+  get authors(): readonly string[] | undefined {
+    const { where, include } = this.query;
+    if (include !== undefined || this.joined.length > 0 || this.read === undefined) return undefined;
+    const x = where.author;
+    if (typeof x === 'string') return [x];
+    return isObject(x) && Array.isArray(x.$in) ? (x.$in as string[]) : undefined;
   }
 
   /** Does a record that just arrived match? */

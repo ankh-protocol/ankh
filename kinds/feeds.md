@@ -22,6 +22,11 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
   ] }
 ```
 
+- **Ask one of the reader's homes**, if its information document says that it follows by the
+  kind that the query does ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). It
+  has the posts of all whom they follow, as far back as its `keep`. What was reposted or
+  quoted may be by others, and is found where its `refs` say
+  ([References](fields.md#references)).
 - **An app that shows more kinds** adds them to `kind`.
 - **From several relays**, ask a few for the newest posts, all for the ids of the page,
   and get the rest once ([Several relays](../docs/several-relays.md)).
@@ -30,8 +35,8 @@ to it ([08 §9](../spec/08-queries.md#9-includes)):
   ([By how a URI begins](follow.md#by-how-a-uri-begins)), so the rest doesn't count towards
   the relay's `maxSubqueryValues` ([10 §1.2](../spec/10-policy.md#12-limits)).
 - **Who and what is muted** ([Mute](mute.md)), the client leaves out, as it does
-  reposts and quotes of them. Feeds often come from relays that aren't the
-  reader's homes, and needn't know whom they mute.
+  reposts and quotes of them. A feed may come from relays that aren't the
+  reader's homes too, which needn't know whom they mute.
 - What several people reposted comes once for each. Clients SHOULD show it
   once.
 

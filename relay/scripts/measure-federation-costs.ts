@@ -82,6 +82,9 @@ const QUERIES: Record<string, (i: number) => object> = {
 };
 for (const [name, query] of Object.entries(QUERIES)) {
   const streams = Array.from({ length: 1_000 }, (_, i) => store.live(query(i)));
+  // As the relay does, only those that name the author, or none, are looked at.
+  const by = new Map<string, typeof streams>();
+  for (const x of streams) for (const a of x.authors ?? ['']) by.set(a, [...(by.get(a) ?? []), x]);
   let sent = 0;
   let ms = 0;
   for (let i = 0; i < 60; i++) {
@@ -89,7 +92,7 @@ for (const [name, query] of Object.entries(QUERIES)) {
     const e = post(authors[(i * 7) % AUTHORS]!);
     store.put(e);
     const t0 = performance.now();
-    for (const s of streams) {
+    for (const s of [...(by.get('') ?? []), ...(by.get(e.author) ?? [])]) {
       if (s.stale) s.refresh();
       sent += s.arrive(e).length;
       s.gone();
@@ -114,7 +117,7 @@ for (const [name, query] of Object.entries(QUERIES)) {
 }
 
 // Resuming from the last meta.seq.
-for (const [what, ago, listed] of [['a moment', 0, true], ['a minute', 60_000, true], ['ten minutes', 600_000, true], ['an hour', DAY / 24, true], ['a day', DAY, true], ['ten minutes', 600_000, false], ['an hour', DAY / 24, false], ['a day', DAY, false]] as const) {
+for (const [what, ago, listed] of [['a moment', 0, true], ['a minute', 60_000, true], ['ten minutes', 600_000, true], ['an hour', DAY / 24, true], ['a day', DAY, true], ['three days', 3 * DAY, true], ['ten minutes', 600_000, false], ['an hour', DAY / 24, false], ['a day', DAY, false]] as const) {
   let n = 0;
   time(`resuming ${listed ? '1,000 authors' : 'everything'} after ${what}`, 5, (i) => {
     const where = listed ? { author: { $in: list(i + 100) } } : {};

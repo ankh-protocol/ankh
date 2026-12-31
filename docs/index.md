@@ -12,6 +12,7 @@ file in [Media and emoji](../kinds/media.md).
 | Address | Where an addressable record's versions are | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
 | Addressable | Of a record: can be edited | [02 §2](../spec/02-records.md#2-the-envelope) |
 | Challenge | What a relay asks before it takes a request | [10 §2](../spec/10-policy.md#2-challenges) |
+| Copy | A record that a home got for a user who follows its author | [11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users) |
 | Current version | Which of an address's versions counts | [04 §1](../spec/04-versions.md#1-addresses-and-versions) |
 | Definition | What a kind says of its records | [03](../spec/03-definitions.md) |
 | Facet | A range of text that is a link, a mention or styled | [Facets](../kinds/fields.md#facets) |
@@ -41,6 +42,7 @@ file in [Media and emoji](../kinds/media.md).
 | Undone | Of what a stolen key did: as if a relay had never taken it | [01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did) |
 | Unresolved, unsupported, invalid | Why a record can't be accepted | [02 §8](../spec/02-records.md#8-validation) |
 | Unlisted | Of a record: found only by who knows a value in it | [08 §12.1](../spec/08-queries.md#121-unlisted-records) |
+| User of a relay | Who names it as a home | [11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users) |
 | Work | Computing done for one record, proved by its `work`, and counted in bits | [02 §7](../spec/02-records.md#7-proof-of-work) |
 
 ## In a record

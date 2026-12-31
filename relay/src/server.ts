@@ -51,7 +51,9 @@ import {
 } from '../../ref/src/index.ts';
 import { descriptions } from '../../ref/src/described.ts';
 import { createFiles, cutOff, isFilesPath, Refusal as FilesRefusal, SILENT_MS, type Files } from './files.ts';
-import { DEFAULTS, filesOf, relayUrl, type Challenges, type Config } from './config.ts';
+import { relayUrl } from './addresses.ts';
+import { DEFAULTS, filesOf, followsOf, type Challenges, type Config } from './config.ts';
+import { Follower, followsInfo } from './follows.ts';
 import { Pusher } from './push.ts';
 import { Scheduler } from './schedule.ts';
 import { SqliteBackend } from './sqlite.ts';
@@ -159,6 +161,10 @@ export interface Relay {
   readonly schedule: Scheduler;
   /** The files it keeps for people (14), if it stores any. */
   readonly files: Files | undefined;
+  /** What gets the records of those whom its users follow from their homes (11 §4.1), if it does. */
+  readonly follower: Follower | undefined;
+  /** Drop the copies that nobody here follows any more, or that are too old, now, rather than at the next hourly sweep (11 §4.1). */
+  dropCopies(): Promise<void>;
   /** What it challenges (10 §2). */
   readonly gate: Gatekeeper;
   /** Drop the identities idle for `challenges.idle` seconds now, rather than at the next hourly sweep (10 §3). */
@@ -221,6 +227,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     used.set(author, now());
   };
   const subscriptions = new Set<Subscription>();
+  /** Those that only some authors' records are for (`LiveQuery.authors`), by author, and the rest: with many relays that each follow hundreds of people here, a record is checked against few of them. */
+  const byAuthor = new Map<string, Set<Subscription>>();
+  const ofAll = new Set<Subscription>();
   /** Checked auth records, by header, until they expire: a signature is checked once, not on every request. */
   const auths = new Map<string, { author: string; key: string; expires: number; kinds?: string[]; request?: BoundRequest }>();
   /** The requests whose auth records are bound to them, whose bodies are still to be checked (09 §4). */
@@ -234,6 +243,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   const filesAlone = isForFilesAlone({ files: filesConfig && {}, publish: c.publish });
   const files = filesConfig && createFiles(filesConfig, { base, now, authorOf, send });
 
+
+  const followsConfig = filesAlone ? undefined : followsOf(c);
+  const follower = followsConfig && new Follower({ store, backend, config: followsConfig, url: c.url, published });
 
   const { identities, ...auth } = c.auth;
   const info: RelayInfo = {
@@ -253,6 +265,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       history: 'forever',
     })),
     ...(files ? { files: { ...files.info, ...(identities ? { restricted: true } : {}) } } : {}),
+    ...(followsConfig ? { follows: followsInfo(followsConfig) } : {}),
     ...(c.nostr ? { nostr: c.nostr } : {}),
   };
 
@@ -381,12 +394,13 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return `public, max-age=${maxAge}${swr > 0 ? `, stale-while-revalidate=${swr}` : ''}`;
   }
 
-  /** Tell the subscriptions about a record that arrived, if they match it (08 §10), of what came back with it, and of what it deleted or replaced, resolving their subqueries again first if what they found may have changed; and push it (13 §3.1). */
-  function broadcast(e?: AnkhRecord): void {
-    if (e) push.arrive(e);
+  /** Tell the subscriptions about a record that arrived, if they match it (08 §10), of what came back with it, and of what it deleted or replaced, resolving their subqueries again first if what they found may have changed; and push it (13 §3.1), if it's news. */
+  function broadcast(e?: AnkhRecord, news = true): void {
+    if (e && news) push.arrive(e);
     // What comes back isn't news, so it isn't pushed.
     const came = [...(e ? [e] : []), ...store.cameBack()];
-    for (const sub of subscriptions) {
+    const touched = new Set([...came.map((x) => x.author), ...store.departedAuthors()]);
+    for (const sub of new Set([...ofAll, ...[...touched].flatMap((a) => [...(byAuthor.get(a) ?? [])])])) {
       try {
         if (sub.live.stale) sub.live.refresh();
         for (const m of [...came.flatMap((x) => sub.live.arrive(x)), ...sub.live.gone()]) sub.send(m.event, m.data);
@@ -398,15 +412,16 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     }
   }
 
-  /** What follows from taking a record, however it came: what it cancels of what is scheduled (07 §7.3), and who hears of it. */
-  function published(sent: AnkhRecord): void {
+  /** What follows from taking a record, however it came: what it cancels of what is scheduled (07 §7.3), whom it has the relay follow (11 §4.1), and who hears of it. */
+  function published(sent: AnkhRecord, news = true): void {
     // Without what the store left out of it.
     const e = withKnownWork(sent);
     // Another version of a key may revoke it, so its tokens are checked anew.
     if (e.kind === SIGNING_KEY_KIND) for (const [header, a] of auths) if (a.key === e.slot && a.author === e.author) auths.delete(header);
     const erased = store.deletedBy(e).identities;
     schedule.took(e);
-    broadcast(e);
+    broadcast(e, news);
+    follower?.took(e);
     for (const who of erased) files?.store.empty(who);
     rollBack();
   }
@@ -550,10 +565,18 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         out.end();
       },
     };
+    /** Whom `byAuthor` has it under. */
+    const authors: string[] = [];
     let expiry: NodeJS.Timeout | undefined;
     const finish = () => {
       closed = true;
       subscriptions.delete(sub);
+      ofAll.delete(sub);
+      for (const a of authors) {
+        const theirs = byAuthor.get(a);
+        theirs?.delete(sub);
+        if (theirs?.size === 0) byAuthor.delete(a);
+      }
       clearTimeout(idle);
       clearTimeout(expiry);
     };
@@ -564,6 +587,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     sub.send('live', {});
     sub.rememberedAtLive = live.remembered;
     subscriptions.add(sub);
+    if (live.authors === undefined) ofAll.add(sub);
+    else authors.push(...live.authors);
+    for (const a of authors) byAuthor.set(a, (byAuthor.get(a) ?? new Set()).add(sub));
     // An authenticated subscription ends when its auth record expires (09 §7).
     const auth = viewer !== undefined ? auths.get(req.headers.authorization!) : undefined;
     if (auth) expiry = setTimeout(() => sub.close(errorResponse('auth-required', 'the auth record has expired')), Math.max(0, auth.expires - now()));
@@ -770,13 +796,23 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
   function dropIdle(force = false): string[] {
     if (c.challenges.idle <= 0 || (!force && now() - swept < HOUR)) return [];
     swept = now();
-    const dropped = store.dropIdle(now() - c.challenges.idle * 1000, (a) => (push.has(a) || schedule.has(a) || files?.store.has(a) ? now() : used.get(a)));
+    const dropped = store.dropIdle(now() - c.challenges.idle * 1000, (a) => (push.has(a) || schedule.has(a) || files?.store.has(a) || follower?.follows(a) ? now() : used.get(a)));
     if (dropped.length > 0) {
       const gone = new Set(dropped);
       for (const [header, a] of auths) if (gone.has(a.author)) auths.delete(header);
       for (const a of dropped) used.delete(a);
     }
     return dropped;
+  }
+
+  let dropping = 0;
+  /** Drop what copies needn't be kept (11 §4.1), a batch at a time, answering others in between. Those of a relay that follows nobody any more all go. */
+  async function dropCopies(): Promise<void> {
+    dropping = now();
+    for (let after: string | undefined = ''; after !== undefined && server.listening; ) {
+      after = store.dropCopies((a) => follower?.follows(a) ?? false, followsConfig?.keep ?? 'forever', after);
+      await new Promise((done) => setImmediate(done));
+    }
   }
 
   let purge: NodeJS.Timeout | undefined;
@@ -788,6 +824,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     push,
     schedule,
     files,
+    follower,
+    dropCopies,
     gate,
     dropIdle: () => dropIdle(true),
     server,
@@ -802,6 +840,8 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
           files?.store.emptyBin(now() - BIN_DAYS * 24 * HOUR);
           rollBack();
           push.tick();
+          follower?.tick();
+          if (now() - dropping >= HOUR) dropCopies().catch((err) => console.error(err));
           schedule.run();
         }, c.purgeInterval * 1000);
         purge.unref();
@@ -811,10 +851,15 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         }
         schedule.start();
         rollBack();
-        server.listen(c.port, c.host, () => resolve());
+        dropping = now();
+        server.listen(c.port, c.host, () => {
+          follower?.start();
+          resolve();
+        });
       }),
     close: async () => {
       await files?.stop();
+      await follower?.stop();
       await new Promise<void>((resolve) => {
         clearInterval(purge);
         clearInterval(load);

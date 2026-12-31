@@ -1,5 +1,5 @@
 // Which addresses a server may connect to when someone else says where: those on
-// the internet, and none on its own network (13 §6, 14 §4).
+// the internet, and none on its own network (11 §6, 13 §6, 14 §4).
 
 import { lookup } from 'node:dns';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
@@ -35,3 +35,10 @@ export const publicLookup: LookupFunction = (hostname, options, callback) => {
     else callback(null, found[0]!.address, found[0]!.family);
   });
 };
+
+/** A relay's URL in its one form (07 §1.1). */
+export function relayUrl(s: string): string {
+  const { origin, href } = new URL(s);
+  if (href !== `${origin}/`) throw new Error(`a relay's URL ends with its host, and where its endpoints are is its path: ${s}`);
+  return href;
+}

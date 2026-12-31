@@ -771,6 +771,19 @@ const RELAYS: Record<string, Schema> = {
           'What files it takes. Absent: it stores none.',
           '14 §7',
         ),
+        'follows?': say(
+          obj(
+            {
+              by: say(list(obj({ $from: ref('record-filter'), $select: say(str, 'The path that whoever is followed is at.', '08 §8') }), { minItems: 1 }), 'Whom a user follows: what these find, with the user as `author` in `$from`.', '11 §4.1'),
+              'max?': say({ type: 'integer', minimum: 1 }, 'The most people it follows for one user. Absent: no limit.', '11 §4.1'),
+              'keep?': say(days, 'Days it keeps their records after they arrive, at least, or `"forever"`, which it is if absent.', '11 §4.1'),
+              'restricted?': say(bool, 'Whether it does so only for those it lets in.', '11 §4.1'),
+            },
+            { open: true },
+          ),
+          'It gets what those whom its users follow publish, from their homes. Absent: it doesn’t.',
+          '11 §4.1',
+        ),
         'nostr?': say(obj({}, { open: true }), 'It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.', '07 §5.2'),
       },
       { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },

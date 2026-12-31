@@ -165,6 +165,11 @@ export interface Backend {
   entries?(o: { where: Filter; versions: 'current' | 'all'; now: string; after?: Entry; upto?: Entry; limit?: number }): (ExpiringEntry & { kind: string })[] | undefined;
   /** The records held that were taken by a time, in milliseconds, in the order taken, as their `seq` has it (02 §4.2). The Store may delete them as they come. */
   arrivedBy(time: number): Iterable<Row>;
+  /** Say that a record is a copy, got for those who follow its author (11 §4.1), or that it isn't any more. */
+  setCopy(id: string, author: string, copy: boolean): void;
+  isCopy(id: string): boolean;
+  /** Some of the records said to be copies, in the order of their ids, after one. Those gone by now may be among them. */
+  copies(after: string, limit: number): { id: string; author: string }[];
   /** The highest `seq` it was ever given, even if that record is gone, or 0. */
   lastSeq(): number;
   /** Run `fn` so that what it writes is kept all together or not at all. */
@@ -241,6 +246,8 @@ export class MemoryBackend implements Backend {
   /** How far along their kinds' ratchets records are, if at all (04 §1). */
   private readonly steps = new Map<string, number>();
   private readonly definitions = new Map<string, Definition>();
+  /** The authors of copies, by id. */
+  private readonly copied = new Map<string, string>();
   private seq = 0;
 
   get(id: string): Row | undefined {
@@ -400,6 +407,19 @@ export class MemoryBackend implements Backend {
 
   *arrivedBy(time: number): Iterable<Row> {
     yield* [...this.records.values()].filter((r) => r.seq <= time * 1_000).sort((a, b) => a.seq - b.seq);
+  }
+
+  setCopy(id: string, author: string, copy: boolean): void {
+    if (copy) this.copied.set(id, author);
+    else this.copied.delete(id);
+  }
+
+  isCopy(id: string): boolean {
+    return this.copied.has(id);
+  }
+
+  copies(after: string, limit: number): { id: string; author: string }[] {
+    return [...this.copied].filter(([id]) => id > after).sort(([a], [b]) => compareStrings(a, b)).slice(0, limit).map(([id, author]) => ({ id, author }));
   }
 
   lastSeq(): number {

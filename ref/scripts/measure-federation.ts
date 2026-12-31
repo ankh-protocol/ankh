@@ -23,11 +23,10 @@ const PEAK = 3; // the busiest hour, by the mean
 /** Measured, in ms and bytes. */
 const COST = {
   take: 6.2, // check and store a record
-  match: 0.0011, // a record against one stream of 1,000 authors
-  send: 0.092, // a record written to a stream
-  list: 525, // resuming 1,000 authors by their own records, as the reference relay does once `cap` others have arrived since
-  cap: 1_000,
-  scan: 0.053, // resuming by all that arrived since, for each of them
+  check: 0.0011, // a record against an app's stream, whose follows are a subquery
+  send: 0.1, // a record found to be for a stream, which are looked up by author, and written to it
+  list: 525, // resuming 1,000 authors by the records of each
+  scan: 0.012, // or by all that arrived since, for each of them
   record: 868,
   key: 9_141,
 };
@@ -203,8 +202,8 @@ function loadOf(links: Link[]): Load {
   return l;
 }
 /** The part of one core that a relay takes at its busiest hour, to follow and be followed; and for its own users alone. */
-const core = (l: Load, r: number) => (PEAK * (l.in[r]! * (COST.take + l.streams[r]! * COST.match) + published[r]! * l.streams[r]! * COST.match + l.out[r]! * COST.send)) / DAY / 1_000;
-const own = (r: number) => (PEAK * (published[r]! * (COST.take + feeds[r]! * COST.match) + toApps[r]! * COST.send)) / DAY / 1_000;
+const core = (l: Load, r: number) => (PEAK * (l.in[r]! * (COST.take + feeds[r]! * COST.check) + l.out[r]! * COST.send)) / DAY / 1_000;
+const own = (r: number) => (PEAK * (published[r]! * (COST.take + feeds[r]! * COST.check) + toApps[r]! * COST.send)) / DAY / 1_000;
 
 const big = users.reduce((b, u, i) => (u.length > users[b]!.length ? i : b), 0);
 const middle = users.map((_, i) => i).sort((a, b) => users[a]!.length - users[b]!.length)[RELAYS >> 1]!;
@@ -212,9 +211,11 @@ const middle = users.map((_, i) => i).sort((a, b) => users[a]!.length - users[b]
 console.log('Relays pull. Records are per second on average, cores are at the busiest hour, "own" is what users there cost anyway:\n');
 console.log('| Which home is followed | Biggest: records out | peers | streams | core | own | Median: records in | homes followed | core | own |');
 console.log('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+/** What the specification says. */
+const CHOSEN = 'any of the author’s, at random';
 const ways: Record<string, Link[]> = {
   'the fewest homes': pull('fewest'),
-  'any of the author’s, spread': pull('spread'),
+  [CHOSEN]: pull('spread'),
   'the author’s smallest': pull('smallest'),
   'the fewest, for active users only': pull('fewest', true),
 };
@@ -228,13 +229,13 @@ for (const [name, links] of Object.entries(ways)) {
 // --- What one relay takes, by its size -------------------------------------------------------
 
 {
-  const l = loadOf(ways['the fewest homes']!);
-  console.log('\nWhat a home gets, following the fewest homes:\n');
+  const l = loadOf(ways[CHOSEN]!);
+  console.log('\nWhat a home gets, following any of the author’s homes:\n');
   console.log('| Users | People followed elsewhere | MB a day | GB for 30 days of copies | GB of keys, once | MB sent a day to other homes |');
   console.log('| --- | --- | --- | --- | --- | --- |');
   const by = users.map((_, i) => i).filter((i) => users[i]!.length > 0).sort((a, b) => users[a]!.length - users[b]!.length);
   const authors = new Float64Array(RELAYS);
-  for (const k of ways['the fewest homes']!) authors[k.to]! += k.authors.length;
+  for (const k of ways[CHOSEN]!) authors[k.to]! += k.authors.length;
   for (const q of [0.1, 0.5, 0.9, 0.99, 1]) {
     const r = at(by, q);
     // On a disk they take what they weigh as JSON, some 1.6 times as much as compressed.
@@ -294,14 +295,14 @@ for (const [name, links] of Object.entries(ways)) {
     m += sends.mutuals[p]! * rate[p]!;
     f += sends.followers[p]! * rate[p]!;
   }
-  for (const k of ways['the fewest homes']!) d += k.rate;
+  for (const k of ways[CHOSEN]!) d += k.rate;
   console.log(`\nDeliveries between a record and another home, a day: ${n(d / 1e6, 1)} million pulled, ${n(m / 1e6, 1)} pushed to mutuals, ${n(f / 1e6, 1)} pushed to all followers.`);
 }
 
 // --- Small links -----------------------------------------------------------------------------
 
 {
-  const links = ways['the fewest homes']!;
+  const links = ways[CHOSEN]!;
   const total = links.reduce((a, k) => a + k.rate, 0);
   console.log('\n| Authors followed at one home | Of streams | Of records |');
   console.log('| --- | --- | --- |');
@@ -402,7 +403,7 @@ function late(links: Link[], times: number, pollUnder = 0, pollEvery = 300_000) 
     const hop = Math.floor(w / HOP) - 1;
     const relay = hop < 0 ? by[e]! : hop;
     const begin = Math.max(t, free[relay]!);
-    let end = begin + COST.take + (l.streams[relay]! + feeds[relay]!) * COST.match;
+    let end = begin + COST.take + feeds[relay]! * COST.check;
     if (hop < 0) {
       for (const { to, poll } of followed.get(what[e]! * RELAYS + relay) ?? []) {
         end += COST.send;
@@ -423,10 +424,10 @@ function late(links: Link[], times: number, pollUnder = 0, pollEvery = 300_000) 
 console.log('\nHow late records come to the follower’s home, in ten busy minutes:\n');
 console.log('| | Median | 99% | 99.9% | Biggest home busy | Busiest home |');
 console.log('| --- | --- | --- | --- | --- | --- |');
+console.log(`| at random, ${PEAK} times the mean | ${late(ways[CHOSEN]!, PEAK)} |`);
+console.log(`| the same, polling every 5 min where 10 authors or fewer | ${late(ways[CHOSEN]!, PEAK, 10)} |`);
 console.log(`| the fewest homes, ${PEAK} times the mean | ${late(ways['the fewest homes']!, PEAK)} |`);
-console.log(`| the same, polling every 5 min where 10 authors or fewer | ${late(ways['the fewest homes']!, PEAK, 10)} |`);
-console.log(`| spread, ${PEAK} times the mean | ${late(ways['any of the author’s, spread']!, PEAK)} |`);
-console.log(`| the fewest homes, ${PEAK * 3} times the mean | ${late(ways['the fewest homes']!, PEAK * 3)} |`);
+console.log(`| at random, ${PEAK * 3} times the mean | ${late(ways[CHOSEN]!, PEAK * 3)} |`);
 
 // --- The biggest home restarts ---------------------------------------------------------------
 
@@ -435,12 +436,12 @@ console.log(`| the fewest homes, ${PEAK * 3} times the mean | ${late(ways['the f
  * resumes at once has missed nothing, and whoever comes later only what it has taken since: what
  * its users' clients kept for it, which they send within a minute, and what it pulls itself.
  */
-function restart(o: { spread: number; ordered: boolean; plan: 'capped' | 'cheaper' }) {
-  const load = loadOf(ways['the fewest homes']!);
+function restart(o: { spread: number; ordered: boolean }) {
+  const load = loadOf(ways[CHOSEN]!);
   const DOWN = 600_000;
   const HALF_HOUR = 1_800_000;
   const perMs = PEAK / DAY / 1_000;
-  const taking = COST.take + load.streams[big]! * COST.match;
+  const taking = COST.take + feeds[big]! * COST.check;
   const share = own(big);
   // Its users' requests, 5 ms each; streams that resume; and records to take.
   const jobs: [number[], number[], number[]] = [[], [], []];
@@ -471,7 +472,7 @@ function restart(o: { spread: number; ordered: boolean; plan: 'capped' | 'cheape
     }
     next[kind]!++;
     if (kind === 0) waits.push((t += 5) - came);
-    else if (kind === 1) resumed = t += o.plan === 'capped' && stored >= COST.cap ? COST.list : Math.min(COST.list, 1 + stored * COST.scan);
+    else if (kind === 1) resumed = t += Math.min(COST.list, 6 + stored * COST.scan);
     else {
       t += taking;
       stored++;
@@ -482,10 +483,8 @@ function restart(o: { spread: number; ordered: boolean; plan: 'capped' | 'cheape
   const s = (ms: number) => (ms < 1_000 ? `${n(ms)} ms` : ms < 120_000 ? `${n(ms / 1_000, 1)} s` : `${n(ms / 60_000)} min`);
   return `${s(resumed)} | ${s(caught)} | ${s(at(first, 0.5))} | ${s(at(first, 0.99))}`;
 }
-console.log(`\nThe biggest home is back after ten busy minutes, and ${n(loadOf(ways['the fewest homes']!).streams[big]!)} streams with it:\n`);
-console.log('| Resuming | Streams come back within | First | All resumed after | It has caught up after | A user’s request, in the first 5 min: median | 99% |');
-console.log('| --- | --- | --- | --- | --- | --- | --- |');
-for (const plan of ['capped', 'cheaper'] as const)
-  for (const spread of [1_000, 60_000, 300_000])
-    for (const ordered of [false, true])
-      console.log(`| ${plan === 'capped' ? 'as the reference relay does' : 'by arrival or author, whichever is cheaper'} | ${n(spread / 1_000)} s | ${ordered ? 'users, then streams, then records' : 'whatever came first'} | ${restart({ spread, ordered, plan })} |`);
+console.log(`\nThe biggest home is back after ten busy minutes, and ${n(loadOf(ways[CHOSEN]!).streams[big]!)} streams with it:\n`);
+console.log('| Streams come back within | First | All resumed after | It has caught up after | A user’s request, in the first 5 min: median | 99% |');
+console.log('| --- | --- | --- | --- | --- | --- |');
+for (const spread of [1_000, 60_000, 300_000])
+  for (const ordered of [false, true]) console.log(`| ${n(spread / 1_000)} s | ${ordered ? 'users, then streams, then records' : 'whatever came first'} | ${restart({ spread, ordered })} |`);

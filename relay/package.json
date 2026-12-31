@@ -16,7 +16,8 @@
     "test": "node --test test/*.test.ts",
     "test:ref": "cd ../ref && ANKH_BACKEND=../relay/src/sqlite.ts node --test test/*.test.ts",
     "check": "tsc --noEmit",
-    "bench": "node scripts/bench.ts"
+    "bench": "node scripts/bench.ts",
+    "measure:federation": "node scripts/measure-federation-costs.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

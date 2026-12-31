@@ -86,6 +86,9 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
 - **Queries can join.** One query asks for the posts of everyone someone
   follows, so a relay builds the home feed itself
   ([08](spec/08-queries.md)).
+- **Small relays are enough.** People choose the relays that are their homes, and those get
+  what the people they follow publish elsewhere. So a relay for ten people shows as
+  full a feed as the largest ([11](spec/11-homes.md)).
 - **Private things stay private.** Messages are encrypted under a secret shared
   with ML-KEM-1024 ([06](spec/06-encryption.md)), and relays give nobody else what
   someone keeps for themselves, such as mutes and drafts

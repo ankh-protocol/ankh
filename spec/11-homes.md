@@ -3,7 +3,8 @@
 An identity names one to three relays as its **homes**. Each holds
 everything it publishes in public, and takes what's meant for it. So one relay
 that answers is enough to read someone, or reach them. Homes hold its files too.
-Which relays an app gets its feeds from is the app's own setting, and isn't published.
+They SHOULD also get what those they're a home to follow publish, so that a feed is there too
+(§4.1). Which other relays an app reads from is its own setting, and isn't published.
 
 ```diagram homes
 author ── publishes ──▶ first home ── answers ──▶ reader
@@ -133,15 +134,16 @@ Clients MUST NOT wait for every home before showing what one sent.
 [Several relays](../docs/several-relays.md) says how to ask more than one without
 getting everything twice.
 
-**A feed** comes from the few relays the app uses, not from the homes of
-everyone in it. Clients SHOULD NOT connect to the homes of all whom a user
-follows to show a feed. Homes are for what those relays lack:
+**A feed** comes from the user's own homes, if one of them says that it gets
+what those the user follows publish (§4.1), and from a few other relays the
+app uses, if it uses any, such as for what's popular. Clients SHOULD NOT connect to the homes of
+all whom a user follows to show a feed. Those are for what's still lacking:
 
 - A profile or thread the user opens, and records that others refer to.
 - Now and then, in the background, whoever the user follows: what they
   published, and their key records ([01 §8](01-keys.md#8-what-relays-and-clients-do)).
   A relay can leave out both. A client MAY publish what was missing to the
-  app's relays, since anyone can.
+  relays that lack it, since anyone can.
 
 **What others sent the user** is on the user's homes, so an app reads
 notifications ([Feeds and notifications](../kinds/feeds.md)) and private
@@ -149,9 +151,66 @@ messages from them. Ask each, as a sender may have reached only one, and show
 what comes first. To hear of it while closed, it registers with each for push
 notifications ([13](13-push.md)).
 
-**Relays** MAY do the same for their users, and get from the homes of those
-they follow what they lack, by syncing ([07 §6](07-relays.md#6-syncing)). They check it as if published to
-them ([07 §2](07-relays.md#2-publishing-records)).
+### 4.1 What a home gets for its users
+
+A relay's **users** are the identities whose current `homes` name it, or those of them it
+lets in. For them it SHOULD follow whom they follow: get what those people publish
+from their homes, by syncing ([07 §6](07-relays.md#6-syncing)). Its information document
+([10 §1](10-policy.md#1-relay-information)) says so in `follows`:
+
+```json info
+{
+  "path": "",
+  "follows": {
+    "by": [{ "$from": { "kind": "<follow>" }, "$select": "body.subject" }],
+    "max": 2000,
+    "keep": 30
+  }
+}
+```
+
+| Member | Meaning | Absent |
+| --- | --- | --- |
+| `by` | Whom a user follows: the identities that any of these subqueries ([08 §8](08-queries.md#8-joins)) finds, with the user as `author` in its `$from`. At least one. `$from` has no `author`, and is a filter on one record ([03 §5.17](03-definitions.md#517-filter)) | required |
+| `max` | The most people it follows for one user, who are those of the latest records that `by` finds | no limit |
+| `keep` | Days it keeps what it gets, at least, or `"forever"` | `"forever"` |
+| `restricted` | Whether it does so only for users it lets in | `false` |
+
+**What it gets** is every record that they published, that anyone may read, and that
+the relay's rules take ([10 §1.1](10-policy.md#11-which-records-it-takes)):
+
+- It goes one step, and no further. Whom those people follow isn't its concern.
+- When it starts to follow someone, it SHOULD get what they published in the last
+  30 days, or in as many as it keeps, and all with an empty slot, such as a profile,
+  however old.
+- Someone who has the relay as a home isn't followed: what they publish goes there anyway (§3).
+- Where someone's homes are, it finds as anyone does (§2). It SHOULD also ask the
+  relays named beside whoever is followed ([References](../kinds/fields.md#references)),
+  and the other homes of the user who follows them.
+
+**Each of these records is a copy.** It's checked as if published there
+([07 §2](07-relays.md#2-publishing-records)), and is found by queries like any other. But:
+
+- The relay takes it whether or not it lets in the author (`restricted`), and with whatever
+  `work` it has. Neither was asked of its author by this relay.
+- It's kept as `follows` says, not as the rule for it does. What has an empty slot, or
+  deletes others, is kept as long as its author is followed.
+- Once nobody there follows its author, the relay SHOULD drop it. It no longer hears
+  what they delete.
+- If someone publishes it there too, and the rules take it, it's a copy no more.
+
+**How it follows:**
+
+- **Each author at one home**, whoever of its users follows them. It SHOULD choose one of
+  their homes at random, not the first, or the largest homes would have to send nearly
+  everything. If that one stops answering, it goes on with another.
+- **It SHOULD compare with another of their homes** now and then
+  ([07 §6.2](07-relays.md#62-comparing)), or it wouldn't notice what the one left out.
+- **From where it was.** After a break, it goes on from the last `meta.seq` that it read,
+  soon, and waits longer each time that fails. It MUST wait as long as `Retry-After` says.
+- **Its users first.** A relay that is short of time does what they ask, then answers
+  other relays, and then takes copies. None are lost by waiting.
+- It MAY follow people only for users who read there lately, and limit how much it takes of one author.
 
 ## 5. Choosing and changing homes
 
@@ -191,6 +250,11 @@ has a copy.
   Clients SHOULD NOT contact the homes of strangers until the user opens
   something of theirs, and relays that fetch from homes MUST NOT connect to
   private or loopback addresses.
+- **Anyone can name a relay as a home,** and follow thousands of people, to fill its
+  disk with what they publish. A relay that anyone can use SHOULD limit for whom it
+  follows, how many, and how much it keeps in all.
+- **A home that leaves things out of what it gets** shows its user a feed that lacks them,
+  as any relay can. The user's other homes have their own copies, from elsewhere.
 - **A stolen signing key** without limits can publish a `homes` record, and so
   can an app allowed to sign them. Another key or app replaces it, or the root undoes
   it ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)).

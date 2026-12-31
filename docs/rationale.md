@@ -2600,8 +2600,8 @@ many of them gone. Clients waited for the slowest.
   has to ask them all.
 - **Whoever writes to a home finds out first that it's gone**, and is the one
   who can replace it. On Nostr, only readers did.
-- **They belong to the person.** Apps share someone's homes and choose their own
-  relays for feeds, which nobody publishes. An app changes homes
+- **They belong to the person.** Apps share someone's homes, and choose what
+  other relays they read from, which nobody publishes. An app changes homes
   only when asked to.
 - **One list for reading and reaching.** What's sent to someone is found where
   they are, so strangers' replies are too, and no inbox list goes stale by
@@ -2609,9 +2609,9 @@ many of them gone. Clients waited for the slowest.
 - **The record travels with the key records**, which readers need anyway, so no
   indexer has to be the directory. That's why relays take it whatever their
   rules.
-- **Feeds don't come from homes.** Following 500 people would mean hundreds of
-  connections, as with the outbox model. An app's relays serve the feed, and
-  homes show what they left out.
+- **An app needn't connect to everyone's homes.** Following 500 people would mean hundreds of
+  connections, as with the outbox model. Its user's homes do that for it, once for all of
+  their users ([Homes follow for their users](#homes-follow-for-their-users)).
 
 The costs: a home stores more than a relay that takes only what it likes. Most
 people will keep the homes their first app suggests, so a few relays will have
@@ -2627,6 +2627,65 @@ Rejected:
 - Lists for each app or kind. Readers would have to know which app wrote
   something to find it.
 - One home. It could hide its users, or take them down with it.
+
+### Homes follow for their users
+
+**A home gets what those its users follow publish, from their homes**
+([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). Without that, a feed is
+only full at a relay that nearly everyone uses, so everyone would have to use it.
+
+This was simulated, with 100,000 people at 1,000 relays, of which the biggest is a home to 24%.
+Half of them follow over 82 people. What each step costs was measured on the reference relay, on
+a laptop. Whom people follow and how much they publish are guesses.
+
+| | A user's first home has, of what those they follow publish |
+| --- | --- |
+| Relays do nothing | 22% |
+| Clients also send what they publish to the homes of those who follow each other | 74% |
+| Homes get it | all |
+
+- **Relays pull, and clients don't push.** For those who follow each other, a phone would send each
+  record to 37 homes, for half of all people, and to over 141 for one in a hundred. Those
+  who only follow would still get nothing. And a relay that takes what it's
+  sent can't tell a friend's post from spam, but one that asks gets only what its users chose.
+- **It's small for small relays.** One with 52 users follows 4,700 people elsewhere, which is 110 MB a
+  day, some 3% of a processor's core at the busiest hour, and 5 GB for 30 days of copies.
+  The biggest has 12 times as much to keep for 450 times the users, as they follow the same people.
+- **Any of an author's homes, at random.** If each relay chose the homes that let it connect to
+  the fewest, the biggest would send 511 records a second, and 271 at random. Always choosing the author's smallest
+  home would take the biggest to 84, but gives the most work to who has the least.
+- **An author at one home, and not at all three.** Each record would come three times. What one home
+  leaves out is found by comparing now and then.
+- **One step.** A relay that passed on what it was following would fill with what nobody there asked
+  for, and a loop of relays would have to be noticed.
+- **Copies come late rather than never.** At three times the usual load, half of them
+  come within 53 ms, and 99% within 119. When there's too much, a stream is read more slowly, and nothing has to be
+  sent again.
+- **Users first, then other relays, then copies.** When the biggest relay comes back after ten minutes, and
+  does whatever came first, its users wait for minutes. In that order they notice
+  nothing. That matters far more than whether the others come back all at once.
+- **SHOULD, and not MUST.** A relay for files, for a topic or for one person's archive has
+  no use for it, and what a relay has room for is its own to say. `follows` says whether it
+  does, so an app knows where to ask for a feed.
+- **`by` names whom a user follows by a query,** as follows are a kind like any other, and someone
+  may make a better one.
+- **Relays needn't trust each other.** Each record is signed, and checked as any that's published.
+  A home that lies can only leave things out.
+
+The costs: a big relay takes in nearly everything, and checks it on its own. It also learns from
+which relays its users' friends are followed. Copies outlive a deletion if every home of its author hides it,
+as anywhere.
+
+Rejected:
+
+- Asking an author's home at the moment that a user opens a feed. For half of all people, that's 43 homes
+  or more, some of them down, and the slowest decides.
+- Asking the homes of a few people every five minutes, and not keeping a stream open. It saves
+  next to nothing, as an idle stream costs little, and one record in a hundred is minutes late.
+- A big relay in the middle that all others follow. Whoever runs it decides what
+  everyone sees.
+- Homes that push to those who asked them to. They would have to remember
+  who did, and send again to whoever was down. A stream forgets both.
 
 ### Private groups are encrypted
 

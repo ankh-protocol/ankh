@@ -45,6 +45,10 @@ Someone on the fediverse, whose URI looks like any web page's:
 - **One of an Ankh identity goes to its homes too**
   ([11 §3](../spec/11-homes.md#3-publishing)), so they are told, and can find
   their followers there. People elsewhere aren't told.
+- **Say in `refs` where they are**: `relays`, with an Ankh identity's homes. So a home of the
+  one who follows finds them, and gets what they publish
+  ([11 §4.1](../spec/11-homes.md#41-what-a-home-gets-for-its-users)). When those change, the
+  follow needn't: the old homes say where they went.
 - **It's public.** A topic, which has no URI, or someone followed in private is for another
   kind ([Private data](design.md#private-data)).
 - What else an app keeps of someone followed, such as a name of one's own for

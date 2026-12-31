@@ -105,6 +105,8 @@ CREATE INDEX IF NOT EXISTS bin_binned ON bin (binned);
 CREATE TABLE IF NOT EXISTS bin_of (who TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (who, id)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS bin_of_id ON bin_of (id);
 CREATE TABLE IF NOT EXISTS rollbacks (key TEXT PRIMARY KEY, author TEXT NOT NULL, after INTEGER NOT NULL, upto INTEGER NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS copies (id TEXT PRIMARY KEY, author TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS followed (author TEXT PRIMARY KEY, relay TEXT NOT NULL, seq INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS definitions (kind TEXT PRIMARY KEY, json TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS registrations (identity TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (identity, id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS scheduled (identity TEXT NOT NULL, id TEXT NOT NULL, time TEXT NOT NULL, failed TEXT, json TEXT NOT NULL, PRIMARY KEY (identity, id));
@@ -142,6 +144,9 @@ const MAX_RUNS = 1_000;
 /** Counted up to this many when choosing which condition to read a query by. */
 const ESTIMATE_CAP = 1_000;
 
+/** How many records that arrived meanwhile are passed over in the time it takes to start reading one value's. */
+const PASSED_FOR_A_RUN = 100;
+
 type Value = string | number | Uint8Array;
 
 /**
@@ -156,7 +161,7 @@ const GREATEST = '\u{10FFFF}';
 const ABOVE_VALUES = new Uint8Array([0xff]);
 
 /** Changed whenever the schema is, so that an older database is refused rather than misread. */
-const SCHEMA_VERSION = 27;
+const SCHEMA_VERSION = 28;
 
 const TRUE = new Uint8Array([1]);
 const FALSE = new Uint8Array([0]);
@@ -745,6 +750,31 @@ export class SqliteBackend implements Backend {
     }
   }
 
+  setCopy(id: string, author: string, copy: boolean): void {
+    if (copy) this.st('INSERT OR REPLACE INTO copies (id, author) VALUES (?, ?)').run(id, author);
+    else this.st('DELETE FROM copies WHERE id = ?').run(id);
+  }
+
+  isCopy(id: string): boolean {
+    return this.st('SELECT 1 FROM copies WHERE id = ?').get(id) !== undefined;
+  }
+
+  copies(after: string, limit: number): { id: string; author: string }[] {
+    return this.st('SELECT id, author FROM copies WHERE id > ? ORDER BY id LIMIT ?').all(after, limit) as { id: string; author: string }[];
+  }
+
+  /** At which home each author is followed, and the last `meta.seq` read there (11 §4.1). */
+  followed(): { author: string; relay: string; seq: number }[] {
+    return this.st('SELECT author, relay, seq FROM followed').all() as { author: string; relay: string; seq: number }[];
+  }
+
+  setFollowed(all: Iterable<{ author: string; relay: string; seq: number }>): void {
+    this.transaction(() => {
+      this.st('DELETE FROM followed').run();
+      for (const f of all) this.st('INSERT INTO followed (author, relay, seq) VALUES (?, ?, ?)').run(f.author, f.relay, f.seq);
+    });
+  }
+
   lastSeq(): number {
     // AUTOINCREMENT has SQLite keep it, though the record is gone.
     return (this.st("SELECT seq FROM sqlite_sequence WHERE name = 'records'").get() as { seq: number } | undefined)?.seq ?? 0;
@@ -945,6 +975,12 @@ export class SqliteBackend implements Backend {
     const ordered = timeColumn ? plans.find((p) => p.type !== 'set') : undefined;
     let plan = plans[0];
     if (plan?.type === 'set' && plan.estimate >= ESTIMATE_CAP && ordered) plan = ordered;
+    // In order of arrival, starting a run for each of many values takes longer than passing over what others arrived meanwhile.
+    if (plan?.type === 'terms' && timeColumn === 'seq' && arrived && o.dir === 1 && plan.values.length > 1) {
+      const most = plan.values.length * PASSED_FOR_A_RUN;
+      const { n } = this.st('SELECT count(*) AS n FROM (SELECT 1 FROM records WHERE seq > ? AND seq < ? LIMIT ?)').get(arrived.after, arrived.before, most) as { n: number };
+      if (n < most) plan = { type: 'records', estimate: n };
+    }
     if (plan?.type === 'terms' && !timeColumn) {
       const sql = `SELECT DISTINCT r.seq, r.json FROM terms t JOIN records r ON r.seq = t.seq WHERE t.field = ? AND t.value IN (${plan.values.map(() => '?').join(', ')})${w.sql}`;
       return this.set(sql, [plan.field, ...plan.values, ...w.params]);
