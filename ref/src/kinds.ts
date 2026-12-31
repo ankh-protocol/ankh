@@ -377,7 +377,7 @@ const LINKS: Type = {
 /** kinds/fields.md#labels: what a record's author says it is, to hide or mark it by. */
 const LABELS: Type = { type: 'array', of: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' }, max: 16, unique: true, index: ['exact'] };
 
-/** kinds/linked-account.md: that its author has an account elsewhere, with what the account's key signed if that's what shows it (accounts.ts). */
+/** kinds/linked-account.md: that its author has an account elsewhere, with where the account says so, if its URI doesn't tell (accounts.ts). */
 export const LINKED_ACCOUNT_DEFINITION: Definition = {
   name: 'linked-account',
   slot: { type: 'cid', from: ['body.subject'] },
@@ -385,11 +385,7 @@ export const LINKED_ACCOUNT_DEFINITION: Definition = {
     type: 'object',
     fields: {
       subject: { type: 'url', max: 2048, index: ['exact'] },
-      proof: {
-        type: 'object',
-        fields: { signature: { type: 'string', min: 1, max: 16384 }, signed: { type: 'timestamp' }, until: { type: 'timestamp' } },
-        required: ['signature', 'signed', 'until'],
-      },
+      proof: { type: 'string', min: 1, max: 4096 },
     },
     required: ['subject'],
   },

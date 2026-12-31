@@ -1,8 +1,8 @@
 # Linked account
 
 Says that its author has an account elsewhere: a name on a domain, a GitHub or
-fediverse account, a Nostr key, an address on a blockchain. Anyone can say so,
-so it counts only if the account says the same of the identity.
+fediverse account, a Nostr key. Anyone can say so, so it counts only if the
+account says the same of the identity.
 
 ```json record
 {
@@ -12,12 +12,8 @@ so it counts only if the account says the same of the identity.
   "published": "2026-12-26T12:00:00.000Z",
   "updated": "2026-12-26T12:00:00.000Z",
   "body": {
-    "subject": "did:pkh:eip155:1:0x9d8a62f656a8d1615c1294fd71e9cfb3e4855a4f",
-    "proof": {
-      "signature": "0x51c0…1b",
-      "signed": "2026-12-26T12:00:00.000Z",
-      "until": "2027-12-26T12:00:00.000Z"
-    }
+    "subject": "https://github.com/heidi",
+    "proof": "5f0c2d9e7ab14c6388d1e2b7a9403c5d"
   },
   …
 }
@@ -31,7 +27,7 @@ account, delete its record.
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `subject` | URI | yes | The account ([Which accounts](#which-accounts)) |
-| `proof` | object | no | What the account's key signed, if it has one ([Signatures](#signatures)) |
+| `proof` | `string` | no | Where the account says so, if its URI doesn't tell: on GitHub the id of a [gist](#gists), and on Nostr an [event](#nostr). Those two need it |
 
 ## Which accounts
 
@@ -41,40 +37,57 @@ accounts are equal strings. Clients MUST ignore a `subject` written otherwise.
 | Account | `subject` | Names the identity in |
 | --- | --- | --- |
 | A name on a domain | `acct:heidi@heidi.example`, in lowercase | the domain's names file ([Names](#names)) |
-| GitHub | `https://github.com/heidi`, in lowercase | its bio ([Bios](#bios)) |
-| ActivityPub | the actor's `id` | the actor's `summary`, or the `value` of an `attachment` ([Bios](#bios)) |
-| Nostr | `nostr:npub1…`, with no relays | a signature |
-| Ethereum | `did:pkh:eip155:1:0x…`, in lowercase; for a contract, its chain's number in place of `1`. A key is one account, on chain `1`, whatever chains it's used on | a signature |
-| Bitcoin | `did:pkh:bip122:000000000019d6689c085ae165831e93:bc1…`, in lowercase | a signature |
+| GitHub | `https://github.com/heidi`, in lowercase | a gist, which `proof` names ([Gists](#gists)) |
+| ActivityPub | the actor's `id` | a field on its profile ([Fields on a profile](#fields-on-a-profile)) |
+| Nostr | `nostr:npub1…`, with no relays | an event, which is in `proof` ([Nostr](#nostr)) |
 
-- `did:pkh` is a [DID](https://github.com/w3c-ccg/did-pkh) that names a
-  blockchain address. Bitcoin's are native SegWit addresses.
-- An account of another sort is valid, and clients that don't know how to check
-  it treat it as unknown ([Checking](#checking)).
+An account of another sort is valid, and clients that don't know how to check
+it treat it as unknown ([Checking](#checking)).
 
-## Bios
+## Gists
 
-A bio says that an identity is its owner's with `ankh=` and the identity, about 60
-characters, anywhere in it:
+A GitHub account says whose it is in a [gist](https://docs.github.com/en/get-started/writing-on-github/editing-and-sharing-content-with-gists),
+public or secret, with one file that says this and no more:
 
 ```
-Mountains, mostly. ankh=did:key:uoCQVf6g…tppw
+The GitHub account heidi is linked to the Ankh identity did:key:uoCQVf6g…tppw
 ```
 
-- ASCII letters, digits, `-` and `_` MUST NOT touch it on either side.
-- **An identity without `ankh=` is only mentioned**, and MUST be ignored: people
-  write about others in their bios.
-- **Clients MUST read only the fields [Which accounts](#which-accounts) names**,
-  never a page as a whole: others write on it too, in comments and replies.
+- The account is as in `subject`, in lowercase. The file can have any name.
+- `proof` is the gist's id, the last part of its URL. Clients MUST ignore one that
+  isn't 1 to 64 of `0`–`9` and `a`–`f`, as it goes in a URL.
+- Clients read it from `https://api.github.com/gists/<proof>`. **Its
+  `owner.login` MUST be the account**, in any case.
+- One of its `files` MUST have a `content` that is the text exactly, but for
+  spaces and line breaks around it. A gist that only mentions an identity doesn't
+  count.
 
-| Account | Read from | MUST have |
-| --- | --- | --- |
-| GitHub | `https://api.github.com/users/heidi`, its `bio` | `login`, the account's name in any case |
-| ActivityPub | the actor's `id`, asked for as `application/activity+json` | that media type, or `application/ld+json` with ActivityStreams' profile; `id`, the `subject` exactly, once written as a `url` is ([03 §5.10](../spec/03-definitions.md#510-url)); `type`, one of an actor: `Application`, `Group`, `Organization`, `Person`, `Service` |
+To unlink the account from GitHub's side, delete the gist.
 
-An answer without what it must have isn't the account's, and the account is
-unknown ([Checking](#checking)). Otherwise a file that anyone may upload to a
-server could pass for an account there.
+## Fields on a profile
+
+Mastodon, and other fediverse servers, let people add fields to their profile, each with a
+name and a value. One named `Ankh` has the identity as its value:
+
+| Ankh | did:key:uoCQVf6g…tppw |
+| --- | --- |
+
+- Clients fetch the actor's `id`, asked for as `application/activity+json`. The
+  answer MUST have that media type, or `application/ld+json` with ActivityStreams'
+  profile. Otherwise a file that anyone may upload to a server could pass for an
+  account there.
+- Its `id` MUST be the `subject` exactly, once written as a `url` is
+  ([03 §5.10](../spec/03-definitions.md#510-url)), and its `type` one of an actor:
+  `Application`, `Group`, `Organization`, `Person`, `Service`.
+- The field is one of its `attachment`, with `name` and `value`. The name is `Ankh`
+  in any case. The value MUST be the identity and no more, but for HTML tags, and
+  spaces around either.
+- **Clients MUST NOT look for it anywhere else**, such as in a bio: people write
+  about others there.
+
+A gist or an actor that isn't as said here isn't the account's, and the account
+is unknown ([Checking](#checking)). One that is, but doesn't name the identity, isn't
+linked.
 
 ## Names
 
@@ -116,36 +129,35 @@ GET https://heidi.example/.well-known/ankh.json?name=heidi
 account too, it's only the domain's claim, and clients MUST NOT show the name as
 the identity's.
 
-## Signatures
+## Nostr
 
-An account that is a key signs this text, with the record's `author`, `subject`,
-`signed` and `until`, lines joined by `\n` and none after the last:
+A Nostr account signs an event
+([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)) of kind
+`26540`, whose `i` tag is the identity. `proof` is the whole event, as JSON in a
+string:
 
+```json nostr-event
+{
+  "id": "5c83…",
+  "pubkey": "17162c92…",
+  "created_at": 1798286400,
+  "kind": 26540,
+  "tags": [["i", "did:key:uoCQVf6g…tppw"]],
+  "content": "This Nostr account is linked to an Ankh identity.",
+  "sig": "908a…"
+}
 ```
-This account is linked to an Ankh identity.
-Identity: did:key:uoCQVf6g…tppw
-Account: did:pkh:eip155:1:0x9d8a62f656a8d1615c1294fd71e9cfb3e4855a4f
-Signed: 2026-12-26T12:00:00.000Z
-Until: 2027-12-26T12:00:00.000Z
-```
 
-`proof` has:
+- Clients MUST check its `kind`, `id` and `sig`, that `pubkey` is the account's, and that
+  an `i` tag has the record's author.
+- `content` is for whoever is asked to sign it. Clients MUST ignore what it says, and
+  other tags.
+- A signer makes it with `nostr-sign` ([12 §3.9](../spec/12-signers.md#39-nostr-sign)).
+- It isn't published on Nostr, whose relays don't store events of this kind. So
+  clients check it without asking any.
 
-| Member | Required | Meaning |
-| --- | --- | --- |
-| `signature` | yes | As the account's kind of key writes it (below) |
-| `signed` | yes | When it was signed, as its author says |
-| `until` | yes | When it stops counting. SHOULD be at most a year after `signed` |
-
-| Account | `signature` |
-| --- | --- |
-| Nostr | The `sig` of an event ([NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md)) of kind `26540` with the text as `content`, no `tags`, and `signed` in whole seconds, rounded down, as `created_at`. A signer makes it with `nostr-sign` ([12 §3.9](../spec/12-signers.md#39-nostr-sign)). The event isn't published |
-| Ethereum | `personal_sign`'s 65 bytes ([EIP-191](https://eips.ethereum.org/EIPS/eip-191)), as `0x` and lowercase hex. If they aren't by the address's own key, or its chain isn't `1`, it may be a contract's: ask its `isValidSignature` on that chain ([EIP-1271](https://eips.ethereum.org/EIPS/eip-1271)), whose signatures may have another length. A client that can't ask finds it unknown |
-| Bitcoin | [BIP 322](https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki)'s simple form, with its prefix: `smp…` |
-
-`until` is there because nobody can take a signature back: whoever has the
-account's key, but no longer the identity, can only wait for it to pass. To
-renew one, sign again and publish a new version.
+**The Nostr account can't take it back.** It counts for as long as the identity
+publishes it.
 
 ## Checking
 
@@ -153,13 +165,12 @@ A client finds an account **linked** to an identity if both name each other:
 
 1. The identity names the account: in the `subject` of an account record, or the
    `account` of its [Profile](profile.md#the-account-shown), whose author it is.
-2. The account names the identity: where [Which accounts](#which-accounts) says,
-   now, or in a `proof` whose `until` hasn't passed.
+2. The account names the identity, where [Which accounts](#which-accounts) says.
 
 | State | When | Clients |
 | --- | --- | --- |
 | Linked | Both name each other | MAY show it, with where it is and when it was checked |
-| Not linked | The account was read and doesn't name the identity; its server answered `404` or `410`; or there's no good signature, or its `until` has passed | MUST NOT show it as theirs |
+| Not linked | The account was read and doesn't name the identity; its server answered `404` or `410`; or it needs a `proof`, and there's none or it's wrong | MUST NOT show it as theirs |
 | Unknown | It couldn't be read, by any other answer or none, or the client can't check it | MUST NOT show it as theirs, nor say that it isn't |
 
 - **Clients MUST NOT follow redirects** when they read an account: many sites
@@ -172,6 +183,8 @@ A client finds an account **linked** to an identity if both name each other:
   they found for a day or so, and in feeds SHOULD use only that.
 - Browsers can't read some servers, and some fediverse servers answer only signed
   requests. To a client there, those are unknown.
+- GitHub answers 60 requests an hour from an address that isn't logged in. After that,
+  its accounts are unknown for a while.
 - Whoever fetches for others, as an app's own server may, MUST refuse domains that lead
   to private addresses: anyone can name any domain.
 
@@ -181,11 +194,10 @@ A client finds an account **linked** to an identity if both name each other:
   its identity to the owner's accounts. A client that keeps what it found can show what's new.
 - **Domains and names change hands.** So do GitHub's, once freed. The new owner's
   doesn't name the identity, so the link ends.
-- **Nostr's, Ethereum's and Bitcoin's signatures aren't post-quantum.** Whoever
-  breaks their curves can link anyone's address to an identity of their own.
-- **An address shows all it ever paid.** Clients MUST say so before they publish
-  one. For being paid, [Payment methods](payment-methods.md) needs no address
-  that's linked to anyone.
+- **A lost or stolen identity** goes on claiming the owner's accounts. A domain, GitHub
+  and the fediverse can end that from their side, and Nostr can't.
+- **Nostr's signatures aren't post-quantum.** Whoever breaks its curve can link
+  anyone's Nostr account to an identity of their own.
 
 ## Queries
 
@@ -207,15 +219,7 @@ The exact definition, whose hash is the kind's id
     "type": "object",
     "fields": {
       "subject": { "type": "url", "max": 2048, "index": ["exact"] },
-      "proof": {
-        "type": "object",
-        "fields": {
-          "signature": { "type": "string", "min": 1, "max": 16384 },
-          "signed": { "type": "timestamp" },
-          "until": { "type": "timestamp" }
-        },
-        "required": ["signature", "signed", "until"]
-      }
+      "proof": { "type": "string", "min": 1, "max": 4096 }
     },
     "required": ["subject"]
   }

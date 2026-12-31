@@ -146,7 +146,6 @@ identity is. Each account has one form, so equal people are equal strings:
 | On ActivityPub | the actor's id |
 | On Bluesky | its DID |
 | A name on a domain | `acct:heidi@heidi.example` ([Which accounts](linked-account.md#which-accounts)) |
-| On a blockchain | its address, as a `did:pkh:` ([Which accounts](linked-account.md#which-accounts)) |
 | Elsewhere | its profile's URL |
 
 - What answers something, or is about it (`parent`, `subject`), SHOULD name its

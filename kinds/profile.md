@@ -59,8 +59,8 @@ others with the same `name`.
 - Clients MUST show where the account is, not only what it's called there:
   `heidi on GitHub`, as `heidi` elsewhere may be someone else. For a name,
   `heidi@heidi.example` says it.
-- An account that needs a signature is also in a [Linked account](linked-account.md) record,
-  which has it. The others SHOULD be too, to be found.
+- One on GitHub or Nostr is also in a [Linked account](linked-account.md) record,
+  whose `proof` it needs. The others SHOULD be too, to be found.
 - To unlink one, delete that record and take it out of here.
 
 ## Definition

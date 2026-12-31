@@ -288,7 +288,6 @@ const fact = (name: string, ...value: Child[]) => div('pv-fact', h('span', { cla
 /** An account as an app might show it: what it's called, and where. */
 const elsewhere = (uri: string) => {
   if (uri.startsWith('acct:')) return uri.slice('acct:'.length);
-  if (uri.startsWith('did:pkh:eip155:1:')) return `${middle(uri.split(':').at(-1)!)} on Ethereum`;
   const github = /^https:\/\/github\.com\/(.*)$/.exec(uri);
   if (!github) throw new Error(`explain/preview.ts can't name ${uri}`);
   return `${github[1]} on GitHub`;
@@ -460,7 +459,7 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As an app might show it, once checked',
     draw: (v) => [
       div('pv-head', v.person('author'), 'is also', v.part('body/subject', h('strong', elsewhere(v.text('body/subject'))), { className: 'pv-title' })),
-      div('pv-facts', fact('Signed', v.part('body/proof/signature', [icon('key'), mono(v.text('body/proof/signature'))], { className: 'pv-tagged' }), v.when('body/proof/signed', day)), fact('Counts until', v.when('body/proof/until', day))),
+      div('pv-facts', fact('Says so in', 'gist ', v.part('body/proof', mono(middle(v.text('body/proof')))))),
     ],
   },
   'payment-methods': {

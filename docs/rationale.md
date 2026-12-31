@@ -3798,16 +3798,31 @@ author is `payment-methods`, a list of URIs**
 account names the identity** ([Linked account](../kinds/linked-account.md)). It's Keybase's
 idea, without Keybase.
 
-- Keybase had people post a signed statement on each account. An identity is
-  about 55 characters, so a bio has room for it, and no signature is needed: only
-  the account's owner writes its bio, and only the identity signs the record.
-- A bio says `ankh=` before the identity. If any identity in it counted, whoever
-  wrote "working with Ivy", with her identity, would give Ivy their account.
-- Where to look follows from the account's URI. A record that said where its proof
-  is could point to a comment that someone else wrote.
-- An account that is a key has no bio, so it signs. The text names the identity and
-  the account, so a copy of it is no use to anyone else, and it ends, since the
-  key's owner can't take it back.
+- Keybase had people post a signed statement on each account. No signature is needed: only
+  the account's owner writes its gist or its profile, and only the identity signs the record.
+- **GitHub's is a gist**, as in Nostr's NIP-39. A bio needs no `proof` to be
+  found, but it's short, and is for saying who one is. An identity in it would also need
+  something beside it to tell a claim from a mention, and a gist says nothing else.
+- The record has the gist's id, as nothing else says which it is. A record that says where
+  its proof is could point to what someone else wrote, so clients check whose the gist is.
+  Its text names the account too: whoever forks Ivy's gist has a copy of the text under their
+  own name, and Ivy could otherwise claim their account with it.
+- **On the fediverse it's a field on the profile**, which is made for such things. A post
+  would do, but a client would have to check who wrote it, and would need its URL. The cost:
+  a server without such fields can't link its accounts.
+- **A Nostr account signs an event, and the record has all of it**, so any Nostr library
+  can check it, and nobody asks a Nostr relay. As only its signature, the event would have
+  to be made again from a text, exactly. One published on Nostr could be taken back, but each check would need
+  the account's relays.
+- Its kind is `26540`: ANKH on a telephone's keys is 2654, and the 0 puts it among the
+  kinds that Nostr's relays don't store.
+- **A proof has no end.** A Nostr account can't take back what it signed, and an `until`
+  would let it lapse. But whoever has the identity can delete the record, so it would help
+  only those who lost their identity and not their Nostr key, and only after months. Everyone else
+  would have to sign again each year, or lose a true link without knowing.
+- **Addresses on blockchains aren't accounts here.** Few would want one linked to them: it shows all it
+  ever paid. For being paid there are payment methods. And checking them took two more kinds of signature,
+  and for contracts a question to their chain.
 - One record for each, not a list: one can be deleted, found by its account, and
   written by a key limited to it.
 - Rules for each site are in the text, not in records that clients run. Keybase's

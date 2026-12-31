@@ -257,9 +257,11 @@ Porting them also tests the schema and its limits.
 - **Homes** ([11](../spec/11-homes.md)), with several relays and apps: how
   often a feed lacks what only its author's homes have, what delivering to the
   homes of those mentioned costs, and how much spam arrives that way.
-- **Linked accounts** ([Linked account](../kinds/linked-account.md)): which wallets show the
-  text to sign as it is; how many fediverse servers let a browser read an actor;
-  and what to do about sites that browsers can't read, such as X and Instagram.
+- **Linked accounts** ([Linked account](../kinds/linked-account.md)): how many fediverse
+  servers have fields on profiles, and let a browser read an actor; and what to do about
+  sites that browsers can't read, such as X and Instagram.
+- **Kind `26540` on Nostr** ([Linked account](../kinds/linked-account.md#nostr)): list it in
+  Nostr's registry of kinds before a release, so nobody else takes it.
 - **Ranking by a relay's own field** ([02 §4.8](../spec/02-records.md#48-a-relays-own)):
   a relay that has one, over many records. How often does a record come twice, or go
   missing, as scores change between pages? And do relays come to use the same names, so that an

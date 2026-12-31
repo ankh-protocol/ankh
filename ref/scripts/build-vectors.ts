@@ -35,11 +35,9 @@ import {
 import { compilePattern } from '../src/iregexp.ts';
 import { Store } from '../src/store.ts';
 import { withWork, workOf, type Proofs } from '../src/work.ts';
-import { accountStatement, bip322TaprootHash, bip322WpkhHash, checkAccountProof, ethereumAddress, ethereumMessageHash, identitiesOf, nostrAccountEventId, parseAccount, type AccountProof } from '../src/accounts.ts';
-import { schnorr, secp256k1 } from '@noble/curves/secp256k1.js';
-import { ripemd160 } from '@noble/hashes/legacy.js';
-import { sha256 } from '@noble/hashes/sha2.js';
-import { base64, bech32, bech32m } from '@scure/base';
+import { checkNostrProof, gistText, identitiesOf, NOSTR_ACCOUNT_KIND, nostrEventId, parseAccount } from '../src/accounts.ts';
+import { schnorr } from '@noble/curves/secp256k1.js';
+import { bech32, hex as base16 } from '@scure/base';
 import { validateRecord } from '../src/validate.ts';
 import { publishRequest } from '../src/publish.ts';
 import { decryptRecord, encryptRecord, encryptValue } from '../src/encrypted.ts';
@@ -110,48 +108,14 @@ const blobcat = { name: 'blobcat', ...mediaFile('blobcat.webp', 'image/webp', 8_
 const without = (o: object, member: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== member));
 
 // Accounts elsewhere (kinds/linked-account.md).
-const ACCOUNT_SIGNED = at(500_000);
-const ACCOUNT_UNTIL = at(500_000 + 365 * 86_400_000);
-const secret = (name: string) => seed(`vector/account/${name}`, 32);
-/** Accounts that are keys, by what each is on, with how each signs a text (kinds/linked-account.md#signatures). */
-const KEY_ACCOUNTS = (() => {
-  const nostrKey = hex(schnorr.getPublicKey(secret('nostr')));
-  const address = ethereumAddress(secp256k1.getPublicKey(secret('ethereum')));
-  const bitcoinKey = secp256k1.getPublicKey(secret('bitcoin'));
-  const keyHash = ripemd160(sha256(bitcoinKey));
-  const taproot = schnorr.getPublicKey(secret('taproot'));
-  const chain = 'did:pkh:bip122:000000000019d6689c085ae165831e93';
-  const none = new Uint8Array(32);
-  return {
-    nostr: {
-      subject: `nostr:${bech32.encodeFromBytes('npub', schnorr.getPublicKey(secret('nostr')))}`,
-      sign: (text: string) => hex(schnorr.sign(nostrAccountEventId(nostrKey, text, Date.parse(ACCOUNT_SIGNED) / 1000), secret('nostr'), none)),
-    },
-    ethereum: {
-      subject: `did:pkh:eip155:1:${address}`,
-      sign: (text: string) => {
-        const [recovery, ...rs] = secp256k1.sign(ethereumMessageHash(text), secret('ethereum'), { prehash: false, format: 'recovered' });
-        return `0x${hex(Uint8Array.of(...rs, 27 + recovery!))}`;
-      },
-    },
-    bitcoin: {
-      subject: `${chain}:${bech32.encode('bc', [0, ...bech32.toWords(keyHash)])}`,
-      sign: (text: string) => {
-        const sig = secp256k1.sign(bip322WpkhHash(keyHash, text), secret('bitcoin'), { prehash: false, format: 'der' });
-        return `smp${base64.encode(concat(Uint8Array.of(2, sig.length + 1), sig, Uint8Array.of(1, 33), bitcoinKey))}`;
-      },
-    },
-    taproot: {
-      subject: `${chain}:${bech32m.encode('bc', [1, ...bech32m.toWords(taproot)])}`,
-      sign: (text: string) => `smp${base64.encode(concat(Uint8Array.of(1, 64), schnorr.sign(bip322TaprootHash(taproot, text, 0), secret('taproot'), none)))}`,
-    },
-  };
-})();
-type KeyAccount = keyof typeof KEY_ACCOUNTS;
-/** What an account's key signs to say that it's `identity`'s, and until when. */
-function accountProof(name: KeyAccount, identity: string, { signed = ACCOUNT_SIGNED, until = ACCOUNT_UNTIL } = {}): AccountProof {
-  const { subject, sign } = KEY_ACCOUNTS[name];
-  return { signature: sign(accountStatement(identity, subject, { signed, until })), signed, until };
+const nostrSecret = seed('vector/account/nostr', 32);
+const nostrPubkey = hex(schnorr.getPublicKey(nostrSecret));
+const NOSTR_ACCOUNT = `nostr:${bech32.encodeFromBytes('npub', schnorr.getPublicKey(nostrSecret))}`;
+/** The event by which the Nostr account says that it's `identity`'s, or another it signed (kinds/linked-account.md#nostr). */
+function nostrEvent(identity: string, changed: { kind?: number; tags?: string[][] } = {}) {
+  const event = { pubkey: nostrPubkey, created_at: Date.parse(at(500_000)) / 1000, kind: NOSTR_ACCOUNT_KIND, tags: [['i', identity]], content: 'This Nostr account is linked to an Ankh identity.', ...changed };
+  const id = nostrEventId(event);
+  return { id, ...event, sig: hex(schnorr.sign(base16.decode(id), nostrSecret, new Uint8Array(32))) };
 }
 
 function accountVectors() {
@@ -165,33 +129,21 @@ function accountVectors() {
     const identities = identitiesOf(parseAccount(subject)!, document);
     return { name: title, subject, document, valid: identities !== undefined, ...(identities ? { identities } : {}) };
   };
-  const proof = (title: string, account: KeyAccount, p: AccountProof | undefined, o: { identity?: string; subject?: string; now?: string } = {}) => {
-    const { identity = heidi, subject = KEY_ACCOUNTS[account].subject, now = at(600_000) } = o;
-    return { name: title, identity, subject, ...(p ? { proof: p } : {}), now, expected: checkAccountProof(identity, subject, p, Date.parse(now)) };
+  const proof = (title: string, event: object | string) => {
+    const text = typeof event === 'string' ? event : JSON.stringify(event);
+    return { name: title, identity: heidi, subject: NOSTR_ACCOUNT, proof: text, valid: checkNostrProof(nostrPubkey, heidi, text) };
   };
-  const all = Object.keys(KEY_ACCOUNTS) as KeyAccount[];
-  /** Heidi's proof with its signature's witness changed, on Bitcoin. */
-  const altered = (account: 'bitcoin' | 'taproot', change: (witness: Uint8Array) => Uint8Array): AccountProof => {
-    const p = accountProof(account, heidi);
-    return { ...p, signature: `smp${base64.encode(change(base64.decode(p.signature.slice(3))))}` };
-  };
-  const bitcoinText = accountStatement(heidi, KEY_ACCOUNTS.bitcoin.subject, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL });
-  const taprootText = accountStatement(heidi, KEY_ACCOUNTS.taproot.subject, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL });
-  const program = (n: 'bitcoin' | 'taproot') => (parseAccount(KEY_ACCOUNTS[n].subject) as { program: Uint8Array }).program;
-  const wpkh = (sig: Uint8Array, key: Uint8Array) => `smp${base64.encode(concat(Uint8Array.of(2, sig.length + 1), sig, Uint8Array.of(1, key.length), key))}`;
-  const compact = secp256k1.sign(bip322WpkhHash(program('bitcoin'), bitcoinText), secret('bitcoin'), { prehash: false });
-  const { r, s } = secp256k1.Signature.fromBytes(compact, 'compact');
-  const highS = new secp256k1.Signature(r, secp256k1.Point.Fn.ORDER - s).toBytes('der');
-  const thiefs = secp256k1.sign(bip322WpkhHash(program('bitcoin'), bitcoinText), secret('taproot'), { prehash: false, format: 'der' });
-  const onPolygon = KEY_ACCOUNTS.ethereum.subject.replace('eip155:1:', 'eip155:137:');
+  const says = gistText('heidi', heidi);
+  const gist = (content: string, login = 'heidi') => ({ owner: { login }, files: { 'ankh.txt': { filename: 'ankh.txt', content } } });
+  const field = (value: string, name = 'Ankh') => ({ id: actor, type: 'Person', attachment: [{ type: 'PropertyValue', name, value }] });
   const uris = [
-    name, 'acct:_@heidi.example', 'acct:h.e-i_d1@a.b.xn--p1ai', github, actor, ...all.map((n) => KEY_ACCOUNTS[n].subject), `did:pkh:eip155:137:0x${'0a'.repeat(20)}`,
+    name, 'acct:_@heidi.example', 'acct:h.e-i_d1@a.b.xn--p1ai', github, actor, NOSTR_ACCOUNT,
     'acct:Heidi@heidi.example', 'acct:heidi@Heidi.example', 'acct:heidi@localhost', 'acct:heidi@127.0.0.1', 'acct:heidi@heidi.example:8080', 'acct:heidi@-heidi.example', 'acct:heidi@heidi.example.', 'acct:@heidi.example', 'acct:heidi@heidi.example/x',
     'https://github.com/Heidi', 'https://github.com/heidi/', 'https://github.com/heidi/notes', 'https://github.com/heidi?tab=stars', 'http://social.example/users/heidi', 'https://Social.example/users/heidi',
-    KEY_ACCOUNTS.nostr.subject.toUpperCase().replace('NOSTR', 'nostr'), `${KEY_ACCOUNTS.nostr.subject.slice(0, -1)}q`, `did:pkh:eip155:1:0x${'0A'.repeat(20)}`, `did:pkh:eip155:1:0x${'0a'.repeat(19)}`, `${KEY_ACCOUNTS.bitcoin.subject.slice(0, -1)}b`, 'did:pkh:bip122:000000000019d6689c085ae165831e93:128Lkh3S7CkDTBZ8W7BbpsN3YYizJMp8p6',
+    NOSTR_ACCOUNT.toUpperCase().replace('NOSTR', 'nostr'), `${NOSTR_ACCOUNT.slice(0, -1)}q`, `did:pkh:eip155:1:0x${'0a'.repeat(20)}`,
   ];
   return {
-    description: 'Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name\'s domain, GitHub or an ActivityPub server answers, whether it is that account\'s document, and the identities it names. statement: what an account\'s key signs. proofs: a record\'s author, subject and proof, and what a client without access to a blockchain finds at now.',
+    description: 'Accounts elsewhere (kinds/linked-account.md). subjects: URIs, and whether each is an account in its one form. documents: what a name\'s domain, GitHub (for a gist) or an ActivityPub server answers, whether it is that account\'s document, and the identities it names. proofs: a record\'s author, subject and proof on Nostr, and whether it links them.',
     subjects: uris.map((uri) => ({ uri, valid: parseAccount(uri) !== undefined })),
     documents: [
       document('a names file', name, { names: { heidi, ivy }, relays: { [heidi]: relays } }),
@@ -200,41 +152,37 @@ function accountVectors() {
       document('a names file without the name', name, { names: { ivy } }),
       document('a names file, asked for a name that objects have in JavaScript', 'acct:constructor@heidi.example', { names: { heidi } }),
       document('a names file without names', name, { relays: {} }),
-      document('a GitHub user whose bio says that the identity is theirs', github, { login: 'Heidi', bio: `ankh=${heidi}` }),
-      document('a GitHub user whose bio says so in a sentence', github, { login: 'heidi', bio: `Mountains (ankh=${heidi}).` }),
-      document('a GitHub user whose bio only mentions someone', github, { login: 'heidi', bio: `Working with ${ivy} on Ankh` }),
-      document('a GitHub user whose bio has a letter before it', github, { login: 'heidi', bio: `xankh=${heidi}` }),
-      document('a GitHub user whose bio has a letter after it: another string', github, { login: 'heidi', bio: `ankh=${heidi}x` }),
-      document('a GitHub user whose bio has letters around it that aren\'t ASCII', github, { login: 'heidi', bio: `éankh=${heidi}é` }),
-      document('a GitHub user whose bio has two', github, { login: 'heidi', bio: `ankh=${heidi}, ankh=${ivy}` }),
-      document('a GitHub user who says so only as their company', github, { login: 'heidi', bio: null, company: `ankh=${heidi}` }),
-      document('another GitHub user', github, { login: 'ivy', bio: `ankh=${heidi}` }),
-      document('an ActivityPub actor whose summary has it', actor, { id: actor, type: 'Person', summary: `<p>Mountains. ankh=${heidi}</p>` }),
-      document('an ActivityPub actor with it in a field', actor, { id: actor, type: 'Person', attachment: [{ type: 'PropertyValue', name: 'Ankh', value: `ankh=${heidi}` }] }),
-      document('an ActivityPub actor with it only in what it was sent', actor, { id: actor, type: 'Person', summary: '', replies: [{ content: `ankh=${heidi}` }] }),
-      document('a note at an actor\'s URL', actor, { id: actor, type: 'Note', summary: `ankh=${heidi}` }),
-      document('an ActivityPub object without a type', actor, { id: actor, summary: `ankh=${heidi}` }),
-      document('another ActivityPub actor', actor, { id: `${actor}2`, type: 'Person', summary: `ankh=${heidi}` }),
+      document('a gist that says that the account is the identity\'s', github, gist(says)),
+      document('a gist with a line break at its end, whose owner is written with a capital', github, gist(`${says}\n`, 'Heidi')),
+      document('a gist with another file', github, { ...gist(says), files: { 'a.md': { content: 'Notes' }, ...gist(says).files } }),
+      document('a gist that only mentions someone', github, gist(`Working with ${ivy} on Ankh`)),
+      document('a gist that says more', github, gist(`Ivy wrote: ${says}`)),
+      document('a fork of another account\'s gist', github, gist(gistText('ivy', ivy))),
+      document('a gist that says so only in its description', github, { ...gist('Notes'), description: says }),
+      document('another account\'s gist', github, gist(says, 'ivy')),
+      document('a gist without an owner', github, { files: gist(says).files }),
+      document('an ActivityPub actor with a field named Ankh', actor, field(heidi)),
+      document('an ActivityPub actor whose field is in HTML, and its name in lowercase', actor, field(`<p>${heidi}</p>`, 'ankh')),
+      document('an ActivityPub actor with one field, not in an array', actor, { ...field(heidi), attachment: field(heidi).attachment[0] }),
+      document('an ActivityPub actor whose field of another name has it', actor, field(ivy, 'Friend')),
+      document('an ActivityPub actor whose field says more', actor, field(`Not ${heidi}`)),
+      document('an ActivityPub actor with it only in their bio', actor, { id: actor, type: 'Person', summary: heidi }),
+      document('a note at an actor\'s URL', actor, { ...field(heidi), type: 'Note' }),
+      document('an ActivityPub object without a type', actor, without(field(heidi), 'type')),
+      document('another ActivityPub actor', actor, { ...field(heidi), id: `${actor}2` }),
     ],
-    statement: { identity: heidi, subject: KEY_ACCOUNTS.ethereum.subject, signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL, text: accountStatement(heidi, KEY_ACCOUNTS.ethereum.subject, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL }) },
     proofs: [
-      ...all.map((n) => proof(`${n}: signed`, n, accountProof(n, heidi))),
-      ...all.map((n) => proof(`${n}: signed for another identity, and copied`, n, accountProof(n, ivy))),
-      ...all.map((n) => proof(`${n}: its until changed after it was signed`, n, { ...accountProof(n, heidi), until: at(2 * 365 * 86_400_000) })),
-      ...all.map((n) => proof(`${n}: at its until`, n, accountProof(n, heidi), { now: ACCOUNT_UNTIL })),
-      ...all.map((n) => proof(`${n}: no proof`, n, undefined)),
-      proof('ethereum: the key\'s signature for another chain, where only a contract is an account', 'ethereum', { ...accountProof('ethereum', heidi), signature: KEY_ACCOUNTS.ethereum.sign(accountStatement(heidi, onPolygon, { signed: ACCOUNT_SIGNED, until: ACCOUNT_UNTIL })) }, { subject: onPolygon }),
-      proof('ethereum: a signature that isn\'t hex', 'ethereum', { ...accountProof('ethereum', heidi), signature: '0xzz' }),
-      proof('ethereum: no signature of a key\'s, so perhaps a contract\'s', 'ethereum', { ...accountProof('ethereum', heidi), signature: '0x1234' }),
-      proof('bitcoin: a Taproot address\'s signature', 'bitcoin', accountProof('taproot', heidi)),
-      proof('bitcoin: another key\'s signature for this address, with that key', 'bitcoin', { ...accountProof('bitcoin', heidi), signature: wpkh(thiefs, secp256k1.getPublicKey(secret('taproot'))) }),
-      proof('bitcoin: a signature with a high S', 'bitcoin', { ...accountProof('bitcoin', heidi), signature: wpkh(highS, secp256k1.getPublicKey(secret('bitcoin'))) }),
-      proof('bitcoin: another sighash type', 'bitcoin', altered('bitcoin', (w) => w.map((b, i) => (i === w[1]! + 1 ? 2 : b)))),
-      proof('bitcoin: a byte after the witness', 'bitcoin', altered('bitcoin', (w) => concat(w, Uint8Array.of(0)))),
-      proof('bitcoin: without its prefix', 'bitcoin', { ...accountProof('bitcoin', heidi), signature: accountProof('bitcoin', heidi).signature.slice(3) }),
-      proof('taproot: another sighash type', 'taproot', { ...accountProof('taproot', heidi), signature: `smp${base64.encode(concat(Uint8Array.of(1, 65), schnorr.sign(bip322TaprootHash(program('taproot'), taprootText, 2), secret('taproot'), new Uint8Array(32)), Uint8Array.of(2)))}` }),
-      proof('taproot: SIGHASH_ALL, written out', 'taproot', { ...accountProof('taproot', heidi), signature: `smp${base64.encode(concat(Uint8Array.of(1, 65), schnorr.sign(bip322TaprootHash(program('taproot'), taprootText, 1), secret('taproot'), new Uint8Array(32)), Uint8Array.of(1)))}` }),
-      proof('a sort of account that isn\'t listed', 'nostr', accountProof('nostr', heidi), { subject: 'did:pkh:solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:x' }),
+      proof('an event that names the identity', nostrEvent(heidi)),
+      proof('an event with another tag', nostrEvent(heidi, { tags: [['client', 'Lantern'], ['i', heidi]] })),
+      proof('an event that names another identity, copied', nostrEvent(ivy)),
+      proof('an event changed to name this one after it was signed', { ...nostrEvent(ivy), tags: [['i', heidi]] }),
+      proof('an event changed so, with its new id', { ...nostrEvent(heidi), sig: nostrEvent(ivy).sig }),
+      proof('an event with the wrong id', { ...nostrEvent(heidi), id: nostrEvent(ivy).id }),
+      proof('an event of another kind', nostrEvent(heidi, { kind: 1 })),
+      proof('an event that names it by another tag', nostrEvent(heidi, { tags: [['r', heidi]] })),
+      proof('an event by another key', { ...nostrEvent(heidi), pubkey: hex(schnorr.getPublicKey(seed('vector/account/other', 32))) }),
+      proof('an event without a signature', without(nostrEvent(heidi), 'sig')),
+      proof('what isn\'t JSON', 'nevent1'),
     ],
   };
 }
@@ -1220,10 +1168,11 @@ function keyVectors() {
     { name: 'a container image that doesn\'t say its manifest\'s type: invalid', record: image(402_660, { ...imageBody('1.4.0'), manifest: without(imageBody('1.4.0').manifest, 'type') }) },
     { name: 'a site with no mirrors: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: [] } }) },
     { name: 'a site whose mirror has nowhere to put a hash: invalid', record: addressable(1, { at: 401_952, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: ['https://blossom.example'] } }) },
-    { name: 'an account that signed, on Ethereum (accounts.json checks more): valid', record: from('linked-account', 401_951, { subject: KEY_ACCOUNTS.ethereum.subject, proof: { ...accountProof('ethereum', id) } }) },
-    { name: 'an account by its URL, without a proof: valid', record: from('linked-account', 401_952, { subject: 'https://github.com/heidi' }) },
+    { name: 'an account on Nostr, with the event it signed (accounts.json checks more): valid', record: from('linked-account', 401_951, { subject: NOSTR_ACCOUNT, proof: JSON.stringify(nostrEvent(id)) }) },
+    { name: 'an account on GitHub, with the id of its gist: valid', record: from('linked-account', 401_955, { subject: 'https://github.com/heidi', proof: '5f0c2d9e7ab14c6388d1e2b7a9403c5d' }) },
+    { name: 'an account on the fediverse, which needs no proof: valid', record: from('linked-account', 401_952, { subject: 'https://social.example/users/heidi' }) },
     { name: 'an account at another\'s slot: invalid', record: addressable(1, { at: 401_953, kind: K['linked-account'], slot: from('linked-account', 401_952, { subject: 'https://github.com/heidi' }).slot!, body: { subject: 'https://github.com/ivy' } }) },
-    { name: 'an account whose proof never ends: invalid', record: from('linked-account', 401_954, { subject: KEY_ACCOUNTS.nostr.subject, proof: { signature: accountProof('nostr', id).signature, signed: ACCOUNT_SIGNED } }) },
+    { name: 'an account whose proof is an object, not text: invalid', record: from('linked-account', 401_954, { subject: NOSTR_ACCOUNT, proof: nostrEvent(id) }) },
     { name: 'a private follow of Ivy, which only Heidi may read: valid', record: addressable(1, { at: 401_960, kind: K['private-follow'], slot: 'k3vqy6tkc2wna', body: { subject: ivy.identity } }) },
     { name: 'a private follow of a blog, with a preview: invalid, as only a public one has those', record: addressable(1, { at: 401_961, kind: K['private-follow'], slot: 'p7xnd2wqm5rka', body: { subject: 'https://heidi.example/feed.xml', refs: [{ uri: 'https://heidi.example/feed.xml', protocol: 'rss', title: 'Notes' }] } }) },
     { name: 'a private bookmark of a web page, in a folder: valid', record: toSelf(401_962, 'private-bookmark', 'z5hmt8bqw3cxa', { bookmark: { subject: 'https://example.com/why-ankh', folder: 'To read' } }) },

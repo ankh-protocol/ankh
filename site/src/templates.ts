@@ -35,7 +35,7 @@ const STARTS: Record<string, Start> = {
   follow: { body: { subject: IVY } },
   'private-follow': { body: { subject: IVY } },
   'topic-follow': { body: { topic: 'quantum' } },
-  'linked-account': { body: { subject: 'https://github.com/heidi' } },
+  'linked-account': { body: { subject: 'https://github.com/heidi', proof: '5f0c2d9e7ab14c6388d1e2b7a9403c5d' } },
   post: { body: { content: 'Life, prosperity, health.' } },
   article: { slot: 'why-ankh', body: { title: 'Why Ankh uses Falcon', summary: 'Signatures that last, and what they cost.', content: 'A signature has to outlive the machine that made it.\n\n## The sizes\n\nThey’re **larger** than before.', topics: ['cryptography'] } },
   comment: { body: { content: 'Good read.', parent: 'https://example.com/why-ankh', ancestors: ['https://example.com/why-ankh'], depth: 1 } },

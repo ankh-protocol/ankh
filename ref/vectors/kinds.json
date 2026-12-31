@@ -986,25 +986,9 @@
               ]
             },
             "proof": {
-              "type": "object",
-              "fields": {
-                "signature": {
-                  "type": "string",
-                  "min": 1,
-                  "max": 16384
-                },
-                "signed": {
-                  "type": "timestamp"
-                },
-                "until": {
-                  "type": "timestamp"
-                }
-              },
-              "required": [
-                "signature",
-                "signed",
-                "until"
-              ]
+              "type": "string",
+              "min": 1,
+              "max": 4096
             }
           },
           "required": [
@@ -1012,7 +996,7 @@
           ]
         }
       },
-      "id": "bafkreidowovh27ieqbn4vaeteb736ekvejd5vz4klxq37xe2vpy27sscrm",
+      "id": "bafkreiffepae64hpbti6x2kv77wbg4woay6j3v75zfijrtbzrq7vsqhu5u",
       "indexes": {
         "body.subject": [
           "exact"

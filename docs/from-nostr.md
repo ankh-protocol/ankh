@@ -129,7 +129,7 @@ Named by their definition's hash: no registry
 | --- | --- | --- |
 | `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, `nip05` to `account` as an `acct:` URI, once its domain has a names file | `""` |
 | `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
-| `10011`, `i` tags | `linked-account` ([Linked account](../kinds/linked-account.md)), one for each. The account names the identity in its bio or by a signature, not in a post | made from the account |
+| `10011`, `i` tags | `linked-account` ([Linked account](../kinds/linked-account.md)), one for each. GitHub's is a gist here too, with another text, and on the fediverse it's a field on the profile, not a post | made from the account |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
 | `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…` for those not on Ankh, with its relay hint in `refs`. Petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
@@ -347,7 +347,7 @@ The same requests, however the signer is reached ([12](../spec/12-signers.md)):
 ([12 §6.3](../spec/12-signers.md#63-the-nostr-key)): one derived for it, or yours if it
 lets you set it. Apps can then post to both, and use Blossom servers. It signs
 nothing on Ankh, but it can show others that both are you, if you want that
-([Linked account](../kinds/linked-account.md#signatures)).
+([Linked account](../kinds/linked-account.md#nostr)).
 
 ## Encryption
 
