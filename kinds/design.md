@@ -26,10 +26,10 @@ In short:
 - **Units in the name** when not obvious: `durationMs`, `distanceM`. `size`
   is bytes. No floats: integers in a unit small enough (msat, cents, ms, m).
 - **A kind's `name` says what it is without its page**, as people see it alone: a signer
-  asks whether an app may sign one. So it's `issue-status`, as a `status` could be of
-  anything. Lowercase, with hyphens.
+  asks whether an app may sign one. So it's `linked-account`, as an `account` could be
+  one's own. Lowercase, with hyphens.
 - **A part of something starts with what it's part of**: `app-release`,
-  `issue-status`. What everyone calls it stays as it is (`post`, `message`).
+  `message-reaction`. What everyone calls it stays as it is (`post`, `message`).
 - A union's variants ([03 §5.16](../spec/03-definitions.md#516-union)) are named for
   what they hold (`image`, `poll`, `link`).
 - `source` isn't a field for what a record is a copy of, as every record can say that
@@ -76,7 +76,7 @@ In short:
 | One per author | `""` | profiles, settings, homes |
 | Named | author's choice; for links, a pattern like `[a-z0-9]+(-[a-z0-9]+)*` | articles, emoji packs, sites |
 | One per target | the target's identity; or made from `subject`, and what else there's one for each of | standings, reactions, reposts, follows, labels |
-| New each time | random, unique among the author's slots of the kind | posts, comments, messages, issues, mutes, reports, drafts |
+| New each time | random, unique among the author's slots of the kind | posts, comments, messages, mutes, reports, drafts |
 
 **New-each-time slots** SHOULD be 13 random characters from lowercase base32
 (`a`–`z`, `2`–`7`; [05 §2](../spec/05-encoding.md#2-hashing)), 65 bits. Their

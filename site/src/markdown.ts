@@ -58,7 +58,7 @@ export function remarkLinks({ root }: { root: string }) {
 }
 
 /** Commands, paths and names of the repository, which mean nothing to who reads the site (CONTRIBUTING.md, Writing). */
-const REPOSITORY = /\bnpm (?:run|ci|test|start|install)\b|\bthis repo(?:sitory)?\b|(?<![\w./-])(?:docs|spec|kinds|ref|relay|push|files|git|site)\/(?:$|[\w-]*\/|[\w-]+\.\w)|(?<![\w./-])(?:src|scripts|test)\/|\b(?:README|CONTRIBUTING)\b/;
+const REPOSITORY = /\bnpm (?:run|ci|test|start|install)\b|\bthis repo(?:sitory)?\b|(?<![\w./-])(?:docs|spec|kinds|ref|relay|push|files|site)\/(?:$|[\w-]*\/|[\w-]+\.\w)|(?<![\w./-])(?:src|scripts|test)\/|\b(?:README|CONTRIBUTING)\b/;
 
 /** Fails the build on text that only makes sense to who has the repository. */
 export function remarkReaders({ root }: { root: string }) {

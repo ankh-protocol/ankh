@@ -2,8 +2,8 @@
 // answer is checked: records by their signatures, files by their CIDs.
 
 import {
-  checkGitFile, currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, publishRequest, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
-  type Account, type AnkhRecord, type Bits, type FilesInfo, type GitFile, type KeepState, type Query, type RelayInfo,
+  currentOf, HOMES_KIND, identitiesOf, FILE_OPERATIONS, fileUrl, isForFilesAlone, isObject, SIGNING_KEY_KIND, MIN_FILE_LIMIT, mostWork, RelayClient, RelayError, relaysOf, standardKinds, timestamp, validateRecord, withWork, workFor,
+  type Account, type AnkhRecord, type Bits, type FilesInfo, type KeepState, type Query, type RelayInfo,
 } from '../../ref/src/index.ts';
 import type { Signs, Work } from './signer.ts';
 
@@ -127,7 +127,7 @@ export class Relay {
 }
 
 /** The record with more work, if that's what any relay refused it for (10 §4), or undefined. */
-export function withMore(refusals: readonly unknown[], record: AnkhRecord): AnkhRecord | undefined {
+function withMore(refusals: readonly unknown[], record: AnkhRecord): AnkhRecord | undefined {
   const bits = mostWork(refusals.map((e) => (e instanceof RelayError ? e.work() : undefined)));
   return Object.keys(bits).length === 0 ? undefined : withWork(record, bits);
 }
@@ -290,11 +290,6 @@ export async function fromMirrors<T>(mirrors: readonly string[], cid: string, ta
     }
   }
   throw new Error(`no mirror has ${cid} (${failed.join('; ')})`);
-}
-
-/** A file from whichever mirror has it, opened, as it was before it was encrypted. */
-export function download(mirrors: readonly string[], file: GitFile): Promise<Uint8Array> {
-  return fromMirrors(mirrors, file.cid, async (body) => checkGitFile(await read(body, file.size), file));
 }
 
 /** A small JSON file at a URL that mustn't redirect, such as a domain's names (kinds/linked-account.md#names). */

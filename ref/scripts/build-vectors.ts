@@ -9,7 +9,6 @@ import { facetsOf, facetText } from '../src/facets.ts';
 import { shownMarkdown } from '../src/markdown.ts';
 import { parseMarkdown } from './parse-markdown.ts';
 import { encodeManifest, fileUrl, parseManifest, parseRedirects, REDIRECTS_PATH, resolveSitePath, type Manifest } from '../src/sites.ts';
-import { encodeRepositoryManifest, gitFile, isRefName, issueState, packsToMerge, parseRepositoryManifest, type RepositoryManifest } from '../src/git.ts';
 import { cidOfDigest, digestOf, IMAGE_INDEX_TYPES, IMAGE_MANIFEST_TYPES, parseImageManifest, parseImageName, type ImageRef } from '../src/containers.ts';
 import { endsPiece, fingerprint } from '../src/sync.ts';
 import { errorResponse, percentEncode, publishResponse, queryTarget } from '../src/http.ts';
@@ -61,7 +60,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'repository', 'repository-state', 'issue', 'pull-request', 'issue-status', 'homes', 'notes', 'article', 'label', 'tip', 'topic-follow', 'emoji-pack'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'muted-words', 'report', 'standing', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'linked-account', 'private-follow', 'private-bookmark', 'draft', 'payment-methods', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'message-reaction', 'site', 'app', 'app-release', 'container-image', 'homes', 'notes', 'article', 'label', 'tip', 'topic-follow', 'emoji-pack'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -85,11 +84,6 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   app: ALL_DEFINITIONS.app!,
   'app-release': ALL_DEFINITIONS['app-release']!,
   'container-image': ALL_DEFINITIONS['container-image']!,
-  repository: ALL_DEFINITIONS.repository!,
-  'repository-state': ALL_DEFINITIONS['repository-state']!,
-  issue: ALL_DEFINITIONS.issue!,
-  'pull-request': ALL_DEFINITIONS['pull-request']!,
-  'issue-status': ALL_DEFINITIONS['issue-status']!,
   homes: ALL_DEFINITIONS.homes!,
   article: ALL_DEFINITIONS.article!,
   label: ALL_DEFINITIONS.label!,
@@ -354,79 +348,6 @@ function containerVectors() {
       'ankh://heidi@heidi.example/lantern:1.4.0', 'ankh://heidi@heidi.example/lantern', 'ankh://heidi.example/tools/lantern:v1.4.0-rc.1', `ankh://heidi@heidi.example/lantern@${pinned}`, `ankh://heidi@heidi.example/lantern:1.4.0@${pinned}`,
       'heidi.example/lantern:1.4.0', 'ankh://heidi@heidi.example', 'ankh://heidi@heidi.example/Lantern', 'ankh://heidi@heidi.example/lantern:', 'ankh://heidi@heidi.example/lantern:-x', 'ankh://heidi@heidi.example/lantern/', 'ankh://heidi@heidi.example/lantern@sha256:7c02',
     ].map((text) => ({ text, names: parseImageName(text) ?? null })),
-  };
-}
-
-// Repositories (kinds/repository-state.md).
-const gitObject = (name: string) => hex(H(utf8(`vector/git/${name}`))).slice(0, 40);
-const gitPack = (name: string, size: number, ...tips: string[]) => ({ cid: cidOf({ file: `${name}.pack` }), size, tips: tips.map(gitObject) });
-const REPOSITORY: RepositoryManifest = {
-  head: 'refs/heads/main',
-  refs: { 'refs/heads/main': gitObject('second'), 'refs/heads/feature/größer': gitObject('feature'), 'refs/tags/v1.0.0': gitObject('v1.0.0') },
-  packs: [gitPack('first', 48_213, 'v1.0.0'), gitPack('second', 1_204, 'second', 'feature')],
-};
-const repositoryStateBody = { manifest: encodeRepositoryManifest(REPOSITORY).manifest, mirrors: ['https://files.example.com/files/{cid}'], commit: gitObject('second') };
-
-function gitVectors(cases: { name: string; record: AnkhRecord; expected: { valid: boolean } }[]) {
-  const text = canonical(REPOSITORY);
-  const [pack] = REPOSITORY.packs;
-  const main = gitObject('second');
-  /** A manifest that a server sent, as text. */
-  const written = (name: string, text: string) => {
-    const manifest = gitFile(utf8(text));
-    try {
-      parseRepositoryManifest(utf8(text), manifest);
-      return { name, text, manifest, valid: true };
-    } catch (e) {
-      return { name, text, manifest, valid: false, reason: (e as Error).message.replace(/^invalid: /, '') };
-    }
-  };
-  const of = (name: string, more: object) => written(name, canonical({ ...REPOSITORY, ...more }));
-  const names = ['refs/heads/main', 'refs/heads/feature/x', 'refs/tags/v1.0.0', 'refs/heads/größer', 'refs/heads/a@b', 'refs/heads/@', 'refs/heads/-x', 'refs/notes/commits', 'HEAD', 'main', 'refs/', 'refs/heads/', 'refs//heads', 'refs/heads/.x', 'refs/heads/a..b', 'refs/heads/a.lock', 'refs/heads/a.lock/b', 'refs/heads/a.', 'refs/heads/a./b', 'refs/heads/a b', 'refs/heads/a~1', 'refs/heads/a^', 'refs/heads/a:b', 'refs/heads/a?', 'refs/heads/a*', 'refs/heads/a[b', 'refs/heads/a\\b', 'refs/heads/a@{b', 'refs/heads/a\u007f'];
-  const merging = (name: string, sizes: number[]) => ({ name, sizes, merge: packsToMerge(sizes.map((size) => ({ size }))) ?? null });
-  const times = (n: number, size: number) => Array.from({ length: n }, () => size);
-  const byName = (part: string) => cases.find((c) => c.name.includes(part) && c.expected.valid)!.record;
-  const statuses = cases.filter((c) => c.expected.valid && c.record.kind === K['issue-status']).map((c) => c.record);
-  const issue = byName('an issue of the repository');
-  const state = (name: string, issue: AnkhRecord, statuses: AnkhRecord[]) => ({ name, issue: issue.id, statuses: statuses.map((s) => s.id), expected: issueState(issue, statuses) });
-  return {
-    description: 'Git repositories. manifests: what a server sent for a manifest (kinds/repository-state.md#the-manifest), as text, what the repository\'s state says of it, and whether it is a valid manifest. refNames: whether a manifest may have a ref of that name. merges: the sizes of a repository\'s packs, and which to merge (kinds/repository-state.md#merging-packs), from the one at start to before the one at end, or null for none. states: what became of an issue or a pull request, given these statuses, all by their ids in records.json (kinds/issue-status.md#whose-word-counts).',
-    manifests: [
-      written('the repository in Heidi\'s record in records.json', text),
-      written('one with nothing pushed yet', '{"packs":[],"refs":{}}'),
-      of('one with members a later version added', { later: ['x'], packs: [{ ...pack, later: 1 }, REPOSITORY.packs[1]] }),
-      of('a main branch with no commits yet', { head: 'refs/heads/trunk' }),
-      written('one of SHA-256\'s objects', canonical({ refs: { 'refs/heads/main': main + main.slice(0, 24) }, packs: [{ ...pack, tips: [main + main.slice(0, 24)] }] })),
-      written('not in canonical form: a space', text.replace(':', ': ')),
-      written('no packs', '{"refs":{}}'),
-      of('refs but no packs', { packs: [] }),
-      of('a main branch that is a tag', { head: 'refs/tags/v1.0.0' }),
-      of('a ref that isn\'t by its full name', { refs: { main } }),
-      of('a ref whose name could be an option of Git\'s', { refs: { '--upload-pack=x': main } }),
-      of('a ref at a short name of a commit', { refs: { 'refs/heads/main': main.slice(0, 7) } }),
-      of('a ref in capitals', { refs: { 'refs/heads/main': main.toUpperCase() } }),
-      of('objects by SHA-1 and SHA-256', { refs: { 'refs/heads/main': main, 'refs/heads/other': main + main.slice(0, 24) } }),
-      of('a pack twice', { packs: [pack, pack] }),
-      of('a pack without tips', { packs: [without(pack!, 'tips')] }),
-      of('a pack with no tips', { packs: [{ ...pack, tips: [] }] }),
-      of('an empty pack', { packs: [{ ...pack, size: 0 }] }),
-    ],
-    refNames: names.map((name) => ({ name, valid: isRefName(name) })),
-    merges: [
-      merging('100: none', times(100, 1_000)),
-      merging('101 as large: the first 51', times(101, 1_000)),
-      merging('each a little larger than the next: the first 51', Array.from({ length: 101 }, (_, i) => 1_101 - i)),
-      merging('a large one first, which stays', [1_000_000, ...times(100, 1_000)]),
-      merging('one no larger than those after it together, which doesn\'t', [50_000, ...times(100, 1_000)]),
-      merging('each larger than all after it: only two', Array.from({ length: 101 }, (_, i) => Math.ceil(2 ** (50 - i)))),
-    ],
-    states: [
-      state('no status: open', issue, []),
-      state('closed by the repository\'s author, among other statuses', issue, statuses),
-      state('closed only by someone else: open', issue, statuses.filter((s) => s.author !== statuses[0]!.author)),
-      state('a pull request that was merged', byName('a pull request with its commits'), statuses),
-      state('withdrawn by its author', byName('an issue its author withdrew'), statuses),
-    ],
   };
 }
 
@@ -1195,22 +1116,6 @@ function keyVectors() {
   // Two tags of an image of Heidi's (kinds/container-image.md).
   const imageSlot = (name: string, tag: string) => slotFrom(CONTAINER_IMAGE_DEFINITION, { author: id, body: { name, tag } })!;
   const image = (at: number, body: object, slot = imageSlot('lantern', '1.4.0')) => addressable(1, { at, kind: K['container-image'], slot, body: body as Body });
-  // A repository of Heidi's, with issues and a pull request by Ivy (kinds/repository.md).
-  const ivyWrote = (o: { at: number; kind: string; slot: string; body: Body }) => createRecord({ author: ivy.identity, signer: ivy.signing(0), kind: o.kind, published: at(o.at), updated: at(o.at), slot: o.slot, body: o.body });
-  const repository = formatAddress(id, K.repository, 'lantern');
-  const ivyIssue = ivyWrote({ at: 402_730, kind: K.issue, slot: 't4m2kqzvwx7ha', body: { repository, title: 'The light goes out when the window is small', content: 'Below 320 pixels, the lantern isn\'t drawn.', topics: ['bug'], mentions: [id] } });
-  const ivyWithdrawn = ivyWrote({ at: 402_732, kind: K.issue, slot: 'q2n5yxr7kd3ma', body: { repository, title: 'It doesn\'t start', content: 'It does now.', withdrawn: true } });
-  const ivyOpen = ivyWrote({ at: 402_734, kind: K.issue, slot: 'b3x6wq2mzt5fa', body: { repository, title: 'A colder light', content: '' } });
-  const pullBody: Body = {
-    repository, title: 'Draw the lantern in small windows', content: 'Scales it down to 200 pixels.', branch: 'main', base: gitObject('v1.0.0'), commit: gitObject('small'),
-    packs: [{ cid: cidOf({ file: 'small.pack' }), size: 2_418 }], mirrors: ['https://files.example.org/files/{cid}'], mentions: [id],
-  };
-  const ivyPull = ivyWrote({ at: 402_740, kind: K['pull-request'], slot: 'h6w2rjx5bqk3n', body: pullBody });
-  const statusOf = (r: AnkhRecord, body: Body) => ({ kind: K['issue-status'], slot: subjectSlot(uriOf(r)), body: { subject: uriOf(r), repository, ...body } });
-  const issueClosed = addressable(1, { at: 402_750, ...statusOf(ivyIssue, { status: 'closed', commit: gitObject('second'), mentions: [ivy.identity] }) });
-  const pullMerged = addressable(1, { at: 402_752, ...statusOf(ivyPull, { status: 'merged', commit: gitObject('merge'), topics: ['accessibility'] }) });
-  const ivyCloses = ivyWrote({ at: 402_754, ...statusOf(ivyOpen, { status: 'closed' }) });
-  const ivyMerges = ivyWrote({ at: 402_756, ...statusOf(ivyIssue, { status: 'merged' }) });
   const ivyPublicPost = formatAddress(ivy.identity, K.post, ivyPost.slot!);
   /** Who runs a relay, whom reports are to (kinds/report.md). */
   const operator = makeIdentity('vector/operator').identity;
@@ -1313,24 +1218,6 @@ function keyVectors() {
     { name: 'a container image whose name has a capital: invalid', record: image(402_656, { ...imageBody('1.4.0'), name: 'Lantern' }, imageSlot('Lantern', '1.4.0')) },
     { name: 'a container image whose tag starts with a hyphen: invalid', record: image(402_658, imageBody('-x'), imageSlot('lantern', '-x')) },
     { name: 'a container image that doesn\'t say its manifest\'s type: invalid', record: image(402_660, { ...imageBody('1.4.0'), manifest: without(imageBody('1.4.0').manifest, 'type') }) },
-    { name: 'a repository, with where else to clone it: valid', record: addressable(1, { at: 402_700, kind: K.repository, slot: 'lantern', body: { name: 'Lantern', summary: 'Read and write posts, by a warm light.', topics: ['social', 'typescript'], license: 'AGPL-3.0-or-later', clone: ['https://git.example/lantern.git'], firstCommit: gitObject('first') } }) },
-    { name: 'a repository whose slot has a capital: invalid', record: addressable(1, { at: 402_702, kind: K.repository, slot: 'Lantern', body: { name: 'Lantern' } }) },
-    { name: 'a repository\'s state, its manifest in git.json: valid', record: addressable(1, { at: 402_710, kind: K['repository-state'], slot: 'lantern', body: repositoryStateBody }) },
-    { name: 'a repository\'s state that shortens its commit: invalid', record: addressable(1, { at: 402_712, kind: K['repository-state'], slot: 'lantern', body: { ...repositoryStateBody, commit: gitObject('second').slice(0, 7) } }) },
-    { name: 'a repository\'s state with no mirrors: invalid', record: addressable(1, { at: 402_714, kind: K['repository-state'], slot: 'lantern', body: without(repositoryStateBody, 'mirrors') as Body }) },
-    { name: 'an issue of the repository, by Ivy: valid', record: ivyIssue },
-    { name: 'an issue its author withdrew: valid', record: ivyWithdrawn },
-    { name: 'an issue that says it all in its title: valid', record: ivyOpen },
-    { name: 'an issue that doesn\'t say of which repository: invalid', record: ivyWrote({ at: 402_736, kind: K.issue, slot: 'c4y7xr3nau6gb', body: { title: 'Help', content: '' } }) },
-    { name: 'an issue with a label that has a space: invalid', record: ivyWrote({ at: 402_737, kind: K.issue, slot: 'c4labelledxya', body: { repository: ivyIssue.body.repository as string, title: 'Help', content: '', labels: ['graphic media'] } }) },
-    { name: 'a pull request with its commits in a pack: valid', record: ivyPull },
-    { name: 'a pull request that doesn\'t say where its commits begin: invalid', record: ivyWrote({ at: 402_742, kind: K['pull-request'], slot: 'd5z2ys4obv7hc', body: without(pullBody, 'base') as Body }) },
-    { name: 'that the issue is closed, by the repository\'s author: valid', record: issueClosed },
-    { name: 'that the pull request was merged: valid', record: pullMerged },
-    { name: 'that an issue is closed, by Ivy, whose repository it isn\'t: valid, but clients ignore it', record: ivyCloses },
-    { name: 'that the issue was merged, by Ivy: valid, but clients ignore it', record: ivyMerges },
-    { name: 'a status at the slot of another issue: invalid', record: addressable(1, { at: 402_758, ...statusOf(ivyOpen, { status: 'closed' }), slot: issueClosed.slot! }) },
-    { name: 'a status that isn\'t one: invalid', record: addressable(1, { at: 402_760, ...statusOf(ivyOpen, { status: 'done' }) }) },
     { name: 'a site with no mirrors: invalid', record: addressable(1, { at: 401_950, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: [] } }) },
     { name: 'a site whose mirror has nowhere to put a hash: invalid', record: addressable(1, { at: 401_952, kind: K.site, slot: 'notes', body: { ...siteBody, mirrors: ['https://blossom.example'] } }) },
     { name: 'an account that signed, on Ethereum (accounts.json checks more): valid', record: from('linked-account', 401_951, { subject: KEY_ACCOUNTS.ethereum.subject, proof: { ...accountProof('ethereum', id) } }) },
@@ -1747,9 +1634,7 @@ function keyVectors() {
     { name: 'the latest release that an updater on Linux takes, none withdrawn', query: { where: { kind: K['app-release'], author: id, 'body.app': lantern, 'body.channel': 'stable', 'body.state': { $ne: 'withdrawn' }, 'body.files': { $elemMatch: { type: FLATPAK, arches: 'x86_64' } } }, limit: 1 } },
     { name: 'an image\'s tags, the last pushed first', query: { where: { kind: K['container-image'], author: id, 'body.name': 'lantern' }, sort: { updated: -1 } } },
     { name: 'every tag that names one manifest now', query: { where: { kind: K['container-image'], 'body.manifest.cid': imageBody('latest').manifest.cid } } },
-    { name: 'issues that are open: neither withdrawn, nor closed by the repository\'s author, whatever others say', query: { where: { kind: K.issue, 'body.repository': repository, 'body.withdrawn': { $ne: true }, 'meta.uri': { $nin: { $from: { kind: K['issue-status'], author: id, 'body.repository': repository, 'body.status': { $in: ['closed', 'merged'] } }, $select: 'body.subject' } } } } },
-    { name: 'pull requests for a branch', query: { where: { kind: K['pull-request'], 'body.repository': repository, 'body.branch': 'main' } } },
-    { name: 'copies of a project, by the first commit', query: { where: { kind: K.repository, 'body.firstCommit': gitObject('first') } } },
+    { name: 'posts that Heidi hasn\'t reacted to: all but those whose URIs a subquery finds', query: { where: { kind: K.post, 'meta.uri': { $nin: { $from: { kind: K.reaction, author: id }, $select: 'body.subject' } } } } },
     { name: 'posts by those Heidi follows in private, asked by her', query: { where: { kind: K.post, author: { $in: privately } } }, as: id },
     { name: 'the same, asked by someone else: none', query: { where: { kind: K.post, author: { $in: privately } } }, as: outsider },
     { name: 'who follows Ivy in private, asked by Ivy: none, as only a follow\'s author reads it', query: { where: { kind: K['private-follow'], 'body.subject': ivy.identity } }, as: ivy.identity },
@@ -1805,7 +1690,6 @@ function keyVectors() {
   const parents = { where: { 'meta.uri': { $in: { $select: 'body.parent' } } } };
   const pages = [
     { name: 'posts with their authors\' profiles, and the keys of both', query: { where: { kind: K.post }, include: [profiles, keys] } },
-    { name: 'issues with their statuses, by the repository\'s author', query: { where: { kind: { $in: [K.issue, K['pull-request']] }, 'body.repository': repository }, include: [{ where: { kind: K['issue-status'], author: id, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
     { name: 'comments with what they answer, by its URI, if a record, and then the keys of both', query: { where: { kind: K.comment }, include: [parents, keys] } },
     { name: 'the same, the keys first: only those of the page, as an include sees only what is before it', query: { where: { kind: K.comment }, include: [keys, parents] } },
     { name: 'posts with Heidi\'s reactions to them: a field the slot is made from, by one author', query: { where: { kind: K.post }, include: [{ where: { kind: K.reaction, author: id, 'body.subject': { $in: { $select: 'meta.uri' } } } }] } },
@@ -2822,7 +2706,6 @@ export function buildVectors(): Record<string, unknown> {
     'queries.json': queriesFile,
     'sites.json': siteVectors(),
     'containers.json': containerVectors(),
-    'git.json': gitVectors(recordsFile.cases as never),
     'files.json': uploadVectors(),
     'markdown.json': markdownVectors(),
     'accounts.json': accountVectors(),

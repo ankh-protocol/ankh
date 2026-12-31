@@ -148,8 +148,6 @@ What social apps are made of, each defined on a page of its own in
 [site](kinds/site.md) ·
 [app](kinds/app.md) ·
 [container image](kinds/container-image.md) ·
-[repository](kinds/repository.md) ·
-[issue](kinds/issue.md) ·
 [and more](kinds/README.md).
 [Designing a kind](kinds/design.md) says how to make your own.
 
@@ -178,7 +176,6 @@ What social apps are made of, each defined on a page of its own in
 | [`relay/`](relay/) | A relay, for records, files or both: `ref/`'s rules over HTTP, in SQLite |
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
 | [`live/`](live/) | Star duel, a game with voice and video over a [live channel](spec/15-live.md), and WebTransport for a relay |
-| [`git/`](git/) | Git over Ankh: a remote helper, and a command for issues and pull requests |
 | [`containers/`](containers/) | Container images over Ankh: a command to push and pull them |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |
 

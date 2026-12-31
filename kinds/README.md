@@ -103,19 +103,6 @@ Programs and sites, published by whoever makes them, with their files on relays.
 | [`site`](site.md) | A static website | everyone |
 | [`container-image`](container-image.md) | What a name and tag of a container's image stand for, without a registry | everyone |
 
-## Code
-
-Git repositories whose commits are on relays, so they need no Git server. Issues and pull
-requests are discussed in [Comment](comment.md)s.
-
-| Kind | Is | Read by |
-| --- | --- | --- |
-| [`repository`](repository.md) | A Git repository | everyone |
-| [`repository-state`](repository-state.md) | Where a repository's branches and tags are, and the packs that have its commits | everyone |
-| [`issue`](issue.md) | Something to do or discuss about a repository | everyone |
-| [`pull-request`](pull-request.md) | Commits for a repository to take | everyone |
-| [`issue-status`](issue-status.md) | What became of an issue or a pull request, as its repository's author says | everyone |
-
 ## Between programs
 
 An encrypted connection, such as that of an app and a signer. People don't see these.

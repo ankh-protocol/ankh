@@ -6,7 +6,7 @@
 // worktrees share, so what passed on a branch needn't run again once it's merged.
 //
 //   npm test               what changed, in all packages
-//   npm test git relay     only checks whose names have one of these in them
+//   npm test push relay    only checks whose names have one of these in them
 //   npm test -- --all      also what passed before
 //   npm test -- --list     what would run, without running it
 
@@ -21,7 +21,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(ROOT);
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
 
-const PACKAGES = ['ref', 'relay', 'push', 'git', 'containers', 'live', 'site'];
+const PACKAGES = ['ref', 'relay', 'push', 'containers', 'live', 'site'];
 const GIT_DIR = git('rev-parse', '--path-format=absolute', '--git-common-dir').trim();
 const PASSED = join(GIT_DIR, 'ankh-passed');
 /** The keys and signatures that ref/test/helpers.ts keeps, and the code that Node has compiled. */

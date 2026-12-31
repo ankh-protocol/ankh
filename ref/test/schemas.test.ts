@@ -54,7 +54,6 @@ test('what the vectors have as valid matches', () => {
   for (const p of push.pushes) assertSchema('push-message', p.message, p.name);
   for (const d of vectors('accounts').documents) if (d.subject.startsWith('acct:') && d.valid) assertSchema('names-file', d.document, d.name);
   for (const s of vectors('sites').manifests) if (s.valid) assertSchema('site-manifest', JSON.parse(s.text), s.name);
-  for (const s of vectors('git').manifests) if (s.valid && s.manifest.secret === undefined) assertSchema('repository-manifest', JSON.parse(s.text), s.name);
 });
 
 test('what isn\'t of a form doesn\'t match', () => {

@@ -6,7 +6,7 @@ import { connect, type Socket } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  AUTH_KIND, authHeader, FILE_OPERATIONS, ISSUE_KIND, ISSUE_STATUS_KIND, SIGNING_KEY_KIND, PULL_REQUEST_KIND, REPOSITORY_KIND, REPOSITORY_STATE_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord, withWork,
+  AUTH_KIND, authHeader, FILE_OPERATIONS, SIGNING_KEY_KIND, SignerError, socketClient, standardKinds, timestamp, validateRecord, withWork,
   type AnkhRecord, type Bits, type Body,
 } from '../../ref/src/index.ts';
 
@@ -49,8 +49,6 @@ export interface Program {
   /** The kinds that it signs. */
   kinds: readonly string[];
 }
-
-export const GIT: Program = { name: 'Git', file: 'git.json', kinds: [REPOSITORY_KIND, REPOSITORY_STATE_KIND, ISSUE_KIND, PULL_REQUEST_KIND, ISSUE_STATUS_KIND] };
 
 function saved(program: Program): Saved {
   try {

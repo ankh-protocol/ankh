@@ -123,8 +123,6 @@ way to look it up that no one runs, such as a hash table shared by relays?
   the IETF's, which may still change. The reference relay doesn't have it.
 - A limited key can be limited to uploads, but not to one site's files, for
   whatever builds a site and publishes it.
-- A key limited to a repository's state may move any of its branches
-  ([Who may push](../kinds/repository.md#who-may-push)), as they're in a file.
 - **Large layers** of a [Container image](../kinds/container-image.md#pushing) are one file
   each, so they need a relay that takes them, and `/info` is the only way to find out.
 - Who pays: a relay may ask for a challenge
@@ -140,7 +138,7 @@ way to look it up that no one runs, such as a hash table shared by relays?
 
 ### Private work
 
-Repositories, container images and sites are public. A private one needs a record that
+Container images and sites are public. A private one needs a record that
 only some can read, whose files are encrypted ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
 Who they are changes, so it takes what [rooms](../kinds/room.md) or communities (below)
 have: a secret that its members share, and a new one when someone leaves. A layer of an
@@ -239,16 +237,15 @@ What other networks have that Nostr's common kinds don't:
 
 - An app's name and description in several languages.
 - That whoever holds an Android certificate is who publishes the app.
-- For [Pull request](../kinds/pull-request.md)s: comments on a line, approvals, and
-  what tests of a commit found.
 - A block of code, a list or a quote in a [Comment](../kinds/comment.md), which has only
-  facets, though what it answers may be an issue or a pull request in Markdown.
+  facets, though what it answers may be an article in Markdown.
 - Who may comment on or quote a post, and comments its author hides.
 - A report of a private message that shows what was said. Messages are signed, so
   it could be proved, but no type holds a whole signed record that isn't sealed.
 - **What was left out of the first kinds** ([Few kinds at first](rationale.md#few-kinds-at-first)): events and answers to
   them, for everyone or for those in a [Room](../kinds/room.md); live streams and their chats; music, podcasts, books and
-  reviews of them; ads, fundraisers and what a sale was; badges; a status; highlights; polls and votes.
+  reviews of them; ads, fundraisers and what a sale was; badges; a status; highlights; polls and votes; Git
+  repositories, with their issues and pull requests.
 - Places one follows, near or far, without telling relays exactly where.
 - What people should know of a kind: what its fields mean, what replaced it, and
   what to show of its records in an app that doesn't know it.
@@ -281,9 +278,6 @@ Porting them also tests the schema and its limits.
   registrations with subqueries cost a relay with many users.
 - **Live channels** ([15](../spec/15-live.md)), between people far apart, over phones' networks and with
   more than two: how voice does, and how a sender should go down to what gets through.
-- **Repositories** ([Repository state](../kinds/repository-state.md)), beyond what
-  has been tried: whether a browser can clone one, and how a very large one fares; and a gateway that serves
-  them as an ordinary Git server, for programs that know only those.
 - **Cheap phones**: proof of work, root signatures and encrypted files.
 - **HashWX** ([02 §7](../spec/02-records.md#7-proof-of-work)): whether someone other
   than its author can run it much faster on a graphics card, and how fast an iPhone

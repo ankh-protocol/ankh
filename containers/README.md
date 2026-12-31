@@ -56,8 +56,6 @@ that address too, or a link to it, or a name with the digest after it.
   only once it's right. If a mirror sends something else, it asks the next.
 - **The last version seen** of each tag is noted in `~/.local/share/ankh/images.json`,
   so that no relay can take it back to one before it.
-- What it has in common with [`git/`](../git/README.md), such as talking to relays and
-  signers, is there.
 
 `npm test` runs it against relays and a signer. It needs
 `openssl`, but no Podman.

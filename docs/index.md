@@ -24,7 +24,7 @@ file in [Media and emoji](../kinds/media.md).
 | Live channel | What a relay passes on among a few people, encrypted, and doesn't keep. An experimental draft | [15](../spec/15-live.md) |
 | Locator | Where relays keep what is said in a room, or what names a live channel to its relay | [The secret](../kinds/room.md#the-secret), [15 §2](../spec/15-live.md#2-channels) |
 | Name of a key | The CID by which records name it | [01 §4](../spec/01-keys.md#4-key-records) |
-| Markdown | What the text of articles, issues and some others is written in | [Markdown](../kinds/fields.md#markdown) |
+| Markdown | What the text of articles, releases and some others is written in | [Markdown](../kinds/fields.md#markdown) |
 | Nobody | `did:null:null`, the author of unsigned records | [01 §1.1](../spec/01-keys.md#11-nobody) |
 | Operation | Something a service does, which a token can be limited to | [09 §8](../spec/09-authentication.md#8-operations) |
 | Readers | The only ones relays serve a record to | [08 §12](../spec/08-queries.md#12-readers) |
@@ -322,8 +322,6 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `erasure` | A deletion of all an identity published | [Erasure](../kinds/erasure.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes | [Homes](../kinds/homes.md) |
-| `issue-status` | What became of an issue or a pull request | [Issue status](../kinds/issue-status.md) |
-| `issue` | Something to do or discuss about a repository | [Issue](../kinds/issue.md) |
 | `label` | What someone says of a person, a record or anything else | [Label](../kinds/label.md) |
 | `linked-account` | An account elsewhere | [Linked account](../kinds/linked-account.md) |
 | `live-hello` | Who someone in a live channel is | [Live hello](../kinds/live-hello.md) |
@@ -336,11 +334,8 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `private-bookmark` | Something someone wants to find again | [Private bookmark](../kinds/private-bookmark.md) |
 | `private-follow` | Whom or what someone follows, known only to them | [Private follow](../kinds/private-follow.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
-| `pull-request` | Commits for a repository to take | [Pull request](../kinds/pull-request.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |
 | `report` | A request to look at something | [Report](../kinds/report.md) |
-| `repository` | A Git repository | [Repository](../kinds/repository.md) |
-| `repository-state` | Where a repository's branches are, and its packs | [Repository state](../kinds/repository-state.md) |
 | `repost` | Something passed on | [Repost](../kinds/repost.md) |
 | `room` | A private conversation, and its secret | [Room](../kinds/room.md) |
 | `room-record` | What relays see of a room | [Room record](../kinds/room-record.md) |

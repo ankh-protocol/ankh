@@ -195,9 +195,7 @@ function read(root: string): Docs {
     if (parent === 'links') return own(LINKS[name], 'kinds/fields.md#all-of-them');
     if (kind === 'linked-account' && parent === 'proof') return table('kinds/linked-account.md', 'signatures')?.get(name);
     if (kind === 'site' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the site’s files.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/site.md#fields') ?? table('kinds/site.md', 'the-manifest')?.get(name);
-    if (kind === 'repository-state' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the repository’s branches and packs.', size: 'The manifest’s size in bytes, exactly.' }[name], 'kinds/repository-state.md#fields') ?? table('kinds/repository-state.md', 'the-manifest')?.get(name);
     if (kind === 'container-image' && parent === 'manifest') return own({ cid: 'The hash of the manifest, which lists the image’s layers, or an image for each platform.', size: 'The manifest’s size in bytes, exactly.', type: 'What sort of manifest it is, as a media type.' }[name], 'kinds/container-image.md#the-manifest');
-    if (parent === 'packs') return table('kinds/repository-state.md', 'packs')?.get(name);
     if (parent === 'bookmark') return table('kinds/private-bookmark.md', 'what-is-in-it')?.get(name);
     if (kind === 'draft' && parent === 'draft') return table('kinds/draft.md', 'what-is-in-it')?.get(name);
     if (parent === 'muted') return table('kinds/muted-words.md', 'what-is-in-it')?.get(name);

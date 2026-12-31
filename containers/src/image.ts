@@ -6,8 +6,8 @@ import {
   CONTAINER_IMAGE_DEFINITION, CONTAINER_IMAGE_KIND, digestOf, isImageManifest, MAX_IMAGE_MANIFEST, parseAddress, parseImageManifest, parseImageName, parseLink, slotFrom, uriOf,
   type AnkhRecord, type Body, type ImageFile, type ImageManifest, type ImageRef,
 } from '../../ref/src/index.ts';
-import { bytes, document, FileRelay, findHomes, firstOf, forFiles, forRecords, fromMirrors, later, namesUrl, publishToHomes, read, reasonOf, Relay, whoIs, type Say } from '../../git/src/net.ts';
-import { data, type Signs } from '../../git/src/signer.ts';
+import { bytes, document, FileRelay, findHomes, firstOf, forFiles, forRecords, fromMirrors, later, namesUrl, publishToHomes, read, reasonOf, Relay, whoIs, type Say } from './net.ts';
+import { data, type Signs } from './signer.ts';
 import { filesOf, type Layout } from './layout.ts';
 
 /** How many files are fetched at once. */

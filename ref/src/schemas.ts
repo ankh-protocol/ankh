@@ -9,7 +9,7 @@
 
 import { ERROR_STATUS } from './http.ts';
 import { LIMIT_FLOORS, MAX_RECORD_BYTES } from './info.ts';
-import { DEFINITION_SCHEMA, FIELD_NAME, GIT_OBJECT_PATTERN, type Type } from './kinds.ts';
+import { DEFINITION_SCHEMA, FIELD_NAME, type Type } from './kinds.ts';
 import { MAX_SPLIT } from './sync.ts';
 import { MAX_KEEP, MIN_FILE_LIMIT } from './uploads.ts';
 import { MAX_SOURCE_LENGTH } from './record.ts';
@@ -1082,8 +1082,6 @@ const SIGNERS: Record<string, Schema> = {
 // ---------------------------------------------------------------------------
 // What isn't Ankh's own, or is only a kind's
 
-const GIT_OBJECT: Schema = { type: 'string', pattern: `^(?:${GIT_OBJECT_PATTERN})$` };
-
 const OTHERS: Record<string, Schema> = {
   'nostr-event': {
     title: 'Nostr event',
@@ -1126,32 +1124,6 @@ const OTHERS: Record<string, Schema> = {
     ),
     description: 'Every file of a website, which a `site` record names by its hash.',
     at: 'kinds/site.md#the-manifest',
-  },
-  'repository-manifest': {
-    title: 'Repository manifest',
-    ...obj(
-      {
-        'head?': say({ type: 'string', pattern: '^refs/heads/' }, 'The main branch, which a clone checks out.', 'kinds/repository-state.md#the-manifest'),
-        refs: say(map(GIT_OBJECT, { propertyNames: { pattern: '^refs/' } }), 'The object that each branch and tag names.', 'kinds/repository-state.md#the-manifest'),
-        packs: say(
-          list(
-            obj(
-              {
-                cid: say(ref('cid'), 'The CID of its bytes, as a server has them.', 'kinds/repository-state.md#packs'),
-                size: say({ ...int, minimum: 1 }, 'How many bytes it has, exactly.', 'kinds/repository-state.md#packs'),
-                tips: say(list(GIT_OBJECT, { minItems: 1 }), 'Objects from which all in the pack can be reached: whoever has them, and all they lead to, needs none of it.', 'kinds/repository-state.md#packs'),
-              },
-              { open: true, description: 'A packfile, which may need those before it.', at: 'kinds/repository-state.md#packs' },
-            ),
-          ),
-          'Files with every object that `refs` lead to, in the order to unpack them.',
-          'kinds/repository-state.md#the-manifest',
-        ),
-      },
-      { open: true },
-    ),
-    description: 'A Git repository’s branches, tags and packs, which a `repository-state` record names by its hash.',
-    at: 'kinds/repository-state.md#the-manifest',
   },
   'names-file': {
     title: 'Names file',

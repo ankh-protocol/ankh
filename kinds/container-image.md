@@ -39,7 +39,7 @@ record, and whoever knows both knows its address. Pushing to a tag again edits i
 | `manifest` | object | yes | The manifest's `cid`, its `size` in bytes, exactly, and its media `type` ([The manifest](#the-manifest)) |
 | `mirrors` | `array` of `string` | yes | Where the manifest and all that it names are, 1 to 8 URLs to put a hash in, the best first ([Mirrors](site.md#mirrors)) |
 | `summary` | `string` | no | What it does, in a sentence or two |
-| `source` | `url` | no | Where its source code is: a [Repository](repository.md)'s address, or a web page |
+| `source` | `url` | no | Where its source code is: a repository or an archive |
 
 - What programs need to run it, such as its command and its ports, is in its
   configuration, which the manifest names. The record doesn't repeat it.
@@ -166,7 +166,7 @@ for whoever runs it, who asks for it by name.
 | An image's tags | the same, without `body.tag` |
 | Someone's images | `{"kind": <container-image>, "author": <them>}` |
 | Which tags name a manifest now | `{"kind": <container-image>, "body.manifest.cid": <CID>}` |
-| Images made from a repository | `{"kind": <container-image>, "body.source": <its address>}` |
+| Images made from some source code | `{"kind": <container-image>, "body.source": <its URL>}` |
 
 The tags that were pushed last, first:
 

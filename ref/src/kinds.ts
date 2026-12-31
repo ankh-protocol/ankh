@@ -1159,53 +1159,8 @@ export const MESSAGE_REACTION_DEFINITION: Definition = {
   },
 };
 
-/** kinds/repository.md: the name of an object of Git's, by SHA-1 or SHA-256. */
-export const GIT_OBJECT_PATTERN = '[0-9a-f]{40}|[0-9a-f]{64}';
-const COMMIT: Type = { type: 'string', pattern: GIT_OBJECT_PATTERN, index: ['exact'] };
-/** kinds/repository.md: a repository's name, which is its slot, and its state's. */
-const REPOSITORY_SLOT: Type = { type: 'string', min: 1, max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' };
 /** kinds/site.md#mirrors: where files are, by their hashes. */
 const MIRRORS: Type = { type: 'array', of: { type: 'string', max: 2048, pattern: MIRROR_PATTERN }, min: 1, max: 8, unique: true };
-
-/** kinds/repository.md: a Git repository: what it is, and nothing that a push changes. */
-export const REPOSITORY_DEFINITION: Definition = {
-  name: 'repository',
-  slot: REPOSITORY_SLOT,
-  body: {
-    type: 'object',
-    fields: {
-      name: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
-      summary: { type: 'string', max: 1000, index: ['text'] },
-      topics: TOPICS,
-      labels: LABELS,
-      url: { type: 'url', max: 2048 },
-      license: { type: 'string', min: 1, max: 256, index: ['exact'] },
-      clone: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 8, unique: true },
-      firstCommit: COMMIT,
-      copiedFrom: { type: 'url', max: 2048, index: ['exact'] },
-    },
-    required: ['name'],
-  },
-};
-
-/** kinds/repository-state.md: where a repository's branches and tags are, and its packs, in a manifest (see git.ts). */
-export const REPOSITORY_STATE_DEFINITION: Definition = {
-  name: 'repository-state',
-  slot: REPOSITORY_SLOT,
-  body: {
-    type: 'object',
-    fields: {
-      manifest: {
-        type: 'object',
-        fields: { cid: { type: 'cid', index: ['exact'] }, size: { type: 'integer', min: 1 } },
-        required: ['cid', 'size'],
-      },
-      mirrors: MIRRORS,
-      commit: COMMIT,
-    },
-    required: ['manifest', 'mirrors'],
-  },
-};
 
 /** kinds/container-image.md: an image's name and its tag, as OCI's registries have them. */
 export const IMAGE_NAME_PATTERN = '[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*';
@@ -1236,75 +1191,6 @@ export const CONTAINER_IMAGE_DEFINITION: Definition = {
       source: { type: 'url', max: 2048, index: ['exact'] },
     },
     required: ['name', 'tag', 'manifest', 'mirrors'],
-  },
-};
-
-/** What an issue and a pull request both say (kinds/issue.md). */
-const ISSUE_FIELDS: Record<string, Type> = {
-  repository: { type: 'address', index: ['exact'] },
-  title: { type: 'string', min: 1, max: 256, index: ['prefix', 'text'] },
-  content: { type: 'string', max: 100000, index: ['text'] },
-  mentions: MENTIONS,
-  topics: TOPICS,
-  labels: LABELS,
-  media: MEDIA_FOUND,
-  refs: REFS,
-  withdrawn: { type: 'boolean', index: ['exact'] },
-};
-
-/** kinds/issue.md: something to do or discuss about a repository. */
-export const ISSUE_DEFINITION: Definition = {
-  name: 'issue',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: { type: 'object', fields: ISSUE_FIELDS, required: ['repository', 'title', 'content'] },
-};
-
-/** kinds/pull-request.md: commits for a repository to take, in packs of their own. */
-export const PULL_REQUEST_DEFINITION: Definition = {
-  name: 'pull-request',
-  slot: RANDOM_SLOT,
-  types: { image: image('public') },
-  body: {
-    type: 'object',
-    fields: {
-      ...ISSUE_FIELDS,
-      draft: { type: 'boolean', index: ['exact'] },
-      branch: { type: 'string', min: 1, max: 255, index: ['exact'] },
-      base: COMMIT,
-      commit: COMMIT,
-      packs: {
-        type: 'array',
-        of: {
-          type: 'object',
-          fields: { cid: { type: 'cid' }, size: { type: 'integer', min: 1 } },
-          required: ['cid', 'size'],
-        },
-        min: 1,
-        max: 64,
-        unique: true,
-      },
-      mirrors: MIRRORS,
-    },
-    required: ['repository', 'title', 'content', 'branch', 'base', 'commit'],
-  },
-};
-
-/** kinds/issue-status.md: what became of an issue or a pull request, as its repository's author says. */
-export const ISSUE_STATUS_DEFINITION: Definition = {
-  name: 'issue-status',
-  slot: { type: 'cid', from: ['body.subject'] },
-  body: {
-    type: 'object',
-    fields: {
-      subject: URI,
-      repository: { type: 'address', index: ['exact'] },
-      status: { type: 'string', values: ['open', 'closed', 'merged'], index: ['exact'] },
-      commit: COMMIT,
-      topics: TOPICS,
-      mentions: MENTIONS,
-    },
-    required: ['subject', 'repository', 'status'],
   },
 };
 
@@ -1352,11 +1238,6 @@ export const SITE_KIND = kindOf(SITE_DEFINITION);
 export const APP_KIND = kindOf(APP_DEFINITION);
 export const APP_RELEASE_KIND = kindOf(APP_RELEASE_DEFINITION);
 export const CONTAINER_IMAGE_KIND = kindOf(CONTAINER_IMAGE_DEFINITION);
-export const REPOSITORY_KIND = kindOf(REPOSITORY_DEFINITION);
-export const REPOSITORY_STATE_KIND = kindOf(REPOSITORY_STATE_DEFINITION);
-export const ISSUE_KIND = kindOf(ISSUE_DEFINITION);
-export const PULL_REQUEST_KIND = kindOf(PULL_REQUEST_DEFINITION);
-export const ISSUE_STATUS_KIND = kindOf(ISSUE_STATUS_DEFINITION);
 export const CONNECTION_MESSAGE_KIND = kindOf(CONNECTION_MESSAGE_DEFINITION);
 export const CONNECTION_REQUEST_KIND = kindOf(CONNECTION_REQUEST_DEFINITION);
 
@@ -1402,11 +1283,6 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   'app-release': APP_RELEASE_DEFINITION,
   site: SITE_DEFINITION,
   'container-image': CONTAINER_IMAGE_DEFINITION,
-  repository: REPOSITORY_DEFINITION,
-  'repository-state': REPOSITORY_STATE_DEFINITION,
-  issue: ISSUE_DEFINITION,
-  'pull-request': PULL_REQUEST_DEFINITION,
-  'issue-status': ISSUE_STATUS_DEFINITION,
   'connection-message': CONNECTION_MESSAGE_DEFINITION,
   'connection-request': CONNECTION_REQUEST_DEFINITION,
 };

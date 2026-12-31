@@ -3,8 +3,8 @@
 
 import { parseArgs } from 'node:util';
 import { CONTAINER_IMAGE_KIND, digestOf, parseImageTag, uriOf } from '../../ref/src/index.ts';
-import { isHttps, reasonOf } from '../../git/src/net.ts';
-import { Wire, type Program } from '../../git/src/signer.ts';
+import { isHttps, reasonOf } from './net.ts';
+import { Wire, type Program } from './signer.ts';
 import { find, HERE, parsePlatform, pull, push } from './image.ts';
 import { Layout } from './layout.ts';
 

@@ -16,7 +16,7 @@ import {
   type AnkhRecord, type ImageRef,
 } from '../../ref/src/index.ts';
 import { makeIdentity } from '../../ref/test/helpers.ts';
-import { Servers } from '../../git/test/servers.ts';
+import { Servers } from './servers.ts';
 import { find, parsePlatform } from '../src/image.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'ankh-containers-'));

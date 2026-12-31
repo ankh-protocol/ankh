@@ -153,7 +153,7 @@ Named by their definition's hash: no registry
 | `10003`, `30003` (NIP-51) | a `private-bookmark` ([Private bookmark](../kinds/private-bookmark.md)) for each item, encrypted or not, with a set's `title` as `folder`. Only its author can read them, so only they can carry them over | random |
 | `10015` (NIP-51) | `topic-follow` ([Topic follow](../kinds/topic-follow.md)), one for each `t` tag, which only its author and their relays see | random |
 | `30030` (NIP-30, NIP-51) | `emoji-pack` ([Emoji pack](../kinds/emoji-pack.md)). A bridge fetches each picture, for its hash and size, and splits a set of more than 200 | its `d` tag, if it has only the characters allowed |
-| NIP-51's other lists, such as pinned notes, sets of people, emoji packs in use and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
+| NIP-51's other lists, such as pinned notes, sets of people, emoji packs in use and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34) | none here yet. Whoever wants one [designs a kind](../kinds/design.md) for it | |
 | `9734`, `9735` (NIP-57) | `tip` ([Tip](../kinds/tip.md)), by whoever paid, by any means. There's no receipt: clients look for the payment | regular |
 | `9321` (NIP-61) | `tip`, its `method` `cashu`. The token itself goes to its recipient in private | regular |
 | `15128`, `35128` (NIP-5A) | `site` ([Site](../kinds/site.md)): `path` tags go to its manifest, with each file's size and type; the `x` tag is the manifest's CID; `server` as `mirrors`, with `/{sha256}` added; `description` as `summary`, `a` as `copiedFrom`; `A` and `app` are dropped. A `/404.html` needs a rule in `/_redirects`, `/* /404.html 404` ([Redirects](../kinds/site.md#redirects)) | `""`, or its `d` tag |
@@ -162,14 +162,6 @@ Named by their definition's hash: no registry
 | `30063`, with its `3063`s (NIP-82) | one `app-release` ([App release](../kinds/app-release.md)): its assets are `files`, `c` is `channel`, with `main` as `stable`, and `f` is `os` and `arches`. `supported_nip` is the app's `opens`; `min_allowed_version` is `state` `withdrawn` on each version before it | made from its app and version |
 | `31990` (NIP-89) | the same `app`: `k` tags and URLs are its `opens`. A `url` ends where the URI goes, so one with more after `<bech32>` can't be carried over | a name |
 | `31989` (NIP-89) | a `reaction` to the app ([Opening records](../kinds/app.md#opening-records)) | made from its subject |
-| `30617` (NIP-34) | `repository` ([Repository](../kinds/repository.md)): `description` as `summary`, `web` as `url`, `r` with `euc` as `firstCommit`, `t` as `topics`. `relays` are the author's homes. `maintainers` hold keys of the repository's author, so a list can't be carried over | a name: a `d` tag may have capitals |
-| `30618` | `repository-state` ([Repository state](../kinds/repository-state.md)): `refs/…` tags and `HEAD` go to its manifest, with the packs that have the commits. The event has no packs, so they're made from a clone | the repository's |
-| `1617` | `pull-request`, one for a whole series, once its patches are applied to a clone | random |
-| `1618`, `1619` | `pull-request` ([Pull request](../kinds/pull-request.md)): `c` as `commit`, `merge-base` as `base`, `subject` as `title`. What's at `clone` goes in packs, and an update is an edit | random |
-| `1621` | `issue` ([Issue](../kinds/issue.md)): `subject` as `title`, `t` as `topics` | random |
-| `1630`–`1632` | `issue-status` ([Issue status](../kinds/issue-status.md)): `open`, `merged` or `closed`. One by the issue's own author is its `withdrawn` | made from its subject |
-| `1633` | `draft` in the pull request | |
-| `10317` | none: whoever pushes picks relays for the files, which `mirrors` names | |
 
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works

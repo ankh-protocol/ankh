@@ -526,8 +526,7 @@ Rejected:
 - Its protocol beside it, as NIP-48 has. A URI is enough to compare, and to open.
 - A signature by the original, or by its author. Most networks have none to give.
   Who has an account elsewhere is for a [Linked account](../kinds/linked-account.md) to say.
-- `copiedFrom`, which [Site](../kinds/site.md) and
-  [Repository](../kinds/repository.md) have, for this too. That's what a thing began
+- `copiedFrom`, which a [Site](../kinds/site.md) has, for this too. That's what a thing began
   as a copy of, and it's its own thing since.
 
 ### An app is named by its address
@@ -2530,8 +2529,8 @@ Rejected:
 
 The costs: a room takes up to 64 people, and nobody can search one but its members' own
 apps. Larger communities are [to do](todo.md#communities), and so are private
-repositories ([to do](todo.md#private-work)). They can be kinds, on what rooms use,
-with nothing new of relays.
+sites and container images ([to do](todo.md#private-work)). They can be kinds, on what rooms
+use, with nothing new of relays.
 
 Rejected:
 
@@ -3125,8 +3124,8 @@ on Ankh needs them but those that are live, so they aren't in [the floor](#a-hig
   it at once.
 - Whoever makes an app for events or music knows best what its kinds need. Those made without one are guesses.
 - The rest were designed too, to see whether the protocol can do them, and then left out: events, live streams, music,
-  podcasts, books, torrents, reviews, ads, fundraisers, badges, statuses, highlights and polls. It could. What they taught is
-  worth keeping for whoever makes them:
+  podcasts, books, torrents, reviews, ads, fundraisers, badges, statuses, highlights, polls,
+  and Git repositories with their issues and pull requests. It could. What they taught is worth keeping for whoever makes them:
   - What's going on now has a time when that runs out, which its program keeps putting off. A field that says
     "live" stays so when the program crashes.
   - An event starts at a moment in UTC, with its time zone only to show, so one query sorts them all. One that
@@ -3135,17 +3134,20 @@ on Ankh needs them but those that are live, so they aren't in [the floor](#a-hig
   - An award is a record for each person, so that one can be taken back.
   - A poll can't be edited, or its author could swap the answers once people voted. A vote is at a slot made from the
     poll, so each person has one.
+  - A repository's branches and commits can be files, which a record names by hash, so it needs no Git server. Only its
+    author's word on it counts, and those who work on it hold limited keys of the author's. With several authors, two who
+    push at once would undo each other without knowing.
 
 The cost: until someone makes them, apps can't share these. And two may make a kind for the same thing.
 
 ### Names of kinds stand alone
 
 **A kind's name says what it is, with nothing around it** ([Names](../kinds/design.md#names)):
-`issue-status`, and not `status`.
+`linked-account`, and not `account`.
 
 - It's shown alone. A signer asks whether an app may sign one, and there it can't be
   explained. A name that's right only on its own page misleads there.
-- `account` was taken for one's own. It's `linked-account`.
+- `account` was taken for one's own.
 - The cost is longer names. Nobody types them often, and a record has the hash instead.
 
 ### Posts and comments are two kinds
@@ -3629,7 +3631,7 @@ word, as Nostr's `L` tags have. Whose word it is already says how to take it.
 **Every kind with Markdown has the same: CommonMark, GitHub's four extensions, and HTML
 shown as text** ([Markdown](../kinds/fields.md#markdown)).
 
-- One client shows articles, issues and releases, and what works in one should in all.
+- One client shows articles and releases, and what works in one should in all.
 - CommonMark says exactly how it's read, unlike the Markdown before it, and comes with tests.
   It's named by its version, so a later one can't change what a signed text says.
 - GitHub's extensions are the only ones that are specified as exactly, and most libraries
@@ -3653,7 +3655,7 @@ shown as text** ([Markdown](../kinds/fields.md#markdown)).
   and changelogs are, isn't ragged on a phone.
 
 The costs: a `<br>` in a table, or a comment left from a template, is there to see. Who
-types a line break in an issue may have meant one. And an essay's footnotes
+types a line break in a release's notes may have meant one. And an essay's footnotes
 have to be links or a list at its end. Rejected: a few safe tags, since each brings
 attributes and nesting with it, and a dialect of our own, which no editor writes.
 
@@ -4160,82 +4162,10 @@ scanner another image than the one that runs
 The costs: a layer is one file, so a server that takes only small ones can't have the
 image; and programs that run containers can't pull from a relay by themselves.
 
-Rejected: layers cut into pieces that every relay takes, as packs are, since
-the digest is of the whole, so a second list would be needed, and a program to join them;
-a registry's API on every relay, which would have to know about tags, and so read
-records, and be trusted to say what they name; and an image as the files of a release
-alone, as many images are of no app, and `latest` is no version.
-
-### A repository's commits are in files
-
-**A repository's state names a manifest, which lists its branches, and packs that
-have its commits** ([Repository state](../kinds/repository-state.md)). Any relay
-that stores files has what a clone needs. Nostr's NIP-34 announces branches, and Git servers
-have the commits.
-
-- A Git server has to run for each repository, is a place that can go away or
-  refuse someone, and must be told who may push. Relays are there already,
-  hold anything by its hash, and a second one is a copy.
-- Git names commits by SHA-1, which is broken: two files can be made with one hash.
-  The CIDs of packs are SHA-256, so the author's signature covers every byte.
-- Nobody but the pusher works out what's in a pack, so it's done once, and a CDN
-  can keep it.
-
-The costs: a server can't work out what one reader lacks, so there are no shallow
-or partial clones, and hooks and protected branches need a server that pushes for
-others. For what's too large or busy, `clone` names Git servers.
-
-**Packs are merged only once there are over 100, and the last 50 never.** We
-replayed 360 to 1,001 pushes of one commit each from four repositories, whose
-median push was 1.6 to 8.4 kB, and compared this with never merging, and with
-merging at each push whatever isn't larger than what's new:
-
-| | Packs, on average | Uploaded, for each byte of the whole | Fetched by whoever is 1 push behind, for each byte new to them |
-| --- | --- | --- | --- |
-| Never | 267 to 752 | 0.86 to 1.06 | 1.0 |
-| Over 100 | 78 to 80 | 1.28 to 2.40 | 1.0 |
-| At each push | 6 to 8 | 1.40 to 1.94 | 1.6 to 3.7 |
-
-A clone is within 6% of one whole pack with any of them. Most fetches are of a few
-pushes, so those should be cheap, and a clone can ask for many files at once. The
-cost: whoever is 100 pushes behind fetches 1.3 to 3.1 times what's new to them.
-
-**`tips` say who needs a pack**, not a range of commits. Whoever has them has the
-rest, by what Git promises, so nobody has to know what the pusher had, and a merged
-pack says it the same way.
-
-**Branches are in the manifest, not in the record.** Some repositories have
-thousands of tags, and a record is 64 KiB. The cost: a key can't be limited to one
-branch.
-
-### Only its author speaks for a repository
-
-**Pushes and statuses count only by the repository's author**, whose keys the people
-who work on it hold ([Who may push](../kinds/repository.md#who-may-push)). NIP-34
-lists maintainers, each with events of their own.
-
-- With several authors, there are several states, and the latest counts, so two
-  people who push at once undo each other without knowing. With one address,
-  `replaces` makes the second start again
-  ([07 §2.1](../spec/07-relays.md#21-replacing-a-version)).
-- What's open could not be asked for: one maintainer's `closed` stays when another
-  opens the issue again, and a query can't tell which is the later.
-- Who may push changes by adding or revoking a key, and a list of maintainers that
-  name each other has no end to follow.
-
-The cost: which person pushed isn't in the record for others to see, only which key.
-
-**An issue's own author withdraws it by a field of the issue**, as nobody else can
-write that, and one query leaves out both those withdrawn and those closed.
-
-**A pull request has its own packs**, so it needs no copy of the repository, and stays
-whole if its author's copy goes. Changing it is an edit, so its discussion stays with
-it. Rejected: patches as text, as `git format-patch` makes, which lose merges and the
-hashes of commits, and don't fit in a record if they're large.
-
-**Issues and pull requests are two kinds**, as most of what's required of the second
-means nothing for the first. Their statuses are one, since one query then leaves out
-what's closed of both.
+Rejected: layers cut into pieces that every relay takes, since the digest is of
+the whole, so a second list would be needed, and a program to join them; a registry's
+API on every relay, which would have to know about tags, and so read records, and be
+trusted to say what they name; and an image as the files of a release alone, as many images are of no app, and `latest` is no version.
 
 ## Sizes
 

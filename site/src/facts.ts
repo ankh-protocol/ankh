@@ -214,27 +214,6 @@ export const FACTS: Record<SignName, Facts> = {
       'It’s in the middle of Tutankhamun’s throne name, Nebkheperure.',
     ],
   },
-  L3: {
-    read: 'Read aff: “fly”.',
-    facts: [
-      'Soldiers were given flies of gold. It’s thought to have been for not giving up, as a fly doesn’t.',
-      'Queen Ahhotep, who helped drive out the Hyksos, was buried with three big ones on a chain.',
-    ],
-  },
-  M1: {
-    read: 'Put after the names of trees.',
-    facts: [
-      'Egypt had few that were good for timber. Cedar for ships and coffins came by sea from Lebanon.',
-      'A goddess lived in the sycamore fig. Tombs show her leaning out of its branches to pour water for the dead.',
-    ],
-  },
-  M4: {
-    read: 'Read renpet: “year”.',
-    facts: [
-      'Its leaves are stripped off, and it’s notched, as a tally might be. The god Heh, who is “a million”, holds one in each hand.',
-      'Years were counted from the start of each reign, and then from one again. So every date needs a king.',
-    ],
-  },
   M8: {
     read: 'Read sha, or akhet: the season of the flood.',
     facts: [
@@ -262,14 +241,6 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'The dead hoped to reach the Field of Reeds, which was Egypt again, only better, with grain taller than a person.',
       'There was still farm work to do there. So people were buried with little figures, shabtis, to answer “Here I am” when it was their turn.',
-    ],
-  },
-  N11: {
-    read: 'Read iah: “moon”. Also “month”.',
-    facts: [
-      'The first calendar went by the moon, and each month began on the morning when the old crescent could no longer be seen.',
-      'Thoth was the moon’s god, and reckoned time by it.',
-      'Its waning was the eye of Horus being hurt, and its waxing the eye being healed.',
     ],
   },
   N25: {
@@ -476,13 +447,6 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Ploughing began when the flood went down. The seed was thrown first, and animals trod it in.',
       'The year had three seasons: the flood, the growing and the harvest.',
-    ],
-  },
-  U15: {
-    read: 'Read tem: “to be complete”.',
-    facts: [
-      'It writes the name of Atum, the first of the gods, who made himself.',
-      'Stone was moved on sledges. A tomb at Deir el-Bersha shows 172 men pulling a huge statue on one, while a man on its base pours water on the sand in front. Wet sand, tests have found, can halve the pull it takes.',
     ],
   },
   U17: {

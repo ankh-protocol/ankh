@@ -53,7 +53,6 @@ invalid) is part of the design, and worth getting right now.
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
 | `live/` | A game with voice and video over a live channel ([15](spec/15-live.md)), and WebTransport for a relay. What isn't the game's is in `ref/src/live/` and `relay/src/live.ts` |
-| `git/` | What Git runs for repositories on Ankh, and a command for issues and pull requests. `src/net.ts` and `src/signer.ts` are what `containers/` has too |
 | `containers/` | A command to push and pull container images on Ankh |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
 
@@ -86,7 +85,7 @@ A change to the protocol is one commit that leaves everything agreeing:
    `ref/src/schemas.ts` or `openapi.ts` too, and run `npm run schemas`.
    The secret ankh's templates in `ref/picture/` are made by `npm run picture` from
    `ref/src/picture/` and `signs.json`, which has the outlines of its signs.
-4. **`relay/`**, **`push/`**, **`live/`**, **`git/`** and **`containers/`**: whatever the change touches.
+4. **`relay/`**, **`push/`**, **`live/`** and **`containers/`**: whatever the change touches.
    If it's of what a relay does that can be seen from outside, `ref/src/relay-tests/` gets a
    test of it too: that's what the site's Test a relay runs.
 5. **`docs/`**: the rationale for the new choice, replacing the old one's;
@@ -99,12 +98,12 @@ A change to the protocol is one commit that leaves everything agreeing:
 
 ## Checks
 
-Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `live/`, `git/` and
+Node 24. The TypeScript in `ref/`, `relay/`, `push/`, `live/` and
 `containers/` runs with no build step.
 
 ```sh
 npm test                 # in the repository's root: all that a change could have broken
-npm test git             # only the checks with this in their names
+npm test relay           # only the checks with this in their names
 npm test -- --list       # what would run
 npm test -- --all        # also what passed before
 ```

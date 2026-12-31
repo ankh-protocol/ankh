@@ -71,9 +71,9 @@ what is said in threads they have muted, or of them:
     "body.mentions": "<me>",
     "author": { "$ne": "<me>", "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
     "$or": [
-      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>", "<tip>", "<issue-status>"] } },
+      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>", "<tip>"] } },
       { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
-      { "kind": { "$in": ["<reaction>", "<repost>", "<tip>", "<issue-status>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
+      { "kind": { "$in": ["<reaction>", "<repost>", "<tip>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
   "follows": { "where": {
     "kind": "<follow>", "body.subject": "<me>",
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },
