@@ -1,5 +1,5 @@
 // Measures how close compressed JSON comes to a binary layout for records
-// (rationale, "JSON over HTTP, compressed"). The binary layout is the one
+// (rationale, "HTTP instead of WebSockets"). The binary layout is the one
 // proposed in #13, adapted to today's records: kinds as CIDs, and
 // regular and addressable records.
 //

@@ -198,6 +198,10 @@ Numbers in the text come from these. Run them again if what they measure changed
   needed, each looking the same wherever it is, and hardly any words.
 - The spec says what the protocol is now, not what it was. Reasons go in the
   rationale, history in git.
+- **An entry in the rationale answers "why not X?"**, where someone might undo the choice
+  without the answer. What nobody would ask gets none. It has the decision in a sentence, at
+  most four reasons, what it costs, and what was rejected, with a clause on why: some 100 words
+  in all. A number is there only if it decided something, and how it was measured isn't.
 - Commit messages say what changed and why, starting with a verb.
 
 ## The website

@@ -30,7 +30,7 @@ b<base32(0x01 ‖ varint(codec) ‖ varint(hash function) ‖ varint(length) ‖
 
 | Field | Value |
 | --- | --- |
-| codec | `raw` `0x55`, for objects (`C(x)`) and other bytes ([rationale](../docs/rationale.md#raw-not-json)) |
+| codec | `raw` `0x55`, for objects (`C(x)`) and other bytes ([rationale](../docs/rationale.md#cids-in-one-form)) |
 | hash function | `sha2-256` `0x12`, length `0x20` |
 | varints | [unsigned-varint](https://github.com/multiformats/unsigned-varint), minimal, ≤ 9 bytes |
 | result | prefix `01 55 12 20`, 59 chars, starts `bafkrei`; same as `ipfs add --cid-version=1` |
@@ -50,7 +50,7 @@ canonical base32 (no padding, no stray low bits). **Supported:** well-formed and
 - MUST reject the rest: base58btc, uppercase, CIDv0 `Qm…`, bare multihashes. `json` (`0x0200`)
   CIDs are well-formed, unsupported.
 - **Base32 is permanent**: one string per CID
-  ([rationale](../docs/rationale.md#base32-is-permanent)).
+  ([rationale](../docs/rationale.md#cids-in-one-form)).
 
 ```notation
 D(x; m...) = the CID of UTF-8(C(x without members m...))

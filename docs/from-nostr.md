@@ -7,7 +7,7 @@ keys, and the wire is plain HTTP. Examples: Nostr first.
 
 | Nostr | Ankh |
 | --- | --- |
-| event | record ([rationale](rationale.md#records-not-events)) |
+| event | record |
 | pubkey, npub | identity, `did:key:uoC…` ([01](../spec/01-keys.md)) |
 | nsec | seed, kept offline as text, `ankh-secret:…` ([01 §10](../spec/01-keys.md#10-the-seed)) |
 | nsec, pasted into an app to log in | `ankh-key:…`, a key made for that app, which can end and be revoked ([01 §11](../spec/01-keys.md#11-a-signing-key-as-text)) |
@@ -156,8 +156,7 @@ Named by their definition's hash: no registry
 
 ## Storage
 
-The definition says whether records can be edited, not a number range
-([rationale](rationale.md#regular-and-addressable-records)).
+The definition says whether records can be edited, not a number range.
 
 | Nostr | Ankh |
 | --- | --- |
