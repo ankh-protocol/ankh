@@ -673,7 +673,7 @@ export const FOLLOW_DEFINITION: Definition = {
   body: { type: 'object', fields: { subject: URI, refs: REFS }, required: ['subject'] },
 };
 
-/** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
+/** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the ones they prefer first. */
 export const PAYMENT_METHODS_DEFINITION: Definition = {
   name: 'payment-methods',
   slot: { type: 'string', max: 0 },

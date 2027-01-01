@@ -24,15 +24,15 @@ How to pay someone.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `methods` | `array` of URI | yes | 1 to 16 ways to pay them, the one to use first first |
+| `methods` | `array` of URI | yes | 1 to 16 ways to pay them, the ones they prefer first |
 
 Each is a URI of its scheme's own: `lightning:` with a Lightning address or an
 LNURL, `bitcoin:`
 ([BIP 321](https://github.com/bitcoin/bips/blob/master/bip-0321.mediawiki)),
 `monero:`, `ethereum:` ([EIP-681](https://eips.ethereum.org/EIPS/eip-681)).
 
-- A client offers the first it can pay, and ignores the rest. To say that one paid,
-  in public, is a [tip](#tips).
+- The order is only a preference: whoever pays can use any of them.
+- To say that one paid, in public, is a [tip](#tips).
 - Methods are public and stay put, so an on-chain one SHOULD be an address
   that can be paid many times unlinked: a silent-payment address
   ([BIP 352](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki)),
