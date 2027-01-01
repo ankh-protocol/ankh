@@ -1,13 +1,18 @@
 // The relays the user has the tools use (components/Relays.astro).
 
-import { DEFAULT_RELAYS } from '../relays';
+import { DEFAULT_RELAYS, GONE_RELAYS } from '../relays';
 
 const RELAYS = 'ankh-relays';
 
 export function relays(): string[] {
   try {
     const kept = localStorage.getItem(RELAYS);
-    if (kept !== null) return JSON.parse(kept) as string[];
+    if (kept !== null) {
+      const list = JSON.parse(kept) as string[];
+      const left = list.filter((url) => !GONE_RELAYS.includes(url));
+      // Whoever had only those starts again, and whoever wanted none has none.
+      return left.length === 0 && list.length > 0 ? DEFAULT_RELAYS : left;
+    }
   } catch {}
   return DEFAULT_RELAYS;
 }
