@@ -4,7 +4,7 @@ A **kind** is the hash of a definition ([03](../spec/03-definitions.md)), so
 anyone can make one, and nobody has to register it. These are the first ones: what
 the protocol itself needs, and what two social apps need to understand each other.
 
-**They're a beginning, and not a list of what's allowed.** But for the protocol's own six, relays and signers treat
+**They're a beginning, and not a list of what's allowed.** But for the protocol's own seven, relays and signers treat
 them as they do anyone's. Articles, events, music, payments, websites, moderation and all the rest are left
 to whoever makes an app for them. [Make a kind](../docs/design.md), and it works on every relay at once, with
 nothing changed here and nobody to ask.
@@ -14,8 +14,8 @@ others write. One that needs something else SHOULD make another.
 
 ## Core
 
-What everything else rests on: keys, deletion, signing in, and where to find someone. The
-protocol's own rules name these six, so every relay has them
+What everything else rests on: keys, deletion, signing in, where to find someone, and who is in
+a live channel. The protocol's own rules name these seven, so every relay has them
 ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)). It depends on none of the
 others, which relays and signers treat as they do anyone's.
 
@@ -27,6 +27,7 @@ others, which relays and signers treat as they do anyone's.
 | [`erasure`](erasure.md) | A deletion of all an identity published | everyone |
 | [`auth`](auth.md) | Who a request is from | the service it's sent to |
 | [`homes`](homes.md) | The relays that hold all someone publishes | everyone |
+| [`live-hello`](live-hello.md) | Who someone in a live channel is, for one session | those in the channel |
 
 ## People
 

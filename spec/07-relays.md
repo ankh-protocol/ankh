@@ -43,7 +43,8 @@ A relay's information document ([10 §1](10-policy.md#1-relay-information)) is a
   document again. An operator SHOULD never change `path`, as records have the URLs of files.
 
 Relays MUST serve all of these after their base URL, but for what one for files alone leaves out
-(§5.1). Those that store files serve more ([11 §1](11-files.md#1-relays-that-store-files)).
+(§5.1). Those that store files serve more ([11 §1](11-files.md#1-relays-that-store-files)),
+and those that have live channels take WebSockets at `/live` ([15 §6.2](15-live.md#62-transports)).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -119,8 +120,8 @@ Clients act on `code`, and treat unknown ones by status. `message` is optional, 
 | `deleted` | `410` | Record deleted; or its address, or all its author's or a deleter's records, deleted after it was first published ([04 §5](04-versions.md#5-deletion)) |
 | `expired` | `410` | Expired, or a later version has ([04 §4](04-versions.md#4-expiration)) |
 | `too-large` | `413` | Over a rule's `maxBytes` ([10 §1.1](10-policy.md#11-which-records-it-takes)), or another limit ([10 §1.2](10-policy.md#12-limits)) |
-| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [11 §1](11-files.md#1-relays-that-store-files)) |
-| `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations, or changes to a key's `since` ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)); see `Retry-After` |
+| `unsupported` | `422` | Query refused ([08 §13](08-queries.md#13-what-relays-index)); unsupported forms (§2); unsupported kind CID (§4); an endpoint for what the relay doesn't store (§5.1, [11 §1](11-files.md#1-relays-that-store-files)), or live channels that it hasn't ([15 §2](15-live.md#2-channels)) |
+| `rate-limited` | `429` | Too many requests, subscriptions, scheduled records or registrations, or changes to a key's `since` ([01 §8.1](01-keys.md#81-undoing-what-a-stolen-key-did)); a live channel that's full, or one too many ([15 §3](15-live.md#3-joining)); see `Retry-After` |
 | `failed` | `500` | Relay failure; `503` + `Retry-After` if temporary |
 
 HTTP's own errors (`405`, `415`…) use `invalid`.
@@ -329,7 +330,8 @@ and has to be updated.
 
 It's not a refusal to send short pages, answer `rate-limited`, require authentication,
 challenge, or refuse records its rules don't take. Storing files is optional
-([11](11-files.md)), and so is being on Nostr (§5.2).
+([11](11-files.md)), and so are live channels ([15](15-live.md)), an experimental draft, and being
+on Nostr (§5.2).
 
 ### 5.1 Relays for files alone
 

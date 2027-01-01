@@ -65,7 +65,8 @@ that takes every record, from anyone, for free.
 - Clients MUST ignore members they don't know, at any depth.
 - **Anything else a relay does is a member of its own**, an object of its settings, which may be
   `{}`: `files` ([11 §7](11-files.md#7-what-it-says-of-itself)), `follows`
-  ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)) and `nostr`
+  ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)), `live`
+  ([15 §2](15-live.md#2-channels)) and `nostr`
   ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)). A later document gives it a name
   like a body field's ([02 §3](02-records.md#3-the-body)); anyone else, a URL that describes it.
 - It's the same for everyone who asks, and MUST NOT give away what a relay hides, such as

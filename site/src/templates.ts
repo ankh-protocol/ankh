@@ -56,7 +56,7 @@ export interface Template extends Start {
 }
 
 /** What nobody signs with a signing key, or only programs do: keys, which the root signs; what's by nobody; and what goes over connections. */
-const NONE = new Set(['signing-key', 'encryption-key', 'erasure', 'wrap', 'room-record', 'connection-message', 'connection-request']);
+const NONE = new Set(['signing-key', 'encryption-key', 'erasure', 'live-hello', 'wrap', 'room-record', 'connection-message', 'connection-request']);
 
 export const TEMPLATES: Template[] = Object.entries(STARTS).map(([name, start]) => {
   const d = ALL_DEFINITIONS[name];

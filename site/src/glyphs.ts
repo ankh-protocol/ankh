@@ -4,6 +4,7 @@
 
 export const SIGNS = {
   A26: ['𓀞', 'A man calling out'],
+  A30: ['𓀢', 'A man with his arms raised, in praise'],
   A53: ['𓀾', 'A mummy, wrapped'],
   C19: ['𓁰', 'Ptah, god of craftsmen'],
   D2: ['𓁷', 'A face, seen from the front'],
@@ -59,6 +60,7 @@ export const SIGNS = {
   W24: ['𓏌', 'A bowl, filled again'],
   Y1: ['𓏛', 'A papyrus roll, tied and sealed'],
   Y3: ['𓏞', "A scribe's palette, water pot and reed"],
+  Y6: ['𓏡', 'A piece from a game of senet'],
   Y7: ['𓏢', 'A harp'],
   Y8: ['𓏣', 'A sistrum, shaken to wake the gods'],
   Z9: ['𓏴', 'Two sticks, crossed: to break'],

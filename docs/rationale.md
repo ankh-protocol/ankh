@@ -312,7 +312,7 @@ DNS and so can change.
 ### What's in the protocol, and what's only a kind
 
 **If someone else could have published it as a kind, and every relay and signer would work the
-same, it isn't part of the protocol.** That leaves six kinds in it
+same, it isn't part of the protocol.** That leaves seven kinds in it
 ([03 §9](../spec/03-definitions.md#9-the-protocols-own-kinds)), which rules name. A rule that
 named any other, such as a post, would make that kind part of the protocol, and nobody could
 replace it.
@@ -954,6 +954,84 @@ people's lists and links, and one that becomes an Ankh relay too keeps all of th
 Ankh's is where Nostr's is, so a proxy can send each to its own program.
 
 Rejected: turning events into records as part of it. That's a bridge, which anyone can run.
+
+## Live channels
+
+Chapter 15 is an experimental draft, and may change or go when the rest no longer can.
+
+### Messages aren't records
+
+**Each participant signs one record on joining, and what follows is bytes under symmetric keys**
+([15 §1](../spec/15-live.md#1-how-it-goes)). A signature is 666 bytes, and a voice is 50 messages
+a second of some 80 bytes each.
+
+The cost: those there know who sent what, but can't prove it to others, as in speech. What has to
+be proved, such as the result of a match, is a record.
+
+Rejected: signing every so often, for what was said since. What's said until the next signature
+would be by nobody.
+
+### The relay delivers bytes, and no more
+
+**A message is to everyone or to some, and is reliable or may be lost. The relay knows of nothing
+else** ([15 §5](../spec/15-live.md#5-messages)).
+
+- Whoever wants something asks who has it, so nobody makes, encrypts or sends what isn't wanted.
+- A game's own program can send each player what they alone may see.
+- Lanes keep a file from holding up every shot and every key.
+- A relay can't tell a voice from a video, so the sender says which to leave out first.
+
+The cost: two apps for calls share nothing unless they agree on a format.
+
+Rejected: tracks, each with a format, that participants ask the relay for. They suit calls, and
+all else had to look like one.
+
+### One key for what's to several
+
+**What's for one person is under a key of the two. All else is encrypted once, under a key that
+everyone there has** ([15 §5.1](../spec/15-live.md#51-encrypting)). Encrypting for each reader
+would have a sender upload everything as many times as there are people.
+
+The cost: a relay and a participant together can fake a message to several. What must not be
+faked can go to each alone.
+
+Rejected: a tag for each reader after each packet, which is safe only among a few; and a signature
+on each message, which is larger than what it signs.
+
+### Every two exchange keys
+
+**Each two make keys from a secret of each** ([15 §4.2](../spec/15-live.md#42-of-each-two)).
+
+- Anyone in the channel has the others' hellos, and could show one as their own. Only its author
+  can open what's encapsulated to its key.
+- The keys are new for each session, so an identity's keys, should they leak, don't open what a
+  relay recorded.
+
+The cost: n² exchanges among n people, which take one processor some 3 seconds for 32.
+
+Rejected: a tree of keys, as in MLS ([RFC 9420](https://www.rfc-editor.org/rfc/rfc9420)). It needs
+an order of changes that all agree on, which is worth it for hundreds of people.
+
+### Joining takes the secret alone
+
+**Whoever opens a channel signs in, and whoever joins needn't**
+([15 §3](../spec/15-live.md#3-joining)). Someone has to answer for what the relay carries, and one
+is enough. If all signed in, the relay would have a list of who talks with whom.
+
+### WebTransport, and a WebSocket where it doesn't get through
+
+**Both carry the same messages** ([15 §6.2](../spec/15-live.md#62-transports)). Over TCP, one lost
+packet holds up all that follow: with 3% lost each way, half of voice came late over a WebSocket,
+and 8% late or never over WebTransport. But some networks let no UDP through, so every relay with
+live channels has the WebSocket.
+
+Rejected: WebRTC. It shows each one's address to the other, and through a server it brings keys,
+formats and negotiation of its own.
+
+### Relays may leave them out
+
+**Live channels aren't in [the floor](#a-high-floor).** They take bandwidth that records don't, and
+connections that a relay behind a CDN hasn't got, and only live apps need them.
 
 ## The first kinds
 

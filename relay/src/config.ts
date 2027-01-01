@@ -5,6 +5,7 @@ import { checkFollowsInfo, checkRules, DEFAULT_LIMITS, knowsWork, LIMIT_FLOORS, 
 import { relayUrl } from './addresses.ts';
 import { FILES_DEFAULTS, type FilesConfig } from './files.ts';
 import { FOLLOWS_DEFAULTS, followsInfo, type FollowsConfig } from './follows.ts';
+import type { LiveConfig } from './live.ts';
 
 /** What it asks of requests (10 §1): with `read`, reads need authentication. */
 export interface Auth extends StoreAuth {
@@ -41,6 +42,8 @@ export interface Config {
   files: Partial<FilesConfig> | false;
   /** That it gets what those whom its users follow publish, from their homes (13 §4.1), over `followsOf`'s defaults. `false`: it doesn't. */
   follows: Partial<FollowsConfig> | false;
+  /** Live channels (15), over `LIVE_DEFAULTS`. `false`: it has none. */
+  live: Partial<LiveConfig> | false;
   /** That a Nostr relay is at the same host (07 §5.2), for its information document. This isn't one: a proxy sends it what's for Nostr. */
   nostr?: Record<string, unknown>;
   /** Seconds between purges of expired records, and between looks at what waits to be pushed again (12 §3). */
@@ -109,6 +112,7 @@ export const DEFAULTS: Config = {
   push: { loopback: false },
   files: {},
   follows: false,
+  live: false,
   purgeInterval: 60,
   heartbeat: 30,
 };

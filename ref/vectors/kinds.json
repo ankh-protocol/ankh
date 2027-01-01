@@ -248,6 +248,38 @@
       "indexes": {}
     },
     {
+      "name": "live-hello (the spec's)",
+      "definition": {
+        "name": "live-hello",
+        "publish": "refuse",
+        "expires": "forbidden",
+        "scope": [
+          "body.channel"
+        ],
+        "body": {
+          "type": "object",
+          "fields": {
+            "channel": {
+              "type": "string",
+              "pattern": "[A-Za-z0-9_\\-]{43}"
+            },
+            "publicKey": {
+              "type": "key",
+              "role": [
+                "encryption"
+              ]
+            }
+          },
+          "required": [
+            "channel",
+            "publicKey"
+          ]
+        }
+      },
+      "id": "bafkreiekrjg6rkpqkvys2t3pk3qtjnshrrvx23pxyi4wovlo5nvys7agom",
+      "indexes": {}
+    },
+    {
       "name": "profile (the spec's)",
       "definition": {
         "name": "profile",
