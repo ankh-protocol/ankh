@@ -189,6 +189,59 @@ this one:
   complete only down to its last record. Follow its `next` until there are 20, or no
   more.
 
+### With TypeScript
+
+The heart of it, with [`@ankh-protocol/ankh`](typescript.md): each relay lists its ids, and only the
+first to list one is asked for the record.
+
+```ts
+import {
+  currentOf, POST_DEFINITION, SIGNING_KEY_KIND, uriOf, validateRecord,
+} from '@ankh-protocol/ankh'
+import type { AnkhRecord, Filter, RelayClient } from '@ankh-protocol/ankh'
+
+export async function newestPosts(relays: RelayClient[], where: Filter) {
+  const asked = new Set<string>()
+  const posts = new Map<string, AnkhRecord>()
+
+  const load = async (relay: RelayClient) => {
+    const fields = { published: 1 }
+    const listed = await relay.query({ where, limit: 20, fields })
+    const ids = listed.map((r) => r.id).filter((id) => !asked.has(id))
+    if (ids.length === 0) return
+    for (const id of ids) asked.add(id)
+
+    const records = await relay.query({
+      versions: 'all',
+      where: { id: { $in: ids } },
+      limit: 100,
+    })
+    const slots = [...new Set(records.map((r) => r.key))]
+    const keys = await relay.query({
+      where: { kind: SIGNING_KEY_KIND, slot: { $in: slots } },
+      limit: 100,
+    })
+
+    for (const post of records) {
+      if (!validateRecord(post, keys).valid) continue
+      // Two relays may have two versions of one post.
+      const uri = uriOf(post)
+      const versions = [posts.get(uri) ?? post, post]
+      posts.set(uri, currentOf(versions, POST_DEFINITION)!)
+    }
+  }
+
+  // One that fails, or doesn't answer, leaves the others'.
+  await Promise.allSettled(relays.map(load))
+  return [...posts.values()]
+    .sort((a, b) => (a.published < b.published ? 1 : -1))
+    .slice(0, 20)
+}
+```
+
+An app adds the rest: it shows posts as they come and not at the end, stops waiting for a slow
+relay, asks another when one fails, looks for deletions, and keeps the key records.
+
 ## Notifications
 
 What mentions the user, whatever its kind, and follows of them, on each of

@@ -13,10 +13,39 @@ relays. It runs in browsers, in workers and on Node 24.
 npm install --save-exact @ankh-protocol/ankh
 ```
 
-## A post
+## Read posts
 
 ```ts
-import { b32, createKeyRecord, createRecord, POST_KIND, RelayClient, signer, standardKinds, timestamp, validateRecord } from '@ankh-protocol/ankh';
+import { POST_KIND, RelayClient, SIGNING_KEY_KIND, validateRecord } from '@ankh-protocol/ankh';
+
+export async function newestPosts(url: string) {
+  const relay = new RelayClient(url);
+  const { records, included } = await relay.page({
+    where: { kind: POST_KIND },
+    limit: 20,
+    // The key records that the posts are checked with.
+    include: [{ where: { kind: SIGNING_KEY_KIND, slot: { $in: { $select: 'key' } } } }],
+  });
+  // A relay can send anything, so check every record before it's used.
+  return records.filter((post) => validateRecord(post, included).valid);
+}
+
+for (const post of await newestPosts('https://relay.ditto.pub/')) console.log(post.author, post.body.content);
+```
+
+**[Build with TypeScript](https://ankh.social/guides/typescript/)** goes on from there: connect to the
+user's signer, publish a post, show new ones as they come, and make a kind of your own.
+
+Other guides have code for it too: [signing in to a website](https://ankh.social/guides/sign-in/),
+[feeds](https://ankh.social/guides/feeds/), [direct messages](https://ankh.social/guides/messages/)
+and [syncing](https://ankh.social/guides/syncing/).
+
+## Make an identity
+
+Most apps don't: the user's signer has their keys. This is for signers, bots and tests.
+
+```ts
+import { b32, createKeyRecord, createRecord, POST_KIND, signer, timestamp, validateRecord } from '@ankh-protocol/ankh';
 import { keySeeds } from '@ankh-protocol/ankh/derive';
 import { formatSecret, newSeed } from '@ankh-protocol/ankh/seed';
 
@@ -45,15 +74,12 @@ const post = createRecord({
 
 // Check every record that comes from elsewhere.
 const { valid } = validateRecord(post, [keyRecord]);
-
-// Publishing takes the key's record first. A relay may ask for proof of work: see `workFor`.
-async function publish(url: string) {
-  const relay = new RelayClient(url);
-  await relay.publish(keyRecord, standardKinds);
-  await relay.publish(post, standardKinds);
-  return relay.query({ where: { kind: POST_KIND, author: root.identity } });
-}
 ```
+
+To publish, send a relay the key record first. It may ask for proof of work, which `workFor` and
+`withWork` are for.
+
+## Modules
 
 Everything can be imported from `@ankh-protocol/ankh`, or from the module it's in, such as
 `@ankh-protocol/ankh/record`. The [specification](https://ankh.social/spec/) says what it

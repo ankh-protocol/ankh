@@ -31,6 +31,9 @@ identity ── issues ──▶ signing key ── signs ──▶ record ─�
   needn't trust a relay for what they say. A signer keeps the keys, so the app
   never sees them ([14](14-signers.md)).
 
+To make an app, start with [Build with TypeScript](../docs/typescript.md). It uses the reference
+implementation, which does all of this.
+
 This is a whole record, a post:
 
 ```json record

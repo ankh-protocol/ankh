@@ -93,6 +93,65 @@ Then it takes the record at `/ankh/records`, checks it, and keeps the current ve
 ([09 §3.1](../spec/09-authentication.md#31-key-records)). That's the only thing of Ankh's that it
 has to store.
 
+### With TypeScript
+
+[`@ankh-protocol/ankh`](typescript.md) does those checks. This answers the page's two requests, in a
+server that has `Request` and `Response`, as most now do:
+
+```ts
+import {
+  authenticateHeader, checkBoundBody, checkToken, ServiceKeys,
+  type BoundRequest,
+} from '@ankh-protocol/ankh'
+
+const url = 'https://example.com/'
+// Both in memory. A real site stores the key records, and the ids until
+// they expire.
+const keys = new ServiceKeys()
+const used = new Set<string>()
+
+export async function handle(request: Request): Promise<Response> {
+  const { pathname, search } = new URL(request.url)
+  const body = new Uint8Array(await request.arrayBuffer())
+
+  if (request.method === 'POST' && pathname === '/ankh/records') {
+    try {
+      const sent: unknown = JSON.parse(new TextDecoder().decode(body))
+      const { result } = keys.receive(sent)
+      return new Response(null, { status: result.ok ? 201 : 400 })
+    } catch {
+      return new Response(null, { status: 400 })
+    }
+  }
+
+  const header = request.headers.get('Authorization') ?? undefined
+  const token = checkToken(header, {
+    url,
+    now: Date.now(),
+    request: { method: request.method, target: pathname + search },
+    keyRecords: keys.keyRecords,
+  })
+  // A token may be for one request alone, body and all.
+  const isFor = (bound?: BoundRequest) => !bound || checkBoundBody(bound, body)
+  if (token?.ok && isFor(token.request) && !used.has(token.record.id)) {
+    used.add(token.record.id)
+    // Start a session for `token.author` here.
+    return new Response(token.author)
+  }
+
+  const lacksKey = token?.ok === false && token.code === 'key-missing'
+  const ask = authenticateHeader({
+    url,
+    keys: url + 'ankh',
+    ...(lacksKey ? { error: token.code, key: token.key } : {}),
+  })
+  return new Response(null, {
+    status: 401,
+    headers: { 'WWW-Authenticate': ask },
+  })
+}
+```
+
 ## 3. The account
 
 **An account is its identity**: the record's `author`, a string that never changes. Keep that, and

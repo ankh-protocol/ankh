@@ -193,6 +193,68 @@ out to each of the room's relays, without signing in.
 - `auth-required` means that the relay has nothing left of the room. Open it
   again, as at the start.
 
+### With TypeScript
+
+[`@ankh-protocol/ankh`](typescript.md) makes the locator, encrypts and decrypts, and checks what a
+room's own rules ask. The signer still signs, and opens wraps.
+
+```ts
+import {
+  checkRoom, createRoomRecord, createRoomSecret, createWrap, openRoomRecord,
+  ROOM_DEFINITION, roomLocator, roomMembers, slotFrom, standardKinds,
+  timestamp, validateRecord,
+} from '@ankh-protocol/ankh'
+import type { AnkhRecord } from '@ankh-protocol/ankh'
+
+/** The body and the slot of a new room, for the signer to sign. */
+export function newRoom(me: string, others: string[], relays: string[]) {
+  const members = roomMembers([me, ...others])
+  const body = { secret: createRoomSecret(), members, relays }
+  return { slot: slotFrom(ROOM_DEFINITION, { author: me, body })!, body }
+}
+
+/** A signed room, wrapped for a member, by their current encryption key. */
+export function wrapFor(member: string, key: string, room: AnkhRecord) {
+  // Some time in the last 48 hours, so as not to say when it was sent.
+  const early = Math.floor(Math.random() * 48 * 3_600_000)
+  return createWrap(room, member, key, timestamp(Date.now() - early))
+}
+
+/** Is this, which the signer decrypted from a wrap, a room to read? */
+export function isRoom(room: AnkhRecord, keyRecords: AnkhRecord[]) {
+  try {
+    checkRoom(room)
+    return validateRecord(room, keyRecords).valid
+  } catch {
+    return false
+  }
+}
+
+/** What to ask the room's relays for. */
+export function messagesIn(room: AnkhRecord) {
+  return { 'body.locator': roomLocator(room) }
+}
+
+/** A signed message, with the room's locator in its body, as it's published. */
+export function encryptMessage(message: AnkhRecord, room: AnkhRecord) {
+  return createRoomRecord(message, room)
+}
+
+/** The message in a room record, or undefined if it isn't to be shown. */
+export function decryptMessage(
+  record: AnkhRecord,
+  room: AnkhRecord,
+  keyRecords: AnkhRecord[],
+) {
+  try {
+    const message = openRoomRecord(record, room, standardKinds)
+    return validateRecord(message, keyRecords).valid ? message : undefined
+  } catch {
+    return undefined
+  }
+}
+```
+
 ### More than text
 
 | To | Send |

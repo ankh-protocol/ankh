@@ -52,6 +52,41 @@ find which.
   expired.
 - **To compare a feed**, give its times: `published` from a week ago on.
 
+### With TypeScript
+
+`findMissing`, of [`@ankh-protocol/ankh`](typescript.md), compares until it knows each record that
+the relay has and the app doesn't:
+
+```ts
+import { findMissing, timeOf } from '@ankh-protocol/ankh'
+import type { AnkhRecord, Filter, RelayClient } from '@ankh-protocol/ankh'
+
+/**
+ * What a relay has that matches `where`, but for what the app has of it.
+ * Check each before it's used.
+ */
+export async function catchUp(
+  relay: RelayClient,
+  where: Filter,
+  held: AnkhRecord[],
+) {
+  const ids = await findMissing(
+    {
+      split: (query) => relay.split(query),
+      page: (query, after) => relay.page(query, { after }),
+    },
+    held.map((r) => ({ id: r.id, updated: timeOf(r) })),
+    { where },
+  )
+  const records: AnkhRecord[] = []
+  for (let i = 0; i < ids.length; i += 100) {
+    const where = { id: { $in: ids.slice(i, i + 100) } }
+    records.push(...(await relay.query({ where, limit: 100 })))
+  }
+  return records
+}
+```
+
 ### What the relay lacks
 
 A relay can't ask an app, so the app finds both. In a range that differs, **what the app has and

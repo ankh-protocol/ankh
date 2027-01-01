@@ -18,6 +18,14 @@ export const FACTS: Record<SignName, Facts> = {
       'In a tale of the Middle Kingdom, a peasant who has been robbed complains to an official so well that he’s kept waiting, through nine speeches, just so that they can be written down. He wins in the end.',
     ],
   },
+  A35: {
+    read: 'Often read qed: “to build”.',
+    facts: [
+      'Homes and palaces alike were of mud brick. Stone was for temples and tombs, which were meant to last.',
+      '“Adobe” goes back to the Egyptian word for a brick, by way of Coptic, Arabic and Spanish.',
+      'The men who cut the royal tombs stopped work and sat down when their grain was late, under Ramesses III. It’s the first strike that’s on record.',
+    ],
+  },
   A53: {
     read: 'Often silent: put after words for mummies, statues and likenesses.',
     facts: [

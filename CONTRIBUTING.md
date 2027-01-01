@@ -16,6 +16,7 @@ was made.
 | `docs/index.md` | Where each member of a record or definition, operator, error and limit is defined |
 | `docs/rationale.md` | Why each choice was made, and what was rejected |
 | `docs/from-nostr.md` | Ankh explained to those who know Nostr |
+| `docs/typescript.md` | How to build an app with the npm package |
 | `docs/messages.md` | How to add direct messages to an app |
 | `docs/feeds.md` | How to show a feed, from one relay or several, and what to notify someone of |
 | `docs/sign-in.md` | How a website signs people in |
@@ -131,7 +132,7 @@ Numbers in the text come from these. Run them again if what they measure changed
 Apps use `ref/` as `@ankh-protocol/ankh`. It has all of `ref/src/` but what only a relay or
 the site runs (`ref/tsconfig.build.json`), compiled, as Node runs no TypeScript from
 `node_modules`. Nothing in this repository uses what's compiled. `ref/test/package.test.ts`
-packs it, and runs the example in `ref/README.md` with it.
+packs it, and makes an identity with it as `ref/README.md` does.
 
 1. In `ref/`, run `npm version --no-git-tag-version` with `minor` if anything that worked
    with the last version may not with this one: a function, a wire format, or the definition
@@ -140,6 +141,10 @@ packs it, and runs the example in `ref/README.md` with it.
 3. Tag the commit `v` and the version, such as `v0.2.0`, and push the tag.
    `.github/workflows/release.yml` runs the tests and publishes it. npm trusts that file by
    its name, so there's no token, and renaming it needs a change there.
+
+**The guides' code for it is run**, as it's written, by `relay/test/guides.test.ts`, against a relay
+and a signer: every `ts` block that imports `@ankh-protocol/ankh`, those of one page as one program.
+It's run with `ref/` as it is now, so a guide that uses something new needs a release.
 
 ## Writing
 

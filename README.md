@@ -18,6 +18,7 @@
   <a href="spec/README.md">Specification</a> ·
   <a href="kinds/README.md">Kinds</a> ·
   <a href="docs/walkthrough.md">Walkthrough</a> ·
+  <a href="docs/typescript.md">Build with TypeScript</a> ·
   <a href="docs/from-nostr.md">Coming from Nostr</a> ·
   <a href="docs/rationale.md">Rationale</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
@@ -61,6 +62,8 @@
 Ankh combines the best ideas of social protocols into a timeless design that resists AI attacks. Identities are quantum resistant SPHINCS+ keys. The network supports smooth transitions to upgrade its cryptography.
 
 Ankh exists because we don't think any of the "decentralized" protocols have nailed it yet. [Nostr](https://github.com/nostr-protocol/nostr) has come the closest, and Ankh is inspired heavily by its architecture. But many issues have held Nostr back from achieving breakthrough success: spam, discovery, privacy, bandwidth, and security. Ankh fixes all of these issues with smart clients and smart relays.
+
+**To build an app**, run `npm install @ankh-protocol/ankh` and follow [Build with TypeScript](https://ankh.social/guides/typescript/).
 
 > **Ankh is a draft.** Anything in it can still change: wire formats, kind ids and test vectors included.
 

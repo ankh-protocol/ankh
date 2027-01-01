@@ -35,9 +35,9 @@ test('it has each module, with types, and none needs Node', () => {
   run(process.execPath, 'all.js');
 });
 
-test('the example in its README has no type errors in an app, and runs', () => {
-  const example = /```ts\n([\s\S]*?)```/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))![1]!;
-  writeFileSync(join(app, 'example.ts'), `${example}\nconsole.log(valid, secretCode);\nexport { publish };\n`);
+test('what makes an identity in its README has no type errors in an app, and runs', () => {
+  const example = /```ts\n([\s\S]*?)```/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8').split('## Make an identity')[1]!)![1]!;
+  writeFileSync(join(app, 'example.ts'), `${example}\nconsole.log(valid, secretCode);\n`);
   const options = { target: 'es2024', lib: ['es2024', 'dom', 'dom.iterable'], module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true, types: [] };
   writeFileSync(join(app, 'tsconfig.json'), JSON.stringify({ compilerOptions: options, files: ['example.ts'] }));
   try {
