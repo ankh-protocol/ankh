@@ -62,8 +62,7 @@ Ankh combines the best ideas of social protocols into a timeless design that res
 
 Ankh exists because we don't think any of the "decentralized" protocols have nailed it yet. [Nostr](https://github.com/nostr-protocol/nostr) has come the closest, and Ankh is inspired heavily by its architecture. But many issues have held Nostr back from achieving breakthrough success: spam, discovery, privacy, bandwidth, and security. Ankh fixes all of these issues with smart clients and smart relays.
 
-> **Ankh is a draft.** Nothing has been released, and anything in it can still
-> change: wire formats, kind ids and test vectors included.
+> **Ankh is a draft.** Anything in it can still change: wire formats, kind ids and test vectors included.
 
 ## How it works
 
@@ -156,7 +155,7 @@ What social apps are made of, each defined on a page of its own in
 | [`spec/`](spec/) | The specification |
 | [`kinds/`](kinds/) | The first kinds |
 | [`docs/`](docs/) | The guides |
-| [`ref/`](ref/) | The reference implementation in TypeScript, with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
+| [`ref/`](ref/) | The reference implementation in TypeScript, on npm as [`@ankh-protocol/ankh`](https://www.npmjs.com/package/@ankh-protocol/ankh), with the [test vectors](ref/vectors/) and [JSON Schemas](ref/schemas/) |
 | [`relay/`](relay/) | A relay, for records, files or both: `ref/`'s rules over HTTP, in SQLite |
 | [`push/`](push/) | A push gateway, passing relays' pushes on to Apple and Google |
 | [`site/`](site/) | [ankh.social](https://ankh.social), built from the Markdown |

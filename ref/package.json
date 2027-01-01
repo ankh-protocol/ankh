@@ -1,19 +1,48 @@
 {
-  "name": "@ankh/ref",
-  "version": "0.0.0",
-  "description": "Reference implementation of the Ankh protocol (draft 0)",
-  "private": true,
+  "name": "@ankh-protocol/ankh",
+  "version": "0.1.0",
+  "description": "The Ankh protocol in TypeScript: identities, records, kinds, queries and relays (draft 0)",
+  "keywords": [
+    "ankh",
+    "social",
+    "protocol",
+    "post-quantum",
+    "decentralized"
+  ],
+  "homepage": "https://ankh.social",
+  "bugs": "https://github.com/ankh-protocol/ankh/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ankh-protocol/ankh.git",
+    "directory": "ref"
+  },
   "license": "Unlicense",
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
   },
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
     "check": "tsc --noEmit",
+    "build": "node scripts/build.ts",
+    "prepack": "npm run build",
     "vectors": "node scripts/gen-vectors.ts",
     "schemas": "node scripts/gen-schemas.ts",
     "measure": "node scripts/measure-compression.ts",

@@ -22,7 +22,7 @@ was made.
 | `docs/syncing.md` | How to keep a copy in step, on a device or another relay |
 | `docs/design.md` | How to design a kind |
 | `scripts/` | What runs the checks |
-| `ref/` | Reference implementation in TypeScript: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
+| `ref/` | Reference implementation in TypeScript, and the npm package `@ankh-protocol/ankh`: the rules, the test vectors, and JSON Schemas with the OpenAPI document of relays |
 | `relay/` | A relay: `ref/`'s rules over HTTP, in SQLite, and people's files on a disk |
 | `push/` | A push gateway: relays' pushes, passed on to Apple and Google |
 | `site/` | The website, built from the Markdown, the vectors, the schemas and `ref/`'s code |
@@ -125,6 +125,21 @@ Numbers in the text come from these. Run them again if what they measure changed
   `git diff --cached --stat` before committing.
 - Before a push, read `git diff --stat origin/main HEAD`, and stop if there's
   a file in it that you can't explain.
+
+## Releasing the npm package
+
+Apps use `ref/` as `@ankh-protocol/ankh`. It has all of `ref/src/` but what only a relay or
+the site runs (`ref/tsconfig.build.json`), compiled, as Node runs no TypeScript from
+`node_modules`. Nothing in this repository uses what's compiled. `ref/test/package.test.ts`
+packs it, and runs the example in `ref/README.md` with it.
+
+1. In `ref/`, run `npm version --no-git-tag-version` with `minor` if anything that worked
+   with the last version may not with this one: a function, a wire format, or the definition
+   of a kind, which makes it another kind. Otherwise, with `patch`.
+2. Commit that, and push it to `main`.
+3. Tag the commit `v` and the version, such as `v0.2.0`, and push the tag.
+   `.github/workflows/release.yml` runs the tests and publishes it. npm trusts that file by
+   its name, so there's no token, and renaming it needs a change there.
 
 ## Writing
 

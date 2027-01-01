@@ -1,0 +1,13 @@
+{
+  // What's published on npm: src/, but for what only a relay or the site runs.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  "exclude": ["src/described.ts", "src/relay-tests"]
+}
