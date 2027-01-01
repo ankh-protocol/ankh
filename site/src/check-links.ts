@@ -1,7 +1,7 @@
 // Fails the build if a page links to a page or section the site doesn't have,
 // so it gets fixed in the Markdown. Links to files the site doesn't serve have
 // failed it already (remarkLinks in markdown.ts). What the examples say when
-// pointed at (pages/tips) is checked too.
+// pointed at (pages/tips) is checked too, and that each page has its card (cards.ts).
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,6 +30,10 @@ export default function checkLinks(): AstroIntegration {
             if (!html.has(target)) broken.push(`${page}: no page ${target}`);
             else if (hash && !ids.get(target)!.has(decodeURIComponent(hash))) broken.push(`${page}: no #${hash} in ${target}`);
           }
+        }
+        for (const [page, source] of html) {
+          const card = /<meta property="og:image" content="([^"]+)"/.exec(source)?.[1];
+          if (!card || !existsSync(join(dist, new URL(card).pathname))) broken.push(`${page}: no picture for links to it, ${card}`);
         }
         for (const b of new Set(broken)) logger.error(b);
         if (broken.length) throw new Error(`${broken.length} broken links`);

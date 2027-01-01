@@ -247,6 +247,9 @@ Numbers in the text come from these. Run them again if what they measure changed
   itself.
 - The logo and the site's icon are that ankh, small: an SVG that `site/src/art/logo.ts`
   draws from the measures in `ankh.ts`, so a change to those changes it too.
+- Where a link to a page is shared, apps show its card, which `site/src/cards.ts` draws
+  from the page's title, hieroglyph and realm, and its first paragraph. So that paragraph
+  has to make sense by itself. The build fails if a page has no card.
 - The homepage is told in scenes, listed at `settle(` in `journey.ts`, each about
   a window and a half from the next. Whoever stops between two is taken on to the
   next by `site/src/scripts/settle.ts`, which must never fight a reader who goes

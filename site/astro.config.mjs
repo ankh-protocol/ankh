@@ -26,6 +26,8 @@ import { rehypeChapters, rehypeCode, rehypeProse, rehypeSections, remarkLinks, r
 const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 
 export default defineConfig({
+  // Link previews need whole addresses; nothing else has the site's own.
+  site: 'https://ankh.social',
   // Pages are at paths like /02-records/, built as 02-records/index.html, which
   // every static host serves there; the Markdown's links become those paths.
   build: { format: 'directory' },

@@ -8,7 +8,7 @@ import Pager from '../components/Pager.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Toc from '../components/Toc.astro';
 import { LOGO } from '../art/logo';
-import { type Page, realmOf, STATUS, tipsOf, TITLE } from '../site';
+import { type Page, realmOf, STATUS, summaryOf, tipsOf, TITLE } from '../site';
 import Base from './Base.astro';
 import '../styles/preview.css';
 import '../styles/sim/index.css';
@@ -26,7 +26,7 @@ const html = await Astro.slots.render('default');
 const at = html.indexOf('</header>') + '</header>'.length;
 ---
 
-<Base title={title} look="doc">
+<Base title={title} description={summaryOf(html)} look="doc">
   <div class="layout">
     <nav class="sidebar" aria-label="Contents">
       <Sidebar active={page} />

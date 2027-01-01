@@ -29,6 +29,7 @@
     "qr": "^0.7.2",
     "rehype-highlight": "^7.0.2",
     "rehype-raw": "^7.0.0",
+    "sharp": "^0.35.6",
     "subset-font": "^2.10.0",
     "unist-util-visit": "^5.2.0"
   },

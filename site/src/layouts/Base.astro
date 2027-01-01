@@ -10,7 +10,7 @@ import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-la
 import roundUrl from '@fontsource-variable/quicksand/files/quicksand-latin-wght-normal.woff2?url';
 import { LOGO } from '../art/logo';
 import { ICONS } from '../icons';
-import { DESCRIPTION, NAME, sectionOf, SECTIONS, TITLE } from '../site';
+import { CARD, cardOf, chapter, DESCRIPTION, NAME, sectionOf, SECTIONS, TITLE } from '../site';
 import '../styles/style.css';
 import '../styles/accounts.css';
 
@@ -23,7 +23,18 @@ interface Props {
 }
 
 const { title, description = DESCRIPTION, look } = Astro.props;
-const here = sectionOf(Astro.url.pathname.replace(/\/?$/, '/'));
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+const here = sectionOf(path);
+
+// What an app shows for a link to the page. What isn't a page of its own, as 404.html isn't, is shown as the site.
+const own = here ? path : '/';
+const name = title && here ? chapter(title)[1] : undefined;
+const shared = {
+  title: name ?? TITLE,
+  url: new URL(own, Astro.site).href,
+  image: new URL(cardOf(own), Astro.site).href,
+  alt: name ? `${name}, and a golden hieroglyph` : 'A golden ankh over the lights of a city at dusk',
+};
 
 const face = (family: string, url: string, weight: string, style = 'normal') =>
   `@font-face{font-family:'${family}';font-style:${style};font-display:swap;font-weight:${weight};src:url(${url}) format('woff2')}`;
@@ -46,6 +57,19 @@ const fonts = [
     <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#0c0619'} media="(prefers-color-scheme: dark)" />
     <link rel="service-desc" href="/openapi.json" type="application/json" title="The HTTP API of relays (OpenAPI)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href={shared.url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={TITLE} />
+    <meta property="og:title" content={shared.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={shared.url} />
+    <meta property="og:image" content={shared.image} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content={String(CARD.width)} />
+    <meta property="og:image:height" content={String(CARD.height)} />
+    <meta property="og:image:alt" content={shared.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
     {look !== 'home' && (
       <>
         <link rel="preload" href={flareUrl} as="font" type="font/woff2" crossorigin />

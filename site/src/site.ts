@@ -167,6 +167,35 @@ export function partOf(page: Page): Part | undefined {
 /** The realm that a page is in: its part's, or its section's. */
 export const realmOf = (page: Page): Realm => partOf(page)?.realm ?? sectionOf(page.path)!.realm;
 
+/** The size of the picture that goes with a link to a page (cards.ts): what apps show whole. */
+export const CARD = { width: 1200, height: 630 };
+
+/** Where that picture is, for the page at a path (pages/cards). */
+export const cardOf = (path: string) => `/cards/${path.replace(/^\/|\/$/g, '') || 'home'}.jpg`;
+
+/** What a page says it's about, from its HTML: the sentences of its first paragraph that fit in a preview, without the links in parentheses. */
+export function summaryOf(html: string): string {
+  const first = /<p>(.*?)<\/p>/s.exec(html)?.[1];
+  if (!first) return DESCRIPTION;
+  const text = first
+    .replace(/\s*\((?:<a [^>]*>[^<]*<\/a>|§[^)]*)\)/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/:$/, '.');
+  let summary = '';
+  for (const sentence of text.split(/(?<=[.?!]) (?=[A-Z])/)) {
+    if (summary && summary.length + sentence.length > 200) break;
+    summary += (summary && ' ') + sentence;
+  }
+  return summary;
+}
+
 /** Where what a page's examples say when pointed at is (pages/tips). */
 export const tipsOf = (page: Page) => `/tips/${slugOf(page)}.json`;
 
