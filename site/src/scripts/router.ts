@@ -3,6 +3,7 @@
 // between pages that have one, scrolled where it was.
 
 import { swapFunctions } from 'astro:transitions/client';
+import { chosen } from './theme';
 
 const CURRENT = 'aria-current';
 const root = document.documentElement;
@@ -31,12 +32,12 @@ function mark(selector: string, from: Document) {
   return true;
 }
 
-/** The theme chosen, if one was. */
-function chosen(): string | undefined {
-  try {
-    return localStorage.getItem('theme') ?? undefined;
-  } catch {
-    return undefined;
+/** Gives the browser the next page's colors, in the tags that are there. Which of them it uses is up to the theme. */
+function recolor(next: Document) {
+  for (const ours of document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]')) {
+    const id = ours.dataset.astroTransitionPersist;
+    const theirs = next.querySelector<HTMLMetaElement>(`meta[data-astro-transition-persist='${id}']`);
+    if (theirs && theirs.content !== ours.content) ours.content = theirs.content;
   }
 }
 
@@ -45,6 +46,7 @@ document.addEventListener('astro:before-swap', (event) => {
   event.swap = () => {
     const [from, to] = [document.body.className, next.body.className];
     swapFunctions.deselectScripts(next);
+    recolor(next);
     swapFunctions.swapHeadElements(next);
     document.body.className = to;
     // The homepage is always dark, and the others as they were.

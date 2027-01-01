@@ -1,12 +1,19 @@
 // The site works without this; it adds the theme switch and copy buttons.
 
+import { chosen, tint } from './theme';
+
 const root = document.documentElement;
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const theme = () => root.dataset.theme ?? (dark.matches ? 'dark' : 'light');
 
+// The homepage looks the same in both, but the page after it doesn't.
+const kept = chosen();
+if (kept) tint(kept);
+
 document.querySelector('.theme-toggle')?.addEventListener('click', () => {
   const next = theme() === 'dark' ? 'light' : 'dark';
   root.dataset.theme = next;
+  tint(next);
   try {
     localStorage.setItem('theme', next);
   } catch {}

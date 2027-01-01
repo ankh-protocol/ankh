@@ -54,8 +54,9 @@ const fonts = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title ? `${title} · ${TITLE}` : TITLE}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#fdfbf8'} media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#0c0619'} media="(prefers-color-scheme: dark)" />
+    {/* These two stay from page to page, as a browser that tints itself with them flashes if they're ever gone. */}
+    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#fdfbf8'} media="(prefers-color-scheme: light)" data-astro-transition-persist="theme-light" />
+    <meta name="theme-color" content={look === 'home' ? '#0a0414' : '#0c0619'} media="(prefers-color-scheme: dark)" data-astro-transition-persist="theme-dark" />
     <link rel="service-desc" href="/openapi.json" type="application/json" title="The HTTP API of relays (OpenAPI)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
