@@ -18,6 +18,13 @@ export const FACTS: Record<SignName, Facts> = {
       'In a tale of the Middle Kingdom, a peasant who has been robbed complains to an official so well that he’s kept waiting, through nine speeches, just so that they can be written down. He wins in the end.',
     ],
   },
+  A30: {
+    read: 'Often silent: put after words for praise and greeting.',
+    facts: [
+      'People on tomb walls stand like this before a god, with their palms to him.',
+      'Dua, “to praise”, has the consonants of the word for morning, when hymns were sung to the rising sun.',
+    ],
+  },
   A53: {
     read: 'Often silent: put after words for mummies, statues and likenesses.',
     facts: [
@@ -438,6 +445,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Harpers in tombs sing to the dead. One song says to enjoy the day, as nobody has come back to say what it’s like there.',
       'Egyptian music was never written down, as far as anyone can tell. We have the harps and the words, but none of the tunes.',
+    ],
+  },
+  Y6: {
+    read: 'Read iba: “gaming piece”, and in “to dance” for its sound.',
+    facts: [
+      'Each of the two players had pieces of one shape, often cones against spools, so nobody mixed them up.',
+      'The number of them varied. Seven for each player was common, and later five.',
     ],
   },
   Y8: {

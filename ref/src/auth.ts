@@ -29,6 +29,7 @@ export const RELAY_OPERATIONS = {
   count: operationKind('relay-count'),
   schedule: operationKind('relay-schedule'),
   push: operationKind('relay-push'),
+  live: operationKind('relay-live'),
 } as const;
 
 /** Do an auth record's `kinds` cover this operation (09 §8)? Without any, they cover all; with some, never one the service doesn't name. */

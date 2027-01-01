@@ -283,6 +283,7 @@ as the same name is the same operation everywhere:
 | `relay-count` | `/count` |
 | `relay-schedule` | `/scheduled` and `/scheduled/<id>`, by any method |
 | `relay-push` | `/push` and `/push/<id>`, by any method |
+| `relay-live` | `/live`, to open a channel, if it has them ([15 §3](15-live.md#3-joining)) |
 | `file-upload`, `file-list`, `file-delete` | Those for files, if it stores them ([11 §8](11-files.md#8-who-may-upload)) |
 
 Other requests to a relay need no token, and it ignores one sent with them. The kinds of these

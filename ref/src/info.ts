@@ -15,6 +15,15 @@ export const INFO_PATH = '/.well-known/ankh/relay.json';
 /** Is this a `path` (07 §1.2): empty, or segments of unreserved characters, each after a `/`, but none that URLs resolve? */
 export const isBasePath = (x: unknown): x is string => typeof x === 'string' && /^(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9._~-]+)*$/.test(x);
 
+/** What a relay says of its live channels (15 §2). */
+export interface LiveInfo {
+  maxPeople: number;
+  maxBitsPerSecond: number;
+  maxMinutes: number;
+  /** Where it takes WebTransport, if it does. `certificates` are the SHA-256 hashes of its own, if no authority signed them. */
+  webtransport?: { url: string; certificates?: string[] };
+}
+
 /** How long a relay keeps something (10 §1.1). */
 export type Days = number | 'forever';
 
@@ -111,6 +120,8 @@ export interface RelayInfo {
   files?: FilesInfo;
   /** Whose records it gets from their homes for its users, if it does (13 §4.1). */
   follows?: FollowsInfo;
+  /** It has live channels (15 §2). */
+  live?: LiveInfo;
   /** It's on Nostr too, at the same host (07 §5.2). */
   nostr?: Record<string, unknown>;
 }
@@ -121,6 +132,14 @@ export type FullInfo = RelayInfo & { limits: RelayLimits; auth: AuthPolicy; publ
 const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
 const isDays = (x: unknown) => x === 'forever' || (isCount(x) && x > 0);
 const isStrings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === 'string');
+
+/** Check a relay's `live` (15 §2). Members it doesn't know are ignored. Throws `invalid:`. */
+function checkLiveInfo(x: unknown): void {
+  if (!isObject(x)) fail('invalid', 'live is an object');
+  for (const m of ['maxPeople', 'maxBitsPerSecond', 'maxMinutes']) if (!isCount(x[m]) || x[m] === 0) fail('invalid', `live: ${m} is a number from 1`);
+  const w = x.webtransport;
+  if (w !== undefined && !(isObject(w) && typeof w.url === 'string' && (w.certificates === undefined || isStrings(w.certificates)))) fail('invalid', 'live: webtransport has a url, and maybe certificates');
+}
 
 /** Check what `publish` and `auth` have in common. */
 function checkAsks(x: Record<string, unknown>, where: string): void {
@@ -191,6 +210,7 @@ export function readInfo(x: unknown): FullInfo {
   if ('meta' in x) checkOwnMeta(x.meta);
   if ('files' in x) checkFilesInfo(x.files);
   if ('follows' in x) checkFollowsInfo(x.follows);
+  if ('live' in x) checkLiveInfo(x.live);
   if ('nostr' in x && !isObject(x.nostr)) fail('invalid', 'nostr is an object');
   return { ...(x as unknown as RelayInfo), limits: { ...LIMIT_FLOORS, ...limits }, auth, publish: checkRules(publish) };
 }

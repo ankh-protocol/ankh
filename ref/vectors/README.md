@@ -15,6 +15,7 @@ again.
 | [`signers.json`](signers.json) | Seeds, each as text ([01 §10.1](../../spec/01-keys.md#101-as-text)), and the keys made from it ([01 §10](../../spec/01-keys.md#10-the-seed)); and what signers derive from an identity's derivation key: clients' secrets ([14 §3.5](../../spec/14-signers.md#35-derive)) and the default Nostr key ([14 §6.3](../../spec/14-signers.md#63-the-nostr-key)) |
 | [`auth.json`](auth.json) | `auth` records with the tokens they make ([09 §2](../../spec/09-authentication.md#2-the-token)); the kinds of the operations defined here ([09 §8](../../spec/09-authentication.md#8-operations), [11 §8](../../spec/11-files.md#8-who-may-upload)); requests to a service with tokens, for any request or one, or for some operations, good and bad, with who each is from or the error ([09 §3](../../spec/09-authentication.md#3-what-a-service-checks), [09 §4](../../spec/09-authentication.md#4-one-request)); key records sent to a service that takes them itself, a revocation among them, and who can sign in after each ([09 §3.1](../../spec/09-authentication.md#31-key-records)) |
 | [`push.json`](push.json) | What may be registered for push notifications, with ids, and what may not ([12 §1.1](../../spec/12-push.md#11-registering), [12 §2](../../spec/12-push.md#2-targets)); pushes of records, whole and by id, and a catch-up, with their encrypted bodies ([12 §3.3](../../spec/12-push.md#33-the-message)); the `Authorization` of one |
+| [`live.json`](live.json) | A live channel, an experimental draft, from its secret to its messages: what comes from the secret ([15 §2](../../spec/15-live.md#2-channels)), two hellos ([15 §4.1](../../spec/15-live.md#41-the-hello)), the keys of the two and of a sender ([15 §4](../../spec/15-live.md#4-keys)), and messages, good and changed, to one alone and to several ([15 §5.1](../../spec/15-live.md#51-encrypting)) |
 | [`files.json`](files.json) | The URL of a file on a relay ([11 §1](../../spec/11-files.md#1-relays-that-store-files)); what may follow `/files/` to read one; the type that a file's first bytes show ([11 §2.1](../../spec/11-files.md#21-types)); requests to keep files, taken or refused as a whole ([11 §4](../../spec/11-files.md#4-keeping-files-without-sending-them)); whether a server takes a media type ([11 §7](../../spec/11-files.md#7-what-it-says-of-itself)) |
 
 ## Deriving keys
@@ -49,6 +50,9 @@ MUST use fresh randomness.**
 - **Room records** ([Room record](../../kinds/room-record.md)): the salt is
   `seed("vector/room/salt/<n>", 24)`.
 - **Files' secrets:** `seed("vector/file/<name>", 32)`.
+- **Live channels** ([15](../../spec/15-live.md)): what each encapsulates takes
+  `seed("vector/live/<name>/encapsulation", 32)`, and the salts of their hellos' boxes are
+  `seed("vector/live/salt/hello/<name>", 24)`.
 
 ## Signatures
 

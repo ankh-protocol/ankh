@@ -424,6 +424,13 @@ const DRAWINGS: Record<string, Drawing> = {
       div('pv-rows', v.each('body/relays').map((p, i) => v.part(p, [icon('server'), h('strong', host(v.text(p))), h('span', { className: ['pv-name'] }, i ? 'then this' : 'try first')], { as: 'div', className: 'pv-row' }))),
     ],
   },
+  'live-hello': {
+    caption: 'As a game might show it, to those in the channel',
+    draw: (v) => [
+      div('pv-event', v.person('author'), 'joined', v.when('published')),
+      div('pv-facts', fact('Channel', v.plain('body/channel')), fact('Key for this session', v.plain('body/publicKey'))),
+    ],
+  },
 };
 
 /** The drawing of a kind's example. */

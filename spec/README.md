@@ -26,7 +26,8 @@ identity ── issues ──▶ signing key ── signs ──▶ record ─�
   their homes, where all they publish is found, and what those they follow
   publish too ([13](13-homes.md)). Records name
   pictures and other files by their hashes, so those can be on any relay
-  ([11](11-files.md)).
+  ([11](11-files.md)). A relay can also pass on what's live, such as voice
+  ([15](15-live.md), an experimental draft).
 - **An app** shows records and makes new ones. It checks them itself, so it
   needn't trust a relay for what they say. A signer keeps the keys, so the app
   never sees them ([14](14-signers.md)).
@@ -73,6 +74,7 @@ its deletion. If you know Nostr, see
 | [12 Push notifications](12-push.md) | Waking apps that aren't running, on the web, Apple's devices and Android |
 | [13 Homes](13-homes.md) | The relays that hold all someone publishes: finding them, reading and reaching people |
 | [14 Signers](14-signers.md) | What apps ask of whatever holds the keys |
+| [15 Live channels](15-live.md) | Games, voice and video among a few people, through a relay that can't read them. An experimental draft |
 
 The specification has only what every app, relay and signer must agree on.
 Posts, profiles, private messages and the rest are [kinds](../kinds/README.md),

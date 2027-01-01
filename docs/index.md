@@ -21,7 +21,9 @@ file in [Media and emoji](../kinds/media.md).
 | Identity | A DID with a root key in it | [01 §1](../spec/01-keys.md#1-the-identity) |
 | Key record | What issues, changes and revokes a signing key | [01 §4](../spec/01-keys.md#4-key-records) |
 | Limited key | One that may sign only some records | [01 §4.1](../spec/01-keys.md#41-limited-keys) |
-| Locator | Where relays keep what is said in a room | [The secret](../kinds/room.md#the-secret) |
+| Lane | An order of its own, in which reliable messages of a live channel arrive | [15 §5.3](../spec/15-live.md#53-what-may-be-lost) |
+| Live channel | What a relay passes on among a few people, encrypted, and doesn't keep. An experimental draft | [15](../spec/15-live.md) |
+| Locator | Where relays keep what is said in a room, or what names a live channel to its relay | [The secret](../kinds/room.md#the-secret), [15 §2](../spec/15-live.md#2-channels) |
 | Name of a key | The CID by which records name it | [01 §4](../spec/01-keys.md#4-key-records) |
 | Nobody | `did:null:null`, the author of unsigned records | [01 §1.1](../spec/01-keys.md#11-nobody) |
 | Operation | Something a service does, which a token can be limited to | [09 §8](../spec/09-authentication.md#8-operations) |
@@ -242,6 +244,13 @@ And of one that stores files ([11 §1](../spec/11-files.md#1-relays-that-store-f
 | `/files` | The files it keeps for someone | [11 §4](../spec/11-files.md#4-keeping-files-without-sending-them), [11 §5](../spec/11-files.md#5-listing) |
 | `/files/<cid>` | A file | [11 §2](../spec/11-files.md#2-reading), [11 §3](../spec/11-files.md#3-uploading), [11 §6](../spec/11-files.md#6-deleting) |
 
+And of one that has live channels ([15](../spec/15-live.md)), an experimental draft:
+
+| Name | Is | Defined in |
+| --- | --- | --- |
+| `/live` | Where to connect for a channel, with a WebSocket | [15 §6.2](../spec/15-live.md#62-transports) |
+| `live` | In its information document: it has them, and how much they take | [15 §2](../spec/15-live.md#2-channels) |
+
 And of one that's on Nostr too ([07 §5.2](../spec/07-relays.md#52-relays-that-are-on-nostr-too)):
 
 | Name | Is | Defined in |
@@ -268,7 +277,7 @@ A relay's ([07 §1.6](../spec/07-relays.md#16-errors)). A signer's are in [14 §
 | `key-missing` | Publish the key record first | [07 §3](../spec/07-relays.md#3-keys) |
 | `key-revoked` | The key may have leaked | [01 §8](../spec/01-keys.md#8-what-relays-and-clients-do) |
 | `not-found` | The relay has no such definition, scheduled record, registration or file | [07 §4.1](../spec/07-relays.md#41-serving-definitions), [07 §7.3](../spec/07-relays.md#73-listing-and-canceling), [12 §1.3](../spec/12-push.md#13-removing), [11 §2](../spec/11-files.md#2-reading) |
-| `rate-limited` | Too many requests | [07 §1.6](../spec/07-relays.md#16-errors) |
+| `rate-limited` | Too many requests, or a live channel is full | [07 §1.6](../spec/07-relays.md#16-errors), [15 §3](../spec/15-live.md#3-joining) |
 | `refused` | None of the relay's rules takes it, or a file's type isn't taken | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [11 §3](../spec/11-files.md#3-uploading) |
 | `restricted` | The identity is not allowed, or its token is for other operations | [10 §1](../spec/10-policy.md#1-relay-information), [09 §8](../spec/09-authentication.md#8-operations) |
 | `too-large` | Over a limit | [10 §1.1](../spec/10-policy.md#11-which-records-it-takes), [10 §1.2](../spec/10-policy.md#12-limits), [11 §3](../spec/11-files.md#3-uploading) |
@@ -311,6 +320,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `erasure` | A deletion of all an identity published | [Erasure](../kinds/erasure.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes | [Homes](../kinds/homes.md) |
+| `live-hello` | Who someone in a live channel is | [Live hello](../kinds/live-hello.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
 | `post` | Something said | [Post](../kinds/post.md) |

@@ -1,9 +1,12 @@
 // Who may do what: tokens (09), readers (08 §12), scheduled records (07 §7),
-// registrations for push notifications (12), and files (11).
+// registrations for push notifications (12), files (11), and live channels (15).
 
 import { bindRequest, operationKind, RELAY_OPERATIONS } from '../auth.ts';
 import { b64u, isObject, rawCid, timestamp, utf8 } from '../codec.ts';
 import { SIGNING_KEY_KIND } from '../kinds.ts';
+import { channelOf, createChannelSecret } from '../live/keys.ts';
+import { encodeJoin, encodeJoined, encodeLeft, encodePassed, encodeSend, readFromRelay, type FromRelay } from '../live/messages.ts';
+import { connect } from '../live/socket.ts';
 import { publishRequest } from '../publish.ts';
 import { createPushTarget, registrationId } from '../push.ts';
 import type { AnkhRecord } from '../record.ts';
@@ -369,3 +372,101 @@ async function withFile(t: Tester, use: (a: Answer, file: Uint8Array) => Promise
     await t.call('DELETE', at, { as: ann });
   }
 }
+
+/** Skips at a relay that has none. */
+function hasLive(t: Tester): void {
+  if (!t.info!.live) throw new Skip('The relay has no live channels, which it needn’t.');
+}
+
+/** What comes by a connection, in order. */
+async function connected(t: Tester) {
+  const carrier = await connect(t.base);
+  const got: Uint8Array[] = [];
+  let wake = () => {};
+  carrier.onmessage = (m) => {
+    got.push(m);
+    wake();
+  };
+  carrier.onclose = () => wake();
+  const any = async (what: string) => {
+    if (got.length === 0) {
+      await new Promise<void>((resolve) => {
+        const late = setTimeout(resolve, 10_000);
+        wake = () => (clearTimeout(late), resolve());
+      });
+    }
+    must(got.length > 0, `Over the WebSocket, ${what} didn’t come.`);
+    return got.shift()!;
+  };
+  /** The next message is this one. */
+  const next = async (message: Uint8Array, what: string) => equal(b64u.encode(await any(what)), b64u.encode(message), `Over the WebSocket, in place of ${what}:`);
+  /** Says which channel to join, and gives what the relay says to that. */
+  const join = async (locator: string, token?: string) => {
+    carrier.send(encodeJoin(locator, token));
+    const said = await any('an answer to whoever joins');
+    const read = readFromRelay(said);
+    must(read?.type === 'welcome' || read?.type === 'refused', `Over the WebSocket, the answer to whoever joins has type ${said[0]}.`);
+    return read as Extract<FromRelay, { type: 'welcome' | 'refused' }>;
+  };
+  return { carrier, next, join };
+}
+
+/** Opens a channel, as Ann. */
+async function opened(t: Tester, locator: string) {
+  const { ann } = await t.people();
+  const c = await connected(t);
+  const said = await c.join(locator, t.token(ann));
+  must(said.type === 'welcome', `The relay refused to open a live channel for who signed in: ${JSON.stringify(said)}.`);
+  return { ...c, number: (said as { you: number }).you };
+}
+
+export const live: Test[] = [
+  ['15 §2', 'Says unsupported at /live, if it has no live channels', async (t) => {
+    if (t.info!.live) throw new Skip('It has live channels.');
+    refused(await t.call('GET', '/live'), 'unsupported');
+  }],
+  ['15 §3', 'Opens a live channel for who signs in, and lets in whoever knows where it is', async (t) => {
+    hasLive(t);
+    const { locator } = channelOf(createChannelSecret());
+    const stranger = await connected(t);
+    const all = [stranger.carrier];
+    try {
+      const said = await stranger.join(locator);
+      equal(said.type === 'refused' ? (said.body as { error?: { code?: string } }).error?.code : said.type, 'auth-required', 'The answer to whoever opens a channel without signing in');
+      const first = await opened(t, locator);
+      all.push(first.carrier);
+      const again = await stranger.join(locator);
+      must(again.type === 'welcome' && again.you !== first.number, `Whoever joins a channel that’s open got ${JSON.stringify(again)}.`);
+      equal((again as { others: number[] }).others, [first.number], 'Those who are there, as told to whoever joins:');
+      await first.next(encodeJoined((again as { you: number }).you), 'word that someone joined');
+    } finally {
+      for (const c of all) c.close();
+    }
+  }],
+  ['15 §6.1', 'Passes on a live channel’s messages, saying who each is from, and only to those it’s for', async (t) => {
+    hasLive(t);
+    const { locator } = channelOf(createChannelSecret());
+    const one = await opened(t, locator);
+    const [two, three] = [await connected(t), await connected(t)];
+    try {
+      const [b, c] = [await two.join(locator), await three.join(locator)].map((w) => (w as { you: number }).you) as [number, number];
+      await one.next(encodeJoined(b), 'word that someone joined');
+      await one.next(encodeJoined(c), 'word that someone joined');
+      await two.next(encodeJoined(c), 'word that someone joined');
+      const [all, some] = [utf8('to all'), utf8('to one')];
+      one.carrier.send(encodeSend({ reliable: true, lane: 2, to: [c], sealed: some }));
+      one.carrier.send(encodeSend({ reliable: true, lane: 1, to: [], sealed: all }));
+      one.carrier.send(encodeSend({ reliable: false, priority: 7, to: [], sealed: all }));
+      const passed = (lane: number | undefined, sealed: Uint8Array) => encodePassed({ from: one.number, ...(lane === undefined ? {} : { lane }), sealed });
+      await three.next(passed(2, some), 'a message for one');
+      for (const who of [two, three]) {
+        await who.next(passed(1, all), 'a message for everyone');
+        await who.next(passed(undefined, all), 'a message for everyone that may be lost');
+      }
+      one.carrier.close();
+      await two.next(encodeLeft(one.number), 'word that someone left');
+    } finally {
+      for (const x of [one, two, three]) x.carrier.close();
+    }
+  }],
+];

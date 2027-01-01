@@ -722,7 +722,7 @@ An invalid definition makes every record of its kind invalid.
 
 ## 9. The protocol's own kinds
 
-The protocol's rules name six kinds:
+The protocol's rules name seven kinds:
 
 | Kind | What the protocol does with it | Chapter |
 | --- | --- | --- |
@@ -732,5 +732,6 @@ The protocol's rules name six kinds:
 | [`erasure`](../kinds/erasure.md) | Deletes all an identity published. Relays take it whatever their rules, as they do `deletion` | [04 §5.1](04-versions.md#51-deleting-everything) |
 | [`auth`](../kinds/auth.md) | Says who a request is from | [09 §1](09-authentication.md#1-the-auth-record) |
 | [`homes`](../kinds/homes.md) | Says which relays hold all an identity publishes | [13 §1](13-homes.md#1-the-homes-record) |
+| [`live-hello`](../kinds/live-hello.md) | Says who someone in a live channel is, and which key to agree on others with | [15 §4.1](15-live.md#41-the-hello), an experimental draft |
 
 Relays MUST ship with them. They treat all others alike, whoever made them.
