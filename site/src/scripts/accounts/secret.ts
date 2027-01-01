@@ -35,6 +35,8 @@ export function secretStep(a: Account, secret: string, next: () => void, more: H
 interface Wanted {
   title: string;
   says: string;
+  /** What's in the field until something is typed: how an account's own code starts, unless it says otherwise. */
+  hint?: string;
   go: string;
   going: string;
   take: (secret: string) => Promise<unknown>;
@@ -48,7 +50,7 @@ export function codeStep(wanted: Wanted): Step {
   typed.spellcheck = false;
   typed.autocapitalize = 'off';
   typed.autocomplete = 'off';
-  typed.placeholder = 'ankh-secret:…';
+  typed.placeholder = wanted.hint ?? 'ankh-secret:…';
   typed.ariaLabel = 'Secret code';
   const go = button(wanted.go, (b) => during(b, wanted.going, () => wanted.take(typed.value)));
   enter(typed, go);

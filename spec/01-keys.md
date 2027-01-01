@@ -327,8 +327,8 @@ that isn't a private key, with no signing key, or with several.
 
 - **It is a secret.** It MUST NOT be in a record or a web address, or go to anyone but whoever
   is to sign with the key.
-- Where an `ankh-key:` is asked for, software MUST refuse an `ankh-secret:`, say that it's the
-  whole identity, and keep nothing of it.
+- Where an `ankh-key:` is asked for and an `ankh-secret:` isn't, software MUST refuse the
+  latter, say that it's the whole identity, and keep nothing of it.
 
 ### 11.1 Making one
 

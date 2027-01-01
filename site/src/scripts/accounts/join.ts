@@ -79,12 +79,11 @@ function done(s: Sheet, account: { identity: string; name: string }): Step {
 
 function login(s: Sheet): Step {
   const ways = choices([
-    { icon: ICONS.key, title: 'Secret code', says: 'The one you saved when you signed up', go: () => s.show(restore(s)) },
+    { icon: ICONS.key, title: 'Secret code', says: 'From when you signed up, or made for this site', go: () => s.show(code(s)) },
     { icon: ICONS.phone, title: 'Another device', says: 'Scan a code with the app that has your account', go: () => s.show(device(s)) },
     ...(extension()
       ? [{ icon: ICONS.puzzle, title: 'Browser extension', says: 'It asks you which account to use', go: (b: HTMLButtonElement) => during(b, 'Waiting for your extension…', async () => entered(s, await signInWithExtension())) }]
       : []),
-    { icon: ICONS.clipboard, title: 'Key', says: 'One that you made for this site', go: () => s.show(key(s)) },
   ]);
   return { art: night(), title: 'Log in', body: [ways], acts: [instead('New to Ankh?', 'Sign up', () => s.show(signUp(s)))] };
 }
@@ -99,45 +98,21 @@ function entered(s: Sheet, identity: string): void {
   s.close();
 }
 
-const restore = (s: Sheet): Step =>
+/** Takes the account's own code, or that of a key made for this site: the code says which it is. */
+const code = (s: Sheet): Step =>
   codeStep({
     title: 'Enter your secret code',
-    says: 'You saved it when you created your account. It starts with ankh-secret, and stays in this browser.',
+    says: 'Use the one you saved when you signed up, or one you made for this site in another app. It stays in this browser.',
+    hint: 'Paste it here',
     go: 'Log in',
     going: 'Logging in…',
-    take: async (secret) => entered(s, await ref('restore', secret, relays())),
-    back: () => s.show(login(s)),
-  });
-
-/** Takes a key that was made for this site. */
-function key(s: Sheet): Step {
-  const typed = el('textarea', '', 'line');
-  typed.rows = 3;
-  typed.spellcheck = false;
-  typed.autocapitalize = 'off';
-  typed.autocomplete = 'off';
-  typed.placeholder = 'ankh-key:…';
-  typed.ariaLabel = 'Key';
-  const go = button('Log in', (b) =>
-    during(b, 'Logging in…', async () => {
-      const text = typed.value;
-      // A secret that was pasted by mistake doesn't stay on the page (01 §11).
-      if (/^\s*ankh-secret:/.test(text)) typed.value = '';
-      const found = await ref('takeKey', text, relays());
+    take: async (typed) => {
+      const found = await ref('logIn', typed, relays());
       if (relays().length === 0 && found.relays.length > 0) setRelays(found.relays);
       entered(s, found.identity);
-    }),
-  );
-  enter(typed, go);
-  return {
-    title: 'Paste a key',
-    says: 'Make one for this site in the app that has your account. It starts with ankh-key, and stays in this browser.',
-    body: [typed],
-    acts: [go],
-    focus: typed,
+    },
     back: () => s.show(login(s)),
-  };
-}
+  });
 
 /** Shows a code for a signer to scan, which both meet at a relay for. */
 function device(s: Sheet): Step {

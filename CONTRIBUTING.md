@@ -199,7 +199,8 @@ Numbers in the text come from these. Run them again if what they measure changed
 - Signing up and logging in are in `scripts/accounts/join.ts`, and any button with
   `data-join` opens them. What a dialog calls things is what other sites do: sign up,
   log in, log out. An account's secret is its secret code, `ankh-secret:`. A key is
-  only ever one made for one app, `ankh-key:`. An app that has one and an app that asks
+  only ever one made for one app, `ankh-key:`. Logging in takes either in one field, and
+  calls both a secret code. An app that has one and an app that asks
   this site to sign are both connected apps, in one list (`scripts/accounts/apps.ts`).
 - The sign tool's templates are in `site/src/templates.ts`. A new kind needs one,
   or to be among those that nobody signs by hand: the build fails otherwise.
