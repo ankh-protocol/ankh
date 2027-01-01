@@ -210,7 +210,8 @@ a:hover { text-decoration-color: currentColor; }
 }
 .icon-button:hover { color: var(--fg); background: var(--panel); }
 .icon-button svg { width: 1.15rem; height: 1.15rem; }
-.menu-button, .home :is(.theme-toggle, .account-button, .log-in, .sign-up) { display: none !important; }
+.menu-button { display: none; }
+.home :is(.theme-toggle, .account-button, .log-in, .sign-up) { display: none !important; }
 
 /* Shows the icon for the theme you'd switch to. */
 .theme-toggle svg:first-child { display: block; }
