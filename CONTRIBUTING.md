@@ -218,6 +218,9 @@ Numbers in the text come from these. Run them again if what they measure changed
   differs, so nothing around it moves. A page's script starts in `onPage`
   (`scripts/page.ts`), given a selector for what it's for, and a signal to stop
   whatever it has running when the page is left.
+- No script is written in a page: each is a file, as the host's content security policy
+  blocks any other, and the build fails on one. What has to run before the page is drawn
+  is in `site/src/scripts/early/`.
 - Each kind of thing in the text has a color of its own, the same in prose,
   tables and examples: headings, bold, code, links, and MUST, SHOULD and MAY.
   They're at the top of `styles/style.css`, for light and dark.

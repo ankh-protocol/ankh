@@ -10,6 +10,7 @@ import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-la
 import roundUrl from '@fontsource-variable/quicksand/files/quicksand-latin-wght-normal.woff2?url';
 import { LOGO } from '../art/logo';
 import { ICONS } from '../icons';
+import themeUrl from '../scripts/early/theme.js?url';
 import { CARD, cardOf, chapter, DESCRIPTION, NAME, sectionOf, SECTIONS, TITLE } from '../site';
 import '../styles/style.css';
 import '../styles/accounts.css';
@@ -80,16 +81,7 @@ const fonts = [
     <link rel="preload" href="/fonts/hieroglyphs.woff2" as="font" type="font/woff2" crossorigin />
     <style is:inline set:html={fonts} />
     <ClientRouter fallback="swap" />
-    {
-      look !== 'home' && (
-        <script is:inline>
-          try {
-            var t = localStorage.getItem('theme');
-            if (t) document.documentElement.dataset.theme = t;
-          } catch (e) {}
-        </script>
-      )
-    }
+    {look !== 'home' && <script is:inline src={themeUrl}></script>}
   </head>
   <body class={look}>
     <a class="skip" href="#content">Skip to the page</a>

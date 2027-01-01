@@ -8,6 +8,7 @@ import Pager from '../components/Pager.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Toc from '../components/Toc.astro';
 import { LOGO } from '../art/logo';
+import sidebarUrl from '../scripts/early/sidebar.js?url';
 import { type Page, realmOf, STATUS, summaryOf, tipsOf, TITLE } from '../site';
 import Base from './Base.astro';
 import '../styles/preview.css';
@@ -31,14 +32,7 @@ const at = html.indexOf('</header>') + '</header>'.length;
     <nav class="sidebar" aria-label="Contents">
       <Sidebar active={page} />
     </nav>
-    <script is:inline>
-      // A page far down the contents is in view from the start.
-      {
-        const list = document.querySelector('.sidebar');
-        const link = list.querySelector('[aria-current="page"]');
-        if (link && link.offsetTop + link.offsetHeight > list.clientHeight - 24) list.scrollTop = link.offsetTop - list.clientHeight / 2;
-      }
-    </script>
+    <script is:inline src={sidebarUrl}></script>
     <main data-realm={realmOf(page)}>
       <Fragment set:html={html.slice(0, at)} />
       <div class="text">

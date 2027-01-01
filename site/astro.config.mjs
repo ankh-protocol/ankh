@@ -34,6 +34,8 @@ export default defineConfig({
   server: { port: 8642 },
   devToolbar: { enabled: false },
   vite: {
+    // Every script is a file: hosts of the site don't let pages run those written in them.
+    build: { assetsInlineLimit: (file) => (/\.js$/.test(file) ? false : undefined) },
     define: { __REPO__: JSON.stringify(root) },
     // The tools run the reference implementation, in a worker (src/scripts/ref.ts).
     worker: { format: 'es' },
