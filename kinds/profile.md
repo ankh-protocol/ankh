@@ -43,7 +43,7 @@ Who an identity is: a name, pictures and a bio, in their own words.
 | `labels` | `array` of `string` | no | What the account is, such as `bot` ([Labels](fields.md#labels)) |
 
 Feeds load a profile for every author, so it stays small. What only some apps would show, such as
-how to pay someone or which accounts elsewhere are theirs, is for other kinds.
+how to pay someone ([Payment methods](payment-methods.md)) or which accounts elsewhere are theirs, is for other kinds.
 
 ## Definition
 

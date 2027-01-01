@@ -20,6 +20,8 @@ const POST = formatAddress(IVY, POST_KIND, 'dl4h5ttapvxwb');
 /** As a room's secret or its locator is: 32 bytes. */
 const SECRET = 'oX9sPvstYP4GgJVwaj4oecRgmtRco2d9B3fTSHQcIvw';
 const LOCATOR = '53SizFze3LfV2QN8FBtb2LDSYvEUF2OiDqkUKSnDgaM';
+/** A payment that nobody made. */
+const TX = '0b9d6f4e7a10c83f5d2b6e91a7340c58d1f2e96b07a4c35d8e6f1b2094a7c41e';
 interface Start {
   body: Record<string, unknown>;
   slot?: string;
@@ -35,6 +37,10 @@ const STARTS: Record<string, Start> = {
   repost: { body: { subject: POST, mentions: [IVY] } },
   mute: { body: { subject: IVY } },
   report: { body: { to: [HEIDI], subject: POST, reason: 'spam', content: 'The same thing, forty times.' } },
+  'payment-methods': { body: { methods: ['lightning:heidi@getalby.com'] } },
+  'lightning-tip': { body: { subject: POST, recipient: IVY, amountMsat: 21_000_000, paymentHash: TX, verify: `https://wallet.example/verify/${TX}`, content: 'I finally get lattices.', mentions: [IVY] } },
+  'bitcoin-tip': { body: { subject: POST, recipient: IVY, amountSat: 21_000, txid: TX, content: 'I finally get lattices.', mentions: [IVY] } },
+  'monero-tip': { body: { subject: POST, recipient: IVY, amountPiconero: 50_000_000_000, txid: TX, proof: `OutProofV2${'1'.repeat(132)}`, content: 'I finally get lattices.', mentions: [IVY] } },
   room: { body: { secret: SECRET, members: [YOU], relays: ['https://relay.example.com/'] } },
   message: { body: { locator: LOCATOR, content: 'Lunch on Friday?' } },
   homes: { body: { relays: ['https://relay.example.com/', 'https://ankh.example.org/'] } },

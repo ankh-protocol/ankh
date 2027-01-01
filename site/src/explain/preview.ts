@@ -253,6 +253,17 @@ const bytes = (n: string) => (Number(n) >= 1024 ** 3 ? `${(Number(n) / 1024 ** 3
 /** One entry of a list of facts. */
 const fact = (name: string, ...value: Child[]) => div('pv-fact', h('span', { className: ['pv-name'] }, name), h('span', { className: ['pv-value'] }, value as ElementContent[]));
 
+/** A tip (kinds/payment-methods.md#tips), whose `amount` is in units of which `per` make one of what people call it. */
+const tip = (amount: string, per: number, called: string, id: string): Drawing => ({
+  caption: 'As an app might show it, once it has found the payment',
+  draw: (v) => [
+    div('pv-event', v.person('author'), 'tipped', v.person('body/recipient', { note: 'Who was paid.' }), v.part(`body/${amount}`, h('strong', `${(Number(v.text(`body/${amount}`)) / per).toLocaleString('en-US')} ${called}`), { className: 'pv-title' })),
+    v.fetched('body/subject', IVYS_POST),
+    v.content(),
+    div('pv-foot', h('span', ['Payment ', v.plain(`body/${id}`)]), v.when('published')),
+  ],
+});
+
 const DRAWINGS: Record<string, Drawing> = {
   profile: {
     caption: 'As an app might show it',
@@ -321,6 +332,23 @@ const DRAWINGS: Record<string, Drawing> = {
     caption: 'As an app might show it',
     draw: (v) => [div('pv-head', icon('repost'), v.person('author'), 'reposted', v.when('published')), v.fetched('body/subject', IVYS_POST)],
   },
+  'payment-methods': {
+    caption: 'As an app might show it',
+    draw: (v) => [
+      div('pv-head', 'Pay', v.person('author')),
+      div(
+        'pv-rows',
+        v.each('body/methods').map((p, i) => {
+          // A silent-payment address is in the URI's `sp`.
+          const [, scheme, to] = /^([a-z]+):(?:\?sp=)?(.*)$/.exec(v.text(p))!;
+          return v.part(p, [h('strong', scheme![0]!.toUpperCase() + scheme!.slice(1)), mono(middle(to!))], { as: 'div', className: 'pv-row', note: i ? undefined : 'This one is first, so it’s the one to use if the payer can.' });
+        }),
+      ),
+    ],
+  },
+  'lightning-tip': tip('amountMsat', 1000, 'sats', 'paymentHash'),
+  'bitcoin-tip': tip('amountSat', 1, 'sats', 'txid'),
+  'monero-tip': tip('amountPiconero', 1e12, 'XMR', 'txid'),
   wrap: {
     caption: 'As a relay sees it: an envelope it can’t open',
     draw: (v) => [

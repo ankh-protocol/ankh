@@ -132,6 +132,7 @@ What social apps are made of, each defined on a page of its own in
 [reaction](kinds/reaction.md) ·
 [repost](kinds/repost.md) ·
 [mute](kinds/mute.md) ·
+[payment methods](kinds/payment-methods.md) ·
 [room](kinds/room.md) ·
 [message](kinds/message.md) ·
 [and more](kinds/README.md).

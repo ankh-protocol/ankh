@@ -2739,6 +2739,415 @@
       }
     },
     {
+      "name": "payment-methods (the spec's)",
+      "definition": {
+        "name": "payment-methods",
+        "slot": {
+          "type": "string",
+          "max": 0
+        },
+        "body": {
+          "type": "object",
+          "fields": {
+            "methods": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "min": 1,
+              "max": 16,
+              "unique": true
+            }
+          },
+          "required": [
+            "methods"
+          ]
+        }
+      },
+      "id": "bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae",
+      "indexes": {}
+    },
+    {
+      "name": "lightning-tip (the spec's)",
+      "definition": {
+        "name": "lightning-tip",
+        "body": {
+          "type": "object",
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "recipient": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "amountMsat": {
+              "type": "integer",
+              "min": 1,
+              "index": [
+                "exact",
+                "sort"
+              ]
+            },
+            "paymentHash": {
+              "type": "string",
+              "pattern": "[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "verify": {
+              "type": "url",
+              "max": 2048
+            },
+            "content": {
+              "type": "string",
+              "max": 10000,
+              "index": [
+                "text"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 8,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            }
+          },
+          "required": [
+            "subject",
+            "recipient",
+            "amountMsat",
+            "paymentHash",
+            "verify"
+          ]
+        }
+      },
+      "id": "bafkreieprysjecig2o4upcxyh5xhre6kmk4lx7kdduge2zcwberzvqevg4",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ],
+        "body.recipient": [
+          "exact"
+        ],
+        "body.amountMsat": [
+          "exact",
+          "sort"
+        ],
+        "body.paymentHash": [
+          "exact"
+        ],
+        "body.content": [
+          "text"
+        ],
+        "body.mentions": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "bitcoin-tip (the spec's)",
+      "definition": {
+        "name": "bitcoin-tip",
+        "body": {
+          "type": "object",
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "recipient": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "amountSat": {
+              "type": "integer",
+              "min": 1,
+              "index": [
+                "exact",
+                "sort"
+              ]
+            },
+            "txid": {
+              "type": "string",
+              "pattern": "[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "proof": {
+              "type": "base64url",
+              "min": 130,
+              "max": 130
+            },
+            "content": {
+              "type": "string",
+              "max": 10000,
+              "index": [
+                "text"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 8,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            }
+          },
+          "required": [
+            "subject",
+            "recipient",
+            "amountSat",
+            "txid"
+          ]
+        }
+      },
+      "id": "bafkreig47hlrt4qmg7on5qr6jg23mxhmu2amwybggvhyo6rgwrfvvaya4u",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ],
+        "body.recipient": [
+          "exact"
+        ],
+        "body.amountSat": [
+          "exact",
+          "sort"
+        ],
+        "body.txid": [
+          "exact"
+        ],
+        "body.content": [
+          "text"
+        ],
+        "body.mentions": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "monero-tip (the spec's)",
+      "definition": {
+        "name": "monero-tip",
+        "body": {
+          "type": "object",
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "recipient": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "amountPiconero": {
+              "type": "integer",
+              "min": 1,
+              "index": [
+                "exact",
+                "sort"
+              ]
+            },
+            "txid": {
+              "type": "string",
+              "pattern": "[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "proof": {
+              "type": "string",
+              "max": 4096,
+              "pattern": "OutProofV2[1-9A-HJ-NP-Za-km-z]+"
+            },
+            "content": {
+              "type": "string",
+              "max": 10000,
+              "index": [
+                "text"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 8,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            }
+          },
+          "required": [
+            "subject",
+            "recipient",
+            "amountPiconero",
+            "txid",
+            "proof"
+          ]
+        }
+      },
+      "id": "bafkreihoictgast32k6jc6uskxrcauwmt5rxhwylrsokoaqir4csdqooji",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ],
+        "body.recipient": [
+          "exact"
+        ],
+        "body.amountPiconero": [
+          "exact",
+          "sort"
+        ],
+        "body.txid": [
+          "exact"
+        ],
+        "body.content": [
+          "text"
+        ],
+        "body.mentions": [
+          "exact"
+        ]
+      }
+    },
+    {
       "name": "room (the spec's)",
       "definition": {
         "name": "room",

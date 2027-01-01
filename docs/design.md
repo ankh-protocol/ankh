@@ -42,7 +42,7 @@ In short:
   never change: kinds that delete ([04 §5](../spec/04-versions.md#5-deletion)),
   authentications ([09](../spec/09-authentication.md)), and what others' records
   answer for good, such as a poll that people vote in; and for what happens once,
-  such as a payment.
+  such as a payment ([Tips](../kinds/payment-methods.md#tips)).
 - **A log**, whose readers must all take the same records in the same order,
   is a regular kind with `expires` `forbidden` and `deleters` `[]`, so none
   goes missing. It names one relay, and is read there by `meta.seq`

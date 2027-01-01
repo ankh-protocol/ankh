@@ -149,7 +149,7 @@ test('every example of a record is of its kind, but for what it shortens', () =>
       case 'address': return formatAddress(someone.identity, cid, 'example');
       case 'key': return t.role?.includes('encryption') ? kem('an example').key : t.role?.includes('root') ? someone.root.key : t.role?.includes('file') ? createFileSecret() : someone.signing(0).key;
       case 'url': return v.replace(/did:key:u[\w-]*…[\w-]*/g, someone.identity).replace(/<[a-z-]+>/g, cid).replaceAll('…', 'x');
-      case 'string': return v.replace('…', 'x'.repeat(t.pattern?.endsWith('{43}') ? 44 - v.length : 1));
+      case 'string': return t.pattern === '[0-9a-f]{64}' ? v.replace('…', '0'.repeat(65 - v.length)) : v.replace('…', 'x'.repeat(t.pattern?.endsWith('{43}') ? 44 - v.length : 1));
       default: return 'A'.repeat(t.max ?? 4096);
     }
   };

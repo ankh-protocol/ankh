@@ -258,7 +258,9 @@ It MUST be authenticated as the user, as nobody else may read their mutes
 ([08 §12](../spec/08-queries.md#12-readers)).
 
 Mentions are their authors' claims, so clients SHOULD check that a comment,
-reaction or repost is of something of the user's before saying so.
+reaction or repost is of something of the user's before saying so. A
+tip is a claim too, until the client finds its payment
+([Tips](../kinds/payment-methods.md#tips)).
 
 **As push notifications**, an app registers the same with each home
 ([12 §1.1](../spec/12-push.md#11-registering)), and for new private
@@ -271,9 +273,9 @@ what is said in threads they have muted, or of them:
     "body.mentions": "<me>",
     "author": { "$ne": "<me>", "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
     "$or": [
-      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>"] } },
+      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>", "<lightning-tip>", "<bitcoin-tip>", "<monero-tip>"] } },
       { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
-      { "kind": { "$in": ["<reaction>", "<repost>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
+      { "kind": { "$in": ["<reaction>", "<repost>", "<lightning-tip>", "<bitcoin-tip>", "<monero-tip>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
   "follows": { "where": {
     "kind": "<follow>", "body.subject": "<me>",
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },
@@ -345,7 +347,7 @@ Whatever the relay, get the whole record and check it before the app:
 
 - **encrypts to a key** ([06 §1](../spec/06-encryption.md#1-encryption-keys)), as
   a false one gives away the message
-- pays someone, by what a record says of how
+- pays someone, by their [payment methods](../kinds/payment-methods.md)
 - lets someone in, or gives them a right, by a record
 - opens a sealed or encrypted record: relays can't check what's inside, so nobody has
 - deletes something it keeps, or replaces it with another version

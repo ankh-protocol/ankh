@@ -296,6 +296,7 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | Name | Is | Defined in |
 | --- | --- | --- |
 | `auth` | Who a request is from | [Auth](../kinds/auth.md) |
+| `bitcoin-tip` | That its author paid someone in bitcoin | [Bitcoin tip](../kinds/bitcoin-tip.md) |
 | `comment` | An answer to anything | [Comment](../kinds/comment.md) |
 | `connection-message` | A request or answer between programs | [Connection message](../kinds/connection-message.md) |
 | `connection-request` | What an app asks for in a pairing URI | [Connection request](../kinds/connection-request.md) |
@@ -304,8 +305,11 @@ All of them, with what each is: [All kinds](../kinds/README.md).
 | `erasure` | A deletion of all an identity published | [Erasure](../kinds/erasure.md) |
 | `follow` | Whom or what someone follows, on Ankh or elsewhere | [Follow](../kinds/follow.md) |
 | `homes` | The relays that hold all someone publishes | [Homes](../kinds/homes.md) |
+| `lightning-tip` | That its author paid someone over Lightning | [Lightning tip](../kinds/lightning-tip.md) |
 | `message` | Something said in a private conversation | [Message](../kinds/message.md) |
+| `monero-tip` | That its author paid someone in Monero | [Monero tip](../kinds/monero-tip.md) |
 | `mute` | A person or thread someone wants to see no more of | [Mute](../kinds/mute.md) |
+| `payment-methods` | How to pay someone | [Payment methods](../kinds/payment-methods.md) |
 | `post` | Something said | [Post](../kinds/post.md) |
 | `profile` | Who an identity is | [Profile](../kinds/profile.md) |
 | `reaction` | Someone's reactions to one thing | [Reaction](../kinds/reaction.md) |

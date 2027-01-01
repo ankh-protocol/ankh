@@ -3,6 +3,7 @@
 // (pages/fonts/hieroglyphs.woff2.ts), so one that isn't here won't show.
 
 export const SIGNS = {
+  A5: ['𓀄', 'A man hiding behind a wall'],
   A26: ['𓀞', 'A man calling out'],
   A35: ['𓀨', 'A man building a wall'],
   A53: ['𓀾', 'A mummy, wrapped'],
@@ -13,6 +14,7 @@ export const SIGNS = {
   D28: ['𓂓', 'Two arms raised: the ka, one’s spirit'],
   D35: ['𓂜', 'Two arms spread wide: not'],
   D36: ['𓂝', 'A forearm, which measured the cubit'],
+  D37: ['𓂞', 'A hand holding out a loaf: to give'],
   D46: ['𓂧', 'A hand'],
   D54: ['𓂻', 'Legs, walking'],
   E23: ['𓃭', 'A lion, lying down'],
@@ -44,6 +46,7 @@ export const SIGNS = {
   P3: ['𓊞', 'The sacred boat, which carried the sun'],
   Q5: ['𓊬', 'A chest, shut'],
   R8: ['𓊹', 'A flag on a pole, which marked a holy place'],
+  S12: ['𓋞', 'A collar of beads: gold'],
   S19: ['𓋨', 'A seal on its cord'],
   S20: ['𓋩', 'A seal, on a string of beads'],
   S34: ['𓋹', 'The ankh: life'],
@@ -57,6 +60,7 @@ export const SIGNS = {
   V10: ['𓍷', 'A cartouche, the ring round a name'],
   V29: ['𓎝', 'A swab of fiber: to wipe'],
   W1: ['𓎯', 'A jar of oil, sealed'],
+  W22: ['𓏊', 'A jug of beer'],
   W24: ['𓏌', 'A bowl, filled again'],
   Y1: ['𓏛', 'A papyrus roll, tied and sealed'],
   Y3: ['𓏞', "A scribe's palette, water pot and reed"],

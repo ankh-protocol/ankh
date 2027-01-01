@@ -5,7 +5,7 @@ anyone can make one, and nobody has to register it. These are the first ones: wh
 the protocol itself needs, and what two social apps need to understand each other.
 
 **They're a beginning, and not a list of what's allowed.** But for the protocol's own six, relays and signers treat
-them as they do anyone's. Articles, events, music, payments, websites, moderation and all the rest are left
+them as they do anyone's. Articles, events, music, websites, moderation and all the rest are left
 to whoever makes an app for them. [Make a kind](../docs/design.md), and it works on every relay at once, with
 nothing changed here and nobody to ask.
 
@@ -59,6 +59,18 @@ query.
 | --- | --- | --- |
 | [`mute`](mute.md) | A person or thread someone wants to see no more of | its author and their relays |
 | [`report`](report.md) | A request to someone who can act on it to look at a person, a record or anything else | whom it's to, its author and the relay |
+
+## Money
+
+Money never goes through Ankh. These say how to pay, and that it was done. Each way of paying has a
+kind of [tip](payment-methods.md#tips), as each is checked in its own way.
+
+| Kind | Is | Read by |
+| --- | --- | --- |
+| [`payment-methods`](payment-methods.md) | How to pay someone | everyone |
+| [`lightning-tip`](lightning-tip.md) | That its author paid someone over Lightning | everyone |
+| [`bitcoin-tip`](bitcoin-tip.md) | That its author paid someone in bitcoin | everyone |
+| [`monero-tip`](monero-tip.md) | That its author paid someone in Monero | everyone |
 
 ## Private messages
 

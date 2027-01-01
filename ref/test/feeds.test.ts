@@ -159,5 +159,5 @@ test('what mentions the reader is pushed, whatever its kind, but not if it is ab
     assert.equal(live.matches(about(muted!)), false, name + ' about what is muted is not');
     some++;
   }
-  assert.ok(some >= 3);
+  assert.ok(some >= 6);
 });

@@ -11,6 +11,13 @@ export interface Facts {
 }
 
 export const FACTS: Record<SignName, Facts> = {
+  A5: {
+    read: 'Silent: put after words for hiding.',
+    facts: [
+      'It ends the word imen, “to hide”. The name of the god Amun sounds the same, and the Egyptians took it to mean “the hidden one”.',
+      'A hymn to Amun says that he’s hidden even from the other gods, and that none of them knows what he looks like.',
+    ],
+  },
   A26: {
     read: 'Often silent: put after words for calling.',
     facts: [
@@ -85,6 +92,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'The cubit was a forearm long, elbow to fingertip. The royal cubit was fixed at about 52 cm: seven palms of four fingers each.',
       'The Great Pyramid was laid out as 440 of them on each side, and its sides differ by only a few centimeters.',
+    ],
+  },
+  D37: {
+    read: 'Read di: “to give”.',
+    facts: [
+      'Kings are “given life”, which is this sign or one like it, and then an ankh. It’s carved after their names all over Egypt.',
+      'Prayers for the dead begin “an offering that the king gives”. For some two thousand years they hardly changed.',
     ],
   },
   D46: {
@@ -320,6 +334,14 @@ export const FACTS: Record<SignName, Facts> = {
       'Natron, the salt that dried mummies, has this word in it. So do our natrium, and its symbol, Na.',
     ],
   },
+  S12: {
+    read: 'Read nebu: “gold”.',
+    facts: [
+      'The gods were said to have flesh of gold, bones of silver and hair of lapis lazuli.',
+      'Silver has no sign of its own. It’s “white”, written with this one, and for a long time it was the rarer of the two.',
+      'Kings gave collars of gold beads as a reward. Being given one was worth a scene on your tomb’s wall.',
+    ],
+  },
   S19: {
     read: 'Used in words for sealing, and for treasurers.',
     facts: [
@@ -416,6 +438,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Seven sacred oils were buried with the dead, each with its name on its jar or its place on a slab.',
       'Tutankhamun’s tomb was robbed twice not long after he was buried: first for metal, and then for the oils, which were as well worth the risk. The thieves’ finger marks are still inside some of the jars.',
+    ],
+  },
+  W22: {
+    read: 'Read henqet, “beer”, or silent: put after words for beer, jars and tribute.',
+    facts: [
+      'Wages were paid in bread and beer. Lists of who got how much, in loaves and jugs, survive from every period.',
+      'At Abydos, a brewery from around 3000 BC could make some 22,000 liters at a time: beer for thousands of people.',
     ],
   },
   W24: {

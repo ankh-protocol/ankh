@@ -465,6 +465,22 @@ const REFS: Type = {
   max: 64,
 };
 
+/** The same without previews, for what only says what it's about: a report, so that what's reported isn't copied into it, and a tip. */
+const PLAIN_REFS: Type = {
+  type: 'array',
+  of: {
+    type: 'object',
+    fields: {
+      uri: { type: 'url', max: 2048 },
+      id: { type: 'id' },
+      relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
+      protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
+    },
+    required: ['uri'],
+  },
+  max: 64,
+};
+
 /**
  * kinds/fields.md: who a record names, each by a URI: an Ankh identity, or an account
  * elsewhere (`nostr:npub1…`, an ActivityPub actor's id, a Bluesky DID). With
@@ -556,21 +572,7 @@ export const REPORT_DEFINITION: Definition = {
       subject: URI,
       reason: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*', index: ['exact'] },
       content: { type: 'string', max: 10000 },
-      refs: {
-        type: 'array',
-        of: {
-          type: 'object',
-          // No previews, so what's reported isn't copied into it.
-          fields: {
-            uri: { type: 'url', max: 2048 },
-            id: { type: 'id' },
-            relays: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 4, unique: true },
-            protocol: { type: 'string', max: 64, pattern: '[a-z0-9]+(-[a-z0-9]+)*' },
-          },
-          required: ['uri'],
-        },
-        max: 64,
-      },
+      refs: PLAIN_REFS,
     },
     required: ['to', 'subject', 'reason'],
   },
@@ -670,6 +672,49 @@ export const FOLLOW_DEFINITION: Definition = {
   types: { image: image('public') },
   body: { type: 'object', fields: { subject: URI, refs: REFS }, required: ['subject'] },
 };
+
+/** kinds/payment-methods.md: how to pay someone, as URIs of each scheme's own, the one to use first first. */
+export const PAYMENT_METHODS_DEFINITION: Definition = {
+  name: 'payment-methods',
+  slot: { type: 'string', max: 0 },
+  body: {
+    type: 'object',
+    fields: {
+      methods: { type: 'array', of: { type: 'url', max: 2048 }, min: 1, max: 16, unique: true },
+    },
+    required: ['methods'],
+  },
+};
+
+/** A hash or an id of a transaction, 32 bytes in hex. */
+const HEX_32: Type = { type: 'string', pattern: '[0-9a-f]{64}', index: ['exact'] };
+
+/** kinds/payment-methods.md#tips: that its author paid someone: how much, in the unit that `amount` names, and what it takes to find the payment. It's regular, as a payment is made once. */
+const tip = (name: string, amount: string, payment: Record<string, Type>, required: string[]): Definition => ({
+  name,
+  body: {
+    type: 'object',
+    fields: {
+      subject: URI,
+      recipient: URI,
+      [amount]: { type: 'integer', min: 1, index: ['exact', 'sort'] },
+      ...payment,
+      content: { type: 'string', max: 10000, index: ['text'] },
+      mentions: FEW_MENTIONS,
+      refs: PLAIN_REFS,
+    },
+    required: ['subject', 'recipient', amount, ...required],
+  },
+});
+
+/** kinds/lightning-tip.md: one over Lightning, with where to ask whether its invoice was paid. */
+export const LIGHTNING_TIP_DEFINITION = tip('lightning-tip', 'amountMsat', { paymentHash: HEX_32, verify: { type: 'url', max: 2048 } }, ['paymentHash', 'verify']);
+
+/** kinds/bitcoin-tip.md: one on Bitcoin's chain. Its proof is 97 bytes, for a silent payment alone. */
+export const BITCOIN_TIP_DEFINITION = tip('bitcoin-tip', 'amountSat', { txid: HEX_32, proof: { type: 'base64url', min: 130, max: 130 } }, ['txid']);
+
+/** kinds/monero-tip.md: one in Monero, which nobody can check without its proof. */
+export const MONERO_TIP_DEFINITION = tip('monero-tip', 'amountPiconero', { txid: HEX_32, proof: { type: 'string', max: 4096, pattern: 'OutProofV2[1-9A-HJ-NP-Za-km-z]+' } }, ['txid', 'proof']);
 
 /** kinds/room.md: the bytes of a room's secret or locator, 32, in base64url: 43 characters. */
 const LOCATOR: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' };
@@ -782,6 +827,10 @@ export const PROFILE_KIND = kindOf(PROFILE_DEFINITION);
 export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
 export const MUTE_KIND = kindOf(MUTE_DEFINITION);
 export const REPORT_KIND = kindOf(REPORT_DEFINITION);
+export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
+export const LIGHTNING_TIP_KIND = kindOf(LIGHTNING_TIP_DEFINITION);
+export const BITCOIN_TIP_KIND = kindOf(BITCOIN_TIP_DEFINITION);
+export const MONERO_TIP_KIND = kindOf(MONERO_TIP_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
@@ -813,6 +862,10 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   repost: REPOST_DEFINITION,
   mute: MUTE_DEFINITION,
   report: REPORT_DEFINITION,
+  'payment-methods': PAYMENT_METHODS_DEFINITION,
+  'lightning-tip': LIGHTNING_TIP_DEFINITION,
+  'bitcoin-tip': BITCOIN_TIP_DEFINITION,
+  'monero-tip': MONERO_TIP_DEFINITION,
   room: ROOM_DEFINITION,
   message: MESSAGE_DEFINITION,
   'room-record': ROOM_RECORD_DEFINITION,
