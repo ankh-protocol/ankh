@@ -454,6 +454,23 @@ Rejected: letting any key do it, with signers that always ask. A thief's signer 
 
 ## Encoding
 
+### JSON, not a binary format
+
+**Records are JSON, both as they're sent and as they're hashed**
+([05 §1](../spec/05-encoding.md#1-json-and-canonical-form)).
+
+- Compressed, a page of posts is within 1% of its size in binary, as signatures are most of it.
+- Parsing a record takes a small fraction of the time that checking its signature does, so a
+  faster format would hardly be noticed.
+- Every language reads JSON, and so do people: a query's URL opened in a browser shows what
+  it found.
+
+The costs: a small record sent alone is some 125 bytes bigger. And canonical JSON has to escape
+strings in exactly one way, which many languages' own encoders don't.
+
+Rejected: CBOR, or a layout of our own. And binary only for what's hashed, as everyone would
+then need two exact encodings. How a relay stores records is its own choice.
+
 ### CIDs, in one form
 
 **Every hash is a CID: `raw`, SHA-256, lowercase base32, and never another base**
@@ -584,8 +601,6 @@ own API.
 
 - Browsers and CDNs can cache queries, as each has one URL.
 - A stream sends what's stored and then what's new, so there's no gap between the two.
-- Compressed, a page of posts in JSON is within 1% of the size in binary, as signatures are most
-  of it.
 
 Rejected: WebSockets, which can't be cached, and need framing and authentication of their own.
 And an endpoint for streams, whose gap every client would have to close.
