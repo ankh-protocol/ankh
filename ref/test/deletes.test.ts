@@ -45,6 +45,8 @@ test('deletes goes on an id, an address or an identity, in a kind whose records 
   assert.match(kind({}, { gone: { ...field, deletes: false } }), /deletes: true, or absent/);
   assert.match(kind({}, { gone: { type: 'cid', deletes: true } }), /a cid takes no deletes/);
   assert.match(kind({}, { o: { type: 'object', fields: { gone: field } } }), /only a field's type/);
+  assert.match(kind({}, { gone: { type: 'map', of: field } }), /only a field's type/);
+  assert.match(kind({}, { gone: { type: 'array', of: { type: 'array', of: field } } }), /only a field's type/);
   const who = { type: 'identity', deletes: true };
   assert.equal(kind({ key: 'root' }, { who }), 'no error');
   assert.equal(kind({ key: 'root' }, { who: { type: 'array', of: who } }), 'no error');

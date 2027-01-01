@@ -111,7 +111,7 @@ test('slots are percent-encoded in exactly one way', () => {
   assert.equal(encodeSlot('u5j4prqazvigh'), 'u5j4prqazvigh');
   assert.equal(encodeSlot('did:key:uoCR'), 'did:key:uoCR');
   assert.equal(encodeSlot('a/b c%é🦀'), 'a%2Fb%20c%25%C3%A9%F0%9F%A6%80');
-  for (const s of ['', 'a/b c%é🦀', 'ankh:x/y/z', '~._-:']) assert.equal(decodeSlot(encodeSlot(s)), s);
+  for (const s of ['', 'a/b c%é🦀', 'ankh:x/y/z', '~._-:', '\ufeff', '\ufeffa', 'a\ufeff']) assert.equal(decodeSlot(encodeSlot(s)), s);
   for (const s of ['a%2fb', '%41', 'a b', '%', '%C3', 'é']) assert.equal(decodeSlot(s), undefined, s);
 });
 

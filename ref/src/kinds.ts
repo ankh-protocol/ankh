@@ -1253,7 +1253,8 @@ function checkUnion(t: Type, where: string, d: Definition): void {
   for (const [name, v] of variants) {
     const named = v.type === 'ref' && Object.hasOwn(types, v.to!) ? types[v.to!] : v;
     if (named?.type !== 'object') fail('invalid', `${where}.variants.${name}: a union's variants are objects, or refs to named objects`);
-    if (Object.hasOwn(named.fields!, 'variant')) fail('invalid', `${where}.variants.${name}: has a field variant, which says which variant a value is`);
+    if (named.fields === undefined) fail('invalid', `${where}.variants.${name}: an object needs fields`);
+    if (Object.hasOwn(named.fields, 'variant')) fail('invalid', `${where}.variants.${name}: has a field variant, which says which variant a value is`);
   }
 }
 
@@ -1294,10 +1295,11 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       if (at?.type !== type || !alwaysAt(d, p)) fail('invalid', `${where}.${member}: slot, or body. and a required field, of type ${type}`);
     }
   }
-  const inField = /^definition\.body\.fields\.[^.]+(\.of)?$/.test(where);
   if (t.deletes !== undefined) {
     if ((t.deletes as boolean) === false) fail('invalid', `${where}.deletes: true, or absent`);
-    if (!inField) fail('invalid', `${where}: only a field's type, or its array's elements', takes deletes`);
+    // A map has an `of` too, but its values aren't a field's.
+    const [, field, of] = /^definition\.body\.fields\.([^.]+)(\.of)?$/.exec(where) ?? [];
+    if (field === undefined || (of !== undefined && d.body.fields[field]!.type !== 'array')) fail('invalid', `${where}: only a field's type, or its array's elements', takes deletes`);
   }
   if (t.ratchet !== undefined) {
     if (!/^definition\.body\.fields\.[^.]+$/.test(where) || d.slot === undefined) fail('invalid', `${where}: only a field of an addressable kind takes ratchet`);

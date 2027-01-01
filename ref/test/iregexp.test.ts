@@ -204,6 +204,38 @@ test('Unicode categories', () => {
   assert.equal(matches('\\p{Co}', ''), true, 'private use');
 });
 
+test('quantifiers on others, and what matches only the empty string, compile fast and match the same', () => {
+  const nested = (q: string, n: number) => '('.repeat(n) + 'a' + `)${q}`.repeat(n);
+  const t = performance.now();
+  for (const q of ['+', '*', '?']) {
+    const p = nested(q, 85);
+    assert.equal(compilePattern(p).atoms, 1);
+    assert.equal(matches(p, ''), q !== '+', p);
+    assert.equal(matches(p, 'a'), true, p);
+    assert.equal(matches(p, 'aaa'), q !== '?', p);
+    assert.equal(matches(p, 'ab'), false, p);
+  }
+  // Ones that don't merge, as there's something between them.
+  const between = '('.repeat(50) + 'a' + 'b?)+'.repeat(40) + ')+'.repeat(10);
+  assert.equal(matches(between, 'abab'), true);
+  assert.equal(matches(between, 'ba'), false);
+  assert.equal(matches(`(${'|'.repeat(240)}){256}`, ''), true);
+  assert.equal(matches(`(a${'|'.repeat(240)}){256}`, 'a'.repeat(256)), true);
+  assert.ok(performance.now() - t < 1_000);
+
+  // Against JavaScript's own, which is right on strings as short as these.
+  const strings = [''];
+  for (let i = 0; strings[i]!.length < 6; i++) strings.push(strings[i] + 'a', strings[i] + 'b');
+  for (const p of [
+    '(a+)+', '(a+)*', '(a+)?', '(a*)+', '(a*)?', '(a?)+', '(a?)*', '(a?)?',
+    '(a+){2}', '(a?){2,3}', '(a*){2,}', '(a{2})+', '(a{2,})*', '(a{2,3})?', '(a{2,}b?)+',
+    '(a+b?)+', '((ab)+a)+', '((a|b+)+a)*', '(a|)+b', '(|a|)b', '(a||b){2}', '(|)a', '()+a', '(a{0}|b)+', '(a{0}b)*', 'a{0,}b', 'a{1,}b', 'a{3,}', '(()|(a{0}))*',
+  ]) {
+    const js = new RegExp(`^(?:${p})$`);
+    for (const s of strings) assert.equal(matches(p, s), js.test(s), `${p} on ${JSON.stringify(s)}`);
+  }
+});
+
 test('matching takes time linear in the string, even for patterns that would keep a backtracking engine busy', () => {
   const long = 'a'.repeat(10_000);
   for (const [p, s] of [

@@ -799,10 +799,10 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
       if (r === undefined) return false;
       return op === '$gt' ? r > 0 : op === '$gte' ? r >= 0 : op === '$lt' ? r < 0 : r <= 0;
     });
+  const range: Tri[] = bounds.length === 0 ? [] : [known('exact') ? ls.some(inRange) : undefined];
   const entries = Object.entries(ops).filter(([op]) => !RANGE.has(op));
-  if (bounds.length > 0) entries.push(['$range', undefined]);
   return and(
-    entries.map(([op, v]): Tri => {
+    range.concat(entries.map(([op, v]): Tri => {
       if (c.whole && isLater(op)) return undefined;
       switch (op) {
         case '$not':
@@ -837,15 +837,13 @@ function applyOperators(values: unknown[], ops: Record<string, unknown>, c: Cont
           return (v as unknown[]).length > 0 && (v as unknown[]).every(eq);
         case '$only':
           return ls.length > 0 && ls.every((l) => within(v as unknown[], l));
-        case '$range':
-          return ls.some(inRange);
         case '$exists':
           // An empty array has no values, so it's as if it weren't there (08 §2.2).
           return (ls.length > 0) === v;
         default:
           fail('invalid', `unknown operator ${op}`);
       }
-    }),
+    })),
   );
 }
 

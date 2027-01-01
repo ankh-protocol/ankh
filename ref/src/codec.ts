@@ -338,7 +338,7 @@ export function decodeSlot(s: string): string | undefined {
   let slot: string;
   try {
     const bytes = new Uint8Array([...s.matchAll(/%([0-9A-F]{2})|([^%])/g)].map((m) => (m[1] ? parseInt(m[1], 16) : m[2]!.charCodeAt(0))));
-    slot = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    slot = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     return undefined;
   }

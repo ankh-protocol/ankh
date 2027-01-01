@@ -165,6 +165,7 @@ function encodingVectors() {
     address('a bookmark of an essay: an address in the slot', K.bookmark, essay),
     address('a slot with a space, a slash and non-ASCII', K.essay, 'a b/é🦀'),
     address('a slot of 512 bytes, in 256 characters', K.essay, 'é'.repeat(256)),
+    address('a slot that starts with U+FEFF, which is a character like any other', K.essay, '\ufeffa'),
     invalid('four segments: no address has more than three', `${base}/${K.essay}/why-ankh/x`),
     invalid('an address in an address', `${essay}/${r.identity}/${K.essay}/x`),
     invalid('no slot: a regular record\'s URI, not an address', `${base}/${post}`),
@@ -506,6 +507,8 @@ function kindVectors() {
     { name: 'a union with no variants', definition: regular({ u: { type: 'union', variants: {} } }) },
     { name: 'a union with a variant that isn\'t an object', definition: regular({ u: { type: 'union', variants: { n: { type: 'integer' } } } }) },
     { name: 'a union with a variant that has a field variant', definition: regular({ u: { type: 'union', variants: { a: { type: 'object', fields: { variant: { type: 'string' } } } } } }) },
+    { name: 'a union with a variant that has no fields', definition: regular({ u: { type: 'union', variants: { a: { type: 'object' } } } }) },
+    { name: 'a union with a variant that is a ref to an object without fields', definition: regular({ u: { type: 'union', variants: { a: { type: 'ref', to: 't' } } } }, { types: { t: { type: 'object' } } }) },
     { name: 'index on a variant', definition: regular({ u: { type: 'union', variants: { n: { type: 'object', fields: {}, index: ['exact'] } } } }) },
     { name: 'tag, as a union\'s member is always variant', definition: regular({ u: { type: 'union', tag: 'type', variants: { a: { type: 'object', fields: {} } } } }) },
     { name: 'sort on a union that is an array\'s of', definition: regular({ a: { type: 'array', of: { type: 'union', index: ['sort'], variants: { x: { type: 'object', fields: {} } } } } }) },
@@ -559,6 +562,7 @@ function kindVectors() {
     { name: 'deletes in a kind with readers', definition: regular({ id: { type: 'id', deletes: true } }, { deleters: [], expires: 'forbidden', readers: ['author'] }) },
     { name: 'deletes on a cid', definition: regular({ id: { type: 'cid', deletes: true } }, { deleters: [], expires: 'forbidden' }) },
     { name: 'deletes on an identity that isn\'t a field or its array\'s elements', definition: regular({ o: { type: 'object', fields: { who: { type: 'identity', deletes: true } } } }, { deleters: [], expires: 'forbidden' }) },
+    { name: 'deletes on a map\'s values', definition: regular({ m: { type: 'map', of: { type: 'id', deletes: true } } }, { deleters: [], expires: 'forbidden' }) },
     { name: 'the old boolean deletable', definition: regular({}, { deletable: false }) },
   ].map((c) => {
     try {
@@ -594,6 +598,8 @@ function kindVectors() {
     pattern('a{2,3}', ['a', 'aa', 'aaa', 'aaaa']),
     pattern('a{2,}', ['a', 'aa', 'aaaaaaaa']),
     pattern('(a+)+b', ['a'.repeat(5_000), `${'a'.repeat(5_000)}b`]),
+    pattern(`${'('.repeat(85)}a${')+'.repeat(85)}`, ['', 'a', 'aaa', 'ab']),
+    pattern('(a?)+b', ['b', 'aab', 'a']),
     pattern('\\d', []),
     pattern('\\w+', []),
     pattern('\\s', []),
@@ -654,6 +660,11 @@ function keyVectors() {
   const later = heidi.limited(4, laterAllow);
   const laterNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: later, kind, published: at(ms), body: { content: '1. e4', topics } });
   const chessNote = (ms: number, topics: string[], kind = K.note) => createRecord({ author: id, signer: chess, kind, published: at(ms), body: { content: '1. e4', topics } });
+  // And limited to notes of one second: a range (03 §5.17).
+  const secondAllow = { kind: K.note, published: { $gte: at(447_000), $lt: at(448_000) } };
+  const secondKey = heidi.issue(4, { at: 3_200, allow: secondAllow });
+  const second = heidi.limited(4, secondAllow);
+  const secondNote = (ms: number) => createRecord({ author: id, signer: second, kind: K.note, published: at(ms), body: { content: 'The pawn goes to e4, as it always does.' } });
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (01 §4): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500) });
   const mldsa = { key: MLDSA_KEY, sign: () => b64u.encode(new Uint8Array(2420)) };
@@ -662,7 +673,7 @@ function keyVectors() {
   const appKey = app.issue(0, { at: 700_000 });
   const signer = makeIdentity('vector/signer');
   const signerKey = signer.issue(0, { at: 700_000 });
-  const keyRecords = [phone, laptop, tablet, phoneLost, phoneRenewed, laptopRenewed, tabletRetired, ivyKey, chessKey, laterKey, mldsaKeyRecord, appKey, signerKey];
+  const keyRecords = [phone, laptop, tablet, phoneLost, phoneRenewed, laptopRenewed, tabletRetired, ivyKey, chessKey, laterKey, secondKey, mldsaKeyRecord, appKey, signerKey];
 
   /** A regular record, by Heidi with signing key n, or her root. */
   const regular = (n: number | 'root', o: { at: number; body: Body; kind?: string }): AnkhRecord =>
@@ -1043,6 +1054,8 @@ function keyVectors() {
     { name: 'a note tagged chess, by a key that may sign those, or what an operator nobody knows decides: valid', record: laterNote(444_000, ['chess']) },
     { name: 'a note tagged go by the same key, which that operator would decide: unsupported', record: laterNote(445_000, ['go']) },
     { name: 'a statement by the same key, which neither can allow: invalid', record: laterNote(446_000, ['chess'], K.statement) },
+    { name: 'a note by a key whose allow has a range of time, at its start, which is in it: valid', record: secondNote(447_000) },
+    { name: 'a note by the same key at the end of that range, which isn\'t in it: invalid', record: secondNote(448_000) },
     { name: 'another identity: valid', record: ivyPost },
     { name: 'a deletion naming someone else\'s address: valid, though it deletes nothing', record: regular(1, { at: 502_200, kind: DELETION_KIND, body: { addresses: [ivyPublicPost] } }) },
     { name: 'an offer priced 1200: valid', record: addressable(1, { at: 610_000, kind: K.offer, slot: 'bike', body: { title: 'A bike', price: 1200 } }) },
@@ -1640,7 +1653,7 @@ function keyVectors() {
 
   return {
     keysFile: {
-      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), issued again with limits that have an operator no version has (03 §5.17), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities). In ankhKeys, signing keys as text (01 §11): whose each is, by the key records here, the CID of the current one, the public keys of what it has, with the names of the encryption keys, and its relays; and ones that are refused.',
+      description: 'An slh128s identity with four falcon512 keys: one revoked as compromised, and renewed later all the same, which changes nothing (04 §1), one with an until time that is renewed, one retired by its until time, and one limited by allow to notes tagged chess (01 §4.1), issued again with limits that have an operator no version has, and with a range of time (03 §5.17), and a key of a type this version doesn\'t support, ML-DSA-44, which what it signs can\'t be checked by (01 §4); and another identity with one key (02, 03); and the connection identities of an app and a signer, with one key each (kinds/connection-message.md#connection-identities). In ankhKeys, signing keys as text (01 §11): whose each is, by the key records here, the CID of the current one, the public keys of what it has, with the names of the encryption keys, and its relays; and ones that are refused.',
       identity: id,
       keyRecords: keyRecords,
       resolved: states,

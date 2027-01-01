@@ -4552,6 +4552,44 @@
       }
     },
     {
+      "name": "a note by a key whose allow has a range of time, at its start, which is in it: valid",
+      "record": {
+        "id": "bafkreiaqsiguotizpzzbg6nwxiwp5hd7ka7ioezzd6s3id45odcqmzucu4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreihfm5omqcxhjr4p3vo76o2allumrj5llwtoeyzzedt7kdxrr5cb4m",
+        "kind": "bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm",
+        "published": "2025-12-07T00:07:27.000Z",
+        "body": {
+          "content": "The pawn goes to e4, as it always does."
+        },
+        "sig": "ORwCJ395o4OCxSGYzbsuKXuddEMoAIPtbOqf3xHP3f0UkKlxcwBlq-qYQVK9nhp763KyNny5hWj2VZ5aEbn8dSHiLJ3gSkpNEOIz30cRY3-tV-e7K0O_NqVWYF7baQ-edoAy7BUCstQ5kt4m31XUaT_ODF9O5qL8oxEeahh6G9M9syJRWJ8WdTdh5Q1RxoMlLUasnM1SsgVtQ12OJKcn1_3r5RpGeoyCGHdts8hgRAYKirBM5asPhOtrCQq_sEGaTZ--J1bC5iE77y4JptakjQTifblDVH4ci2p8v5yiXU_Mv-yESpPiLclMMam1I23BlJFBSRs9DcQY5mYD76b5bVC6thmN5uzakqE73yP066xZJNClTzZNFbNs7TGPOwUyhRVc3pa7Dkf_Kk0PMr4pc9hm8Mcy6Rkn5m9LsvG1ru1YAzvWvdptq7NSRbB05qSeShmloU_VmIiJu6Q23Hz811idJtDUMbfGWqZf2FWLHGNOQkS3XKjZfMHNn6LtBL4E74iqJPjlpehaWWSORs3rkvPJf6zrYslEKb61V_Fhn1UlBxGiziq0PU8aZOj9c-lzPLHFaEXTDoNY7Ot6mcxoebuFW7qXF5Zp9zdn1iBTSS6jBKLlWbdntXpgTOzaOEknUFOtYIMZ5Rqxh6DBHkYFHaTGaP6WdRi2TKVDcTaQu1f9KQP3x9NoNkC6uJ6bEZNbNvltGYFLygD05ZEznHMTLKNyuTCsa2vNzMaZ5ZeSqf38rPjXosbo5uNYl-K7j0a1FSxXI9jdRJKImWfu7yuXeVRxF0xQ9Uopp3djPRSr23_E82WyIrCtZn--aTErKNBnWRlQNNRW-jI7TMEJlxkETsujWlVn8RKK6bOyPZ-BAAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": true,
+        "signer": "bafkreihfm5omqcxhjr4p3vo76o2allumrj5llwtoeyzzedt7kdxrr5cb4m"
+      }
+    },
+    {
+      "name": "a note by the same key at the end of that range, which isn't in it: invalid",
+      "record": {
+        "id": "bafkreieosoheh2a2semwevhg2orqj6mcnlsevsiwkc3nmoq2lclve26vc4",
+        "author": "did:key:uoCR3LkoH_6OoaYyZmo2ZP48BKsazpqUO-C_vtUjsA44n1g",
+        "key": "bafkreihfm5omqcxhjr4p3vo76o2allumrj5llwtoeyzzedt7kdxrr5cb4m",
+        "kind": "bafkreifmgmy3yhqqvkfcoi5olonuqwefvwyy2rkxmc5kkneqdhhpem5mdm",
+        "published": "2025-12-07T00:07:28.000Z",
+        "body": {
+          "content": "The pawn goes to e4, as it always does."
+        },
+        "sig": "OZA_T926X2JJ1SulnLRxcxuSOFjQxO6zrxS6a5B1Cu4iei_eIttlrH8PYqEXW8u584PlzYOjjv0lDr7ZDHL6Po1XTebJVJb2_clGlPxiTQ2m_V5-4judw1YrFfyZLaQgDF-xgogd_h9AyOG3PBgKF1ViN2Qgl8gxkC1KKPAdB54EWRYPlbm-YqVyaAQ3kQ6GKh2D8QKmrdWazC1Grnnp67cWY4R2MVVvKzVrsEI6a69Jkb05al8HO89mUglxUG6IkPK0PZEsw42jsP3ek2PBk0mPne40mZDXDTCGy_X7lmrB-sxg8mIGg0i_CgeaHFQrUtKXIG3tfkyS4tQWxKFO2hYURi8A7DVb-SaiEr_4ejU41fj0PPrSqQ6p1cSpNn86n03crRolOq27b9B2kJ2lqZeb_TBadYszWtC2neMGgDEZ2LcGoRm43e9YZFDtlOtbqLBNEGNBn2pmDmolj9VqJyiyiU9iLhRNd_HK67AlNKna7vBSRJqiaU0JDd85_9rnMY6uZpQkTd5AX3WLv1_jti8s3Iym8dIchGqgcfPuryvJIZBnMJ6kHcu-oOusjiSgQZzWgcGzp0mestTtpxftdD4T4PIhqc8ZjiTHkhajoAUNxDRFYgmjUHYFHYZjlkvDcECyxiNDfVxI7uYuinHMmo3HYVAWniIlI9V8yzDMPrNbnvhv9bkt1_etISH46MHiz6K39_alfdOk0gkfHxW5l2076QtGOT7Z_6PYhNRLk6WxR4s3KSEkmwxzxbaQviem2ySg93O6CXx8sJBLproAqblTVszPSU48_Nhp8KdGi9DIGjhznsgmr7OFyXrtsn27aJ0gebQKz_S5MPX5cbQmR-6pm0n7tijOFZWga_BtPAAAAAAAAAAAAAAA"
+      },
+      "expected": {
+        "valid": false,
+        "code": "invalid",
+        "reason": "the key's allow doesn't match the record",
+        "unresolved": false
+      }
+    },
+    {
       "name": "another identity: valid",
       "record": {
         "id": "bafkreif5gfsuxhzg3ecvgbgvyxghdkjaoaunn4smqlakpjo4oxbon6azs4",

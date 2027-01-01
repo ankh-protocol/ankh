@@ -299,6 +299,42 @@ function hasRange(n: Node): boolean {
   }
 }
 
+/**
+ * The same pattern without what only adds states: what matches just the empty
+ * string, and a `?`, `*` or `+` directly on another. What's left has at most
+ * as many states as a small multiple of its atoms, so the limit on atoms
+ * bounds what is compiled. Undefined if the pattern matches only the empty string.
+ */
+function simplify(n: Node): Node | undefined {
+  switch (n.t) {
+    case 'char':
+      return n;
+    case 'group':
+      return simplify(n.node);
+    case 'seq': {
+      const items = n.items.map(simplify).filter((x) => x !== undefined);
+      return items.length > 1 ? { t: 'seq', items } : items[0];
+    }
+    case 'alt': {
+      const alts = n.alts.map(simplify).filter((x) => x !== undefined);
+      const some: Node | undefined = alts.length > 1 ? { t: 'alt', alts } : alts[0];
+      // Empty branches, however many, make the others optional.
+      return some && alts.length < n.alts.length ? repeat(some, 0, 1) : some;
+    }
+    case 'rep': {
+      const node = simplify(n.node);
+      if (node === undefined || n.max === 0) return undefined;
+      return n.range ? { ...n, node } : repeat(node, n.min, n.max);
+    }
+  }
+}
+
+/** A node under `?`, `*` or `+`, as one quantifier if it already has another of them. */
+function repeat(node: Node, min: number, max: number): Node {
+  if (node.t !== 'rep' || node.range) return { t: 'rep', node, min, max, range: false };
+  return { ...node, min: Math.min(min, node.min), max: Math.max(max, node.max) };
+}
+
 // ---------------------------------------------------------------------------
 // A Thompson NFA, simulated over code points (as a Pike VM without captures).
 
@@ -350,27 +386,18 @@ class Nfa {
         return { s, e };
       }
       case 'rep': {
-        // What counts 0 atoms, such as `a{0}`, matches only the empty string, however often it repeats.
-        if (atomCount(n.node) === 0) return this.build({ t: 'seq', items: [] });
-        // n copies, then m - n optional ones, or a loop when there's no maximum.
+        // n copies, then m - n optional ones. With no maximum, the last copy loops: another one
+        // just for the loop would double the states at each quantifier around another.
         const s = this.state();
+        const end = this.state();
+        const loops = n.max === Infinity;
+        const copies = loops ? Math.max(n.min, 1) : n.max;
         let e = s;
-        for (let i = 0; i < n.min; i++) {
+        for (let i = 0; i < copies; i++) {
           const f = this.build(n.node);
           this.eps[e]!.push(f.s);
-          e = f.e;
-        }
-        if (n.max === Infinity) {
-          const f = this.build(n.node);
-          const end = this.state();
-          this.eps[e]!.push(f.s, end);
-          this.eps[f.e]!.push(f.s, end);
-          return { s, e: end };
-        }
-        const end = this.state();
-        for (let i = n.min; i < n.max; i++) {
-          const f = this.build(n.node);
-          this.eps[e]!.push(f.s, end);
+          if (i >= n.min) this.eps[e]!.push(end);
+          if (loops && i === copies - 1) this.eps[f.e]!.push(f.s);
           e = f.e;
         }
         this.eps[e]!.push(end);
@@ -409,7 +436,7 @@ export function compilePattern(source: string): Pattern {
   if (atoms > MAX_ATOMS) fail('invalid', `pattern: written out, it has ${atoms > 1e9 ? 'billions of' : atoms} atoms, more than ${MAX_ATOMS}`);
 
   const nfa = new Nfa();
-  const f = nfa.build(ast);
+  const f = nfa.build(simplify(ast) ?? { t: 'seq', items: [] });
   nfa.accept = f.e;
   const start = f.s;
   const size = nfa.tests.length;

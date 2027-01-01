@@ -140,6 +140,22 @@ test('allow is a filter on one record, of at most 8,192 bytes, whose operators t
   assert.throws(withAllow(big), /8192 bytes/);
 });
 
+test('allow can have ranges, all of whose bounds one value meets (03 §5.17)', () => {
+  const by = (a: Filter, topics: string[] = ['go']) =>
+    code(record(app, { kind: K.note, at: 1, body: { content: 'e4', topics }, signer: app.limited(1, a) }), [app.issue(1, { allow: a })]);
+  assert.equal(by({ published: { $gte: at(1) } }), 'valid');
+  assert.equal(by({ published: { $gt: at(1) } }), 'invalid');
+  assert.equal(by({ published: { $lte: at(1) } }), 'valid');
+  assert.equal(by({ published: { $lt: at(1) } }), 'invalid');
+  assert.equal(by({ 'body.topics': { $gte: 'f', $lt: 'h' } }), 'valid');
+  assert.equal(by({ 'body.topics': { $gte: 'f', $lt: 'h' } }, ['chess', 'news']), 'invalid', 'each bound is met, but not by one value');
+  assert.equal(by({ 'body.topics': { $gte: 1 } }), 'invalid', 'a value of another type');
+  // What's unknown beside a range stays so, whatever it's called.
+  assert.equal(by({ 'body.topics': { $gte: 'f', $unheardOf: 1 } }), 'unsupported');
+  assert.equal(by({ 'body.topics': { $gte: 'h', $unheardOf: 1 } }), 'invalid');
+  assert.equal(by({ 'body.topics': { $range: 1 } }), 'unsupported');
+});
+
 test('what a later version may define in allow is well-formed, and what depends on it is unsupported (03 §5.17)', () => {
   /** What a note on go, or a record of another kind, is by a key with this allow. */
   const by = (a: Filter, kind = K.note) => code(record(app, { kind, at: 1, body: { content: 'e4', topics: ['go'] }, signer: app.limited(1, a) }), [app.issue(1, { allow: a })]);

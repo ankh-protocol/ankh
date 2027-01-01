@@ -473,6 +473,8 @@ test('unions: objects whose variant says which they are (03 §5.16)', () => {
   assert.match(def({ type: 'union', variants: { n: { type: 'integer' } } }), /variants\.n: a union's variants are objects, or refs to named objects/);
   assert.match(def({ type: 'union', variants: { m: { type: 'map', of: { type: 'string' } } } }), /are objects/);
   assert.match(def({ type: 'union', variants: { a: { type: 'object', fields: { variant: { type: 'string' } } } } }), /variants\.a: has a field variant/);
+  assert.match(def({ type: 'union', variants: { a: { type: 'object' } } }), /^invalid: .*variants\.a: an object needs fields/);
+  assert.match(def({ type: 'union', variants: { a: { type: 'ref', to: 'bare' } } }, { types: { bare: { type: 'object' } } }), /^invalid: .*variants\.a: an object needs fields/);
   assert.match(def({ ...u, tag: 'variant' } as Type), /unknown member tag/);
   assert.match(def({ type: 'union', variants: { Big: { type: 'object', fields: {} } } }), /member names/);
 });
