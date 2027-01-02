@@ -16,7 +16,7 @@ let dev: Dev | undefined;
 
 /**
  * Imports a module as it is now, with the runner that Astro renders pages with.
- * Vite's ssrLoadModule has a runner of its own, and Vite notes only once that a
+ * Vite's ssrLoadModule has a different runner, and Vite notes only once that a
  * file has changed: whichever of two loads it first, the other keeps the old one.
  */
 export function importNow<T>(server: Dev, path: string): Promise<T> {
@@ -37,7 +37,7 @@ export const livePipeline = (): AstroIntegration => ({
 
 /** A plugin of src/<file>, as it is now in dev, and as it was imported in a build. */
 export const live = (file: string, plugin: (options: { root: string }) => unknown) =>
-  // Plugins are told apart by their functions, so each has one of its own.
+  // Plugins are told apart by their functions, so each has a different one.
   (options: { root: string }): Step =>
   async (tree, vfile) => {
     const now = dev ? (await importNow<Record<string, typeof plugin>>(dev, fileURLToPath(new URL(file, import.meta.url))))[plugin.name] : plugin;

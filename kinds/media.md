@@ -16,7 +16,7 @@ enough to load unasked. One that isn't makes its record invalid
 | --- | --- | --- | --- | --- |
 | `variant` | `string` | all | in `media` | Which of the four it is: `image`, `video`, `audio` or `file`. Only in a list of files; a field for one picture, such as `avatar` or `poster`, has none. |
 | `url` | `url` | all | yes | Where to fetch it. |
-| `type` | `string` | all | yes | Media type, lowercase, without parameters. Of its own top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
+| `type` | `string` | all | yes | Media type, lowercase, without parameters. Of the matching top-level type for an image, video or audio (`image/webp`, `video/mp4`, `audio/ogg`); any for a file (`application/pdf`). |
 | `cid` | `cid` | all | yes | SHA-256 of the bytes at `url` as a `raw` CID ([05 §2](../spec/05-encoding.md#2-hashing)). |
 | `size` | `integer` | all | yes | Bytes, exactly. At most 524,288 (512 KiB) for an image or captions, and 131,072 (128 KiB) for an avatar. |
 | `secret` | `key` | all | in private kinds | Opens the file, which is encrypted ([06 §3](../spec/06-encryption.md#3-encrypted-files)). `size` is then of the file before that. Only in kinds whose records aren't public ([below](#in-a-definition)). |
@@ -302,6 +302,6 @@ profile up to 8:
   emoji.
 - Clients show it as tall as the text around it, and MAY show a post of
   nothing else larger. They SHOULD let readers turn off those that move.
-- Encrypted ones, in a message, each have a `cid` of their own, as
+- Encrypted ones, in a message, each have a different `cid`, as
   their `secret` differs ([06 §3](../spec/06-encryption.md#3-encrypted-files)). To use
   one again, copy the entry whole.

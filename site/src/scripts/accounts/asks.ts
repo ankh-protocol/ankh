@@ -19,7 +19,7 @@ const appName = ({ claims }: Asking) => claims.name ?? 'An app';
 /** What a permission lets an app do, in words. */
 function describe({ method, name, kind, info, slot, body }: Extract<Asking, { is: 'connect' }>['permissions'][number]): string {
   const what = name ? name.replaceAll('-', ' ') : `kind …${kind?.slice(-6)}`;
-  if (method === 'derive') return info === undefined ? 'Get any secret of its own' : `Get its secret “${info}”`;
+  if (method === 'derive') return info === undefined ? 'Get any secret made for it' : `Get its secret “${info}”`;
   if (method !== 'sign' && method !== 'decrypt') return method;
   const where = [
     ...(slot === undefined ? [] : [`at “${slot}”`]),

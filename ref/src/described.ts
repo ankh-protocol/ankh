@@ -1,4 +1,4 @@
-// 07 §1.7: what a relay says of its own answers: their JSON Schemas and
+// 07 §1.7: what a relay says of its answers: their JSON Schemas and
 // the OpenAPI document of its API, which it serves, and the links to them. Only
 // for servers, as it reads schemas/ from the disk, so it isn't in index.ts.
 

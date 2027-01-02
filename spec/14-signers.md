@@ -7,7 +7,7 @@ post as you, it asks your signer, and you approve.
 app ── unsigned record ──▶ signer ── signed record ──▶ app ── publishes ──▶ relay
 ```
 
-An app with no signer to ask can be given a key of its own, as text
+An app with no signer to ask can be given a separate key, as text
 ([01 §11](01-keys.md#11-a-signing-key-as-text)).
 
 ## 1. How it works
@@ -51,7 +51,7 @@ UTF-8 JSON:
 - Responses come in any order.
 - Unknown `params` members are ignored.
 - Bytes are base64url ([05 §3](05-encoding.md#3-binary-values)), except Nostr's, which are hex.
-- What a transport needs of its own, such as a `secret` (§5.3, §5.5), goes beside `result` or
+- What only one transport needs, such as a `secret` (§5.3, §5.5), goes beside `result` or
   `error`, never inside.
 - **Size.** A signer MUST take requests of up to 262,144 bytes, and a client such responses;
   over a connection, 32,768 (§5.5). A longer request MAY be refused, as `invalid`. A signer
@@ -408,7 +408,7 @@ secret = HKDF-SHA256(ikm  = the identity's derivation key,
 
 ### 3.6 `issue`
 
-Gives the app a signing key of its own, or renews it. With one it signs without the signer, such
+Gives the app a separate signing key, or renews it. With one it signs without the signer, such
 as on a server. Optional: it takes the root.
 
 ```json signer-request signer-response

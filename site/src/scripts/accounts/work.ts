@@ -28,7 +28,7 @@ async function proofFor(alg: string, id: string, bits: number): Promise<Proof> {
       }
     });
   } catch {
-    // A browser that gives a worker no workers of its own.
+    // A browser that gives a worker no workers.
     return mine(alg, id, bits).proof;
   } finally {
     for (const thread of threads) thread.terminate();

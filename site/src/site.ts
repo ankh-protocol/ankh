@@ -132,7 +132,7 @@ export const SECTIONS: Section[] = [
     href: '/guides/walkthrough/',
     sign: 'P3',
     realm: 'sea',
-    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to build with it: an app in TypeScript, feeds, private messages, signing in, kinds of your own.',
+    about: 'One post followed from definition to deletion, Ankh in the words of Nostr, and how to build with it: an app in TypeScript, feeds, private messages, signing in, designing kinds.',
     contents: [
       { part: 'Start here' },
       { src: 'docs/walkthrough.md', path: '/guides/walkthrough/', sign: 'P3' },

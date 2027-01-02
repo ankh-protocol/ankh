@@ -134,7 +134,7 @@ function hold(account: db.Account): Held {
   return held.get(id)!;
 }
 
-/** Those that can sign here now, for the signers below: an array of its own, kept up to date. */
+/** Those that can sign here now, for the signers below: a separate array, kept up to date. */
 const here: Held[] = [];
 async function refresh(): Promise<void> {
   const accounts = (await db.all('accounts')).filter((a) => a.keys);

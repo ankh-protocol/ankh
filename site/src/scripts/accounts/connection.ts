@@ -1,5 +1,5 @@
-// The records of a connection identity, each made on a thread of its
-// own, as a root's signature takes seconds and there are two.
+// The records of a connection identity, each made on a separate
+// thread, as a root's signature takes seconds and there are two.
 
 import { type ConnectionRecordOf, createConnectionRecord } from '../../../../ref/src/connections.ts';
 import type { AnkhRecord } from '../../../../ref/src/record.ts';
@@ -14,7 +14,7 @@ export async function createRecord(of: ConnectionRecordOf): Promise<AnkhRecord> 
       thread.postMessage(of);
     });
   } catch {
-    // A browser that gives a worker no workers of its own.
+    // A browser that gives a worker no workers.
     return createConnectionRecord(of);
   } finally {
     thread?.terminate();

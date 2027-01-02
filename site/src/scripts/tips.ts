@@ -44,7 +44,7 @@ onPage('article[data-tips]', (article, signal) => {
     const there = [...((drawn ? here.nextElementSibling : here.previousElementSibling)?.querySelectorAll<HTMLElement>('[data-field]') ?? [])];
     const inside = there.filter((t) => `${t.dataset.field!}/`.startsWith(`${field}/`));
     if (drawn || inside.length) return inside;
-    // What has no part of its own is in the part for what it's in.
+    // What has no separate part is in the part for what it's in.
     const around = there.filter((t) => field.startsWith(`${t.dataset.field!}/`));
     const nearest = Math.max(...around.map((t) => t.dataset.field!.length));
     return around.filter((t) => t.dataset.field!.length === nearest);

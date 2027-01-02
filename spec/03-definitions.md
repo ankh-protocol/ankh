@@ -461,7 +461,7 @@ an empty array or `null` has no values.
 | `$gt`, `$gte`, `$lt`, `$lte` | a value is greater than this, greater or equal, less, or less or equal |
 | `$exists` | there are values, with `true`; there are none, with `false` |
 
-- What they compare with is a string, an integer or a boolean, and only equals one of its own
+- What they compare with is a string, an integer or a boolean, and only equals one of the same
   type. `published`, `updated` and `expires` take only timestamps.
 - `$gt`, `$gte`, `$lt` and `$lte` take no booleans, and compare integers by value, and strings
   by code point. A value of the other type doesn't match. Those on one path in one object must
@@ -487,7 +487,7 @@ Whoever makes a filter MUST NOT put in it what they don't know, such as `topics`
 ### 5.18 `ciphertext`
 
 Something encrypted, as base64url, with its type inside it
-([06 §2](06-encryption.md#2-sealing)), for what a kind encrypts in a way of its own, as a [Room
+([06 §2](06-encryption.md#2-sealing)), for what a kind encrypts in a way it defines, as a [Room
 record](../kinds/room-record.md) does. A kind MUST NOT have a ciphertext in a `base64url` field.
 Relays check only that it's well-formed, and one of an unsupported type passes.
 

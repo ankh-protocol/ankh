@@ -738,7 +738,7 @@ const RELAYS: Record<string, Schema> = {
               { open: true, description: 'A `meta` field of the relay’s own.', at: '10 §1' },
             ),
           ),
-          'The `meta` fields of its own, by name.',
+          'The `meta` fields that the relay defines, by name.',
           '10 §1',
         ),
         'accept?': say(
@@ -785,7 +785,7 @@ const RELAYS: Record<string, Schema> = {
         ),
         'nostr?': say(obj({}, { open: true }), 'It’s on Nostr too, at the same URL with `wss` for `https`. Absent: it isn’t.', '07 §5.2'),
       },
-      { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with settings of its own.', at: '10 §1' } },
+      { additionalProperties: { type: 'object', description: 'Something else the relay does, by its name, with its settings.', at: '10 §1' } },
     ),
     description: 'What a relay does beyond what every relay does, and what it asks.',
     at: '10 §1',

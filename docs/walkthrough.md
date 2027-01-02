@@ -172,7 +172,7 @@ apart, in **`meta`**:
 ## 6. Ivy finds it
 
 Her app asks one of her homes for posts by those she follows, with their profiles. Heidi
-published to homes of her own, and Ivy's got the post from one of those
+published to different homes, and Ivy's got the post from one of those
 ([13 §4.1](../spec/13-homes.md#41-what-a-home-gets-for-its-users)):
 
 ```json query

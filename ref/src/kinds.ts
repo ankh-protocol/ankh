@@ -1328,7 +1328,7 @@ function walk(t: Type, where: string, path: string, reachable: boolean, indexabl
       for (const [name, v] of Object.entries(t.variants!)) walk(v, `${where}.variants.${name}`, path, reachable, false, d, out, single);
       break;
     case 'array':
-      // A union's index is its `variant`'s, at a path of its own, so one may be indexed as an array's elements too (03 §7).
+      // A union's index is its `variant`'s, at a separate path, so one may be indexed as an array's elements too (03 §7).
       walk(t.of!, `${where}.of`, path, reachable, t.of!.type === 'union', d, out, false);
       break;
     case 'map':

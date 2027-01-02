@@ -138,7 +138,7 @@ SHOULD cancel it, and schedule it again in the new room.
 ## Other people
 
 **Who is in a conversation never changes.** With one more, or one less, it's
-another conversation, with a secret of its own. To add someone, or to go on
+another conversation, with a different secret. To add someone, or to go on
 without someone, start one with those who should be in it.
 
 - Clients SHOULD offer that where people look for how to add or remove someone,
@@ -185,7 +185,7 @@ An app that isn't running hears of a room by registering its locator
 - **MUST NOT be as the user**, nor with a target that is also in one of the
   user's own registrations: either would tell the relay who is in the room. An
   identity made for the relay ([10 §3](../spec/10-policy.md#3-identities-for-one-relay))
-  with a target of its own will do for all rooms there, which tells it no more
+  with a separate target will do for all rooms there, which tells it no more
   than asking for them on one connection does.
 - A room record is too long to be in a push, which has its `id`. So the app
   fetches it, without authenticating.

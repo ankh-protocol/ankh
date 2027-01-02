@@ -1,5 +1,5 @@
 // A signer (14), asked the same things over each transport by the same client,
-// and what each transport does of its own.
+// and what each transport does besides.
 
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -203,7 +203,7 @@ test('in a browser, only JSON crosses, and `signer` works alone (14 §5.2)', asy
   await signer({ method: 'connect', params: {} });
 });
 
-test('each origin is a client of its own', async () => {
+test('each origin is a separate client', async () => {
   const signer = signerFor(someone());
   await browserProvider(signer, ORIGIN).signer({ method: 'connect', params: {} });
   assert.deepEqual(await failure(browserProvider(signer, 'https://other.example').signer({ method: 'disconnect', params: { identity } })), { code: 'not-found' });

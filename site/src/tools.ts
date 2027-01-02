@@ -75,7 +75,7 @@ export const TOOLS: Tool[] = [
 /** What a path that isn't here is under (pages/404.astro). */
 export const LOST: SignName = 'N25';
 
-// Every page has a sign of its own, and a section has its first page's.
+// Every page has a different sign, and a section has its first page's.
 const under = new Map<SignName, string>([[LOST, 'the page for what isn’t found']]);
 const all = [...pages, ...SECTIONS.filter((s) => !s.contents.length).map((s) => ({ path: s.href, sign: s.sign })), ...TOOLS.map((t) => ({ path: `/tools/${t.slug}/`, sign: t.sign }))];
 for (const { path, sign } of all) {

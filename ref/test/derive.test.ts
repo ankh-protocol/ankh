@@ -33,7 +33,7 @@ test('the Nostr key is stable, one per identity, and no client can derive it', (
   }
 });
 
-test('an identity\'s keys are made from its seed, each from a label of its own with its number in decimal (01 §10)', () => {
+test('an identity\'s keys are made from its seed, each from a different label with its number in decimal (01 §10)', () => {
   const s = seed('derive/ivy', 24);
   const hkdfOf = (info: string, length: number) => hex(new Uint8Array(hkdfSync('sha256', s, '', info, length)));
   assert.equal(hex(keySeeds.root(s)), hkdfOf('ankh/v1/root', 48));

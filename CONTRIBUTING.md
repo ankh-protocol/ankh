@@ -214,7 +214,7 @@ It's run with `ref/` as it is now, so a guide that uses something new needs a re
   Keys and secrets stay in the browser, in IndexedDB. The user can take an
   account's secret off it, so what needs the root says so when it isn't there. An account
   with a signer elsewhere goes through the same calls as one that's here.
-- Whatever the site asks or says over a page is a dialog of its own, from
+- Whatever the site asks or says over a page is a dialog from
   `scripts/dialog.ts`: never `alert`, `confirm` or `prompt`.
 - Signing up and logging in are in `scripts/accounts/join.ts`, and any button with
   `data-join` opens them. What a dialog calls things is what other sites do: sign up,
@@ -242,7 +242,7 @@ It's run with `ref/` as it is now, so a guide that uses something new needs a re
 - No script is written in a page: each is a file, as the host's content security policy
   blocks any other, and the build fails on one. What has to run before the page is drawn
   is in `site/src/scripts/early/`.
-- Each kind of thing in the text has a color of its own, the same in prose,
+- Each kind of thing in the text has a different color, the same in prose,
   tables and examples: headings, bold, code, links, and MUST, SHOULD and MAY.
   They're at the top of `styles/style.css`, for light and dark.
 - The example record of each kind, on the page that defines it, has a drawing
@@ -278,6 +278,6 @@ It's run with `ref/` as it is now, so a guide that uses something new needs a re
   a window and a half from the next. Whoever stops between two is taken on to the
   next by `site/src/scripts/settle.ts`, which must never fight a reader who goes
   on. Words come and go where they are, and don't move with the page.
-- Each realm is a shader of its own, since a phone is ready for one in a moment
+- Each realm is a separate shader, since a phone is ready for one in a moment
   and for all of them together in seconds.
 - The homepage must hold still under `prefers-reduced-motion`.

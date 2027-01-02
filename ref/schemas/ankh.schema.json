@@ -3154,7 +3154,7 @@
               "url": "../../spec/10-policy.md#1-relay-information"
             }
           },
-          "description": "The `meta` fields of its own, by name.",
+          "description": "The `meta` fields that the relay defines, by name.",
           "externalDocs": {
             "description": "10 §1",
             "url": "../../spec/10-policy.md#1-relay-information"
@@ -3393,7 +3393,7 @@
       ],
       "additionalProperties": {
         "type": "object",
-        "description": "Something else the relay does, by its name, with settings of its own.",
+        "description": "Something else the relay does, by its name, with its settings.",
         "externalDocs": {
           "description": "10 §1",
           "url": "../../spec/10-policy.md#1-relay-information"

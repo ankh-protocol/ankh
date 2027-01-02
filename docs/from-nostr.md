@@ -347,7 +347,7 @@ nothing on Ankh.
 | NIP-59 rumor | the record a wrap carries, signed: not deniable ([Wrap](../kinds/wrap.md)) |
 | NIP-17: a gift wrap for each message and reader | one `wrap` for each reader starts a [Room](../kinds/room.md), and carries its secret. Each message is then one [Room record](../kinds/room-record.md), whoever reads it |
 | NIP-17: a chat is named by the people in it, and others are another chat | the same: a room's slot is made from its `members` ([rationale](rationale.md#the-people-are-the-conversation)) |
-| NIP-17's `subject`, changed by anyone | `name`, changed by a room of one's own with the same people ([Changing it](../kinds/room.md#changing-it)) |
+| NIP-17's `subject`, changed by anyone | `name`, changed by any member, who publishes a room with the same people ([Changing it](../kinds/room.md#changing-it)) |
 | NIP-17 kind 14 | `message` ([Message](../kinds/message.md)), which can be edited, deleted and reacted to |
 | NIP-17 kind 15 | a `message` with `media`, its text and files together, each with a `secret` ([06 §3](../spec/06-encryption.md#3-encrypted-files)): `file-type` as `type`, `x` as a `cid`. `encryption-algorithm`, `decryption-key` and `decryption-nonce` are all in `secret`; `ox` is dropped. Files are encrypted in chunks, not whole by AES-GCM, so a bridge decrypts and encrypts them again. Posts can have them too |
 | `p` tag on a wrap | `to` |

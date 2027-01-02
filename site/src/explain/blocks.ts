@@ -290,7 +290,7 @@ export function rehypeExamples({ root }: { root: string }) {
   };
 }
 
-/** What has colors of its own, or isn't in the text: links, headings, a title's band, blocks and the Rosetta Stone. */
+/** What has different colors, or isn't in the text: links, headings, a title's band, blocks and the Rosetta Stone. */
 const APART = /^(a|h[1-6]|header|pre)$/;
 
 /**

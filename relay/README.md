@@ -55,7 +55,7 @@ the whole query string, honors `Vary: Accept`, and doesn't buffer
 **By default it asks 8 bits of work** of every record and auth record. That's some
 256 hashes, which cost nobody anything, and is there so that every client can do work
 ([02 §7](../spec/02-records.md#7-proof-of-work)) before a relay needs it to. A
-client that does none has all of its requests refused. Give rules of your own in `publish` with the `work` they ask, as
+client that does none has all of its requests refused. Give other rules in `publish` with the `work` they ask, as
 they're in place of these; `"auth": { "work": { "hashwx": 0 } }` asks none of requests.
 
 ### Files
@@ -148,7 +148,7 @@ relay.example.com {
 ```
 
 The Nostr relay's NIP-11 document should have `"ankh": {}`. If it can't add that, have the
-proxy answer with a file of your own, before `handle @nostr`:
+proxy answer with a file you write, before `handle @nostr`:
 
 ```caddyfile
 	@nip11 {
@@ -215,7 +215,7 @@ proxy answer with a file of your own, before `handle @nostr`:
   saved every ten minutes and as the relay stops. After five failures in a row, a home's authors are
   followed at another. Copies are in a table that says so, and swept hourly.
 - **Scheduled records** ([07 §7](../spec/07-relays.md#7-scheduled-records),
-  [`src/schedule.ts`](src/schedule.ts)) are in a table of their own, which
+  [`src/schedule.ts`](src/schedule.ts)) are in a separate table, which
   queries never read. A timer is set for the next one due, and what came due
   while the relay was off is published as it starts.
 - **Push notifications** ([`src/push.ts`](src/push.ts)): registrations are in
@@ -223,12 +223,12 @@ proxy answer with a file of your own, before `handle @nostr`:
   that arrives is checked against all of them. What waits to be sent, or sent
   again, is only in memory: a relay that stops loses it.
 - **What's deleted or undone** ([04 §5.2](../spec/04-versions.md#52-what-can-come-back)) moves
-  from the tables that queries read to one of its own, for 30 days. Deletions are what
+  from the tables that queries read to a separate one, for 30 days. Deletions are what
   refuses it, so one that is undone needs nothing else changed. Undoing what a stolen key
   did ([01 §8.1](../spec/01-keys.md#81-undoing-what-a-stolen-key-did)) goes a hundred records at
   a time, answering others in between, and on where it was after a restart. A `since` that
   was set can be changed again after a minute. Every replaced version is kept, however short it was current.
-- **Files** ([`src/files.ts`](src/files.ts)) are in a folder, with a database of their own
+- **Files** ([`src/files.ts`](src/files.ts)) are in a folder, with a separate database
   for who keeps what. An upload is hashed as it's written to `new/` there, and moves to its
   place, named by its CID, only once that's right. Its media type is
   what its first bytes show

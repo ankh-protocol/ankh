@@ -208,7 +208,7 @@ bytes ([14 §2.1](../spec/14-signers.md#21-messages)).
   subscribe from one network address.
 - **A pairing URI is a password until used:** whoever answers it first pairs, and
   whoever has it can read what the client asks for. Show it only to the user.
-- **Anyone can send someone a URI of their own**, to be let into that person's
+- **Anyone can send someone a URI they made**, to be let into that person's
   signer or wallet. A service MUST ask its user before it answers one, and SHOULD
   say to go on only if they've just had that app show it.
 - A connection identity proves only that it's the paired side. Anything it

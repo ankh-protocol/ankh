@@ -13,7 +13,7 @@ export const keysSim = () =>
     forms: [['stolen', 'A root key, and a key for each device']],
     says: [
       { when: 'root', words: 'The root key stays somewhere safe.' },
-      { when: 'each', words: 'It gives each device a key of its own.' },
+      { when: 'each', words: 'It gives each device a different key.' },
       { when: 'cancel', words: 'If one is stolen, the root key cancels it.' },
       { when: 'on', words: 'The others go on as before.' },
     ],

@@ -108,6 +108,6 @@ of the same name. Several apps using a kind is what makes it a standard, and not
 ## Kinds by others
 
 Links to kinds that people have made, and to lists of them. Being here says only that a kind exists, and
-not being here says nothing. Anyone may add one, or keep a list of their own.
+not being here says nothing. Anyone may add one, or keep another list.
 
 None yet.

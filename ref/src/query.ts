@@ -102,7 +102,7 @@ const WORK = 'work.';
 /**
  * The `meta` fields this specification defines (02 §4), and their types.
  * Every relay gives them all. `deletes` is an array of strings. A relay may
- * give fields of its own besides (10 §1). A record's work is a field for each
+ * give other fields besides (10 §1). A record's work is a field for each
  * algorithm the relay has (02 §4.5). What forms a record has is for `accept`, not `meta` (02 §4).
  */
 export const CORE_META: Readonly<Record<string, MetaType>> = {

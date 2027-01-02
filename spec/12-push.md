@@ -211,7 +211,7 @@ with `readers`, or an unlisted one, isn't found by `id` alone.
   send them may reach only one, and with any other relay it wants to hear of, such as a room's.
 - **Keeps apart what relays shouldn't tie to the user**, as unlisted records
   ([03 §3.8](03-definitions.md#38-unlisted)) are for. It registers for those as an identity made
-  for the relay ([10 §3](10-policy.md#3-identities-for-one-relay)), with a target of their own:
+  for the relay ([10 §3](10-policy.md#3-identities-for-one-relay)), with a separate target:
   one `url` in two registrations shows that they're of one device.
 - **Leaves out what it wouldn't show**, by its queries, such as the user's own records, as
   browsers and Apple require most pushes to show something.

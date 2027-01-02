@@ -69,7 +69,7 @@ test('only a count is split, into 2 to 256', () => {
   assert.throws(() => s.split({ ...statements, split: 2, limit: 1 }), { code: 'invalid' });
 });
 
-test('comparing finds exactly what the receiver lacks, whatever it has of its own', async () => {
+test('comparing finds exactly what the receiver lacks, whatever else it has', async () => {
   // 40 of them have one time, on the edge of a range.
   const all = Array.from({ length: 260 }, (_, i) => say(i, i >= 100 && i < 140 ? 100_000 : i * 1_000));
   const lacks = all.filter((_, i) => i % 53 === 0 || i === 120 || i === 259);

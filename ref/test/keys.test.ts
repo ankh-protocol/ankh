@@ -60,7 +60,7 @@ test('a signing key goes to an app as text, with encryption keys or without, and
   const revoked = alice.issue(0, { at: 1_000, edits: alice.issue(0), revoked: 'compromised' });
   assert.equal(openAnkhKey(read, [revoked, alice.issue(0)]).keyRecord.id, revoked.id);
 
-  // A limited key has a name of its own, so the text says which of the two it is.
+  // A limited key has a different name, so the text says which of the two it is.
   assert.throws(() => openAnkhKey({ ...read, name: alice.limited(0, allow).id }, [alice.issue(0)]), /^Error: key-missing: /);
   assert.throws(() => openAnkhKey({ ...read, name: alice.signing(1).id }, [alice.issue(1)]), /^Error: invalid: .*secret/);
   assert.throws(() => openAnkhKey({ ...read, signing: new Uint8Array(1281).fill(0x59) }, [alice.issue(0)]), /^Error: invalid: /, 'bytes that are no key');

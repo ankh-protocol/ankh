@@ -123,7 +123,7 @@ export function rehypeCode() {
       const head = code?.data?.head;
       const label = (lang && LANG_LABELS[lang]) ?? '';
       const frame = head || label ? ['code'] : ['code', 'plain'];
-      // What's on a line of its own has its label beside it, not above, if both fit.
+      // What's alone on a line has its label beside it, not above, if both fit.
       const line = toString(node).trim();
       const title = head ? toString(h('div', head.children)) : label;
       if (!line.includes('\n') && line.length + title.length <= LINE) frame.push('one');

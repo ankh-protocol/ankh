@@ -131,7 +131,7 @@ payload that is too short or whose tag fails, and MUST NOT use any of its plaint
 | `ankh/v1/sealed` | a `sealed` field (§2.1) |
 | `ankh/v1/encrypted` | an `encrypted` field (§2.2) |
 
-A kind that seals or derives keys in a way of its own MUST have a context of its own, as
+A kind that seals or derives keys in a way it defines MUST have a unique context, as
 connections and rooms do.
 
 ### 2.1 Sealed fields
@@ -168,7 +168,7 @@ If any step fails, it's `invalid`. Whoever uses `inner` then validates it
 ### 2.2 Encrypted fields
 
 An `encrypted` field ([03 §5.19](03-definitions.md#519-encrypted)) holds a value its record's
-author keeps for themselves, sealed to a current encryption key of their own (§1):
+author keeps for themselves, sealed to a current encryption key of theirs (§1):
 
 ```notation
 seal(ek of author, "ankh/v1/encrypted", aad, UTF-8(C(value)) ‖ padding)
@@ -264,7 +264,7 @@ Each chunk grows by a 16-byte tag, so the encrypted file has
 - SHOULD upload it as `application/octet-stream`, and not tell the server its name, type or
   secret.
 - MUST go by the record's `type`, not the server's, and MUST NOT open a decrypted file as a page
-  of their own origin, where a web client's `blob:` URLs are: it could act as the client.
+  of their origin, where a web client's `blob:` URLs are: it could act as the client.
 
 **Whoever can read the record can open the file.** Kinds whose records are public SHOULD NOT
 have a `secret` ([Media and emoji](../kinds/media.md#in-a-definition)).

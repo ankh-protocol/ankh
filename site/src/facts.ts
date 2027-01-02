@@ -221,7 +221,7 @@ export const FACTS: Record<SignName, Facts> = {
     read: 'Read mu: “water”.',
     facts: [
       'One ripple alone is the sound n. It takes three to be water.',
-      'Our letter M probably began as a ripple like these. Miners in Sinai borrowed Egyptian pictures for the first sounds of their own words, and theirs for water began with m.',
+      'Our letter M probably began as a ripple like these. Miners in Sinai borrowed Egyptian pictures for the first sounds of their words, and theirs for water began with m.',
       'It follows the words for rivers, washing, drinking and thirst.',
     ],
   },
@@ -331,7 +331,7 @@ export const FACTS: Record<SignName, Facts> = {
     read: 'Read nebu: “gold”.',
     facts: [
       'The gods were said to have flesh of gold, bones of silver and hair of lapis lazuli.',
-      'Silver has no sign of its own. It’s “white”, written with this one, and for a long time it was the rarer of the two.',
+      'Silver has no separate sign. It’s “white”, written with this one, and for a long time it was the rarer of the two.',
       'Kings gave collars of gold beads as a reward. Being given one was worth a scene on your tomb’s wall.',
     ],
   },
@@ -376,7 +376,7 @@ export const FACTS: Record<SignName, Facts> = {
     read: 'Often silent: put after words for grain, and for measuring it.',
     facts: [
       'Grain was measured by the heqat, a little under five liters.',
-      'Egypt had no coins of its own until late. The men who cut the royal tombs were paid each month in emmer, for bread, and barley, for beer.',
+      'Egypt minted no coins until late. The men who cut the royal tombs were paid each month in emmer, for bread, and barley, for beer.',
     ],
   },
   U17: {
@@ -489,7 +489,7 @@ export const FACTS: Record<SignName, Facts> = {
     read: 'Often silent: put after words for breaking, dividing and crossing.',
     facts: [
       'By itself it was a number: a quarter.',
-      'Akhenaten had the name of the god Amun chiseled off monuments all over Egypt, even where it was part of his own father’s name, Amenhotep. After he died, much the same was done to his.',
+      'Akhenaten had the name of the god Amun chiseled off monuments all over Egypt, even where it was part of his father’s name, Amenhotep. After he died, much the same was done to his.',
     ],
   },
 };

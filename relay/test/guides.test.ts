@@ -28,7 +28,7 @@ const GUIDES = {
 type Guide = keyof typeof GUIDES;
 
 const blocks = (guide: Guide) => [...GUIDES[guide].matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!);
-/** The code of a guide that's for the package, as one program. Code that goes on from a block has no import of its own. */
+/** The code of a guide that's for the package, as one program. Code that goes on from a block doesn't import it again. */
 const codeOf = (guide: Guide) => {
   const all = blocks(guide);
   return all.slice(all.findIndex((b) => b.includes(`'${NAME}'`))).join('\n');
@@ -43,7 +43,7 @@ symlinkSync(fileURLToPath(new URL('../../ref/src', import.meta.url)), join(insta
 writeFileSync(join(installed, 'package.json'), JSON.stringify({ name: NAME, type: 'module', exports: { '.': './src/index.ts', './*': './src/*.ts' } }));
 writeFileSync(join(app, 'package.json'), '{ "type": "module" }');
 
-/** Runs a guide's code, and gives what it exports, and the names `more` of its own. */
+/** Runs a guide's code, and gives what it exports, and the names in `more` that it declares. */
 async function run<T>(guide: Guide, { more = [], relay }: { more?: string[]; relay?: string } = {}): Promise<T> {
   const file = join(app, `${guide}-run.ts`);
   const code = codeOf(guide);

@@ -309,7 +309,7 @@ ankh-secret:SLEjtR5x4Y0nfsjKoG5_5v1bYyAWQw5NtzwC
 ## 11. A signing key as text
 
 An app is best given no key, but a [signer](14-signers.md) to ask. Where that won't do, it can
-be given a signing key of its own, as text to paste:
+be given a separate signing key, as text to paste:
 
 ```
 ankh-key:bafkreig3y…3ekm?secret=uriZ…&secret=urS…&relay=https://relay.example.com/

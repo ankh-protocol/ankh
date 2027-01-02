@@ -355,7 +355,7 @@ here by how popular one relay thinks posts are:
 - Clients MUST NOT compare or merge records by it across relays.
 - Records that have no value there are left out.
 - A value MAY change while the relay holds the record. One to sort by SHOULD NOT change only
-  because time passes ([rationale](../docs/rationale.md#relays-rank-by-fields-of-their-own)).
+  because time passes ([rationale](../docs/rationale.md#relays-rank-by-fields-they-define)).
 
 ## 5. URIs and references
 
@@ -423,7 +423,7 @@ ankh:did:key:uoCQ1CJy…dKsw?relay=https://relay.example.com/
 - **Parameters** follow `?` as in a URL's query ([URL
   Standard](https://url.spec.whatwg.org/#application/x-www-form-urlencoded)). Of one given more
   than once, the first counts, but for `relay`. Unknown ones are ignored, as is any fragment. A
-  kind may give its links parameters of its own.
+  kind may define more parameters for its links.
 - **`relay`** is a relay's URL ([07 §1.1](07-relays.md#11-relay-urls)), SHOULD be a home of the
   author or person ([13](13-homes.md)), and may be given up to 4 times, the first to try first.
   Clients MUST ignore any that isn't a relay's URL or was given before, and then any after the

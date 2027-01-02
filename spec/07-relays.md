@@ -364,7 +364,7 @@ A relay MAY also be a [Nostr](https://github.com/nostr-protocol/nips) relay, at 
 
 ## 6. Syncing
 
-How a relay, or a client with a copy of its own, gets the records another has. It takes both
+How a relay, or a client with a copy, gets the records another has. It takes both
 ways to miss nothing:
 
 | | Finds | Costs |

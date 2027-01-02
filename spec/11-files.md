@@ -230,7 +230,7 @@ unless someone keeps it.
   the relay MUST drop what its author had deleted, unless someone else keeps it.
 - **Deleting a record doesn't delete its files**, and nor does an erasure. A client SHOULD
   delete those that nothing else of the user's names, and before an erasure, all that §5 lists.
-- A relay MAY drop a file, or refuse one, for reasons of its own, such as the law, and at once.
+- A relay MAY drop a file, or refuse one, for any reason, such as the law, and at once.
   It answers `not-found` to readers and `blocked` to uploaders.
 
 ## 7. What it says of itself

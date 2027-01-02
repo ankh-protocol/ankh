@@ -1,4 +1,4 @@
-// What relays serve of their own answers (07 §1.7, src/described.ts).
+// What relays serve of their answers (07 §1.7, src/described.ts).
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

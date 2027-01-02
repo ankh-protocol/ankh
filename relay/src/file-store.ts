@@ -1,4 +1,4 @@
-// The files a relay has, each in a file of its own named by its CID, and in
+// The files a relay has, each in a separate file named by its CID, and in
 // SQLite who keeps which.
 
 import { randomUUID } from 'node:crypto';

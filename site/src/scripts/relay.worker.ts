@@ -1,4 +1,4 @@
-// Tests a relay (ref/src/relay-tests/), in a worker of its own: it signs a lot, and goes on to clear up when its page is left.
+// Tests a relay (ref/src/relay-tests/), in a separate worker: it signs a lot, and goes on to clear up when its page is left.
 
 import { relayUrlFrom } from '../../../ref/src/address.ts';
 import { testRelay, type TestResult } from '../../../ref/src/relay-tests/index.ts';

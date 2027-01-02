@@ -45,7 +45,7 @@ Rejected: a lattice or curve root.
 
 - A move to a new root that's signed after a break proves nothing, as the forger can sign one
   too. One prepared before can be forged later with an old date.
-- Each device has a signing key of its own, so losing a device costs one key.
+- Each device has a different signing key, so losing a device costs one key.
 
 Rejected: recovery, thresholds, several roots and witnesses. Each adds rules, and things to
 fetch.
@@ -200,7 +200,7 @@ and `meta`** ([02 §2](../spec/02-records.md#2-the-envelope)).
 - Relays refuse members they don't know, rather than store what they can't enforce.
 
 Rejected: an object for whatever apps like to add, hashed or not. Everything would end up there,
-unchecked and unindexed. An app makes a kind of its own.
+unchecked and unindexed. An app makes a new kind.
 
 ### Client and source are members
 
@@ -323,9 +323,9 @@ replace it.
 ([03 §5.13](../spec/03-definitions.md#513-object)).
 
 - A misspelled field is refused, not stored where nobody sees it.
-- Nostr's clients add tags of their own to notes and profiles. Here such a field couldn't be
+- Nostr's clients add tags they made up to notes and profiles. Here such a field couldn't be
   checked or indexed, and everyone would load what every app left there.
-- What an app adds is a kind of its own, beside the record, which has its own permission and
+- What an app adds is a separate kind, beside the record, which has its own permission and
   isn't lost when another app edits.
 
 The cost: a field that catches on needs a new version of the kind ([Kinds over
@@ -388,7 +388,7 @@ The cost: relays take a key whose limits are misspelled, which then signs nothin
 **The current version is the one with the latest `updated`**
 ([04 §1](../spec/04-versions.md#1-addresses-and-versions)). Every store agrees on that, in
 whatever order versions arrive. Most lost edits are avoided by small records: each follow,
-repost and mute is one of its own.
+repost and mute is a separate one.
 
 Rejected: a graph of versions with merges. History had to travel whole, and two merges made a
 new fork.
@@ -468,7 +468,7 @@ Rejected: letting any key do it, with signers that always ask. A thief's signer 
 The costs: a small record sent alone is some 125 bytes bigger. And canonical JSON has to escape
 strings in exactly one way, which many languages' own encoders don't.
 
-Rejected: CBOR, or a layout of our own. And binary only for what's hashed, as everyone would
+Rejected: CBOR, or a layout made for Ankh. And binary only for what's hashed, as everyone would
 then need two exact encodings. How a relay stores records is its own choice.
 
 ### CIDs, in one form
@@ -534,9 +534,9 @@ opened everything.
 
 - People expect to open their old messages. An old key thrown away takes with it all that was
   sealed to it.
-- Each key has a record of its own, so whatever is sealed can name its key even once that's
+- Each key has a separate record, so whatever is sealed can name its key even once that's
   replaced.
-- Each type has a latest of its own, so whoever moves to a new algorithm still hears from older
+- Each type has a separate latest, so whoever moves to a new algorithm still hears from older
   apps.
 
 The cost: a leaked key opens everything ever sealed to it.
@@ -564,7 +564,7 @@ two apps may choose one label.
 
 ### Encrypted files have a secret each
 
-**A file is encrypted under a key of its own, which the record that names it holds**
+**Each file is encrypted under a different key, which the record that names it holds**
 ([06 §3](../spec/06-encryption.md#3-encrypted-files)).
 
 - One copy serves every reader, as each has the record.
@@ -589,7 +589,7 @@ rest is** ([07 §1.2](../spec/07-relays.md#12-endpoints)).
   servers](https://www.rfc-editor.org/rfc/rfc8820#section-2.3), but may have one under
   `/.well-known/`. Clients need the document anyway.
 
-Rejected: a URL for each service, on hosts of their own. Every client would have to ask what
+Rejected: a URL for each service, on separate hosts. Every client would have to ask what
 that means for tokens and trust. And endpoints under `/.well-known/`, which isn't for a site's
 own API.
 
@@ -602,7 +602,7 @@ own API.
 - Browsers and CDNs can cache queries, as each has one URL.
 - A stream sends what's stored and then what's new, so there's no gap between the two.
 
-Rejected: WebSockets, which can't be cached, and need framing and authentication of their own.
+Rejected: WebSockets, which can't be cached, and need framing and authentication defined for them.
 And an endpoint for streams, whose gap every client would have to close.
 
 ### A definition travels with every request
@@ -647,7 +647,7 @@ then** ([07 §7](../spec/07-relays.md#7-scheduled-records)).
 
 The cost: the relay reads it early, and has it signed even if it's canceled.
 
-Rejected: a service with a key of its own, which is one more thing to trust and does what the
+Rejected: a service with another key, which is one more thing to trust and does what the
 relay does.
 
 ## Queries
@@ -704,9 +704,9 @@ The cost: every relay has to do it, and what the client has is sent again. With 
 profiles kept, going without is faster. It has yet to be tried in a real
 client.
 
-### Relays rank by fields of their own
+### Relays rank by fields they define
 
-**A relay can say of a `meta` field of its own that queries may sort by it**
+**A relay can say of a `meta` field it defines that queries may sort by it**
 ([02 §4.8](../spec/02-records.md#48-a-relays-own)).
 
 - What's popular takes knowing who reacted to what, and whom to believe. Any one formula would
@@ -715,7 +715,7 @@ client.
 - One that favors the new needn't change as time passes: `log2(score) + published ÷ day` gives
   the same order as a score that halves every day. So pages don't move by themselves.
 
-Rejected: an endpoint for feeds, which would need filters, pages and includes of its own.
+Rejected: an endpoint for feeds, which would need filters, pages and includes too.
 
 ### A count is one relay's
 
@@ -740,11 +740,11 @@ lacks where they differ** ([08 §11.1](../spec/08-queries.md#111-splitting-by-ti
 - Following by `meta.seq` can't find what was missed before.
 - What relays lack is mostly recent, so by time it's in one place. To find 100 records of 10,000
   took 44 KB, and 353 KB with buckets by hash.
-- Each step is a query of its own, so a relay keeps nothing for whoever asks.
+- Each step is a separate query, so a relay keeps nothing for whoever asks.
 - Fingerprints are made of pieces that end where an id says so. A new record changes one piece,
   so a relay that keeps them splits a million records in 0.02 s.
 
-Rejected: NIP-77's Negentropy, which is the same idea in a binary message of its own. And a sum
+Rejected: NIP-77's Negentropy, which is the same idea in a special binary message. And a sum
 of the ids' hashes, as whoever chooses ids can make others with the same sum.
 
 ### Readers, and unlisted records
@@ -938,12 +938,12 @@ send the record to any URL, as whoever answers there reads it.
 ([11 §1](../spec/11-files.md#1-relays-that-store-files)).
 
 - A server for files needs all that a relay has but queries: tokens, key records, challenges,
-  errors. With a name of its own, each would be defined twice.
+  errors. With a separate name, each would be defined twice.
 - It isn't required, as files take a thousand times the disk and bandwidth, and bring other law.
 - One for files alone refuses queries. With an empty answer, a reader would think that someone
   never posted.
 
-### Files of its own, and not Blossom's
+### Ankh's files, and not Blossom's
 
 **A small HTTP API puts files at `/files/<cid>`** ([11](../spec/11-files.md)).
 [Blossom](https://github.com/hzrd149/blossom) has the right idea, files by their hashes on

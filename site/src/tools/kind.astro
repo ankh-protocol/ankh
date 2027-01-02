@@ -49,7 +49,7 @@ const EXAMPLE = {
         if (k.error) tell(verdict, 'invalid', 'Not a definition yet.', k.error.replace(/^invalid: /, ''));
         else {
           const indexes = k.indexes!.length ? ` Relays index ${k.indexes!.join(', ')}.` : ' Relays index nothing in it.';
-          tell(verdict, 'valid', k.known ? `This is ${k.known}.` : 'A new kind.', (k.known ? 'It’s one of Ankh’s own.' : 'Nobody has to approve it.') + indexes);
+          tell(verdict, 'valid', k.known ? `This is ${k.known}.` : 'A new kind.', (k.known ? 'Ankh defines it.' : 'Nobody has to approve it.') + indexes);
         }
       } catch (e) {
         if (mine !== latest) return;

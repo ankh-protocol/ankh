@@ -4,7 +4,7 @@
 // one in another, without end. Each is painted by a function of a point (0 in the
 // middle of the door, about 1.5 at the edge of the page, y upwards) and the time.
 // The light is always in the middle, what's far is lost in haze, and nothing has
-// an outline. scripts/ankh.ts draws this on a picture of its own, and lights the
+// an outline. scripts/ankh.ts draws this on a separate picture, and lights the
 // page by it.
 
 import { FORM } from '../art/ankh';

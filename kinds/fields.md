@@ -148,8 +148,8 @@ identity is. Each account has one form, so equal people are equal strings:
 | Elsewhere | its profile's URL |
 
 - What answers something, or is about it (`parent`, `subject`), SHOULD name its
-  author in `mentions`, if its kind has them, so they are told: a URI's author isn't a value of its
-  own.
+  author in `mentions`, if its kind has them, so they are told: a URI's author isn't a separate
+  value.
 - **Clients also publish a record to the homes** of the Ankh identities it
   mentions ([13 §3](../spec/13-homes.md#3-publishing)), so it's found where they're read.
 - Mentions are their author's claim. See [Notifications](../docs/feeds.md#notifications).
@@ -162,7 +162,7 @@ that order: `en`, `pt-BR`, `zh-Hant-TW`, `es-419`. Each is in its usual case
 equal tags are equal strings: a language is lowercase, a script capitalized, a
 region uppercase, and a variant lowercase. `pt-br` makes a record invalid.
 
-A language with a tag of its own has that: `yue`, not `zh-yue`. Extensions and
+A language with a separate tag has that: `yue`, not `zh-yue`. Extensions and
 private tags, such as `en-u-ca-buddhist`, aren't allowed.
 
 ## Facets
@@ -230,7 +230,7 @@ that breaks them is valid.
 ## Labels
 
 `labels` are lowercase words with hyphens. Each is what the author says of
-their own record, and not what others say of it.
+their record, and not what others say of it.
 
 | Label | Means | Clients SHOULD |
 | --- | --- | --- |

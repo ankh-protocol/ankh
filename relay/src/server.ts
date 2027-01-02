@@ -741,7 +741,7 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
     return pathname.startsWith(`${c.path}/`) ? pathname.slice(c.path.length) : undefined;
   }
 
-  // An upload may take hours, so Node's limit on a whole request is off, and all others have one of their own.
+  // An upload may take hours, so Node's limit on a whole request is off, and all others have a separate one.
   const server = createServer({ requireHostHeader: false, requestTimeout: 0, headersTimeout: 60_000 }, (req, res) => {
     const transfer = isFilesPath(pathOf(req) ?? '');
     // A connection may have been used for the other before.

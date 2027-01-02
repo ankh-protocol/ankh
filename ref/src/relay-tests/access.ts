@@ -266,7 +266,7 @@ function storesFiles(t: Tester): void {
   if (f.types && !f.types.some((x) => ['image/*', 'image/png'].includes(x))) throw new Skip('The relay takes no pictures, which is what this is tested with.');
 }
 
-/** A picture of its own: what a PNG begins with, and something nobody else has. */
+/** A unique picture: what a PNG begins with, and something nobody else has. */
 const picture = () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, ...utf8(random())]);
 const PNG = { 'Content-Type': 'image/png' };
 

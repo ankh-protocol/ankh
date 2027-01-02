@@ -102,7 +102,7 @@ async function measure(name: string, theirs: AnkhRecord[], ours: AnkhRecord[], h
   ];
 }
 
-console.log(`${SHARED} records in both, ${RECENT} of them since the last pull. Each store also has as many of its own as the other lacks.`);
+console.log(`${SHARED} records in both, ${RECENT} of them since the last pull. Each store also has as many again that the other lacks.`);
 console.table([
   ...(await measure('nothing missed', [], [])),
   ...(await measure('1 missed since', many(1, recent), many(1, recent))),

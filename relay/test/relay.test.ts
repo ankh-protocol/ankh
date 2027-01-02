@@ -32,7 +32,7 @@ async function freePort(): Promise<number> {
   });
 }
 
-/** A relay on a free port, with a database of its own unless given one, holding the people's keys. It asks no work, unlike one by default. */
+/** A relay on a free port, with a new database unless given one, holding the people's keys. It asks no work, unlike one by default. */
 async function start(o: { database?: string; people?: TestIdentity[]; config?: Parameters<typeof createRelay>[0] } = {}) {
   const port = await freePort();
   const url = `http://127.0.0.1:${port}/`;
@@ -104,7 +104,7 @@ test('the information document, CORS, preflights, and endpoints that aren\'t the
     assert.equal(pre.headers.get('access-control-allow-headers'), '*, Authorization');
     assert.equal(pre.headers.get('access-control-allow-methods'), '*');
     assert.equal((await r.call('/nothing')).status, 404);
-    // A subscription is a query asked for as a stream, with no endpoint of its own (08 §10).
+    // A subscription is a query asked for as a stream, with no separate endpoint (08 §10).
     assert.equal((await r.call(queryTarget('/subscribe', { where: {} }))).status, 404);
     const wrong = await r.call('/records');
     assert.equal(wrong.status, 405);
@@ -270,7 +270,7 @@ test('a definition comes with every record, and they are served at /files/, cach
     assert.equal((await r.call(`/ipfs/${kind}`)).status, 404);
     assert.equal((await r.call(`/files/${kind}`, { method: 'POST' })).status, 405);
 
-    // A request's definition has a limit of its own.
+    // A request's definition has a separate limit.
     const long: Definition = { name: 'long', body: { type: 'object', fields: { word: { type: 'string', values: Array.from({ length: 7_000 }, (_, i) => `word-${i}`) } } } };
     const large = await r.send({ record: record(kim, { kind: kindOf(long), body: { word: 'word-1' } }), definition: long });
     assert.deepEqual([large.status, large.body.error.code], [413, 'too-large']);

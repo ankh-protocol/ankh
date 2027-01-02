@@ -70,7 +70,7 @@ In short:
 
 - **Several things that belong together go in one record**, as the
   tracks of an album would: it comes whole, in its order, with one signature.
-  Each has a record of its own only if they're many without end, or change all the time from several devices, as with a [Follow](../kinds/follow.md).
+  Each has a separate record only if they're many without end, or change all the time from several devices, as with a [Follow](../kinds/follow.md).
 
 | Pattern | Slot | Examples |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ hashes, slugs, foreign IDs. Never for human text.
   what replaced it, and read both with `{"kind": {"$in": [<old>, <new>]}}`.
 - **A record has only the fields its kind names**
   ([03 §5.13](../spec/03-definitions.md#513-object)). An app with more to say makes
-  a kind of its own, and leaves the other as it is: a theme for a profile is a record
+  a new kind, and leaves the other as it is: a theme for a profile is a record
   by the same author, and what's about a post has the post's URI in `subject`. It's
   checked and indexed, and no other app can lose it by editing the profile.
 - **Clients that edit a record MUST keep the fields they don't use.**
@@ -114,7 +114,7 @@ hashes, slugs, foreign IDs. Never for human text.
 ## Private data
 
 What an app keeps for its user alone (settings, drafts, notes) goes in a
-kind of its own, in an `encrypted` field
+separate kind, in an `encrypted` field
 ([03 §5.19](../spec/03-definitions.md#519-encrypted)):
 
 - **The kind is what people allow apps to decrypt**

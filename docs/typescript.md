@@ -133,8 +133,8 @@ async function post(content: string): Promise<AnkhRecord> {
 await post('Hello from TypeScript')
 ```
 
-- **Publish to each of the user's homes**, and not to one relay as here. They're in a record of
-  their own ([13 §3](../spec/13-homes.md#3-publishing)).
+- **Publish to each of the user's homes**, and not to one relay as here. They're in a separate
+  record ([13 §3](../spec/13-homes.md#3-publishing)).
 - **To edit a post**, sign another with the same `slot` and `published`, and a later `updated`
   ([04 §1](../spec/04-versions.md#1-addresses-and-versions)).
 - **A `RelayError` has the relay's `code`**, such as `rate-limited`, and `retryAfter` in seconds if

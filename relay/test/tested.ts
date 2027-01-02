@@ -1,4 +1,4 @@
-// Runs the tests of any relay (../../ref/src/relay-tests/) on one of its own.
+// Runs the tests of any relay (../../ref/src/relay-tests/) on one started for them.
 
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
@@ -13,7 +13,7 @@ import { createRelay } from '../src/server.ts';
 export const titleOf = (r: TestResult) => RELAY_TESTS[r.group]!.tests[r.test]![1];
 export const told = (results: TestResult[], ...states: string[]) => results.filter((r) => states.includes(r.state)).map((r) => `${titleOf(r)}: ${r.why}`);
 
-/** Runs the tests on a relay of its own, whose clock they can set forward. */
+/** Runs the tests on a new relay, whose clock they can set forward. */
 export async function run(config: Parameters<typeof createRelay>[0] = {}, o: TestRelayOptions = {}): Promise<{ results: TestResult[]; tester: Tester; left: number }> {
   const dir = mkdtempSync(join(tmpdir(), 'ankh-relay-tests-'));
   const port = await new Promise<number>((done) => {

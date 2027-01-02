@@ -11,7 +11,7 @@ interface File {
   host?: string;
   port?: number;
   secret?: string;
-  /** Each app is a platform of its own: `keyFile` has the .p8. */
+  /** Each app is a separate platform: `keyFile` has the .p8. */
   apns?: Record<string, Omit<ApnsConfig, 'key'> & { keyFile: string }>;
   /** `accountFile` has the service account's JSON. */
   fcm?: Record<string, Omit<FcmConfig, 'account'> & { accountFile: string }>;

@@ -263,10 +263,10 @@ export function decryptMessage(
 | React, or anything else | a record of a kind [made for rooms](../kinds/room.md#kinds-for-rooms). None is defined here |
 | Edit | a new version, with the same `slot` and `published` |
 | Delete | a version with `state` `deleted` and no text |
-| Send a picture or a file | a `message` with `media`, each file encrypted under a secret of its own ([06 §3](../spec/06-encryption.md#3-encrypted-files)) |
+| Send a picture or a file | a `message` with `media`, each file encrypted under a different secret ([06 §3](../spec/06-encryption.md#3-encrypted-files)) |
 | Have it disappear | a `message` with `expires` |
 
-Each goes in a room record of its own, at the current room's locator, even if the
+Each goes in a separate room record, at the current room's locator, even if the
 message it's about was in an older one.
 
 **Never publish a [deletion](../spec/04-versions.md#5-deletion) of a message.**
@@ -285,7 +285,7 @@ together.
 ```
 
 **For messages**, with each of the rooms' relays, as an identity made for the
-relay, and with a push target of its own:
+relay, and with a separate push target:
 
 ```json push-queries
 { "rooms": { "where": { "kind": "<room-record>", "body.locator": { "$in": ["Zk1x…", "p0Qa…"] } } } }

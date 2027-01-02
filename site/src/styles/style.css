@@ -21,7 +21,7 @@
   --accent-soft: light-dark(#efe6fa, rgba(255, 203, 102, 0.13));
   /* The homepage's gold, as metal: for the signs, and what's chosen. */
   --metal: linear-gradient(170deg, #fff1c4, #ffcb66 30%, #d9931a 62%, #a5650f);
-  /* Text: each thing in it has a color of its own, the same in prose, tables and examples. */
+  /* Text: each thing in it has a different color, the same in prose, tables and examples. */
   --heading: light-dark(#4a1d8a, #ffcb66);
   --strong: light-dark(#a33d0c, #ff9f73);
   --em: light-dark(#7a5000, #f0d28a);

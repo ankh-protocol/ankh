@@ -63,7 +63,7 @@ that takes every record, from anyone, for free.
 - **A relay that anyone may read SHOULD NOT set `read`**, as it ties all that people read there
   to one identity.
 - Clients MUST ignore members they don't know, at any depth.
-- **Anything else a relay does is a member of its own**, an object of its settings, which may be
+- **Anything else a relay does is a separate member**, an object of its settings, which may be
   `{}`: `files` ([11 §7](11-files.md#7-what-it-says-of-itself)), `follows`
   ([13 §4.1](13-homes.md#41-what-a-home-gets-for-its-users)) and `nostr`
   ([07 §5.2](07-relays.md#52-relays-that-are-on-nostr-too)). A later document gives it a name

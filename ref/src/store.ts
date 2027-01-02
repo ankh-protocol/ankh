@@ -280,7 +280,7 @@ export class Store {
   readonly backend: Backend;
   readonly maxRead: { page: number; set: number };
   private readonly rollback: { batch: number; every: number };
-  /** The `meta` fields the store gives (02 §4, 10 §1): every core one, and those of its own. */
+  /** The `meta` fields the store gives (02 §4, 10 §1): every core one, and those it defines. */
   readonly meta: MetaFields;
   private readonly own: Readonly<Record<string, OwnField>>;
   /** What the store supports (10 §1), as a query's `accept` names it: what this version defines, and nothing else. */
@@ -1089,7 +1089,7 @@ export class Store {
    * prepared query matched, and doesn't match another version of now (08 §10).
    */
   departedFrom(r: Read): string[] {
-    // It goes by the filter alone, as a relay may have dropped what it told of a deleted record by a field of its own.
+    // It goes by the filter alone, as a relay may have dropped what it told of a deleted record by a field it defines.
     const was = isOwnMeta(r.sort) ? { ...r, sort: 'published' } : r;
     return this.departed.filter(({ record: e, current, deleted }) => {
       if (r.versions === 'all' ? !deleted : !current) return false;

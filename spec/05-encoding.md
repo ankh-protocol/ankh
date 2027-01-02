@@ -115,7 +115,7 @@ uoCQ1CJyemdIo1SAUDfgirxhzxZEHkO2T_yfeV6pYECdKsw
 ### 5.1 Private keys
 
 A private key that is moved, as in an `ankh-key:`
-([01 §11](01-keys.md#11-a-signing-key-as-text)), has the same form, with a type of its own:
+([01 §11](01-keys.md#11-a-signing-key-as-text)), has the same form, with a different type:
 
 | Key | Multicodec | Varint | Holds | Length | Starts |
 | --- | --- | --- | --- | --- | --- |

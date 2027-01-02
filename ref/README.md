@@ -34,7 +34,7 @@ for (const post of await newestPosts('https://relay.ditto.pub/')) console.log(po
 ```
 
 **[Build with TypeScript](https://ankh.social/guides/typescript/)** goes on from there: connect to the
-user's signer, publish a post, show new ones as they come, and make a kind of your own.
+user's signer, publish a post, show new ones as they come, and make a new kind.
 
 Other guides have code for it too: [signing in to a website](https://ankh.social/guides/sign-in/),
 [feeds](https://ankh.social/guides/feeds/), [direct messages](https://ankh.social/guides/messages/)

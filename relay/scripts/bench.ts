@@ -227,8 +227,8 @@ arrive('of an author each', (i) => ({ where: { kind: KIND.statement, author: aut
 arrive('of 300 authors each', (i) => ({ where: { kind: KIND.statement, author: { $in: some(i) } } }), (i) => statementBy(authors[i]!));
 arrive('each the feed of the same 300 follows', () => feed(me), (i) => statementBy(authors[i * 7]!));
 arrive('each the feed of the same 300 follows, which each record adds to', () => feed(me), (i) => followBy(me, authors[1_999 - i]!));
-arrive('each a feed of its own, a follow by one of them', (i) => feed(authors[i]!), (i) => followBy(authors[i]!, authors[1_900 - i]!));
-arrive('each a feed of its own, a follow by someone else', (i) => feed(authors[i]!), (i) => followBy(authors[1_500 + i]!, me));
+arrive('each a different feed, a follow by one of them', (i) => feed(authors[i]!), (i) => followBy(authors[i]!, authors[1_900 - i]!));
+arrive('each a different feed, a follow by someone else', (i) => feed(authors[i]!), (i) => followBy(authors[1_500 + i]!, me));
 
 // Undoing what a stolen key did (01 §8.1): it deleted 50,000 posts, edited a page 10,000 times, and posted 40,000 times.
 const victim = makeIdentity('bench/victim');

@@ -27,7 +27,7 @@ const { title, description = DESCRIPTION, look } = Astro.props;
 const path = Astro.url.pathname.replace(/\/?$/, '/');
 const here = sectionOf(path);
 
-// What an app shows for a link to the page. What isn't a page of its own, as 404.html isn't, is shown as the site.
+// What an app shows for a link to the page. What isn't a separate page, as 404.html isn't, is shown as the site.
 const own = here ? path : '/';
 const name = title && here ? chapter(title)[1] : undefined;
 const shared = {

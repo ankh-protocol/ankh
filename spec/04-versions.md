@@ -180,6 +180,6 @@ record MUST keep it for 30 days after that, and SHOULD then drop it.
 - It's dropped sooner if it expires, if an erasure reaches it, or if the relay must, such as by
   law.
 - It comes back as it was, once nothing deletes it and its key's `since` doesn't undo it, and in
-  no other way. To undo a deletion of one's own, publish the record anew.
+  no other way. To undo a deletion one made, publish the record anew.
 - Clients SHOULD say, when someone deletes something, that relays may have it for 30 days more,
   and that others may have copies.

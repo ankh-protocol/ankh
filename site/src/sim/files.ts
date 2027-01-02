@@ -13,7 +13,7 @@ const photo = (name: string, when = '', more = '') => `<div class="files-photo $
 export const filesSim = () =>
   story({
     name: 'files',
-    seen: 'Heidi’s phone uploads a photo to a relay, which keeps it by its hash, a pattern of its own. Then Ivy’s phone asks the relay for what has that hash, and gets the photo. Its hash is the right one, so it’s ticked.',
+    seen: 'Heidi’s phone uploads a photo to a relay, which keeps it by its hash, a unique pattern. Then Ivy’s phone asks the relay for what has that hash, and gets the photo. Its hash is the right one, so it’s ticked.',
     forms: [
       ['send', 'A photo goes to a relay'],
       ['read', 'Another phone gets it by its hash'],

@@ -51,7 +51,7 @@ Someone on the fediverse, whose URI looks like any web page's:
   follow needn't: the old homes say where they went.
 - **It's public.** A topic, which has no URI, or someone followed in private is for another
   kind ([Private data](../docs/design.md#private-data)).
-- What else an app keeps of someone followed, such as a name of one's own for
+- What else an app keeps of someone followed, such as a private name for
   them, or whether to show their reposts, is
   [Private data](../docs/design.md#private-data).
 

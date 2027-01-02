@@ -1,5 +1,5 @@
 // 14 §3.5 and §6.3: secrets from an identity's derivation key, for its apps and
-// its Nostr key, and the seeds of its own keys (01 §10). Each use has a label of its own, so none can ask for another's.
+// its Nostr key, and the seeds of its keys (01 §10). Each use has a different label, so none can ask for another's.
 
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';

@@ -1,4 +1,4 @@
-// 06 §3: encrypted files, each under a secret of its own that the record naming the file holds (kinds/media.md).
+// 06 §3: encrypted files, each under a different secret that the record naming the file holds (kinds/media.md).
 
 import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { randomBytes } from '@noble/hashes/utils.js';

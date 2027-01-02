@@ -1,6 +1,6 @@
 ---
 // The apps that use the account in use, however they do: over a connection, for
-// which this site is their signer (14 §5.5), or with a key of their own (01 §11).
+// which this site is their signer (14 §5.5), or with a key made for them (01 §11).
 // scripts/accounts/apps.ts connects them, and asks.ts asks the user what those
 // with a connection want.
 ---
@@ -81,7 +81,7 @@
             (b) => during(b, 'Disconnecting…', () => ref('endHost', h.id)),
           );
         }),
-        ...keys.map((k) => row(k.label, ['Has a key of its own', k.reads ? 'can read your private messages' : undefined, `until ${day(k.keyRecord.body.until)}`], () => disconnect(current, k))),
+        ...keys.map((k) => row(k.label, ['Has a separate key', k.reads ? 'can read your private messages' : undefined, `until ${day(k.keyRecord.body.until)}`], () => disconnect(current, k))),
       );
     };
     const update = () =>

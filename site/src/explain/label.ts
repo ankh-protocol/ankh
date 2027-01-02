@@ -39,7 +39,7 @@ const TONES: Record<string, Tone> = {
   info: 'answer',
 };
 
-/** Forms that are languages of their own: what to call each, and the schema that says what it is, or else what it is. */
+/** Forms that are separate languages: what to call each, and the schema that says what it is, or else what it is. */
 export const FORMS: Record<string, { name: string; tone: Tone; schema?: string; words?: string; at?: string }> = {
   identity: { name: 'Identity', tone: 'name', schema: 'identity' },
   uri: { name: 'Record URI', tone: 'name', schema: 'uri' },

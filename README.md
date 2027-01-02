@@ -71,7 +71,7 @@ Ankh exists because we don't think any of the "decentralized" protocols have nai
 
 - **Your account is a key that issues other keys, and does little else.** The root key
   ([SLH-DSA](spec/05-encoding.md#4-algorithms), the standard form of SPHINCS+)
-  is kept offline and never changes. Each device gets a signing key of its own,
+  is kept offline and never changes. Each device gets a different signing key,
   so a stolen phone costs a key, not the account
   ([01](spec/01-keys.md)).
 - **Records are signed JSON.** A post, a profile, a reaction: each is a record
@@ -120,7 +120,7 @@ Everything is Markdown, and reads well right here. Start with the
 
 ### Kinds
 
-What social apps are made of, each defined on a page of its own in
+What social apps are made of, each defined on a separate page in
 [`kinds/`](kinds/README.md):
 [signing key](kinds/signing-key.md) ·
 [homes](kinds/homes.md) ·
@@ -148,7 +148,7 @@ What social apps are made of, each defined on a page of its own in
 | [Direct messages](docs/messages.md) | Private conversations in an app, from finding them to sending |
 | [Sign in with Ankh](docs/sign-in.md) | Letting people in to a website with no password |
 | [Syncing](docs/syncing.md) | Keeping a copy in step, on a device or another relay |
-| [Designing a kind](docs/design.md) | How to make a kind of your own that works with others |
+| [Designing a kind](docs/design.md) | How to make a kind that works with others |
 | [Rationale](docs/rationale.md) | Why each choice was made, and what was rejected |
 | [Index](docs/index.md) | Where each member of a record or definition, operator, error and limit is defined |
 

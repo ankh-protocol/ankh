@@ -51,7 +51,7 @@ Each of `reactions` is either:
   whole. The same picture from elsewhere has the same `cid` only if its bytes
   are the same.
 
-These are public. Reactions to private messages take a kind of their own
+These are public. Reactions to private messages take a separate kind
 ([Kinds for rooms](room.md#kinds-for-rooms)).
 
 ## Reading

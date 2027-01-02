@@ -88,7 +88,7 @@ export interface Moment {
   /** How much of the passage's picture there is. */
   through: number;
 }
-/** Something that WebGL draws, on a canvas of its own. */
+/** Something that WebGL draws, on a separate canvas. */
 export interface Cast {
   gl: WebGL2RenderingContext;
   canvas: HTMLCanvasElement;

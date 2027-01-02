@@ -668,7 +668,7 @@ function keyVectors() {
   // A key of a type this version doesn't support, ML-DSA-44, issued all the same (01 §4): what it signs is unsupported.
   const mldsaKeyRecord = createKeyRecord({ root: heidi.root, key: MLDSA_KEY, updated: at(3_500) });
   const mldsa = { key: MLDSA_KEY, sign: () => b64u.encode(new Uint8Array(2420)) };
-  // An app and a signer, each with a connection identity of its own for one connection (kinds/connection-message.md#connection-identities).
+  // An app and a signer, each with a different connection identity for one connection (kinds/connection-message.md#connection-identities).
   const app = makeIdentity('vector/app');
   const appKey = app.issue(0, { at: 700_000 });
   const signer = makeIdentity('vector/signer');
@@ -774,7 +774,7 @@ function keyVectors() {
   };
   const unknownKind: Definition = { name: 'riddle', body: { type: 'object', fields: { question: { type: 'string' } } } };
 
-  // Two versions of a program of Heidi's, which has a profile of its own.
+  // Two versions of a program of Heidi's, which has a separate profile.
   const lantern = formatAddress(id, K.profile, '');
   const FLATPAK = 'application/vnd.flatpak';
   const buildBody = (version: string): Body => ({

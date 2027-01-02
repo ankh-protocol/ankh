@@ -1,7 +1,7 @@
 // 07 §7: scheduled records, which the relay holds until their time comes, and
 // then publishes.
 //
-// They're kept in the database, in a table of their own, so that nothing that
+// They're kept in the database, in a separate table, so that nothing that
 // reads records can find them. The rules are the store's (ref/src/store.ts):
 // `hold` says what may be scheduled, and `release` publishes it.
 

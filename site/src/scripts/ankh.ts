@@ -1,6 +1,6 @@
 // The homepage's ankh: one piece of polished gold, turning a little, before a
 // glory of light. Its loop is a door, and the realms that come out of it are in
-// scripts/realms.ts, drawn first on a picture of their own; the ankh is over it,
+// scripts/realms.ts, drawn first on a separate picture; the ankh is over it,
 // and has it in its gold. It begins in the dark, with a spark in the loop that the
 // light breaks out of. As the page is
 // scrolled a city comes out of the loop as well, and stays, and the ankh goes to
