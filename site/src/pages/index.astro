@@ -23,6 +23,10 @@ import arms from '../art/plates/arms.webp';
 import stem from '../art/plates/stem.webp';
 import ra from '../art/plates/ra.webp';
 import anubis from '../art/plates/anubis.webp';
+import raSmall from '../art/plates/ra-small.webp';
+import anubisSmall from '../art/plates/anubis-small.webp';
+import sphinxSmall from '../art/plates/sphinx-small.webp';
+import turningSmall from '../art/plates/turning-small.webp';
 import turning from '../art/plates/turning.webp';
 import sphinx from '../art/plates/sphinx.webp';
 import passage from '../art/plates/passage.webp';
@@ -40,6 +44,7 @@ const KEYS = [
   {
     side: 'right',
     jewel: sphinx,
+    small: sphinxSmall,
     title: 'The root key is your account.',
     text: 'You keep it offline. All it does is say which other keys are yours.',
     size: '32 bytes',
@@ -48,6 +53,7 @@ const KEYS = [
   {
     side: 'left',
     jewel: ra,
+    small: raSmall,
     title: 'Each device has its own key.',
     text: 'It signs what you post from there. If the device is stolen, you cancel its key and carry on with the same account.',
     size: '666 bytes',
@@ -56,6 +62,7 @@ const KEYS = [
   {
     side: 'right',
     jewel: anubis,
+    small: anubisSmall,
     title: 'A third key opens your messages.',
     text: 'Only this key can read what people send you, and it can’t sign posts.',
     size: '1,568 bytes',
@@ -69,7 +76,7 @@ const KEYS = [
     <div class="stage" aria-hidden="true">
       <div class="back">
         <picture>
-          <source media="(max-aspect-ratio: 21/40)" srcset={heroTall.src} />
+          <source media="(max-aspect-ratio: 13/20)" srcset={heroTall.src} />
           <source media="(min-aspect-ratio: 29/20)" srcset={heroWide.src} />
           <img src={hero.src} alt="" loading="lazy" />
         </picture>
@@ -82,11 +89,12 @@ const KEYS = [
       <div class="deep"><i></i><i></i><i></i></div>
       <img class="glory" src={glory.src} alt="" loading="lazy" />
       <i class="star"></i><i class="blast"></i><i class="blast"></i><i class="blast"></i>
+      <canvas class="glow"></canvas>
       <img class="piece loop" src={loop.src} alt="" loading="lazy" />
       <img class="piece stem" src={stem.src} alt="" loading="lazy" />
       <img class="piece arms" src={arms.src} alt="" loading="lazy" />
-      {KEYS.map((k) => <img class="jewel-of" src={k.jewel.src} alt="" loading="lazy" />)}
-      <div class="turning" data-src={turning.src}><i></i><i></i></div>
+      {KEYS.map((k) => <img class="jewel-of" src={k.small.src} data-large={k.jewel.src} alt="" loading="lazy" />)}
+      <div class="turning" data-large={turning.src} data-small={turningSmall.src}><i></i><i></i></div>
       <i class="shadow"></i>
       <canvas class="dust"></canvas>
       <img class="light" src={light.src} alt="" loading="lazy" />

@@ -1,6 +1,7 @@
-// The homepage is told in scenes. Whoever stops between two of them is taken on to
-// the next, the way that they were going: nobody has to aim. It gives way at once
-// when they go on, and leaves the scrollbar alone.
+// The homepage is told in scenes. Whoever stops between two of them with a wheel or a
+// key is taken on to the next, the way that they were going: nobody has to aim. It
+// gives way at once when they go on, and leaves the scrollbar alone. It never moves
+// what a finger has: who nudges a page to read it would lose their place.
 
 /** How long nothing moves before it's a stop, in milliseconds. */
 const STOPPED = 90;
@@ -11,8 +12,8 @@ const KEYS = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ']);
 /** Says how far down the page it is, and where its scenes are, from the first to the last, in pixels. */
 export function settle(read: () => { at: number; scenes: number[] }, signal: AbortSignal) {
   let [timer, id, before, way] = [0, 0, scrollY, 0];
-  /** Whether a wheel, a finger or a key moved the page, and whether a finger is on it. */
-  let [meant, held] = [false, false];
+  /** Whether a wheel or a key moved the page. */
+  let meant = false;
   const stop = () => {
     clearTimeout(timer);
     cancelAnimationFrame(id);
@@ -33,7 +34,7 @@ export function settle(read: () => { at: number; scenes: number[] }, signal: Abo
     id = requestAnimationFrame(go);
   };
   const stopped = () => {
-    if (!meant || held || !way) return;
+    if (!meant || !way) return;
     meant = false;
     const { at, scenes } = read();
     // What's under the last scene's top is read as any page is.
@@ -46,14 +47,14 @@ export function settle(read: () => { at: number; scenes: number[] }, signal: Abo
     timer = window.setTimeout(stopped, STOPPED);
   };
   const on = <K extends keyof WindowEventMap>(type: K, act: (e: WindowEventMap[K]) => void) => addEventListener(type, act, { passive: true, signal });
-  const take = (finger: boolean) => {
+  const take = () => {
     stop();
-    [meant, held] = [true, finger];
+    meant = true;
     wait();
   };
-  const drop = () => {
-    held = false;
-    wait();
+  const leave = () => {
+    stop();
+    meant = false;
   };
   on('scroll', () => {
     if (id) return;
@@ -61,14 +62,9 @@ export function settle(read: () => { at: number; scenes: number[] }, signal: Abo
     before = scrollY;
     wait();
   });
-  on('wheel', () => take(false));
-  on('keydown', (e) => KEYS.has(e.key) && take(false));
-  on('touchstart', () => take(true));
-  on('touchend', drop);
-  on('touchcancel', drop);
-  on('mousedown', () => {
-    stop();
-    meant = false;
-  });
+  on('wheel', take);
+  on('keydown', (e) => KEYS.has(e.key) && take());
+  on('touchstart', leave);
+  on('mousedown', leave);
   signal.addEventListener('abort', stop);
 }

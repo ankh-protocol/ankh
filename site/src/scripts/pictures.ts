@@ -4,7 +4,8 @@
 // there. The film is an image, since some browsers let no video begin by itself.
 
 import { VIEW } from '../art/ankh';
-import { type Moment, clamp, ease } from './journey';
+import { layGlow } from './glow';
+import { type Moment, clamp, ease, touched } from './journey';
 import { JEWELS, STEPS, type Shot, type Vec, paced, turner } from './story';
 
 /** Where a picture is on its plane: its left and its top, how wide it is, and how deep the plane is. */
@@ -63,30 +64,30 @@ function lay(e: HTMLElement, plane: Plane, up: number, { axesOf, eyeOf, middle, 
 /** Has something round, 200 pixels wide, be so wide somewhere. */
 const round = (e: HTMLElement, x: number, y: number, radius: number) => (e.style.transform = `translate(${x}px, ${y}px) scale(${radius / 100})`);
 
-/** The dust, as the shader in scripts/keys.ts has it, but less of it. */
-function layDust(canvas: HTMLCanvasElement) {
-  const path = paced();
-  const seeds = Array.from({ length: 1500 }, () => [Math.random(), Math.random(), Math.random(), Math.random()] as const);
-  const mote = document.createElement('canvas');
-  let pen: CanvasRenderingContext2D | null = null;
-  let dab: CanvasRenderingContext2D | null = null;
+/** What draws on a canvas, or nothing in a browser that's set to refuse any. */
+export function penOf(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
   try {
-    [pen, dab] = [canvas.getContext('2d'), mote.getContext('2d')];
-  } catch {}
-  // A browser that's set to refuse any canvas has all but the dust.
-  if (!pen || !dab) return () => {};
+    return canvas.getContext('2d');
+  } catch {
+    return null;
+  }
+}
+
+/** The dust, as the shader in scripts/keys.ts has it, but less of it. Gives what draws it with a pen, that has so many pixels to each of the page's. */
+function layDust() {
+  const path = paced();
+  // A phone takes as long over all of them as it has for three frames.
+  const seeds = Array.from({ length: touched.matches ? 320 : 1500 }, () => [Math.random(), Math.random(), Math.random(), Math.random()] as const);
+  const mote = document.createElement('canvas');
+  const dab = penOf(mote);
+  if (!dab) return () => {};
   mote.width = mote.height = 32;
   const light = dab.createRadialGradient(16, 16, 0, 16, 16, 16);
   for (const [at, much] of [[0, 1], [0.2, 0.5], [0.5, 0.12], [1, 0]] as const) light.addColorStop(at, `rgba(255, 214, 122, ${much})`);
   dab.fillStyle = light;
   dab.fillRect(0, 0, 32, 32);
 
-  return (m: Moment, { eye, axes, middle, focal, met, dust }: Shot, there: number) => {
-    const much = dust * there * (met > 7 ? 0 : 1);
-    show(canvas, much);
-    if (much < 0.004) return;
-    if (canvas.width !== Math.round(m.w) || canvas.height !== Math.round(m.h)) [canvas.width, canvas.height] = [Math.round(m.w), Math.round(m.h)];
-    pen.clearRect(0, 0, canvas.width, canvas.height);
+  return (pen: CanvasRenderingContext2D, m: Moment, { eye, axes, middle, focal, met }: Shot, much: number, share: number) => {
     pen.globalCompositeOperation = 'lighter';
     const time = m.now / 1000;
     for (const [a, b, c, d] of seeds) {
@@ -112,8 +113,8 @@ function layDust(canvas: HTMLCanvasElement) {
       const [x, y, z] = axes.map((v) => v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) as Vec;
       if (z > -0.2) continue;
       const size = Math.min(40, ((met < 0 ? 0.05 : 0.06) * m.h) / -z);
-      pen.globalAlpha = fade * 0.9;
-      pen.drawImage(mote, middle.x - (focal * x) / z - size / 2, m.h - middle.y + (focal * y) / z - size / 2, size, size);
+      pen.globalAlpha = fade * 0.9 * much;
+      pen.drawImage(mote, (middle.x - (focal * x) / z - size / 2) * share, (m.h - middle.y + (focal * y) / z - size / 2) * share, size * share, size * share);
     }
   };
 }
@@ -127,7 +128,11 @@ export function layPictures(place: HTMLElement) {
   const blasts = [...place.querySelectorAll<HTMLElement>('.stage .blast')];
   /** When each blast was thrown from the hero. */
   const thrown = blasts.map(() => -1e9);
-  const dust = layDust(find<HTMLCanvasElement>('.dust'));
+  const dust = layDust();
+  const dusty = find<HTMLCanvasElement>('.dust');
+  const pen = penOf(dusty);
+  /** Draws all that's soft at once, on a phone. */
+  const glow = touched.matches ? layGlow(place, dust) : undefined;
   const pieces = (['loop', 'stem', 'arms'] as const).map((name) => ({ e: find(`.${name}`), n: KEYS[name], plane: PIECES[name] }));
   const jewels = [...place.querySelectorAll<HTMLElement>('.stage .jewel-of')];
   const planes = JEWELS.map(({ at, size }): Plane => ({ left: at[0] - size[0] / 2, top: at[1] + size[1] / 2, wide: size[0], z: at[2] }));
@@ -152,8 +157,10 @@ export function layPictures(place: HTMLElement) {
   };
   /** Resolves when there's enough to begin with. */
   const load = async (signal: AbortSignal) => {
-    const [tall, wide] = [matchMedia('(max-aspect-ratio: 21/40)'), matchMedia('(min-aspect-ratio: 29/20)')];
+    const [tall, wide] = [matchMedia('(max-aspect-ratio: 13/20)'), matchMedia('(min-aspect-ratio: 29/20)')];
     const roll = async () => {
+      // The other two are so large that a browser on a phone or a tablet has been stopped for the memory they took.
+      if (touched.matches && !tall.matches) return void (film.style.visibility = '');
       film.src = film.dataset[tall.matches ? 'tall' : wide.matches ? 'wide' : 'square']!;
       await film.decode().then(() => (film.style.visibility = 'inherit'), () => {});
     };
@@ -161,7 +168,7 @@ export function layPictures(place: HTMLElement) {
     const rolling = Promise.race([roll(), new Promise((done) => setTimeout(done, 6000))]);
     const turned = async () => {
       const sheet = new Image();
-      sheet.src = turning.dataset.src!;
+      sheet.src = turning.dataset[touched.matches ? 'small' : 'large']!;
       await sheet.decode().then(() => (turns = true), () => {});
       for (const side of sides) side.style.backgroundImage = `url(${sheet.src})`;
     };
@@ -226,27 +233,44 @@ export function layPictures(place: HTMLElement) {
       show(e, much);
       if (much > 0) lay(e, planes[n]!, shot.apart * (1 - n), shot, h);
     });
-    dust(m, shot, gold);
+    const motes = shot.dust * gold * (shot.met > 7 ? 0 : 1);
+    if (!glow && pen) {
+      show(dusty, motes);
+      if (motes > 0.004) {
+        const [wide, high] = [Math.round(m.w), Math.round(m.h)];
+        if (dusty.width !== wide || dusty.height !== high) [dusty.width, dusty.height] = [wide, high];
+        pen.clearRect(0, 0, wide, high);
+        dust(pen, m, shot, 1, 1);
+      }
+    }
     const dawn = ankh ? ease((shot.dawn - 0.2) / 0.5) : 0;
     show(light, dawn);
     if (dawn > 0) lay(light, LIGHT, 0, shot, h);
 
     // The glory, and the blasts: from the hero, and when the pieces meet.
     let flash = ankh ? Math.exp(-shot.burst * 1.25) + (age > 0 && come < 1 ? Math.exp(-age * 1.25) : 0) : 0;
+    const rings: [much: number, radius: number][] = [];
     blasts.forEach((e, n) => {
       const t = n || shot.burst > 59 ? (m.now - thrown[n]!) / 1000 : 60;
       const met = n === 0 && shot.burst <= 59;
       const start = ease(t / 0.35);
       const much = met ? clamp(shot.burst / 0.1) * Math.exp(-shot.burst * 0.95) * clamp((3.6 - shot.burst) / 2.4) : t > 0 && come < 1 ? start * Math.exp(-t * 0.62) * clamp((5 - t) / 2) : 0;
-      show(e, ankh ? much : 0);
-      round(e, x, h - y, (met ? 0.1 + 4.4 * (1 - Math.exp(-shot.burst * 0.8)) : 0.1 + 3.6 * (1 - Math.exp(-t * 0.52))) * 1.22 * unit);
+      const radius = (met ? 0.1 + 4.4 * (1 - Math.exp(-shot.burst * 0.8)) : 0.1 + 3.6 * (1 - Math.exp(-t * 0.52))) * 1.22 * unit;
+      rings.push([ankh ? much : 0, radius]);
+      if (!glow) {
+        show(e, ankh ? much : 0);
+        round(e, x, h - y, radius);
+      }
       if (ankh && t > 0 && come < 1) flash += 0.6 * start * Math.exp(-t * 1.1);
     });
     // The light in the loop.
-    show(star, ankh && !realm ? Math.min(1, shot.glory * 1.5) * (1 - shot.dawn) : 0);
-    round(star, x, h - y, 0.34 * unit);
-    show(glory, ankh ? shot.glory + flash : 0);
-    round(glory, x, h - y, GLORY * unit * (1 + 0.35 * shot.glory + Math.min(1.5, flash)));
+    const sun = [ankh && !realm ? Math.min(1, shot.glory * 1.5) * (1 - shot.dawn) : 0, 0.34 * unit] as const;
+    const rays = [ankh ? shot.glory + flash : 0, GLORY * unit * (1 + 0.35 * shot.glory + Math.min(1.5, flash))] as const;
+    if (glow) return glow(m, shot, { rays, sun, rings, motes });
+    show(star, sun[0]);
+    round(star, x, h - y, sun[1]);
+    show(glory, rays[0]);
+    round(glory, x, h - y, rays[1]);
   };
   /** Throws a blast of light from the hero. */
   const blast = (at: number) => {

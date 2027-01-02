@@ -35,17 +35,21 @@
 /* In the middle of the room between the menu and the words. */
 @media (min-width: 700px) { .journey { --mid: calc((100svh - var(--foot) - 1.9rem) / 2 - var(--h) * 0.104); } }
 @media (max-height: 520px) { .journey { --h: 56svh; } }
-@media (max-aspect-ratio: 21/40) { .journey { --by: 0.8475; --high: 2.25; --heart: 0.245; } }
+/* A phone's page, with the browser's own bars over and under it. */
+@media (max-aspect-ratio: 13/20) { .journey { --by: 0.8475; --high: 2.25; --heart: 0.245; } }
 @media (min-aspect-ratio: 29/20) { .journey { --by: 3.871; --high: 0.41667; } }
 .stage { position: absolute; inset: 0 0 auto; height: 100svh; min-height: 22rem; overflow: hidden; background: #0a0414; }
-.realm, .gold, .dust, .back, .shade, .floor, .deep, .deep i { position: absolute; inset: 0; width: 100%; height: 100%; }
+.realm, .gold, .dust, .glow, .back, .shade, .floor, .deep, .deep i { position: absolute; inset: 0; width: 100%; height: 100%; }
 .realm { opacity: 0; transition: opacity 0.25s; }
 .journey[data-shown] .realm { transition-duration: 0.9s; }
 .journey[data-lit] .realm { opacity: 1; }
 /* What the first words are read on: it's the city that darkens, so it doesn't go by with them. */
 .shade { background: linear-gradient(transparent 38%, rgba(11, 8, 24, 0.82) 72%); }
 .shade, .floor, .deep, .gold, .dust, .passage, .city, .fire, .shadow, .turning, .spark, .blast, .glory, .star, .light, .jewel-of { opacity: 0; }
-.floor { z-index: 1; background: linear-gradient(transparent max(90vw, 50vh), rgba(7, 3, 15, 0.86) calc(max(90vw, 50vh) + 6rem)); }
+/* Only as much of it as there is to see, as a phone pays for what's clear too. */
+.floor { z-index: 1; top: max(90vw, 50vh); height: auto; background: linear-gradient(transparent, rgba(7, 3, 15, 0.86) 6rem); }
+/* Where scripts/glow.ts draws all of these. */
+.journey[data-glow] :is(.deep, .glory, .star, .blast, .dust), .journey:not([data-glow]) .glow { display: none; }
 .stage img { position: absolute; max-width: none; height: auto; }
 .stage img:not([src]) { display: none; }
 /* The pictures: what's behind the ankh, by the middle of its loop, and its three pieces. scripts/pictures.ts moves them. */
@@ -147,7 +151,7 @@
 
   .journey {
     /* From the middle of one part's words to the next's, and what a phone's bar may hide. */
-    --step: 150vh;
+    --step: 100vh;
     --bar: calc(100lvh - 100svh);
 
     .stage { position: sticky; inset: 0 auto auto; height: 100vh; margin-bottom: -100vh; }
@@ -158,8 +162,10 @@
     /* No words go by with the page: they come and go where they are. */
     .hero-text { position: fixed; }
     /* These words stay a while, before the ankh on its hill. */
-    .who { display: block; height: 200vh; overflow: visible; }
+    .who { display: flow-root; height: 200vh; overflow: visible; }
     .who .plate-text { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 100%; height: 100vh; margin: 0; text-align: center; padding: 0 var(--gutter) calc(4.5vh + var(--bar)); }
+    /* It's where it stays before any of it is seen, over the hero, whose link is still to be pressed. */
+    .who .plate-text { margin-top: -50vh; pointer-events: none; }
     .who h2 { font-size: clamp(1.9rem, min(9vw, 5.4vh), 4rem); }
     .who p { margin-top: 1.6vh; font-size: clamp(1rem, min(4.2vw, 2.35vh), 1.6rem); line-height: 1.45; }
 
@@ -172,7 +178,7 @@
     .keys-part .size { justify-content: center; }
 
     /* So do these, from when the pieces strike together. */
-    .keys-part.proof { height: 235vh; margin: 15vh 0 0; }
+    .keys-part.proof { height: 235vh; margin: 15vh 0 -50vh; }
     /* The second line comes a moment after, as quiet as the question that the page began with. */
     .proof h3 { font-size: clamp(2.4rem, 11vw, 4.6rem); }
     .proof p { font-size: clamp(1.15rem, 5vw, 1.7rem); letter-spacing: 0.14em; margin-right: -0.14em; }
@@ -191,6 +197,13 @@
       .door li span:not(.glyph) { display: none; }
       .door .glyph { grid-area: 1 / 1; font-size: 1.6rem; }
       .door li svg { grid-area: 1 / 3; }
+    }
+
+    /* A wheel is taken from one to the next, so there the ankh has longer between them: the same as in scripts/journey.ts. */
+    @media (min-aspect-ratio: 51/50) and (min-width: 760px) and (not (pointer: coarse)), (min-aspect-ratio: 51/50) and (max-height: 520px) and (not (pointer: coarse)) {
+      --step: 150vh;
+      .keys-part.proof { margin-bottom: 0; }
+      .who .plate-text { margin-top: 0; pointer-events: auto; }
     }
 
     /* Beside the ankh, where there's room: the same as in scripts/journey.ts. */

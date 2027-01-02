@@ -6,7 +6,7 @@
 // it where that can't be done.
 
 import { FORM } from '../art/ankh';
-import { type Moment, type Pose, clamp, ease, mix, swaying, wide } from './journey';
+import { type Moment, type Pose, clamp, ease, mix, staying, swaying, wide } from './journey';
 
 export type Vec = [number, number, number];
 export const HEART = FORM.loop.y + FORM.loop.h;
@@ -242,17 +242,17 @@ export function tellKeys(place: HTMLElement) {
     tints.forEach((e, n) => (e.style.opacity = String(here(t, n + 1, 1.15))));
     // Each line of a part comes in from its own side, a little after the one above it.
     let dark = m.through;
+    // They're gone before the next piece comes by behind them, or where they stay, before the next words.
+    const [from, until, quick] = staying() ? [0.5, 0.32, 0.12] : [0.42, 0.14, 0.2];
     lines.forEach((part, p) => {
       const past = m.scrolled - p;
       const side = [0, 1, -1, 1, 0][p]!;
-      // They're gone before the next piece comes by behind them.
-      const [from, until] = wide.matches ? [0.42, 0.14] : [0.33, 0.17];
-      const there = ease((past + from) / 0.3) * (1 - ease((past - until) / 0.2));
+      const there = ease((past + from) / 0.3) * (1 - ease((past - until) / quick));
       parts[p]!.style.setProperty('--there', String(there));
       if (p > 0 && p < 4) dark = Math.max(dark, there);
       part.forEach((e, n) => {
         const come = p === 4 ? 1 : ease((past + from - n * 0.05) / 0.24);
-        const gone = p === 4 ? ease(m.proven * 1.2 - n * 0.2) : ease((past - until - n * 0.02) / 0.2);
+        const gone = p === 4 ? ease(m.proven * 1.2 - n * 0.2) : ease((past - until - n * 0.02) / quick);
         const shown = p === 4 ? (joined ? ease((met - 0.45 - n * 1.25) / 0.9) : 0) : come;
         e.style.opacity = String(shown * (1 - gone));
         e.style.transform = wide.matches

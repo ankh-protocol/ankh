@@ -266,7 +266,9 @@ export async function castAnkh(place: HTMLElement, signal: AbortSignal): Promise
   const measure = (of = share) => {
     share = of;
     load();
-    fit(canvas, Math.min(devicePixelRatio, 1.5, 2600 / canvas.clientWidth));
+    // It's most of the work, so it has fewer pixels too, but no fewer than the page.
+    const most = Math.min(devicePixelRatio, 1.5, 2600 / canvas.clientWidth);
+    fit(canvas, Math.max(Math.min(most, 1), most * share));
     gl.useProgram(ankh);
     gl.uniform2f(front.uSize, canvas.width, canvas.height);
     gl.uniform1i(front.uScene, 0);

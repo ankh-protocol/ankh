@@ -6,7 +6,7 @@
 import { FORM } from '../art/ankh';
 import { LIMBS } from './ankh';
 import { CASTING, close, fill, fit, open, picture, programs } from './cast';
-import { type Cast, type Moment, ease, wide } from './journey';
+import { type Cast, type Moment, ease, touched, wide } from './journey';
 import { HEART, JEWELS, STEPS, type Shot, type Vec, paced } from './story';
 
 const { loop, arms, stem, boss } = FORM;
@@ -262,7 +262,7 @@ export async function castKeys(place: HTMLElement, signal: AbortSignal): Promise
   for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.CLAMP_TO_EDGE);
   /** How much of the jewels is there. */
   let come = 0;
-  const sources = [...place.querySelectorAll<HTMLImageElement>('.stage .jewel-of')].map(({ src }) => src);
+  const sources = [...place.querySelectorAll<HTMLImageElement>('.stage .jewel-of')].map((e) => (across > 1024 ? e.dataset.large! : e.src));
   void Promise.all(sources.map((src) => picture(src, { imageOrientation: 'flipY', premultiplyAlpha: 'premultiply', resizeWidth: across, resizeQuality: 'high' }))).then(async (all) => {
     for (const [n, image] of all.entries()) {
       await new Promise(requestAnimationFrame);
@@ -300,7 +300,7 @@ export async function castKeys(place: HTMLElement, signal: AbortSignal): Promise
     share = of;
     load();
     // More pixels than the screen has, if it has few, for a clean edge.
-    ratio = Math.min(2, Math.max(1.5, devicePixelRatio)) * share;
+    ratio = Math.min(touched.matches ? 1.5 : 2, Math.max(1.5, devicePixelRatio)) * share;
     fit(canvas, ratio);
   };
   const draw = (m: Moment, shot: Shot | undefined) => {

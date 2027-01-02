@@ -269,15 +269,23 @@ It's run with `ref/` as it is now, so a guide that uses something new needs a re
   WebGL draws and those have to be made again. Try both, and a browser that
   blocks autoplay or any canvas: LibreWolf has no WebGL and plays no video by
   itself.
+- A phone gets the pictures unless it's quick with WebGL, which `journey.ts` times before
+  anything is seen. There, all that's soft is drawn on one small canvas by
+  `site/src/scripts/glow.ts`, as a phone's GPU takes some 10 ms for each thing as large as
+  the page; its colors are `styles/home.css`'s. Only the tall film is for phones, and it's
+  480 pixels wide with 12 frames a second: a larger one has had a browser stopped for its
+  memory. Try a change on a real phone, a slow one, while the page is moving.
 - The logo and the site's icon are that ankh, small: an SVG that `site/src/art/logo.ts`
   draws from the measures in `ankh.ts`, so a change to those changes it too.
 - Where a link to a page is shared, apps show its card, which `site/src/cards.ts` draws
   from the page's title, hieroglyph and realm, and its first paragraph. So that paragraph
   has to make sense by itself. The build fails if a page has no card.
 - The homepage is told in scenes, listed at `settle(` in `journey.ts`, each about
-  a window and a half from the next. Whoever stops between two is taken on to the
-  next by `site/src/scripts/settle.ts`, which must never fight a reader who goes
-  on. Words come and go where they are, and don't move with the page.
+  a window and a half from the next, or one on a phone. Whoever stops between two with a
+  wheel or a key is taken on to the next by `site/src/scripts/settle.ts`, which must never
+  fight a reader who goes on. Nothing moves the page for a finger, so there and in tall
+  windows words stay until just before the next. They come and go where they are, and
+  don't move with the page.
 - Each realm is a separate shader, since a phone is ready for one in a moment
   and for all of them together in seconds.
 - The homepage must hold still under `prefers-reduced-motion`.

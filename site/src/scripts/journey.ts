@@ -21,6 +21,10 @@ export const ease = (x: number) => ((x = clamp(x)), x * x * x * (x * (x * 6 - 15
 export const swaying = (now: number) => Math.sin((now / 1000) * 0.35) * 0.3;
 /** Words beside the ankh, and not under it: the same as in styles/home.css. */
 export const wide = matchMedia('(min-aspect-ratio: 51/50) and (min-width: 760px), (min-aspect-ratio: 51/50) and (max-height: 520px)');
+/** A phone or a tablet. */
+export const touched = matchMedia('(pointer: coarse)');
+/** Whether words stay until just before the next, as nothing takes a finger on to them: the same as in styles/home.css. */
+export const staying = () => !wide.matches || touched.matches;
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Where the ankh stands: its middle on the stage, the pixels in one of its units, and how it's turned. */
@@ -97,12 +101,14 @@ export interface Cast {
   draw: (m: Moment, shot: Shot | undefined) => void;
 }
 
-/** Until the light breaks out, in milliseconds, and how long WebGL has to be ready for it. */
-const [DARK, PATIENCE] = [1100, 5000];
+/** Until the light breaks out, in milliseconds, and how long WebGL has to be ready for it: less where it's likely to be slow once it is. */
+const [DARK, PATIENCE] = [1100, touched.matches ? 3000 : 5000];
+/** The milliseconds that a frame may take with half of its pixels: for all of them to be drawn, and for it to be drawn at all. */
+const [QUICK, SLOW] = [40, 70];
 
 /** Has a machine that can't keep up draw fewer pixels, not fewer frames, and all of them again when it can. Says when it's no use. */
-function keeper(cast: Cast) {
-  let [slow, quick, crawling, patience, share] = [0, 0, 0, 600, 1];
+function keeper(cast: Cast, share = 1) {
+  let [slow, quick, crawling, stuck, patience] = [0, 0, 0, 0, 600];
   const from = performance.now() + 1500;
   const set = (to: number) => {
     [slow, quick] = [0, 0];
@@ -110,7 +116,9 @@ function keeper(cast: Cast) {
   };
   return (now: number, since: number): boolean => {
     // The first frames are slow on any, and say nothing.
-    if (now < from || since > 400) return true;
+    if (now < from) return true;
+    // One may be something else's doing.
+    if (since > 400) return ++stuck < 3;
     const late = since > 20;
     slow = late ? slow + 1 : Math.max(0, slow - 0.15);
     quick = late ? 0 : quick + 1;
@@ -201,6 +209,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     const dt = Math.min(0.04, since / 1000);
     last = now;
     const { h } = size;
+    const stay = staying();
     const top = -place.getBoundingClientRect().top;
     // It follows the page like something with weight, but doesn't go all the way down it to catch up.
     if (at < 0 || Math.abs(top - at) > 2.5 * h) [at, speed] = [top, 0];
@@ -229,7 +238,7 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
       lift: along(lifted, mark.keys),
       told: clamp((at - mark.keys) / mark.step, 0, 4),
       scrolled: (at - mark.keys) / mark.step,
-      proven: along(mark.proofEnd - 0.55 * h, mark.proofEnd - 0.25 * h),
+      proven: stay ? along(mark.proofEnd - 0.3 * h, mark.proofEnd) : along(mark.proofEnd - 0.55 * h, mark.proofEnd - 0.25 * h),
       leave: along(left, mark.door - 0.35 * h),
       passage: last_,
       through: along(mark.door - 0.5 * h, mark.door - 0.12 * h),
@@ -246,13 +255,15 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     const drawing = shot && live.keys ? live.keys : m.lift <= 0.62 ? live.hero : undefined;
     if (drawing && !keeps.get(drawing)!(now, since)) giveUp();
 
-    const greeting = 1 - ease(along(0, 0.3 * h));
+    const greeting = 1 - ease(stay ? along(0.2 * h, 0.45 * h) : along(0, 0.3 * h));
     heroText.style.opacity = String(greeting);
     heroText.style.visibility = greeting ? '' : 'hidden';
-    const gone = ease(along(mark.whoEnd - 0.5 * h, mark.whoEnd - 0.15 * h));
-    shade.style.opacity = String(ease(along(mark.who - 0.3 * h, mark.who + 0.05 * h)) * (1 - gone));
+    const gone = ease(stay ? along(mark.whoEnd - 0.2 * h, mark.whoEnd) : along(mark.whoEnd - 0.5 * h, mark.whoEnd - 0.15 * h));
+    /** Where its words are met. */
+    const met = mark.who - (stay ? 0.3 * h : 0);
+    shade.style.opacity = String(ease(along(met - 0.3 * h, met + 0.05 * h)) * (1 - gone));
     [...whoText.children].forEach((e, n) => {
-      const come = ease(along(mark.who - (0.2 - n * 0.07) * h, mark.who + (0.08 + n * 0.07) * h));
+      const come = ease(along(met - (0.2 - n * 0.07) * h, met + (0.08 + n * 0.07) * h));
       (e as HTMLElement).style.opacity = String(come * (1 - gone));
     });
     deep.style.opacity = String(ease(m.lift / 0.6));
@@ -264,6 +275,11 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
   function wake() {
     if (visible && !document.hidden) id ||= requestAnimationFrame(draw);
   }
+  /** Goes on after it was out of sight, which isn't a slow frame. */
+  const back = () => {
+    last = performance.now();
+    wake();
+  };
   /** Has the pictures come, and the light break out of them if it hasn't yet. */
   function illustrate() {
     if (asked) return;
@@ -299,14 +315,35 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
   const raise = async () => {
     const late = setTimeout(illustrate, PATIENCE);
     signal.addEventListener('abort', () => clearTimeout(late));
-    const ankh = await castAnkh(place, signal).catch(() => undefined);
+    let ankh = await castAnkh(place, signal).catch(() => undefined);
     if (signal.aborted) return;
+    // What took a phone this long to have ready is no quicker to draw, and the pictures are there.
+    if (ankh && asked && touched.matches) ankh = void close(ankh.gl);
     if (!ankh) illustrate();
     else {
       take('hero', ankh);
       // Drawn, but not yet seen: the first time is slow.
-      await new Promise(requestAnimationFrame);
-      await drawn(ankh.gl);
+      const frame = async () => {
+        const from = performance.now();
+        await new Promise(requestAnimationFrame);
+        await drawn(ankh!.gl);
+        return performance.now() - from;
+      };
+      if (touched.matches) ankh.measure(0.5);
+      await frame();
+      if (touched.matches) {
+        const took = Math.min(await frame(), await frame());
+        if (signal.aborted || !live.hero) return;
+        if (took > SLOW) {
+          clearTimeout(late);
+          loaded = true;
+          giveUp();
+          return measure();
+        }
+        const share = took > QUICK ? 0.5 : 1;
+        ankh.measure(share);
+        keeps.set(ankh, keeper(ankh, share));
+      }
       if (signal.aborted || !live.hero) return;
       clearTimeout(late);
       ankh.breakOut(shown || at > 0.04 * size.h ? -1e6 : Math.max(began + DARK, performance.now() + 250));
@@ -322,7 +359,8 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
     if (signal.aborted) return;
     void ankh.rest();
     const told = await castKeys(place, signal).catch(() => undefined);
-    if (told && live.hero && !signal.aborted) take('keys', told);
+    // On a phone, what's in pictures by now stays so.
+    if (told && live.hero && !signal.aborted && !(asked && touched.matches)) take('keys', told);
     else if (told) close(told.gl);
   };
 
@@ -333,12 +371,12 @@ export function setOut(place: HTMLElement, signal: AbortSignal) {
   });
   const seen = new IntersectionObserver(([e]) => {
     visible = e!.isIntersecting;
-    wake();
+    back();
   });
   resized.observe(stage);
   resized.observe(hero);
   seen.observe(place);
-  document.addEventListener('visibilitychange', wake, { signal });
+  document.addEventListener('visibilitychange', back, { signal });
   addEventListener('scroll', wake, { passive: true, signal });
   hero.addEventListener('pointerdown', (e) => {
     if (shown && !taken && !(e.target as Element).closest('a')) pictures.blast(performance.now());
