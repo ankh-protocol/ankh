@@ -1,6 +1,7 @@
 // A relay that stores files alone (11): all that's done with files. What they share with records is in files.test.ts.
 
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, request, type IncomingHttpHeaders, type RequestListener } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
@@ -254,6 +255,36 @@ test('a refusal reaches whoever reads it only once all is sent (11 §3)', async 
     assert.equal(JSON.parse(answer.slice(answer.indexOf('\r\n\r\n'))).error.code, 'too-large', what);
   }
   assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
+});
+
+test('a refusal doesn\'t wait for more of the upload (11 §3)', async (t) => {
+  const s = await start(t, { maxBytes: 16_777_216 });
+  const { hostname, port, pathname, host } = new URL(`${s.base}/files/${cidOf('big')}`);
+  for (let i = 0; i < 5; i++) {
+    const socket = connect(Number(port), hostname);
+    t.after(() => socket.destroy());
+    const size = 17_000_000;
+    socket.write(`PUT ${pathname} HTTP/1.1\r\nHost: ${host}\r\nAuthorization: ${s.token()}\r\nTransfer-Encoding: chunked\r\n\r\n${size.toString(16)}\r\n`);
+    socket.write(Buffer.alloc(size));
+    // It sends nothing more, and doesn't say that it's done.
+    const [first] = await once(socket, 'data', { signal: AbortSignal.timeout(5_000) });
+    assert.match(String(first), /^HTTP\/1\.1 413 /);
+  }
+});
+
+test('a refused upload is cut off behind an answer that\'s still being sent (11 §3)', async (t) => {
+  const s = await start(t, { maxBytes: 16_777_216 });
+  const large = 'x'.repeat(16_000_000);
+  assert.equal((await s.put(large)).status, 201);
+  const { hostname, port, host } = new URL(s.base);
+  const socket = connect(Number(port), hostname);
+  t.after(() => socket.destroy());
+  socket.pause();
+  const closed = new Promise<void>((r) => socket.once('error', () => r()).once('close', () => r()));
+  socket.write(`GET /files/${cidOf(large)} HTTP/1.1\r\nHost: ${host}\r\n\r\nPUT /files/${cidOf('big')} HTTP/1.1\r\nHost: ${host}\r\nAuthorization: ${s.token()}\r\nContent-Length: 17000000\r\n\r\n`);
+  const trickle = setInterval(() => socket.write('x'), 100);
+  t.after(() => clearInterval(trickle));
+  await Promise.race([closed, new Promise((_, no) => setTimeout(() => no(new Error('still open')), 6_000).unref())]);
 });
 
 test('tokens: whose, for which operation, and for which request (11 §8)', async (t) => {

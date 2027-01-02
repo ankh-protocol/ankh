@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, rmSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Transform, type Readable } from 'node:stream';
+import { PassThrough, Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as zlib from 'node:zlib';
 import {
@@ -96,9 +96,9 @@ async function readJson(req: IncomingMessage, bound?: BoundRequest): Promise<unk
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const x of bodyOf(req)) {
-    size += x.length;
+    size += (x as Buffer).length;
     if (size > MAX_JSON) throw new Refusal('too-large', `the body is at most ${MAX_JSON} bytes`);
-    chunks.push(x);
+    chunks.push(x as Buffer);
   }
   let body: Buffer = Buffer.concat(chunks);
   const encoding = req.headers['content-encoding']?.trim().toLowerCase();
@@ -118,8 +118,14 @@ async function readJson(req: IncomingMessage, bound?: BoundRequest): Promise<unk
 /** How long what's left of a refused request is read for. */
 const CUT_OFF_MS = 2_000;
 
-/** What's in a request, without destroying it if it's refused on the way, as what's left is still to be read (`cutOff`). */
-const bodyOf = (req: IncomingMessage): AsyncIterable<Buffer> => req.iterator({ destroyOnReturn: false });
+/** What's in a request, as a stream that can be destroyed without it, as what's left of one that's refused is still to be read (`cutOff`). */
+function bodyOf(req: IncomingMessage): Readable {
+  const body = new PassThrough();
+  const gone = () => req.complete || body.destroy(new Error('the request was cut off'));
+  req.once('close', gone);
+  body.once('close', () => req.off('close', gone));
+  return req.pipe(body);
+}
 
 /**
  * Answer a request that's refused before all of it came. What's left is read, but not for long, and then it's cut off.
@@ -127,14 +133,16 @@ const bodyOf = (req: IncomingMessage): AsyncIterable<Buffer> => req.iterator({ d
  * the answer. So it's sent whole, and ended later.
  */
 export function cutOff(req: IncomingMessage, res: ServerResponse, status: number, headers: Record<string, string>, body: Buffer | undefined): void {
-  const { socket } = res;
-  const late = setTimeout(() => socket?.destroy(), CUT_OFF_MS);
+  // The answer has no socket yet if one before it on the connection is still being sent.
+  const { socket } = req;
+  const late = setTimeout(() => socket.destroy(), CUT_OFF_MS);
   late.unref();
   res.once('close', () => clearTimeout(late));
   res.writeHead(status, { ...headers, Connection: 'close' });
   if (body) res.write(body);
   else res.flushHeaders();
   req.once('end', () => res.end());
+  req.unpipe();
   req.resume();
 }
 
@@ -187,7 +195,7 @@ export function createFiles(c: FilesConfig, o: FilesHost): Files {
   }
 
   /** Write bytes to a new file, of at most `max`, and give where it is, its size, its hash in hex and the type they show (11 §2.1). */
-  async function receive(from: Readable | AsyncIterable<Buffer>, max: number, signal?: AbortSignal): Promise<{ path: string; size: number; hash: string; type: string }> {
+  async function receive(from: Readable, max: number, signal?: AbortSignal): Promise<{ path: string; size: number; hash: string; type: string }> {
     const path = store.temporary();
     const hash = createHash('sha256');
     let size = 0;
