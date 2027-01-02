@@ -346,9 +346,9 @@ const DRAWINGS: Record<string, Drawing> = {
       ),
     ],
   },
-  'lightning-tip': tip('amountMsat', 1000, 'sats', 'paymentHash'),
   'bitcoin-tip': tip('amountSat', 1, 'sats', 'txid'),
   'monero-tip': tip('amountPiconero', 1e12, 'XMR', 'txid'),
+  'scruple-tip': tip('amountGrains', 1e8, 'XSL', 'txid'),
   wrap: {
     caption: 'As a relay sees it: an envelope it can’t open',
     draw: (v) => [

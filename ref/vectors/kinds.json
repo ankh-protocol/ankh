@@ -2769,132 +2769,6 @@
       "indexes": {}
     },
     {
-      "name": "lightning-tip (the spec's)",
-      "definition": {
-        "name": "lightning-tip",
-        "body": {
-          "type": "object",
-          "fields": {
-            "subject": {
-              "type": "url",
-              "max": 2048,
-              "index": [
-                "exact"
-              ]
-            },
-            "recipient": {
-              "type": "url",
-              "max": 2048,
-              "index": [
-                "exact"
-              ]
-            },
-            "amountMsat": {
-              "type": "integer",
-              "min": 1,
-              "index": [
-                "exact",
-                "sort"
-              ]
-            },
-            "paymentHash": {
-              "type": "string",
-              "pattern": "[0-9a-f]{64}",
-              "index": [
-                "exact"
-              ]
-            },
-            "verify": {
-              "type": "url",
-              "max": 2048
-            },
-            "content": {
-              "type": "string",
-              "max": 10000,
-              "index": [
-                "text"
-              ]
-            },
-            "mentions": {
-              "type": "array",
-              "of": {
-                "type": "url",
-                "max": 2048
-              },
-              "max": 8,
-              "unique": true,
-              "index": [
-                "exact"
-              ]
-            },
-            "refs": {
-              "type": "array",
-              "of": {
-                "type": "object",
-                "fields": {
-                  "uri": {
-                    "type": "url",
-                    "max": 2048
-                  },
-                  "id": {
-                    "type": "id"
-                  },
-                  "relays": {
-                    "type": "array",
-                    "of": {
-                      "type": "url",
-                      "max": 2048
-                    },
-                    "min": 1,
-                    "max": 4,
-                    "unique": true
-                  },
-                  "protocol": {
-                    "type": "string",
-                    "max": 64,
-                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
-                  }
-                },
-                "required": [
-                  "uri"
-                ]
-              },
-              "max": 64
-            }
-          },
-          "required": [
-            "subject",
-            "recipient",
-            "amountMsat",
-            "paymentHash",
-            "verify"
-          ]
-        }
-      },
-      "id": "bafkreieprysjecig2o4upcxyh5xhre6kmk4lx7kdduge2zcwberzvqevg4",
-      "indexes": {
-        "body.subject": [
-          "exact"
-        ],
-        "body.recipient": [
-          "exact"
-        ],
-        "body.amountMsat": [
-          "exact",
-          "sort"
-        ],
-        "body.paymentHash": [
-          "exact"
-        ],
-        "body.content": [
-          "text"
-        ],
-        "body.mentions": [
-          "exact"
-        ]
-      }
-    },
-    {
       "name": "bitcoin-tip (the spec's)",
       "definition": {
         "name": "bitcoin-tip",
@@ -3133,6 +3007,127 @@
           "exact"
         ],
         "body.amountPiconero": [
+          "exact",
+          "sort"
+        ],
+        "body.txid": [
+          "exact"
+        ],
+        "body.content": [
+          "text"
+        ],
+        "body.mentions": [
+          "exact"
+        ]
+      }
+    },
+    {
+      "name": "scruple-tip (the spec's)",
+      "definition": {
+        "name": "scruple-tip",
+        "body": {
+          "type": "object",
+          "fields": {
+            "subject": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "recipient": {
+              "type": "url",
+              "max": 2048,
+              "index": [
+                "exact"
+              ]
+            },
+            "amountGrains": {
+              "type": "integer",
+              "min": 1,
+              "index": [
+                "exact",
+                "sort"
+              ]
+            },
+            "txid": {
+              "type": "string",
+              "pattern": "[0-9a-f]{64}",
+              "index": [
+                "exact"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "max": 10000,
+              "index": [
+                "text"
+              ]
+            },
+            "mentions": {
+              "type": "array",
+              "of": {
+                "type": "url",
+                "max": 2048
+              },
+              "max": 8,
+              "unique": true,
+              "index": [
+                "exact"
+              ]
+            },
+            "refs": {
+              "type": "array",
+              "of": {
+                "type": "object",
+                "fields": {
+                  "uri": {
+                    "type": "url",
+                    "max": 2048
+                  },
+                  "id": {
+                    "type": "id"
+                  },
+                  "relays": {
+                    "type": "array",
+                    "of": {
+                      "type": "url",
+                      "max": 2048
+                    },
+                    "min": 1,
+                    "max": 4,
+                    "unique": true
+                  },
+                  "protocol": {
+                    "type": "string",
+                    "max": 64,
+                    "pattern": "[a-z0-9]+(-[a-z0-9]+)*"
+                  }
+                },
+                "required": [
+                  "uri"
+                ]
+              },
+              "max": 64
+            }
+          },
+          "required": [
+            "subject",
+            "recipient",
+            "amountGrains",
+            "txid"
+          ]
+        }
+      },
+      "id": "bafkreifmyovpqvbfitm2wz7cwumaf2msnndnyzrnxfffb7lqnn52wwpw2a",
+      "indexes": {
+        "body.subject": [
+          "exact"
+        ],
+        "body.recipient": [
+          "exact"
+        ],
+        "body.amountGrains": [
           "exact",
           "sort"
         ],

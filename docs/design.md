@@ -24,7 +24,7 @@ In short:
 - **camelCase** ([02 §3](../spec/02-records.md#3-the-body)): `durationMs`.
 - Plurals for arrays (`mentions`, `ancestors`), singular otherwise (`parent`).
 - **Units in the name** when not obvious: `durationMs`, `distanceM`. `size`
-  is bytes. No floats: integers in a unit small enough (msat, cents, ms, m).
+  is bytes. No floats: integers in a unit small enough (grains, cents, ms, m).
 - **A kind's `name` says what it is without its page**, as people see it alone: a signer
   asks whether an app may sign one. So it's `signing-key`, as a `key` could be
   one to encrypt to. Lowercase, with hyphens.

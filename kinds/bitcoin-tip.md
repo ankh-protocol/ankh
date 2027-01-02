@@ -19,7 +19,7 @@ Says that its author paid someone in bitcoin, on the chain: for a post, an app, 
 }
 ```
 
-It's regular, as a payment is made once. One over Lightning is a [Lightning tip](lightning-tip.md).
+It's regular, as a payment is made once.
 
 ## Fields
 

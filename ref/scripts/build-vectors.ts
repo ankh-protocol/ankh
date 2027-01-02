@@ -46,7 +46,7 @@ import { at, DEFINITIONS, following, kem, key, makeIdentity, reacting, root, see
 type Who = ReturnType<typeof makeIdentity>;
 
 /** The kinds records.json lists, for verifiers that don't have them built in (07 §4). */
-const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'report', 'role', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'build', 'homes', 'notes', 'watch', 'gift', 'room-reaction', 'payment-methods', 'lightning-tip', 'bitcoin-tip', 'monero-tip'] as const;
+const VECTOR_KINDS = ['post', 'comment', 'statement', 'note', 'essay', 'profile', 'follow', 'nickname', 'mute', 'report', 'role', 'reaction', 'repost', 'bookmark', 'ticket', 'offer', 'card', 'correction', 'encryption-key', 'connection-message', 'connection-request', 'wrap', 'room', 'room-record', 'message', 'build', 'homes', 'notes', 'watch', 'gift', 'room-reaction', 'payment-methods', 'bitcoin-tip', 'monero-tip', 'scruple-tip'] as const;
 /** Their definitions: the tests' kinds, and the rest of the spec's that the records use. */
 const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definition>> = {
   ...(DEFINITIONS as Record<keyof typeof DEFINITIONS, Definition>),
@@ -60,9 +60,9 @@ const VECTOR_DEFINITIONS: Readonly<Record<(typeof VECTOR_KINDS)[number], Definit
   report: ALL_DEFINITIONS.report!,
   homes: ALL_DEFINITIONS.homes!,
   'payment-methods': ALL_DEFINITIONS['payment-methods']!,
-  'lightning-tip': ALL_DEFINITIONS['lightning-tip']!,
   'bitcoin-tip': ALL_DEFINITIONS['bitcoin-tip']!,
   'monero-tip': ALL_DEFINITIONS['monero-tip']!,
+  'scruple-tip': ALL_DEFINITIONS['scruple-tip']!,
 };
 const K = Object.fromEntries(VECTOR_KINDS.map((n) => [n, kindOf(VECTOR_DEFINITIONS[n])])) as Record<(typeof VECTOR_KINDS)[number], string>;
 
@@ -795,10 +795,8 @@ function keyVectors() {
     addressable(1, { at: ms, kind: K[kind], slot: slotFrom(VECTOR_DEFINITIONS[kind], { author: id, body })!, body, expires });
   const { room, locator, message, reaction, wrapToIvy, wrapToHeidi, roomRecord, roomRecordFromIvy } = lunch();
   // Tips of Heidi's to Ivy, for a post, each by another means (kinds/payment-methods.md#tips).
-  const tipped = (ms: number, kind: 'lightning-tip' | 'bitcoin-tip' | 'monero-tip', body: Body) => regular(1, { at: ms, kind: K[kind], body: { subject: ivyPublicPost, recipient: ivy.identity, ...body } });
-  const paymentHash = hex(H(seed('vector/tip/preimage', 32)));
-  const verify = `https://wallet.example/verify/${paymentHash}`;
-  const [bitcoinTx, moneroTx] = ['bitcoin', 'monero'].map((chain) => hex(seed(`vector/tip/${chain}`, 32))) as [string, string];
+  const tipped = (ms: number, kind: 'bitcoin-tip' | 'monero-tip' | 'scruple-tip', body: Body) => regular(1, { at: ms, kind: K[kind], body: { subject: ivyPublicPost, recipient: ivy.identity, ...body } });
+  const [bitcoinTx, moneroTx, scrupleTx] = ['bitcoin', 'monero', 'scruple'].map((chain) => hex(seed(`vector/tip/${chain}`, 32))) as [string, string, string];
   // Of the form that each has, which is all that relays check.
   const silentProof = b64u.encode(seed('vector/tip/silent', 97));
   const outProof = 'OutProofV2' + [...seed('vector/tip/out-proof', 132)].map((b) => '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'[b % 58]).join('');
@@ -867,26 +865,22 @@ function keyVectors() {
     { name: 'Ivy\'s role in what is Heidi\'s, at a slot made from two fields: valid', record: from('role', 401_958, { place: id, subject: ivy.identity, role: 'member' }) },
     { name: 'a role at the slot of another place: invalid', record: addressable(1, { at: 401_959, kind: K.role, slot: from('role', 401_958, { place: id, subject: ivy.identity, role: 'member' }).slot!, body: { place: 'https://heidi.example/', subject: ivy.identity, role: 'member' } }) },
     { name: 'a role that doesn\'t say where: invalid', record: from('role', 401_959, { subject: ivy.identity, role: 'member' }) },
-    { name: 'a gift, whose worth is an object: valid', record: regular(1, { at: 403_740, kind: K.gift, body: { recipient: ivy.identity, worth: { amount: 21_000_000, currency: 'msat' }, receipt: 'r-1' } }) },
-    { name: 'a smaller gift, without a receipt: valid', record: regular(1, { at: 403_741, kind: K.gift, body: { recipient: ivy.identity, worth: { amount: 5_000, currency: 'msat' } } }) },
+    { name: 'a gift, whose worth is an object: valid', record: regular(1, { at: 403_740, kind: K.gift, body: { recipient: ivy.identity, worth: { amount: 21_000_000, currency: 'grains' }, receipt: 'r-1' } }) },
+    { name: 'a smaller gift, without a receipt: valid', record: regular(1, { at: 403_741, kind: K.gift, body: { recipient: ivy.identity, worth: { amount: 5_000, currency: 'grains' } } }) },
     { name: 'a gift in another currency: valid', record: regular(1, { at: 403_742, kind: K.gift, body: { recipient: ivy.identity, worth: { amount: 2_000, currency: 'CHF' } } }) },
     { name: 'a gift without its worth: invalid', record: regular(1, { at: 403_743, kind: K.gift, body: { recipient: ivy.identity } }) },
     { name: 'a gift whose worth lacks one of its fields: invalid', record: regular(1, { at: 403_744, kind: K.gift, body: { recipient: ivy.identity, worth: { amount: 500 } } }) },
     { name: 'a gift worth less than the least allowed: invalid', record: regular(1, { at: 403_745, kind: K.gift, body: { recipient: ivy.identity, worth: { amount: 0, currency: 'USD' } } }) },
     {
-      name: 'payment methods, a Lightning address first, then a silent-payment address and a Monero one: valid',
+      name: 'payment methods, a silent-payment address first, then a Monero address and a Scruple one: valid',
       record: addressable(1, { at: 401_700, kind: K['payment-methods'], slot: '', body: { methods: [
-        'lightning:heidi@getalby.com',
         'bitcoin:?sp=sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv',
         'monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge',
+        'scruple:xsl1pjlffln3nxzqla4hfrvreua92jjxzpn7n43fm63jf7rfg6pau84gsph7z4r',
       ] } }),
     },
-    { name: 'payment methods with a Lightning address that is no URI: invalid', record: addressable(1, { at: 401_800, kind: K['payment-methods'], slot: '', body: { methods: ['heidi@getalby.com'] } }) },
+    { name: 'payment methods with a Scruple address that is no URI: invalid', record: addressable(1, { at: 401_800, kind: K['payment-methods'], slot: '', body: { methods: ['xsl1pjlffln3nxzqla4hfrvreua92jjxzpn7n43fm63jf7rfg6pau84gsph7z4r'] } }) },
     { name: 'payment methods with none: invalid', record: addressable(1, { at: 401_900, kind: K['payment-methods'], slot: '', body: { methods: [] } }) },
-    { name: 'a Lightning tip to Ivy for her post, with where to ask whether it was paid: valid', record: tipped(403_750, 'lightning-tip', { amountMsat: 21_000_000, paymentHash, verify, content: 'Thanks!', mentions: [ivy.identity] }) },
-    { name: 'a Lightning tip without where to ask: invalid', record: tipped(403_751, 'lightning-tip', { amountMsat: 21_000_000, paymentHash }) },
-    { name: 'a Lightning tip of nothing: invalid', record: tipped(403_752, 'lightning-tip', { amountMsat: 0, paymentHash, verify }) },
-    { name: 'a Lightning tip with a payment hash in capitals: invalid', record: tipped(403_753, 'lightning-tip', { amountMsat: 21_000_000, paymentHash: paymentHash.toUpperCase(), verify }) },
     { name: 'a Bitcoin tip, to an ordinary address: valid', record: tipped(403_754, 'bitcoin-tip', { amountSat: 21_000, txid: bitcoinTx }) },
     { name: 'a Bitcoin tip, to a silent-payment address, with its proof: valid', record: tipped(403_755, 'bitcoin-tip', { amountSat: 5_000, txid: bitcoinTx, proof: silentProof }) },
     { name: 'a Bitcoin tip with a proof that is too short: invalid', record: tipped(403_756, 'bitcoin-tip', { amountSat: 5_000, txid: bitcoinTx, proof: silentProof.slice(0, 128) }) },
@@ -894,6 +888,10 @@ function keyVectors() {
     { name: 'a Monero tip, with its proof: valid', record: tipped(403_758, 'monero-tip', { amountPiconero: 50_000_000_000, txid: moneroTx, proof: outProof }) },
     { name: 'a Monero tip without a proof, which nobody could check: invalid', record: tipped(403_759, 'monero-tip', { amountPiconero: 50_000_000_000, txid: moneroTx }) },
     { name: 'a Monero tip with a proof of an older form: invalid', record: tipped(403_760, 'monero-tip', { amountPiconero: 50_000_000_000, txid: moneroTx, proof: outProof.replace('V2', 'V1') }) },
+    { name: 'a Scruple tip, with something said, and its recipient told: valid', record: tipped(403_761, 'scruple-tip', { amountGrains: 25_000_000, txid: scrupleTx, content: 'Thanks!', mentions: [ivy.identity] }) },
+    { name: 'a Scruple tip without a transaction: invalid', record: tipped(403_762, 'scruple-tip', { amountGrains: 25_000_000 }) },
+    { name: 'a Scruple tip of nothing: invalid', record: tipped(403_763, 'scruple-tip', { amountGrains: 0, txid: scrupleTx }) },
+    { name: 'a Scruple tip whose transaction is in capitals: invalid', record: tipped(403_764, 'scruple-tip', { amountGrains: 25_000_000, txid: scrupleTx.toUpperCase() }) },
     { name: 'homes, two relays: valid', record: addressable(1, { at: 401_941, kind: K.homes, slot: '', body: { relays: ['https://relay.example.com/', 'https://ankh.example.org/'] } }) },
     { name: 'homes, four relays: invalid', record: addressable(1, { at: 401_942, kind: K.homes, slot: '', body: { relays: ['https://a.example/', 'https://b.example/', 'https://c.example/', 'https://d.example/'] } }) },
     { name: 'homes with none: invalid', record: addressable(1, { at: 401_943, kind: K.homes, slot: '', body: { relays: [] } }) },
@@ -1313,8 +1311,8 @@ function keyVectors() {
     { name: 'comments mentioning Ivy, as those answering her do', query: { where: { kind: K.comment, 'body.mentions': ivy.identity } } },
     // Kinds that others' records are joined to.
     { name: 'builds for a system that version 1.4.0 runs on: values from an array of objects', query: { where: { kind: K.build, 'body.files.os': { $in: { $from: { kind: K.build, 'body.version': '1.4.0' }, $select: 'body.files.os' } } } } },
-    { name: 'gifts in one currency, the largest first', query: { where: { kind: K.gift, 'body.worth.currency': 'msat' }, sort: { 'body.worth.amount': -1 } } },
-    { name: 'tips for a post, by any means', query: { where: { kind: { $in: [K['lightning-tip'], K['bitcoin-tip'], K['monero-tip']] }, 'body.subject': ivyPublicPost } } },
+    { name: 'gifts in one currency, the largest first', query: { where: { kind: K.gift, 'body.worth.currency': 'grains' }, sort: { 'body.worth.amount': -1 } } },
+    { name: 'tips for a post, by any means', query: { where: { kind: { $in: [K['bitcoin-tip'], K['monero-tip'], K['scruple-tip']] }, 'body.subject': ivyPublicPost } } },
     { name: 'gifts to Ivy with a receipt', query: { where: { kind: K.gift, 'body.recipient': ivy.identity, 'body.receipt': { $exists: true } } } },
     { name: 'builds with a file for Linux', query: { where: { kind: K.build, 'body.files.os': 'linux' } } },
     // One of each author (08 §5.1).

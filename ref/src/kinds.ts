@@ -707,14 +707,14 @@ const tip = (name: string, amount: string, payment: Record<string, Type>, requir
   },
 });
 
-/** kinds/lightning-tip.md: one over Lightning, with where to ask whether its invoice was paid. */
-export const LIGHTNING_TIP_DEFINITION = tip('lightning-tip', 'amountMsat', { paymentHash: HEX_32, verify: { type: 'url', max: 2048 } }, ['paymentHash', 'verify']);
-
 /** kinds/bitcoin-tip.md: one on Bitcoin's chain. Its proof is 97 bytes, for a silent payment alone. */
 export const BITCOIN_TIP_DEFINITION = tip('bitcoin-tip', 'amountSat', { txid: HEX_32, proof: { type: 'base64url', min: 130, max: 130 } }, ['txid']);
 
 /** kinds/monero-tip.md: one in Monero, which nobody can check without its proof. */
 export const MONERO_TIP_DEFINITION = tip('monero-tip', 'amountPiconero', { txid: HEX_32, proof: { type: 'string', max: 4096, pattern: 'OutProofV2[1-9A-HJ-NP-Za-km-z]+' } }, ['txid', 'proof']);
+
+/** kinds/scruple-tip.md: one on Scruple's chain, which shows whom it paid. */
+export const SCRUPLE_TIP_DEFINITION = tip('scruple-tip', 'amountGrains', { txid: HEX_32 }, ['txid']);
 
 /** kinds/room.md: the bytes of a room's secret or locator, 32, in base64url: 43 characters. */
 const LOCATOR: Type = { type: 'string', pattern: '[A-Za-z0-9_\\-]{43}' };
@@ -828,9 +828,9 @@ export const FOLLOW_KIND = kindOf(FOLLOW_DEFINITION);
 export const MUTE_KIND = kindOf(MUTE_DEFINITION);
 export const REPORT_KIND = kindOf(REPORT_DEFINITION);
 export const PAYMENT_METHODS_KIND = kindOf(PAYMENT_METHODS_DEFINITION);
-export const LIGHTNING_TIP_KIND = kindOf(LIGHTNING_TIP_DEFINITION);
 export const BITCOIN_TIP_KIND = kindOf(BITCOIN_TIP_DEFINITION);
 export const MONERO_TIP_KIND = kindOf(MONERO_TIP_DEFINITION);
+export const SCRUPLE_TIP_KIND = kindOf(SCRUPLE_TIP_DEFINITION);
 export const POST_KIND = kindOf(POST_DEFINITION);
 export const COMMENT_KIND = kindOf(COMMENT_DEFINITION);
 export const REACTION_KIND = kindOf(REACTION_DEFINITION);
@@ -863,9 +863,9 @@ export const STANDARD_DEFINITIONS: Readonly<Record<string, Definition>> = {
   mute: MUTE_DEFINITION,
   report: REPORT_DEFINITION,
   'payment-methods': PAYMENT_METHODS_DEFINITION,
-  'lightning-tip': LIGHTNING_TIP_DEFINITION,
   'bitcoin-tip': BITCOIN_TIP_DEFINITION,
   'monero-tip': MONERO_TIP_DEFINITION,
+  'scruple-tip': SCRUPLE_TIP_DEFINITION,
   room: ROOM_DEFINITION,
   message: MESSAGE_DEFINITION,
   'room-record': ROOM_RECORD_DEFINITION,

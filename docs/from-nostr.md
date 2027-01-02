@@ -128,8 +128,8 @@ Named by their definition's hash: no registry
 
 | Nostr | Ankh | Slot |
 | --- | --- | --- |
-| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16` and `lud06` go to `payment-methods`, and `nip05` nowhere | `""` |
-| `lud16`, `lud06`, NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): `lightning:` with the address or LNURL, and each scheme's own URI in place of `payto:` | `""` |
+| `0` | `profile` ([Profile](../kinds/profile.md)): `display_name` or `name` as `name`, cut to 64 characters, `picture` as an `avatar` of at most 128 KiB and `banner` as an image, `about` as `content`, `website` first in `links`, `bot` as the label `bot`; `lud16`, `lud06` and `nip05` go nowhere | `""` |
+| NIP-A3's `payto:` targets | `payment-methods` ([Payment methods](../kinds/payment-methods.md)): each scheme's own URI in place of `payto:` | `""` |
 | `1` | `post` ([Post](../kinds/post.md)), or `comment` if it has `e` tags ([Comment](../kinds/comment.md)) | random |
 | `3` | `follow` ([Follow](../kinds/follow.md)), one for each: `nostr:npub1…` for those not on Ankh, with its relay hint in `refs`. Petnames are dropped | made from its subject |
 | `5` | `deletion` ([04 §5](../spec/04-versions.md#5-deletion)) | regular |
@@ -146,8 +146,7 @@ Named by their definition's hash: no registry
 | `24242` (Blossom) | `auth`, its `t` as an operation in `kinds`: `file-upload`, `file-list` or `file-delete` ([11 §8](../spec/11-files.md#8-who-may-upload)) | regular |
 | `24133`, `23194`, `23195` | `connection-message` ([Connection message](../kinds/connection-message.md)) | regular |
 | `10063` (Blossom) | `homes`, with the relays: there's one list for both, as relays store files too, and one of the three may be for files alone ([11 §9](../spec/11-files.md#9-what-clients-do)) | `""` |
-| `9734`, `9735` (NIP-57) | `lightning-tip` ([Lightning tip](../kinds/lightning-tip.md)), by whoever paid. There's no receipt: clients ask the recipient's provider whether it was paid, by LUD-21, so a zap from before can't be carried over without that URL | regular |
-| Articles (`30023`); drafts (NIP-37); emoji packs; accounts elsewhere (NIP-39); nutzaps (NIP-61); NIP-51's other lists, such as bookmarks, topics, pinned notes, sets of people and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](design.md) for it | |
+| Articles (`30023`); drafts (NIP-37); emoji packs; accounts elsewhere (NIP-39); zaps (NIP-57) and nutzaps (NIP-61); NIP-51's other lists, such as bookmarks, topics, pinned notes, sets of people and shelves of books; polls, statuses, highlights, badges, live streams, music, podcasts, books, torrents, reviews, ads, fundraisers and calendars; Git repositories, with their patches, pull requests, issues and statuses (NIP-34); websites (NIP-5A), and apps and their releases (NIP-82, NIP-89) | none here yet. Whoever wants one [designs a kind](design.md) for it | |
 
 - Clients send the definition with every record
   ([07 §2](../spec/07-relays.md#2-publishing-records)), so a new kind works

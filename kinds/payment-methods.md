@@ -11,9 +11,9 @@ How to pay someone.
   "updated": "2026-12-01T09:00:00.000Z",
   "body": {
     "methods": [
-      "lightning:heidi@getalby.com",
       "bitcoin:?sp=sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
-      "monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge"
+      "monero:4AdUndXHHZ6cfufTMvppY6JwXNouMBzSkbLYfpAV5Usx3skxNgYeYTRj5UzqtReoS44qo9mtmXCqY45DJ852K5Jv2684Rge",
+      "scruple:xsl1pjlffln3nxzqla4hfrvreua92jjxzpn7n43fm63jf7rfg6pau84gsph7z4r"
     ]
   },
   …
@@ -26,10 +26,10 @@ How to pay someone.
 | --- | --- | --- | --- |
 | `methods` | `array` of URI | yes | 1 to 16 ways to pay them, the ones they prefer first |
 
-Each is a URI of its scheme's own: `lightning:` with a Lightning address or an
-LNURL, `bitcoin:`
+Each is a URI of its scheme's own: `bitcoin:`
 ([BIP 321](https://github.com/bitcoin/bips/blob/master/bip-0321.mediawiki)),
-`monero:`, `ethereum:` ([EIP-681](https://eips.ethereum.org/EIPS/eip-681)).
+`monero:`, `scruple:` with an [address](https://scruple.money/spec) that starts with `xsl1`,
+`ethereum:` ([EIP-681](https://eips.ethereum.org/EIPS/eip-681)).
 
 - The order is only a preference: whoever pays can use any of them.
 - To say that one paid, in public, is a [tip](#tips).
@@ -39,6 +39,8 @@ LNURL, `bitcoin:`
   not an address every payment would reuse. It goes in `sp`: `bitcoin:?sp=sp1…`. An ordinary address does let anyone find what a
   [Bitcoin tip](bitcoin-tip.md) says was paid, with no proof, and shows all else that
   came to it.
+- Scruple has no address of that sort, so anyone can see all that a `scruple:` one was paid. It
+  SHOULD be one kept for this alone.
 - A wallet's key can be limited to this kind
   ([01 §4.1](../spec/01-keys.md#41-limited-keys)), so it keeps them current
   and can't touch the rest.
@@ -46,8 +48,8 @@ LNURL, `bitcoin:`
 ## Tips
 
 A tip says that its author paid someone. There's a kind for each way of paying, as each is checked
-in its own way: [Lightning tip](lightning-tip.md), [Bitcoin tip](bitcoin-tip.md) and
-[Monero tip](monero-tip.md). The payment itself is made elsewhere.
+in its own way: [Bitcoin tip](bitcoin-tip.md), [Monero tip](monero-tip.md) and
+[Scruple tip](scruple-tip.md). The payment itself is made elsewhere.
 
 **It counts once its payment is found**, which any client can look for itself, as each kind's page
 says. Its recipient has nothing to do, so it counts even while they're away.
@@ -71,8 +73,8 @@ recipient's ([13 §3](../spec/13-homes.md#3-publishing)).
 
 | Finds | Query |
 | --- | --- |
-| Tips for something | `{"kind": {"$in": [<lightning-tip>, <bitcoin-tip>, <monero-tip>]}, "body.subject": <uri>}` |
-| Tips to someone | `{"kind": {"$in": [<lightning-tip>, <bitcoin-tip>, <monero-tip>]}, "body.recipient": <them>}` |
+| Tips for something | `{"kind": {"$in": [<bitcoin-tip>, <monero-tip>, <scruple-tip>]}, "body.subject": <uri>}` |
+| Tips to someone | `{"kind": {"$in": [<bitcoin-tip>, <monero-tip>, <scruple-tip>]}, "body.recipient": <them>}` |
 | Others that name the same payment | `{"kind": <bitcoin-tip>, "body.txid": <its id>}` |
 
 Relays don't look for payments, so the client does, for the tips it gets.

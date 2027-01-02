@@ -68,9 +68,9 @@ kind of [tip](payment-methods.md#tips), as each is checked in its own way.
 | Kind | Is | Read by |
 | --- | --- | --- |
 | [`payment-methods`](payment-methods.md) | How to pay someone | everyone |
-| [`lightning-tip`](lightning-tip.md) | That its author paid someone over Lightning | everyone |
 | [`bitcoin-tip`](bitcoin-tip.md) | That its author paid someone in bitcoin | everyone |
 | [`monero-tip`](monero-tip.md) | That its author paid someone in Monero | everyone |
+| [`scruple-tip`](scruple-tip.md) | That its author paid someone in Scruple | everyone |
 
 ## Private messages
 

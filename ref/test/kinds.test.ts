@@ -20,9 +20,9 @@ import {
   FOLLOW_KIND,
   PROFILE_KIND,
   PAYMENT_METHODS_KIND,
-  LIGHTNING_TIP_KIND,
   BITCOIN_TIP_KIND,
   MONERO_TIP_KIND,
+  SCRUPLE_TIP_KIND,
   REACTION_KIND,
   REPOST_KIND,
   CONNECTION_MESSAGE_KIND,
@@ -77,9 +77,9 @@ test('the kinds the spec defines have the ids it lists (kinds/README.md)', () =>
   assert.equal(REACTION_KIND, 'bafkreibpyufkilavtlcemyagpum3ecgmknypoyhw6jcwzwyqq6krpietoe');
   assert.equal(REPOST_KIND, 'bafkreia5yueawi2zanvnymze3oliq33vdqgqwdrkqdicki6upilqs3giwa');
   assert.equal(PAYMENT_METHODS_KIND, 'bafkreifhn3cnirq4zbcqyb7iyz4vorehty5sc7frjg6hrv3625tb3x2tae');
-  assert.equal(LIGHTNING_TIP_KIND, 'bafkreieprysjecig2o4upcxyh5xhre6kmk4lx7kdduge2zcwberzvqevg4');
   assert.equal(BITCOIN_TIP_KIND, 'bafkreig47hlrt4qmg7on5qr6jg23mxhmu2amwybggvhyo6rgwrfvvaya4u');
   assert.equal(MONERO_TIP_KIND, 'bafkreihoictgast32k6jc6uskxrcauwmt5rxhwylrsokoaqir4csdqooji');
+  assert.equal(SCRUPLE_TIP_KIND, 'bafkreifmyovpqvbfitm2wz7cwumaf2msnndnyzrnxfffb7lqnn52wwpw2a');
   assert.equal(HOMES_KIND, 'bafkreihyo5htzpnslkyg5mnwv2kskpatk75cihczer2k3dohb3r2hhzj3y');
   for (const [name, d] of Object.entries(ALL_DEFINITIONS)) {
     assert.equal(d.name, name);

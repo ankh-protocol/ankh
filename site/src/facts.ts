@@ -94,13 +94,6 @@ export const FACTS: Record<SignName, Facts> = {
       'The Great Pyramid was laid out as 440 of them on each side, and its sides differ by only a few centimeters.',
     ],
   },
-  D37: {
-    read: 'Read di: “to give”.',
-    facts: [
-      'Kings are “given life”, which is this sign or one like it, and then an ankh. It’s carved after their names all over Egypt.',
-      'Prayers for the dead begin “an offering that the king gives”. For some two thousand years they hardly changed.',
-    ],
-  },
   D46: {
     read: 'Read djeret: “hand”, and the sound d.',
     facts: [
@@ -377,6 +370,13 @@ export const FACTS: Record<SignName, Facts> = {
     facts: [
       'Officials are shown with one in hand on the walls of their tombs. It was used to direct the giving of offerings.',
       'Sekhmet, the goddess with a lion’s head, is “the powerful one”.',
+    ],
+  },
+  U9: {
+    read: 'Often silent: put after words for grain, and for measuring it.',
+    facts: [
+      'Grain was measured by the heqat, a little under five liters.',
+      'Egypt had no coins of its own until late. The men who cut the royal tombs were paid each month in emmer, for bread, and barley, for beer.',
     ],
   },
   U17: {

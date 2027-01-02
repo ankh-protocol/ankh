@@ -273,9 +273,9 @@ what is said in threads they have muted, or of them:
     "body.mentions": "<me>",
     "author": { "$ne": "<me>", "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } },
     "$or": [
-      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>", "<lightning-tip>", "<bitcoin-tip>", "<monero-tip>"] } },
+      { "kind": { "$nin": ["<comment>", "<reaction>", "<repost>", "<bitcoin-tip>", "<monero-tip>", "<scruple-tip>"] } },
       { "kind": "<comment>", "body.ancestors": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } },
-      { "kind": { "$in": ["<reaction>", "<repost>", "<lightning-tip>", "<bitcoin-tip>", "<monero-tip>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
+      { "kind": { "$in": ["<reaction>", "<repost>", "<bitcoin-tip>", "<monero-tip>", "<scruple-tip>"] }, "body.subject": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } }] } },
   "follows": { "where": {
     "kind": "<follow>", "body.subject": "<me>",
     "author": { "$nin": { "$from": { "kind": "<mute>", "author": "<me>" }, "$select": "body.subject" } } } },
