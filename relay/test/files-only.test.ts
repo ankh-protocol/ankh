@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, request, type IncomingHttpHeaders, type RequestListener } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -222,6 +222,38 @@ test('files over the limits are refused, before or as they come (11 §3, §7)', 
   ]);
   const list = (await s.call('GET', '/files', { as: gus })).json;
   assert.deepEqual([list.used, list.quota], [600, 1_000]);
+});
+
+/** Send a request whole before reading anything, as some clients do, and give all that came back. */
+function sendFirst(url: string, method: string, headers: Record<string, string>, body: Buffer): Promise<string> {
+  const { hostname, port, pathname, host } = new URL(url);
+  return new Promise((resolve, reject) => {
+    const socket = connect(Number(port), hostname);
+    let got = '';
+    socket.pause();
+    socket.on('data', (x) => (got += x)).on('end', () => resolve(got)).on('error', reject);
+    socket.write(`${method} ${pathname} HTTP/1.1\r\n${Object.entries({ Host: host, ...headers }).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n`);
+    socket.write(body, (err) => err || socket.resume());
+  });
+}
+
+test('a refusal reaches whoever reads it only once all is sent (11 §3)', async (t) => {
+  const s = await start(t, { maxBytes: 16_777_216 });
+  const size = 20_000_000;
+  const zeros = Buffer.alloc(size);
+  const chunked = Buffer.concat([Buffer.from(`${size.toString(16)}\r\n`), zeros, Buffer.from('\r\n0\r\n\r\n')]);
+  const file = `${s.base}/files/${cidOf('big')}`;
+  for (const [what, url, method, headers, body] of [
+    ['before it comes', file, 'PUT', { 'Content-Length': String(size) }, zeros],
+    ['as it comes', file, 'PUT', { 'Transfer-Encoding': 'chunked' }, chunked],
+    ['as JSON comes', `${s.base}/files`, 'POST', { 'Content-Length': String(size) }, zeros],
+  ] as const) {
+    const answer = await sendFirst(url, method, { Authorization: s.token(), ...headers }, body);
+    assert.match(answer, /^HTTP\/1\.1 413 /, what);
+    assert.match(answer, /\r\nConnection: close\r\n/i, what);
+    assert.equal(JSON.parse(answer.slice(answer.indexOf('\r\n\r\n'))).error.code, 'too-large', what);
+  }
+  assert.deepEqual(readdirSync(join(s.dir, 'new')), []);
 });
 
 test('tokens: whose, for which operation, and for which request (11 §8)', async (t) => {

@@ -374,8 +374,10 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
       out['Content-Encoding'] = encoding;
     }
     out['Content-Length'] = String(bytes.length);
+    const sent = req.method === 'HEAD' ? undefined : bytes;
+    if (status >= 400 && !req.complete && isFilesPath(pathOf(req) ?? '')) return cutOff(req, res, status, out, sent);
     res.writeHead(status, out);
-    res.end(req.method === 'HEAD' ? undefined : bytes);
+    res.end(sent);
   }
 
   /**
@@ -758,10 +760,9 @@ export function createRelay(config: Partial<Omit<Config, 'challenges'>> & { chal
         res.destroy();
         return;
       }
-      const cut = transfer ? cutOff(req) : {};
       // What only whoever asks may see is never kept, refusals too (07 §7, 12 §1); and queries answer by `Accept` (07 §1.5).
       const path = pathOf(req) ?? '';
-      const always: Record<string, string> = transfer ? { ...cut, ...(req.method === 'GET' || req.method === 'HEAD' ? {} : { 'Cache-Control': 'no-store' }) } : /^\/(scheduled|push)(\/|$)/.test(path) ? { 'Cache-Control': 'no-store' } : path === '/query' ? { Vary: 'Accept, Accept-Encoding' } : {};
+      const always: Record<string, string> = transfer ? (req.method === 'GET' || req.method === 'HEAD' ? {} : { 'Cache-Control': 'no-store' }) : /^\/(scheduled|push)(\/|$)/.test(path) ? { 'Cache-Control': 'no-store' } : path === '/query' ? { Vary: 'Accept, Accept-Encoding' } : {};
       if (err instanceof FilesRefusal) return send(req, res, err.status, err.body, { 'Cache-Control': 'no-store', ...always, ...err.headers });
       if (err instanceof Refusal) return send(req, res, err.response.status, err.response.body, { ...always, ...err.headers });
       if (err instanceof AnkhError) {
